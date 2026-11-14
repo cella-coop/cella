@@ -89,7 +89,7 @@ test('Julien issues F-2026-0059 under his issue-invoice mandate, and it settles'
   assert.equal(issued.state, 'settled')
   assert.equal(issued.state === 'settled' && issued.value.invoice, 'F-2026-0059')
   const logged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [issued.state === 'settled' && issued.entry])
-  assert.deepEqual(logged.guards.map((r) => r.owner), ['circle-person', 'invoice', 'invoice', 'invoice-transaction'])
+  assert.deepEqual(logged.guards.map((r) => r.owner), ['circle', 'circle-person', 'invoice', 'invoice', 'invoice-transaction'])
 })
 
 test('Chloé holds no issue-invoice mandate: her invoice is refused and uses no number', async () => {
@@ -197,7 +197,7 @@ test('every active member edits contacts and documents through the member role\'
   const tagged = await update({ id: 'nuvola', fields: { tags: ['renews in January'] } }, as(chloe))
   assert.equal(tagged.state, 'settled')
   const logged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [tagged.state === 'settled' && tagged.entry])
-  assert.deepEqual(logged.guards.map((r) => r.owner), ['circle-person'])
+  assert.deepEqual(logged.guards.map((r) => r.owner), ['circle', 'circle-person'])
   const remarked = await comment({ version: 'rate-card-2027@2', quote: 'from 4 800 €', text: 'Agreed.' }, as(hugo))
   assert.equal(remarked.state, 'settled')
 })

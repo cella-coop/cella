@@ -1,6 +1,6 @@
 // The finance scenario, end to end on a seeded Lanterne: expenses claimed,
 // approved within a lead's budget and a manager's limit and refused beyond
-// them, charged and reimbursed; October's pay run prepared from every
+// them, charged and reimbursed, in Brand once its lead enables them; October's pay run prepared from every
 // worker's approved time, Inès's though she is no member, approved and
 // paid; draws within a member's limit and refused
 // beyond it and once they left; and the 2025 surplus
@@ -11,6 +11,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { hide } from '@cella/org-circle/api'
 import { capture, submit as claim } from '@cella/org-expense/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
@@ -56,6 +57,10 @@ before(async () => {
   // The host stands in for an exit around the notary, as only a superuser may.
   await su.query('SET cella.unbound = on')
   await on('2026-10-24')
+  // Brand enables its expenses, which Lanterne hides there, by its lead's own
+  // write: an expense of a circle that has not enabled them is refused.
+  const shown = await hide({ circle: 'brand', feature: 'expense', hidden: false }, as(hugo))
+  assert.equal(shown.state, 'settled', reason(shown))
 })
 
 after(async () => {
@@ -91,7 +96,7 @@ test('Hugo approves Sofia\'s print proofs within his budget, which charges them;
     { account: '421', side: 'credit', cents: '18000' },
   ])
   const logged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [approved.state === 'settled' && approved.entry])
-  assert.deepEqual(logged.guards.map((r) => r.owner).sort(), ['circle-person', 'expense', 'expense-membership', 'expense-transaction'])
+  assert.deepEqual(logged.guards.map((r) => r.owner).sort(), ['circle', 'circle-person', 'expense', 'expense-membership', 'expense-transaction'])
 })
 
 test('beyond Hugo\'s 1 000 € a month, an approval is refused; beyond the manager\'s 2 000 € limit too', async () => {

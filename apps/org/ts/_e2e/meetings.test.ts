@@ -1,7 +1,8 @@
 // The meetings scenario, end to end on a seeded Lanterne through the
 // built shell: Lanterne's meetings render, on a calendar and each with
 // its agenda, who came and its minutes; Camille schedules coordination
-// for 2 November, which Yusuf, Web's lead, may not; its members draw up
+// for 2 November, which Yusuf, Web's lead, may not, nor one of Web's,
+// which has not enabled meetings; its members draw up
 // its agenda, reorder it and table the rate card, which Thomas, seated
 // elsewhere, may not; members mark themselves, Malik as secretary
 // records the others and may not record Thomas, who comes as a guest;
@@ -90,7 +91,7 @@ test('the meeting pages render: a calendar of the month, an agenda with who came
   }
 })
 
-test('Camille schedules coordination for 2 November; Yusuf, whose power reaches Web alone, may not', async () => {
+test('Camille schedules coordination for 2 November; Yusuf, whose power reaches Web alone, may not, nor in Web, which has not enabled meetings', async () => {
   const fields = { circle: 'coordination', title: 'Coordination', day: '2026-11-02', time: '10:00', place: 'Studio', link: 'https://meet.lanterne.example/coordination' }
   const scheduled = await shell.act('/meetings', 'schedule', fields, camille)
   assert.deepEqual([scheduled.op, scheduled.state], ['meeting:meeting:schedule', 'settled'], scheduled.reason)
@@ -99,7 +100,8 @@ test('Camille schedules coordination for 2 November; Yusuf, whose power reaches 
   assert.equal(yusufs.state, 'refused')
   assert.match(yusufs.reason ?? '', /the actor holds schedule-meeting by no mandate covering coordination's records/)
   const web = await shell.act('/meetings', 'schedule', { ...fields, circle: 'web', title: 'Web' }, yusuf)
-  assert.equal(web.state, 'settled', web.reason)
+  assert.equal(web.state, 'refused')
+  assert.match(web.reason ?? '', /^meeting is not enabled in web, which shows Work: project, task, timesheet, document, file, contact: showing meeting in web's features/, 'and his own circle holds no meetings: Web has not enabled them')
   // A meeting's circle is its owning circle, a key into core's circles:
   // one the coop does not have is never written.
   const nowhere = await shell.act('/meetings', 'schedule', { ...fields, circle: 'dreams' }, camille)

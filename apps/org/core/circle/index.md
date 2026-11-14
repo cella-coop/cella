@@ -659,10 +659,29 @@ group, or a feature, the layout has; `circle.showed` and `circle.hid`
 judge a row written, by either op, as its entry says it is. The layout
 folds by `circle.fold_arrange`, from the layout the entry says it was,
 its groups by the ids it gives; a row by `circle.fold_show` and
-`circle.fold_hide`. Nothing is refused for a feature a circle does not
-show: a feature's write refused in a circle that does not show it is a
-later stream's
-(`26-11-14-a-feature-s-write-in-a-circle-that-has-not-enabled-it-is-refused-and-being-in-a-circle-replaces-the-lens`).
+`circle.fold_hide`.
+
+A circle **enables** what it shows, `circle.enabled(circle, feat)`, and
+a feature's write in a circle that has not enabled it is refused: one
+guard, `circle.enabling`, on every op a feat or a graft registers a
+power for, attached as each registers it, as the power's guard is
+([guards](#guards)). A feat's write needs its feat enabled in the
+circle its payload names, a graft's every feat it joins
+(`circle.concerns(op)`, by the owner its power is registered under).
+Core's own writes are never refused by it, nor the motion feat's own,
+since a circle decides by motion whatever it shows, its features among
+them: the motion stays open to every circle, and what a motion does is
+refused as its effect, by the effect's own feat. A write naming no
+circle, or one there is not, is not refused by it. Disabling a feature
+keeps its rows: they read as before, and only a new write in that
+circle is refused. Refused, it names the feature, the circle and what
+the circle shows, and that showing the feature there would allow it,
+or, for one the layout leaves out, arranging it into the layout too:
+with project hidden in Web, a project of Web's is refused as
+`project is not enabled in web, which shows Work: task, timesheet,
+document, file, contact: showing project in web's features
+(arrange-features) would allow it`.
+
 The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads
 it](#who-reads-the-structure)).
@@ -1110,6 +1129,13 @@ know no policy ([its doc](../grafts/circle-policy/index.md#guards)):
 
 The circles' own:
 
+- `circle.enabling`, which the circles attach to every op a feat or a
+  graft registers in `cella.power`, by a trigger on it as each
+  migrates: each feature the op concerns (`circle.concerns`), a feat's
+  own, every feat a graft joins, but core's and the motion feat's, is
+  enabled in the circle its payload names (`circle.enabled`), else the
+  first that is not, the circle and what it shows, as a reason
+  ([features](#features)).
 - `circle.narrows`, which the motion feat attaches to both: after the
   write, every mandate standing on the verdict date, in force or yet to
   be, is a root the assembly issued, or is issued under a parent its

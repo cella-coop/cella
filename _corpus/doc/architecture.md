@@ -279,6 +279,14 @@ spans slices is a graft's.
   ([policies](#policies)); the register's own SQL and the core graft
   securing it read the wording. The check reads static SQL, and a `DO`
   block it refuses only outside core; TypeScript it does not read.
+- *enforced* (`circle.enabling` at run time, `amend.test.ts`): a
+  feature's write in a circle that has not enabled it is refused, by
+  core's one guard on every op a feat or a graft registers a power for,
+  which judges each feat the op concerns, a graft's every one it joins,
+  in the circle its payload names. Core's writes and the motion feat's
+  own are never refused by it, since a circle decides by motion
+  whatever it shows; no slice checks it again
+  ([features](../../apps/org/core/circle/index.md#features)).
 - *convention*: the handler checks the permission; the guard is never
   repeated in TypeScript.
 - *convention*: a guard refuses as early as it can and says what would
@@ -1112,6 +1120,13 @@ can see, and review holds it.
   core's to say ([circles are core](#circles-are-core)); whether a
   scope covers a circle is core's rule (`circle.covers`), and no slice
   checks a scope again ([actions](#actions)).
+- A feature's write in a circle that has not enabled it is refused: one
+  guard on every op a feat or a graft registers a power for, core
+  circle's (`circle.enabling`), since what a circle enables is core's
+  to say as who may act is; it judges each feat the op concerns, a
+  graft's every one it joins, in the circle its payload names, and
+  refuses neither core's writes nor the motion feat's own
+  ([features](../../apps/org/core/circle/index.md#features)).
 
 A guard is SQL in its owner's schema (see [SQL](#sql)). The notary runs
 every guard that attaches to an ordered write, those of the feat and of the

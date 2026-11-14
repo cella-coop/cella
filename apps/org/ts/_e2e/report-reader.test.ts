@@ -4,7 +4,7 @@
 // role's mandate to read every circle, and saves a custom report over
 // `expense.expenses`; the assembly ends that mandate; run as her, the same
 // report and a new one she saves show no expense of a circle she no longer
-// reads, and her own still, one spent for Brand among them; Inès, in Web
+// reads, and her own still, one spent for Operations among them; Inès, in Web
 // and no member, who never held the mandate, reads through both Web's and
 // the assembly's alone, as before. Each report reads what the expenses'
 // page shows its reader, and no more. Run by `cella test e2e
@@ -38,7 +38,7 @@ const assembly = ['camille', 'yusuf', 'hugo', 'malik', 'julien', 'amina', 'thoma
 // Lanterne's expenses: Brand's, Sofia's; Web's, Thomas's; Marketing's,
 // Chloé's; the assembly's, Léa's; Coordination's; Operations'; Marketing's
 // refused one, Chloé's; the drafts of Clients, Hiring, Care and Tools;
-// Operations' and Tools' breadth; and the one Chloé spends for Brand.
+// Operations' and Tools' breadth; and the one Chloé spends for Operations.
 const theirs = [
   'ex-0001',
   'ex-0002',
@@ -110,12 +110,12 @@ after(async () => {
   await su.end()
 })
 
-test('Chloé, reading every circle by the member role\'s mandate, spends for Brand and saves a report over every expense, which shows her each one', async () => {
+test('Chloé, reading every circle by the member role\'s mandate, spends for Operations and saves a report over every expense, which shows her each one', async () => {
   const spent = settled(
-    await capture({ member: chloe, day: '2026-10-20', label: 'Brand workshop: printed boards', category: '606', net: 4000, vat: 800, receipt: null, circle: 'brand' }, as(chloe)),
+    await capture({ member: chloe, day: '2026-10-20', label: 'Operations: a printer for the office', category: '606', net: 4000, vat: 800, receipt: null, circle: 'operations' }, as(chloe)),
   )
   hers = spent.expense
-  assert.equal(spent.circle, 'brand')
+  assert.equal(spent.circle, 'operations')
 
   const done = await shell.act('/reports', 'save', { title: 'Expenses by id', caption: '', definition: JSON.stringify(definition) }, chloe)
   assert.equal(done.state, 'settled', done.reason)
@@ -143,7 +143,7 @@ test('the assembly ends the member role\'s mandate to read every circle', async 
 
 test('once it ends, Chloé reads through the same report no expense of a circle she no longer reads, and her own still', async () => {
   const after = await through('expenses-by-id', definition, chloe)
-  assert.deepEqual(after.page, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers], 'Marketing\'s, the assembly\'s, Clients\' and Care\'s, and the one she spent for Brand, hers')
+  assert.deepEqual(after.page, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers], 'Marketing\'s, the assembly\'s, Clients\' and Care\'s, and the one she spent for Operations, hers')
   assert.deepEqual(after.port, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers].sort(), 'and the port the page reads through, run as her, reads the same')
   assert.deepEqual(await listed(chloe), after.page, 'as the expenses\' page shows her')
 })
@@ -152,7 +152,7 @@ test('a new report Chloé saves once it ends reads the same', async () => {
   const done = await shell.act('/reports', 'save', { title: 'Expenses net', caption: '', definition: JSON.stringify(later) }, chloe)
   assert.equal(done.state, 'settled', done.reason)
   const read = await through('expenses-net', later, chloe)
-  assert.deepEqual(read.page, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers], 'no Brand expense but hers, no Web one')
+  assert.deepEqual(read.page, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers], 'no Brand or Operations expense but hers, no Web one')
   assert.deepEqual(read.port, ['ex-0003', 'ex-0004', 'ex-0007', 'ex-0008', 'ex-0010', hers].sort())
 })
 

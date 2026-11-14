@@ -203,6 +203,13 @@ a node's core only when it spans everything below.
   rows at adoption, and `sql-check` refuses a slice's SQL that reads
   `policy.wording` ([policies](_corpus/doc/architecture.md#policies)).
   Row-level policies are always called that, and are not policies.
+- *enforced* (`circle.enabling` at run time; `cella test e2e amend`):
+  **A feature's write in a circle that has not enabled it is refused.**
+  One core guard on every op a feat or a graft registers a power for
+  judges each feat it concerns, a graft's every one it joins, enabled
+  in the circle its payload names; core's writes and the motion's own
+  are never refused by it, and no slice checks it again
+  ([features](apps/org/core/circle/index.md#features)).
 - *convention*: the handler checks the permission; never re-implement a
   guard in TypeScript.
 - *convention*: **A guard refuses as early as it can and says what

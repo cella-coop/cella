@@ -43,7 +43,9 @@ before(async () => {
   await db.connect()
   // Every actor holds every power, in place of core's guard on every power,
   // which reads seats and mandates this test does not make.
-  await db.query(`DELETE FROM cella.guard WHERE fn = 'circle_person.empowered(jsonb)'::regprocedure`)
+  // Every feature is enabled everywhere too, in place of core's guard on
+  // enabling, which reads a layout this test does not make.
+  await db.query(`DELETE FROM cella.guard WHERE fn IN ('circle_person.empowered(jsonb)'::regprocedure, 'circle.enabling(jsonb)'::regprocedure)`)
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = ${db.escapeLiteral(scope)}`)
   // The coop's particulars, as its assembly's rule sets them, which the

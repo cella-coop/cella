@@ -4,7 +4,8 @@
 // none; Lanterne's records are owned as its fixtures place them, an
 // expense spent for Web Web's and one spent for no circle the
 // assembly's; and a write names the circle it names, the root where it
-// names none, never one that does not exist. Run by `cella test e2e owning`.
+// names none, never one that does not exist, nor one that has not
+// enabled its feature. Run by `cella test e2e owning`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -138,16 +139,19 @@ test('Lanterne\'s records are owned as its fixtures place them', async () => {
   assert.deepEqual(await all(`SELECT DISTINCT circle FROM timesheet.period WHERE member = 'thomas@lanterne.example'`), [{ circle: 'web' }])
 })
 
-test('a write names the circle it names, the root where it names none, and never one that does not exist', async () => {
-  const train = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'web' }, as(thomas))
+test('a write names the circle it names, the root where it names none, and never one that does not exist nor one that has not enabled its feature', async () => {
+  // Web enables no expense, so one spent for it is refused; Tools enables it.
+  const astray = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'web' }, as(thomas))
+  assert.match(astray.state === 'refused' ? (astray.reason ?? '') : astray.state, /^expense is not enabled in web, which shows /)
+  const train = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'tools' }, as(thomas))
   assert.equal(train.state, 'settled')
   const taxi = await capture({ member: thomas, day: '2026-10-23', label: 'Taxi home', category: '6251', net: 20_00, vat: 2_00, receipt: null }, as(thomas))
   assert.equal(taxi.state, 'settled')
   const owned = async (id: string) => (await all<{ circle: string }>('SELECT circle FROM expense.expense WHERE id = $1', [id]))[0]?.circle
-  assert.equal(train.state === 'settled' && (await owned(train.value.expense)), 'web')
+  assert.equal(train.state === 'settled' && (await owned(train.value.expense)), 'tools')
   assert.equal(taxi.state === 'settled' && (await owned(taxi.value.expense)), 'ag')
   // The log commits to the circle each was captured in.
-  assert.equal(train.state === 'settled' && train.value.circle, 'web')
+  assert.equal(train.state === 'settled' && train.value.circle, 'tools')
   await assert.rejects(
     capture({ member: thomas, day: '2026-10-23', label: 'Typo', category: '6251', net: 1_00, vat: null, receipt: null, circle: 'wbe' }, as(thomas)),
     /expense_circle_fkey/,

@@ -17,7 +17,8 @@
 // under none or what the coop has already are refused at the proposal.
 // Yusuf, Web's lead, shows and hides Web's at once by his own write, and
 // neither Léa, a member of Web, nor Yusuf over Brand's or over the
-// layout may. The manager, granted the power over the root, has a
+// layout may, nor Hugo, Brand's lead, over Web's, refused naming the
+// power, Web and a lead's seat in Web as what would allow it. The manager, granted the power over the root, has a
 // malformed layout refused in the guard's words, and two arrangements at
 // once each log the layout the other left. A close whose effect fails for
 // a serialization failure after its verdict runs again whole, signed once
@@ -56,6 +57,7 @@ const shots = process.env.SHOTS ?? '/tmp/cella-amend-shots'
 const camille = 'camille@lanterne.example'
 const lea = 'lea@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
+const hugo = 'hugo@lanterne.example'
 const web = 'Work: project, task, timesheet, document, file, contact'
 let today = '2026-11-09'
 
@@ -231,7 +233,7 @@ test('Web shows a group and hides a feature by its own motion, one row an action
   assert.deepEqual(states(await decided(unshown.motion)), [['circle:circle:show', 'settled', '']])
 })
 
-test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa, a member, Yusuf over Brand\'s and over the coop\'s layout may not', async () => {
+test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa, a member, Yusuf over Brand\'s and over the coop\'s layout, Hugo, Brand\'s lead, over Web\'s may not', async () => {
   settled(await show({ circle: 'web', group: 'books', shown: true }, as(yusuf)))
   settled(await hide({ circle: 'web', feature: 'import', hidden: true }, as(yusuf)))
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Books: account, transaction, report`)
@@ -239,6 +241,10 @@ test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa,
   assert.equal(op, 'circle:feature:hide', 'no motion: his own write')
   assert.match(reason(await show({ circle: 'web', group: 'books', shown: false }, as(lea))), /the actor holds no mandate for arrange-features/)
   assert.match(reason(await show({ circle: 'brand', group: 'books', shown: true }, as(yusuf))), /arrange-features/)
+  assert.match(
+    reason(await hide({ circle: 'web', feature: 'task', hidden: true }, as(hugo))),
+    /^the actor holds arrange-features by no mandate covering web's records: mandate \S+ grants it to lead in brand over brand's records, issued by ag; a tenure of a role holding it there, lead in web \(mandate \S+, issued by ag\), or a motion of ag granting it over web's records would allow it$/,
+  )
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   assert.match(reason(await arrange({ circle: 'ag', features: layout.replace('Work:', 'Studio:') }, as(yusuf))), /arrange-features/)
   assert.match(reason(await arrange({ circle: 'web', features: web }, as(yusuf))), /web is no root/)

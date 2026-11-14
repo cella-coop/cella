@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-11-22
+updated = 2026-11-23
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -611,7 +611,10 @@ chooses what it shows.
   own}`): the layout by `circle:feature:arrange`, a circle's group by
   `circle:group:show` and its feature by `circle:feature:hide`. Core's
   guard on every op with a power checks the power, by the circle the
-  payload names.
+  payload names: a lead of Brand switching a feature of Web is refused,
+  the refusal naming `arrange-features`, Web, the mandate Brand's lead
+  holds over Brand alone, and a lead's seat in Web or the assembly's
+  motion as what would allow it.
 - **By motion**, citing a passed motion of a circle holding
   `arrange-features` over the circle as a collective mandate
   (`circle.arranges(decider, subject, day)`): the layout by

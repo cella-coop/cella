@@ -21,8 +21,10 @@ project` and `cella scaffold comments project` wrote as the task's are
 | mention | `comment`, `n`, `person` | each person a comment's text mentions, in order |
 | reaction | `comment`, `person`, `emoji` | one of core body's six, while it is on |
 
-`circle` names the circle that runs the project as text, as a motion
-does; nothing checks it against the circles. A project is **done** once it
+`circle` names the circle that runs the project by its id, a key into
+core's circles, the assembly's where a new project names none, which
+its New form offers as a select of the circles its reader reads, by
+name (`offered`). A project is **done** once it
 has milestones and every one is complete, and **active** otherwise; an
 archived project is hidden from lists, kept for the books and frozen.
 

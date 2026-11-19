@@ -185,7 +185,9 @@ The web shell serves it at `POST /api/circle-person/add`, and the
 people collection offers it from New, a create form, `Agent`, beside
 an invitation and a hire, as any person sees it, since `keep-agents`
 is every person's right: the agent's name, its address, its operator,
-the viewer where it names none, and its owning circle
+the viewer where it names none, and its owning circle, a select of
+the circles the viewer reads, posting the circle's id, the assembly
+where none is chosen, which the extension's `about` offers
 (`client/components/Add.svelte`).
 
 ## The agent's mandate

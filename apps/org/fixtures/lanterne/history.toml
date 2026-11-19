@@ -1,0 +1,8 @@
+# The years before Lanterne's own files: tools/fixture/history.mjs generates
+# them from the seed, by rules, from the founding on 1 March 2021 to the
+# fixture's day, 24 October 2026. The generated time and its months end on
+# 31 August 2026 and its projects, invoices, bills, expenses and pay runs
+# on 30 June 2026, where the fixture's own rows take over.
+
+seed = 20210301
+today = 2026-10-24

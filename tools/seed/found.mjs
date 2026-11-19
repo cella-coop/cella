@@ -35,6 +35,7 @@ import { snapshot, work } from './work.mjs'
 import { finance } from './finance.mjs'
 import { invitations, actions, adopted } from './governance.mjs'
 import { meetings } from './meeting.mjs'
+import { history } from '../fixture/history.mjs'
 import { files } from './file.mjs'
 
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
@@ -80,7 +81,9 @@ export function particulars(scope, motions) {
 
 // Founds the fixture `read` reads on `db`, an empty log, named `from`;
 // answers the founding's outcome and what it wrote, in words.
-export async function seed(db, read, { from, dir }) {
+export async function seed(db, read0, { from, dir }) {
+  // The years before the fixture's own files, generated, if it has them.
+  const read = history(read0)
   // Every write signature names the scope; a new connection reads it. Its
   // timezone rides beside it, whose day the notary dates every verdict
   // by. What the coop is called and what its papers print are no
@@ -409,12 +412,16 @@ export async function seed(db, read, { from, dir }) {
     if (invoicing.series) {
       await db.query('INSERT INTO invoice.series (name, next) VALUES ($1, $2)', [invoicing.series, invoicing.next])
     }
+    for (const s of invoicing.series_more ?? []) {
+      await db.query('INSERT INTO invoice.series (name, next) VALUES ($1, $2)', [s.name, s.next])
+    }
     for (const i of invoices) {
-      const number = Number(i.id.slice(invoicing.series.length + 1))
+      const name = i.series ?? invoicing.series
+      const number = Number(i.id.slice(name.length + 1))
       await db.query(
         `INSERT INTO invoice.invoice (id, series, number, issued, due, bill_to, bill_address, label, net, vat, total, voided, reason, circle)
          VALUES ($1, $2, $3, $4, $5, $6, $13, $7, cella.amount($8), cella.amount($9), cella.amount($10), $11, $12, coalesce($14, circle.assembly()))`,
-        [i.id, invoicing.series, number, day(i.issued), day(i.due), i.bill_to, i.label, i.net, i.vat || null, i.total, day(i.voided), i.reason ?? null, i.bill_address ?? null, i.circle ?? null],
+        [i.id, name, number, day(i.issued), day(i.due), i.bill_to, i.label, i.net, i.vat || null, i.total, day(i.voided), i.reason ?? null, i.bill_address ?? null, i.circle ?? null],
       )
       // The fixture keeps totals; each invoice carries them as one line,
       // its lines and payments the circle the invoice names.

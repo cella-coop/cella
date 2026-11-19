@@ -38,7 +38,7 @@ export async function finance(db, read, day) {
     await db.query('INSERT INTO payslip.terms (employee, employer, ratio) VALUES ($1, $2, $3)', [pay.terms.employee, pay.terms.employer, pay.terms.ratio])
   }
   for (const s of pay.salary ?? []) {
-    await db.query('INSERT INTO payslip.salary (member, "from", gross) VALUES ($1, $2, cella.amount($3))', [s.member, day(s.from), s.gross])
+    await db.query('INSERT INTO payslip.salary (member, "from", until, gross) VALUES ($1, $2, $4, cella.amount($3))', [s.member, day(s.from), s.gross, day(s.until)])
   }
   for (const r of pay.run ?? []) {
     await db.query('INSERT INTO payslip.run (month, generated) VALUES ($1, $2)', [r.month, day(r.generated)])
@@ -107,6 +107,12 @@ export async function finance(db, read, day) {
        SELECT made.id, made.circle, n, description, quantity, cella.amount(unit_price), cella.amount(amount), vat_rate FROM made, lines`,
       [b.id, b.supplier, b.reference, day(b.issued), day(b.due), b.label, b.category, day(b.recorded), b.recorder, JSON.stringify(b.line ?? []), b.circle ?? null],
     )
+  }
+  for (const b of bills.filter((b) => b.approved)) {
+    await db.query(`UPDATE bill.bill SET status = 'approved', approved = $2, approver = $3 WHERE id = $1`, [b.id, day(b.approved), b.approver])
+    if (b.paid) {
+      await db.query(`UPDATE bill.bill SET status = 'paid', paid = $2 WHERE id = $1`, [b.id, day(b.paid)])
+    }
   }
   if (bills.length) {
     await db.query(`SELECT setval('bill.number', $1)`, [Math.max(...bills.map((b) => Number(b.id.slice(3))))])

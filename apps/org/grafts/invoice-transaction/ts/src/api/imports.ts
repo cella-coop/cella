@@ -27,7 +27,7 @@ const percent = (typed: string) => {
 // rows sharing it making one invoice, `label` and `due`. An invoice
 // without its address is refused at issue (`invoice.identified`).
 // Each invoice is issued now, as the importing member, numbered in the
-// coop's series and posted, as one issued by hand is. Invoices issued
+// coop's current series, the latest with numbers left, and posted, as one issued by hand is. Invoices issued
 // before cella are in the old books, and come in through the FEC as their
 // entries, so nothing is posted twice. A line is labelled by its row's
 // invoice reference.
@@ -35,7 +35,7 @@ export const invoices: Importer = {
   title: 'Invoices to issue',
   formats: 'CSV with a row for each line: client, address, description, quantity, unit_price, vat_rate, and invoice, label and due if it has them',
   read: async (text, db) => {
-    const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.series ORDER BY name LIMIT 1')
+    const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.series WHERE until IS NULL OR next <= until ORDER BY name DESC LIMIT 1')
     const groups = new Map<string, { line: number; bill_to: string; bill_address: string; label: string; due?: string; lines: Line[]; unread: string | null }>()
     for (const { line, fields } of csv(text)) {
       const key = fields.invoice || `line ${line}`

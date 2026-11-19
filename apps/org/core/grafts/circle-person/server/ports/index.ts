@@ -42,14 +42,15 @@ export interface Operators {
   // one does; what the operator `operated` names, as `operator_of` names
   // one, is, `person`, `agent`, `role` or `circle`, null where the coop
   // holds none such; whether the actor is an agent, and answers for that
-  // operator on the verdict date (`answers_for`); the assembly, the owning
-  // circle where a write names none; and the verdict date.
-  load(agent: string, operated: string): Promise<{
+  // operator on the verdict date (`answers_for`); the owning circle, the
+  // one `circle` names by its id or the assembly where it names none, null
+  // where the id names no circle there is; and the verdict date.
+  load(agent: string, operated: string, circle: string | null): Promise<{
     taken: string | null
     operator: string | null
     agentActor: boolean
     answers: boolean
-    assembly: string
+    circle: string | null
     today: string
   }>
   // Writes the operator evolve made; false where the agent has one

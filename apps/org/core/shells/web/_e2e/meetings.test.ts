@@ -122,11 +122,15 @@ test('Camille schedules coordination for 2 November; Yusuf, whose power reaches 
   const web = await shell.act('/meetings', 'schedule', { ...fields, circle: 'web', title: 'Web' }, yusuf)
   assert.equal(web.state, 'refused')
   assert.match(web.reason ?? '', /^meeting is not enabled in web, which enables contact, document, expense, file, invoice, project, proposal, task, timesheet: enabling meeting in web \(enable-feature/, 'and his own circle has disabled its meetings')
-  // A meeting's circle is its owning circle, a key into core's circles:
-  // one the coop does not have is never written.
-  const nowhere = await shell.act('/meetings', 'schedule', { ...fields, circle: 'dreams' }, camille)
-  assert.equal(nowhere.state, 'failed')
-  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM meeting.meeting WHERE circle = 'dreams'`)).n, 0)
+  // A meeting's circle is its owning circle, a key into core's circles,
+  // named by its id: one the coop does not have, or one named by its
+  // name, is refused and never written.
+  for (const circle of ['dreams', 'Coordination']) {
+    const nowhere = await shell.act('/meetings', 'schedule', { ...fields, circle }, camille)
+    assert.equal(nowhere.state, 'refused')
+    assert.match(nowhere.reason ?? '', new RegExp(`^no circle ${circle}: a meeting names its circle by its id`))
+    assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM meeting.meeting WHERE circle = $1`, [circle])).n, 0)
+  }
 })
 
 test('its members draw up the agenda, reorder it and table the rate card; Thomas, seated elsewhere, may not', async () => {

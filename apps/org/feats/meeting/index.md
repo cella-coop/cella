@@ -51,8 +51,10 @@ document's card of it too.
 | `POST /api/meeting/minute` | confluent | each item alone | idempotent: the first day stands |
 | `meeting:body:save` | confluent | all or nothing | its body's save, the whole merged snapshot ([body](#body)) |
 
-- **schedule** puts a meeting of a circle at a day and time, in a place,
-  online or both.
+- **schedule** puts a meeting of a circle, named by its id, at a day and
+  time, in a place, online or both; a circle named by anything but the
+  id of one there is, its name among them, is refused, `no circle <it>:
+  a meeting names its circle by its id`.
 - **item.add** appends an item to the agenda; **item.move** moves one to
   an index of the agenda as its mover read it, its position becoming the
   midpoint of its new neighbours', so a move changes only its own row and

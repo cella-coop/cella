@@ -222,12 +222,13 @@ test('each handler writes the project evolve leaves, which its entries replay to
   assert.deepEqual(replay(await logged(), base).get(made.project), await row(made.project))
 })
 
-test('a write over a project or a milestone not there, or over an archived project, is refused before the append', async () => {
+test('a write over a project or a milestone not there, a circle named by anything but its id, or an archived project, is refused before the append', async () => {
   const { open, seen } = counted()
   const live = settledOf<Created>(await once(create, { title: 'Order paper' }, as(editor), open))
   seen.appends = 0
   assert.equal(reason(await once(complete, { project: live.project, n: 9 }, as(editor), open)), 'order-paper has no milestone 9')
   assert.equal(reason(await once(budget, { project: 'nowhere', amount: 1 }, as(editor), open)), 'no project nowhere. Name a project the coop holds.')
+  assert.equal(reason(await once(create, { title: 'Hang the banner', circle: 'Brand' }, as(editor), open)), 'no circle Brand: a project names its circle by its id. Choose a circle the coop has, by its id.', 'a circle named by its name, not its id, is refused')
   assert.equal(reason(await once(add, { project: 'proof-the-catalogue', title: 'More' }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24: its milestones change no more')
   assert.equal(reason(await once(budget, { project: 'proof-the-catalogue', amount: 1 }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24')
   assert.equal(seen.appends, 0, 'no refused write reached the append')

@@ -32,9 +32,9 @@ is:
   reads. The circles' event trigger passes the people's schema by, as it
   does the register's (`circle.cored`), and `cella migrate` fails a run
   that leaves one of its tables outside them (`circle.unsecured`).
-- `002-authority.sql`: who may act, below; `circle_person.standing`, a
-  registry, the one table it makes, under `registry` as the circles'
-  event trigger puts it.
+- `002-authority.sql`: who may act, below; `circle_person.standing` and
+  `circle_person.owning`, registries, the two tables it makes, each under
+  `registry` as the circles' event trigger puts it.
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
@@ -116,14 +116,29 @@ and removing one changes no other slice's authorization.
   which the feat's guard checks, so it opens no one else's rows to read
   ([rights](../../circle/index.md#rights)). A right reaches the whole
   coop.
+- `circle_person.register_owning(op, fn, owner)`: a slice registers in
+  `circle_person.owning` how an action of its reads the owning circle of
+  the record it concerns from the record itself: `fn`, `(payload) →
+  text`, the circle of the record the payload names by its id, read
+  from the record's own table, or null where there is none. Every
+  body's save registers one, `<feat>.owning`, and every comment's post,
+  resolve and react one, `<feat>.owning_comment`, which reads the circle
+  of the record the comment is on, so a body's save and a comment are
+  judged over their record's own circle and never over one a handler
+  put in their payload; a body's guard on its contributors reads the
+  same function ([body](../../body/index.md#the-live-session)).
 - `circle_person.empowered`, on every action in `cella.power`, the one
   guard that reads a permission's scope: the actor may use the action's
   power on the verdict date over the record the write concerns, by a
   seat's mandate covering its circle (`may`) or by a right
   (`entitled`), for the amount the payload names in the action's
-  `amount` field. The payload names the record's owning circle,
-  `circle`, as its handler reads it from the record or writes it there,
-  and one naming none concerns the root's, the assembly's. Refused, it
+  `amount` field. The record's owning circle is
+  `circle_person.owning_circle(payload)`'s: where the action's slice
+  registered how to read it from the record, what that reads, and the
+  payload's `circle` is never read; a write that reads no record there
+  is refused, saying so. Otherwise the payload names it, `circle`, as
+  its handler reads it from the record or writes it there, and one
+  naming none concerns the root's, the assembly's. Refused, it
   names the mandate missing or exceeded and what would fix it, read by
   `circle_person.why_not(actor, power, cents, about, day)`, with the
   values it read: where the actor holds the power by a mandate on a seat

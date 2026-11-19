@@ -274,11 +274,14 @@ sequenceDiagram
   ([architecture](architecture.md#circles-are-core)).
 - **Who may write is checked by a guard like any other.** Each op that needs a power
   names it in `cella.power`, registered by its feat or by core's circles;
-  the membership feat, which says whether a seat counts, attaches a guard
+  core's circle-person graft, which reads the seats, attaches a guard
   to every such op that the actor holds, on the verdict date, a seat
   (core's, read from the circles' members and the roles' tenures) whose role has a mandate granting the power,
   whose scope covers the owning circle of the record the write's
-  payload names, the root's where it names none, within its limit for
+  payload names, read from the record itself where its slice registers
+  how, as every body's save and every comment does, so a handler's
+  payload never chooses it, else the circle the payload names, the
+  root's where it names none, within its limit for
   the write's amount, or a right granting it, which reaches the whole
   coop: every person,
   every member or every employee, as core's person says the actor is one

@@ -9,6 +9,18 @@ GRANT UPDATE (body) ON patronage.distribution TO cella_app;
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('patronage:body:save-distribution', 'discuss', NULL, 'patronage');
 
+-- patronage:body:save-distribution: the owning circle of the distribution the save names, read from the
+-- distribution itself, never from the save's payload: circle-person's guard
+-- judges the saver's power over it, and the guard below each
+-- contributor's `discuss`.
+CREATE FUNCTION patronage.owning_distribution(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM patronage.distribution r WHERE r.id = (owning_distribution.payload ->> 'distribution');
+END;
+
+SELECT circle_person.register_owning('patronage:body:save-distribution', 'patronage.owning_distribution(jsonb)', 'patronage');
+
 -- patronage:body:save-distribution: every person its entry names as a contributor since the last
 -- save holds `discuss` in the record's circle on the verdict date, as
 -- core body's session asks of each at every update. Refused, it names
@@ -16,10 +28,10 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 CREATE FUNCTION patronage.contributed_distribution(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || (contributed_distribution.payload ->> 'circle') || ': '
+  SELECT 'a body''s save names a contributor who holds no discuss in ' || patronage.owning_distribution(contributed_distribution.payload) || ': '
       || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed_distribution.payload -> 'contributors', '[]')) c
-  WHERE NOT circle_person.may(c, 'discuss', NULL, contributed_distribution.payload ->> 'circle', cella.verdict_date())
+  WHERE NOT circle_person.may(c, 'discuss', NULL, patronage.owning_distribution(contributed_distribution.payload), cella.verdict_date())
   HAVING count(*) > 0;
 END;
 

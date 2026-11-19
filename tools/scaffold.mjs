@@ -266,18 +266,30 @@ GRANT UPDATE (body) ON ${F}.${F} TO cella_app;
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('${F}:body:save', 'discuss', NULL, '${F}');
 
+-- ${F}:body:save: the owning circle of the ${F} the save names, read from
+-- the ${F} itself, never from the save's payload: circle-person's guard
+-- judges the saver's power over it, and the guard below each
+-- contributor's \`discuss\`.
+CREATE FUNCTION ${F}.owning(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM ${F}.${F} r WHERE r.id = (owning.payload ->> '${F}');
+END;
+
+SELECT circle_person.register_owning('${F}:body:save', '${F}.owning(jsonb)', '${F}');
+
 -- ${F}:body:save: every person its entry names as a contributor since the
 -- last save holds \`discuss\` in the ${F}'s circle on the verdict date, as
 -- core body's session asks of each at every update; the saver's own power
--- is circle-person's guard's, over the circle the payload names. Refused,
+-- is circle-person's guard's, over the ${F}'s own circle. Refused,
 -- it names who does not and what would let them.
 CREATE FUNCTION ${F}.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || (contributed.payload ->> 'circle') || ': '
+  SELECT 'a body''s save names a contributor who holds no discuss in ' || ${F}.owning(contributed.payload) || ': '
       || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
-  WHERE NOT circle_person.may(c, 'discuss', NULL, contributed.payload ->> 'circle', cella.verdict_date())
+  WHERE NOT circle_person.may(c, 'discuss', NULL, ${F}.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;
 END;
 
@@ -530,7 +542,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 -- the order its text gives them. A reply answers a root: a reply to a
 -- reply is refused, naming the root to reply to, as is a mention of no
 -- one the coop knows. That the actor may discuss in the ${F}'s circle is
--- the power's guard's, over the circle the payload names.
+-- the power's guard's, over the ${F}'s own circle (\`${F}.owning_comment\`).
 CREATE FUNCTION ${F}.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -596,6 +608,18 @@ BEGIN ATOMIC
   LEFT JOIN ${F}.comment c ON c.id::text = p.comment
   LEFT JOIN LATERAL (SELECT x.policy, x.set_by FROM circle.settings(c.circle) x WHERE x.name = 'reactions') s ON true;
 END;
+
+-- ${F}:comment:post, resolve and react: the owning circle of the ${F} the
+-- comment is on, read from the comment's ${F} itself, never from the
+-- payload: circle-person's guard judges the actor's \`discuss\` over it.
+CREATE FUNCTION ${F}.owning_comment(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT t.circle FROM ${F}.comment c JOIN ${F}.${F} t ON t.id = c.${F} WHERE c.id::text = (owning_comment.payload ->> 'comment');
+END;
+
+SELECT circle_person.register_owning(op, '${F}.owning_comment(jsonb)', '${F}')
+FROM unnest(ARRAY['${F}:comment:post', '${F}:comment:resolve', '${F}:comment:react']) AS op;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('${F}:comment:post', '${F}.posts(jsonb)', '${F}'),

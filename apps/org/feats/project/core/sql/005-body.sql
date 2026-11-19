@@ -9,18 +9,30 @@ GRANT UPDATE (body) ON project.project TO cella_app;
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('project:body:save', 'discuss', NULL, 'project');
 
+-- project:body:save: the owning circle of the project the save names, read from the
+-- project itself, never from the save's payload: circle-person's guard
+-- judges the saver's power over it, and the guard below each
+-- contributor's `discuss`.
+CREATE FUNCTION project.owning(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM project.project r WHERE r.id = (owning.payload ->> 'project');
+END;
+
+SELECT circle_person.register_owning('project:body:save', 'project.owning(jsonb)', 'project');
+
 -- project:body:save: every person its entry names as a contributor since the
 -- last save holds `discuss` in the project's circle on the verdict date, as
 -- core body's session asks of each at every update; the saver's own power
--- is circle-person's guard's, over the circle the payload names. Refused,
+-- is circle-person's guard's, over the project's own circle. Refused,
 -- it names who does not and what would let them.
 CREATE FUNCTION project.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || (contributed.payload ->> 'circle') || ': '
+  SELECT 'a body''s save names a contributor who holds no discuss in ' || project.owning(contributed.payload) || ': '
       || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
-  WHERE NOT circle_person.may(c, 'discuss', NULL, contributed.payload ->> 'circle', cella.verdict_date())
+  WHERE NOT circle_person.may(c, 'discuss', NULL, project.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;
 END;
 

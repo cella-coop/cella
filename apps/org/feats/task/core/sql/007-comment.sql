@@ -3,7 +3,7 @@
 -- the order its text gives them. A reply answers a root: a reply to a
 -- reply is refused, naming the root to reply to, as is a mention of no
 -- one the coop knows. That the actor may discuss in the task's circle is
--- the power's guard's, over the circle the payload names.
+-- the power's guard's, over the task's own circle (`task.owning_comment`).
 CREATE FUNCTION task.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -69,6 +69,18 @@ BEGIN ATOMIC
   LEFT JOIN task.comment c ON c.id::text = p.comment
   LEFT JOIN LATERAL (SELECT x.policy, x.set_by FROM circle.settings(c.circle) x WHERE x.name = 'reactions') s ON true;
 END;
+
+-- task:comment:post, resolve and react: the owning circle of the task the
+-- comment is on, read from the comment's task itself, never from the
+-- payload: circle-person's guard judges the actor's `discuss` over it.
+CREATE FUNCTION task.owning_comment(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT t.circle FROM task.comment c JOIN task.task t ON t.id = c.task WHERE c.id::text = (owning_comment.payload ->> 'comment');
+END;
+
+SELECT circle_person.register_owning(op, 'task.owning_comment(jsonb)', 'task')
+FROM unnest(ARRAY['task:comment:post', 'task:comment:resolve', 'task:comment:react']) AS op;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('task:comment:post', 'task.posts(jsonb)', 'task'),

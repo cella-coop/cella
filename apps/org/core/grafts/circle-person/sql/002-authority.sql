@@ -298,25 +298,78 @@ RETURN CASE
   ELSE circle_person.why_not(refused.actor, refused.power, refused.cents, refused.about, refused.day)
 END;
 
+-- How an op reads the owning circle of the record it concerns from the
+-- record itself: `fn`, `(payload) → text`, the circle of the record the
+-- payload names, read from the record's own table by its id, or null
+-- where there is none. A slice's migration registers it by
+-- `register_owning`, and never inserts the row itself; every body's save
+-- and every comment registers one, so their power is never judged over a
+-- circle their payload names.
+CREATE TABLE circle_person.owning (
+  op text PRIMARY KEY,
+  fn regprocedure NOT NULL,
+  owner text NOT NULL
+);
+
+COMMENT ON TABLE circle_person.owning IS 'registry: how an op reads the owning circle of its record from the record, as each slice registers it';
+
+GRANT SELECT ON circle_person.owning TO cella_app, cella_guards;
+
+CREATE FUNCTION circle_person.register_owning(op text, fn regprocedure, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle_person.owning (op, fn, owner) VALUES (register_owning.op, register_owning.fn, register_owning.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, text) FROM PUBLIC;
+
+-- The owning circle of the record the write being judged concerns: where
+-- its op registered how to read it from the record, what that reads, null
+-- where there is no such record, and the payload's `circle` never read;
+-- otherwise the payload's `circle`, as its handler reads it from the
+-- record or writes it there, and the root's, the assembly's, where it
+-- names none.
+CREATE FUNCTION circle_person.owning_circle(payload jsonb) RETURNS text
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  call text;
+  found text;
+BEGIN
+  SELECT format('SELECT %I.%I($1)', n.nspname, p.proname) INTO call
+  FROM circle_person.owning o
+  JOIN pg_catalog.pg_proc p ON p.oid = o.fn
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE o.op = cella.action();
+  IF call IS NULL THEN
+    RETURN coalesce(payload ->> 'circle', circle.assembly());
+  END IF;
+  EXECUTE call INTO found USING payload;
+  RETURN found;
+END
+$$;
+
 -- Every op with a power in cella.power — the actor holds it on the verdict
 -- date, by a seat's mandate whose scope covers the owning circle of the
 -- record the write concerns, or by a right, within the mandate's limit
--- for the amount the payload names. The payload names the record's
--- circle, `circle`, as its handler reads it from the record or writes it
--- there, and one naming none concerns the root's, the assembly's. This is
--- the one guard that reads a permission's scope: no slice checks it again.
--- A right reaches the whole coop. Refused, `why_not` says by what
--- mandate, missing or exceeded, and what would fix it.
+-- for the amount the payload names. The record's circle is
+-- `owning_circle`'s: read from the record where its op registered how, so
+-- a body's save or a comment is judged over its record's own circle and
+-- never one its payload names, and refused where there is no such record;
+-- otherwise the payload's. This is the one guard that reads a
+-- permission's scope: no slice checks it again. A right reaches the whole
+-- coop. Refused, `why_not` says by what mandate, missing or exceeded, and
+-- what would fix it.
 CREATE FUNCTION circle_person.empowered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
+    WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
     ELSE circle_person.refused(cella.actor(), w.power, w.cents, w.about, cella.verdict_date())
   END
   FROM (
     SELECT p.op, p.power, p.amount, (payload ->> p.amount)::bigint AS cents,
-      coalesce(payload ->> 'circle', circle.assembly()) AS about
+      circle_person.owning_circle(payload) AS about
     FROM cella.power p
     WHERE p.op = cella.action()
   ) w;

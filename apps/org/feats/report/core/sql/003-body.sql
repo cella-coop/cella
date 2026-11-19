@@ -9,6 +9,18 @@ GRANT UPDATE (body) ON report.report TO cella_app;
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('report:body:save-body', 'discuss', NULL, 'report');
 
+-- report:body:save-body: the owning circle of the report the save names, read from the
+-- report itself, never from the save's payload: circle-person's guard
+-- judges the saver's power over it, and the guard below each
+-- contributor's `discuss`.
+CREATE FUNCTION report.owning(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM report.report r WHERE r.id = (owning.payload ->> 'report');
+END;
+
+SELECT circle_person.register_owning('report:body:save-body', 'report.owning(jsonb)', 'report');
+
 -- report:body:save-body: every person its entry names as a contributor since the last
 -- save holds `discuss` in the record's circle on the verdict date, as
 -- core body's session asks of each at every update. Refused, it names
@@ -16,10 +28,10 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 CREATE FUNCTION report.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || (contributed.payload ->> 'circle') || ': '
+  SELECT 'a body''s save names a contributor who holds no discuss in ' || report.owning(contributed.payload) || ': '
       || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
-  WHERE NOT circle_person.may(c, 'discuss', NULL, contributed.payload ->> 'circle', cella.verdict_date())
+  WHERE NOT circle_person.may(c, 'discuss', NULL, report.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;
 END;
 

@@ -308,7 +308,13 @@ saves nothing itself, since the server signs with none
   refuses where the two differ; so a save replaces the body
   only where its snapshot holds the one it replaces, and a stale
   snapshot never erases another editor's save. The feat's fold sets the
-  record's `body` column to it. Then the browser posts `saved` to the
+  record's `body` column to it. A save's guards read the record's
+  owning circle from the record, by the id the save names, never from
+  the `circle` its payload carries: the feat's `<feat>.owning` reads
+  it, circle-person's guard judges the saver's `discuss` over it, and
+  the feat's guard each contributor's
+  ([circle-person](../grafts/circle-person/index.md)). Then the browser
+  posts `saved` to the
   live address: the session reads the snapshot the record holds now, as
   that editor reads it, counts from it who contributed since, and tells
   every editor (`saved`) with the snapshot and its hash, which each
@@ -410,7 +416,11 @@ reference to a core person by address, `@[address]` in the comment's
 text and a row of the feat's mention table, that the thread draws by
 their current name, an erased person's as erased. A thread's events sit
 in the record's Activity with the log's, and a mention is a row of the
-person's Inbox: no page gathers every comment.
+person's Inbox: no page gathers every comment. Posting, resolving and
+reacting are judged over the owning circle of the record the comment is
+on, read from the record by `<feat>.owning_comment`, never from the
+`circle` the payload carries
+([circle-person](../grafts/circle-person/index.md)).
 
 A feat gains a body or threads by `cella scaffold body|comments <feat>`
 ([the CLI](../../rs/index.md#commands)), which writes them into its own

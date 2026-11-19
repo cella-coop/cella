@@ -43,7 +43,7 @@ The notary is the scope's office for every action, and a layer under every feat 
 | `cella.redact(subject, class)` | the owner's: sets a subject's registered columns of a class to `redacted` (text), `"redacted"` (JSON) or NULL |
 
 The org core's SQL beside the extension (`sql/`) adds the app's role, the
-guards' and the analytics', who reads ([below](#reads)), the folds and a document's line arithmetic, so the extension ships no new version for them. It is the one core SQL that makes `cella.*` and reads the clock ([architecture](../../../../_corpus/doc/architecture.md#sql)):
+guards' and the analytics', who reads ([below](#reads)), the folds, a body's personal mode ([personal bodies](../body/index.md#personal-bodies)) and a document's line arithmetic, so the extension ships no new version for them. It is the one core SQL that makes `cella.*` and reads the clock ([architecture](../../../../_corpus/doc/architecture.md#sql)):
 
 | SQL | What |
 |---|---|

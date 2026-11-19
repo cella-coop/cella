@@ -71,11 +71,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('invoice:body:save', 'invoice.legible(jsonb)', 'invoice');
 
--- invoice:body:save: the body set to the snapshot its entry carries, in hex.
+-- invoice:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION invoice.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE invoice.invoice SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE invoice.invoice SET body = cella.body_folded('invoice.invoice', 'id', fold_body_save.entry -> 'payload' ->> 'invoice', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save.entry -> 'payload' ->> 'invoice');
 END;
 

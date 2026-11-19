@@ -393,6 +393,39 @@ the Loro document, the session's address and the feat's save write,
 sent by the page's `send`: the editor knows
 nothing of where the bytes are kept.
 
+## Personal bodies
+
+A body on a record about a person or party, a contact's notes or a
+person's, is personal data: what is written there is about them, so it
+stays out of the log as their name and email do
+([trust](../../../../_corpus/doc/trust.md#personal-data)). A slice
+declares its collection's body personal in its SQL, by core body's
+register: the record's `body` column registered in `cella.personal`, as
+any personal column is, with its retention class and the column naming
+whom the record is about, its subject. A body its slice does not
+register is the coop's, and its saves enter the log as written.
+
+A personal body is saved, read and edited live as any body is: the
+record's column holds the snapshot, read under the record's row-level
+policy, and the session, the editor and the page know nothing of the
+mode. What differs is the entry. The save's handler hands the snapshot
+to `cella.body_logged(record, key, id, snapshot)`, the record's table,
+the column its id is in, the id and the snapshot as the row holds it;
+it answers the snapshot in hex where the table's body is not
+registered, and where it is, the snapshot marked personal under the
+row's subject, so `cella.submit` seals it in the vault under that
+subject's key for the body's class and the year and the entry carries
+its commitment alone: no byte of a personal body is in the log, its
+digest or its stored payload. The save's fold sets the body by
+`cella.body_folded(record, key, id, n, snapshot)`: a snapshot in hex as
+it was written, a commitment kept in `cella.commitment` and the body
+left null, as a folded scope opens no commitment, so the folded
+record's state hash matches the source's by its commitment
+([folds](../../../../_corpus/doc/architecture.md#folds)). Both are org
+core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
+feat that keeps a body saves and folds through them, so a slice turns
+its body personal by its `cella.personal` row alone.
+
 ## Threads
 
 A record's comments are its feat's own: each feat that has them keeps

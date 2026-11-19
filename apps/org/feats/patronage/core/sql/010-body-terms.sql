@@ -72,11 +72,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('patronage:body:save-terms', 'patronage.legible_terms(jsonb)', 'patronage');
 
--- patronage:body:save-terms: the body set to the snapshot its entry carries, in hex.
+-- patronage:body:save-terms: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION patronage.fold_body_save_terms(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE patronage.terms SET body = decode(fold_body_save_terms.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE patronage.terms SET body = cella.body_folded('patronage.terms', 'id', fold_body_save_terms.entry -> 'payload' ->> 'terms', (fold_body_save_terms.entry ->> 'n')::bigint, fold_body_save_terms.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save_terms.entry -> 'payload' ->> 'terms');
 END;
 

@@ -78,11 +78,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('file:body:save', 'file.legible(jsonb)', 'file');
 
--- file:body:save: the body set to the snapshot its entry carries, in hex.
+-- file:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION file.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE file.file SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE file.file SET body = cella.body_folded('file.file', 'id', fold_body_save.entry -> 'payload' ->> 'file', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save.entry -> 'payload' ->> 'file');
 END;
 

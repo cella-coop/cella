@@ -71,11 +71,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:body:save-period', 'account.legible_period(jsonb)', 'account');
 
--- account:body:save-period: the body set to the snapshot its entry carries, in hex.
+-- account:body:save-period: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION account.fold_body_save_period(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE account.period SET body = decode(fold_body_save_period.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE account.period SET body = cella.body_folded('account.period', 'month', fold_body_save_period.entry -> 'payload' ->> 'period', (fold_body_save_period.entry ->> 'n')::bigint, fold_body_save_period.entry -> 'payload' -> 'snapshot')
   WHERE month = (fold_body_save_period.entry -> 'payload' ->> 'period');
 END;
 

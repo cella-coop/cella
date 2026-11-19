@@ -568,7 +568,12 @@ erased until their legal clock runs out.
   text, and no tool can tell sanely, without a model reading it, what
   personal data a sentence holds: what someone writes there is theirs to
   keep fit to be logged, and a body's snapshot and a comment's text
-  enter the log as written. What cella controls is the structured
+  enter the log as written. A body on a record about a person or party
+  is the exception, since what is written there is about them: its
+  slice declares it personal, and its save seals the snapshot in the
+  vault under whom the record is about and logs its commitment alone
+  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)).
+  What cella controls is the structured
   reference: a mention names a core person by their address, the
   pseudonym every entry names them by, never by their name, which the
   thread reads as it stands, so erasing the person's name erases what

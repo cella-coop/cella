@@ -72,11 +72,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('patronage:body:save-distribution', 'patronage.legible_distribution(jsonb)', 'patronage');
 
--- patronage:body:save-distribution: the body set to the snapshot its entry carries, in hex.
+-- patronage:body:save-distribution: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION patronage.fold_body_save_distribution(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE patronage.distribution SET body = decode(fold_body_save_distribution.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE patronage.distribution SET body = cella.body_folded('patronage.distribution', 'id', fold_body_save_distribution.entry -> 'payload' ->> 'distribution', (fold_body_save_distribution.entry ->> 'n')::bigint, fold_body_save_distribution.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save_distribution.entry -> 'payload' ->> 'distribution');
 END;
 

@@ -44,11 +44,13 @@ BEGIN ATOMIC
   WHERE id = fold_set.entry -> 'payload' ->> 'task';
 END;
 
--- task:body:save: the body set to the snapshot its entry carries, in hex.
+-- task:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION task.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE task.task SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE task.task SET body = cella.body_folded('task.task', 'id', fold_body_save.entry -> 'payload' ->> 'task', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = fold_body_save.entry -> 'payload' ->> 'task';
 END;
 

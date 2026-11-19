@@ -15,7 +15,7 @@ type Action = keyof typeof actions
 // so a stale snapshot never erases another editor's save. A snapshot
 // with no canonical form is refused by the column.
 export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(typeof actions)['project:body:save'], BodySaved>> {
-  let snapshot = ''
+  let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
     op: 'project:body:save' satisfies Action,
@@ -26,8 +26,8 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
         [input.project],
       )
       replaced = held.rows[0]?.replaced ?? ''
-      const { rows } = await tx.query<{ circle: string; snapshot: string }>(
-        `UPDATE project.project SET body = $2 WHERE id = $1 RETURNING circle, encode(body, 'hex') AS snapshot`,
+      const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
+        `UPDATE project.project SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('project.project', 'id', id::text, body) AS snapshot`,
         [input.project, input.snapshot],
       )
       if (!rows[0]) {
@@ -36,7 +36,8 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
       snapshot = rows[0].snapshot
       return { project: input.project, circle: rows[0].circle }
     },
-    // The log keeps the snapshot, in hex, which its fold sets the body to,
+    // The log keeps the snapshot, in hex or, where its body is personal, as
+    // its commitment (`cella.body_logged`), which its fold sets the body by,
     // the base it was merged from and the hash of the body it replaced, and
     // who contributed to it since the last.
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),

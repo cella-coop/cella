@@ -12,7 +12,7 @@ type Action = keyof typeof actions
 // payload with `replaced`, the hash of the body it replaces, read under
 // the row's lock; the feat's guard refuses the save where they differ.
 export async function saveBodyAccount(input: BodySaveAccount, deps: Deps): Promise<Outcome<(typeof actions)['account:body:save-account'], BodySavedAccount>> {
-  let snapshot = ''
+  let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
     op: 'account:body:save-account' satisfies Action,
@@ -23,8 +23,8 @@ export async function saveBodyAccount(input: BodySaveAccount, deps: Deps): Promi
         [input.account],
       )
       replaced = held.rows[0]?.replaced ?? ''
-      const { rows } = await tx.query<{ circle: string; snapshot: string }>(
-        `UPDATE account.account SET body = $2 WHERE code = $1 RETURNING circle, encode(body, 'hex') AS snapshot`,
+      const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
+        `UPDATE account.account SET body = $2 WHERE code = $1 RETURNING circle, cella.body_logged('account.account', 'code', code::text, body) AS snapshot`,
         [input.account, input.snapshot],
       )
       if (!rows[0]) {

@@ -72,11 +72,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:body:save-terms', 'account.legible_terms(jsonb)', 'account');
 
--- account:body:save-terms: the body set to the snapshot its entry carries, in hex.
+-- account:body:save-terms: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION account.fold_body_save_terms(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE account.terms SET body = decode(fold_body_save_terms.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE account.terms SET body = cella.body_folded('account.terms', 'id', fold_body_save_terms.entry -> 'payload' ->> 'terms', (fold_body_save_terms.entry ->> 'n')::bigint, fold_body_save_terms.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save_terms.entry -> 'payload' ->> 'terms');
 END;
 

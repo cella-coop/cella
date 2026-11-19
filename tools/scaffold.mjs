@@ -312,11 +312,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('${F}:body:save', '${F}.based(jsonb)', '${F}');
 
--- ${F}:body:save: the body set to the snapshot its entry carries, in hex.
+-- ${F}:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (\`cella.body_folded\`).
 CREATE FUNCTION ${F}.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE ${F}.${F} SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE ${F}.${F} SET body = cella.body_folded('${F}.${F}', 'id', fold_body_save.entry -> 'payload' ->> '${F}', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = fold_body_save.entry -> 'payload' ->> '${F}';
 END;
 
@@ -360,7 +362,7 @@ type Action = keyof typeof actions
 // so a stale snapshot never erases another editor's save. A snapshot
 // with no canonical form is refused by the column.
 export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(typeof actions)['${F}:body:save'], BodySaved>> {
-  let snapshot = ''
+  let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
     op: '${F}:body:save' satisfies Action,
@@ -371,8 +373,8 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
         [input.${F}],
       )
       replaced = held.rows[0]?.replaced ?? ''
-      const { rows } = await tx.query<{ circle: string; snapshot: string }>(
-        \`UPDATE ${F}.${F} SET body = $2 WHERE id = $1 RETURNING circle, encode(body, 'hex') AS snapshot\`,
+      const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
+        \`UPDATE ${F}.${F} SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('${F}.${F}', 'id', id::text, body) AS snapshot\`,
         [input.${F}, input.snapshot],
       )
       if (!rows[0]) {
@@ -381,7 +383,8 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
       snapshot = rows[0].snapshot
       return { ${F}: input.${F}, circle: rows[0].circle }
     },
-    // The log keeps the snapshot, in hex, which its fold sets the body to,
+    // The log keeps the snapshot, in hex or, where its body is personal, as
+    // its commitment (\`cella.body_logged\`), which its fold sets the body by,
     // the base it was merged from and the hash of the body it replaced, and
     // who contributed to it since the last.
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),

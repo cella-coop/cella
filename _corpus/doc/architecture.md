@@ -2754,7 +2754,10 @@ handler wrote the value by `cella.commits`: it keeps the commitment in
 `cella.commitment` and writes the column as erasure leaves it,
 `redacted` where it is text or JSON and null elsewhere, since a folded
 scope opens no commitment; a number a trigger takes no null in, as a
-time entry's minutes, as one, the least it holds. A fold writes only its
+time entry's minutes, as one, the least it holds. A personal body's
+snapshot is such a value, folded by `cella.body_folded`, which keeps its
+commitment and leaves the body null
+([personal bodies](../../apps/org/core/body/index.md#personal-bodies)). A fold writes only its
 own slice's schema, as its handler does, and another slice's only by the
 fold that slice publishes of the write its handler called, as
 `transaction.fold_record` posts the entry `record` posted; it reads

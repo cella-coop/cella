@@ -77,11 +77,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('payslip:body:save', 'payslip.legible(jsonb)', 'payslip');
 
--- payslip:body:save: the body set to the snapshot its entry carries, in hex.
+-- payslip:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION payslip.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE payslip.payslip SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE payslip.payslip SET body = cella.body_folded('payslip.payslip', 'id', fold_body_save.entry -> 'payload' ->> 'payslip', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save.entry -> 'payload' ->> 'payslip');
 END;
 

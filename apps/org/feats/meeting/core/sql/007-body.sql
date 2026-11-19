@@ -71,11 +71,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('meeting:body:save', 'meeting.legible(jsonb)', 'meeting');
 
--- meeting:body:save: the body set to the snapshot its entry carries, in hex.
+-- meeting:body:save: the body set to the snapshot its entry carries, in hex,
+-- or null where its body is personal and the entry keeps its commitment
+-- (`cella.body_folded`).
 CREATE FUNCTION meeting.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE meeting.meeting SET body = decode(fold_body_save.entry -> 'payload' ->> 'snapshot', 'hex')
+  UPDATE meeting.meeting SET body = cella.body_folded('meeting.meeting', 'id', fold_body_save.entry -> 'payload' ->> 'meeting', (fold_body_save.entry ->> 'n')::bigint, fold_body_save.entry -> 'payload' -> 'snapshot')
   WHERE id = (fold_body_save.entry -> 'payload' ->> 'meeting');
 END;
 

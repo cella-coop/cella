@@ -1,7 +1,7 @@
 -- What of a contact is personal data: a company's name and contact
 -- details, and every contact's address, all of class `contact`, erased
--- when asked. Its notes are its body, free text that is its author's
--- (trust.md, "Personal data"). A person contact's name, email
+-- when asked. Its notes are its body, personal too, registered with the
+-- body (`006-body.sql`). A person contact's name, email
 -- and phone are core person's, registered there by their address. A
 -- company's are registered so its writes commit to them too, but only a
 -- person is erased. The id is the slug invoices and projects name the

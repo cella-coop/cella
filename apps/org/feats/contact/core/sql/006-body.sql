@@ -6,6 +6,14 @@ ALTER TABLE contact.contact ADD COLUMN body bytea CHECK (body IS NULL OR cella.d
 
 GRANT UPDATE (body) ON contact.contact TO cella_app;
 
+-- A contact's body is personal (core body's index.md, "Personal bodies"):
+-- its notes are about the person or party it is, so each save seals its
+-- snapshot in the vault under the contact, of class `contact`, and its
+-- entry keeps the commitment alone, as the founding carries the body a
+-- seed writes; erasing a person redacts it with their other contact data.
+INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES
+  ('contact', 'contact', 'body', 'contact', 'id', 'contact');
+
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('contact:body:save', 'discuss', NULL, 'contact');
 

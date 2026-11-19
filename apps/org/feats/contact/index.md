@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -41,9 +41,13 @@ at Lanterne and, at rung 3, its e-invoicing route. A company's name,
 email and phone, and every contact's address, are registered as
 personal data, of class `contact`, by its id (`003-personal.sql`):
 every write commits to them in the log and keeps them in the vault, and
-erasing a person redacts them. A contact's notes are its body, free
-text that is its author's to keep fit to be logged, and enter the log
-as written ([trust](../../../../_corpus/doc/trust.md#personal-data)).
+erasing a person redacts them. A contact's notes are its body, and
+personal too, since what is written there is about the person or party
+it is: its `body` is registered of class `contact` by its id
+(`006-body.sql`), so a save's entry keeps its commitment alone, its
+snapshot sealed in the vault under the contact, and erasing a person
+redacts their notes with the rest ([personal
+bodies](../../core/body/index.md#personal-bodies)).
 
 ## The client role
 
@@ -105,7 +109,8 @@ refused.
 - a contact's `client` is a stage of the client role, or none;
 - a person contact names a core person and keeps no name, email or
   phone of its own; a company names none and keeps its own name;
-- a person's personal data is committed to the log, never written into it.
+- a person's personal data, their contact's notes among it, is committed
+  to the log, never written into it.
 
 What it does not own: which invoices bill a contact (`contact-invoice`),
 which projects it commissioned (`contact-project`).
@@ -214,7 +219,9 @@ Roux, a person whose `parent` is Les Halles, who runs its online shop
 and is no client, since Lanterne bills Les Halles and not her. She is a
 core person (`person.toml`), in People with no chip; what Lanterne knows
 of her, its notes on her, is her contact's body. Each contact's notes
-are its body, which the seed writes from `contact.toml`:
+are its body, which the seed writes from `contact.toml`, carried by the
+founding as every personal value is, its commitment in the log and its
+snapshot in the vault, so no contact's notes are in Lanterne's log:
 
 | Contact | Form | Work |
 |---|---|---|
@@ -236,4 +243,4 @@ Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-con
 
 ## Body
 
-A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`sql/006-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.
+A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`sql/006-body.sql`). It is personal, registered in `cella.personal` beside the column, so its save hands the snapshot to `cella.body_logged` and its fold sets it by `cella.body_folded`: the entry keeps its commitment alone, and a fold leaves the body null under it ([personal bodies](../../core/body/index.md#personal-bodies)); once a person contact is erased, their notes read as erased and a later save of them is refused. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.

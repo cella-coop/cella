@@ -1,11 +1,14 @@
-// A personal body, end to end on a seeded Lanterne: a contact's body,
-// registered personal inside the write as its slice's `cella.personal`
-// row registers it, is saved by Camille through the contact feat's own
+// A personal body, end to end on a seeded Lanterne. The founding carries
+// every contact's notes, the bodies the seed wrote, as their commitments:
+// no byte of any is in the log, each sealed in the vault under its
+// contact. A contact's body, registered personal by the contact feat's
+// `cella.personal` row, is saved by Camille through the feat's own
 // handler. The record holds the snapshot, the vault seals it under the
 // contact, and the entry the log keeps carries its commitment alone, no
 // byte of the snapshot in its payload; the save's fold, given the
 // entry, keeps the commitment and leaves the body null. A body not
-// registered is saved as written, its entry carrying the snapshot in hex,
+// registered, the contact's row dropped inside the write, is saved as
+// written, its entry carrying the snapshot in hex,
 // which its fold sets the body to. Then Margaux Roux, a person among the
 // contacts, is erased by her right after her body's save: the body is
 // redacted to null and reads as erased, its key and sealed snapshot gone,
@@ -30,6 +33,7 @@ import { sign } from './lanterne.ts'
 const su = new pg.Client()
 const camille = 'camille@lanterne.example'
 const contact = 'velo'
+const margaux = 'halles-roux'
 
 before(async () => {
   await su.connect()
@@ -46,32 +50,32 @@ const note = (text: string) => {
   return doc.export({ mode: 'snapshot' })
 }
 
-const register = `INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES ('contact', 'contact', 'body', 'contact', 'id', 'contact')`
+const unregister = `DELETE FROM cella.personal WHERE schema = 'contact' AND tab = 'contact' AND col = 'body'`
 const field = 'contact.contact.body'
 
 // What a save left before its transaction rolled back: the entry the log
-// keeps, the vault's secrets for the body, the body the record holds and
-// the body the save's fold writes from the entry.
+// keeps, the vault's secrets it sealed for the body, the body the record
+// holds and the body the save's fold writes from the entry.
 type Left = { n: string; payload: Record<string, unknown>; sealed: { subject: string; class: string }[]; held: string | null; folded: string | null }
 
-// Camille's save of a contact's body, its contact's body registered
-// personal first where `personal`, read and rolled back; `then`, given
-// what the save left, runs after it in the same transaction, as the
-// superuser.
+// Camille's save of a contact's body, personal as the contact feat
+// registers it where `personal`, its registration dropped first where
+// not, read and rolled back; `then`, given what the save left, runs
+// after it in the same transaction, as the superuser.
 async function saved(personal: boolean, snapshot: Uint8Array, record = contact, then?: (left: Left) => Promise<void>): Promise<Left> {
   let left: Left | undefined
   const rolled: Borrow = async (fn) => {
     await su.query('BEGIN')
     try {
-      if (personal) {
-        await su.query(register)
+      if (!personal) {
+        await su.query(unregister)
       }
       const out = await fn(su)
       await su.query('RESET ROLE')
       const { rows } = await su.query<{ n: string; payload: Record<string, unknown> }>(
         `SELECT n::text, form AS payload FROM cella.log WHERE op = 'contact:body:save' ORDER BY n DESC LIMIT 1`,
       )
-      const sealed = await su.query<{ subject: string; class: string }>(`SELECT subject, class FROM vault.secret WHERE field = $1`, [field])
+      const sealed = await su.query<{ subject: string; class: string }>(`SELECT subject, class FROM vault.secret WHERE field = $1 AND receipt = (SELECT receipt FROM cella.log WHERE n = $2::bigint)`, [field, rows[0].n])
       const held = await su.query<{ held: string | null }>(`SELECT encode(body, 'hex') AS held FROM contact.contact WHERE id = $1`, [record])
       const folded = await su.query<{ folded: string | null }>(
         `SELECT encode(cella.body_folded('contact.contact', 'id', $1, $2::bigint, $3::jsonb -> 'snapshot'), 'hex') AS folded`,
@@ -97,6 +101,24 @@ async function saved(personal: boolean, snapshot: Uint8Array, record = contact, 
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex')
 
+test('a freshly seeded Lanterne keeps no contact\'s notes in its log: the founding carries each as its commitment, sealed under the contact', async () => {
+  const bodies = await su.query<{ id: string; body: string }>(`SELECT id, encode(body, 'hex') AS body FROM contact.contact WHERE body IS NOT NULL ORDER BY id`)
+  assert.ok(bodies.rows.some((r) => r.id === margaux), 'the seed wrote Margaux Roux\'s notes, among others')
+  const { rows } = await su.query<{ rows: { id: string; body: unknown }[] }>(
+    `SELECT t -> 'rows' AS rows FROM cella.log, jsonb_array_elements(form -> 'carried' -> 'tables') t
+     WHERE op = 'membership-motion:scope:found' AND t ->> 'table' = 'contact.contact'`,
+  )
+  const carried = new Map(rows[0].rows.map((r) => [r.id, r.body]))
+  for (const { id, body } of bodies.rows) {
+    const logged = carried.get(id) as Record<string, unknown>
+    assert.deepEqual(Object.keys(logged), ['$commit'], `the founding carries ${id}'s notes as their commitment`)
+    const held = await su.query(`SELECT 1 FROM cella.log WHERE strpos(form::text, $1) > 0`, [body])
+    assert.equal(held.rowCount, 0, `no entry holds ${id}'s notes`)
+    const sealed = await su.query(`SELECT 1 FROM vault.secret WHERE field = $1 AND subject = $2`, [field, id])
+    assert.equal(sealed.rowCount, 1, `the vault seals ${id}'s notes under ${id}`)
+  }
+})
+
 test('a personal body is sealed in the vault under whom its record is about, and its entry keeps its commitment alone', async () => {
   const snapshot = note('Asked us not to call before ten')
   const { payload, sealed, held, folded } = await saved(true, snapshot)
@@ -118,8 +140,6 @@ test('a body not registered personal enters the log as written, and its fold set
   assert.equal(held, hex(snapshot))
   assert.equal(folded, hex(snapshot), 'its fold sets the body to it')
 })
-
-const margaux = 'halles-roux'
 
 test('erasing a person erases her personal body: redacted and read as erased, its entry kept and opening to redacted, the log verifying, and its fold the same', async () => {
   const snapshot = note('Her daughter starts school in September')
@@ -148,12 +168,12 @@ test('erasing a person erases her personal body: redacted and read as erased, it
       source,
       page: { snapshot: page.snapshot, erased: page.erased },
       keys: (await one<{ k: string }>(`SELECT count(*)::text AS k FROM vault.key WHERE subject = $1 AND class = 'contact'`, [margaux])).k,
-      secrets: (await one<{ s: string }>(`SELECT count(*)::text AS s FROM vault.secret WHERE field = $1`, [field])).s,
+      secrets: (await one<{ s: string }>(`SELECT count(*)::text AS s FROM vault.secret WHERE field = $1 AND subject = $2`, [field, margaux])).s,
       kept: (await one<{ form: unknown }>('SELECT form FROM cella.log WHERE n = $1::bigint', [n])).form,
       after: await opened(),
       verifies: (await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v,
       folded: await row(),
-      commitments: (await one<{ c: string }>(`SELECT count(*)::text AS c FROM cella.commitment WHERE field = $1`, [field])).c,
+      commitments: (await one<{ c: string }>(`SELECT count(*)::text AS c FROM cella.commitment WHERE field = $1 AND subject = $2`, [field, margaux])).c,
     }
   })
   assert.deepEqual(sealed, [{ subject: margaux, class: 'contact' }], 'her body was sealed under her')
@@ -174,7 +194,6 @@ test('once a person is erased, a save of her personal body is refused: erasure w
   const rolled: Borrow = async (fn) => {
     await su.query('BEGIN')
     try {
-      await su.query(register)
       await su.query(`INSERT INTO vault.erased (subject, class, receipt, date, restricted) VALUES ($1, 'contact', NULL, '2026-11-22', false)`, [margaux])
       return await fn(su)
     } finally {

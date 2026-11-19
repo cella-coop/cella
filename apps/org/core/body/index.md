@@ -424,7 +424,14 @@ record's state hash matches the source's by its commitment
 ([folds](../../../../_corpus/doc/architecture.md#folds)). Both are org
 core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
 feat that keeps a body saves and folds through them, so a slice turns
-its body personal by its `cella.personal` row alone.
+its body personal by its `cella.personal` row alone. The contact feat
+registers its body so, of class `contact` under the contact
+([contact](../../feats/contact/index.md#body)), and its notes are the
+only personal body today: core person keeps no body, and what the coop
+writes about someone is their contact's notes. A body a seed writes is
+carried by the founding as every personal value is, its commitment in
+the log and its snapshot in the vault, so a freshly seeded Lanterne's
+log holds no contact's notes.
 
 A personal body is erased with its subject's class, by the person's
 right ([trust](../../../../_corpus/doc/trust.md#personal-data)): the
@@ -520,8 +527,10 @@ are their feats' own, and not held.
   `application/wasm`, its first four bytes `\0asm`, and that a page
   left while that fetch is still running throws no compile error.
 - A personal body, end to end on a seeded Lanterne
-  (`_e2e/personal-body.test.ts`): a contact's body registered personal
-  and saved, its entry holding its commitment alone and its fold leaving
+  (`_e2e/personal-body.test.ts`): the founding carrying every contact's
+  notes as their commitments, sealed under each contact, no entry holding
+  a byte of them; a contact's body, registered personal by its feat,
+  saved, its entry holding its commitment alone and its fold leaving
   it null; one not registered logged and folded as written; and the
   contact erased by her right, her body redacted and read as erased, its
   key and sealed snapshot gone, the save's entry kept and opening to

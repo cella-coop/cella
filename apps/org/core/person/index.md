@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -204,7 +204,11 @@ marks it, so the log commits to it and the vault keeps it. The register of
 the staff keeps a copy of a worker's name, of class `payroll`, which is
 employment's. Erasing a person contact (`contact:contact:erase`) erases
 their person's class `contact` with the contact's own data, and leaves
-their name, of class `profile`.
+their name, of class `profile`. A person keeps no body, so core person
+registers none: what the coop writes about someone is their contact's
+notes, a body registered personal under the contact
+([personal bodies](../body/index.md#personal-bodies)), and a body core
+person gains is registered personal by its address, as their name is.
 
 ## Guards
 

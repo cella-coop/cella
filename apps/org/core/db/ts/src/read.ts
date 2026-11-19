@@ -94,16 +94,20 @@ export const logged = ['created', 'updated', 'created_by', 'updated_by'] as cons
 
 // Whether a read asks after one of the logged fields over every row, by a
 // scope's condition, a condition, the text filter, a sort, a group or a
-// value, so they are read for every row rather than for the rows a
-// page draws.
-const asking = (keys: string[]) => keys.some((k) => (logged as readonly string[]).includes(k))
+// value, so each row carries them before it is kept, ordered or counted;
+// else a page joins them to the rows it draws alone, and a key's values
+// read them beside the rows, never merged into each.
+const loggedKey = (k: string) => (logged as readonly string[]).includes(k)
+const asking = (keys: string[]) => keys.some(loggedKey)
 const scoping = (s: Source) => (s.scope ?? []).map((c) => c.field)
 const named = (k: Keep) => [...k.where.map((c) => c.field), ...(k.q?.text.trim() ? k.q.keys : []), ...(k.sort ? [k.sort.field] : []), ...(k.then ? [k.then.field] : []), ...(k.group ? [k.group.field] : [])]
 
 // A row's logged fields, from `cella.made` over the ids of `rows`, a
 // relation of `row`s: what the log holds of the rows read, so only of
-// rows the reader reads. `m` is null where no entry names the row.
-const making = (rows: string) => `cella.made((SELECT array_agg(DISTINCT row->>'id') FILTER (WHERE row ? 'id') FROM ${rows}))`
+// rows the reader reads. `m` is null where no entry names the row. The
+// ids go as they come, since `cella.made` reads each once however often
+// it is named, and sorting them apart would cost more than it saves.
+const making = (rows: string) => `cella.made((SELECT array_agg(row->>'id') FILTER (WHERE row ? 'id') FROM ${rows}))`
 const dated = `coalesce(jsonb_strip_nulls(to_jsonb(m) - 'id'), '{}')`
 
 // The logged fields of the records some ids name, by id, as a record's
@@ -230,7 +234,7 @@ export async function read(
 ): Promise<{ rows: { id: string }[]; counts: number[]; values: Record<string, string[]>; groups: Record<string, number>; whole: boolean }> {
   const st = new Statement()
   const parts: string[] = []
-  const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.values ?? []), ...(a.few?.keys ?? []), ...(a.few?.keep ? named(a.few.keep) : [])])
+  const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
   if (a.keep) {
     const order = sorting(st, a.keep.sort, a.keep.group, a.keep.then)
     const where = kept(st, a.keep)
@@ -249,13 +253,22 @@ export async function read(
   if (a.counts?.length) {
     parts.push(`(SELECT json_build_array(${a.counts.map((k) => `count(*) FILTER (WHERE ${kept(st, k)})`).join(', ')}) FROM r) AS counts`)
   }
-  const sets = asked(a)
+  // Each key's values: its distinct ones first, by hashing each key and
+  // value once, then sorted into one list a key, cut where they number
+  // more than its most. Where the rows do not carry the logged fields, a
+  // logged key's values are read beside them, from `cella.made` over the
+  // rows read once (`lg`), a row's own field of the same key winning, as
+  // it does where the rows carry them.
+  const sets = asked(a).flatMap((v) => (every ? [v] : [{ ...v, keys: v.keys.filter((k) => !loggedKey(k)) }, { ...v, keys: v.keys.filter(loggedKey), beside: true }])).filter((v) => v.keys.length)
   const keys = sets.flatMap((v) => v.keys)
+  const beside = sets.some((v) => 'beside' in v)
   if (sets.length) {
-    const each = sets.map(
-      (v) =>
-        `SELECT k, array_agg(DISTINCT v ORDER BY v) AS vs FROM r, unnest(${st.p(v.keys)}::text[]) u(k), LATERAL (SELECT row->>k AS v) x WHERE v <> '' AND ${v.keep ? kept(st, v.keep) : 'true'} GROUP BY k${v.most === null ? '' : ` HAVING count(DISTINCT v) <= ${st.p(v.most)}`}`,
-    )
+    const each = sets.map((v) => {
+      const from = 'beside' in v ? `r LEFT JOIN lg m ON m.id = r.row->>'id'` : 'r'
+      const value = 'beside' in v ? `CASE WHEN r.row ? k THEN r.row->>k ELSE to_jsonb(m)->>k END` : 'row->>k'
+      const distinct = `SELECT k, v FROM ${from}, unnest(${st.p(v.keys)}::text[]) u(k), LATERAL (SELECT ${value} AS v) x WHERE v <> '' AND ${v.keep ? kept(st, v.keep) : 'true'} GROUP BY k, v`
+      return `SELECT k, array_agg(v ORDER BY v) AS vs FROM (${distinct}) d GROUP BY k${v.most === null ? '' : ` HAVING count(*) <= ${st.p(v.most)}`}`
+    })
     parts.push(`(SELECT coalesce(json_object_agg(k, vs), '{}') FROM (${each.join(' UNION ALL ')}) g) AS values`)
   }
   if (parts.length && s.lens) {
@@ -264,7 +277,7 @@ export async function read(
   const found = parts.length
     ? (
         await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; whole?: boolean }>(
-          `${rows(st, s, every)}\nSELECT ${parts.join(',\n  ')}`,
+          `${rows(st, s, every)}${beside ? `, lg AS MATERIALIZED (SELECT * FROM ${making('r')})` : ''}\nSELECT ${parts.join(',\n  ')}`,
           st.params,
         )
       ).rows[0]

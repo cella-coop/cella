@@ -177,11 +177,15 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   and names its client, its contact and its project.
 - **Bills and expenses.** Suppliers' bills recorded by Julien, approved by
   Camille and paid; members' small expenses claimed, decided by their lead
-  or the manager and reimbursed, a few refused; both in the series the
-  fixture's own continue.
+  or the manager and reimbursed, a few refused, by members only; both
+  numbered from 1000 (`ex-1001`, `bi-1001`, as tasks are `t-1001`), so the
+  numbers the fixture's own sequences go on from stay theirs.
 - **Pay.** A pay run for every month from March 2021 to June 2026, the
   salaries behind the fixture's own raised in steps from the first day of
-  each worker, approved on the 26th and paid on the 28th.
+  each worker, approved on the 26th and paid on the 28th. A worker who
+  left has no pay on record after 2024, so the 2025 distribution divides
+  among the ten who are paid in 2025. The years before 2026 are series of
+  their own, F-2021 to F-2025, each spent to its last number.
 - **Not generated.** The journal and its periods begin where the fixture's
   `transaction.toml` does, on 1 July 2026, with the balances carried over
   from the previous tool, so the generated invoices, bills, expenses and

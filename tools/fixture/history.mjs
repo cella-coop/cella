@@ -388,7 +388,8 @@ export function history(read, over = {}) {
   }
 
   // Tasks: each project's, done by its crew within its dates.
-  let task = Math.max(0, ...(get('task').task ?? []).map((t) => Number(t.id.slice(2))))
+  // Generated records are numbered from 1000, so the numbers the fixture's own sequences go on from stay theirs.
+  let task = 1000
   for (const p of projects.filter((p) => !p.own)) {
     const n = Math.min(12, 3 + Math.round(p.budget / 600000))
     for (let i = 0; i < n; i++) {
@@ -513,7 +514,7 @@ export function history(read, over = {}) {
   }
 
   // Expenses: small purchases, claimed, decided and paid back.
-  let expense = Math.max(0, ...(get('expense').expense ?? []).map((e) => Number(e.id.slice(3))))
+  let expense = 1000
   const buys = [
     ['Train to a client meeting', '6251', 3000, 9000, 10],
     ['Printing and proofs', '606', 1500, 14000, 20],
@@ -527,7 +528,7 @@ export function history(read, over = {}) {
   for (const m of months(ym(first), ym(booked))) {
     const n = Math.round(headcount(`${m}-15`) * 0.45 * (0.6 + r()))
     for (let i = 0; i < n; i++) {
-      const staffers = workers.filter((w) => active(w, `${m}-15`))
+      const staffers = workers.filter((w) => sitting.has(w.address) && active(w, `${m}-15`))
       if (!staffers.length) {
         continue
       }
@@ -561,7 +562,7 @@ export function history(read, over = {}) {
   }
 
   // Bills: suppliers', recorded by Julien, approved by the manager, paid.
-  let bill = Math.max(0, ...(get('bill').bill ?? []).map((b) => Number(b.id.slice(3))))
+  let bill = 1000
   const suppliers = [
     ['Imprimerie du Parc', 'brand', '606', 'Printing and paper', 40000, 380000],
     ['Atelier Papier', 'brand', '606', 'Paper stock', 15000, 90000],
@@ -622,8 +623,11 @@ export function history(read, over = {}) {
       seen.add(from)
       out.salary.push({ member: w.address, from, gross: Math.round((g * f) / 1000) * 1000 })
     }
+    // The 2025 distribution divides by the pay of the ten who are paid in 2025: a worker who left has no pay on record after 2024.
     if (w.until) {
-      out.salary.push({ member: w.address, from: '2025-01-01', gross: g, until: w.until })
+      for (const row of out.salary.filter((x) => x.member === w.address)) {
+        row.until = '2024-12-31'
+      }
     }
   }
   for (const m of months(ym(first), ym(booked))) {
@@ -640,7 +644,7 @@ export function history(read, over = {}) {
     const was = get(file)
     return { ...was, [key]: [...(was[key] ?? []), ...rows] }
   }
-  const seriesRows = [...numbers].filter(([s]) => s !== series).map(([name, n]) => ({ name, next: n + 1 }))
+  const seriesRows = [...numbers].filter(([s]) => s !== series).map(([name, n]) => ({ name, next: n + 1, until: n }))
   const real = projects.filter((p) => !p.own || true)
 
   return (file) => {

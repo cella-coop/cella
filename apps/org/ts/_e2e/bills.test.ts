@@ -77,7 +77,7 @@ after(async () => {
 })
 
 test('the seed carries seven bills, recorded and not yet in the books', async () => {
-  const bills = await all<{ id: string; status: string; total: string }>('SELECT id, status, cella.cents(total) AS total FROM bill.bill ORDER BY id')
+  const bills = await all<{ id: string; status: string; total: string }>('SELECT id, status, cella.cents(total) AS total FROM bill.bill WHERE id < \'bi-1000\' ORDER BY id')
   assert.deepEqual(bills, [
     { id: 'bi-0001', status: 'recorded', total: '144000' },
     { id: 'bi-0002', status: 'recorded', total: '108000' },

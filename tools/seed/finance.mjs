@@ -78,7 +78,7 @@ export async function finance(db, read, day) {
     await db.query('INSERT INTO expense_transaction.posting (entry, expense, event) VALUES ($1, $2, $3)', [p.entry, p.expense, p.event])
   }
   if (expenses.length) {
-    await db.query(`SELECT setval('expense.number', $1)`, [Math.max(...expenses.map((e) => Number(e.id.slice(3))))])
+    await db.query(`SELECT setval('expense.number', $1)`, [Math.max(0, ...expenses.map((e) => Number(e.id.slice(3))).filter((n) => n < 1000))])
   }
   for (const r of read('graft.expense-project').rebill ?? []) {
     await db.query('INSERT INTO expense_project.rebill (expense, project) VALUES ($1, $2)', [r.expense, r.project])
@@ -115,7 +115,7 @@ export async function finance(db, read, day) {
     }
   }
   if (bills.length) {
-    await db.query(`SELECT setval('bill.number', $1)`, [Math.max(...bills.map((b) => Number(b.id.slice(3))))])
+    await db.query(`SELECT setval('bill.number', $1)`, [Math.max(0, ...bills.map((b) => Number(b.id.slice(3))).filter((n) => n < 1000))])
   }
   return `${(pay.run ?? []).length} pay runs, ${expenses.length} expenses, ${bills.length} bills`
 }

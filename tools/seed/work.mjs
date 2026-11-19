@@ -74,7 +74,8 @@ export async function work(db, read, day) {
     )
   }
   // New tasks number on from the fixture's last.
-  const last = Math.max(0, ...tasks.map((t) => Number(t.id.slice(2))))
+  // Numbers from 1000 up are the generated years', which the sequence leaves be.
+  const last = Math.max(0, ...tasks.map((t) => Number(t.id.slice(2))).filter((n) => n < 1000))
   if (last) {
     await db.query(`SELECT setval('task.number', $1)`, [last])
   }

@@ -125,7 +125,7 @@ test('a gap or a reused number is refused, and uses no verdict number', async ()
 
   await su.query(`UPDATE invoice.series SET next = 60 WHERE name = 'F-2026'`)
   assert.equal(await head(), 3)
-  assert.equal(Number((await one<{ count: string }>(`SELECT count(*) FROM invoice.invoice`)).count), 19)
+  assert.equal(Number((await one<{ count: string }>(`SELECT count(*) FROM invoice.invoice WHERE number >= 41 AND series = 'F-2026'`)).count), 19)
 })
 
 test('a payment posts', async () => {
@@ -315,7 +315,8 @@ async function probe(body: string, opts = '') {
 
 test('guards run as cella_guards, which reads the scope and can neither write nor read the key', async () => {
   assert.equal(await probe('SELECT current_user::text'), 'cella_guards')
-  assert.equal(await probe(`SELECT 'reads ' || count(*) FROM invoice.invoice`), 'reads 19')
+  const issued = (await one<{ count: string }>(`SELECT count(*) FROM invoice.invoice`)).count
+  assert.equal(await probe(`SELECT 'reads ' || count(*) FROM invoice.invoice`), `reads ${issued}`)
 
   await su.query('CREATE SCHEMA scribble')
   await su.query(`CREATE FUNCTION scribble.write() RETURNS text LANGUAGE sql VOLATILE AS $$

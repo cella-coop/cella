@@ -287,7 +287,8 @@ test('a collection leads with its All tab and its count, and a view in the addre
   assert.ok(all > 0, 'the invoices show the All tab with its count')
   assert.equal((text.match(/title="View /g) ?? []).length, 1, 'no preset repeats what the list and its filters show')
   const links = (html: string) => new Set(html.match(/href="\/invoices\/F-[\d-]+"/g))
-  assert.equal(links(text).size, all)
+  // A page lists its first hundred rows; the tab counts them all.
+  assert.equal(links(text).size, Math.min(all, 100))
   const overdue = encodeURIComponent(JSON.stringify([{ field: 'state', is: ['overdue'] }]))
   const filtered = await page(`/invoices?where=${overdue}`)
   assert.ok(links(filtered.text).size > 0 && links(filtered.text).size < all, 'a condition in the address lists only the rows it keeps')

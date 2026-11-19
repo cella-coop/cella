@@ -132,7 +132,14 @@ async function drawn(page: Page, name: string, layout: string): Promise<Drawn[]>
 // rows, in order; a board each column that holds a row, the rows with
 // none being in none.
 async function groups(page: Page, name: string, layout: string, want: Drawn[], at: string) {
-  const wanted = layout === 'board' ? want.filter((g) => g.label !== 'None') : want
+  // A list, a table and a gallery draw a page's first hundred rows, in group order, under headers that count their whole group; a board draws every card.
+  let room = 100
+  const capped = want.map((g) => {
+    const ids = g.ids.slice(0, room)
+    room -= ids.length
+    return { ...g, ids }
+  }).filter((g) => g.ids.length > 0)
+  const wanted = layout === 'board' ? want.filter((g) => g.label !== 'None') : capped
   let last: Drawn[] = []
   for (let tries = 0; tries < 60; tries++) {
     last = await drawn(page, name, layout)

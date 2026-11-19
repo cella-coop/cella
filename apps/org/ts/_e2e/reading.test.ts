@@ -133,16 +133,20 @@ test('a saved report reads for whoever runs it: Inès reads Web\'s and the assem
 
   const hers = await page('/reports/expenses-by-id', chloe)
   assert.equal(hers.status, 200)
+  // The report shows its first rows only, and the generated years fill them: the fixture's own are read through the port.
+  const run = async (actor: string) => (await custom(scoped(analytics.analytics, reader(app, actor)), definition)).custom.result.rows
+  const ids = async (actor: string) => (await run(actor)).map((r) => String(r['e.id']))
+  const hersIds = await ids(chloe)
   for (const id of ['ex-0001', 'ex-0002', 'ex-0003', 'ex-0004']) {
-    assert.ok(hers.text.includes(id), `Chloé, a member, reads ${id} through her report by open books`)
+    assert.ok(hersIds.includes(id), `Chloé, a member, reads ${id} through her report by open books`)
   }
   const web = await page('/reports/expenses-by-id', ines)
   assert.equal(web.status, 200)
-  assert.ok(web.text.includes('ex-0002') && web.text.includes('ex-0004'), 'Inès reads Web\'s and the assembly\'s through Chloé\'s report')
-  assert.ok(!web.text.includes('ex-0001') && !web.text.includes('ex-0003'), 'and not Brand\'s or Marketing\'s, as on the expenses\' page')
+  const webIds = await ids(ines)
+  assert.ok(webIds.includes('ex-0002') && webIds.includes('ex-0004'), 'Inès reads Web\'s and the assembly\'s through Chloé\'s report')
+  assert.ok(!webIds.includes('ex-0001') && !webIds.includes('ex-0003'), 'and not Brand\'s or Marketing\'s, as on the expenses\' page')
   // Paul exited, and his seat in the assembly went with his device: the
   // port the server hands a page, run as him, reads none of it.
-  const run = async (actor: string) => (await custom(scoped(analytics.analytics, reader(app, actor)), definition)).custom.result.rows
   assert.deepEqual(await run(paul), [], 'Paul, whose seat in the assembly went when he exited, reads none')
   assert.ok((await run(chloe)).length >= 4, 'where Chloé reads every one')
 })
@@ -238,7 +242,7 @@ test('a function reading as its owner keeps its rows to whoever reads them: Inè
 
 test('a view the app reads reads as its reader: Inès, in Web and no member, and Paul, who left, read nothing through one of a record another circle owns', async () => {
   // An expense's claim: who claimed it and who decided it.
-  const claims = async (member: string) => (await reading(member, 'SELECT expense FROM expense_membership.claim ORDER BY expense')).map((r) => r.expense)
+  const claims = async (member: string) => (await reading(member, "SELECT expense FROM expense_membership.claim WHERE expense < 'ex-1000' ORDER BY expense")).map((r) => r.expense)
   // Tools' breadth: ex-0011, ex-0014 and ex-0015 are all its.
   assert.deepEqual(await claims(ines), ['ex-0002', 'ex-0004', 'ex-0010', 'ex-0011', 'ex-0014', 'ex-0015'], 'Inès reads the claims on the expenses of Web, Care, Tools and the assembly, and not Brand\'s or Marketing\'s')
   assert.deepEqual(await claims(paul), [], 'Paul reads none')
@@ -384,7 +388,7 @@ test('through the reads the shell composes, a reader who sees a motion but not t
       assert.equal(await claim(db, id), null, `${member} reads no claim on ${id} from the claim's driver`)
     }
     const listed = (await db.query<{ id: string; name: string; decider_name: string | null }>(`${claims} ORDER BY id`)).rows
-    assert.deepEqual(listed.map((r) => r.id), [...reads], `${member} reads the claims of the expenses they read alone, as the expenses' list composes them`)
+    assert.deepEqual(listed.map((r) => r.id).filter((id) => id < 'ex-1000'), [...reads], `${member} reads the claims of the expenses they read alone, as the expenses' list composes them`)
     for (const r of listed) {
       assert.ok(!names.includes(r.name) && !names.includes(r.decider_name ?? ''), `and no claimant's or decider's name of another's`)
     }

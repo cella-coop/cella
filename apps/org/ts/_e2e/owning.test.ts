@@ -88,7 +88,7 @@ test('every table of a feat or a graft names its owning circle, never null, keye
 })
 
 test('Lanterne\'s records are owned as its fixtures place them', async () => {
-  assert.deepEqual(await all('SELECT id, circle FROM expense.expense ORDER BY id'), [
+  assert.deepEqual(await all("SELECT id, circle FROM expense.expense WHERE id < 'ex-1000' ORDER BY id"), [
     { id: 'ex-0001', circle: 'brand' },
     { id: 'ex-0002', circle: 'web' },
     { id: 'ex-0003', circle: 'marketing' },
@@ -105,7 +105,7 @@ test('Lanterne\'s records are owned as its fixtures place them', async () => {
     { id: 'ex-0014', circle: 'tools' },
     { id: 'ex-0015', circle: 'tools' },
   ])
-  assert.deepEqual(await all('SELECT id, circle FROM bill.bill ORDER BY id'), [
+  assert.deepEqual(await all("SELECT id, circle FROM bill.bill WHERE id < 'bi-1000' ORDER BY id"), [
     { id: 'bi-0001', circle: 'brand' },
     { id: 'bi-0002', circle: 'ag' },
     { id: 'bi-0003', circle: 'brand' },

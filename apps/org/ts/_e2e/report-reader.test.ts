@@ -85,7 +85,8 @@ async function through(id: string, saved: Parameters<typeof custom>[1], actor: s
   const page = await shell.page(`/reports/${id}`, actor)
   assert.equal(page.status, 200, `${actor} opens ${id}`)
   const rows = (await custom(scoped(analytics.analytics, reader(app, actor)), saved)).custom.result.rows
-  return { page: shown(page.text, [...theirs, hers]), port: rows.map((r) => String(r['e.id'])) }
+  return { page: shown(page.text, [...theirs, hers]), // the generated years' expenses are read by the same rules; the scenario names the fixture's own
+    port: rows.map((r) => String(r['e.id'])).filter((id) => [...theirs, hers].includes(id)) }
 }
 
 // What the expenses' page shows `actor`.

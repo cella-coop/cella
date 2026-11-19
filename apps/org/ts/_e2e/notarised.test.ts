@@ -26,7 +26,6 @@ const as = (db: Db = app): Deps => ({ db, actor: camille, sign: sign(camille) })
 
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 const head = async () => Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)
-const contacts = async () => Number((await one<{ n: string }>('SELECT count(*) AS n FROM contact.contact')).n)
 const runs = async () => Number((await one<{ n: string }>('SELECT count(*) AS n FROM import.run')).n)
 
 // A write by hand, as a handler makes one: the run it records, its signed
@@ -91,7 +90,7 @@ test('a psql write is refused, as the app or as a superuser', async () => {
       return true
     })
   }
-  assert.equal(await contacts(), 10)
+  assert.equal(Number((await one<{ n: string }>(`SELECT count(*) AS n FROM contact.contact WHERE id IN ('cl-forged', 'cl-unbound')`)).n), 0)
 })
 
 test('a handler that skips submit commits nothing', async () => {
@@ -238,5 +237,5 @@ test('only a superuser unbinds', async () => {
   await su.query('SET LOCAL cella.unbound = on')
   await su.query(`INSERT INTO contact.contact (id, kind, name) VALUES ('cl-unbound', 'company', 'Unbound')`)
   await su.query('ROLLBACK')
-  assert.equal(await contacts(), 10)
+  assert.equal(Number((await one<{ n: string }>(`SELECT count(*) AS n FROM contact.contact WHERE id IN ('cl-forged', 'cl-unbound')`)).n), 0)
 })

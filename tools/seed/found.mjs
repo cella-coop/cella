@@ -413,7 +413,8 @@ export async function seed(db, read0, { from, dir }) {
       await db.query('INSERT INTO invoice.series (name, next) VALUES ($1, $2)', [invoicing.series, invoicing.next])
     }
     for (const s of invoicing.series_more ?? []) {
-      await db.query('INSERT INTO invoice.series (name, next) VALUES ($1, $2)', [s.name, s.next])
+      // a past year's series is spent to its last number
+      await db.query('INSERT INTO invoice.series (name, next, until) VALUES ($1, $2, $3)', [s.name, s.next, s.until ?? null])
     }
     for (const i of invoices) {
       const name = i.series ?? invoicing.series

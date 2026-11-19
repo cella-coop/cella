@@ -44,13 +44,17 @@ after(async () => {
   await su.end()
 })
 
-test('the seed holds Lanterne\'s work: its projects, tasks and two months of time', async () => {
-  const counts = await one<{ projects: string; tasks: string; entries: string; approved: string }>(
+test('the seed holds Lanterne\'s work: its projects, tasks and time from the founding', async () => {
+  // The fixture's own files hold the last months; the generated years run from the founding.
+  const counts = await one<{ projects: string; tasks: string; entries: string; approved: string; first: string; sept: string }>(
     `SELECT (SELECT count(*) FROM project.project) AS projects, (SELECT count(*) FROM task.task) AS tasks,
             (SELECT count(*) FROM timesheet.entry) AS entries,
-            (SELECT count(*) FROM timesheet.period WHERE month = '2026-09' AND approved IS NOT NULL) AS approved`,
+            (SELECT count(*) FROM timesheet.period WHERE month = '2026-09' AND approved IS NOT NULL) AS approved,
+            (SELECT min(day)::text FROM timesheet.entry) AS first,
+            (SELECT count(*) FROM timesheet.entry WHERE day >= '2026-09-01') AS sept`,
   )
-  assert.deepEqual(counts, { projects: '24', tasks: '58', entries: '907', approved: '11' })
+  assert.ok(Number(counts.projects) > 24 && Number(counts.tasks) > 58 && Number(counts.entries) > 907, 'the years before the fixture\'s own files are there')
+  assert.deepEqual({ approved: counts.approved, first: counts.first, sept: counts.sept }, { approved: '11', first: '2021-03-01', sept: '907' })
   const days = await one<{ off: string }>(
     `SELECT count(*) AS off FROM (SELECT member, day FROM timesheet.entry GROUP BY member, day HAVING sum(minutes) <> 420) d`,
   )

@@ -143,7 +143,7 @@ test('each project\'s margin, burn and watch, on 25 October', async () => {
   const { margins: m } = await margins(port())
   assert.equal(m.day, '2026-10-25')
   assert.deepEqual(m.threshold, { burn: 90, margin: 20 })
-  assert.deepEqual(Object.fromEntries(m.projects.map((x) => [x.project, x.watch])), {
+  const fixture = {
     'backup-audit': 'on track',
     'books-move': 'on track',
     'case-studies-cc': 'on track',
@@ -168,7 +168,12 @@ test('each project\'s margin, burn and watch, on 25 October', async () => {
     'terres-report': 'over budget',
     'velo-identity': 'on track',
     'workload-review': 'on track',
-  })
+  }
+  // The generated years' projects are finished or on track, none watched.
+  for (const x of m.projects.filter((x) => !(x.project in fixture))) {
+    assert.ok(['archived', 'on track'].includes(x.watch), `${x.project} is ${x.watch}`)
+  }
+  assert.deepEqual(Object.fromEntries(m.projects.filter((x) => x.project in fixture).map((x) => [x.project, x.watch])), fixture)
   const ferrand = m.projects.find((x) => x.project === 'ferrand-packaging')!
   assert.equal(ferrand.invoiced, 14_000_00)
   // 172 hours at 23,64 € an hour, September's pay over its hours.

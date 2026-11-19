@@ -395,15 +395,20 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
 const bodyDrivers = (F) => `import type { Db } from '@cella/org-db'
 import { b64, type Bodied, type Canon } from '@cella/org-body/models'
 
-// A ${F}'s body as its page reads it: its snapshot and its canonical form.
+// A ${F}'s body as its page reads it: its snapshot, its canonical
+// form, and whether erasure took it.
 export async function bodied(db: Db, id: string): Promise<Bodied> {
-  const { rows } = await db.query<{ body: Uint8Array | null; canon: string | null }>(
-    'SELECT body, cella.document_canonical(body) AS canon FROM ${F}.${F} WHERE id = $1',
+  const { rows } = await db.query<{ body: Uint8Array | null; canon: string | null; erased: boolean }>(
+    \`SELECT body, cella.document_canonical(body) AS canon, cella.body_erased('${F}.${F}', 'id', id::text) AS erased FROM ${F}.${F} WHERE id = $1\`,
     [id],
   )
   const body = rows[0]?.body
   const canon = rows[0]?.canon
-  return { snapshot: body ? b64.encode(new Uint8Array(body)) : null, canon: canon ? (JSON.parse(canon) as Canon) : null }
+  return {
+    snapshot: body ? b64.encode(new Uint8Array(body)) : null,
+    canon: canon ? (JSON.parse(canon) as Canon) : null,
+    erased: rows[0]?.erased ?? false,
+  }
 }
 
 // What core body's session reads of a ${F}: its circle, and its saved

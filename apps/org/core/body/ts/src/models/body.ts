@@ -8,12 +8,15 @@ export type { LoroDoc }
 
 // A record's body, as its page reads it: a Loro snapshot in base64,
 // which the browser's editor opens, and its canonical form, which the
-// page draws until it does, null both where it has none yet. Every
-// slice that keeps a body reads it this way; its own save and saved
-// shapes, named by its collection, stay its own.
+// page draws until it does, null both where it has none yet; and whether
+// it is a personal body its subject's erasure took (`cella.body_erased`),
+// which the page reads as erased. Every slice that keeps a body reads it
+// this way; its own save and saved shapes, named by its collection, stay
+// its own.
 export interface Bodied {
   snapshot: string | null
   canon: Canon | null
+  erased: boolean
 }
 
 // Where a quote sits: the block holding it and Loro cursors at its two

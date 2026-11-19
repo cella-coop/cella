@@ -426,6 +426,22 @@ core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
 feat that keeps a body saves and folds through them, so a slice turns
 its body personal by its `cella.personal` row alone.
 
+A personal body is erased with its subject's class, by the person's
+right ([trust](../../../../_corpus/doc/trust.md#personal-data)): the
+erasure destroys the key that sealed every snapshot of it and redacts
+the record's body to null, as it redacts every column of the class. The
+entries of its saves stay as the log keeps them, each a commitment that
+now opens to nothing (`cella.opened` answers `redacted`), so the log
+still verifies; and a fold, which leaves a personal body null and
+replays the erasure after it (`cella.fold_erasures`), yields the same
+erased body on a fresh database. Its page reads it as erased:
+`cella.body_erased(record, key, id)`, beside the two above, answers
+whether a record's body is personal and its subject's class erased in
+full, which every slice's driver reads as `Bodied`'s `erased`; `Body`
+then draws a note saying so in place of the editor, never an empty body
+to write in. A later save of it is refused by the vault's tombstone, as
+any value of an erased class is: erasure wins.
+
 ## Threads
 
 A record's comments are its feat's own: each feat that has them keeps
@@ -503,6 +519,14 @@ are their feats' own, and not held.
   once, by `fetch` and never a synchronous request, whole as
   `application/wasm`, its first four bytes `\0asm`, and that a page
   left while that fetch is still running throws no compile error.
+- A personal body, end to end on a seeded Lanterne
+  (`_e2e/personal-body.test.ts`): a contact's body registered personal
+  and saved, its entry holding its commitment alone and its fold leaving
+  it null; one not registered logged and folded as written; and the
+  contact erased by her right, her body redacted and read as erased, its
+  key and sealed snapshot gone, the save's entry kept and opening to
+  `redacted`, the log verifying, a fold of both entries leaving the same
+  null body and no commitment, and a later save refused.
 - The threads' slice tests (`_tests/thread.test.ts`): a text's parts and
   its mentions, each once in the order given; a mention's label; and a
   record's comments grouped into threads, each root with its replies in

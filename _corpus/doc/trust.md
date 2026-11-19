@@ -660,7 +660,12 @@ erased until their legal clock runs out.
   does ([legal forms](forms.md)). Each
   erases the subject's erasable classes at once, keys, salts and values,
   and redacts their columns in the read models; the restricted classes
-  stay until `cella vault sweep` finds their clock out. A tombstone
+  stay until `cella vault sweep` finds their clock out. A personal body
+  goes with its class: the key that sealed its snapshots is destroyed,
+  the record's body is redacted to none and reads as erased, and the
+  entry of each save stays, its commitment opening to nothing, so the log
+  still verifies and folds to the same erased body
+  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)). A tombstone
   refuses any later value of an erased class (EDPB guidelines 02/2025 on
   processing personal data through blockchain technologies: erasure
   must remain possible, so the ledger holds no personal data, only what

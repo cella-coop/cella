@@ -26,19 +26,21 @@ export async function task(db: Db, id: string): Promise<Task | null> {
 // whether their comments take reactions. Who may be mentioned is
 // edit-time data, read separately by the comment box once it mounts.
 export async function page(db: Db, id: string): Promise<Page | null> {
-  const { rows } = await db.query<Task & { body: Uint8Array | null; canon: string | null }>(
-    `SELECT ${columns}, body, cella.document_canonical(body) AS canon FROM task.task WHERE id = $1`,
+  const { rows } = await db.query<Task & { body: Uint8Array | null; canon: string | null; erased: boolean }>(
+    `SELECT ${columns}, body, cella.document_canonical(body) AS canon, cella.body_erased('task.task', 'id', id::text) AS erased
+     FROM task.task WHERE id = $1`,
     [id],
   )
   const t = rows[0]
   if (!t) {
     return null
   }
-  const { body, canon, ...rest } = t
+  const { body, canon, erased, ...rest } = t
   return {
     ...rest,
     snapshot: body ? b64.encode(new Uint8Array(body)) : null,
     canon: canon ? (JSON.parse(canon) as Canon) : null,
+    erased,
     comments: await comments(db, id),
     discuss: await discusses(db, id),
     reactions: await reacting(db, id),

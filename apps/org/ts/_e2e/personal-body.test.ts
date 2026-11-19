@@ -6,9 +6,17 @@
 // byte of the snapshot in its payload; the save's fold, given the
 // entry, keeps the commitment and leaves the body null. A body not
 // registered is saved as written, its entry carrying the snapshot in hex,
-// which its fold sets the body to. Every write is rolled back, so the
-// scenario's log is Lanterne's as seeded. Run by `cella test e2e
-// personal-body`.
+// which its fold sets the body to. Then Margaux Roux, a person among the
+// contacts, is erased by her right after her body's save: the body is
+// redacted to null and reads as erased, its key and sealed snapshot gone,
+// the save's entry kept and opening to `redacted`, the log verifying, and
+// the save's fold with the erasure's after it leaves the same null body
+// and no commitment; once erased, a save of her body is refused. One
+// transaction holds one write, so the erasure after the save is carried
+// out by `cella.vault_reerase`, a superuser's, which erases a class by the
+// very steps the erasure's write takes (`erase_class`), its tombstone
+// naming no receipt. Every write is rolled back, so the scenario's log is
+// Lanterne's as seeded. Run by `cella test e2e personal-body`.
 // covers: core contact
 
 import { after, before, test } from 'node:test'
@@ -16,7 +24,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Borrow, Db, Deps } from '@cella/org-db'
 import { createDoc, edits } from '@cella/org-body/models'
-import { saveBody } from '@cella/org-contact/api'
+import { saveBody, slice } from '@cella/org-contact/api'
 import { sign } from './lanterne.ts'
 
 const su = new pg.Client()
@@ -38,44 +46,51 @@ const note = (text: string) => {
   return doc.export({ mode: 'snapshot' })
 }
 
+const register = `INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES ('contact', 'contact', 'body', 'contact', 'id', 'contact')`
+const field = 'contact.contact.body'
+
 // What a save left before its transaction rolled back: the entry the log
 // keeps, the vault's secrets for the body, the body the record holds and
 // the body the save's fold writes from the entry.
-type Left = { payload: Record<string, unknown>; sealed: { subject: string; class: string }[]; held: string | null; folded: string | null }
+type Left = { n: string; payload: Record<string, unknown>; sealed: { subject: string; class: string }[]; held: string | null; folded: string | null }
 
-// Camille's save of the contact's body, its contact's body registered
-// personal first where `personal`, read and rolled back.
-async function saved(personal: boolean, snapshot: Uint8Array): Promise<Left> {
+// Camille's save of a contact's body, its contact's body registered
+// personal first where `personal`, read and rolled back; `then`, given
+// what the save left, runs after it in the same transaction, as the
+// superuser.
+async function saved(personal: boolean, snapshot: Uint8Array, record = contact, then?: (left: Left) => Promise<void>): Promise<Left> {
   let left: Left | undefined
   const rolled: Borrow = async (fn) => {
     await su.query('BEGIN')
     try {
       if (personal) {
-        await su.query(`INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES ('contact', 'contact', 'body', 'contact', 'id', 'contact')`)
+        await su.query(register)
       }
       const out = await fn(su)
       await su.query('RESET ROLE')
       const { rows } = await su.query<{ n: string; payload: Record<string, unknown> }>(
         `SELECT n::text, form AS payload FROM cella.log WHERE op = 'contact:body:save' ORDER BY n DESC LIMIT 1`,
       )
-      const sealed = await su.query<{ subject: string; class: string }>(
-        `SELECT subject, class FROM vault.secret WHERE field = 'contact.contact.body'`,
-      )
-      const held = await su.query<{ held: string | null }>(`SELECT encode(body, 'hex') AS held FROM contact.contact WHERE id = $1`, [contact])
+      const sealed = await su.query<{ subject: string; class: string }>(`SELECT subject, class FROM vault.secret WHERE field = $1`, [field])
+      const held = await su.query<{ held: string | null }>(`SELECT encode(body, 'hex') AS held FROM contact.contact WHERE id = $1`, [record])
       const folded = await su.query<{ folded: string | null }>(
         `SELECT encode(cella.body_folded('contact.contact', 'id', $1, $2::bigint, $3::jsonb -> 'snapshot'), 'hex') AS folded`,
-        [contact, rows[0].n, JSON.stringify(rows[0].payload)],
+        [record, rows[0].n, JSON.stringify(rows[0].payload)],
       )
-      left = { payload: rows[0].payload, sealed: sealed.rows, held: held.rows[0].held, folded: folded.rows[0].folded }
+      // The probe's fold kept the commitment as a folded scope keeps it;
+      // the source is no folded scope, so it is forgotten again.
+      await su.query('DELETE FROM cella.commitment WHERE field = $1', [field])
+      left = { n: rows[0].n, payload: rows[0].payload, sealed: sealed.rows, held: held.rows[0].held, folded: folded.rows[0].folded }
+      await then?.(left)
       return out
     } finally {
       await su.query('ROLLBACK')
     }
   }
   const deps: Deps = { db: su as Db, borrow: rolled, actor: camille, sign: sign(camille) }
-  const { rows } = await su.query<{ base: string }>(`SELECT coalesce(encode(sha256(body), 'hex'), '') AS base FROM contact.contact WHERE id = $1`, [contact])
-  const out = await saveBody({ contact, snapshot, base: rows[0].base, contributors: [camille] }, deps)
-  assert.equal(out.state, 'settled', `Camille saved ${contact}'s body: ${JSON.stringify(out)}`)
+  const { rows } = await su.query<{ base: string }>(`SELECT coalesce(encode(sha256(body), 'hex'), '') AS base FROM contact.contact WHERE id = $1`, [record])
+  const out = await saveBody({ contact: record, snapshot, base: rows[0].base, contributors: [camille] }, deps)
+  assert.equal(out.state, 'settled', `Camille saved ${record}'s body: ${JSON.stringify(out)}`)
   assert.ok(left, 'the save was read before it rolled back')
   return left
 }
@@ -102,4 +117,75 @@ test('a body not registered personal enters the log as written, and its fold set
   assert.deepEqual(sealed, [], 'the vault keeps none of it')
   assert.equal(held, hex(snapshot))
   assert.equal(folded, hex(snapshot), 'its fold sets the body to it')
+})
+
+const margaux = 'halles-roux'
+
+test('erasing a person erases her personal body: redacted and read as erased, its entry kept and opening to redacted, the log verifying, and its fold the same', async () => {
+  const snapshot = note('Her daughter starts school in September')
+  let seen: Record<string, unknown> = {}
+  const { sealed } = await saved(true, snapshot, margaux, async ({ n, payload }) => {
+    const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
+    const opened = async () => (await one<{ o: { snapshot: unknown } }>('SELECT cella.opened($1::bigint) AS o', [n])).o.snapshot
+    const before = await opened()
+    const erasures = { erasures: [{ subject: margaux, class: 'contact', date: '2026-11-22', restricted: false }] }
+    const done = (await one<{ d: string }>('SELECT cella.vault_reerase($1::jsonb)::text AS d', [JSON.stringify(erasures)])).d
+    const row = async () =>
+      one<{ body: string | null; erased: boolean; committed: string | null }>(
+        `SELECT encode(body, 'hex') AS body, cella.body_erased('contact.contact', 'id', id) AS erased,
+                cella.committed($2, id, encode(body, 'hex')) AS committed
+         FROM contact.contact WHERE id = $1`,
+        [margaux, field],
+      )
+    const source = await row()
+    const page = (await slice.collections!.contacts.item!(su as Db, margaux)) as { snapshot: string | null; erased: boolean }
+    // Her save's fold, then the erasure's, as `cella.fold_log` runs them.
+    await one(`SELECT cella.body_folded('contact.contact', 'id', $1, $2::bigint, $3::jsonb -> 'snapshot')`, [margaux, n, JSON.stringify(payload)])
+    await one(`SELECT cella.fold_erasures($1::bigint, $2::jsonb)`, [n, JSON.stringify({ erasure: { $erasure: { subject: margaux, erased: ['contact'], restricted: [] } } })])
+    seen = {
+      before,
+      done,
+      source,
+      page: { snapshot: page.snapshot, erased: page.erased },
+      keys: (await one<{ k: string }>(`SELECT count(*)::text AS k FROM vault.key WHERE subject = $1 AND class = 'contact'`, [margaux])).k,
+      secrets: (await one<{ s: string }>(`SELECT count(*)::text AS s FROM vault.secret WHERE field = $1`, [field])).s,
+      kept: (await one<{ form: unknown }>('SELECT form FROM cella.log WHERE n = $1::bigint', [n])).form,
+      after: await opened(),
+      verifies: (await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v,
+      folded: await row(),
+      commitments: (await one<{ c: string }>(`SELECT count(*)::text AS c FROM cella.commitment WHERE field = $1`, [field])).c,
+    }
+  })
+  assert.deepEqual(sealed, [{ subject: margaux, class: 'contact' }], 'her body was sealed under her')
+  assert.equal(seen.before, hex(snapshot), 'before the erasure, the entry opens to her body')
+  assert.equal(seen.done, '1', 'her contact class is erased')
+  assert.deepEqual(seen.source, { body: null, erased: true, committed: null }, 'her body is redacted to null, reads as erased, and keeps no commitment')
+  assert.deepEqual(seen.page, { snapshot: null, erased: true }, 'her page reads her body as erased')
+  assert.equal(seen.keys, '0', 'the key that sealed it is destroyed')
+  assert.equal(seen.secrets, '0', 'and its sealed snapshot with it')
+  assert.deepEqual(Object.keys((seen.kept as { snapshot: object }).snapshot), ['$commit'], 'the save\'s entry stays, its commitment kept')
+  assert.equal(seen.after, 'redacted', 'and opens to nothing')
+  assert.equal(seen.verifies, true, 'the log verifies')
+  assert.deepEqual(seen.folded, seen.source, 'the save\'s fold and the erasure\'s after it leave the same erased body')
+  assert.equal(seen.commitments, '0', 'and no commitment of it')
+})
+
+test('once a person is erased, a save of her personal body is refused: erasure wins', async () => {
+  const rolled: Borrow = async (fn) => {
+    await su.query('BEGIN')
+    try {
+      await su.query(register)
+      await su.query(`INSERT INTO vault.erased (subject, class, receipt, date, restricted) VALUES ($1, 'contact', NULL, '2026-11-22', false)`, [margaux])
+      return await fn(su)
+    } finally {
+      await su.query('ROLLBACK')
+    }
+  }
+  const { rows } = await su.query<{ base: string }>(`SELECT coalesce(encode(sha256(body), 'hex'), '') AS base FROM contact.contact WHERE id = $1`, [margaux])
+  const out = await saveBody(
+    { contact: margaux, snapshot: note('Written after her erasure'), base: rows[0].base, contributors: [camille] },
+    { db: su as Db, borrow: rolled, actor: camille, sign: sign(camille) },
+  )
+  assert.equal(out.state, 'refused', JSON.stringify(out))
+  assert.match(out.state === 'refused' ? out.reason : '', /halles-roux's contact data was erased on 2026-11-22: erasure wins/)
 })

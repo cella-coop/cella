@@ -47,7 +47,8 @@ export interface Moved {
 
 // A task as its page reads it: its body as a Loro snapshot in base64,
 // which the browser's editor opens, and its canonical form, which the
-// page draws until it does; null both where it has none yet. Its
+// page draws until it does, null both where it has none yet, and whether
+// erasure took it. Its
 // comments, oldest first, whether the reader may discuss it, posting,
 // resolving and reacting, and whether its circle has reactions on. Whom
 // a mention may name is edit-time data, read by the comment box on its
@@ -55,6 +56,7 @@ export interface Moved {
 export interface Page extends Task {
   snapshot: string | null
   canon: Canon | null
+  erased: boolean
   comments: Comment[]
   discuss: boolean
   reactions: boolean

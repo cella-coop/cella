@@ -84,3 +84,31 @@ BEGIN
 END
 $$;
 REVOKE EXECUTE ON FUNCTION cella.body_folded(regclass, text, text, bigint, jsonb) FROM PUBLIC;
+
+-- Whether the record `id` of a table, its id in the column `key`, has a
+-- personal body its subject's class has been erased of in full: the
+-- erasure redacted the body and destroyed the key of every snapshot of
+-- it, so its page reads it as erased, never as a body yet to write. A
+-- class only restricted, kept by law, still reads. Read as the page
+-- reads, by the app.
+CREATE FUNCTION cella.body_erased(record regclass, key text, id text) RETURNS boolean
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  p record;
+  who text;
+BEGIN
+  SELECT x.subject, x.class INTO p
+  FROM cella.personal x
+  JOIN pg_class c ON c.relname = x.tab
+  JOIN pg_namespace s ON s.oid = c.relnamespace AND s.nspname = x.schema
+  WHERE c.oid = body_erased.record AND x.col = 'body';
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  EXECUTE format('SELECT %I::text FROM %s WHERE %I::text = $1', p.subject, record, key) INTO who USING id;
+  RETURN who IS NOT NULL AND EXISTS (
+    SELECT 1 FROM vault.erased e WHERE e.subject = who AND e.class = p.class AND NOT e.restricted);
+END
+$$;
+REVOKE EXECUTE ON FUNCTION cella.body_erased(regclass, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cella.body_erased(regclass, text, text) TO cella_app;

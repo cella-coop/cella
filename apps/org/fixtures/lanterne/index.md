@@ -143,6 +143,51 @@ Camille hires; a worker employed a year applies to join by their own
 right, which opens their candidacy and puts their admission to the
 assembly, and no one opens a candidacy for another.
 
+## The years since the founding
+
+Lanterne's data runs from the founding on 1 March 2021 to the fixture's day,
+24 October 2026. The files beside this one hold the coop as it stands in
+the last months; `history.toml` and `tools/fixture/history.mjs` generate the
+years before them, by rules seeded with `history.toml`'s `seed`, so the same
+years come every time, and `cella seed` loads them in the founding with the
+rest. Nothing is typed by hand: a rule reads who worked when, in which
+circle and as which member (a former member and an employee who is no member
+work for their circle, unbooked, never on a crew), and what the coop charges.
+
+- **Projects.** About 130 client projects, one-month jobs among them, which
+  each of Web, Brand and Marketing keeps two or three going, as its people
+  allow, from the founding to April 2026, each for a client, with a crew of
+  members, milestones, a budget set from the hours its crew spends at the
+  rate card of its day, and a circle's own project a year, which every
+  hour not sold goes to. All are finished by 30 June 2026 and those
+  finished two months before are archived.
+- **Tasks.** Each client project's tasks, done by its crew within its
+  dates, filed under its milestones, a third of them with a short thread.
+- **Time.** Every working day of every worker, seven hours, from their
+  first day to 31 August 2026: the hours of each project they are on, the
+  rest on the circle's own work, the coop closed two weeks in August and
+  from 24 December to 1 January. Each worker's month is submitted by the
+  third working day after it and approved within five days, by their
+  lead, or by Julien or Camille for the leads and for Julien. The
+  rate card and the cost of an hour rise from 64 € and 19,20 € in 2021.
+- **Invoices.** One for each milestone as it was reached, plus change
+  requests, in a series a year, F-2021 to F-2025 and F-2026-0001 to 0040
+  before the fixture's own 0041, paid in full, some in two payments, thirty
+  days or more after, none later than 30 June 2026. Each is its circle's
+  and names its client, its contact and its project.
+- **Bills and expenses.** Suppliers' bills recorded by Julien, approved by
+  Camille and paid; members' small expenses claimed, decided by their lead
+  or the manager and reimbursed, a few refused; both in the series the
+  fixture's own continue.
+- **Pay.** A pay run for every month from March 2021 to June 2026, the
+  salaries behind the fixture's own raised in steps from the first day of
+  each worker, approved on the 26th and paid on the 28th.
+- **Not generated.** The journal and its periods begin where the fixture's
+  `transaction.toml` does, on 1 July 2026, with the balances carried over
+  from the previous tool, so the generated invoices, bills, expenses and
+  pay runs carry no postings. Meetings, motions, documents and imports are
+  the fixture's own, from 2026.
+
 ## Where things stand on 24 October 2026
 
 - **People (confluent).** Twelve workers, on permanent contracts of 35
@@ -380,7 +425,7 @@ assembly, and no one opens a candidacy for another.
   device inventory. Fifty-eight
   tasks on the board, each its circle's, its project's where it is
   filed in one, mostly with a member of that circle.
-  Timesheets began on 1 September: seven hours a working day for everyone,
+  Timesheets run from the founding; the fixture's own begin on 1 September 2026: seven hours a working day for everyone,
   under a third billable at 80 € an hour; an hour costs the coop
   23,64 €. Four members hold shares of project budgets. September is
   approved; October is open, but Sofia submitted hers early. In its last

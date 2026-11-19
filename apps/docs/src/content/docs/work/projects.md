@@ -26,7 +26,7 @@ In Lanterne, "Les Halles Paysannes, online shop" is Web's, with a budget of 48 0
 ## How to start a project
 
 1. On **Projects**, press **New**.
-2. Fill in the **Title**, and if you like the **Circle**, **Due** day and **Summary**.
+2. Fill in the **Title**, and if you like choose its **Circle**, the assembly where you choose none, and fill in its **Due** day and **Summary**.
 3. Press **Start project**. It starts today; its address is made from its title.
 
 Set its budget, milestones and client on its page.

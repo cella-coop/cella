@@ -339,7 +339,11 @@ draws.
   each New starts empty (`CreateState`, `useCreate`). A `Form` under it
   is a create form: its fields and its write are its slice's, and it
   ends in Cancel and its confirming button (Create task, Propose). A
-  write that settles closes the dialog, the rows read again with the new
+  create form that puts its record in a circle draws the circle as the
+  kit's select of the circles its reader reads, by name, posting the
+  circle's id, never its name; every other caller of a create command,
+  the cli shell, a scenario's story and a fixture, names the circle by
+  its id too. A write that settles closes the dialog, the rows read again with the new
   one among them; a refusal keeps it open with what was typed and the
   guard's reason inside it, above its buttons; Cancel, Escape or a click
   outside closes it with nothing written. While it is open the rows

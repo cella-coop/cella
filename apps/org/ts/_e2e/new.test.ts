@@ -148,7 +148,10 @@ eachBrowser((name, launch) => {
         // swimlane at all, by the board's own rule (`e2e group`, "the
         // rows with none being in none"); the list, which never drops a
         // row for a group it lacks, is where New's settled row is
-        // checked for.
+        // checked for. The list still groups by project (the graft's
+        // look), so the unfiled row sorts last under none, past the
+        // fixture's hundreds filed in projects; Search narrows to it by
+        // its title, whatever page it would otherwise fall on.
         await visit(page, dev.base, '/tasks?view=list')
         await page.getByRole('button', { name: /^New/ }).click()
         const form = dialog(page).locator('form')
@@ -156,6 +159,11 @@ eachBrowser((name, launch) => {
         await form.getByLabel('Title').fill(title)
         await form.getByRole('button', { name: 'Create task' }).click()
         await closed(page, 'a settled create', '/tasks?view=list')
+        await page.keyboard.press('/')
+        const search = page.getByRole('textbox', { name: 'Search' })
+        await search.waitFor()
+        await search.fill(title)
+        await page.waitForURL((u) => u.searchParams.get('q') === title)
         await page.locator('main .rows').getByText(title, { exact: true }).waitFor({ timeout: 10000 })
 
         const refused = await context(browser, scheme)

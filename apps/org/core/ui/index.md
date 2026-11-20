@@ -579,7 +579,9 @@ draws.
   one write takes a card into any of several, as a task's move does,
   signed as the acting member, its outcome shown as any write's and the
   rows read
-  again, so a refused move leaves the card where it was. Every record in every layout has
+  again, so a refused move leaves the card where it was; a move whose
+  write decides itself which of its columns the card lands in, as a
+  motion's close, says so (`decides`). Every record in every layout has
   a context menu (`ContextMenu`'s parts, one menu the rows share): a
   list's row and a table's, a board's and a gallery's card and a
   calendar's entry, opened by a right click, a long press, the Menu key
@@ -587,8 +589,22 @@ draws.
   and focus, at a list's row's end in room the row keeps for it, in a
   narrow last column of a table, in a card's top corner. It holds Open
   (its hint ↵), Open in new tab and Copy link, which says the link was
-  copied. The record's own writes are its page's, which Open reaches.
-  The view
+  copied; ruled off from them, the writes a drag makes from where the
+  record stands (`models/offer.ts`), so a menu runs the very write a drag
+  runs and no feat writes a menu: a move landing in one state, or one
+  that decides its own (`decides`), is offered by its verb (Submit,
+  Approve, Refuse, Reimburse, Close, Complete), one ending the record,
+  as Refuse, last and in the negative ink (`ends` in `verbs.ts`); a move
+  into any of several, as a task's, is Move to, a submenu of those
+  states in the board's order, each its badge's mark, the one it stands
+  in ticked. A write the reader may not make is unavailable, reached and
+  described by the reason the server judged before it is made, as a
+  record's page draws it: the collection's read judges every write it
+  offers over every circle its rows drawn name, in one read
+  (`refused`, by the circle, then the write), and Move to whose every
+  state is refused is unavailable too and opens nothing. A write that
+  needs what is typed is the record's page's, which Open reaches: the
+  menu offers none. The view
   bar's tabs are pills (`Pill`, the open one filled and set in a heavier weight): All first, what a bare address shows,
   then any preset the collection or an extension declares as a plain
   object (`views`), then the viewer's own. A preset earns its tab only
@@ -616,7 +632,12 @@ draws.
   in every layout (a list's row, a table's, a gallery's card, a board's
   and a calendar's), carries its `ContextMenu`, the Menu key or
   Shift+F10 opening it on the row `j`/`k` is on: Open, Open in a new
-  tab and Copy link, the link the record's own page answers at. The row `j`/`k` moves to takes the focus, one row in the
+  tab and Copy link, the link the record's own page answers at; then
+  the writes a drag makes from where it stands, as above, each posted
+  to the record's page as its button there posts it, signed as the
+  acting member, its outcome shown as any write's and the rows read
+  again, and each judged for the reader before it is made, one they
+  may not make drawn unavailable with the guard's own reason. The row `j`/`k` moves to takes the focus, one row in the
   tab order at a time (a roving `tabindex`, the row's link out of it),
   so a screen reader reads it and the ring shows where the keyboard is;
   Tab leaves the rows from it and comes back to it, moving past the last

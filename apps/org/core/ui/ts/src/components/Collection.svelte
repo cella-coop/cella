@@ -35,7 +35,9 @@
   import { control, focused, typing } from '../models/keys.ts'
   import { inked, inkOf } from '../models/ink.ts'
   import { mark, marks } from '../marks.ts'
-  import { rule, type Entry as MenuEntry } from '../models/menu.ts'
+  import { rule, type Entry as MenuEntry, type Item as MenuItem } from '../models/menu.ts'
+  import { offers as offering, owner } from '../models/offer.ts'
+  import { look as drawn } from '../models/prop.ts'
   import { recordIcon } from '../record-icons.ts'
   import { sortable } from '../attachments/sortable.ts'
   import { menued } from '../attachments/menu.ts'
@@ -57,8 +59,9 @@
   import Button from './Button.svelte'
   import ArrowRight from 'phosphor-svelte/lib/ArrowRight'
   import ArrowSquareOut from 'phosphor-svelte/lib/ArrowSquareOut'
+  import Kanban from 'phosphor-svelte/lib/Kanban'
   import LinkIcon from 'phosphor-svelte/lib/Link'
-  import { verb } from '../verbs.ts'
+  import { ends, verb } from '../verbs.ts'
   import Calendar from './Calendar.svelte'
   import Legend from './Legend.svelte'
   import Dialog from './Dialog.svelte'
@@ -117,6 +120,7 @@
     declared = null,
     whole = false,
     tab,
+    refused = {},
   }: {
     name: string
     title: string
@@ -173,6 +177,11 @@
     // and every address it writes keeps the tab open. Its filters and
     // paging work as on its page; a view of it is not saved.
     tab?: string
+    // Why the reader may not make each of the collection's writes on a
+    // record, by the circle that owns it (`''` for none), then by the
+    // write, as the server judged them for the rows drawn, before they are
+    // made: a record's menu draws each such write unavailable, saying why.
+    refused?: Record<string, Record<string, string>>
   } = $props()
 
   const typed = $derived(fields(columns))
@@ -436,8 +445,8 @@
   // member, with the column it entered as `to`, for a write that takes a
   // card into any of several. The outcome shows as any write's; the rows
   // come back with it, so a refused move leaves the card where it was.
-  async function move(id: string, s: Shift, to: string) {
-    await writes.shown(writes.send(s.action, [['to', to]], id))
+  async function move(id: string, write: string, to: string) {
+    await writes.shown(writes.send(write, [['to', to]], id))
   }
 
   // A board's lane's Show more: the next `LANE` of its cards, asked of
@@ -450,13 +459,25 @@
   }
 
   // A record's menu, as Linear's, one the rows of every layout share:
-  // what opens it, where it is, and its link. Its own writes are its
-  // page's, which Open reaches.
+  // what opens it, where it is, and its link; then the writes a drag
+  // makes from where it stands, each by its verb, or, where it may move
+  // into any of several states, those under Move to, each running the
+  // write its drag runs (`models/offer.ts`), drawn unavailable, saying
+  // why, where the server judged the reader may not make it. Any other
+  // write is its page's, which Open reaches.
   const records = useMenu(() => [])
+  const column = (key: string) => columns.find((c) => c.key === key)
+  const lanesOf = (key: string) => {
+    const c = column(key)
+    return c ? lanes(look, key, values[key] ?? [], c.states) : []
+  }
+  const word = (write: string) => write.charAt(0).toUpperCase() + write.slice(1)
 
   function entries(row: any): MenuEntry[] {
     const to = href?.(row)
-    return to
+    const why = refused[owner(row)] ?? {}
+    const run = (write: string, at: string) => () => move(row.id, write, at)
+    const links: MenuEntry[] = to
       ? [
           { label: 'Open', icon: ArrowRight, kbd: '↵', onselect: () => goto(to).catch(abandon) },
           { label: 'Open in new tab', icon: ArrowSquareOut, onselect: () => window.open(to, '_blank', 'noopener') },
@@ -473,10 +494,36 @@
           },
         ]
       : []
+    const offered = offering(shifts, (by) => String(column(by)?.value(row) ?? ''), lanesOf)
+    const moves: MenuEntry[] = offered.moves.flatMap((m) => {
+      const c = column(m.by)
+      if (!c) {
+        return []
+      }
+      const steps: MenuItem[] = m.steps.map((s) => {
+        const v = drawn(shell, s.value, c.kind, c.tone?.({ ...row, [c.key]: s.value }), c.record, c.states)
+        return {
+          label: v.shown,
+          state: { stage: v.stage, tone: v.lead === 'stage' ? undefined : c.tone?.({ ...row, [c.key]: s.value }), ink: v.ink },
+          checked: s.here,
+          disabled: s.here ? undefined : why[s.write],
+          onselect: s.here ? undefined : run(s.write, s.value),
+        }
+      })
+      // Where the reader may make none of its moves, Move to says why
+      // and opens nothing.
+      const none = steps.filter((s) => !s.checked).every((s) => s.disabled)
+      return [{ label: offered.moves.length > 1 ? `Move ${c.label.toLowerCase()} to` : 'Move to', icon: Kanban, items: steps, disabled: none ? steps.find((s) => s.disabled)?.disabled : undefined }]
+    })
+    const verbs: MenuItem[] = offered.verbs.map((v) => ({ label: word(v.write), danger: ends(v.write), disabled: why[v.write], onselect: run(v.write, v.to) }))
+    // The writes that end the record last, as Linear's.
+    const doing = [...moves, ...verbs.filter((v) => !v.danger), ...verbs.filter((v) => v.danger)]
+    return [...links, ...(links.length && doing.length ? [rule] : []), ...doing]
   }
-  // Every layout's records open it, where they have a page to link to.
+  // Every layout's records open it, where they offer anything: a link or
+  // a write.
   const menus: Menus | undefined = $derived(
-    href ? { state: records, opening: (row: any) => ({ items: () => entries(row), label: String(titled.value(row) ?? row.id) }) } : undefined,
+    href || shifts.length ? { state: records, opening: (row: any) => ({ items: () => entries(row), label: String(titled.value(row) ?? row.id) }) } : undefined,
   )
 
   function open(i: number) {
@@ -764,7 +811,7 @@
         {shown}
         {href}
         {shifts}
-        onshift={(id, s, _, to) => move(id, s, to)}
+        onshift={(id, s, _, to) => move(id, s.action, to)}
         oncreate={creates.length ? () => create.show() : undefined}
         {cells}
         onmore={widenLane}

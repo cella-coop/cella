@@ -73,7 +73,8 @@
     onmore?: (path: string[], drawn: number) => void
     // A card's own icon, before its title; none draws none.
     mark?: (row: any) => Component<any> | undefined
-    // Each card's context menu, one the cards share.
+    // Each card's context menu, one the cards share, whose Move to runs
+    // the write a drag would.
     menus?: Menus
   } = $props()
 

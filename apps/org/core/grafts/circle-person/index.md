@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -161,8 +161,11 @@ and removing one changes no other slice's authorization.
   alone: a scalar, it says only what making the write would say to
   them. A record's page asks it of every write its collection offers in
   one read (`Judge`, which membership serves), and draws a write that is
-  its one button and refused unavailable, with the reason as its tooltip
-  ([the UI core](../../ui/index.md)).
+  its one button and refused unavailable, with the reason as its tooltip;
+  a collection's page asks it of the same writes over every circle its
+  rows drawn name, in one read too, and each record's menu draws a write
+  so refused unavailable, with the reason ([the UI
+  core](../../ui/index.md)).
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`), which run it with

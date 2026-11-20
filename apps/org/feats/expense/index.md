@@ -162,7 +162,9 @@ make its total, and moves along its lifecycle on its entries' days.
 
 The `expenses` collection in Payments, a board by status on which dragging
 a card into the next column is that column's write (submit, approve,
-refuse, reimburse); a new claim as the
+refuse, reimburse), each taking a card only from the one status it
+leaves, as `expense.moves` allows, and each its card's menu offers by
+its verb from that status ([the UI core](../../core/ui/index.md)); a new claim as the
 acting member, which `expense-file` replaces with one carrying its
 receipt; and an expense's page, its header's crumb its id, with its next
 write, laid out as `panels` ([record page

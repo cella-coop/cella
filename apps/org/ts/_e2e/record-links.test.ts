@@ -2,8 +2,8 @@
 // every browser, on a seeded Lanterne through the dev server. Signed in
 // as Camille: the tasks listed, tabled, as a gallery and as a board, and
 // the meetings as a calendar at a day one is held. In each, a right click
-// on a record opens its menu, Open, Open in new tab and Copy link, and
-// Escape shuts it; Shift+F10 on the focused record opens it on Open, the
+// on a record opens its menu, Open, Open in new tab and Copy link first,
+// the record's own writes after them (record-menu's), and Escape shuts it; Shift+F10 on the focused record opens it on Open, the
 // arrows reach Copy link, Enter copies the record's own link, the menu
 // says so, and the focus is back on the record. The clipboard is stubbed,
 // as only Chromium grants a page its permission. It writes nothing. Run
@@ -72,7 +72,7 @@ eachBrowser((engine, launch) => {
         await link.click({ button: 'right' })
         const menu = page.getByRole('menu')
         await menu.waitFor()
-        assert.deepEqual(await items(page), ['Open', 'Open in new tab', 'Copy link'], `${at}: a right click opens the record's links`)
+        assert.deepEqual((await items(page)).slice(0, 3), ['Open', 'Open in new tab', 'Copy link'], `${at}: a right click opens the record's links first`)
         await page.keyboard.press('Escape')
         await menu.waitFor({ state: 'detached' })
 

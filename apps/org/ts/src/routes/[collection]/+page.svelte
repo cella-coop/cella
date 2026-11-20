@@ -89,6 +89,7 @@
         sorted={data.sorted}
         declared={data.declared}
         whole={data.whole}
+        refused={data.refused}
       />
     {/key}
   {/if}

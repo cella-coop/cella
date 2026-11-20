@@ -120,6 +120,14 @@ const verbs: Record<string, Component<any>> = {
   begin: Plus,
 }
 
+// The verbs that end a thing for good, refusing, revoking, cancelling or
+// removing it, which a button draws `danger` and a menu in the negative
+// ink.
+const ending = new Set(['refuse', 'reject', 'revoke', 'void', 'cancel', 'delete', 'discard', 'remove', 'erase'])
+
+/** Whether an action's words end a thing for good, by their verb. */
+export const ends = (words: string | undefined) => ending.has((words ?? '').trim().toLowerCase().split(/\s+/)[0] ?? '')
+
 /** The icon an action's words name by their verb, if any. */
 export function verb(words: string | undefined): Component<any> | undefined {
   const all = (words ?? '').trim().toLowerCase().split(/\s+/)

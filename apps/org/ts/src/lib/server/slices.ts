@@ -84,12 +84,15 @@ if (judging.length > 1) {
 const judge = judging[0]?.judges
 
 // Why the reader may not make each write a collection's pages offer on a
-// record of `circle`, by the write's name, for those refused alone: every
-// write of the collection, its owner's and its extensions', judged in one
-// read by the slice that judges them, which asks the guard's own SQL.
-export async function refusals(db: Db, name: string, circle: string | null): Promise<Record<string, string>> {
+// record of each of `circles`, by the circle, `''` for none, then by the
+// write's name, for those refused alone: every write of the collection,
+// its owner's and its extensions', over every circle, judged in one read
+// by the slice that judges them, which asks the guard's own SQL. A
+// record's page asks of its own circle; a collection's page of the
+// circles of the rows it draws, which their menus read.
+export async function refusals(db: Db, name: string, circles: (string | null)[]): Promise<Record<string, Record<string, string>>> {
   const m = collections.get(name)
-  if (!m || !judge) {
+  if (!m || !judge || !circles.length) {
     return {}
   }
   const names = [...new Set([...Object.keys(m.collection.actions ?? {}), ...m.extensions.flatMap((e) => Object.keys(e.extension.actions ?? {}))])]
@@ -97,8 +100,17 @@ export async function refusals(db: Db, name: string, circle: string | null): Pro
     const a = action(name, n)
     return a ? [[n, a.op] as const] : []
   }))
-  const refused = await judge(db, [...new Set(ops.values())], circle)
-  return Object.fromEntries([...ops].flatMap(([n, op]) => (refused[op] ? [[n, refused[op]]] : [])))
+  const judged = await judge(db, [...new Set(ops.values())], [...new Set(circles)])
+  const refused: Record<string, Record<string, string>> = {}
+  for (const j of judged) {
+    const of = (refused[j.circle ?? ''] ??= {})
+    for (const [n, op] of ops) {
+      if (op === j.op) {
+        of[n] = j.reason
+      }
+    }
+  }
+  return refused
 }
 
 // Every action name, for the routes' action tables.

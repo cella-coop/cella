@@ -4,7 +4,8 @@
 // verdict, by the guard's own function (`circle_person.refused`), with no
 // amount; nothing for a write the reader may make, for an op the guard
 // does not attach to, or for no reader; and `judge`, the membership
-// feat's, asks it of several ops in one read, the refused alone. Run by
+// feat's, asks it of several ops over several circles in one read, the
+// refused alone. Run by
 // `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
@@ -87,10 +88,23 @@ test('an op the guard does not attach to, and no reader, are judged as nothing',
   assert.equal(await judged(approve, 'brand'), null)
 })
 
-test('judge asks every op in one read and answers the refused alone', async () => {
+test('judge asks every op over every circle in one read and answers the refused alone', async () => {
   await as(chloe)
-  const answered = await judge(db, [approve, reimburse, note], 'brand')
-  assert.deepEqual(Object.keys(answered), [approve])
-  assert.equal(answered[approve], await refused(chloe, 'judge-approve', 'brand'))
-  assert.deepEqual(await judge(db, [], 'brand'), {})
+  const ops = [approve, reimburse, note]
+  const circles = ['brand', 'operations', null]
+  const answered = await judge(db, ops, circles)
+  const expected: string[] = []
+  for (const op of ops) {
+    for (const c of circles) {
+      const why = await judged(op, c)
+      if (why) {
+        expected.push(`${op} ${c}: ${why}`)
+      }
+    }
+  }
+  assert.deepEqual(answered.map((j) => `${j.op} ${j.circle}: ${j.reason}`).sort(), expected.sort(), 'each op over each circle, as judged one at a time')
+  assert.ok(answered.some((j) => j.op === approve && j.circle === 'brand'), 'approve is refused her over brand')
+  assert.ok(!answered.some((j) => j.op !== approve), 'only approve is refused her')
+  assert.deepEqual(await judge(db, [], ['brand']), [])
+  assert.deepEqual(await judge(db, [approve], []), [])
 })

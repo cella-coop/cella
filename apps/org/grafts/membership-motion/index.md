@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -324,8 +324,9 @@ turnout read sealed until the close, on the page and in the list; and
 the acting member still sees and changes their own. With it comes the board
 motions open as, grouped by state;
 dragging an open motion into Passed or Rejected is the close, posted
-as its button posts it, the database deciding which column it lands in,
-and a refused close leaves the card open. On a motion's page, the
+as its button posts it, the database deciding which column it lands in
+(`decides`), so an open motion's menu offers Close, never a state to
+move it to, and a refused close leaves the card open. On a motion's page, the
 outcome sits in its Overview, the roll and the stance form in its
 Stances tab; the writes a close carried out show as what followed it
 in the outcome its post returns, and from then on in the motion feat's

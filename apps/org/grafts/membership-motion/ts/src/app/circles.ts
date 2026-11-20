@@ -42,8 +42,9 @@ export const app: App = {
       // theirs.
       look: { layout: 'list', by: 'circle', columns: 'state', lanes: { state: [...states] }, cards: ['circle', 'deadline', 'turnout'] },
       // The close freezes which stances counted; whether it passed is the
-      // database's, so Passed and Rejected both take the drop.
-      shifts: [{ by: 'state', from: ['open'], to: ['passed', 'rejected'], action: 'close' }],
+      // database's, so Passed and Rejected both take the drop, and a
+      // motion's menu offers Close, never a state to move it to.
+      shifts: [{ by: 'state', from: ['open'], to: ['passed', 'rejected'], action: 'close', decides: true }],
       page: {
         properties: (r: Roll) => [
           { label: 'State', value: r.state, kind: 'badge', tone: tones[r.state] },

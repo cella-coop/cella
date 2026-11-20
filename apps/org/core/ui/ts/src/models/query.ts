@@ -337,6 +337,11 @@ export interface Shift {
   from?: string[]
   to: string[]
   action: string
+  // The write decides which of `to` the record lands in, whichever column
+  // the card was dropped in, as a motion's close: a record's menu offers
+  // it once, by its verb, rather than a state to move it to
+  // (`models/offer.ts`).
+  decides?: boolean
 }
 
 // The write a drop makes, if the collection declares one.

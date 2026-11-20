@@ -16,7 +16,8 @@
 // for good even once the taker lets the member go, and the browser is
 // sent to the sign-in, which names who was freed, by the room's own
 // record, never a link's; a kept session cookie never renews under
-// another browser's id; and a session or a sign-in naming no browser is
+// another browser's id, nor once a later grant of its member was made,
+// even to its own browser; and a session or a sign-in naming no browser is
 // refused, as ever. A scope's server, no room, answers a query without a
 // session 401, as ever.
 // covers: core
@@ -278,6 +279,26 @@ describe("a room's lease that lapsed while its browser was away", () => {
     const cookie = (await open('e2e-lapse-out', camille)) as string
     assert.equal((await signOut('e2e-lapse-out', cookie)).status, 303)
     assert.equal((await inbox('e2e-lapse-out', cookie)).status, 303, 'the session signed out of, replayed, is refused')
+  })
+
+  it('never lets a session signed out of back in once its browser signs in again as the same member', async () => {
+    const old = (await open('e2e-lapse-again', camille)) as string
+    assert.equal((await signOut('e2e-lapse-again', old)).status, 303)
+    const fresh = (await open('e2e-lapse-again', camille)) as string
+    assert.equal(typeof fresh, 'string', 'the browser signs in as camille again')
+    assert.equal((await inbox('e2e-lapse-again', old)).status, 303, 'the old session, replayed in the same browser, is refused')
+    assert.equal((await inbox('e2e-lapse-again', fresh)).status, 200, 'and the fresh one goes on')
+    assert.equal((await signOut('e2e-lapse-again', fresh)).status, 303)
+  })
+
+  it('never lets a session carried into the browser now holding its member authorize there', async () => {
+    const carried = (await open('e2e-lapse-giver', camille)) as string
+    await lapse()
+    const holder = (await open('e2e-lapse-holder', camille)) as string
+    assert.equal(typeof holder, 'string', 'camille, freed, is another browser’s now')
+    assert.equal((await inbox('e2e-lapse-holder', carried)).status, 303, 'the first browser’s cookie, under the holder’s id, is refused')
+    assert.equal((await inbox('e2e-lapse-holder', holder)).status, 200, 'and the holder’s own session goes on')
+    assert.equal((await signOut('e2e-lapse-holder', holder)).status, 303)
   })
 
   // browsers: Chromium alone: what it proves is the server's answer, which

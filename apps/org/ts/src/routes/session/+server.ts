@@ -30,10 +30,11 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
     if (typeof s === 'string') {
       return json({ reason: s }, { status: 403 })
     }
-    if (!grant(s.actor, browser)) {
+    const lease = grant(s.actor, browser)
+    if (lease === null) {
       return json({ reason: leased }, { status: 409 })
     }
-    keep(cookies, s, url.protocol === 'https:')
+    keep(cookies, s, url.protocol === 'https:', lease)
     return json({ actor: s.actor })
   })
 }

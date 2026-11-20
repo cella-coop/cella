@@ -85,14 +85,23 @@ export async function opens(db: Db, scope: string, o: Session & { challenge: str
   return { actor: o.actor, device: o.device }
 }
 
-const sealed = (s: Session, until: number) => `session\n${s.actor}\n${s.device}\n${until}`
+// A session as its cookie keeps it, with the generation of the room's
+// member lease it was opened under (`#lib/server/leases.ts`'s `grant`),
+// `''` outside a room: it authorizes only while that very lease stands,
+// never under one granted after it, even to the same browser.
+export interface Kept extends Session {
+  lease: string
+}
+
+const sealed = (s: Kept, until: number) => `session\n${s.actor}\n${s.device}\n${s.lease}\n${until}`
 
 // Keeps a session in its cookie, readable by the server alone, and
 // clears the lens, so a sign-in lands in the assembly, and the changes to
 // propose another session gathered, which are that session's draft.
-export function keep(cookies: Cookies, s: Session, secure: boolean) {
+export function keep(cookies: Cookies, s: Session, secure: boolean, lease = '') {
   const until = Date.now() + LASTS
-  const value = [Buffer.from(s.actor).toString('base64url'), s.device, until, mac(sealed(s, until))].join('.')
+  const kept = { actor: s.actor, device: s.device, lease }
+  const value = [Buffer.from(s.actor).toString('base64url'), s.device, lease, until, mac(sealed(kept, until))].join('.')
   cookies.set(COOKIE, value, { path: '/', httpOnly: true, sameSite: 'lax', secure, maxAge: LASTS / 1000 })
   cookies.delete('cella-lens', { path: '/', secure })
   cookies.delete('cella-basket', { path: '/', secure })
@@ -113,13 +122,14 @@ export function ended(cookies: Cookies, secure: boolean): string[] {
 }
 
 // The session a request's cookie holds, if its MAC is the server's, it
-// has not expired, and its device is still current.
-export async function read(db: Db, cookies: Cookies): Promise<Session | null> {
-  const [actor64, device, until, m] = (cookies.get(COOKIE) ?? '').split('.')
-  if (!actor64 || !device || !until || !m) {
+// has not expired, and its device is still current, with the lease it
+// was opened under.
+export async function read(db: Db, cookies: Cookies): Promise<Kept | null> {
+  const [actor64, device, lease, until, m] = (cookies.get(COOKIE) ?? '').split('.')
+  if (!actor64 || !device || lease === undefined || !until || !m) {
     return null
   }
-  const s = { actor: Buffer.from(actor64, 'base64url').toString(), device }
+  const s = { actor: Buffer.from(actor64, 'base64url').toString(), device, lease }
   if (!same(m, mac(sealed(s, Number(until)))) || Number(until) < Date.now()) {
     return null
   }

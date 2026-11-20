@@ -31,19 +31,21 @@ export const handle: Handle = async ({ event, resolve }) => {
   // is seen; one idle 15 minutes is forgotten and its member freed.
   const browser = event.request.headers.get('x-cella-browser')
   touch(browser)
-  event.locals.session = await reading(null, (db) => read(db, event.cookies))
+  const kept = await reading(null, (db) => read(db, event.cookies))
+  event.locals.session = kept && { actor: kept.actor, device: kept.device }
   // A session authorizes nothing once its browser no longer holds its
-  // member's lease: signed out elsewhere, or the lease moved on (another
-  // browser's sign-in, or this one's own switch to another room). One
-  // that lapsed by idleness alone, its member taken by no one since, is
-  // renewed, so a visitor back from a pause carries on where they were
+  // member's lease under the generation it was opened with: signed out,
+  // or the lease moved on (another browser's sign-in, this one's own
+  // sign-in again, or its switch to another room). One that lapsed by
+  // idleness alone, its member granted to no one since, is renewed, so
+  // a visitor back from a pause carries on where they were
   // (`renew`). Refused the same as signing out, on every request, not
   // only at sign-in, so a session cookie alone is never enough; where
   // another browser took the member, the sign-in says so, by the room's
   // own record of it (`lost`), never the link's.
   const secure = event.url.protocol === 'https:'
   let ending: string[] = []
-  if (event.locals.session && !renew(event.locals.session.actor, browser)) {
+  if (kept && !renew(kept.actor, browser, kept.lease)) {
     end(event.cookies, secure)
     ending = ended(event.cookies, secure)
     event.locals.session = null

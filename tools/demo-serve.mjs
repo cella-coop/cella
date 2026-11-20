@@ -26,11 +26,16 @@
 // the front derives from its cookie, a one-way hash, never the cookie
 // itself. A browser unseen 15 minutes counts as gone from its room, for
 // its cap and for Reset now, and its server's own idle sweep frees the
-// member it leased; the front keeps its cookie's place in the room as
-// long as the room lives, so a visitor back from a pause lands in it
-// again, never on a fresh copy, and the room's server alone decides
-// whether the member is still theirs (renewed where no one took it, else
-// the sign-in, saying who was freed).
+// member it leased; the front keeps its cookie's place in the room, so a
+// visitor back from a pause lands in it again, never on a fresh copy, and
+// the room's server alone decides whether the member is still theirs
+// (renewed where no one took it, else the sign-in, saying who was
+// freed). A browser back is counted present again only where the room
+// has room for it, as a join is; else it waits, its place kept, on the
+// loading page, which says its turn is next and retries. Its place is
+// kept until it is unseen past the room's own `--idle`, or, past four
+// times `--room-browsers` kept, the longest unseen of the idle ones is
+// forgotten first, so what a room keeps never grows with its churn.
 // Nothing about a visitor is written down: no address, no name, no log
 // line naming their cookie or a join code.
 //
@@ -87,7 +92,7 @@ import { mkdirSync, readFileSync, rmSync, statfsSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import pg from 'pg'
-import { alone, demoEndsAt, joinCode, joining, register, registered, roomFull, sameCode, tooOld, unregister } from './demo-rooms.mjs'
+import { admits, alone, demoEndsAt, forgotten, joinCode, joining, register, registered, roomFull, sameCode, tooOld, unregister } from './demo-rooms.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name, fallback) => {
@@ -291,12 +296,23 @@ async function sweep() {
 // cookies may name the same room, a shared reference, where one browser
 // joined another's. `seenAt`, that cookie's own last request, apart from
 // `copy.seen`, the room's: a browser unseen `--browser-idle` seconds
-// counts as gone from it (`roomFull`, `alone`), never forgotten, so its
-// cookie reaches the room for as long as the room lives; only the room's
-// end, or this browser joining another, forgets it.
+// counts as gone from it (`roomFull`, `alone`), its cookie reaching the
+// room still; the room's end, this browser joining another, or `forget`,
+// past the room's own `--idle` or its cap on what it keeps, forgets it.
 const copies = new Map()
 const seenAt = new Map()
 let preparing = 0
+// The browsers a room keeps at most, present or idle.
+const retained = 4 * config.roomBrowsers
+
+// Forgets the browsers `room` need keep no longer (`forgotten`): each
+// one's member was freed long since, by its server's own idle sweep.
+function forget(room, now) {
+  for (const cookie of forgotten(browsersOf(room), now, config.idle * 1000, retained, config.browserIdle * 1000)) {
+    copies.delete(cookie)
+    seenAt.delete(cookie)
+  }
+}
 
 // Every room the front holds, by an id of its own, independent of which
 // browsers are in it: a room whose last browser is forgotten above stays
@@ -547,6 +563,7 @@ function rss(child) {
 setInterval(() => {
   const now = Date.now()
   for (const copy of rooms()) {
+    forget(copy, now)
     if (now - copy.seen > config.idle * 1000) {
       end(copy, `idle ${Math.round((now - copy.seen) / 1000)} s`)
     } else if (now > copy.ends) {
@@ -860,6 +877,26 @@ function unreset(res, status, why, { back = 'Back to your copy', headers = {} } 
   page(res, status, { title: 'Your copy was not reset', lines: [why, `<a href="/">${back}</a>`], headers })
 }
 
+// What a browser back in a full room is told, by the loading page's
+// poll of `/_demo/start`, which shows it and asks again.
+const FULL = 'This room holds as many browsers as one may just now; yours is next in a moment.'
+
+// A browser back from a pause to a room full of present browsers, held
+// back: a page is the loading page, whose poll lets it in once there is
+// room and reloads it where it was; a page's query, the redirect
+// SvelteKit's client follows from one, to `/_demo/wait`, which it loads
+// in full; a write, refused, never let through.
+function waiting(req, res, path) {
+  if (req.method === 'GET' && path.startsWith('/_app/remote/')) {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'private, no-store' })
+    return res.end(JSON.stringify({ type: 'result', data: JSON.stringify([{ redirect: 1 }, '/_demo/wait']) }))
+  }
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    return prepare(res)
+  }
+  return plain(res, 503, FULL, { 'retry-after': '5' })
+}
+
 function plain(res, status, text, headers = {}) {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers })
   res.end(text)
@@ -872,8 +909,11 @@ async function handle(req, res) {
   const cookie = cookieOf(req)
   const copy = copyOf(cookie)
   // Seen now, whatever it asks: a browser back from a pause is present
-  // in its room again from its first request, Reset now's own among them.
-  if (copy) {
+  // in its room again from its first request, Reset now's own among them,
+  // where the room has room for it (`admits`). Where it is full, the
+  // browser stays idle, its place kept, and waits (`waiting`).
+  const admitted = !copy || admits(browsersOf(copy), cookie, config.roomBrowsers, Date.now(), config.browserIdle * 1000)
+  if (copy && admitted) {
     seenAt.set(cookie, Date.now())
   }
 
@@ -930,7 +970,9 @@ async function handle(req, res) {
     // asking again.
     const transition = joining(copy, target)
     if (transition === 'same') {
-      seenAt.set(cookie, Date.now())
+      if (!admitted) {
+        return plain(res, 503, FULL, { 'retry-after': '5' })
+      }
       return plain(res, 303, 'Joined.', { location: '/' })
     }
     if (roomFull(browsersOf(target), config.roomBrowsers, Date.now(), config.browserIdle * 1000)) {
@@ -947,6 +989,7 @@ async function handle(req, res) {
     const fresh = randomBytes(32).toString('base64url')
     copies.set(fresh, target)
     seenAt.set(fresh, Date.now())
+    forget(target, Date.now())
     return plain(res, 303, 'Joined.', { 'set-cookie': setCookie(fresh), location: '/' })
   }
   if (path === '/_demo/start' || path === '/_demo/reset') {
@@ -969,6 +1012,9 @@ async function handle(req, res) {
         )
       }
     } else if (copy) {
+      if (!admitted) {
+        return plain(res, 503, FULL, { 'retry-after': '5' })
+      }
       await copy.ready.catch(() => {})
       return plain(res, copy.ended ? 503 : 200, copy.ended ? 'Your copy could not be made; try again.' : 'ready')
     }
@@ -1020,6 +1066,13 @@ async function handle(req, res) {
     req.resume()
     return plain(res, 303, 'Your copy was reset.', { location: '/' })
   }
+  // A page whose browser came back to a full room, its query answered by
+  // `waiting` with a redirect here: loaded in full, the loading page,
+  // until the room has room for it, then the room's own first page.
+  if (path === '/_demo/wait') {
+    req.resume()
+    return copy && !admitted ? prepare(res) : plain(res, 303, 'Your turn.', { location: '/' })
+  }
 
   if (!copy) {
     req.resume()
@@ -1031,6 +1084,10 @@ async function handle(req, res) {
       return prepare(res, { again: !!cookie })
     }
     return plain(res, 409, 'Your copy was reset; reload the page.')
+  }
+  if (!admitted) {
+    req.resume()
+    return waiting(req, res, path)
   }
 
   copy.seen = Date.now()

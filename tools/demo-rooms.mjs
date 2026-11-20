@@ -60,6 +60,27 @@ export function roomFull(browsers, max, now = Date.now(), ms = EJECT_IDLE_MS) {
   return present(browsers, now, ms).length >= max
 }
 
+// Whether `id`, a browser of the room, may be counted present now: it is
+// already, or it is back from being idle and the room has room for it,
+// so a room never holds more than `max` present by browsers returning
+// any more than by joining. One refused stays the room's, idle, and asks
+// again.
+export function admits(browsers, id, max, now = Date.now(), ms = EJECT_IDLE_MS) {
+  return present(browsers, now, ms).includes(id) || !roomFull(browsers, max, now, ms)
+}
+
+// The browsers a room forgets now, so what it keeps of them is bounded:
+// every one unseen past `keepMs`, the room's own idle span, and, past
+// `max` kept, the longest unseen of the rest that are not present, never
+// one that is.
+export function forgotten(browsers, now, keepMs, max, ms = EJECT_IDLE_MS) {
+  const gone = stale(browsers, now, keepMs)
+  const kept = [...browsers.entries()].filter(([id]) => !gone.includes(id))
+  const idle = kept.filter(([, seen]) => now - seen > ms).sort((a, b) => a[1] - b[1])
+  const over = Math.max(0, kept.length - max)
+  return [...gone, ...idle.slice(0, over).map(([id]) => id)]
+}
+
 // Whether `id` is alone in its room: present, and no other browser is.
 export function alone(browsers, id, now = Date.now(), ms = EJECT_IDLE_MS) {
   const here = present(browsers, now, ms)

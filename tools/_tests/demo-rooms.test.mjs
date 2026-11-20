@@ -6,15 +6,20 @@
 // joining a room already held is idempotent; a room's lifetime signal is
 // accepted only as a safe integer and never clamped past `--lifetime`,
 // nor ever moved later once held; and a room passes its age cap at twice
-// `--lifetime` past when it was made, signed in or not.
+// `--lifetime` past when it was made, signed in or not. A browser back
+// from idle is counted present only where its room has room for it, and
+// what a room keeps of its browsers is bounded by its idle span and a cap,
+// never forgetting one present.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   EJECT_IDLE_MS,
+  admits,
   alone,
   demoEndsAt,
   eject,
+  forgotten,
   joinCode,
   joining,
   lease,
@@ -202,4 +207,33 @@ test('a room is too old at twice --lifetime past when it was made, not before', 
   const lifetime = 7200
   assert.equal(tooOld(made, made + 2 * lifetime * 1000 - 1, lifetime), false)
   assert.equal(tooOld(made, made + 2 * lifetime * 1000 + 1, lifetime), true)
+})
+
+test('a browser back from idle is admitted only where its room has room for it; one present always is', () => {
+  const now = Date.now()
+  const browsers = new Map([
+    ['a', now],
+    ['b', now],
+    ['back', now - EJECT_IDLE_MS - 1],
+  ])
+  assert.equal(admits(browsers, 'a', 2, now), true, 'a present browser is never turned away, even in a full room')
+  assert.equal(admits(browsers, 'back', 2, now), false, 'two present fill a room of two, so the one back waits')
+  assert.equal(admits(browsers, 'back', 3, now), true, 'a room of three has room for it')
+  browsers.set('b', now - EJECT_IDLE_MS - 1)
+  assert.equal(admits(browsers, 'back', 2, now), true, 'once b is idle in turn, the one back takes its place')
+})
+
+test('a room forgets browsers unseen past its idle span, and past its cap the longest idle first, never one present', () => {
+  const now = Date.now()
+  const keep = 4 * EJECT_IDLE_MS
+  const browsers = new Map([
+    ['here', now],
+    ['old', now - keep - 1],
+    ['idle1', now - 3 * EJECT_IDLE_MS],
+    ['idle2', now - 2 * EJECT_IDLE_MS],
+    ['also', now - 1000],
+  ])
+  assert.deepEqual(forgotten(browsers, now, keep, 10), ['old'], 'under the cap, only the one past the idle span')
+  assert.deepEqual(forgotten(browsers, now, keep, 3), ['old', 'idle1'], 'past the cap, the longest idle goes next')
+  assert.deepEqual(forgotten(browsers, now, keep, 1), ['old', 'idle1', 'idle2'], 'and never one present, however far past the cap')
 })

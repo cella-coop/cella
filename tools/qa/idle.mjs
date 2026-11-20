@@ -4,7 +4,9 @@
 // click. The room's rule holds (a member is one browser's at a time),
 // and a browser coming back to a room that still lives lands back in it,
 // never on a fresh copy: its member renewed where no one took it, else
-// the sign-in, saying who was freed. Never against production: it
+// the sign-in, saying who was freed; and one back to a room full of
+// others waits on the loading page until one of them goes idle, then is
+// let back in, never sent to a fresh copy. Never against production: it
 // stands up its own throwaway cluster and front on loopback
 // (`front.mjs`), torn down when it ends, pass or fail.
 //
@@ -15,7 +17,7 @@
 // Then:
 //   nix develop -c node tools/qa/idle.mjs
 //
-// QA_FRONT_PORT picks the front's port (default 31011). Takes about two
+// QA_FRONT_PORT picks the front's port (default 31011). Takes about three
 // minutes, most of it deliberate waits past the front's own
 // `--browser-idle`, 6 s here, and, last, past the room's own `--idle`,
 // 30 s, where a page whose room ended under it lands on the loading
@@ -114,6 +116,35 @@ async function main() {
   const three = await settled(p3)
   assert.doesNotMatch(three.text, /You were away a while/, 'a crafted ?away= shows the sentence')
   log('ok: a crafted link shows no notice')
+
+  log('walk 3b: Hugo’s old browser goes idle while two more join, filling the room of four; then it comes back…')
+  // The others' own requests while Hugo's browser is away, so only it
+  // goes idle: each a page's plain GET, as a visitor clicking around.
+  const busy = (pages, ms) => {
+    const until = Date.now() + ms
+    return (async () => {
+      while (Date.now() < until) {
+        await Promise.all(pages.map((p) => p.request.get(`${FRONT}/sign-in`).catch(() => {})))
+        await sleep(2000)
+      }
+    })()
+  }
+  await busy([p2, p3], AWAY_MS)
+  const { page: p4 } = await joinRoom(browser, FRONT, code)
+  await joinRoom(browser, FRONT, code)
+  await p1.reload()
+  await p1.getByText('yours is next in a moment').waitFor({ timeout: 20_000 })
+  log('ok: back to a full room, Hugo’s old browser waits on the loading page, which says its turn is next')
+  // One of the four goes idle in turn: the one waiting takes its place.
+  const waited = busy([p2, p3, p4], AWAY_MS)
+  // The loading page stands at the same address, so what changes is the
+  // page itself: it reloads into the room once its poll is let in.
+  await p1.waitForFunction(() => !document.body.innerText.includes('Loading demo environment'), undefined, { timeout: AWAY_MS + 20_000 })
+  await waited
+  const back = await settled(p1)
+  assert.doesNotMatch(back.text, /Loading demo environment|copy was reset|Something broke/, `let back in, Hugo’s old browser shows ${back.url}:\n${back.text.slice(0, 400)}`)
+  assert.equal(await inviteCode(p1), code, 'let back in, Hugo’s old browser is in another room')
+  log('ok: once a browser went idle, Hugo’s old one is let back into the same room, never a fresh copy')
 
   log('walk 4: everyone goes idle past the room’s own --idle, so it ends; then Inès, signed in as Hugo, clicks…')
   const shown = []

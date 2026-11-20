@@ -85,6 +85,7 @@
         values={data.values}
         offers={() => offers({ name: data.name, search: page.url.search })}
         groups={data.groups}
+        cells={data.cells}
         sorted={data.sorted}
         declared={data.declared}
         whole={data.whole}

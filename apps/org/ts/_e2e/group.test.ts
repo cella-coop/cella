@@ -31,6 +31,7 @@ import pg from 'pg'
 import type { Page } from 'playwright-core'
 import { page as read, type Source } from '@cella/org-db'
 import { statuses } from '@cella/org-expense/models'
+import { LANE } from '@cella/org-ui/models'
 import { people } from '@cella/org-person/api'
 import { source } from '#lib/server/slices.ts'
 import { eachBrowser, serve, signIn } from './browser.ts'
@@ -132,14 +133,14 @@ async function drawn(page: Page, name: string, layout: string): Promise<Drawn[]>
 // rows, in order; a board each column that holds a row, the rows with
 // none being in none.
 async function groups(page: Page, name: string, layout: string, want: Drawn[], at: string) {
-  // A list, a table and a gallery draw a page's first hundred rows, in group order, under headers that count their whole group; a board draws every card.
+  // A list, a table and a gallery draw a page's first hundred rows, in group order, under headers that count their whole group; a board draws each column's first `LANE` cards, under a count of its whole column.
   let room = 100
   const capped = want.map((g) => {
     const ids = g.ids.slice(0, room)
     room -= ids.length
     return { ...g, ids }
   }).filter((g) => g.ids.length > 0)
-  const wanted = layout === 'board' ? want.filter((g) => g.label !== 'None') : capped
+  const wanted = layout === 'board' ? want.filter((g) => g.label !== 'None').map((g) => ({ ...g, ids: g.ids.slice(0, LANE) })) : capped
   let last: Drawn[] = []
   for (let tries = 0; tries < 60; tries++) {
     last = await drawn(page, name, layout)
@@ -298,7 +299,9 @@ eachBrowser((browserName, launch) => {
           assert.ok(got, `${browserName}: a swimlane for ${m.label}`)
           assert.equal(got!.count, m.count, `${browserName}: ${m.label}'s swimlane counts its own rows`)
           assert.equal(got!.columns, statuses.length, `${browserName}: ${m.label}'s swimlane holds the whole set of columns`)
-          assert.deepEqual([...got!.ids].sort(), [...m.ids].sort(), `${browserName}: ${m.label}'s swimlane holds its own rows`)
+          // Each of its columns draws its first `LANE` cards.
+          assert.ok(got!.ids.every((id) => m.ids.includes(id)), `${browserName}: ${m.label}'s swimlane holds its own rows`)
+          assert.ok(got!.ids.length >= Math.min(m.ids.length, LANE), `${browserName}: ${m.label}'s swimlane draws at least a column's first cards`)
         }
         mkdirSync(shots, { recursive: true })
         await page.screenshot({ path: `${shots}/expenses-swimlanes-${browserName}.png` })

@@ -488,7 +488,20 @@ draws.
   and, where the collection offers New, a + ("Create in …", never
   named New, so the two are never confused by a voice or a test) opens
   the same dialog (`Group`, `models/query.ts`'s `groupTint`). A
-  board and a calendar place every row the view keeps. `Gallery`
+  board reads its cards lane by lane, a lane a column, or a swimlane's
+  column: the first twenty-five of each in the view's order (`LANE`),
+  in the same one statement, with how many each lane holds across every
+  page, which its column's count and its swimlane's bar say; under a
+  lane's cards, while it holds more, Show N more and how many of them
+  are drawn, which asks the address for that lane's next twenty-five
+  (`more`, the counts the lanes ask for under their values, a column's,
+  or a swimlane's then a column's), the other lanes' kept, the scroll
+  and the focus kept, and a change to the view starting every lane
+  afresh. A drop needs no card of the lane it enters, so a card dropped
+  into a lane whose tail is not drawn moves by its write as into any
+  other, and is drawn where the view's order puts it, once that is
+  among the lane's drawn cards. A calendar places every row the view
+  keeps on the days it shows. `Gallery`
   lays the items out as cards (`Tile`, drawn as Linear's: a muted reference and a person's avatar on top, the title in two lines at most, the other fields as quiet unlabelled chips (a hairline outline with an icon or a tone's dot, a record its filled `Chip`, none drawn for an empty field) and a muted created or updated line at the foot); `Board` puts them in a column
   per value of an enumeration, a person or a circle, each with its
   count, the board offered only where a field is one of them. As

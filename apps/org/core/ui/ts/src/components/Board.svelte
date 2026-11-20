@@ -2,11 +2,12 @@
   import type { Component } from 'svelte'
   import Plus from 'phosphor-svelte/lib/Plus'
   import type { Column } from '../models/view.ts'
-  import { shift, type Shift } from '../models/query.ts'
+  import { cell, LANE, shift, total, type Cells, type Shift } from '../models/query.ts'
   import { transfer } from '../attachments/transfer.ts'
   import { mirror } from '../attachments/mirror.ts'
   import { useDrag } from '../hooks/useDrag.ts'
   import Icon from './Icon.svelte'
+  import Button from './Button.svelte'
   import Value from './Value.svelte'
   import Group from './Group.svelte'
   import Tile from './Tile.svelte'
@@ -24,7 +25,14 @@
   // it in the columns the header names, an empty one a bare band; none
   // splits them into one. A value's tone is read from a row holding it
   // anywhere on the board, else from one holding it alone, so a column's
-  // or a lane's chip wears the same tone with cards or without.
+  // or a lane's chip wears the same tone with cards or without. Each
+  // lane draws the cards the server read of it, its first `LANE` and as
+  // many more as asked, its count, `cells`, being the whole lane's
+  // (every column's header and every swimlane's bar counting their own
+  // whole, not what is drawn), and Show more under a lane's cards asks
+  // `onmore` for its next `LANE`, the other lanes' kept; a drop needs no
+  // card of the lane it enters, so a lane whose tail is not drawn takes
+  // one as any other.
   let {
     rows,
     by,
@@ -39,6 +47,8 @@
     swimlanes = [],
     collapsed,
     oncollapse,
+    cells = {},
+    onmore,
     mark,
   }: {
     rows: any[]
@@ -54,6 +64,11 @@
     swimlanes?: string[]
     collapsed?: Set<string>
     oncollapse?: (value: string) => void
+    // How many cards each lane holds, under its swimlane's value where it
+    // has one, and what asks for more of a lane, by that path, and how
+    // many it draws now.
+    cells?: Cells
+    onmore?: (path: string[], drawn: number) => void
     // A card's own icon, before its title; none draws none.
     mark?: (row: any) => Component<any> | undefined
   } = $props()
@@ -64,11 +79,16 @@
   const label = (id: string) => String(titled.value(rows.find((r) => r.id === id)) ?? id)
   const laid = (row: any) => String(swimlane?.value(row) ?? '')
   const sample = (c: Column, v: string, none: string) => rows.find((r) => String(c.value(r) ?? none) === v) ?? { [c.key]: v }
+  // A column's count over the whole board, every swimlane's lane of it
+  // together where there are swimlanes, else its own; at least what is
+  // drawn, so a card dropped into a lane whose tail is not read still
+  // counts.
+  const headed = (l: string) => Math.max(swimlane ? swimlanes.reduce((n, s) => n + cell(cells, [s, l]), 0) : cell(cells, [l]), rows.filter((r) => lane(r) === l).length)
 </script>
 
 <!-- The columns of one lane, or of the whole board where it has no
      swimlanes: a card drags only within the group it opens in. -->
-{#snippet columns(of: any[], group: string)}
+{#snippet columns(of: any[], group: string, swim?: string)}
   <div
     class="columns"
     {@attach transfer(drag, {
@@ -86,11 +106,21 @@
   >
     {#each lanes as l (l)}
       {const cards = $derived(of.filter((r) => lane(r) === l))}
+      {const path = $derived(swim === undefined ? [l] : [swim, l])}
+      {const held = $derived(Math.max(cell(cells, path), cards.length))}
       {const open = $derived(!!drag.carry.group && drag.carry.group === group && takes(drag.carry.origin, l))}
-      <section class="lane" class:open class:aimed={drag.aimed(group, l)} data-drop-list={l} aria-label="{by.label}: {l}, {cards.length}">
-        {#each cards as row (row.id)}
-          <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} />
-        {/each}
+      <section class="lane" class:open class:aimed={drag.aimed(group, l)} data-drop-list={l} aria-label="{by.label}: {l}, {held}">
+        <div class="cards">
+          {#each cards as row (row.id)}
+            <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} />
+          {/each}
+        </div>
+        {#if onmore && held > cards.length}
+          <p class="more">
+            <Button tone="subtle" onclick={() => onmore(path, cards.length)}>Show {Math.min(LANE, held - cards.length)} more</Button>
+            <span>{cards.length} of {held}</span>
+          </p>
+        {/if}
       </section>
     {/each}
   </div>
@@ -102,7 +132,7 @@
       {#each lanes as l (l)}
         <h3>
           <Value value={l} kind={by.kind} tone={by.tone?.(sample(by, l, '—'))} states={by.states} record={by.record} size="card" />
-          <span class="count">{rows.filter((r) => lane(r) === l).length}</span>
+          <span class="count">{headed(l)}</span>
           {#if oncreate}
             <button type="button" class="create" onclick={() => oncreate(l)} title="Create in {l}" aria-label="Create in {l}">
               <Icon icon={Plus} size="0.8rem" />
@@ -117,12 +147,13 @@
       {#if swimlane}
         {#each swimlanes as s (s)}
           {const of = $derived(rows.filter((r) => laid(r) === s))}
-          <section class="swimlane" role="group" aria-label="{swimlane.label}: {s === '' ? 'None' : s}, {of.length}">
+          {const whole = $derived(Math.max(total(cells, s), of.length))}
+          <section class="swimlane" role="group" aria-label="{swimlane.label}: {s === '' ? 'None' : s}, {whole}">
             <div class="lanebar">
-              <Group by={swimlane} row={sample(swimlane, s, '')} value={s} count={of.length} collapsed={collapsed?.has(s) ?? false} oncollapse={oncollapse && (() => oncollapse(s))} />
+              <Group by={swimlane} row={sample(swimlane, s, '')} value={s} count={whole} collapsed={collapsed?.has(s) ?? false} oncollapse={oncollapse && (() => oncollapse(s))} />
             </div>
             {#if !collapsed?.has(s)}
-              {@render columns(of, `board-${s}`)}
+              {@render columns(of, `board-${s}`, s)}
             {/if}
           </section>
         {/each}
@@ -243,5 +274,21 @@
   }
   .lane.aimed {
     outline: 2px solid var(--accent-border);
+  }
+  .cards {
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 2.5rem;
+  }
+  /* A lane's Show more, under its cards: the button and how many of its
+     cards are drawn, quiet. */
+  .more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
   }
 </style>

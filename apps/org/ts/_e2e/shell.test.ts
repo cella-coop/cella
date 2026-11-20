@@ -150,9 +150,11 @@ test('a lensed collection lists only its circle’s rows, and a registry reads w
   const owned = async (table: string) => new Set((await su.query<{ id: string }>(`SELECT id::text FROM ${table} WHERE circle = 'web'`)).rows.map((r) => r.id))
 
   for (const [name, table] of [['expenses', 'expense.expense'], ['projects', 'project.project']] as const) {
-    const all = listed(await seen(`/${name}`), name)
+    // As a list of every row: a board draws only each column's first cards.
+    const every = `/${name}?view=list&n=1000`
+    const all = listed(await seen(every), name)
     const webs = await owned(table)
-    const lensed = await seen(`/${name}`, 'web')
+    const lensed = await seen(every, 'web')
     const kept = listed(lensed, name)
     assert.ok(kept.size > 0 && kept.size < all.size, `the lens on Web keeps some of the ${name}, not all: ${kept.size} of ${all.size}`)
     assert.deepEqual([...kept].sort(), [...all].filter((id) => webs.has(id)).sort(), `the lens on Web keeps exactly Web's ${name}`)

@@ -1,9 +1,13 @@
 import type { Keep } from '@cella/org-db'
-import { PAGE, type Field, type Sort, type Spec } from '@cella/org-ui/models'
+import { PAGE, widened, type Cells, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 
-// How many rows a list, a table or a gallery draws at most: "Show more"
-// asks for the next page in the address (`n`).
+// How many rows a list, a table or a gallery draws at most, and a
+// board's lane: "Show more" asks for the next page in the address
+// (`n`, or a lane's in `more`).
 const MOST = 5000
+
+// How many cards the address asks each of a board's lanes to draw.
+export const widening = (query: URLSearchParams, depth: number): Cells => widened(query, depth, MOST)
 
 // How many rows the address asks to draw.
 export const drawn = (query: URLSearchParams): number => {

@@ -60,6 +60,63 @@ export type Where = { field: string; is: string[] } | { field: string; within: '
 // server for more.
 export const PAGE = 100
 
+// How many cards a board's lane draws before it asks the server for
+// more, each lane on its own, in the address (`more`).
+export const LANE = 25
+
+// How many cards each of a board's lanes holds, or the address asks it
+// to draw, under its values as a path: a column's, `{ doing: 12 }`, or a
+// swimlane's then a column's, `{ web: { doing: 12 } }`.
+export type Cells = { [value: string]: number | Cells }
+
+// A lane's count in `cells`, under its swimlane where there is one.
+export const cell = (cells: Cells, path: string[]): number => {
+  let at: number | Cells | undefined = cells
+  for (const v of path) {
+    at = typeof at === 'object' ? at[v] : undefined
+  }
+  return typeof at === 'number' ? at : 0
+}
+
+// The lane counts of one swimlane, all its columns', together.
+export const total = (cells: Cells, swim: string): number => {
+  const at = cells[swim]
+  return typeof at === 'object' ? Object.values(at).reduce<number>((n, c) => n + (typeof c === 'number' ? c : 0), 0) : 0
+}
+
+// How many cards the address asks each lane to draw past its first
+// `LANE` (`more`, a JSON object of counts under the lanes' values,
+// `depth` deep: a swimlane's then a column's, or a column's alone), each
+// at most `most`; anything else it holds is dropped.
+export const widened = (params: URLSearchParams, depth: number, most = Infinity): Cells => {
+  const keep = (x: unknown, left: number): Cells | number | undefined => {
+    if (left === 0) {
+      return typeof x === 'number' && Number.isInteger(x) && x > LANE ? Math.min(x, most) : undefined
+    }
+    if (!object(x)) {
+      return undefined
+    }
+    const kept = Object.entries(x).flatMap(([k, v]) => {
+      const under = keep(v, left - 1)
+      return under === undefined ? [] : [[k, under] as const]
+    })
+    return kept.length ? Object.fromEntries(kept) : undefined
+  }
+  const asked = json(params.get('more'))
+  const kept = keep(asked, depth)
+  return typeof kept === 'object' ? kept : {}
+}
+
+// `cells` with one lane's count set, as the address asks for more of it.
+export const widen = (cells: Cells, path: string[], n: number): Cells => {
+  const [head, ...rest] = path
+  if (head === undefined) {
+    return cells
+  }
+  const under = cells[head]
+  return { ...cells, [head]: rest.length ? widen(typeof under === 'object' ? under : {}, rest, n) : n }
+}
+
 export const limits = { values: 24, value: 60, group: 20 }
 
 const object = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)

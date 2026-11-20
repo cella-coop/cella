@@ -238,6 +238,7 @@
               values={listed.values}
               offers={() => offersWithin({ name: listed.name, search, of: data.name, id: data.id })}
               groups={listed.groups}
+              cells={listed.cells}
               sorted={listed.sorted}
               declared={listed.declared}
               whole={listed.whole}

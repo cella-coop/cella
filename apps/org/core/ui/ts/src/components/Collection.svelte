@@ -13,9 +13,13 @@
     grouping,
     lanes,
     opens,
+    LANE,
     PAGE,
     spec as preset,
     swimlane,
+    widen,
+    widened,
+    type Cells,
     type Custom,
     type Pin,
     type Look,
@@ -93,6 +97,7 @@
     values = {},
     offers,
     groups = {},
+    cells = {},
     views,
     view,
     spec,
@@ -133,6 +138,9 @@
     // How many rows each value of the field they are grouped by holds,
     // across every page.
     groups?: Record<string, number>
+    // How many cards each of a board's lanes holds across every page,
+    // under its swimlane's value where it has one.
+    cells?: Cells
     // The preset views, each with how many rows it keeps.
     views: (Preset & { count: number })[]
     // The active view's id, and what it shows, as the server read them.
@@ -168,7 +176,9 @@
   )
   const state = useCollection(
     () => rows,
-    () => matched - rows.length,
+    // What is left to draw a page at a time; a board's lanes ask for
+    // their own, and a calendar draws its days whole.
+    () => (paging ? matched - rows.length : 0),
     () => spec.q,
     {
       // A filter typed, once the typing pauses, and a next page, each
@@ -374,7 +384,8 @@
   // collection, so only a collection with no rows says it is empty.
 
   // A list, a table and a gallery draw a page of rows at a time; a board
-  // and a calendar place every row the view keeps.
+  // pages each lane on its own (`Board`), and a calendar places every row
+  // on the days it shows.
   const paging = $derived(!((spec.layout === 'board' && grouped) || (spec.layout === 'calendar' && placing)))
 
   const at = (day: string | null) => {
@@ -414,6 +425,15 @@
   // come back with it, so a refused move leaves the card where it was.
   async function move(id: string, s: Shift, to: string) {
     await writes.shown(writes.send(s.action, [['to', to]], id))
+  }
+
+  // A board's lane's Show more: the next `LANE` of its cards, asked of
+  // the server in the address beside what the other lanes ask, the
+  // scroll and the focus kept.
+  function widenLane(path: string[], drawn: number) {
+    const q = new URLSearchParams(page.url.search)
+    q.set('more', JSON.stringify(widen(widened(q, path.length), path, drawn + LANE)))
+    goto(`${page.url.pathname}?${q}`, { replace: true, reset: false }).catch(abandon)
   }
 
   function open(i: number) {
@@ -702,6 +722,8 @@
         {shifts}
         onshift={(id, s, _, to) => move(id, s, to)}
         oncreate={creates.length ? () => create.show() : undefined}
+        {cells}
+        onmore={widenLane}
         mark={markOf}
       />
     {:else if spec.layout === 'calendar' && placing}

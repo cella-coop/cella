@@ -1,11 +1,11 @@
 import { ask as asking, counts, made, ordered, read, texts, today, type Condition, type Db } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
-import { anchor, declared, fields, grouping, limits, logged, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
+import { anchor, declared, fields, grouping, LANE, limits, logged, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'
 import { people, person } from '@cella/org-person/api'
 import { lensed, lensing } from '#lib/server/lens.ts'
-import { drawn, keeping } from '#lib/server/reads.ts'
+import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
 import { mounted, queried, refusals, slices, source } from '#lib/server/slices.ts'
@@ -70,8 +70,8 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
 // and what its header says about it. What Filter offers of its other
 // fields is `offers`', read once the Filter or the View panel opens, so
 // a page reads no field's values over every row it does not draw by. A
-// board places every row the view
-// keeps, and a calendar those on the days it shows. Under the member's lens it reads only the lensed circle's rows,
+// board reads its rows lane by lane, the first of each and how many each
+// holds, and a calendar those on the days it shows. Under the member's lens it reads only the lensed circle's rows,
 // but in a view that reads across circles, and says where the lens
 // leaves it whole. `search` is the page's address's query; `scope`, where
 // a record's tab lists it, the conditions keeping its rows to those
@@ -91,9 +91,16 @@ export const collection = {
       paged && by
         ? { field: by.key, values: declared(looks, by.key, by.states), ...(by.type === 'date' ? { month: true } : {}), ...(spec.sort ? { dir: spec.sort.dir } : {}) }
         : undefined
-    const { rows, counts, values, groups, whole } = await read(db, from, {
+    // The field a board's swimlanes group by, none for a single lane.
+    const lane = swimlane(spec, fs)
+    // A board reads its cards lane by lane, a lane a swimlane's and a
+    // column's value, the first `LANE` of each in the view's order, or as
+    // many as the address asks of it, with how many each lane holds.
+    const lanes = spec.layout === 'board' && by ? { by: [...(lane ? [lane.key] : []), by.key], limit: LANE, more: widening(url, lane ? 2 : 1) } : undefined
+    const { rows, counts, values, groups, cells, whole } = await read(db, from, {
       keep: placing(spec, fs, url, day, looks.then) ?? { ...keeps, ...(group ? { group } : {}) },
       ...(paged ? { limit } : {}),
+      ...(lanes ? { lanes } : {}),
       counts: [{ where: spec.where }, keeps, ...tabs.map((p) => ({ where: wheres(p.where, fs) }))],
       values: fs.filter(full).map((f) => f.key),
     })
@@ -110,6 +117,8 @@ export const collection = {
       // How many rows each value of the field the rows are grouped by
       // holds, across every page, a group's header's count.
       groups,
+      // How many cards each of a board's lanes holds across every page.
+      cells,
       today: day,
       views: tabs.map((p, i) => ({ ...p, count: tallies[i] ?? 0 })),
       view: id,

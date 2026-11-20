@@ -218,12 +218,12 @@ test('Yara\'s motion\'s page shows under its close her admission forgone with it
   const [, admission, subscription] = await logged(close)
   const label = (await one<{ label: string }>(`SELECT label FROM motion.carries WHERE op = 'membership:member:admit' ORDER BY kind LIMIT 1`)).label
   const shown = [
-    [label, 'membership:member:admit', 'forgone', `the close, entry ${close}`, String(close + 1)],
-    ['account:capital:subscribe', 'account:capital:subscribe', 'forgone', `${label}, entry ${close + 1}`, String(close + 2)],
+    [label, 'forgone', `the close, entry ${close}`, String(close + 1)],
+    ['Subscribe capital', 'forgone', `${label}, entry ${close + 1}`, String(close + 2)],
   ]
   const notes = [
     `${label}, entry ${close + 1}, forgone: ${admission.reason}.`,
-    `account:capital:subscribe, entry ${close + 2}, forgone: ${subscription.reason}.`,
+    `Subscribe capital, entry ${close + 2}, forgone: ${subscription.reason}.`,
   ]
   mkdirSync(shots, { recursive: true })
   await inBrowsers(async (engine, launch) => {

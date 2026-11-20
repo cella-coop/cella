@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { words } from '@cella/org-actions'
   import { Note, Section, Table, type Column } from '@cella/org-ui'
   import type { Detail, Effect } from '../../models/motion.ts'
 
@@ -6,11 +7,13 @@
   // in the order logged, whether it settled or was forgone and the entry
   // it follows; under them each forgone one's reason, as its entry keeps
   // it, so an effect forgone with one it requires names the refusal it
-  // follows above that refusal's own. Until it closes, or where it
-  // carried none, the tab says so.
+  // follows above that refusal's own. Each is named by its action's
+  // words, the label the motion gave it where it gave one; its entry
+  // keeps the action's id. Until it closes, or where it carried none, the
+  // tab says so.
   let { data }: { data: Detail; id: string } = $props()
 
-  const named = (e: Effect) => e.label ?? e.op
+  const named = (e: Effect) => e.label ?? words(e.op).label
   const entries = $derived(new Map(data.effects.map((e) => [e.entry, e])))
   const follows = (e: Effect) => {
     const cause = entries.get(e.follows)
@@ -20,7 +23,6 @@
 
   const columns: Column<Effect>[] = [
     { key: 'effect', label: 'Effect', value: named },
-    { key: 'op', label: 'Action', kind: 'mono', value: (e) => e.op },
     { key: 'state', label: 'State', kind: 'badge', value: (e) => (e.settled ? 'settled' : 'forgone'), tone: (e) => (e.settled ? 'positive' : 'negative') },
     { key: 'follows', label: 'Follows', value: follows },
     { key: 'entry', label: 'Entry', kind: 'mono', value: (e) => e.entry },

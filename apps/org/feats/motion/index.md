@@ -1,11 +1,11 @@
 +++
 title = "Motion"
-updated = 2026-11-19
+updated = 2026-11-20
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)).
 
-A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its proposal its body: it reads as its proposal, in its proposer's words, then one Vote panel (`Panel`, [the UI core](../../core/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides, each action with its arguments as chips, a policy linking to the motion that made it; its footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
+A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its proposal its body: it reads as its proposal, in its proposer's words, then one Vote panel (`Panel`, [the UI core](../../core/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides, each action with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/ui/index.md#components)); its footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
 
 ## Actions
 
@@ -560,7 +560,7 @@ transaction wrote, as the log keeps them (`effects`, read with the
 motion): every entry after the close's own and before the next
 decision's, since a write's entries are consecutive, in the order
 logged, each by its kind's label where `motion.carries` registers its
-op and by its op where none does, settled or forgone, and the entry it
+op and by its action's words where none does (`Generate document`, `@cella/org-actions`), settled or forgone, and the entry it
 follows, the close or an earlier effect. A forgone one is marked so,
 with the reason its entry keeps, which `cella.disclosed` opens to its
 reader as it opens any entry: the closer, whom every effect acts as,

@@ -896,7 +896,7 @@ draws.
   where it does not), `Ordered` (a list a slice's writes reorder, as an
   agenda: each row numbered, with its grip and its columns, what the
   slice puts at its end and a quiet removal when the slice offers one;
-  `fixed` drops both once the list may not change), `Prose`, `Note` (a line that says something, a state or a reason; where nothing is shown, `Empty` says so), `Row` (items side by side, wrapping; `spaced` sets read-only fields apart), the comment parts
+  `fixed` drops both once the list may not change), `Prose`, `Note` (a line that says something, a state or a reason; where nothing is shown, `Empty` says so), `Wording` (a policy's legal wording as it reads, each value marked in it, `{role: print-buyer}`, a chip in the sentence: a role and a power in plain words, an amount as money, a day as a date, the mark its title; `marked` says whether a text marks one), `Row` (items side by side, wrapping; `spaced` sets read-only fields apart), the comment parts
   ([comments](#comments)): `Conversation`, `Message`, `Reactions`,
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
   (Phosphor, duotone), `Outcome` (the last write's outcome, floating

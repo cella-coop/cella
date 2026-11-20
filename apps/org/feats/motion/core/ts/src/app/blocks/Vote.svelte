@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { Cell, date, Form, Hidden, icons, Note, Panel, power, Row, Tally, type Tone, type Viewer } from '@cella/org-ui'
+  import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Tone, type Viewer } from '@cella/org-ui'
   import { stances, type Detail, type Labelled, type Stance } from '../../models/motion.ts'
 
   // The motion's vote, one panel after the proposal: its state and
@@ -73,10 +73,16 @@
   const votes = $derived(!closed && !!viewer && !!data.seated)
 
   // An action's arguments as chips: a member as their name, a policy as a
-  // link to the motion that adopted it, any other by its label.
+  // link to the motion that adopted it, a day as a date, any other by its
+  // label as it reads, without what the form asking for it adds; a
+  // wording that marks values is a sentence of its own below them.
+  const given = (m: Labelled) => m.fields.filter((f) => m.args[f.name] !== undefined && m.args[f.name] !== '')
+  const worded = (m: Labelled) => given(m).filter((f) => marked(String(m.args[f.name])))
+  const shown = (label: string) => label.split(',')[0].replace(/\s*\(.*\)$/, '')
+  const valued = (name: string, v: unknown) => (name === 'power' || name === 'role' ? power(v) : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? date(v) : v)
   const args = (m: Labelled) =>
-    m.fields
-      .filter((f) => m.args[f.name] !== undefined && m.args[f.name] !== '')
+    given(m)
+      .filter((f) => !marked(String(m.args[f.name])))
       .map((f) => {
         const v = m.args[f.name]
         if (f.name === 'member') {
@@ -85,7 +91,7 @@
         if (f.name === 'policy') {
           return { key: f.name, value: v, href: `/motions/${String(v).split('/')[0]}`, record: 'motions' }
         }
-        return { key: f.name, value: `${f.label}: ${f.name === 'power' ? power(v) : v}` }
+        return { key: f.name, value: `${shown(f.label)}: ${valued(f.name, v)}` }
       })
 </script>
 
@@ -137,6 +143,9 @@
         {/if}
       {/each}
     </Row>
+    {#each worded(m) as f (f.name)}
+      <Wording legal={String(m.args[f.name])} label={shown(f.label)} />
+    {/each}
   {/each}
   {#each data.leaves as l (l.id)}
     <Note text="Leaves the {l.form} default, by {l.action}: {l.sentence}." subtle />

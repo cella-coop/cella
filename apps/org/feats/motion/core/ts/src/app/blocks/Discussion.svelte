@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Chip, Conversation, Empty, Form, Hidden, Icon, icons, Message, Note, plain, Remark, Rich, RichField, type Embeds } from '@cella/org-ui'
+  import { Button, Chip, Conversation, date, Empty, Form, Hidden, Icon, icons, Message, Note, plain, Remark, Rich, RichField, type Embeds } from '@cella/org-ui'
   import type { Detail } from '../../models/motion.ts'
   import { conversations, parts } from '../../models/thread.ts'
   import { useThread } from '../../hooks/useThread.ts'
@@ -63,5 +63,5 @@
     </Form>
   </div>
 {:else}
-  <Note text="Closed on {data.closed}: the discussion is over." />
+  <Note text="Closed on {date(data.closed)}: the discussion is over." />
 {/if}

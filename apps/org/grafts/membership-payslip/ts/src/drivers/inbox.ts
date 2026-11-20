@@ -6,7 +6,7 @@ import type { Read } from '@cella/org-db'
 // page approves or pays it.
 export const runs: Read = {
   sql: `SELECT 'run/' || r.month AS id, 'approval' AS kind,
-               CASE WHEN r.approved IS NULL THEN 'Approve' ELSE 'Pay' END || ' the ' || r.month || ' pay run' AS what,
+               CASE WHEN r.approved IS NULL THEN 'Approve' ELSE 'Pay' END || ' the ' || to_char(to_date(r.month, 'YYYY-MM'), 'FMMonth YYYY') || ' pay run' AS what,
                (SELECT count(*) FROM payslip.payslip p WHERE p.month = r.month) || ' payslips' AS about,
                to_char(coalesce(r.approved, r.generated), 'YYYY-MM-DD') AS since, NULL AS due,
                coalesce('/payslips/' || r.month || '~' || (SELECT min(p.member) FROM payslip.payslip p WHERE p.month = r.month), '/payslips') AS href,

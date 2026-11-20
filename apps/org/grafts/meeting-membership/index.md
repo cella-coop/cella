@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-11-19
+updated = 2026-11-20
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -95,7 +95,7 @@ On a meeting's page whether it is quorate, and under its agenda the
 attendance block: the roll, the acting member marking themselves and,
 when their `keep-minutes` covers the circle, recording anyone expected.
 In the acting member's inbox, each meeting still scheduled, from today,
-that they are expected at and have not marked themselves for.
+that they are expected at and have not marked themselves for, naming its circle by name.
 
 ### The roll in Lanterne
 

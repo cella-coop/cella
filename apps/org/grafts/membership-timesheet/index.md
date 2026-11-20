@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-11-19
+updated = 2026-11-20
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -39,7 +39,7 @@ In the shell, the graft adds to the acting member's inbox each month
 submitted and not yet approved, of someone else, that they may approve
 today by the same test as the guard: holding `approve-time` by a
 mandate covering the month's circle (`circle_person.may`), a row for each
-circle's month, naming the circle; linking to the person's page, which
+circle's month, naming the month in words, the circle and the person by name; linking to the person's page, which
 approves it. In Lanterne, Yusuf, Web's lead,
 approves Thomas's month, and Inès's, Web's; Hugo, Brand's, is refused
 them; Camille, the manager, seated in the assembly by a mandate on the

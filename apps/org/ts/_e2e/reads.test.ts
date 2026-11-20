@@ -122,6 +122,35 @@ test('a group orders the rows by its field\'s value, the given values first, a r
   assert.deepEqual(kept.groups, { 'Nuvola Énergie': 1, '': 1 }, 'over the rows the keep keeps')
 })
 
+// Seven tasks of their own, in three states, for two people and no one.
+const tasks: Source = {
+  rows: [
+    {
+      sql: `SELECT * FROM (VALUES ('t1', 'todo', 'ana', 1), ('t2', 'todo', 'ben', 2), ('t3', 'todo', 'ana', 3), ('t4', 'todo', 'ana', 4),
+              ('t5', 'doing', 'ben', 5), ('t6', 'doing', 'ana', 6), ('t7', 'done', NULL, 7)) v(id, state, owner, n)`,
+      order: 'n',
+    },
+  ],
+  fields: [],
+}
+
+test('a board reads its rows lane by lane, the first of each in the read\'s order, as many more of a lane as asked, and counts each lane whole', async () => {
+  const db = await as(hugo)
+  const lanes = (by: string[], more = {}, keep: Keep = { where: [] }) => read(db, tasks, { keep, lanes: { by, limit: 2, more } })
+  const ids = (r: { rows: { id: string }[] }) => r.rows.map((x) => x.id)
+  const one = await lanes(['state'])
+  assert.deepEqual(ids(one), ['t1', 't2', 't5', 't6', 't7'], 'the first two of each lane, in the read\'s order')
+  assert.deepEqual(one.cells, { todo: 4, doing: 2, done: 1 }, 'each lane counted whole')
+  assert.deepEqual(ids(await lanes(['state'], { todo: 3 })), ['t1', 't2', 't3', 't5', 't6', 't7'], 'as many of a lane as asked')
+  assert.deepEqual(ids(await lanes(['state'], {}, { where: [], sort: { field: 'n', dir: 'desc' } })), ['t7', 't6', 't5', 't4', 't3'], 'each lane\'s first by the sort')
+  const kept = await lanes(['state'], {}, { where: [{ field: 'owner', is: ['ana'] }] })
+  assert.deepEqual([ids(kept), kept.cells], [['t1', 't3', 't6'], { todo: 3, doing: 1 }], 'over the rows the keep keeps')
+  const swum = await lanes(['owner', 'state'])
+  assert.deepEqual(swum.cells, { ana: { todo: 3, doing: 1 }, ben: { todo: 1, doing: 1 }, '': { done: 1 } }, 'a swimlane\'s lanes under its value, no one\'s under the empty one')
+  assert.deepEqual(ids(swum), ['t1', 't2', 't3', 't5', 't6', 't7'], 'two of each swimlane\'s lane')
+  assert.deepEqual(ids(await lanes(['owner', 'state'], { ana: { todo: 3 } })), ['t1', 't2', 't3', 't4', 't5', 't6', 't7'], 'more of one swimlane\'s lane alone')
+})
+
 test('the composer counts and gives each enumeration\'s values, the month the scope\'s', async () => {
   const db = await as(hugo)
   assert.equal(await today(db), '2026-10-24', 'today is the verdict date')
@@ -133,7 +162,7 @@ test('the composer counts and gives each enumeration\'s values, the month the sc
   assert.deepEqual(await values(db, invoices, ['state', 'client']), { state: ['overdue', 'paid', 'unpaid'], client: ['Les Halles', 'Nuvola Énergie'] })
   assert.deepEqual(
     await read(db, invoices, { keep: { where: [{ field: 'state', is: ['paid'] }] }, counts: [{ where: [] }], values: ['state', 'nothing'] }),
-    { rows: [{ id: 'c', state: 'paid', issued: '2026-10-20', total: 200, owed: 0, client: 'Les Halles' }], counts: [3], values: { state: ['overdue', 'paid', 'unpaid'], nothing: [] }, groups: {}, whole: false },
+    { rows: [{ id: 'c', state: 'paid', issued: '2026-10-20', total: 200, owed: 0, client: 'Les Halles' }], counts: [3], values: { state: ['overdue', 'paid', 'unpaid'], nothing: [] }, groups: {}, cells: {}, whole: false },
     'a page\'s rows, counts and values in one statement',
   )
 })

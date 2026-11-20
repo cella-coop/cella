@@ -189,6 +189,25 @@ function sorting(st: Statement, sort: Sort | undefined, group: Group | undefined
   return [...by, 'src, at'].join(', ')
 }
 
+// How a board reads its rows: lane by lane, a lane being one value of
+// each of `by`'s fields (a swimlane's, then a column's, or a column's
+// alone), at most `limit` of each lane's rows in the read's order, or as
+// many as `more` asks of it, a count under the lane's values as a path,
+// `{ doing: 50 }` or `{ web: { doing: 50 } }`; a row with no value for a
+// field falls under the empty one. The read answers how many rows each
+// lane holds across every page (`cells`), nested the same way.
+export interface Lanes {
+  by: string[]
+  limit: number
+  more?: Cells
+}
+
+// How many rows each lane holds, under its values as a path.
+export type Cells = { [value: string]: number | Cells }
+
+// A lane's value of one of its fields, as text, the empty one for none.
+const laned = (st: Statement, field: string) => `coalesce(row->>${st.p(field)}, '')`
+
 // What a page of a collection asks of its rows: those `keep` keeps, in
 // its sort's order, else the collection's, `limit` of them after the first `offset` (all
 // of them with no limit); how many each of `counts` keeps; and each of
@@ -198,13 +217,16 @@ function sorting(st: Statement, sort: Sort | undefined, group: Group | undefined
 // where they number at most `most`, else none, the values a view's Filter
 // offers a field by. Where `keep` groups the rows, it answers too how
 // many of them each value holds across every page, a row with none
-// under the empty value. Each part is left out where it is not
+// under the empty value; where `lanes` bounds them, it reads them lane
+// by lane instead of by `limit` and `offset`, with how many each lane
+// holds. Each part is left out where it is not
 // asked. Under a lens, it answers too whether the lens leaves the rows
 // whole, as it does where no select names the circle that owns its rows.
 export interface Asked {
   keep?: Keep
   limit?: number
   offset?: number
+  lanes?: Lanes
   counts?: Keep[]
   values?: string[]
   few?: { keys: string[]; most: number; keep?: Keep }
@@ -231,7 +253,7 @@ export async function read(
   db: Db,
   s: Source,
   a: Asked,
-): Promise<{ rows: { id: string }[]; counts: number[]; values: Record<string, string[]>; groups: Record<string, number>; whole: boolean }> {
+): Promise<{ rows: { id: string }[]; counts: number[]; values: Record<string, string[]>; groups: Record<string, number>; cells: Cells; whole: boolean }> {
   const st = new Statement()
   const parts: string[] = []
   const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
@@ -239,7 +261,12 @@ export async function read(
     const order = sorting(st, a.keep.sort, a.keep.group, a.keep.then)
     const where = kept(st, a.keep)
     const bounds = `${a.limit === undefined ? '' : ` LIMIT ${st.p(a.limit)}`}${a.offset ? ` OFFSET ${st.p(a.offset)}` : ''}`
-    const drawn = `(SELECT src, at, row FROM r WHERE ${where} ORDER BY ${order}${bounds})`
+    // A board's lanes each take their first rows in the read's order,
+    // numbered within the lane, as many as the lane is asked for.
+    const by = a.lanes?.by.map((f) => laned(st, f)) ?? []
+    const drawn = a.lanes
+      ? `(SELECT src, at, row FROM (SELECT src, at, row, row_number() OVER (PARTITION BY ${by.join(', ')} ORDER BY ${order}) AS nth FROM r WHERE ${where}) w WHERE nth <= coalesce((${st.p(JSON.stringify(a.lanes.more ?? {}))}::jsonb #>> ARRAY[${by.join(', ')}])::int, ${st.p(a.lanes.limit)}) ORDER BY ${order})`
+      : `(SELECT src, at, row FROM r WHERE ${where} ORDER BY ${order}${bounds})`
     parts.push(
       every
         ? `(SELECT coalesce(json_agg(row ORDER BY ${order}), '[]') FROM ${drawn} p) AS rows`
@@ -248,6 +275,12 @@ export async function read(
     if (a.keep.group) {
       const value = grouped(st, a.keep.group)
       parts.push(`(SELECT coalesce(json_object_agg(g, n), '{}') FROM (SELECT ${value} AS g, count(*) AS n FROM r WHERE ${where} GROUP BY 1) c) AS groups`)
+    }
+    if (a.lanes) {
+      const gs = by.map((_, i) => `g${i}`)
+      parts.push(
+        `(SELECT coalesce(json_agg(json_build_array(${gs.join(', ')}, n)), '[]') FROM (SELECT ${by.map((b, i) => `${b} AS ${gs[i]}`).join(', ')}, count(*) AS n FROM r WHERE ${where} GROUP BY ${gs.join(', ')}) c) AS cells`,
+      )
     }
   }
   if (a.counts?.length) {
@@ -276,7 +309,7 @@ export async function read(
   }
   const found = parts.length
     ? (
-        await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; whole?: boolean }>(
+        await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; cells?: (string | number)[][]; whole?: boolean }>(
           `${rows(st, s, every)}${beside ? `, lg AS MATERIALIZED (SELECT * FROM ${making('r')})` : ''}\nSELECT ${parts.join(',\n  ')}`,
           st.params,
         )
@@ -287,8 +320,25 @@ export async function read(
     counts: found?.counts ?? [],
     values: { ...Object.fromEntries(keys.map((k) => [k, []])), ...found?.values },
     groups: found?.groups ?? {},
+    cells: nest(found?.cells ?? []),
     whole: found?.whole ?? false,
   }
+}
+
+// Each lane's count, read as its values then its count, put under its
+// values as a path.
+function nest(flat: (string | number)[][]): Cells {
+  const cells: Cells = {}
+  for (const line of flat) {
+    const path = line.slice(0, -1).map(String)
+    let at = cells
+    for (const v of path.slice(0, -1)) {
+      const next = at[v]
+      at = typeof next === 'object' ? next : (at[v] = {})
+    }
+    at[path.at(-1) ?? ''] = Number(line.at(-1))
+  }
+  return cells
 }
 
 // Whether a select names the circle that owns its rows, `circle`: its

@@ -1,7 +1,8 @@
 // New opens every collection's create form in the one Dialog, on a seeded
 // Lanterne through the built shell, in light and in dark, on each browser
 // `BROWSERS` names. On every collection the sidebar mounts that has a New,
-// its button and its C each open the dialog over the page, holding the
+// its button, named New alone, and its C, the shortcut its name never
+// reads, each open the dialog over the page, holding the
 // create form, which ends in Cancel and its confirming button, and no
 // create form is drawn on the page; Cancel, Escape and a click outside
 // each close it, the collection's count as it was. Thomas creates a task
@@ -110,6 +111,11 @@ eachBrowser((name, launch) => {
             continue
           }
           seen++
+          // Its name is its word alone; its C is its shortcut, never read
+          // as part of the name.
+          const named = page.getByRole('button', { name: 'New', exact: true })
+          assert.ok((await named.count()) > 0, `${path}: New is named "New", never with its shortcut's letter`)
+          assert.equal(await named.first().getAttribute('aria-keyshortcuts'), 'c', `${path}: New says its shortcut, c`)
           const before = await count(page)
           await create.first().click()
           await opened(page, path, 'New')

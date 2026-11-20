@@ -272,7 +272,7 @@
   <span class="adder" {@attach captureAdder} {@attach nearing}>
     <Popover label="Filter by a field" button onopen={ask}>
       {#snippet trigger()}<Icon icon={Funnel} /><span>Filter</span>{/snippet}
-      <button type="button" role="menuitem" class="item field" data-search onclick={searchFromMenu}><Icon icon={MagnifyingGlass} /><span>Search</span><kbd>/</kbd></button>
+      <button type="button" role="menuitem" class="item field" data-search onclick={searchFromMenu} aria-keyshortcuts="/"><Icon icon={MagnifyingGlass} /><span>Search</span><kbd aria-hidden="true">/</kbd></button>
       <hr />
       {#if lens && !scoped}
         <button type="button" role="menuitem" class="item field" onclick={() => onchange({ ...spec, across: false })}><Icon icon={glyphs.circle} /><span>Circle: {lens}</span></button>

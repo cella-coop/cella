@@ -54,10 +54,10 @@
 
 <svelte:window onkeydown={onwindow} />
 
-<button class="trigger" onclick={() => state.open()} onpointerenter={() => state.load()} onfocus={() => state.load()}>
+<button class="trigger" onclick={() => state.open()} onpointerenter={() => state.load()} onfocus={() => state.load()} aria-keyshortcuts="Control+K Meta+K">
   <Icon icon={MagnifyingGlass} />
   <span>Jump to…</span>
-  <kbd>Ctrl K</kbd>
+  <kbd aria-hidden="true">Ctrl K</kbd>
 </button>
 
 <dialog bind:this={state.dialog} class="menu" onclick={onbackdrop} aria-label="Jump to">

@@ -33,6 +33,9 @@
     // A link that saves what it points to under this name, as an export.
     download?: string
     title?: string
+    // The key that presses it, as `aria-keyshortcuts` names it ('c'),
+    // drawn after its words in capitals; never part of its name, which
+    // its words alone are.
     kbd?: string
     // Its action is under way: it keeps focus but reads as unavailable.
     busy?: boolean
@@ -58,7 +61,7 @@
 </script>
 
 {#if href}
-  <a class="button {tone}" class:icon {href} {download} {title} {onclick} aria-label={ariaLabel} data-cell={shape}>{#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd>{kbd}</kbd>{/if}</a>
+  <a class="button {tone}" class:icon {href} {download} {title} {onclick} aria-label={ariaLabel} aria-keyshortcuts={kbd} data-cell={shape}>{#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd aria-hidden="true">{kbd}</kbd>{/if}</a>
 {:else}
   <button
     class="button {tone}"
@@ -72,10 +75,11 @@
     aria-disabled={busy || !!refused}
     aria-describedby={refused ? `${id}-why` : undefined}
     aria-label={ariaLabel}
+    aria-keyshortcuts={kbd}
     data-cell={shape}
     data-refused={refused ? '' : undefined}
   >
-    {#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd>{kbd}</kbd>{/if}
+    {#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd aria-hidden="true">{kbd}</kbd>{/if}
   </button>
   {#if refused}<span class="why" id="{id}-why" role="tooltip" popover="manual" {@attach tip}>{refused}</span>{/if}
 {/if}
@@ -327,6 +331,7 @@
     filter: brightness(0.96);
   }
   kbd {
+    text-transform: uppercase;
     font-family: var(--font-ui);
     font-size: var(--text-2xs);
     opacity: 0.7;

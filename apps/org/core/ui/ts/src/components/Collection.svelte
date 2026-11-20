@@ -551,7 +551,7 @@
 >
   {#snippet actions()}
     {#if creates.length}
-      <Button tone="primary" kbd="C" onclick={() => create.show()}><Icon icon={Plus} />New</Button>
+      <Button tone="primary" kbd="c" onclick={() => create.show()}><Icon icon={Plus} />New</Button>
     {/if}
   {/snippet}
 

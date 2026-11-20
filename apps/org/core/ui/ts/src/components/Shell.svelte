@@ -112,6 +112,9 @@
   const collections: Jump[] = $derived(
     nav.flatMap((g) => g.items.filter((i) => g.group !== 'platform' || i.listed !== false).map((i) => ({ title: i.title, href: i.href, kind: g.group }))),
   )
+  // The people the shell already knows, by name, so Jump to finds a
+  // person at once, before every collection's index is read.
+  const everyone: Jump[] = $derived(Object.entries(people).map(([address, name]) => ({ title: name, sub: address, href: `/people/${encodeURIComponent(address)}`, kind: 'people' })))
   const here = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`)
   const back = $derived(page.url.pathname + page.url.search)
   // Whether a pin's address is the page open, a bare `?` as none.
@@ -311,7 +314,7 @@
     {/if}
 
     <div class="foot">
-    <Command {collections} {source} />
+    <Command {collections} {source} known={everyone} />
     <div class="account">
       <Popover label="Account: {actor?.name ?? 'no one signed in'}" side="top" wide>
         {#snippet trigger()}

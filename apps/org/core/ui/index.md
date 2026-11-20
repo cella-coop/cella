@@ -907,9 +907,12 @@ draws.
   linked to its page; a write of
   several stopped part-way says that those it wrote first stand and only
   the rest is left to send; and a post with no answer reads as unknown,
-  since it may have been written), `Command` (Cmd/Ctrl-K, its items
-  read on its first open by the `source` the shell hands it, the shell's
-  query of every collection's index).
+  since it may have been written), `Command` (Cmd/Ctrl-K: the collections and what the shell knows
+  already, `known`, the people by name, searched at once; its items read
+  once by the `source` the shell hands it, the shell's query of every
+  collection's index, as the pointer or the focus reaches its trigger or
+  on its first open, never in the background, the menu saying it is searching, not that nothing matches, while it
+  is read).
 - `Floating`: what floats at a point rather than from a trigger, a menu at
   the caret or at the pointer, or a toolbar over a selection: in the top
   layer, opened manually, kept in the viewport by its own measured size,

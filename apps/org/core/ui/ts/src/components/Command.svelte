@@ -9,11 +9,12 @@
   import Icon from './Icon.svelte'
 
   // The command menu, Cmd/Ctrl-K: jump to any collection or item. The
-  // collections are known; the items are read by `source`, the shell's
-  // query, on first open.
-  let { collections, source }: { collections: Jump[]; source: Search } = $props()
+  // collections and what the shell knows already, `known`, as the people
+  // by name, are searched at once; the items are read by `source`, the
+  // shell's query, once the trigger is reached or the menu first opens.
+  let { collections, source, known = [] }: { collections: Jump[]; source: Search; known?: Jump[] } = $props()
 
-  const state = useCommand(() => collections, () => source)
+  const state = useCommand(() => collections, () => source, () => known)
   const results = $props.id()
 
   function go(i: number) {
@@ -53,7 +54,7 @@
 
 <svelte:window onkeydown={onwindow} />
 
-<button class="trigger" onclick={() => state.open()}>
+<button class="trigger" onclick={() => state.open()} onpointerenter={() => state.load()} onfocus={() => state.load()}>
   <Icon icon={MagnifyingGlass} />
   <span>Jump to…</span>
   <kbd>Ctrl K</kbd>
@@ -94,7 +95,7 @@
         <span class="kind">{item.kind}</span>
       </li>
     {:else}
-      <li class="none">Nothing matches.</li>
+      <li class="none">{state.loading && state.query.trim() ? 'Searching…' : 'Nothing matches.'}</li>
     {/each}
   </ul>
 </dialog>

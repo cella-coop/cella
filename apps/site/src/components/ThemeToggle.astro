@@ -59,13 +59,17 @@ const { label, bare = false } = Astro.props as { label: string; bare?: boolean }
     background: var(--hover);
   }
 
+  /* bare, as in the bar's corner, it is as quiet as the bar's other
+     icons until hovered */
   .toggle[data-bare='yes'] {
     border-color: transparent;
     background: none;
+    color: var(--text-subtle);
   }
 
   .toggle[data-bare='yes']:hover {
     background: var(--hover);
+    color: var(--text);
   }
 
   .toggle:focus-visible {

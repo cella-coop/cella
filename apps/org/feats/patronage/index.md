@@ -303,8 +303,17 @@ A worker's parts of a work share, and so their statement, read for the worker an
 
 The `distributions` collection, each year's surplus in a table, the
 latest first, a distribution's page, its header's crumb its id, showing its
-state, draft, approved or distributed, opening on its split, a panel,
-how the work share would divide by each basis in its By basis tab, and
+state, draft, approved or distributed, opening on its year in three
+panels: the surplus and where it goes, to the legal reserve, the
+development fund, the work share and interest on capital, each its
+amount and its percent of the whole, as one bar of the surplus; each
+worker's part of the work share, by basis and in all, each as its
+reader may read it ([Reads](#reads)), once it is approved, and before
+that how it would divide, as the basis grafts
+draw it; and the postings it made once it is distributed, its entry
+(`patronage-transaction`) and each associate's credit in shares
+(`account-membership-patronage-transaction`); how each basis divides,
+portion against parts, in its By basis tab, and
 its New form drafting
 a year's split; `bases`, the patronage terms by year, governing,
 to govern or replaced, each copied from its rule, a terms page opening

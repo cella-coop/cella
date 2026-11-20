@@ -1,6 +1,6 @@
 +++
 title = "patronage-transaction"
-updated = 2026-11-13
+updated = 2026-11-20
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -85,7 +85,8 @@ it, or in a year no terms govern, is refused.
 
 ## Shell
 
-Adds to a distribution's page the entry it posted, and, where the posting
+Adds to a distribution's postings panel, on its overview once it is
+distributed, the entry it posted, each line's account and amount, and, where the posting
 that follows the approval was refused, the Distribute button, citing the
 motion that approved the split.
 

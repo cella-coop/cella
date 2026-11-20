@@ -1,6 +1,6 @@
 +++
 title = "patronage-timesheet"
-updated = 2026-11-09
+updated = 2026-11-20
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -46,8 +46,10 @@ counts once it is approved.
 
 ## Shell
 
-Adds to a distribution's Split tab, until it is approved, how its portion
-by time worked would divide, member by member, each as its reader may read it.
+Adds to a distribution's parts panel, on its overview, until it is
+approved, how its portion by time worked would divide, member by member,
+each as its reader may read it, and to its By basis tab the same against
+its portion.
 
 ## Lanterne
 

@@ -231,6 +231,8 @@ test('every row carries when and by whom it was created and last updated, from t
   settled(await add({ id: 'dated-atelier', kind: 'company', name: 'Atelier Daté' }, writing(camille)))
   await on('2026-10-25')
   settled(await update({ id: 'dated-atelier', fields: { tags: ['met at the fair'] } }, writing(julien)))
+  // and tags Clairval, a contact the founding carried in, that day
+  settled(await update({ id: 'clairval', fields: { tags: ['met at the fair'] } }, writing(julien)))
   await on('2026-10-24')
 
   const contacts = source('contacts') as Source
@@ -248,8 +250,15 @@ test('every row carries when and by whom it was created and last updated, from t
   assert.ok(theirs.some((r) => r.id === 'dated-atelier') && theirs.every((r) => r.created_by === camille), 'a scope reads them as any condition, though nothing else asks after them')
   assert.deepEqual(await counts(db, scoped, [{ where: [] }]), [theirs.length], 'and so do its counts')
   assert.ok((await values(db, contacts, ['updated_by'])).updated_by.includes(julien), 'and so do the values')
-  assert.equal((await page(db, contacts, { where: [], sort: { field: 'updated', dir: 'desc' } }))[0]?.id, 'dated-atelier', 'and a sort, the rows no entry names last')
-  const seeded = (await page(db, contacts, { where: [] })).find((r) => r.id !== 'dated-atelier') as Record<string, unknown>
+  const latest = (await page(db, contacts, { where: [], sort: { field: 'updated', dir: 'desc' } })).slice(0, 2).map((r) => r.id).sort()
+  assert.deepEqual(latest, ['clairval', 'dated-atelier'], 'and a sort, the rows no entry names last')
+  const clairval = (await page(db, contacts, { where: [] })).find((r) => r.id === 'clairval') as Record<string, unknown>
+  assert.deepEqual(
+    [clairval?.created, clairval?.created_by, clairval?.updated, clairval?.updated_by],
+    [undefined, undefined, '2026-10-25', julien],
+    'a row the founding carried, which a later entry names, was made before the log: no entry created it, so it has no created and no creator, only its update',
+  )
+  const seeded = (await page(db, contacts, { where: [] })).find((r) => r.id !== 'dated-atelier' && r.id !== 'clairval') as Record<string, unknown>
   assert.deepEqual([seeded.created, seeded.created_by, seeded.updated, seeded.updated_by], [undefined, undefined, undefined, undefined], 'a row the founding carried, which no entry names, has none of them')
 
   const tasks = await page(db, source('tasks') as Source, { where: [] })

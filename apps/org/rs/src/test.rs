@@ -400,13 +400,14 @@ fn e2e(
         return scenario(repo, steps, &dev, &worker, name, file, trace.as_deref());
     }
     let trace = overlaps.then(|| overlap::dir(repo)).transpose()?;
-    // A scenario may drive the shell as a browser would, through its built
-    // server; the build is the production one.
-    shell::build(repo, steps)?;
+    // The load is read before the build, whose own cores it would count.
     let jobs = jobs
         .or_else(|| std::env::var("CELLA_E2E_JOBS").ok()?.trim().parse().ok())
         .unwrap_or_else(idle_jobs)
         .clamp(1, chosen.len());
+    // A scenario may drive the shell as a browser would, through its built
+    // server; the build is the production one.
+    shell::build(repo, steps)?;
     let lanterne = repo.root.join("apps/org/fixtures/lanterne");
     let prepared = Instant::now();
     let result = (|| {

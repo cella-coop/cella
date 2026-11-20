@@ -61,16 +61,21 @@ const current = (href: string) => {
           <details class="menu">
             <summary aria-label={menu} set:html={iconMarkup('list', 'accent')} />
             <nav aria-label={menu}>
+              <div class="sheet-top">
+                <div class="sheet-start">
+                  {cta && <Actions links={[{ link: cta, field: 'cta.label' }]} ink={ink} seed={3} drafted={drafted} />}
+                  <ThemeToggle label={toggle} bare />
+                </div>
+                <div class="sheet-icons">
+                  {social.map((s) => (
+                    <a class="source" href={s.href} rel={s.me ? 'me' : undefined} aria-label={s.label} title={s.label} set:html={iconMarkup(s.icon, 'current')} />
+                  ))}
+                </div>
+              </div>
+              <hr />
               {nav.map((l) => (
-                <a href={l.href} aria-current={current(l.href) ? 'page' : undefined}>
+                <a class="link" href={l.href} aria-current={current(l.href) ? 'page' : undefined}>
                   {l.label}
-                </a>
-              ))}
-              {social.length > 0 && <hr />}
-              {social.map((s) => (
-                <a class="elsewhere" href={s.href} rel={s.me ? 'me' : undefined}>
-                  <span set:html={iconMarkup(s.icon, 'current')} />
-                  {s.label}
                 </a>
               ))}
             </nav>
@@ -314,30 +319,110 @@ const current = (href: string) => {
       margin-inline-start: auto;
     }
 
-    .bar > .corner.end {
+    /* under the menu's width the bar holds the lockup and the menu alone:
+       the call to action, the accounts and the theme toggle are its rows
+       (the operator, 20 Nov) */
+    .bar > .corner,
+    .cta {
       display: none;
+    }
+
+    /* and the bar stands at the screen's foot, in the thumb's reach, over
+       the browser's own bar where it has one; the page keeps room for it
+       at its end */
+    .header {
+      position: fixed;
+      top: auto;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      border-top: 1px solid var(--line);
+    }
+
+    :global(body) {
+      padding-bottom: calc(4.2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* the menu opens upward over the page, the screen's full width, its
+       rows from the top of what it holds */
+    .menu {
+      position: static;
+    }
+
+    .menu nav {
+      position: absolute;
+      top: auto;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      max-height: calc(100dvh - 4.2rem - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      padding: 0.75rem max(16px, env(safe-area-inset-left, 0px)) 1rem;
+      border-width: 1px 0 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .menu nav a.link {
+      font-size: 1rem;
     }
   }
 
-  /* the site's accounts in the menu, under a hairline, each its icon and
-     its name */
+  /* The sheet (the operator, 20 Nov): the call to action, its cell as in
+     the bar, at the top left; the accounts and the theme toggle, bare
+     icons, at the top right; then, under a hairline, the site's links at
+     the right, nearest the bar and the thumb. */
+  .sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+
+  .sheet-top :global(.actions .cell) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.35rem;
+    font-size: 0.88rem;
+  }
+
+  .sheet-start,
+  .sheet-icons {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .sheet-icons {
+    margin-inline-start: auto;
+  }
+
+  /* every icon in the sheet one size and one shade, the toggle with the
+     accounts' */
+  .sheet-top :global(.toggle),
+  .sheet-top .source {
+    width: 44px;
+    height: 44px;
+    padding: 11px;
+    color: oklch(var(--shade-5) var(--tone-base));
+  }
+
+  .sheet-top :global(.toggle):hover,
+  .sheet-top .source:hover {
+    color: var(--text);
+  }
+
   .menu hr {
     margin: 0.35rem 0.5rem;
     border: none;
     border-top: 1px solid var(--line);
   }
 
-  .menu .elsewhere {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    white-space: nowrap;
-  }
-
-  .menu .elsewhere span {
-    display: inline-grid;
-    width: 1.15rem;
-    height: 1.15rem;
+  .menu nav a.link {
+    justify-self: end;
+    text-align: end;
   }
 
   /* on a phone the links are already in the menu, so the cell narrows

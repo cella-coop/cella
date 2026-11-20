@@ -378,7 +378,7 @@ fn e2e(
         )));
     }
     let chosen = match since {
-        Some(rev) => reached(repo, rev, chosen)?,
+        Some(rev) => reached(repo, rev, &named, chosen)?,
         None => chosen,
     };
     if chosen.is_empty() {
@@ -458,25 +458,36 @@ fn e2e(
     ran.and(written).and(cleaned)
 }
 
-/// The scenarios the diff from `rev` reaches, each printed with why it
-/// runs or is left out.
+/// The scenarios of `chosen` the diff from `rev` reaches, each printed with
+/// why it runs or is left out; what every scenario of `named` reads judges
+/// a helper the diff changes.
 fn reached<'a>(
     repo: &Repo,
     rev: &str,
+    named: &[(String, PathBuf)],
     chosen: Vec<&'a (String, PathBuf)>,
 ) -> Result<Vec<&'a (String, PathBuf)>> {
     let files = reach::diff(&repo.root, rev)?;
     let mut trees: BTreeMap<PathBuf, reach::Tree> = BTreeMap::new();
+    // The app a scenario sits in, `<app>/ts/_e2e/<name>.test.ts`.
+    let app = |file: &Path| file.ancestors().nth(3).unwrap_or(&repo.root).to_path_buf();
+    let mut suite = reach::Suite::new();
+    for (_, file) in named {
+        let app = app(file);
+        let tree = trees
+            .entry(app.clone())
+            .or_insert_with(|| reach::tree(&app));
+        suite.insert(
+            reach::rel(&repo.root, file),
+            reach::scenario(&repo.root, file, tree)?,
+        );
+    }
     let mut kept = Vec::new();
     let mut left = 0;
     for pair in chosen {
         let (name, file) = pair;
-        // The app a scenario sits in, `<app>/ts/_e2e/<name>.test.ts`.
-        let app = file.ancestors().nth(3).unwrap_or(&repo.root).to_path_buf();
-        let tree = trees
-            .entry(app.clone())
-            .or_insert_with(|| reach::tree(&app));
-        match reach::reaches(&files, &reach::scenario(file, tree)?, tree) {
+        let tree = &trees[&app(file)];
+        match reach::reaches(&files, &reach::rel(&repo.root, file), &suite, tree) {
             Ok(why) => {
                 println!("{:<22} {why}", format!("reached e2e/{name}"));
                 kept.push(pair);

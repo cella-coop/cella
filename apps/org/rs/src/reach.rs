@@ -4,8 +4,12 @@
 //! …` names; `// covers: all`, or an import of the shell's source, whose
 //! registry holds every slice, reaches them all. A diff reaches a scenario
 //! where a slice it touches shares a feat with one the scenario reaches,
-//! and every scenario where it touches a file outside a slice's package
-//! that a scenario may read ([tests](../../../../_corpus/doc/architecture.md#tests)).
+//! or where it changes the scenario's own file or a helper the scenario
+//! imports, directly or through other helpers; another scenario's file, or
+//! a removed one, reaches no other. It reaches every scenario where it
+//! touches any other file outside a slice's package that a scenario may
+//! read, a file in `_e2e/` no scenario imports among them
+//! ([tests](../../../../_corpus/doc/architecture.md#tests)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -74,11 +78,26 @@ fn joined(graft: &str, lineage: &[String]) -> BTreeSet<String> {
         .collect()
 }
 
-/// What the scenario `file` reaches, its helpers read from the directory
-/// it sits in.
-pub fn scenario(file: &Path, tree: &Tree) -> Result<Reach> {
+/// What a scenario reads and reaches.
+#[derive(Debug, PartialEq)]
+pub struct Scenario {
+    /// The slices it reaches.
+    pub reach: Reach,
+    /// Its own file and the helpers it imports, directly or through other
+    /// helpers, each by its path from the repository's root.
+    pub reads: BTreeSet<String>,
+}
+
+/// The scenarios of a run, by the path of each one's file from the
+/// repository's root.
+pub type Suite = BTreeMap<String, Scenario>;
+
+/// What the scenario `file` reads and reaches, its helpers read from the
+/// directory it sits in, each path taken from `root`.
+pub fn scenario(root: &Path, file: &Path, tree: &Tree) -> Result<Scenario> {
     let dir = file.parent().unwrap_or(Path::new("."));
     let mut slices = BTreeSet::new();
+    let mut all = None;
     let mut seen = BTreeSet::new();
     let mut todo = vec![file.to_path_buf()];
     while let Some(next) = todo.pop() {
@@ -92,7 +111,8 @@ pub fn scenario(file: &Path, tree: &Tree) -> Result<Reach> {
         {
             for name in line.split_whitespace() {
                 if name == "all" {
-                    return Ok(Reach::All("its covers line says all".into()));
+                    all.get_or_insert_with(|| "its covers line says all".to_owned());
+                    continue;
                 }
                 // The core's alone, which every diff outside a slice reaches.
                 if name == "core" {
@@ -111,13 +131,28 @@ pub fn scenario(file: &Path, tree: &Tree) -> Result<Reach> {
             if let Some(helper) = spec.strip_prefix("./") {
                 todo.push(dir.join(helper));
             } else if spec.starts_with("../") || spec.starts_with('#') {
-                return Ok(Reach::All(format!("it imports the shell's {spec}")));
+                all.get_or_insert_with(|| format!("it imports the shell's {spec}"));
             } else if let Some(slice) = package(&spec, tree) {
                 slices.insert(slice);
             }
         }
     }
-    Ok(Reach::Slices(slices))
+    // Every file it reads, whatever it reaches, since a helper it imports
+    // reaches it wherever the diff changes that helper.
+    let reads = seen.iter().map(|p| rel(root, p)).collect();
+    let reach = match all {
+        Some(why) => Reach::All(why),
+        None => Reach::Slices(slices),
+    };
+    Ok(Scenario { reach, reads })
+}
+
+/// A file's path from the repository's root, as the diff names it.
+pub fn rel(root: &Path, file: &Path) -> String {
+    file.strip_prefix(root)
+        .unwrap_or(file)
+        .to_string_lossy()
+        .into_owned()
 }
 
 /// Every module a file imports, statically or by `import()`.
@@ -159,7 +194,8 @@ fn package(spec: &str, tree: &Tree) -> Option<String> {
 /// markdown doc, the records, the research, the agents' settings, the
 /// site or the diagrams, none; anything else, such as the app's core, the
 /// shell, the CLI, the fixtures, the tools, a manifest, a lockfile or the
-/// flake, every slice.
+/// flake, every slice. A file in an app's `_e2e/` is judged by what reads
+/// it before it comes here ([`reaches`]).
 pub fn touched(rel: &str) -> Reach {
     let parts: Vec<&str> = rel.split('/').collect();
     let unread = rel.ends_with(".md")
@@ -222,24 +258,56 @@ pub fn diff(root: &Path, rev: &str) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Whether the diff's files reach a scenario: `Ok` its reason to run,
-/// `Err` its reason to be left out.
+/// Whether a file is in an app's `_e2e/`, a markdown doc aside.
+fn in_e2e(rel: &str) -> bool {
+    let parts: Vec<&str> = rel.split('/').collect();
+    parts.len() >= 5
+        && parts[0] == "apps"
+        && parts[2] == "ts"
+        && parts[3] == "_e2e"
+        && !rel.ends_with(".md")
+}
+
+/// Whether the diff's files reach the scenario `me` of `suite`: `Ok` its
+/// reason to run, `Err` its reason to be left out. A file in `_e2e/` reaches
+/// the scenarios reading it: a scenario's own file that scenario alone, a
+/// helper those importing it; another scenario's file, or one removed,
+/// none; and one no scenario reads, every one, since what reads it is
+/// outside the scenarios.
 pub fn reaches(
     files: &[String],
-    reach: &Reach,
+    me: &str,
+    suite: &Suite,
     tree: &Tree,
 ) -> std::result::Result<String, String> {
+    let scenario = suite
+        .get(me)
+        .ok_or_else(|| format!("{me} is not a scenario of the run"))?;
     let mut touched_slices = BTreeSet::new();
     for file in files {
+        if in_e2e(file) {
+            if file == me {
+                return Ok("its own file changed".into());
+            }
+            if scenario.reads.contains(file) {
+                let name = file.rsplit('/').next().unwrap_or(file);
+                return Ok(format!("it imports {name}, which changed"));
+            }
+            let read = suite.values().any(|s| s.reads.contains(file));
+            if read || file.ends_with(".test.ts") {
+                continue;
+            }
+            return Ok(format!("{file} is in _e2e/ and no scenario imports it"));
+        }
         match touched(file) {
             Reach::All(why) => return Ok(why),
             Reach::Slices(s) => touched_slices.extend(s),
         }
     }
     if touched_slices.is_empty() {
-        return Err("the diff touches no slice".into());
+        return Err("the diff touches no slice, nor its file or a helper it imports".into());
     }
-    let mine = match reach {
+    let mine = match &scenario.reach {
         Reach::All(why) => return Ok(why.clone()),
         Reach::Slices(s) => s,
     };
@@ -263,7 +331,8 @@ pub fn reaches(
 
 #[cfg(test)]
 mod tests {
-    use super::{Reach, Tree, joined, package, reaches, specs, touched};
+    use super::{Reach, Scenario, Suite, Tree, joined, package, reaches, specs, touched};
+    use std::collections::BTreeSet;
 
     fn tree() -> Tree {
         let mut t = Tree::new();
@@ -352,34 +421,117 @@ mod tests {
         assert_eq!(package("pg", &t), None);
     }
 
+    /// A suite of one scenario, `x`, reaching `reach` and reading its own
+    /// file and `helpers`, beside `y`, which reads its own and `shared.ts`.
+    fn suite(reach: Reach, helpers: &[&str]) -> Suite {
+        let at = |f: &str| format!("apps/org/ts/_e2e/{f}");
+        let mut x: BTreeSet<String> = helpers.iter().map(|h| at(h)).collect();
+        x.insert(at("x.test.ts"));
+        let y = [at("y.test.ts"), at("shared.ts")].into();
+        [
+            (at("x.test.ts"), Scenario { reach, reads: x }),
+            (
+                at("y.test.ts"),
+                Scenario {
+                    reach: slices(&["contact"]),
+                    reads: y,
+                },
+            ),
+        ]
+        .into()
+    }
+
+    const X: &str = "apps/org/ts/_e2e/x.test.ts";
+
+    fn files(f: &[&str]) -> Vec<String> {
+        f.iter().map(|s| (*s).to_owned()).collect()
+    }
+
     #[test]
     fn a_diff_reaches_a_scenario_whose_slices_share_a_feat_with_it() {
         let t = tree();
-        let files = |f: &[&str]| f.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let on = |files: &[String], reach: Reach| reaches(files, X, &suite(reach, &[]), &t);
         let motion = files(&["apps/org/feats/motion/core/sql/motion.sql"]);
-        assert!(reaches(&motion, &slices(&["motion"]), &t).is_ok());
-        assert!(reaches(&motion, &slices(&["membership-motion"]), &t).is_ok());
-        assert!(reaches(&motion, &slices(&["contact-invoice"]), &t).is_err());
+        assert!(on(&motion, slices(&["motion"])).is_ok());
+        assert!(on(&motion, slices(&["membership-motion"])).is_ok());
+        assert!(on(&motion, slices(&["contact-invoice"])).is_err());
         let graft = files(&["apps/org/grafts/membership-motion/sql/x.sql"]);
-        assert!(reaches(&graft, &slices(&["membership"]), &t).is_ok());
-        assert!(reaches(&graft, &slices(&["contact"]), &t).is_err());
-        assert!(reaches(&motion, &slices(&[]), &t).is_err());
-        assert!(reaches(&motion, &Reach::All("all".into()), &t).is_ok());
+        assert!(on(&graft, slices(&["membership"])).is_ok());
+        assert!(on(&graft, slices(&["contact"])).is_err());
+        assert!(on(&motion, slices(&[])).is_err());
+        assert!(on(&motion, Reach::All("all".into())).is_ok());
         let core = files(&["apps/org/core/db/ts/src/index.ts"]);
-        assert!(reaches(&core, &slices(&[]), &t).is_ok());
+        assert!(on(&core, slices(&[])).is_ok());
         let doc = files(&["_corpus/doc/architecture.md"]);
-        assert!(reaches(&doc, &slices(&["motion"]), &t).is_err());
-        assert!(reaches(&doc, &Reach::All("all".into()), &t).is_err());
+        assert!(on(&doc, slices(&["motion"])).is_err());
+        assert!(on(&doc, Reach::All("all".into())).is_err());
         let gone = files(&["apps/org/grafts/contact-motion/sql/x.sql"]);
-        assert!(reaches(&gone, &slices(&["contact"]), &t).is_ok());
+        assert!(on(&gone, slices(&["contact"])).is_ok());
+    }
+
+    #[test]
+    fn a_scenario_s_own_file_reaches_it_alone() {
+        let t = tree();
+        let s = suite(slices(&["motion"]), &[]);
+        let mine = files(&[X]);
+        assert_eq!(
+            reaches(&mine, X, &s, &t),
+            Ok("its own file changed".into())
+        );
+        let theirs = files(&["apps/org/ts/_e2e/y.test.ts"]);
+        assert!(reaches(&theirs, X, &s, &t).is_err());
+        assert!(reaches(&mine, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_err());
+        // One that covers all is still left out by another's file.
+        let all = suite(Reach::All("all".into()), &[]);
+        assert!(reaches(&theirs, X, &all, &t).is_err());
+        // Its file with a slice's: it runs, and the slice's other readers.
+        let both = files(&[X, "apps/org/feats/contact/core/sql/contact.sql"]);
+        assert!(reaches(&both, X, &s, &t).is_ok());
+        assert!(reaches(&both, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_ok());
+    }
+
+    #[test]
+    fn a_helper_reaches_the_scenarios_importing_it() {
+        let t = tree();
+        let s = suite(slices(&["motion"]), &["browser.ts", "front.ts"]);
+        let front = files(&["apps/org/ts/_e2e/front.ts"]);
+        assert_eq!(
+            reaches(&front, X, &s, &t),
+            Ok("it imports front.ts, which changed".into())
+        );
+        assert!(reaches(&front, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_err());
+        let shared = files(&["apps/org/ts/_e2e/shared.ts"]);
+        assert!(reaches(&shared, X, &s, &t).is_err());
+        assert!(reaches(&shared, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_ok());
+    }
+
+    #[test]
+    fn a_removed_scenario_reaches_none_and_an_unread_helper_every_one() {
+        let t = tree();
+        let s = suite(slices(&["motion"]), &[]);
+        let gone = files(&["apps/org/ts/_e2e/gone.test.ts"]);
+        assert!(reaches(&gone, X, &s, &t).is_err());
+        assert!(reaches(&gone, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_err());
+        for f in ["apps/org/ts/_e2e/trace.ts", "apps/org/ts/_e2e/data.json"] {
+            let unread = files(&[f]);
+            assert!(reaches(&unread, X, &s, &t).is_ok(), "{f}");
+            assert!(reaches(&unread, "apps/org/ts/_e2e/y.test.ts", &s, &t).is_ok());
+        }
+        let list = files(&["apps/org/ts/_e2e/overlap.md"]);
+        assert!(reaches(&list, X, &s, &t).is_err());
     }
 
     /// The org app's own scenarios: a diff touching one feat runs those
-    /// reaching it, `contacts` among them and `editor` not, and one
-    /// touching core runs every one.
+    /// reaching it, `contacts` among them and `editor` not, one touching
+    /// core every one, one touching a scenario's file that one alone, and
+    /// one touching a helper those importing it.
     #[test]
     fn the_org_scenarios_a_feat_reaches_and_core_reaches_all() {
-        let app = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let app = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .canonicalize()
+            .expect("the org app");
+        let root = app.join("../..").canonicalize().expect("the repository");
         let t = super::tree(&app);
         let mut names: Vec<_> = std::fs::read_dir(app.join("ts/_e2e"))
             .expect("the org's _e2e")
@@ -388,21 +540,19 @@ mod tests {
             .filter(|p| p.to_string_lossy().ends_with(".test.ts"))
             .collect();
         names.sort();
+        let s: Suite = names
+            .iter()
+            .map(|p| {
+                let Ok(scenario) = super::scenario(&root, p, &t) else {
+                    panic!("{}: no reach", p.display())
+                };
+                (super::rel(&root, p), scenario)
+            })
+            .collect();
         let ran = |file: &str| -> Vec<String> {
-            names
-                .iter()
-                .filter(|p| {
-                    let Ok(reach) = super::scenario(p, &t) else {
-                        panic!("{}: no reach", p.display())
-                    };
-                    reaches(&[file.to_owned()], &reach, &t).is_ok()
-                })
-                .map(|p| {
-                    p.file_name()
-                        .unwrap()
-                        .to_string_lossy()
-                        .replace(".test.ts", "")
-                })
+            s.keys()
+                .filter(|me| reaches(&[file.to_owned()], me, &s, &t).is_ok())
+                .map(|me| me.replace("apps/org/ts/_e2e/", "").replace(".test.ts", ""))
                 .collect()
         };
         let contact = ran("apps/org/feats/contact/core/sql/contact.sql");
@@ -411,5 +561,10 @@ mod tests {
         assert!(contact.len() < names.len());
         assert_eq!(ran("apps/org/core/db/ts/src/index.ts").len(), names.len());
         assert!(ran("_corpus/doc/architecture.md").is_empty());
+        assert_eq!(ran("apps/org/ts/_e2e/contacts.test.ts"), ["contacts"]);
+        let story = ran("apps/org/ts/_e2e/story.ts");
+        assert!(story.contains(&"governance".to_owned()), "{story:?}");
+        assert!(!story.contains(&"editor".to_owned()), "{story:?}");
+        assert_eq!(ran("apps/org/ts/_e2e/trace.ts").len(), names.len());
     }
 }

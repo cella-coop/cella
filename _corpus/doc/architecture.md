@@ -1529,10 +1529,13 @@ file anywhere else fails `cella test`:
   from where `<rev>` and the commit part reaches: one reaching a slice
   that shares a feat with a slice the diff touches, as a graft shares
   the feats it joins and a nested feat its parent, since a graft reacts
-  to and guards its feats' commands; and every scenario where the diff
-  touches a file outside a slice's package that a scenario may read: the
-  app's core, the shell, the CLI, the notary, the fixtures, the tools,
-  a scenario's helper, a manifest, a lockfile or the flake. A markdown
+  to and guards its feats' commands; a scenario whose own file the diff
+  changes, alone, and one importing a helper in `_e2e/` the diff changes,
+  directly or through other helpers, while a removed scenario reaches
+  none; and every scenario where the diff touches any other file outside
+  a slice's package that a scenario may read: the app's core, the shell,
+  the CLI, the notary, the fixtures, the tools, a file in `_e2e/` no
+  scenario imports, a manifest, a lockfile or the flake. A markdown
   doc, the records, the research, the agents' settings, the site and the
   diagrams reach none. The `fold` scenario is
   Lanterne's year: from its seed it writes a year through the handlers,

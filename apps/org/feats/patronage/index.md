@@ -161,9 +161,11 @@ year's end and seniority (art. 33, 3°), and a fiscal year other than the
 calendar year are not built. The surplus a draft divides is typed by
 finance, from the books the accountant keeps: the journal here does not
 yet hold every entry it is drawn from.
-Nor is the TMO: that the terms' rate is within art. 14's ceiling at each
-assembly that applies them is the members' to adopt, and an assembly
-whose ceiling falls under the terms' rate is not refused.
+The TMO is held only as the ceilings `patronage.ceiling` records, which
+a terms page shows the cap against: that the terms' rate is within
+art. 14's ceiling at each assembly that applies them is the members' to
+adopt, and an assembly whose ceiling falls under the terms' rate is
+shown, never refused.
 
 ## Schema
 
@@ -174,6 +176,12 @@ whose ceiling falls under the terms' rate is not refused.
   each copied from its rule, `stays_adopted` keeping them as they were;
   `terms_for(year)` names the terms governing a year and
   `basis_of(terms)` what they divide by.
+- `patronage.ceiling`: art. 14's ceiling on the interest on capital by
+  the year of the assembly, its rate in hundredths and the six TMO rates
+  it averages, plus two points, each with the Trésor's publication it is
+  from: the law's figures, held in the feat's SQL as its floors are, a
+  year at a time; 2026's is 5,36 %. `ceiling_for(year)` reads one, or
+  null for a year it does not hold.
 - `007-rule.sql`: `patronage.work(marked)`, `patronage.reads(marked)` and
   `patronage.terms_flaw(marked)`, a rule's values by name, typed, whether
   it marks a value of this feat's, and what is wrong with the terms they
@@ -299,8 +307,18 @@ state, draft, approved or distributed, opening on its split, a panel,
 how the work share would divide by each basis in its By basis tab, and
 its New form drafting
 a year's split; `bases`, the patronage terms by year, governing,
-to govern or replaced, each copied from its rule, which its page names,
-opening on its clauses said as the statutes say them; and `statements`, each
+to govern or replaced, each copied from its rule, a terms page opening
+on its figures: the work share's split by basis, the weight of pay, of
+time worked and of equal parts each a part of one bar of the whole; the
+percent of an associate's part employed in shares and its lock, five
+years from the first day of the sixth month after the year, said as the
+date it gives the terms' first year; and the interest cap against
+art. 14's ceiling for the assembly of that year, the cap marked where it
+is over it and the ceiling said not recorded for a year
+`patronage.ceiling` does not hold. Below the figures, as their
+citation, is the sentence the members adopted, read from core's policy
+register, and the motion that adopted it (`motion-patronage`); and
+`statements`, each
 worker's part of each year's work share, a statement's page opening on
 its part basis by basis against each basis's portion and weight. Each
 page is laid out as `panels` ([record page
@@ -322,7 +340,9 @@ adopted or still drafted), never a literal in a block's markup.
 - The statutes' patronage terms, the founding assembly's rule
   `m-2021-001/44`, copied into `m-2021-001-44`, divide the work
   share by pay, employ half of each associate's part in shares, and pay
-  at most 3,5 % on the capital.
+  at most 3,5 % on the capital. Their page shows 100 % by pay, 50 % in
+  shares, blocked until 1 June 2031 for 2025's parts, and 3,5 % against
+  2026's ceiling of 5,36 %, above the founding assembly's sentence.
 - The 2025 surplus of 61 400 € is a draft distribution: m-2026-006
   approved its split in June, 27 630 € (45 %) to the members for their
   work, divided by pay, 9 210 € (15 %) to the legal reserve, which is

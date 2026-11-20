@@ -9,8 +9,8 @@ const { label, bare = false } = Astro.props as { label: string; bare?: boolean }
 ---
 
 <button class="toggle" type="button" aria-label={label} data-theme-toggle data-bare={bare ? 'yes' : 'no'}>
-  <span class="moon" set:html={iconMarkup('moon', 'accent')} />
-  <span class="sun" set:html={iconMarkup('sun', 'accent')} />
+  <span class="moon" set:html={iconMarkup('moon', bare ? 'current' : 'accent')} />
+  <span class="sun" set:html={iconMarkup('sun', bare ? 'current' : 'accent')} />
 </button>
 
 <script>
@@ -64,7 +64,7 @@ const { label, bare = false } = Astro.props as { label: string; bare?: boolean }
   .toggle[data-bare='yes'] {
     border-color: transparent;
     background: none;
-    color: var(--text-subtle);
+    color: oklch(var(--shade-5) var(--tone-base));
   }
 
   .toggle[data-bare='yes']:hover {

@@ -154,7 +154,8 @@ const current = (href: string) => {
     height: 44px;
     padding: 11px;
     border-radius: var(--radius-control);
-    color: var(--text-subtle);
+    /* a step under text-subtle, as quiet as the operator asked (20 Nov) */
+    color: oklch(var(--shade-5) var(--tone-base));
     transition: color 120ms var(--ease);
   }
 

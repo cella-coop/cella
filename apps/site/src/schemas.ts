@@ -22,6 +22,14 @@ export const site = z.object({
   // The header's one call to action, at the bar's end after its links:
   // its label and where it leads. None, the bar has none.
   cta: link.optional(),
+  // Where Cella is elsewhere, each an icon in the bar's far right corner:
+  // its label, read out and shown on hover, its address, its Phosphor
+  // icon, and whether the account is the site's own (`me`), linked with
+  // rel="me" so its profile can verify the site (a Mastodon account does).
+  social: z.array(link.extend({ icon: z.string(), me: z.boolean().default(false) })).default([]),
+  // The fediverse account a shared page credits as its author
+  // (`@name@server`), Mastodon's fediverse:creator.
+  fediverse: z.string().optional(),
   // The address people write to, shown in the footer and wherever a page
   // places `<Email />`, hidden from harvesters (src/lib/email.ts).
   email: z.string().optional(),
@@ -95,6 +103,7 @@ export type Figure = {
   ink?: Status
 }
 export type Link = z.infer<typeof link>
+export type Social = Link & { icon: string; me: boolean }
 
 // A post: its title, its summary, its date and its authors, and its cover,
 // a vendored photo engraved and cut into cells beside its title, as a

@@ -36,8 +36,8 @@ const out = await held()
 const nav = site.nav.filter((l) => !out.includes(linkedPage(l.href)))
 ---
 
-<Base title={full} description={description ?? site.description} noindex={hidden} card={card} name={site.title}>
-  <Header title={site.title} nav={nav} toggle={site.theme.toggle} menu={site.menu} cta={site.cta} drafted={site.drafted} />
+<Base title={full} description={description ?? site.description} noindex={hidden} card={card} name={site.title} me={site.social.filter((s) => s.me).map((s) => s.href)} creator={site.fediverse}>
+  <Header title={site.title} nav={nav} toggle={site.theme.toggle} menu={site.menu} cta={site.cta} social={site.social} drafted={site.drafted} />
   <main class="flow" data-drafted={drafted || undefined}>
     <slot />
   </main>

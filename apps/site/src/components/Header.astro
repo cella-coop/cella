@@ -23,8 +23,6 @@ interface Props {
 }
 
 const { title, nav, toggle, menu, home = '/', cta, social = [], drafted } = Astro.props
-// how many icons the far right corner holds, which the bar keeps clear of
-const corner = { '--icons': String(Math.max(social.length, 1)) }
 // the call to action wears one ink on every page, the coral home's hero
 // opens in, rather than each page's turn
 const ink: Status = 'error'
@@ -35,8 +33,11 @@ const current = (href: string) => {
 }
 ---
 
-<header class="header" style={corner}>
+<header class="header">
   <div class="wrap bar">
+    <div class="corner start">
+      <ThemeToggle label={toggle} bare />
+    </div>
     <a class="home" href={home} aria-label={title} set:html={lockup} />
     <nav aria-label={title}>
       {
@@ -65,24 +66,28 @@ const current = (href: string) => {
                   {l.label}
                 </a>
               ))}
+              {social.length > 0 && <hr />}
+              {social.map((s) => (
+                <a class="elsewhere" href={s.href} rel={s.me ? 'me' : undefined}>
+                  <span set:html={iconMarkup(s.icon, 'current')} />
+                  {s.label}
+                </a>
+              ))}
             </nav>
           </details>
         )
       }
     </div>
+    {
+      social.length > 0 && (
+        <div class="corner end">
+          {social.map((s) => (
+            <a class="source" href={s.href} rel={s.me ? 'me' : undefined} aria-label={s.label} title={s.label} set:html={iconMarkup(s.icon, 'current')} />
+          ))}
+        </div>
+      )
+    }
   </div>
-  <div class="corner start">
-    <ThemeToggle label={toggle} bare />
-  </div>
-  {
-    social.length > 0 && (
-      <div class="corner end">
-        {social.map((s) => (
-          <a class="source" href={s.href} rel={s.me ? 'me' : undefined} aria-label={s.label} title={s.label} set:html={iconMarkup(s.icon, 'current')} />
-        ))}
-      </div>
-    )
-  }
 </header>
 
 <script>
@@ -124,27 +129,45 @@ const current = (href: string) => {
     gap: 2rem;
     max-width: var(--reach);
     height: 4.2rem;
-    padding-left: max(16px, calc(4rem - (100vw - min(100vw, var(--reach))) / 2));
-    padding-right: max(16px, calc(1.25rem + var(--icons, 1) * 44px - (100vw - min(100vw, var(--reach))) / 2));
   }
 
-  /* The theme toggle in the bar's far left corner (the operator, 20 Nov),
-     and where the code is in its far right one: each a bare icon the bar
-     keeps clear of */
+  /* The theme toggle before the lockup and the site's accounts elsewhere
+     after the call to action, in the bar's own row; where the window has
+     room beside the content, out in its far corners (the operator,
+     20 Nov). Under the menu's width, the accounts go into the menu. */
   .corner {
-    position: absolute;
-    top: 50%;
     display: flex;
     align-items: center;
-    transform: translateY(-50%);
   }
 
-  .corner.start {
-    left: 0.75rem;
+  .bar > .corner.start {
+    margin-inline-end: -1.25rem;
   }
 
-  .corner.end {
-    right: 0.75rem;
+  @media (min-width: 96rem) {
+    /* the corners are the header's, not the content's: the wrap that
+       centres the bar positions nothing then */
+    .bar {
+      position: static;
+    }
+
+    .corner {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .corner.start {
+      left: 0.75rem;
+    }
+
+    .corner.end {
+      right: 0.75rem;
+    }
+
+    .bar > .corner.start {
+      margin-inline-end: 0;
+    }
   }
 
   .source {
@@ -290,6 +313,31 @@ const current = (href: string) => {
     .tools {
       margin-inline-start: auto;
     }
+
+    .bar > .corner.end {
+      display: none;
+    }
+  }
+
+  /* the site's accounts in the menu, under a hairline, each its icon and
+     its name */
+  .menu hr {
+    margin: 0.35rem 0.5rem;
+    border: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .menu .elsewhere {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    white-space: nowrap;
+  }
+
+  .menu .elsewhere span {
+    display: inline-grid;
+    width: 1.15rem;
+    height: 1.15rem;
   }
 
   /* on a phone the links are already in the menu, so the cell narrows

@@ -9,6 +9,12 @@ nav = [
 menu = "Menu"
 email = "hello@cella.coop"
 
+fediverse = "@cella@social.coop"
+social = [
+  { label = "Cella on GitHub", href = "https://github.com/cella-coop/cella", icon = "github-logo" },
+  { label = "Cella on Mastodon", href = "https://social.coop/@cella", icon = "mastodon-logo", me = true },
+]
+
 [cta]
 label = "Demo"
 href = "https://app.cella.coop"

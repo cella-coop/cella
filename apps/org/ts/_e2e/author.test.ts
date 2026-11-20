@@ -98,7 +98,7 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             // whose cores run other scenarios at once. Not `networkidle`
             // alone: no browser promises a quiet network within the
             // window a test can wait.
-            const newButton = page.getByRole('button', { name: 'New' })
+            const newButton = page.getByRole('button', { name: 'New', exact: true })
             await newButton.waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             await newButton.click()

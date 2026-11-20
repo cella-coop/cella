@@ -3,6 +3,7 @@
   import type { Attachment } from 'svelte/attachments'
   import type { Column, Total } from '../models/view.ts'
   import { opens, under, type Grouping } from '../models/query.ts'
+  import { menued } from '../attachments/menu.ts'
   import { focused, scroller } from '../models/keys.ts'
   import { inked, inkOf } from '../models/ink.ts'
   import { useSection } from '../hooks/useSection.ts'
@@ -14,6 +15,8 @@
   import Empty from './Empty.svelte'
   import Group from './Group.svelte'
   import Icon from './Icon.svelte'
+  import More from './More.svelte'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
 
   // A table of rows; with none, `Empty` in their place, named for the
   // section it sits in unless `empty` says otherwise, and no headers. Its
@@ -48,6 +51,7 @@
     mark,
     dense = false,
     totals = [],
+    menus,
   }: {
     columns: Column[]
     rows: any[]
@@ -66,6 +70,9 @@
     // A row's own icon, in place of the title column's first cell's;
     // none draws none.
     mark?: (row: any) => Component<any> | undefined
+    // Each row's context menu, one the rows share, its ⋯ in a narrow
+    // last column of its own.
+    menus?: Menus
   } = $props()
 
   const section = useSection()
@@ -122,6 +129,7 @@
               {/if}
             </th>
           {/each}
+          {#if menus}<th class="act"><span class="visually-hidden">Actions</span></th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -130,7 +138,7 @@
           {const value = $derived(group ? under(row, group.by.key, group.month) : '')}
           {#if group && opens(rows, i, group.by.key, group.month)}
             <tr class="group">
-              <th colspan={columns.length} scope="colgroup">
+              <th colspan={columns.length + (menus ? 1 : 0)} scope="colgroup">
                 <Group
                   by={group.by}
                   {row}
@@ -151,6 +159,7 @@
               tabindex={stop < 0 ? undefined : i === stop ? 0 : -1}
               onfocusin={() => onfocusrow?.(i)}
               {@attach focused(i === active)}
+              {@attach menus && menued(menus.state, () => menus.opening(row))}
             >
               {#each columns as c, j (c.key)}
                 {const rowIcon = $derived(c.role === 'title' ? mark?.(row) : undefined)}
@@ -166,6 +175,9 @@
                   {/if}
                 </td>
               {/each}
+              {#if menus}
+                <td class="act"><More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} at="row" /></td>
+              {/if}
             </tr>
           {/if}
         {/each}
@@ -352,5 +364,14 @@
   td:last-child {
     border-start-end-radius: var(--radius-control);
     border-end-end-radius: var(--radius-control);
+  }
+  /* The column of the rows' ⋯: as narrow as it, its ⋯ shown on the row's
+     hover and focus. */
+  th.act,
+  td.act {
+    position: relative;
+    width: calc(1.5rem + var(--space-3));
+    min-width: calc(1.5rem + var(--space-3));
+    padding: 0;
   }
 </style>

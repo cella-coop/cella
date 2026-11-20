@@ -7,6 +7,9 @@
   import Avatar from './Avatar.svelte'
   import Value from './Value.svelte'
   import Icon from './Icon.svelte'
+  import More from './More.svelte'
+  import { menued } from '../attachments/menu.ts'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
 
   // An item as a card in a gallery or on a board, compact and calm:
   // a muted reference (the first monospaced field the view chose) at the
@@ -15,7 +18,9 @@
   // the other chosen fields as quiet chips, wrapping, none labelled and
   // an empty one drawn not at all; and a muted line at the foot for the
   // first created or updated date. The whole card opens the item; on a
-  // board, it is also what is dragged between columns.
+  // board, it is also what is dragged between columns. With `menus`, its
+  // context menu, the ⋯ in its top corner on hover and focus, over the
+  // reference's avatar.
   let {
     row,
     titled,
@@ -25,6 +30,7 @@
     from,
     dragging = false,
     icon,
+    menus,
   }: {
     row: any
     titled: Column
@@ -37,6 +43,7 @@
     // The row's own icon, before its title, in its own ink; none draws
     // none.
     icon?: Component<any>
+    menus?: Menus
   } = $props()
 
   const shell = useShell()
@@ -76,25 +83,51 @@
   {/if}
 {/snippet}
 
-{#if href}
-  <a
-    class="tile"
-    class:dragging
-    {href}
-    data-drag-item={group}
-    data-drag-id={group ? row.id : undefined}
-    data-drag-from={from}
-    data-drag-handle={group ? '' : undefined}
-    draggable={group ? false : undefined}
-    aria-roledescription={group ? 'draggable card' : undefined}
-  >
-    {@render body()}
-  </a>
+{#snippet tile()}
+  {#if href}
+    <a
+      class="tile"
+      class:dragging
+      {href}
+      data-drag-item={group}
+      data-drag-id={group ? row.id : undefined}
+      data-drag-from={from}
+      data-drag-handle={group ? '' : undefined}
+      draggable={group ? false : undefined}
+      aria-roledescription={group ? 'draggable card' : undefined}
+    >
+      {@render body()}
+    </a>
+  {:else}
+    <div class="tile">{@render body()}</div>
+  {/if}
+{/snippet}
+
+{#if menus}
+  <div class="menued" class:dragging {@attach menued(menus.state, () => menus.opening(row))}>
+    {@render tile()}
+    <More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} at="corner" />
+  </div>
 {:else}
-  <div class="tile">{@render body()}</div>
+  {@render tile()}
 {/if}
 
 <style>
+  /* A card with a menu: the card and its ⋯ over its top corner, in the
+     card's own surface, hovered as it is. */
+  .menued {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    --surface: var(--raised);
+  }
+  .menued:hover {
+    --surface: var(--hovered);
+  }
+  .menued.dragging :global(.more) {
+    visibility: hidden;
+  }
   .tile {
     display: grid;
     gap: var(--space-2);

@@ -263,7 +263,7 @@ async function approving(w: Walker, bill: string): Promise<{ early: boolean; sai
 // person, and returns the refusal the form shows.
 async function recording(w: Walker) {
   await w.open('/bills')
-  await w.page().getByRole('button', { name: 'New' }).click()
+  await w.page().getByRole('button', { name: 'New', exact: true }).click()
   const form = w.page().locator('form', { has: w.page().getByRole('button', { name: 'Record bill' }) })
   await form.getByLabel('Supplier').fill('Imprimerie du Parc')
   await form.getByLabel('Their reference').fill('FA-2026-1203')

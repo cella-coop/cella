@@ -20,7 +20,7 @@ eachBrowser((name, launch) => {
       // alone: no browser promises a quiet network within the window a
       // test can wait. New is what this visit needs next.
       await page.goto(`${base}/projects`)
-      const newButton = page.getByRole('button', { name: 'New' })
+      const newButton = page.getByRole('button', { name: 'New', exact: true })
       await newButton.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newButton.click()

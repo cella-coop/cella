@@ -579,7 +579,16 @@ draws.
   one write takes a card into any of several, as a task's move does,
   signed as the acting member, its outcome shown as any write's and the
   rows read
-  again, so a refused move leaves the card where it was. The view
+  again, so a refused move leaves the card where it was. Every record in every layout has
+  a context menu (`ContextMenu`'s parts, one menu the rows share): a
+  list's row and a table's, a board's and a gallery's card and a
+  calendar's entry, opened by a right click, a long press, the Menu key
+  or Shift+F10 on the focused row or card, and from its ⋯, shown on hover
+  and focus, at a list's row's end in room the row keeps for it, in a
+  narrow last column of a table, in a card's top corner. It holds Open
+  (its hint ↵), Open in new tab and Copy link, which says the link was
+  copied. The record's own writes are its page's, which Open reaches.
+  The view
   bar's tabs are pills (`Pill`, the open one filled and set in a heavier weight): All first, what a bare address shows,
   then any preset the collection or an extension declares as a plain
   object (`views`), then the viewer's own. A preset earns its tab only
@@ -603,7 +612,11 @@ draws.
   only a page of rows; a collection page renders nothing else, which the ui
   check enforces on the shell's `[collection]` page. Keyboard
   first: `j`/`k` move, Enter opens, `/` opens the filter bar's Search, `F`
-  its + Filter, `c` opens New's dialog. The row `j`/`k` moves to takes the focus, one row in the
+  its + Filter, `c` opens New's dialog. Every record the rows draw,
+  in every layout (a list's row, a table's, a gallery's card, a board's
+  and a calendar's), carries its `ContextMenu`, the Menu key or
+  Shift+F10 opening it on the row `j`/`k` is on: Open, Open in a new
+  tab and Copy link, the link the record's own page answers at. The row `j`/`k` moves to takes the focus, one row in the
   tab order at a time (a roving `tabindex`, the row's link out of it),
   so a screen reader reads it and the ring shows where the keyboard is;
   Tab leaves the rows from it and comes back to it, moving past the last
@@ -954,11 +967,13 @@ draws.
   its verb's (`verb`, as a button's), a shortcut's hint (`kbd`), what
   choosing it does (`onselect`), `danger` for a write that cannot be
   undone, drawn in the negative ink, `disabled` with the reason it cannot
-  be chosen, shown quiet, reached by the keyboard and read out, its
-  reason on hover, so a record's menu lists the writes its reader cannot
-  make and why, `checked` for a choice among its siblings, ticked
-  (`menuitemradio`), and `items`, a submenu, drawn with a chevron; a
-  `rule` between runs of them. It opens on a right click at the pointer,
+  be chosen, shown quiet, reached by the keyboard and described by it,
+  never named by it, its reason on hover, so a record's menu lists the
+  writes its reader cannot make and why, `checked` for a choice among its
+  siblings, ticked (`menuitemradio`), `items`, a submenu, drawn with a
+  chevron, and `state`, the state it names, as a board's column, its mark
+  the state's own as its badge wears it, a status's glyph or its tone's
+  dot; a `rule` between runs of them. It opens on a right click at the pointer,
   a long press on touch where the finger rests (a tap still follows a
   link, a drag still drags), the Menu key or Shift+F10 where the target
   has the focus, and from a ⋯ over the target's end, shown on hover, on
@@ -973,7 +988,14 @@ draws.
   target; opened by the keyboard it is on its first item, by the pointer
   on none. A press outside, a scroll, a resize or leaving the window
   shuts it. Its state is `MenuState`, one for each target (`useMenu`).
-  A collection's view chips wear it first.
+  A collection's view chips wear it. It is three parts, each of its own:
+  the target's handlers, an attachment (`menued` in
+  `attachments/menu.ts`), which marks the target `data-menu`; its ⋯
+  (`More`), small over a chip's end, a control's square at a row's end or
+  in a card's top corner, in the card's own surface; and the levels drawn
+  (`Menu`). Many targets share one state and one `Menu`, each opening it
+  with its own items (`Opening`), as a collection's records do (`Menus`),
+  so a hundred rows hold one menu.
 - `FormatBar`: the toolbar over a selection, on `Floating`: a run of
   named, titled toggles, pressed where the selection already carries
   one (`active`), and, after them, whatever the caller puts there, a
@@ -1661,7 +1683,7 @@ as `viewer`, for what only the viewer may do on the page; `Done` a write's outco
 the page receives it. `MenuEntry` is an item of a `ContextMenu` or the
 `rule` between them, as data, so a record's menu is built from its
 writes: a write the reader holds no power for an item `disabled` with
-the reason, a "Move to" a submenu of where it may go. `Lens` is a circle the coop selector offers, its id,
+the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the coop selector offers, its id,
 name, own icon and features spelt as one listing, the shape `ShellState`'s
 `lens` and `circles` take and a slice's own circle choices may
 ([the lens](../../../../_corpus/doc/architecture.md#the-lens)).

@@ -45,7 +45,7 @@ eachBrowser((name, launch) => {
       // quiet network within the window a test can wait. New is what
       // this visit needs next.
       await page.goto(`${base}/meetings`)
-      const newMeeting = page.getByRole('button', { name: 'New' })
+      const newMeeting = page.getByRole('button', { name: 'New', exact: true })
       await newMeeting.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newMeeting.click()
@@ -127,7 +127,7 @@ eachBrowser((name, launch) => {
 
       // A file of the coop's own. Not `networkidle` alone, as above.
       await page.goto(`${base}/files`)
-      const newFile = page.getByRole('button', { name: 'New' })
+      const newFile = page.getByRole('button', { name: 'New', exact: true })
       await newFile.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newFile.click()

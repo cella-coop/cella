@@ -7,6 +7,9 @@
   import { inked } from '../models/ink.ts'
   import Cell from './Cell.svelte'
   import Icon from './Icon.svelte'
+  import More from './More.svelte'
+  import { menued } from '../attachments/menu.ts'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
 
   // The one calendar: the rows on the days of a month, as weeks from
   // Monday, or of one week, placed by a date field, each entry its time
@@ -28,6 +31,7 @@
     by,
     order = [],
     muted = new Set<string>(),
+    menus,
   }: {
     rows: any[]
     on: Field
@@ -46,6 +50,9 @@
     order?: string[]
     // The values of the field the legend hid.
     muted?: Set<string>
+    // Each entry's context menu, one the entries share, its ⋯ over the
+    // entry's end.
+    menus?: Menus
   } = $props()
 
   const all = $derived(placed(rows, on, period, sorted))
@@ -81,7 +88,7 @@
           {#each entries as row (row.id)}
             {const to = $derived(href?.(row))}
             {const tint = $derived(ink(row))}
-            <li class="entry" class:inked={tint !== null} style={tint === null ? undefined : inked(tint)} data-tone={by ? undefined : toned?.tone?.(row)}>
+            <li class="entry" class:inked={tint !== null} style={tint === null ? undefined : inked(tint)} data-tone={by ? undefined : toned?.tone?.(row)} {@attach menus && menued(menus.state, () => menus.opening(row))}>
               {#if time(on.value(row))}<span class="time">{time(on.value(row))}</span>{/if}
               {#if to}
                 <a href={to} class="title">{titled.value(row)}</a>
@@ -92,6 +99,9 @@
                 {#each shown as c (c.key)}
                   <span class="field"><Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} /></span>
                 {/each}
+              {/if}
+              {#if menus}
+                <More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} />
               {/if}
             </li>
           {/each}
@@ -192,6 +202,7 @@
     gap: 2px;
   }
   .entry {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;

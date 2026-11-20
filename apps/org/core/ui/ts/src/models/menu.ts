@@ -1,5 +1,7 @@
 import type { Component } from 'svelte'
 import { edge, moved, typedTo, type Option } from './select.ts'
+import type { Stage } from './status.ts'
+import type { Tone } from './view.ts'
 
 // A context menu's entries as plain data, so a menu is built from what its
 // target offers, as a record's from its writes: each item an icon, a
@@ -26,6 +28,11 @@ export interface Item {
   checked?: boolean
   // A submenu, opened beside it, its item drawn with a chevron.
   items?: Entry[]
+  // The state it names, as a board's column a record moves to: its mark
+  // is the state's own, as its badge wears it, a status's glyph (`stage`)
+  // or its tone's dot, else an ink seeded by its value, in place of an
+  // icon.
+  state?: { stage?: Stage; tone?: Tone; ink?: number }
 }
 
 export interface Rule {

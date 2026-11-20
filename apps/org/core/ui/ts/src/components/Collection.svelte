@@ -38,6 +38,9 @@
   import { rule, type Entry as MenuEntry } from '../models/menu.ts'
   import { recordIcon } from '../record-icons.ts'
   import { sortable } from '../attachments/sortable.ts'
+  import { menued } from '../attachments/menu.ts'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
+  import { useMenu } from '../hooks/useMenu.ts'
   import { useWrites } from '../hooks/useWrites.ts'
   import { useCollection } from '../hooks/useCollection.ts'
   import { useCreate } from '../hooks/useCreate.ts'
@@ -49,7 +52,12 @@
   import { useOffers } from '../hooks/useOffers.ts'
   import Board from './Board.svelte'
   import ContextMenu from './ContextMenu.svelte'
+  import Menu from './Menu.svelte'
+  import More from './More.svelte'
   import Button from './Button.svelte'
+  import ArrowRight from 'phosphor-svelte/lib/ArrowRight'
+  import ArrowSquareOut from 'phosphor-svelte/lib/ArrowSquareOut'
+  import LinkIcon from 'phosphor-svelte/lib/Link'
   import { verb } from '../verbs.ts'
   import Calendar from './Calendar.svelte'
   import Legend from './Legend.svelte'
@@ -441,6 +449,36 @@
     goto(`${page.url.pathname}?${q}`, { replace: true, reset: false }).catch(abandon)
   }
 
+  // A record's menu, as Linear's, one the rows of every layout share:
+  // what opens it, where it is, and its link. Its own writes are its
+  // page's, which Open reaches.
+  const records = useMenu(() => [])
+
+  function entries(row: any): MenuEntry[] {
+    const to = href?.(row)
+    return to
+      ? [
+          { label: 'Open', icon: ArrowRight, kbd: '↵', onselect: () => goto(to).catch(abandon) },
+          { label: 'Open in new tab', icon: ArrowSquareOut, onselect: () => window.open(to, '_blank', 'noopener') },
+          {
+            label: 'Copy link',
+            icon: LinkIcon,
+            onselect: () => {
+              const url = new URL(to, location.href).href
+              navigator.clipboard?.writeText(url).then(
+                () => (records.said = `Link to ${titled.value(row)} copied`),
+                () => (records.said = 'The browser refused to copy the link'),
+              )
+            },
+          },
+        ]
+      : []
+  }
+  // Every layout's records open it, where they have a page to link to.
+  const menus: Menus | undefined = $derived(
+    href ? { state: records, opening: (row: any) => ({ items: () => entries(row), label: String(titled.value(row) ?? row.id) }) } : undefined,
+  )
+
   function open(i: number) {
     const target = state.shown[i] && href?.(state.shown[i])
     if (target) {
@@ -709,9 +747,10 @@
         onmove={moved}
         {group}
         mark={markOf}
+        {menus}
       />
     {:else if spec.layout === 'gallery'}
-      <Gallery rows={state.shown} {titled} {shown} {href} {group} mark={markOf} />
+      <Gallery rows={state.shown} {titled} {shown} {href} {group} mark={markOf} {menus} />
     {:else if spec.layout === 'board' && grouped}
       <Board
         rows={state.shown}
@@ -730,9 +769,10 @@
         {cells}
         onmore={widenLane}
         mark={markOf}
+        {menus}
       />
     {:else if spec.layout === 'calendar' && placing}
-      <Calendar rows={state.shown} on={placing} period={shownPeriod} {titled} {shown} {href} link={at} sorted={spec.sort !== null} by={tinted} order={tints} muted={state.muted} />
+      <Calendar rows={state.shown} on={placing} period={shownPeriod} {titled} {shown} {href} link={at} sorted={spec.sort !== null} by={tinted} order={tints} muted={state.muted} {menus} />
     {:else}
       <ul class="list" class:nested={!!group}>
         {#each state.shown as row, i (row.id)}
@@ -742,9 +782,11 @@
           {#if !group || !group.collapsed.has(under(row, group.by.key, group.month))}
           <li
             class:active={i === state.active}
+            class:menued={!!menus}
             tabindex={i === state.stop ? 0 : -1}
             onfocusin={() => (state.active = i)}
             {@attach focused(i === state.active)}
+            {@attach menus && menued(menus.state, () => menus.opening(row))}
           >
             <span class="main">
               {const rowIcon = $derived(markOf(row))}
@@ -769,10 +811,16 @@
                 {/if}
               {/each}
             </span>
+            {#if menus}
+              <More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} at="row" />
+            {/if}
           </li>
           {/if}
         {/each}
       </ul>
+    {/if}
+    {#if menus}
+      <Menu menu={menus.state} says />
     {/if}
     {#if paging && state.left > 0}
       <p class="more">
@@ -885,6 +933,11 @@
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
     font-size: var(--text-sm);
+  }
+  /* A row with a menu keeps room at its end for its ⋯, shown on hover and
+     focus, so it covers none of the row's figures. */
+  .list li.menued {
+    padding-inline-end: calc(1.5rem + var(--space-3));
   }
   .list li:not(.group):hover,
   .list li.active {

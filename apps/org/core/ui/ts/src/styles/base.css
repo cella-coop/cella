@@ -149,6 +149,12 @@ textarea {
   white-space: nowrap;
 }
 
+/* A context menu's target (`menued`): a finger held on it opens its menu,
+   never the browser's callout. */
+[data-menu] {
+  -webkit-touch-callout: none;
+}
+
 /* Dragging, as `sortable` marks it: handles take the pointer from
    scrolling, the lifted item dims in place, and its preview floats. */
 [data-drag-handle] {

@@ -4,6 +4,7 @@
   import { opens, under, type Grouping } from '../models/query.ts'
   import Group from './Group.svelte'
   import Tile from './Tile.svelte'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
 
   // The one gallery: a responsive grid of the items as cards, each with
   // its title and the fields the view chose; where the items are grouped
@@ -16,6 +17,7 @@
     href,
     group,
     mark,
+    menus,
   }: {
     rows: any[]
     titled: Column
@@ -24,6 +26,8 @@
     group?: Grouping
     // A row's own icon, before its card's title; none draws none.
     mark?: (row: any) => Component<any> | undefined
+    // Each card's context menu, one the cards share.
+    menus?: Menus
   } = $props()
 </script>
 
@@ -45,7 +49,7 @@
       </li>
     {/if}
     {#if !group || !group.collapsed.has(value)}
-      <li><Tile {row} {titled} {shown} href={href?.(row)} icon={mark?.(row)} /></li>
+      <li><Tile {row} {titled} {shown} href={href?.(row)} icon={mark?.(row)} {menus} /></li>
     {/if}
   {/each}
 </ul>

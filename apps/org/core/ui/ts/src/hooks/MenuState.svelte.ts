@@ -21,14 +21,37 @@ export interface Level {
 const press = 500
 const slop = 8
 
+// What a target opens the menu with, where one menu serves many targets,
+// as a collection's for each of its records: its items, what names the
+// menu, and the ⋯ that opened it, if one did.
+export interface Opening {
+  items: () => Entry[]
+  label: string
+  more?: HTMLElement
+}
+
+// One menu many records share, as a layout hands it to its rows, cards
+// and entries: the state, and what each record opens it with.
+export interface Menus {
+  state: MenuState
+  opening: (row: any) => Opening
+}
+
 // A context menu's state: the levels open, the target its focus returns
 // to, the letters typed in a run, and a long press under way. The moves
-// are `models/menu.ts`'s; what is drawn and where is `ContextMenu`'s.
+// are `models/menu.ts`'s; what is drawn and where is `Menu`'s. One target
+// owns it, as a chip's `ContextMenu`, or many share it, each opening it
+// with its own items (`Opening`), so a hundred rows hold one menu.
 export class MenuState {
   levels: Level[] = $state([])
   // Opened by the keyboard, so the item it lands on is marked at once.
   keyed = $state(false)
-  readonly #items: () => Entry[]
+  // What it is open with, where a target opened it with its own.
+  opening: Opening | null = $state(null)
+  // What the last item chosen said it did, where nothing else shows it,
+  // as a link copied: announced as it changes.
+  said = $state('')
+  readonly #own: () => Entry[]
   #target: HTMLElement | null = null
   #typed = ''
   #quiet: ReturnType<typeof setTimeout> | undefined
@@ -37,12 +60,21 @@ export class MenuState {
   // and not the target's.
   #pressed = false
 
-  constructor(items: () => Entry[]) {
-    this.#items = items
+  constructor(items: () => Entry[] = () => []) {
+    this.#own = items
   }
 
   get open() {
     return this.levels.length > 0
+  }
+
+  // Whether it is open from the ⋯ `more`.
+  from(more: HTMLElement | undefined) {
+    return this.open && !!more && this.opening?.more === more
+  }
+
+  #items() {
+    return this.opening ? this.opening.items() : this.#own()
   }
 
   // The entries of level `k`: the menu's, or those of the submenu the
@@ -57,10 +89,12 @@ export class MenuState {
   }
 
   // Opens it at `at`, the focus returning to `target` as it closes; by
-  // the keyboard on its first item, by the pointer on none.
-  show(at: Point, target: HTMLElement | null, keyed: boolean) {
+  // the keyboard on its first item, by the pointer on none; with what a
+  // target opens it with, where it serves many.
+  show(at: Point, target: HTMLElement | null, keyed: boolean, opening: Opening | null = null) {
     this.#target = target
     this.keyed = keyed
+    this.opening = opening
     this.levels = [{ at, active: keyed ? end(this.entries(0), 'first') : -1 }]
   }
 
@@ -71,6 +105,7 @@ export class MenuState {
       return
     }
     this.levels = []
+    this.opening = null
     this.#typed = ''
     if (restore) {
       this.#target?.focus()
@@ -177,7 +212,7 @@ export class MenuState {
   // A finger held on the target opens it where it rests, once it has
   // stayed long enough without moving; a release or a move first lets it
   // go, so a tap still follows a link and a drag still drags.
-  hold(e: PointerEvent, target: HTMLElement | null) {
+  hold(e: PointerEvent, target: HTMLElement | null, opening: Opening | null = null) {
     if (e.pointerType !== 'touch') {
       return
     }
@@ -189,7 +224,7 @@ export class MenuState {
       timer: setTimeout(() => {
         this.#pressing = null
         this.#pressed = true
-        this.show({ x, y, above: y }, target, false)
+        this.show({ x, y, above: y }, target, false, opening)
       }, press),
     }
   }

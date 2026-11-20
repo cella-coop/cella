@@ -11,6 +11,7 @@
   import Value from './Value.svelte'
   import Group from './Group.svelte'
   import Tile from './Tile.svelte'
+  import type { Menus } from '../hooks/MenuState.svelte.ts'
 
   // The one board: a column per value of the enumeration,
   // the person or the circle it groups by, in the declared order, its
@@ -50,6 +51,7 @@
     cells = {},
     onmore,
     mark,
+    menus,
   }: {
     rows: any[]
     by: Column
@@ -71,6 +73,8 @@
     onmore?: (path: string[], drawn: number) => void
     // A card's own icon, before its title; none draws none.
     mark?: (row: any) => Component<any> | undefined
+    // Each card's context menu, one the cards share.
+    menus?: Menus
   } = $props()
 
   const drag = useDrag()
@@ -112,7 +116,7 @@
       <section class="lane" class:open class:aimed={drag.aimed(group, l)} data-drop-list={l} aria-label="{by.label}: {l}, {held}">
         <div class="cards">
           {#each cards as row (row.id)}
-            <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} />
+            <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} {menus} />
           {/each}
         </div>
         {#if onmore && held > cards.length}

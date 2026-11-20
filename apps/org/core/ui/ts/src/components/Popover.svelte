@@ -9,10 +9,10 @@
   // viewport; where a browser lacks it, placed by hand on opening. As a
   // menu, it focuses its first item on opening, and the arrow keys, Home
   // and End move among its items. `open` opens it once it is drawn, as a
-  // condition just added opens to pick its values; `onclose` hears it
-  // close. `form` is the preset a form popover takes, `menu` false,
-  // `wide` and its trigger read as a button at once, as a motion's
-  // Propose.
+  // condition just added opens to pick its values; `onopen` hears it open
+  // and `onclose` hears it close. `form` is the preset a form popover
+  // takes, `menu` false, `wide` and its trigger read as a button at
+  // once, as a motion's Propose.
   let {
     label,
     trigger,
@@ -25,6 +25,7 @@
     chip = false,
     icon = false,
     open = false,
+    onopen,
     onclose,
     form = false,
   }: {
@@ -49,6 +50,8 @@
     // The trigger reads as a chip, as a condition on a collection's rows.
     chip?: boolean
     open?: boolean
+    // Hears it open, as a menu whose items are read once it is wanted.
+    onopen?: () => void
     onclose?: () => void
     // The form preset: no menu, wide, its trigger a button, one flag in
     // place of the three.
@@ -70,6 +73,7 @@
       onclose?.()
       return
     }
+    onopen?.()
     const anchor = document.querySelector<HTMLElement>(`[popovertarget="${id}"]`)
     if (anchor && !CSS.supports('position-anchor', '--a')) {
       place(pop, anchor, side)

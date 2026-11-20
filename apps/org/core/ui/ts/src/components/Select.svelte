@@ -33,6 +33,7 @@
     fit = false,
     focus = false,
     onchange,
+    onopen,
   }: {
     options: Option[]
     value?: string
@@ -51,6 +52,8 @@
     // Takes the focus once drawn, as a picker just inserted.
     focus?: boolean
     onchange?: (value: string) => void
+    // Hears its list open, as one whose options are read once it is wanted.
+    onopen?: () => void
   } = $props()
 
   const uid = $props.id()
@@ -92,6 +95,7 @@
   function ontoggle(e: ToggleEvent) {
     if (e.newState === 'open') {
       s.start()
+      onopen?.()
       if (!CSS.supports('position-anchor', '--a')) {
         place(list, trigger, 'bottom')
         list.style.minWidth = `${trigger.getBoundingClientRect().width}px`

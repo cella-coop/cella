@@ -410,6 +410,15 @@ draws.
   person's and a circle's among them; choosing one opens its chip's
   popover at once, a date keeping the current month, any other the
   values it offers to pick among, a person's and a circle's by name.
+  What it offers of the fields the page's read does not answer in full,
+  every one but an enumeration and the field the rows are grouped by, is
+  read apart from the rows, once the menu or a chip opens, or one of the
+  View panel's grouping selects, or the pointer or the keyboard nears
+  either (`useOffers`, `OffersState`), never as the panel itself opens,
+  which it stands on every page; and again as the rows are read once it
+  was. Until it is here, the menu and a chip say so on a quiet line, and
+  a grouping select keeps the field it holds and ends its list with a
+  muted "Reading fields".
   Search (key `/`) is the Filter menu's first item, ruled off from the
   fields below it, each marked by its kind's icon; it opens an input, filtering
   live as the typing pauses, in place on the bar's line (into the

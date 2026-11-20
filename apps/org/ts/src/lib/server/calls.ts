@@ -29,18 +29,48 @@ export interface Reader {
 // as a 404.
 export class Missing extends Error {}
 
+// A collection as the address asks for it: its view, its fields, the
+// rows a read of it keeps, and what it reads them from, through the
+// member's lens where they have one, but in a view that reads across
+// circles, which reads every circle's rows the member reads; and which of
+// its fields are answered with all their values (`full`): each
+// enumeration, and the field a list, a table or a gallery groups its rows
+// by, a board's columns are or a calendar's cards are coloured by (`by`),
+// and the one a board's swimlanes group by (`lane`), as a board's columns
+// and lanes are drawn from them and a calendar's inks handed out by them.
+// The list and its Filter's offers open it alike.
+async function opening(db: Db, name: string, search: string, who: Reader, scope: Condition[]) {
+  const m = mounted(name)
+  const named = source(name)
+  if (!m || !named) {
+    throw new Missing(`There is no collection ${name}`)
+  }
+  const url = new URLSearchParams(search)
+  const fs = fields(columns(name))
+  const tabs = views(name)
+  const looks = look(name)
+  const { id, spec, errors } = resolve(url, tabs, fs, looks)
+  const keeps = keeping(spec, fs, looks.then)
+  const seen = source(name, spec.across ? null : await lensed(db, who.cookies, who.actor)) ?? named
+  const from = scope.length ? { ...seen, scope } : seen
+  const by = grouping(spec, fs, looks)
+  const lane = swimlane(spec, fs)
+  const full = (f: Field) => f.type === 'enum' || ((f === by || f === lane) && f.type !== 'date')
+  return { m, url, fs, tabs, looks, id, spec, errors, keeps, from, by, full }
+}
+
 // A collection: the rows the view in the address keeps, its owner's and
 // those its extensions add, as the acting member sees them, with the
 // fields its extensions add to each, read in SQL a page at a time (`n`
 // rows, group by group where the view groups them, in its sort, else the
 // collection's order), in one statement with how many it
 // keeps, how many of those hold the text filter, its tabs' counts and
-// each enumeration's values (and those of the field the rows are grouped
-// by), and those of every other field but a date over the rows the
-// view's other conditions keep, where they number at most
-// `limits.values`, what Filter offers; the field
+// the values of the fields `opening` answers in full; the field
 // its rows are ordered by first;
-// and what its header says about it. A board places every row the view
+// and what its header says about it. What Filter offers of its other
+// fields is `offers`', read once the Filter or the View panel opens, so
+// a page reads no field's values over every row it does not draw by. A
+// board places every row the view
 // keeps, and a calendar those on the days it shows. Under the member's lens it reads only the lensed circle's rows,
 // but in a view that reads across circles, and says where the lens
 // leaves it whole. `search` is the page's address's query; `scope`, where
@@ -49,48 +79,23 @@ export class Missing extends Error {}
 export const collection = {
   schema: texts(['name', 'search']),
   async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
-    const m = mounted(name)
-    const named = source(name)
-    if (!m || !named) {
-      throw new Missing(`There is no collection ${name}`)
-    }
-    const url = new URLSearchParams(search)
-    const fs = fields(columns(name))
-    const tabs = views(name)
-    const looks = look(name)
-    const { id, spec, errors } = resolve(url, tabs, fs, looks)
+    const { m, url, fs, tabs, looks, id, spec, errors, keeps, from, by, full } = await opening(db, name, search, who, scope)
     const limit = drawn(url)
-    const keeps = keeping(spec, fs, looks.then)
-    // Its rows through the member's lens, where they have one, but in a
-    // view that reads across circles, which reads every circle's rows the
-    // member reads.
-    const seen = source(name, spec.across ? null : await lensed(db, who.cookies, who.actor)) ?? named
-    const from = scope.length ? { ...seen, scope } : seen
     const day = await today(db)
     const paged = spec.layout === 'list' || spec.layout === 'table' || spec.layout === 'gallery'
-    // The field a list, a table or a gallery groups its rows by,
-    // read group by group in its board's order, and the one a board's
-    // columns are, and the one a calendar's cards are coloured by; each
-    // answered with all its values, as a board's columns are drawn from
-    // them and a calendar's inks handed out by them.
-    const by = grouping(spec, fs, looks)
-    // The field a board's swimlanes group by, none for a single lane;
-    // answered with all its values too, as the lanes are drawn from them.
-    const lane = swimlane(spec, fs)
-    // A date groups by its month; groups not declared in the look's lanes
-    // or a status's lifecycle,
-    // months among them, follow the direction of the view's sort.
+    // A list, a table or a gallery reads its rows group by group in its
+    // board's order; a date groups by its month; groups not declared in
+    // the look's lanes or a status's lifecycle, months among them, follow
+    // the direction of the view's sort.
     const group =
       paged && by
         ? { field: by.key, values: declared(looks, by.key, by.states), ...(by.type === 'date' ? { month: true } : {}), ...(spec.sort ? { dir: spec.sort.dir } : {}) }
         : undefined
-    const full = (f: Field) => f.type === 'enum' || ((f === by || f === lane) && f.type !== 'date')
     const { rows, counts, values, groups, whole } = await read(db, from, {
       keep: placing(spec, fs, url, day, looks.then) ?? { ...keeps, ...(group ? { group } : {}) },
       ...(paged ? { limit } : {}),
       counts: [{ where: spec.where }, keeps, ...tabs.map((p) => ({ where: wheres(p.where, fs) }))],
       values: fs.filter(full).map((f) => f.key),
-      few: { keys: fs.filter((f) => !full(f) && f.type !== 'date').map((f) => f.key), most: limits.values, keep: keeps },
     })
     const [kept = 0, matched = 0, ...tallies] = counts
     const abouts = (await Promise.all(m.extensions.map((e) => e.extension.about?.(db, who.actor)))).filter((a) => a !== undefined)
@@ -135,6 +140,33 @@ export const within = {
       throw new Missing(`No row of ${name} names a record of ${of}`)
     }
     return collection.run(db, { name, search }, who, [{ field: key, is: [id] }])
+  },
+}
+
+// What a collection's Filter offers, and its View panel groups by: the
+// values of each field but a date that `opening` does not answer in full,
+// over the rows the view's other conditions keep, where they number at
+// most `limits.values`, else none; read apart from the collection's page,
+// once the Filter or the View panel opens, as the rows of the view in
+// the address. `scope` as `collection`'s.
+export const offers = {
+  schema: texts(['name', 'search']),
+  async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
+    const { fs, keeps, from, full } = await opening(db, name, search, who, scope)
+    const few = fs.filter((f) => !full(f) && f.type !== 'date').map((f) => f.key)
+    return (await read(db, from, { few: { keys: few, most: limits.values, keep: keeps } })).values
+  },
+}
+
+// A record's tab's offers, as `within` scopes its collection.
+export const offersWithin = {
+  schema: texts(['name', 'search', 'of', 'id']),
+  async run(db: Db, { name, search, of, id }: { name: string; search: string; of: string; id: string }, who: Reader) {
+    const key = naming(name, of)
+    if (!key) {
+      throw new Missing(`No row of ${name} names a record of ${of}`)
+    }
+    return offers.run(db, { name, search }, who, [{ field: key, is: [id] }])
   },
 }
 

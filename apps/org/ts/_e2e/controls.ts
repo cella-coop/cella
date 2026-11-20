@@ -23,15 +23,18 @@ export async function offered(select: Locator): Promise<{ value: string; label: 
 export const chosen = async (select: Locator) => (await select.getAttribute('data-value')) ?? ''
 
 // Chooses an option by its value, or by its label: opens the list from
-// the combobox and presses the option, which closes it.
+// the combobox, once every option it reads as it opens is there (a View
+// panel's grouping says `:reading` until then), and presses the option,
+// which closes it.
 export async function choose(select: Locator, choice: string | { label: string }) {
+  const list = await listOf(select)
+  await select.click()
+  await list.waitFor()
+  await list.locator('[role=option][data-value=":reading"]').waitFor({ state: 'detached' })
   const value = typeof choice === 'string' ? choice : (await offered(select)).find((o) => o.label === choice.label)?.value
   if (value === undefined) {
     throw new Error(`no option labelled ${JSON.stringify((choice as { label: string }).label)}: ${JSON.stringify(await offered(select))}`)
   }
-  const list = await listOf(select)
-  await select.click()
-  await list.waitFor()
   await list.locator(`[role=option][data-value="${value.replace(/["\\]/g, '\\$&')}"]`).click()
   await list.waitFor({ state: 'hidden' })
 }
@@ -91,12 +94,14 @@ export async function addFilter(page: Page, label: string) {
   await page.getByRole('menuitem', { name: label, exact: true }).click()
 }
 
-// The labels of the fields the Filter menu offers, opened and closed;
-// its Search, which heads it, is no field.
+// The labels of the fields the Filter menu offers, opened and closed,
+// once it has read what it offers; its Search, which heads it, is no
+// field.
 export async function filterFields(page: Page): Promise<string[]> {
   await filterButton(page).click()
   const menu = page.getByRole('menu', { name: 'Filter by a field' })
   await menu.waitFor()
+  await menu.locator('[data-loading]').waitFor({ state: 'detached' })
   const labels = (await menu.locator('[role="menuitem"]:not([data-search])').allTextContents()).map((t) => t.trim())
   await page.keyboard.press('Escape')
   await menu.waitFor({ state: 'hidden' })

@@ -11,6 +11,7 @@
   import { arranged, groupable, laned, type Field, type Layout, type Spec } from '../models/query.ts'
   import { useCollection } from '../hooks/useCollection.ts'
   import { useShell } from '../hooks/useShell.ts'
+  import { useOffers } from '../hooks/useOffers.ts'
   import { Plus } from '../icons.ts'
   import Button from './Button.svelte'
   import { verb } from '../verbs.ts'
@@ -96,8 +97,31 @@
   const state = useCollection()
   const shell = useShell()
 
-  const groups = $derived(fields.filter((f) => groupable(f, values[f.key] ?? [])))
-  const lanes = $derived(fields.filter((f) => laned(f, values[f.key] ?? [])))
+  // What it groups by needs the offers of the fields the page's read does
+  // not answer in full, read once one of its grouping selects opens or the
+  // pointer or the keyboard nears it, and again as the rows are once they
+  // were; the panel stands open on every page, so opening it reads
+  // nothing. Until they are here, the fields it groups by now stay
+  // offered, and an open list says the rest are on their way (`reading`).
+  const offers = useOffers()
+  const ask = () => offers.open()
+  const following = () => {
+    void values
+    offers.open(true)
+  }
+  const nearing = (node: HTMLElement) => {
+    node.addEventListener('pointerenter', ask)
+    node.addEventListener('focusin', ask)
+    return () => {
+      node.removeEventListener('pointerenter', ask)
+      node.removeEventListener('focusin', ask)
+    }
+  }
+  const reading = $derived(offers.ready ? [] : [{ value: ':reading', label: 'Reading fields', disabled: true }])
+  const chosen = $derived([spec.by, grouped, swimlane])
+  const held = (f: Field) => values[f.key] ?? (offers.ready || !chosen.includes(f.key) ? [] : undefined)
+  const groups = $derived(fields.filter((f) => groupable(f, held(f))))
+  const lanes = $derived(fields.filter((f) => laned(f, held(f))))
   const dates = $derived(fields.filter((f) => f.type === 'date'))
   // A board only where a field is one it groups by, an enumeration, a
   // person or a circle, a calendar only where one is a date.
@@ -193,14 +217,14 @@
 <Card title="View">
   <Segmented label="Layout" options={layouts.map((l) => ({ value: l.id, label: l.label, icon: l.icon }))} value={spec.layout} onchange={(id) => change({ layout: id as Layout })} />
 
-  <div class="rows">
+  <div class="rows" {@attach following} {@attach nearing}>
     {#if spec.layout === 'board'}
       <!-- A board's columns, above its Grouping, as Linear's: the
            enumeration, person or circle its cards stand in, always
            chosen, never None. -->
       <span class="label" id="{id}-columns">Columns</span>
       <div class="control">
-        <Select fit labelledby="{id}-columns" options={as(lanes)} bind:value={() => grouped ?? '', (v) => columned(v)} />
+        <Select fit onopen={ask} labelledby="{id}-columns" options={[...as(lanes), ...reading]} bind:value={() => grouped ?? '', (v) => columned(v)} />
       </div>
     {/if}
 
@@ -222,7 +246,7 @@
       </div>
       <span class="label" id="{id}-colour">Colour by</span>
       <div class="control">
-        <Select fit labelledby="{id}-colour" options={[none, ...as(lanes)]} bind:value={() => spec.by ?? '', (v) => change({ by: v || null })} />
+        <Select fit onopen={ask} labelledby="{id}-colour" options={[none, ...as(lanes), ...reading]} bind:value={() => spec.by ?? '', (v) => change({ by: v || null })} />
       </div>
     {:else}
     <span class="label" id="{id}-group">{spec.layout === 'board' ? 'Grouping' : 'Group by'}</span>
@@ -231,9 +255,9 @@
         <!-- None splits the board into a single lane, as it always
              drew; a field splits it into a swimlane per value, each
              holding the whole set of columns. -->
-        <Select fit labelledby="{id}-group" options={[none, ...as(lanes)]} bind:value={() => swimlane ?? '', (v) => swimlaned(v)} />
+        <Select fit onopen={ask} labelledby="{id}-group" options={[none, ...as(lanes), ...reading]} bind:value={() => swimlane ?? '', (v) => swimlaned(v)} />
       {:else}
-        <Select fit labelledby="{id}-group" options={[none, ...as(groups)]} bind:value={() => spec.by ?? '', (v) => change({ by: v || null })} />
+        <Select fit onopen={ask} labelledby="{id}-group" options={[none, ...as(groups), ...reading]} bind:value={() => spec.by ?? '', (v) => change({ by: v || null })} />
       {/if}
     </div>
     {/if}

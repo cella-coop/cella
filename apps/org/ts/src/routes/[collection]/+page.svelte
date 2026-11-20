@@ -3,7 +3,7 @@
   import { snapshot } from '$app/navigation'
   import { page } from '$app/state'
   import { Collection, Failed, Skeleton, useRow, useWrites } from '@cella/org-ui'
-  import { collection as read } from '#lib/remote/collection.remote.ts'
+  import { collection as read, offers } from '#lib/remote/collection.remote.ts'
   import { collection, columns, extensions, shifts } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
@@ -83,6 +83,7 @@
         look={data.look}
         shifts={shifts(data.name)}
         values={data.values}
+        offers={() => offers({ name: data.name, search: page.url.search })}
         groups={data.groups}
         sorted={data.sorted}
         declared={data.declared}

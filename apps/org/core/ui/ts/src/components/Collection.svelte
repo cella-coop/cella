@@ -42,6 +42,7 @@
   import { useShell } from '../hooks/useShell.ts'
   import { useViews } from '../hooks/useViews.ts'
   import { usePinned } from '../hooks/usePinned.ts'
+  import { useOffers } from '../hooks/useOffers.ts'
   import Board from './Board.svelte'
   import ContextMenu from './ContextMenu.svelte'
   import Button from './Button.svelte'
@@ -90,6 +91,7 @@
     empty = 'Nothing here yet.',
     caption,
     values = {},
+    offers,
     groups = {},
     views,
     view,
@@ -124,6 +126,10 @@
     empty?: string
     // Each enumeration's values over the rows, for the editors' choices.
     values?: Record<string, string[]>
+    // Whom its Filter and its View panel ask, once either opens, what they
+    // offer of the fields `values` does not hold: those fields' values over
+    // the rows the view's other conditions keep.
+    offers?: () => PromiseLike<Record<string, string[]>>
     // How many rows each value of the field they are grouped by holds,
     // across every page.
     groups?: Record<string, number>
@@ -154,6 +160,12 @@
   } = $props()
 
   const typed = $derived(fields(columns))
+  // The values the Filter and the View panel read: the page's, and what they
+  // offer once one opens.
+  const offered = useOffers(
+    () => values,
+    () => offers,
+  )
   const state = useCollection(
     () => rows,
     () => matched - rows.length,
@@ -507,7 +519,7 @@
     fields={typed}
     {columns}
     {titled}
-    {values}
+    values={offered.values}
     {shown}
     {choices}
     grouped={grouped?.key}
@@ -629,7 +641,7 @@
 <!-- What the collection lists under its header: its filter bar, New's
      dialog and its rows; a record's tab draws them alone. -->
 {#snippet listed()}
-  <FilterBar {spec} {base} fields={typed} {values} onchange={change} lens={shell.lens && !whole ? shell.lens.name : null} />
+  <FilterBar {spec} {base} fields={typed} values={offered.values} onchange={change} lens={shell.lens && !whole ? shell.lens.name : null} />
 
   {#if errors.length}
     <div role="status">

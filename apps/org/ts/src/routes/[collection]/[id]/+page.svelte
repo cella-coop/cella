@@ -4,7 +4,7 @@
   import { Collection, Detail, Failed, recordIcon, Skeleton, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
   import { stamps } from '@cella/org-ui/models'
   import { blank, type Canon } from '@cella/org-body/models'
-  import { within } from '#lib/remote/collection.remote.ts'
+  import { offersWithin, within } from '#lib/remote/collection.remote.ts'
   import { item as read } from '#lib/remote/item.remote.ts'
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
   import { collection, columns, extensions } from '#lib/slices.ts'
@@ -236,6 +236,7 @@
               look={listed.look}
               shifts={[]}
               values={listed.values}
+              offers={() => offersWithin({ name: listed.name, search, of: data.name, id: data.id })}
               groups={listed.groups}
               sorted={listed.sorted}
               declared={listed.declared}

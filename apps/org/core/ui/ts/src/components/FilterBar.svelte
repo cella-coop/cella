@@ -7,6 +7,7 @@
   import { canon, filtering, type Field, type Spec, type Where } from '../models/query.ts'
   import { useCollection } from '../hooks/useCollection.ts'
   import { useShell } from '../hooks/useShell.ts'
+  import { useOffers } from '../hooks/useOffers.ts'
   import Icon from './Icon.svelte'
   import Value from './Value.svelte'
   import Popover from './Popover.svelte'
@@ -56,6 +57,18 @@
 
   const state = useCollection()
   const shell = useShell()
+  // What the Filter offers of the fields the page's read does not answer
+  // in full, read once it opens, or once the pointer or the keyboard
+  // nears it; once read, read again as the rows are.
+  const offers = useOffers()
+  const ask = () => offers.open()
+  const following = () => {
+    void values
+    offers.open(true)
+  }
+  // A field the page's read does not answer, while the offers are on
+  // their way.
+  const waiting = (key: string) => values[key] === undefined && !offers.ready
 
   // The fields already conditioned, and the one a field was just chosen
   // for, before its popover has picked a value.
@@ -165,6 +178,17 @@
     node.focus()
   }
 
+  // The pointer or the keyboard nearing + Filter reads its offers ahead
+  // of the click.
+  const nearing = (node: HTMLElement) => {
+    node.addEventListener('pointerenter', ask)
+    node.addEventListener('focusin', ask)
+    return () => {
+      node.removeEventListener('pointerenter', ask)
+      node.removeEventListener('focusin', ask)
+    }
+  }
+
   // The + Filter trigger, handed to the collection's state so "F" can
   // open it, wherever this bar is mounted.
   const captureAdder = (node: HTMLElement) => {
@@ -175,7 +199,7 @@
   }
 </script>
 
-<div class="bar">
+<div class="bar" {@attach following}>
   <div class="lead">
     {#if state.searching}
       <input
@@ -205,6 +229,7 @@
           <Popover
             label="Condition on {f.label}"
             open={state.adding === f.key}
+            onopen={ask}
             onclose={() => {
               if (state.adding === f.key) {
                 state.adding = null
@@ -218,6 +243,8 @@
                   {w === 'month' ? 'This month' : 'This year'}{#if within(f.key) === w}<Tick />{/if}
                 </button>
               {/each}
+            {:else if waiting(f.key)}
+              <span class="none" role="status" data-loading>Reading values</span>
             {:else}
               {#each values[f.key] ?? [] as v (v)}
                 <button role="menuitemcheckbox" class="item" aria-checked={kept(f.key, v)} data-value={v} onclick={() => toggle(f.key, v)}>
@@ -242,19 +269,23 @@
     {/if}
   </ul>
 
-  <span class="adder" {@attach captureAdder}>
-    <Popover label="Filter by a field" button>
+  <span class="adder" {@attach captureAdder} {@attach nearing}>
+    <Popover label="Filter by a field" button onopen={ask}>
       {#snippet trigger()}<Icon icon={Funnel} /><span>Filter</span>{/snippet}
       <button type="button" role="menuitem" class="item field" data-search onclick={searchFromMenu}><Icon icon={MagnifyingGlass} /><span>Search</span><kbd>/</kbd></button>
       <hr />
       {#if lens && !scoped}
         <button type="button" role="menuitem" class="item field" onclick={() => onchange({ ...spec, across: false })}><Icon icon={glyphs.circle} /><span>Circle: {lens}</span></button>
       {/if}
-      {#each offered as f (f.key)}
-        <button type="button" role="menuitem" class="item field" data-field={f.key} onclick={(e) => pick(e, f.key)}><Icon icon={glyph(f.kind)} /><span>{labelled(f)}</span></button>
+      {#if offers.ready}
+        {#each offered as f (f.key)}
+          <button type="button" role="menuitem" class="item field" data-field={f.key} onclick={(e) => pick(e, f.key)}><Icon icon={glyph(f.kind)} /><span>{labelled(f)}</span></button>
+        {:else}
+          <span class="none">Every field is filtered</span>
+        {/each}
       {:else}
-        <span class="none">Every field is filtered</span>
-      {/each}
+        <span class="none" role="status" data-loading>Reading fields</span>
+      {/if}
     </Popover>
   </span>
 </div>

@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-11-19
+updated = 2026-11-20
 +++
 
 # Operations
@@ -271,8 +271,13 @@ to the lockfile changes), the tree it migrates and seeds from, and the
 `cella` CLI, which runs from that tree as from a checkout built already
 ([the CLI](../../apps/org/rs/index.md#on-the-path)), with Postgres 18's
 client binaries, node and DuckDB with the extensions the analytics shell
-loads. Its `cella-server` runs the built server as `cella serve --prod`
-does. Its closure holds no key, no session key and no database: those
+loads. Its tree leaves out what it never reads, at build or at run
+time: the slices' and the tools' unit tests, the markdown docs, and
+every e2e scenario but the stories a seed plays, which
+`tools/seed/stories.json` names and a demo's template plays from it, and
+their helpers; so a change to those alone builds the same derivation,
+and neither the package nor a host rebuilds. Its `cella-server` runs
+the built server as `cella serve --prod` does. Its closure holds no key, no session key and no database: those
 are the host's, and its state is in `CELLA_DATA`.
 
 ### The module

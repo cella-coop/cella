@@ -13,7 +13,8 @@ import { seed } from './seed/found.mjs'
 import { parts } from './seed/url.mjs'
 
 const dir = process.argv[2]
-const stories = ['governance', 'authority', 'mandate', 'provenance', 'procedure', 'chain', 'powers', 'grant', 'refusal', 'author', 'tenure', 'role-seat', 'collective', 'authority-walk']
+// The scenarios a seed may play, which the flake's package keeps of _e2e.
+const stories = JSON.parse(readFileSync(new URL('./seed/stories.json', import.meta.url), 'utf8'))
 const scenarios = []
 for (let i = 3; i < process.argv.length; i += 2) {
   if (process.argv[i] !== '--scenario' || !stories.includes(process.argv[i + 1])) {

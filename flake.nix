@@ -180,10 +180,40 @@
         doCheck = false;
       };
 
+      # Every directory named `name` under `dir`, at any depth.
+      dirsNamed = name: dir:
+        lib.concatLists (lib.mapAttrsToList
+          (n: type:
+            if type != "directory" || n == "node_modules" then [ ]
+            else if n == name then [ (dir + "/${n}") ]
+            else dirsNamed name (dir + "/${n}"))
+          (builtins.readDir dir));
+
+      # The scenarios a seed plays (`tools/seed.mjs`), which a host's demo
+      # template plays from the package.
+      stories = builtins.fromJSON (builtins.readFile ./tools/seed/stories.json);
+
+      # What the package never reads, at build or at run time, so a change
+      # to it alone rebuilds neither the package nor a host: the slices'
+      # and the tools' unit tests, the markdown docs, and every e2e
+      # scenario but the stories, whose helpers it keeps.
+      unread = lib.fileset.unions (
+        dirsNamed "_tests" ./apps
+        ++ dirsNamed "_tests" ./packages
+        ++ [
+          ./tools/_tests
+          (lib.fileset.fileFilter (f: f.hasExt "md") ./apps)
+          (lib.fileset.fileFilter (f: f.hasExt "md") ./packages)
+          (lib.fileset.fileFilter (f: f.hasExt "md") ./tools)
+          (lib.fileset.fileFilter
+            (f: lib.hasSuffix ".test.ts" f.name && !builtins.elem (lib.removeSuffix ".test.ts" f.name) stories)
+            ./apps/org/ts/_e2e)
+        ]);
+
       # The org app's source as a host runs it: the npm workspace, the
       # tree's TypeScript and SQL, the fixtures and the e2e stories a seed
-      # plays, and the tools; never the Rust, the secrets, the research or
-      # the corpus.
+      # plays, and the tools; never the Rust, the secrets, the research,
+      # the corpus, or what it never reads (`unread`).
       orgSrc = lib.fileset.toSource {
         root = ./.;
         fileset = lib.fileset.difference
@@ -197,7 +227,7 @@
             ./packages
             ./tools
           ])
-          (lib.fileset.unions rsDirs);
+          (lib.fileset.unions (rsDirs ++ [ unread ]));
       };
 
       # The org app as one derivation: the shell built with adapter-node,

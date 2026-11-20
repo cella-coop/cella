@@ -67,7 +67,7 @@ eachBrowser((name, launch) => {
         assert.equal(await form.getByRole('button', { name: /save/i }).count(), 0, `${at}: the form has no Save`)
         await form.getByLabel('Name').fill(renamed)
         await form.getByLabel('Name').press('Enter')
-        await page.getByRole('status').filter({ hasText: /Settled/ }).waitFor()
+        await page.locator('.outcome[data-state="settled"]').waitFor()
         await form.getByText('Saved', { exact: true }).waitFor()
         await choose(form.getByLabel('Theme'), other)
 

@@ -57,7 +57,7 @@ eachBrowser((name, launch) => {
       await grid.getByRole('menuitemradio', { name: 'Rocket', exact: true }).click()
       await grid.waitFor({ state: 'hidden' })
 
-      await page.getByRole('status').filter({ hasText: /Settled/ }).waitFor()
+      await page.locator('.outcome[data-state="settled"]').waitFor()
       const row = await su.query<{ icon: string | null }>('SELECT icon FROM project.project WHERE id = $1', ['halles-shop'])
       assert.equal(row.rows[0]?.icon, 'rocket', `${name}: the icon settled`)
 
@@ -81,7 +81,7 @@ eachBrowser((name, launch) => {
       await grid.waitFor()
       await grid.getByRole('menuitemradio', { name: 'None', exact: true }).click()
       await grid.waitFor({ state: 'hidden' })
-      await page.getByRole('status').filter({ hasText: /Settled/ }).waitFor()
+      await page.locator('.outcome[data-state="settled"]').waitFor()
       const cleared = await su.query<{ icon: string | null }>('SELECT icon FROM project.project WHERE id = $1', ['halles-shop'])
       assert.equal(cleared.rows[0]?.icon, null, `${name}: the icon cleared`)
       assert.equal(await markOf(h1), briefcase, `${name}: the header wears the collection's icon again`)

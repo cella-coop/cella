@@ -113,6 +113,9 @@ importers:
 
   apps/org/core/log/ts:
     dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../actions/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../db/ts
@@ -153,6 +156,9 @@ importers:
       '@cella/brand':
         specifier: workspace:*
         version: link:../../../../../packages/brand
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../actions/ts
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../../sign/ts

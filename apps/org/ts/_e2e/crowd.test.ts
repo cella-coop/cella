@@ -178,7 +178,7 @@ eachBrowser((engine, launch) => {
     assert.equal(new Set(asks.map((a) => a.run)).size, 9, 'nine runs wait on their signatures at once')
     const shown = await hers.rename(`Crowd ${ten.indexOf(chloe)}`)
     assert.equal(shown.state, 'settled', `her page shows her rename settled while nine wait: ${shown.text}`)
-    assert.match(shown.text, /Settled, log entry \d+/)
+    assert.match(shown.text, /Updated\s+log entry \d+/)
     await more(reader, pages.length)
 
     const done = await Promise.all(nine.map((a, i) => sign(a, cookies[i], asks[i])))

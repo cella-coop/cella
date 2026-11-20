@@ -4,7 +4,8 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { past, said } from '../src/models/activity.ts'
+import { past, words } from '@cella/org-actions'
+import { said } from '../src/models/activity.ts'
 
 test('a verb is said in the past, an irregular or a noun one in its own words', () => {
   assert.equal(past('issue'), 'issued')
@@ -35,4 +36,15 @@ test('a general thing is named with its feat, and an entry about no record the s
   assert.deepEqual(said('payslip:run:approve', { run: 'r-1' }), { text: 'approved a payslip run' })
   assert.deepEqual(said('account:period:close', { period: '2026-10' }), { text: 'closed account period 2026-10', href: '/periods/2026-10' })
   assert.deepEqual(said('meeting:item:add'), { text: 'added a meeting item' })
+})
+
+test('an action reads as a button says it, and what it did as a state', () => {
+  assert.deepEqual(words('expense:expense:approve'), { label: 'Approve expense', state: 'Approved' })
+  assert.deepEqual(words('bill:bill:record'), { label: 'Record bill', state: 'Recorded' })
+  assert.deepEqual(words('motion:motion:vote'), { label: 'Vote on motion', state: 'Voted' })
+  assert.deepEqual(words('payslip:run:approve'), { label: 'Approve payslip run', state: 'Approved' })
+  assert.deepEqual(words('account:own:withdraw'), { label: 'Withdraw own capital', state: 'Withdrawn' })
+  assert.deepEqual(words('invoice:invoice:payment'), { label: 'Record a payment on invoice', state: 'Recorded' })
+  assert.deepEqual(words('account:body:save-terms'), { label: 'Save terms', state: 'Saved' })
+  assert.deepEqual(words('document:document:generate'), { label: 'Generate document', state: 'Generated' })
 })

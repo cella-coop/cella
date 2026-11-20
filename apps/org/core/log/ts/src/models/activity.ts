@@ -2,37 +2,7 @@
 // and the record it links to, read from the ids `cella.records` gives,
 // since an entry keeps nothing else of what a write was about.
 
-// The verbs whose past is not their stem with -ed, and those said with
-// more words; a verb that is a noun says what was done with it.
-const pasts: Record<string, string> = {
-  pay: 'paid',
-  repay: 'repaid',
-  send: 'sent',
-  hold: 'held',
-  read: 'read',
-  spread: 'spread',
-  draw: 'drew on',
-  freeze: 'froze',
-  forget: 'forgot',
-  withdraw: 'withdrew',
-  admit: 'admitted',
-  submit: 'submitted',
-  enrol: 'enrolled',
-  cancel: 'cancelled',
-  log: 'logged',
-  comment: 'commented on',
-  vote: 'voted on',
-  payment: 'recorded a payment on',
-  profile: 'updated the profile of',
-}
-
-export const past = (verb: string): string =>
-  pasts[verb] ??
-  (verb.endsWith('e') ? `${verb}d` : /[^aeiou]y$/.test(verb) ? `${verb.slice(0, -1)}ied` : `${verb}ed`)
-
-// The things too general to say alone, named with their feat: a payslip
-// run, an account period.
-const general = new Set(['run', 'entry', 'period', 'item', 'terms', 'part', 'own'])
+import { noun as nounOf, past } from '@cella/org-actions'
 
 // The pages the shell shows a record of each kind on, by the name an
 // entry's form holds its id under, or the general thing with its feat.
@@ -73,7 +43,7 @@ export interface Said {
 export function said(op: string, records: Record<string, string | number> = {}): Said {
   const [slice = '', thing = '', verb = ''] = op.split(':')
   const feats = slice.split('-')
-  const noun = general.has(thing) && feats.length === 1 ? `${slice} ${thing}` : thing
+  const noun = nounOf(op)
   const kind = (k: string) => (k === thing ? noun : k)
   const found = [thing, ...feats].find((k) => records[k] !== undefined && pages[kind(k)])
   const done = past(verb)

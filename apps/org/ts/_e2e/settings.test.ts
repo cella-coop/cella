@@ -110,7 +110,7 @@ eachBrowser((name, launch) => {
           { title: 'Rename Coordination to Operations', circle: 'ag', deadline: '2026-11-23', kind: 'amend-circle', 'arg.circle': 'coordination', 'arg.name': 'Operations', body: undefined },
           `${at}: the motion posts as the New form would`,
         )
-        await page.getByRole('status').filter({ hasText: 'Settled, log entry 902' }).waitFor()
+        await page.locator('.outcome[data-state="settled"]', { hasText: 'log entry 902' }).waitFor()
         assert.equal(await circle.inputValue(), 'Coordination', `${at}: proposed, the change is the motion's to make`)
         await page.screenshot({ path: `${shots}/settings-proposed-${name}-${scheme}.png` })
         assert.deepEqual(errors, [], `${at}: the page threw nothing`)

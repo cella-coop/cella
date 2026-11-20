@@ -4,13 +4,15 @@
   import HourglassMedium from 'phosphor-svelte/lib/HourglassMedium'
   import Question from 'phosphor-svelte/lib/Question'
   import X from 'phosphor-svelte/lib/X'
-  import { none, said, type Outcome } from '../models/outcome.ts'
+  import { said, type Outcome } from '../models/outcome.ts'
   import Icon from './Icon.svelte'
 
-  // A write's outcome, floating until dismissed: each write it made, its
-  // verdict and, if refused, the guard's reason; for a write of several
-  // stopped part-way, that those it wrote first stand and only the rest
-  // is left to send; and, when no answer came back, that it is unknown.
+  // A write's outcome, floating until dismissed, above the demo's banner:
+  // each write it made, by its action's words, what came of it and, if
+  // refused, the guard's reason, with where the notary keeps it, quietly;
+  // for a write of several stopped part-way, that those it wrote first
+  // stand and only the rest is left to send; and, when no answer came
+  // back, that it is unknown.
   let { outcome, ondismiss }: { outcome: Outcome; ondismiss: () => void } = $props()
 
   const icons = { settled: CheckCircle, refused: XCircle, pending: HourglassMedium, failed: XCircle, unknown: Question }
@@ -34,11 +36,17 @@
   <div class="body">
     <ul>
       {#each all as o, i}
+        {const s = $derived(said(o))}
         <li class={o.state} class:then={i > 0}>
           <Icon icon={icons[o.state]} />
           <span class="what">
-            {#if o.op !== none}<code>{o.op}</code>{/if}
-            <b>{said(o)}</b>
+            {#if s.label}<span class="label">{s.label}</span>{/if}
+            <span class="word">
+              <b>{s.word}</b>
+              {#if s.kept}
+                {#if s.kept.href}<a class="kept" href={s.kept.href}>{s.kept.text}</a>{:else}<span class="kept">{s.kept.text}</span>{/if}
+              {/if}
+            </span>
             {#if o.reason}<span class="reason">{o.reason}</span>{/if}
           </span>
         </li>
@@ -56,7 +64,9 @@
 <style>
   .outcome {
     position: fixed;
-    inset-block-end: var(--space-5);
+    /* above the demo's banner, a fixed strip at the viewport's foot,
+       whose Reset and Copy invite it must leave free */
+    inset-block-end: calc(var(--space-5) + var(--demo-banner-h, 0px));
     inset-inline-end: var(--space-5);
     z-index: 50;
     max-width: 28rem;
@@ -103,15 +113,33 @@
     display: grid;
     color: var(--text);
   }
-  code {
+  .label {
     color: var(--text-muted);
     font-size: var(--text-xs);
+  }
+  .word {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .kept {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+  a.kept {
+    text-decoration: none;
+  }
+  a.kept:hover {
+    text-decoration: underline;
   }
   b {
     font-weight: 500;
   }
   .reason {
-    color: var(--text-muted);
+    color: var(--text);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
   }
   .body {
     display: grid;

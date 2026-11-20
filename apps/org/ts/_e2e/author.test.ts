@@ -116,7 +116,7 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             // The row comes back with the write; the shell's counts are read
             // after it, and the outcome shows once they are, so the page is
             // left only then.
-            await page.getByRole('status').filter({ hasText: /Settled/ }).waitFor()
+            await page.locator('.outcome[data-state="settled"]').waitFor()
             const made = (await summaries(as(who).db)).find((m) => m.title === title)
             assert.ok(made, `${engine} ${scheme}: the form proposed a motion: ${await page.locator('body').innerText()}`)
             assert.equal(made.author, author || 'ag')

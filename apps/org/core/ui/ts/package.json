@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@cella/brand": "workspace:*",
+    "@cella/org-actions": "workspace:*",
     "@cella/org-sign": "workspace:*",
     "devalue": "5.9.4",
     "phosphor-svelte": "3.1.1",

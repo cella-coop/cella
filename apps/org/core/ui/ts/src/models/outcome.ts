@@ -1,3 +1,5 @@
+import { words } from '@cella/org-actions'
+
 // A write's outcome as the page receives it from its action: settled with
 // its log entry, refused with its reason, pending on its receipt, failed
 // before any verdict, or unknown when no answer came back; what reacted
@@ -17,17 +19,30 @@ export interface Outcome {
 // The op an outcome names when the shell cannot say which write it was.
 export const none = 'none:none:none'
 
-export const said = (o: Outcome) => {
+// What an outcome says to the person who wrote: the action, as a button
+// says it (`Approve expense`), what came of it in plain words (`Approved`,
+// `Refused`), and where the notary keeps it, quietly, for those who care:
+// the log entry a settled write appended, linked; the verdict a refusal
+// came after; the receipt a pending one waits on.
+export interface Said {
+  label: string | null
+  word: string
+  kept: { text: string; href?: string } | null
+}
+
+export function said(o: Outcome): Said {
+  const w = o.op === none ? null : words(o.op)
+  const label = w?.label ?? null
   switch (o.state) {
     case 'settled':
-      return `Settled, log entry ${o.entry}`
+      return { label, word: w?.state ?? 'Done', kept: o.entry ? { text: `log entry ${o.entry}`, href: `/log/${o.entry}` } : null }
     case 'pending':
-      return `Pending on receipt ${o.receipt}`
+      return { label, word: 'Pending', kept: o.receipt ? { text: `receipt ${o.receipt}` } : null }
     case 'refused':
-      return `Refused after verdict ${o.verdict}`
+      return { label, word: 'Refused', kept: o.verdict ? { text: `verdict ${o.verdict}` } : null }
     case 'failed':
-      return 'Not submitted'
+      return { label, word: 'Not submitted', kept: null }
     case 'unknown':
-      return 'No answer came back'
+      return { label, word: 'No answer came back', kept: null }
   }
 }

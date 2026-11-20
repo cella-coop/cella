@@ -900,7 +900,11 @@ draws.
   ([comments](#comments)): `Conversation`, `Message`, `Reactions`,
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
   (Phosphor, duotone), `Outcome` (the last write's outcome, floating
-  until dismissed: each write with its verdict and reason; a write of
+  until dismissed above the demo's banner: each write by its action's
+  words from `@cella/org-actions` (`Approve expense`), what came of it in
+  plain words (`Approved`, `Refused`) and, if refused, the guard's reason,
+  with where the notary keeps it, quietly: a settled write's log entry,
+  linked to its page; a write of
   several stopped part-way says that those it wrote first stand and only
   the rest is left to send; and a post with no answer reads as unknown,
   since it may have been written), `Command` (Cmd/Ctrl-K, its items

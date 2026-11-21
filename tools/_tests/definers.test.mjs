@@ -4,13 +4,15 @@
 // declares: a shared one sums, or filters its rows by its reader's test;
 // a keyed one matches its rows by its argument's digest. A definer
 // function that returns a scalar, and an invoker one, take no declaration.
+// A declared one is callable by the app alone, and whatever else calls
+// it: it revokes EXECUTE from PUBLIC and grants it to cella_app.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkSql, definers } from '../sql-check.mjs'
+import { checkSql, definers, executes } from '../sql-check.mjs'
 
 const table = `CREATE SCHEMA ledger;
 CREATE TABLE ledger.line (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, member text, account text, amount bigint, digest bytea);
@@ -18,8 +20,9 @@ DROP POLICY circle ON ledger.line;
 CREATE POLICY reads ON ledger.line FOR SELECT TO cella_app USING ((SELECT cella.sees('ledger')) OR circle = ANY ((SELECT cella.circles('ledger'))::text[]) OR member = cella.reader());
 `
 
-// The check's errors and the definer rule's, over one feat's migration.
-async function check(sql) {
+// The check's errors and the rules', the definer rule's unless others are
+// asked, over one feat's migration.
+async function check(sql, rules = [definers]) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-definers-'))
   try {
     const dir = join(repo, 'apps/org/feats/ledger/core/sql')
@@ -29,7 +32,7 @@ async function check(sql) {
     writeFileSync(join(dir, '001.sql'), table + sql)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'circle']), found)
-    return [...errors, ...definers(found)].join('\n')
+    return [...errors, ...rules.flatMap((r) => r(found))].join('\n')
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -118,4 +121,37 @@ test('a declared function the check cannot read is refused', async () => {
   const pl = `CREATE FUNCTION ledger.lines() RETURNS TABLE (member text) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT l.member FROM ledger.line l; END $$;
 COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: every member';`
   assert.match(await check(pl), /ledger.lines is declared shared, but returns no query the check reads: write it LANGUAGE sql/)
+})
+
+test('a declared function any login may call is refused, until it revokes PUBLIC and grants the app', async () => {
+  const totals = `${fn('totals() RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+`
+  const revoke = 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\n'
+  const grant = 'GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app, cella_guards;\n'
+  const open = await check(totals, [executes])
+  assert.match(open, /ledger.totals runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ledger.totals\(…\) FROM PUBLIC/)
+  assert.match(open, /ledger.totals runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ledger.totals\(…\) TO cella_app/)
+  assert.doesNotMatch(await check(totals + grant, [executes]), /the app may not call it/)
+  assert.match(await check(totals + grant, [executes]), /yet any login may call it/, 'a grant to the app leaves PUBLIC its EXECUTE')
+  assert.match(await check(totals + revoke, [executes]), /the app may not call it/, 'a revoke alone leaves the app none')
+  assert.match(await check(totals + revoke + 'GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_guards;\n', [executes]), /the app may not call it/)
+  assert.equal(await check(totals + revoke + grant, [executes]), '')
+  assert.equal(await check(totals + grant + totals.replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION') + revoke, [executes]), '', 'a grant before a replacement outlives it')
+  assert.equal(await check(totals + revoke + 'REVOKE ALL ON FUNCTION ledger.totals() FROM PUBLIC;\nGRANT ALL ON FUNCTION ledger.totals() TO cella_app;\n', [executes]), '')
+  assert.match(await check(totals + revoke + grant + 'GRANT EXECUTE ON FUNCTION ledger.totals() TO PUBLIC;\n', [executes]), /yet any login may call it/)
+  assert.match(await check(totals + revoke + grant + 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM cella_app;\n', [executes]), /the app may not call it/)
+  assert.match(await check(`${totals + revoke + grant}DROP FUNCTION ledger.totals();\n${totals}`, [executes]), /yet any login may call it/, 'a drop takes its privileges')
+})
+
+test('a declared function made definer by ALTER is held too; an invoker or an undeclared one is not', async () => {
+  const altered = `CREATE FUNCTION ledger.totals() RETURNS TABLE (account text, total bigint) LANGUAGE sql STABLE BEGIN ATOMIC SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account; END;
+ALTER FUNCTION ledger.totals() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
+COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s totals by account';
+`
+  assert.match(await check(altered, [executes]), /ledger.totals runs as its owner and declares its audience, yet any login may call it/)
+  const invoker = `${fn('lines() RETURNS TABLE (member text)', 'SELECT l.member FROM ledger.line l', 'SECURITY INVOKER')}
+COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: as its reader reads them';`
+  assert.equal(await check(invoker, [executes]), '')
+  assert.equal(await check(fn('holds(who text) RETURNS boolean', 'SELECT EXISTS (SELECT FROM ledger.line l WHERE l.member = who AND who = cella.reader())'), [executes]), '')
 })

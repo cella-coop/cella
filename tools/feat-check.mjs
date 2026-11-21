@@ -56,7 +56,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { checkSql, placed, schemaName, undeclared, unowned, unread, definers, unshared } from './sql-check.mjs'
+import { checkSql, placed, schemaName, undeclared, unowned, unread, definers, executes, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -552,7 +552,7 @@ if (sql) {
     }
   }
   const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unread(found), ...definers(found), ...unshared(found))
+  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
   // writes outside its own schema, refused with what its SQL does there;
   // what it writes in cella.*, but the notary's; and a call of the

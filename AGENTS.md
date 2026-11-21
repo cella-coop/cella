@@ -172,6 +172,14 @@ notary.**
 - *enforced* (`sql-check`, `cella migrate`, `cella test e2e denial`):
   who may read a row is held by row-level security, every table's
   enabled and forced ([reading](_corpus/doc/architecture.md#reading)).
+- *enforced* (`sql-check`): **A function that runs as its owner and
+  declares its audience is the app's to call.** A `SECURITY DEFINER`
+  function commented `audience: …` reads past every row-level policy
+  and shares what its comment declares with whoever calls it, and
+  Postgres lets PUBLIC call any function: where it is made, its
+  migration revokes `EXECUTE` from `PUBLIC` and grants it to
+  `cella_app`, and to whatever else calls it, `cella_guards` where a
+  guard does, a guard's or a view's call checked as its caller.
 - *accepted*: migrations change schemas outside the notary, and are not
   entries; erasure removes a personal value from the vault by the
   person's right, and the entry stays.

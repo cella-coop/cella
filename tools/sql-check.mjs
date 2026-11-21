@@ -82,6 +82,9 @@
 //     rules: it sums, or filters its rows by its reader's test, or a keyed
 //     one compares a column of its rows with its argument's digest
 //     (`definers`);
+//   - makes no SECURITY DEFINER function declared 'audience: …', in a
+//     slice or a node's core, that any login may call: it revokes EXECUTE
+//     from PUBLIC and grants it to cella_app (`executes`);
 //   - makes no view that reads as its owner, beside its contract, unless
 //     it is declared 'audience: shared by <columns>: why' or 'audience:
 //     shared: why' and keeps it: it sums by exactly the columns it names
@@ -598,6 +601,40 @@ function made(b, name, s, found) {
   })
 }
 
+// Who may call a function a slice or a node's core makes, by name:
+// whether it runs as its owner, its comment, whether PUBLIC may call it,
+// as Postgres lets it by default, and the roles granted EXECUTE. A CREATE
+// OR REPLACE keeps its privileges, as Postgres does; a drop takes them.
+function callable(b, name, found) {
+  const was = found.callable?.get(name)
+  ;(found.callable ??= new Map()).set(name, {
+    name,
+    path: found.at,
+    definer: b.options?.find((x) => x.DefElem.defname === 'security')?.DefElem.arg?.Boolean?.boolval === true,
+    comment: was?.comment ?? null,
+    public: was?.public ?? true,
+    roles: was?.roles ?? new Set(),
+  })
+}
+
+// A GRANT or a REVOKE of EXECUTE, or of ALL, on functions: what it gives
+// PUBLIC and each role it names, or takes from them.
+function granted(b, found) {
+  if (b.privileges && !b.privileges.some((p) => p.AccessPriv?.priv_name === 'execute')) {
+    return
+  }
+  for (const obj of b.objects ?? []) {
+    const fn = found.callable?.get(strings(obj.ObjectWithArgs?.objname).join('.'))
+    for (const g of fn ? (b.grantees ?? []) : []) {
+      if (g.RoleSpec?.roletype === 'ROLESPEC_PUBLIC') {
+        fn.public = b.is_grant === true
+      } else if (g.RoleSpec?.rolename) {
+        fn.roles[b.is_grant ? 'add' : 'delete'](g.RoleSpec.rolename)
+      }
+    }
+  }
+}
+
 // What each arm of a query shows, column by column, down to the tables
 // its columns come from (architecture.md, "Reading"): each column's name
 // and the `schema.table.column`s it shows outside a sum or a count, of a
@@ -697,6 +734,28 @@ function lineage(stmt, found, ctes = new Map(), outer = new Map(), seen = new Se
     })
     return { columns, resolve }
   })
+}
+
+// The SECURITY DEFINER functions declared 'audience: …', a slice's or a
+// node's core's, that any login may call (AGENTS.md, "Ownership"). Such a
+// function reads as its owner, past every policy, and shares what its
+// comment declares with whoever calls it, and Postgres grants EXECUTE on
+// a function to PUBLIC: so it revokes it there and grants it to the app,
+// and to whatever else calls it, the guards' role where a guard does.
+export function executes(found) {
+  const out = []
+  for (const f of found.callable?.values() ?? []) {
+    if (!f.definer || !/^audience:/.test(f.comment ?? '')) {
+      continue
+    }
+    if (f.public) {
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ${f.name}(…) FROM PUBLIC where it is made (AGENTS.md, "Ownership")`)
+    }
+    if (!f.roles.has('cella_app')) {
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.name}(…) TO cella_app, and to cella_guards where a guard calls it (AGENTS.md, "Ownership")`)
+    }
+  }
+  return out
 }
 
 // The SECURITY DEFINER functions of a feat or a graft that return rows
@@ -1077,9 +1136,11 @@ function statement(type, b, o, s, fail, owned, named, found) {
         found.views.get(strings(b.object.List.items).join('.')).comment = b.comment ?? null
       }
       if (b.objtype === 'OBJECT_FUNCTION') {
-        const fn = found.functions?.get(strings(b.object?.ObjectWithArgs?.objname).join('.'))
-        if (fn) {
-          fn.comment = b.comment ?? null
+        const name = strings(b.object?.ObjectWithArgs?.objname).join('.')
+        for (const fn of [found.functions?.get(name), found.callable?.get(name)]) {
+          if (fn) {
+            fn.comment = b.comment ?? null
+          }
         }
       }
       if (b.objtype === 'OBJECT_COLUMN') {
@@ -1096,6 +1157,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if (o.kind !== 'core') {
         made(b, f.join('.'), s, found)
       }
+      callable(b, f.join('.'), found)
       for (const o2 of b.options ?? []) {
         const set = o2.DefElem.defname === 'set' ? o2.DefElem.arg.VariableSetStmt : null
         if (set?.name === 'search_path') {
@@ -1137,8 +1199,10 @@ function statement(type, b, o, s, fail, owned, named, found) {
       owned(f.length > 1 ? f[0] : null, `alters ${f.join('.')}`)
       for (const a of b.actions ?? []) {
         const fn = found.functions?.get(f.join('.'))
-        if (a.DefElem.defname === 'security' && fn) {
-          fn.definer = a.DefElem.arg?.Boolean?.boolval === true
+        for (const g of [fn, found.callable?.get(f.join('.'))]) {
+          if (a.DefElem.defname === 'security' && g) {
+            g.definer = a.DefElem.arg?.Boolean?.boolval === true
+          }
         }
         const set = a.DefElem.defname === 'set' ? a.DefElem.arg.VariableSetStmt : null
         if (set?.name === 'search_path' && (set.args ?? []).some((v) => !catalog.has(v.A_Const?.sval?.sval))) {
@@ -1173,6 +1237,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         owned(parts.length > 1 ? parts[0] : parts[0] ?? null, `drops ${parts.join('.')}`)
         if (b.removeType === 'OBJECT_FUNCTION') {
           found.functions?.delete(parts.join('.'))
+          found.callable?.delete(parts.join('.'))
         }
         if (b.removeType === 'OBJECT_POLICY' && o.kind !== 'core') {
           const table = parts.slice(0, 2).join('.')
@@ -1192,6 +1257,9 @@ function statement(type, b, o, s, fail, owned, named, found) {
         if (b.objtype === 'OBJECT_SCHEMA' || obj.RangeVar || obj.ObjectWithArgs) {
           owned(schema, `${b.is_grant ? 'grants' : 'revokes'} on ${schema}`)
         }
+      }
+      if (b.objtype === 'OBJECT_FUNCTION' && b.targtype === 'ACL_TARGET_OBJECT') {
+        granted(b, found)
       }
       break
     case 'VariableSetStmt':

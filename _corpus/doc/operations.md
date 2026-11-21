@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-11-20
+updated = 2026-11-21
 +++
 
 # Operations
@@ -258,7 +258,8 @@ workshop's flake, whose lock a commit moves (the operator, 19 Nov).
 
 A host installs a scope from the flake, never from a checkout. The
 flake's `cella-pg` is the notary as a Postgres 18 extension, built by
-cargo-pgrx in the sandbox: its shared library and its control and SQL
+cargo-pgrx 0.19.4 against Postgres 18.7, the release that fixes
+CVE-2026-6460, in the sandbox: its shared library and its control and SQL
 files, every version's upgrade script among them, laid out as nixpkgs'
 `postgresql.withPackages` takes an extension, so a host's Postgres is
 `postgresql_18.withPackages (p: [ cella-pg ])` and its

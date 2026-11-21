@@ -17,7 +17,7 @@ pg_test = ["dep:ed25519-dalek"]
 
 [dependencies]
 cella-guards = { workspace = true }
-pgrx = "=0.19.3"
+pgrx = "=0.19.4"
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Signs as a member's device in the pg_tests, which build into the library.
@@ -25,7 +25,7 @@ ed25519-dalek = { workspace = true, optional = true }
 
 [dev-dependencies]
 # pgrx's test cluster, for the pg_tests.
-pgrx-tests = "=0.19.3"
+pgrx-tests = "=0.19.4"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }

@@ -65,12 +65,28 @@
           '';
         };
 
+      # cargo-pgrx at the notary's pgrx, 0.19.4, which nixpkgs does not carry
+      # yet: its own crate and vendored deps over nixpkgs' cargo-pgrx.
+      cargoPgrx = pkgs: pkgs.cargo-pgrx.overrideAttrs (_: rec {
+        version = "0.19.4";
+        src = pkgs.fetchCrate {
+          pname = "cargo-pgrx";
+          inherit version;
+          hash = "sha256-ePwf0BrzjZGlYda8OBIZ15QBTtbDEu7I69lF/llA1v4=";
+        };
+        cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+          inherit src;
+          name = "cargo-pgrx-${version}";
+          hash = "sha256-ZUxcx6AXzv5IahiKl3YfqPh9A9PL/QbL6qcGBdp/hNc=";
+        };
+      });
+
       toolchain = pkgs: with pkgs; [
         cargo
         rustc
         clippy
         rustfmt
-        cargo-pgrx
+        (cargoPgrx pkgs)
         nodejs
         pnpm
         typescript
@@ -158,7 +174,7 @@
           mkdir -p apps/org/rs/src
           touch apps/org/rs/src/lib.rs apps/org/rs/src/main.rs
         '';
-        inherit (pkgs) cargo-pgrx;
+        cargo-pgrx = cargoPgrx pkgs;
         postgresql = pkgs.postgresql_18;
         buildAndTestSubdir = "apps/org/core/notary/rs";
         # Its tests run on a cluster pgrx makes: `cella test notary`.

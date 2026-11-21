@@ -82,6 +82,8 @@ BEGIN ATOMIC
   LIMIT 1;
 END;
 COMMENT ON FUNCTION circle.particulars() IS 'audience: shared: the coop''s name and the mentions its every paper prints are no one''s to keep from a reader';
+REVOKE EXECUTE ON FUNCTION circle.particulars() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.particulars() TO cella_app;
 
 -- The assembly an application is made to, its name and the procedure
 -- that decides it, which a person reads before they are a member.

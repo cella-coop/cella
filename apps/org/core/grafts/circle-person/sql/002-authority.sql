@@ -170,6 +170,10 @@ BEGIN ATOMIC
     AND person.holds(rights.person, m."right", rights.day);
 END;
 COMMENT ON FUNCTION circle_person.rights(text, date) IS 'audience: shared: the rights a person holds, which a non-member reads no row of, it keeps for that person, a member of the scope and a write';
+-- The guards' role calls it too: `empowered`, the guard on every op with
+-- a power, asks `refused`, which asks `entitled`, which reads it.
+REVOKE EXECUTE ON FUNCTION circle_person.rights(text, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle_person.rights(text, date) TO cella_app, cella_guards;
 
 CREATE FUNCTION circle_person.entitled(actor text, power text, cents bigint, day date) RETURNS boolean
 LANGUAGE sql STABLE

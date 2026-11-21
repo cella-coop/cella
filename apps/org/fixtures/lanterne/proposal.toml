@@ -1,0 +1,159 @@
+# Lanterne's proposals: ideas its members put to the coop apart from the
+# motions that decide them. Each names its circle, its authors in the
+# order they joined it, the first its drafter, and its revisions in order,
+# each its blocks as a document's version's are, which the seed patches
+# one onto the other into one Loro document and freezes as each revision;
+# the body is the last revision's text, or `body` where its authors have
+# written on since. A proposal a motion adopted names the motion and the
+# revision it adopted; which motions weighed the others beside it is
+# graft.motion-proposal.toml's.
+#
+# Two compete on the pay scale: m-2026-001 adopted Hugo's one rate for
+# all, p-1@1, weighing Julien and Sofia's rates by seniority, p-2@1,
+# beside it, which stays open. The four-day week, p-3, was refused as it
+# stood by m-2026-002, Yusuf and Malik objecting, revised by Léa and
+# Thomas into a six-month trial, and adopted at p-3@2 by m-2026-003.
+
+[[proposal]]
+id = "p-1"
+circle = "ag"
+title = "One rate for everyone"
+state = "adopted"
+created = 2026-01-12
+opened = 2026-01-14
+ended = 2026-02-13
+motion = "m-2026-001"
+adopted = 1
+author = ["hugo@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-01-14
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "Every member is paid one hourly rate, whatever their role or how long they have been with us."
+
+[[proposal.revision.block]]
+type = "heading"
+level = 2
+text = "Why"
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "We share the risks equally, so we share the pay equally."
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "One rate is simple to explain to a newcomer and to the accountant."
+
+[[proposal]]
+id = "p-2"
+circle = "ag"
+title = "Rates by seniority"
+state = "open"
+created = 2026-01-19
+opened = 2026-01-20
+author = ["julien@lanterne.example", "sofia@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-01-20
+note = "First draft, Julien's and Sofia's"
+
+[[proposal.revision.block]]
+text = "A member's hourly rate rises by 3 % for each full year they have worked at Lanterne, up to ten years."
+
+[[proposal.revision.block]]
+type = "heading"
+level = 2
+text = "Why"
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "Experience is worth something to our clients, and it should be worth something to us."
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "A cap at ten years keeps the spread narrower than in most studios."
+
+[[proposal]]
+id = "p-3"
+circle = "ag"
+title = "A four-day week"
+state = "adopted"
+created = 2026-02-02
+opened = 2026-02-03
+ended = 2026-04-27
+motion = "m-2026-003"
+adopted = 2
+author = ["lea@lanterne.example", "thomas@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-02-03
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "From 1 March, the studio works four days a week, Monday to Thursday, at the same pay."
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "Friday is closed to clients; urgent work is covered by a rota."
+
+[[proposal.revision]]
+revised = 2026-04-06
+note = "A six-month trial, reviewed in October, instead of at once"
+
+[[proposal.revision.block]]
+text = "From 1 May, the studio tries a four-day week for six months, Monday to Thursday, at the same pay."
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "Friday is closed to clients; urgent work is covered by a rota."
+
+[[proposal.revision.block]]
+type = "bullet"
+text = "In October the assembly reviews the hours billed, the deadlines kept and how everyone feels, and decides whether to keep it."
+
+[[proposal]]
+id = "p-4"
+circle = "web"
+joint = "web"
+title = "Move the stand-up to Tuesdays"
+state = "open"
+created = 2026-10-19
+opened = 2026-10-20
+author = ["amina@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-10-20
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "Web's weekly stand-up moves from Monday morning to Tuesday at 9:30, after the weekend's support tickets are sorted."
+
+[[proposal]]
+id = "p-5"
+circle = "ag"
+title = "A shared tool library"
+state = "draft"
+created = 2026-11-02
+author = ["chloe@lanterne.example"]
+
+[[proposal.body]]
+text = "A shelf of shared tools members may borrow: the large-format printer's spare heads, the camera kit and the cutting mat."
+
+[[proposal]]
+id = "p-6"
+circle = "ag"
+title = "Rent a second studio"
+state = "withdrawn"
+created = 2026-03-02
+opened = 2026-03-04
+ended = 2026-03-20
+author = ["malik@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-03-04
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "Lanterne rents the second floor of 14 rue des Graviers from June, for the print room."

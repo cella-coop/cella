@@ -18,6 +18,8 @@ import { circles as motionCircles } from '@cella/org-motion/app'
 import { circles as membershipMotionCircles } from '@cella/org-graft-membership-motion/app'
 import { app as membershipMotion } from '@cella/org-graft-membership-motion/app'
 import { app as documentMotion } from '@cella/org-graft-document-motion/app'
+import { app as proposal } from '@cella/org-proposal/app'
+import { app as motionProposal } from '@cella/org-graft-motion-proposal/app'
 import { app as contactInvoice } from '@cella/org-graft-contact-invoice/app'
 import { app as invoiceTransaction } from '@cella/org-graft-invoice-transaction/app'
 import { app as accountTransaction } from '@cella/org-graft-account-transaction/app'
@@ -101,6 +103,8 @@ export const feats: App[] = [
   membershipMotionCircles.app,
   membershipMotion,
   documentMotion,
+  proposal,
+  motionProposal,
   contactInvoice,
   contactProject,
   invoiceProject,

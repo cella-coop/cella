@@ -9,12 +9,15 @@ import { baseOf, since, type LoroDoc } from '../models/body.ts'
 // record's owning circle and its saved body, each as the reader of `db`
 // sees them, null where they see no such record or no body yet, and the
 // name of its save write, which an editor's browser sends its save as,
-// signed by its device.
+// signed by its device; and, where the feat narrows who edits a body
+// beyond who may discuss it, whether `actor` may, as a proposal's
+// authors alone edit its text.
 export interface Mount {
   kind: string
   circle(db: Db, record: string): Promise<string | null>
   saved(db: Db, record: string): Promise<Uint8Array | null>
   save: string
+  edits?(db: Db, record: string, actor: string): Promise<boolean>
 }
 
 // A connection reading for `actor`, as the shell lends one.
@@ -168,12 +171,16 @@ export class Session {
     return m
   }
 
-  // Whether `actor` reads the record, and may discuss it in its circle,
-  // asked anew each time.
+  // Whether `actor` reads the record, and may discuss it in its circle
+  // and edit it where its feat narrows who does, asked anew each time.
   async #ask(m: Mount, record: string, actor: string): Promise<{ circle: string; may: boolean } | null> {
     return this.#o.using(actor, async (db) => {
       const circle = await m.circle(db, record)
-      return circle === null ? null : { circle, may: await this.#o.may(db, actor, power, circle) }
+      if (circle === null) {
+        return null
+      }
+      const may = (await this.#o.may(db, actor, power, circle)) && (m.edits ? await m.edits(db, record, actor) : true)
+      return { circle, may }
     })
   }
 

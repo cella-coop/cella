@@ -64,6 +64,8 @@ import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-t
 import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as patronageTermsBody } from '@cella/org-patronage/api'
 import { saveBody as payslipBody } from '@cella/org-payslip/api'
 import { saveBody as importBody } from '@cella/org-import/api'
+import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
+import { consider } from '@cella/org-graft-motion-proposal/api'
 import type { Deps } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
 import { folded, tables, unfold } from './fold.ts'
@@ -120,8 +122,11 @@ type Action = { kind: string; args: Record<string, string | number> }
 // A motion of `circle` that every member on its roll consents to, closed
 // on its deadline by Camille, the close carrying what it decides: its id.
 const motions = new Map<string, string>()
-async function proposed(name: string, circle: string, title: string, actions: Action[], deadline: string) {
+async function proposed(name: string, circle: string, title: string, actions: Action[], deadline: string, weighs: { proposal: string; revision: number }[] = []) {
   const { motion } = settled(await propose({ circle, title, procedure: 'consent', deadline, body: '', actions }, as(camille))) as { motion: string }
+  for (const w of weighs) {
+    settled(await consider({ motion, ...w }, as(camille)))
+  }
   for (const { member } of await all<{ member: string }>(
     `SELECT r.member FROM motion.roll r JOIN membership.member m ON m.address = r.member WHERE r.motion = $1 AND m.status = 'active'`,
     [motion],
@@ -286,6 +291,30 @@ test('24 October: documents are written, versioned, commented and read; a report
   }
 })
 
+test('24 October: proposals are drafted, written together, revised, published and discussed, and one withdrawn', async () => {
+  const text = (proposal: string, said: string) => {
+    const doc = createDoc(5n)
+    edits.paste(doc, undefined, 0, [{ type: 'paragraph', runs: [{ text: said }], children: [] }])
+    return { proposal, snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [] as string[] }
+  }
+  const hours = (settled(await draftProposal({ title: 'Core hours from ten to four' }, as(thomas))) as { proposal: string }).proposal
+  settled(await coauthor({ proposal: hours, person: lea }, as(thomas)))
+  settled(await proposalBody({ ...text(hours, 'Everyone is in the studio from ten to four.'), contributors: [lea, thomas] }, as(lea)))
+  settled(await revise({ proposal: hours, note: 'First draft' }, as(thomas)))
+  settled(await publish({ proposal: hours }, as(thomas)))
+  const { comment: root } = settled(await discussProposal({ proposal: hours, parent: null, text: 'Ten is early for the night owls.' }, as(hugo))) as { comment: number }
+  settled(await reactOnProposal({ comment: root, emoji: '👀', on: true }, as(lea)))
+  settled(await settleProposal({ comment: root, resolved: true }, as(thomas)))
+  const flexible = (settled(await draftProposal({ title: 'No core hours at all', circle: 'ag' }, as(sofia))) as { proposal: string }).proposal
+  settled(await proposalBody(text(flexible, 'Each member keeps their own hours.'), as(sofia)))
+  settled(await revise({ proposal: flexible, note: 'First draft' }, as(sofia)))
+  settled(await publish({ proposal: flexible }, as(sofia)))
+  const tossed = (settled(await draftProposal({ title: 'A studio dog' }, as(chloe))) as { proposal: string }).proposal
+  settled(await withdrawProposal({ proposal: tossed }, as(chloe)))
+  motions.set('hours', hours)
+  motions.set('flexible', flexible)
+})
+
 test('24 October: the assembly and coordination put their motions, which are discussed and tabled at coordination\'s meeting', async () => {
   const adopts = (await one<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'coordination' AND power = 'adopt-document'`)).policy
   const founding = (await one<{ policy: string }>(`SELECT policy FROM account.terms WHERE id = 'm-2021-001-43'`)).policy
@@ -311,7 +340,8 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'policy', args: { kind: 'rule', wording: workRule, from: '2027-01-01', replaces: patronage } },
     { kind: 'end', args: { policy: adopts } },
     { kind: 'adopt', args: { version: motions.get('handbook') ?? '' } },
-  ], '2026-10-31')
+    { kind: 'proposal', args: { revision: `${motions.get('hours')}@1` } },
+  ], '2026-10-31', [{ proposal: motions.get('flexible') ?? '', revision: 1 }])
   await proposed('finance', 'coordination', 'Finance sits in Brand', [{ kind: 'seat-role', args: { circle: 'brand', role: 'finance' } }], '2026-10-31')
   await proposed('exclusion', 'ag', 'Exclude Malik', [{ kind: 'exclude', args: { member: malik } }], '2026-11-07')
   settled(await message({ motion: motions.get('assembly') ?? '', member: yusuf, reply: null, body: 'Design needs its own circle.' }, as(yusuf)))

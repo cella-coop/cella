@@ -81,6 +81,7 @@ export const listing = (read) => {
   const owner = (r) => r.circle ?? root
   const motions = read('motion').motion ?? []
   const meetings = read('meeting').meeting ?? []
+  const proposals = read('proposal').proposal ?? []
   const time = read('timesheet')
   const runs = time.run ?? []
   const pay = read('payslip')
@@ -214,6 +215,24 @@ export const listing = (read) => {
       },
     },
     bills: { rows: () => read('bill').bill, circle: owner, spread: true },
+    proposals: {
+      rows: () => proposals,
+      circle: owner,
+      spread: true,
+      lanes: { stage: (p) => p.state },
+      empty: {
+        stage: {
+          considering: 'every motion the fixture weighs a proposal by is closed, so none waits on its members\' stances; the proposals scenario puts one',
+        },
+      },
+      relations: {
+        'more than one revision': (p) => (p.revision ?? []).length > 1,
+        'more than one author': (p) => (p.author ?? []).length > 1,
+        'a circle that authors it jointly': (p) => !!p.joint,
+        'a motion that adopted it': (p) => !!p.motion,
+        'a motion that weighed it beside another': holds(ids('graft.motion-proposal', 'consideration', 'proposal')),
+      },
+    },
     payslips: {
       rows: () => (pay.run ?? []).flatMap((r) => (pay.salary ?? []).filter((s) => iso(s.from) <= `${r.month}-28`).map((s) => ({ run: r, member: s.member }))),
       lanes: { state: ({ run }) => (run.paid ? 'paid' : run.approved ? 'approved' : 'prepared') },
@@ -239,6 +258,7 @@ export const declared = {
   tasks: { status: ['backlog', 'next', 'active', 'review', 'done'], priority: ['urgent', 'high', 'normal', 'low'] },
   payslips: { state: ['prepared', 'approved', 'paid'] },
   motions: { state: ['open', 'passed', 'rejected'] },
+  proposals: { stage: ['draft', 'open', 'considering', 'adopted', 'withdrawn'] },
 }
 
 export function rich(read, fail, repo) {

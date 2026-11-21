@@ -174,11 +174,13 @@ export interface Collection {
 // owning circle and its saved snapshot, each as the reader of `db` sees
 // them, null where they see no such record or no body yet, and the name
 // of the collection's write an editor's browser saves the body through,
-// signed by its device.
+// signed by its device; and, where the feat narrows who edits a body
+// beyond who may discuss it, whether `actor` may.
 export interface Body {
   circle(db: Db, id: string): Promise<string | null>
   saved(db: Db, id: string): Promise<Uint8Array | null>
   save: string
+  edits?(db: Db, id: string, actor: string): Promise<boolean>
 }
 
 // Whether a person holds a power over a record of a circle, on the

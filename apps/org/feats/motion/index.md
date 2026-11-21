@@ -546,6 +546,7 @@ page shows Open books.
 ## Grafts
 
 - `membership-motion`, which this feat declares: what a motion decides of a membership, the seats and circles a motion gives, ends and makes, and the founding; it draws the roll this feat fixes.
+- `motion-proposal`, which the proposal feat declares: the proposals a motion weighs, none, one or several competing ones, the one it adopts by an action of the `proposal` kind, and the adoption its close carries out ([motion-proposal](../../grafts/motion-proposal/index.md)).
 
 ## Shell
 
@@ -635,7 +636,7 @@ the proposal in full under its deadline and what the grafts say is
 decided (whom it admits, the version it adopts, the outcome), what
 its actions change, each as its diff, and under
 them its Activity, the stances given in time order, their one home;
-Stances, the roll and the acting member's stance; Discussion, its
+Stances, the roll and the acting member's stance; under the Overview's Activity, not a tab of its own, its Discussion, its
 deliberation, drawn as every comment is
 ([comments](../../core/ui/index.md#comments)): each conversation, a
 message that answers none with every reply under it, one card, each
@@ -644,9 +645,11 @@ message in its rich text under the one it answers, a mention drawn by
 `document` embed; while it is open, a message's Reply, at its top right
 on hover, goes to the box at its card's foot, which answers the card's
 first message or the one Reply chose, said inside its top, and the box
-under the cards posts a message as the acting member; and Effects, what its actions do to the
+under the cards posts a message as the acting member; Effects, what its actions do to the
 mandates and, once closed, the effects its close carried, or that it
-carries them at its close. Its diffs fill one slot by the kind of action:
+carries them at its close; and Proposals, the proposals it weighs in
+full, which `motion-proposal` fills, and which is not shown where that
+graft is pruned. Its diffs fill one slot by the kind of action:
 the graft that carries a kind out shows each change it makes as the UI
 core draws a change (`Diff`, [the UI](../../core/ui/index.md#components)),
 on the Overview and again on Effects, a circle's features as their tree

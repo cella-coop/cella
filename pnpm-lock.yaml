@@ -500,6 +500,24 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
+  apps/org/feats/proposal/core/ts:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../../../core/actions/ts
+      '@cella/org-body':
+        specifier: workspace:*
+        version: link:../../../../core/body/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../../core/db/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
   apps/org/feats/report/core/ts:
     dependencies:
       '@cella/org-actions':
@@ -1326,6 +1344,30 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
+  apps/org/grafts/motion-proposal/ts:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../../core/actions/ts
+      '@cella/org-body':
+        specifier: workspace:*
+        version: link:../../../core/body/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-motion':
+        specifier: workspace:*
+        version: link:../../../feats/motion/core/ts
+      '@cella/org-proposal':
+        specifier: workspace:*
+        version: link:../../../feats/proposal/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
   apps/org/grafts/patronage-payslip/ts:
     dependencies:
       '@cella/org-db':
@@ -1607,6 +1649,9 @@ importers:
       '@cella/org-graft-motion-patronage':
         specifier: workspace:*
         version: link:../grafts/motion-patronage/ts
+      '@cella/org-graft-motion-proposal':
+        specifier: workspace:*
+        version: link:../grafts/motion-proposal/ts
       '@cella/org-graft-patronage-payslip':
         specifier: workspace:*
         version: link:../grafts/patronage-payslip/ts
@@ -1658,6 +1703,9 @@ importers:
       '@cella/org-project':
         specifier: workspace:*
         version: link:../feats/project/core/ts
+      '@cella/org-proposal':
+        specifier: workspace:*
+        version: link:../feats/proposal/core/ts
       '@cella/org-report':
         specifier: workspace:*
         version: link:../feats/report/core/ts

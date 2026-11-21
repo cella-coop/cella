@@ -306,13 +306,16 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   floors on the surplus, `m-2021-001/72`, at least `{work_share: 25 % |
   more is stricter}` to all the employees, and `/73`, at least
   `{reserve_share: 15 % | more is stricter}` to the reserves, named for no
-  feat. Its last, `m-2021-001/82`, is open books' disclosure rule, the
+  feat. Then `m-2021-001/82` is open books' disclosure rule, the
   disclosure study's defaults, copied by core into `circle.disclosure`:
   a total of members' own figures is shared with every member where at
   least `{disclosure_contributors: 5 | more is stricter}` people put into
   it, none more than `{disclosure_largest: 50 % | less is stricter}` and
   no two more than `{disclosure_two: 80 % | less is stricter}`
-  ([open books](../../core/circle/index.md#open-books)). The internal
+  ([open books](../../core/circle/index.md#open-books)); and its last
+  two, `/83` and `/84`, the assembly's and coordination's collective
+  `adopt-proposal`, Lanterne's own, by which a motion of either adopts
+  a proposal. The internal
   rules' third version, adopted by m-2026-007 on 20 June 2026, holds five
   rules: the 35-hour week, at most three remote days, the pay ratio of at
   most 1.6, the solidarity rate for associations and coops under ten
@@ -349,6 +352,19 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   June 2026, with the internal rules' five rules m-2026-007 adopted and
   coordination's `approve-bill` m-2026-008 granted that day.
   No one edits them; the next adoption by the assembly generates the next.
+- **Proposals (confluent, then ordered).** Six ideas put to the coop
+  apart from the motions that decide them (`proposal.toml`): two
+  competing on the pay scale, Hugo's one rate for everyone, `p-1`,
+  which `m-2026-001` adopted on 13 February, weighing Julien and
+  Sofia's rates by seniority, `p-2`, beside it, which stays open; the
+  four-day week, `p-3`, by Léa and Thomas, refused at `p-3@1` by
+  `m-2026-002` on 2 March, Yusuf and Malik objecting, revised into a
+  six-month trial and adopted at `p-3@2` by `m-2026-003` on 27 April;
+  Web's stand-up on Tuesdays, `p-4`, which Web authors jointly, open;
+  Chloé's draft of a shared tool library, `p-5`; and Malik's second
+  studio, `p-6`, withdrawn. The three motions are the assembly's,
+  numbered before the summer's, all closed
+  ([proposal](../../feats/proposal/index.md)).
 - **Working texts (confluent).** Each working circle keeps one of its
   own: Web's accessibility checklist, which embeds its motion on
   accessibility, Brand's print specifications, Marketing's newsletter

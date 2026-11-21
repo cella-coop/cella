@@ -49,12 +49,15 @@ export const app: App = {
         related: (d: Detail) => [{ label: d.circleName, sub: 'circle', href: `/circles/${d.circle}` }],
         activity: (d: Detail) => d.given.map((g) => ({ at: g.at, who: g.member, text: `${g.stance}, receipt ${g.receipt}` })),
         // The motion itself, what is proposed, and then the data central to
-        // it, each its own view: who stands where on it, what its members
-        // say about it, and what it does, to the mandates and at its close.
+        // it, each its own view: who stands where on it, what it does, to
+        // the mandates and at its close, and the proposals it weighs in
+        // full, which motion-proposal fills and is not shown where it is
+        // pruned.
         tabs: [
           { id: 'overview', label: 'Overview' },
           { id: 'stances', label: 'Stances' },
           { id: 'effects', label: 'Effects' },
+          { id: 'proposals', label: 'Proposals' },
         ],
         layout: 'body',
         body: Proposal,

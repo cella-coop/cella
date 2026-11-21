@@ -18,6 +18,8 @@ import { circles as motionCircles } from '@cella/org-motion/api'
 import { circles as membershipMotionCircles } from '@cella/org-graft-membership-motion/api'
 import { slice as membershipMotion } from '@cella/org-graft-membership-motion/api'
 import { slice as documentMotion } from '@cella/org-graft-document-motion/api'
+import { slice as proposal } from '@cella/org-proposal/api'
+import { slice as motionProposal } from '@cella/org-graft-motion-proposal/api'
 import { slice as contactInvoice } from '@cella/org-graft-contact-invoice/api'
 import { slice as invoiceTransaction } from '@cella/org-graft-invoice-transaction/api'
 import { slice as accountTransaction } from '@cella/org-graft-account-transaction/api'
@@ -108,6 +110,8 @@ export const feats: Slice[] = [
   membershipMotionCircles.slice,
   membershipMotion,
   documentMotion,
+  proposal,
+  motionProposal,
   contactInvoice,
   contactProject,
   invoiceProject,

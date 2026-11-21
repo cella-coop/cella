@@ -29,6 +29,10 @@ export { default as IdentificationBadge } from 'phosphor-svelte/lib/Identificati
 export { default as House } from 'phosphor-svelte/lib/House'
 export { default as Tray } from 'phosphor-svelte/lib/Tray'
 export { default as SquaresFour } from 'phosphor-svelte/lib/SquaresFour'
+// A proposal, its revisions, and an author added to it.
+export { default as Scroll } from 'phosphor-svelte/lib/Scroll'
+export { default as ClockCounterClockwise } from 'phosphor-svelte/lib/ClockCounterClockwise'
+export { default as UserPlus } from 'phosphor-svelte/lib/UserPlus'
 export { default as Paperclip } from 'phosphor-svelte/lib/Paperclip'
 export { default as FileArrowUp } from 'phosphor-svelte/lib/FileArrowUp'
 export { default as TestTube } from 'phosphor-svelte/lib/TestTube'

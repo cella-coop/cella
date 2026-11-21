@@ -430,6 +430,18 @@ args = { kind = "mandate", wording = "The {role: member} role holds {power: read
 kind = "policy"
 args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}" }
 
+# Proposals: the assembly and coordination each adopt one by motion,
+# under a collective mandate of their own, as they adopt a document's
+# version; a working circle drafts and discusses its own and puts them to
+# one of the two. Lanterne's own, no default of the form.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
+
 # The founders decided it: the four members since 1 March 2021, each
 # seated in the assembly that day, consented, Paul among them.
 [[motion.vote]]
@@ -451,6 +463,179 @@ at = 2021-03-01
 member = "paul@lanterne.example"
 stance = "consent"
 at = 2021-03-01
+
+# Proposals the assembly weighed early in 2026, numbered before the
+# summer's motions. m-2026-001 settled the pay scale between two
+# competing proposals: it adopts Hugo's one rate for all, p-1@1, and
+# weighs Julien and Sofia's rates by seniority, p-2@1, beside it
+# (graft.motion-proposal.toml). It passed, so p-1 is adopted and p-2,
+# not adopted, stays open for a later motion.
+[[motion]]
+id = "m-2026-001"
+circle = "ag"
+proposer = "hugo@lanterne.example"
+title = "Settle the pay scale"
+procedure = "majority"
+proposed = 2026-01-30
+deadline = 2026-02-13
+closed = 2026-02-13
+body = """
+Two proposals for the pay scale are open. This motion adopts one rate for \
+everyone, p-1, and weighs rates by seniority, p-2, beside it: a stance against \
+it keeps both open.
+"""
+
+[[motion.action]]
+kind = "proposal"
+args = { revision = "p-1@1" }
+
+[[motion.vote]]
+member = "hugo@lanterne.example"
+stance = "for"
+at = 2026-02-02
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "for"
+at = 2026-02-03
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "for"
+at = 2026-02-03
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "for"
+at = 2026-02-04
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "for"
+at = 2026-02-05
+
+[[motion.vote]]
+member = "amina@lanterne.example"
+stance = "for"
+at = 2026-02-06
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "abstain"
+at = 2026-02-09
+
+[[motion.vote]]
+member = "julien@lanterne.example"
+stance = "against"
+at = 2026-02-10
+
+[[motion.vote]]
+member = "sofia@lanterne.example"
+stance = "against"
+at = 2026-02-10
+
+# The four-day week as Léa and Thomas first wrote it, at once: refused by
+# consent, Yusuf and Malik objecting that the print deadlines would slip.
+[[motion]]
+id = "m-2026-002"
+circle = "ag"
+proposer = "lea@lanterne.example"
+title = "Work a four-day week"
+procedure = "consent"
+proposed = 2026-02-16
+deadline = 2026-03-02
+closed = 2026-03-02
+body = """
+Adopts the four-day week, p-3, as it reads at its first revision.
+"""
+
+[[motion.action]]
+kind = "proposal"
+args = { revision = "p-3@1" }
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "consent"
+at = 2026-02-16
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "consent"
+at = 2026-02-17
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "consent"
+at = 2026-02-18
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "object"
+at = 2026-02-20
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "object"
+at = 2026-02-23
+
+# Revised into a six-month trial, the four-day week passes.
+[[motion]]
+id = "m-2026-003"
+circle = "ag"
+proposer = "thomas@lanterne.example"
+title = "Try a four-day week for six months"
+procedure = "majority"
+proposed = 2026-04-13
+deadline = 2026-04-27
+closed = 2026-04-27
+body = """
+Adopts the four-day week, p-3, as revised after m-2026-002: a six-month \
+trial, reviewed in October.
+"""
+
+[[motion.action]]
+kind = "proposal"
+args = { revision = "p-3@2" }
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "for"
+at = 2026-04-13
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "for"
+at = 2026-04-13
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "for"
+at = 2026-04-14
+
+[[motion.vote]]
+member = "hugo@lanterne.example"
+stance = "for"
+at = 2026-04-15
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "for"
+at = 2026-04-20
+
+[[motion.vote]]
+member = "amina@lanterne.example"
+stance = "for"
+at = 2026-04-21
+
+[[motion.vote]]
+member = "julien@lanterne.example"
+stance = "abstain"
+at = 2026-04-22
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "against"
+at = 2026-04-24
 
 [[motion]]
 id = "m-2026-006"
@@ -913,7 +1098,6 @@ at = 2026-10-23
 [[motion.action]]
 kind = "admit"
 args = { member = "ines@lanterne.example", shares = 20 }
-
 
 # Open on the verdict date, past its deadline with no objection, for
 # whoever closes it: coordination grants finance the approval of

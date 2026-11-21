@@ -1,0 +1,47 @@
+import { type App, type Tone } from '@cella/org-ui'
+import type { OnMotion, OnProposal } from '../models/consideration.ts'
+import Compare from './blocks/Compare.svelte'
+import Motions from './blocks/Motions.svelte'
+import Weighed from './blocks/Weighed.svelte'
+
+const stages = ['draft', 'open', 'considering', 'adopted', 'withdrawn'] as const
+type Stage = (typeof stages)[number]
+const tones: Record<Stage, Tone> = { draft: 'neutral', open: 'accent', considering: 'warning', adopted: 'positive', withdrawn: 'negative' }
+
+// The graft's client side: on a motion's overview the proposals it
+// weighs, and their texts on its Proposals tab; on the proposals, each
+// one's stage, under consideration while an open motion weighs it, as a
+// board; and on a proposal's overview the motions that weighed it.
+export const app: App = {
+  name: 'motion-proposal',
+  extends: {
+    motions: {
+      page: {
+        related: (d: OnMotion | null) => (d?.weighed ?? []).map((w) => ({ label: w.title ?? w.proposal, sub: `${w.proposal}@${w.revision}, ${w.outcome}`, href: `/proposals/${w.proposal}` })),
+        blocks: [Weighed, { tab: 'proposals', block: Compare }],
+      },
+    },
+    proposals: {
+      columns: [
+        {
+          key: 'stage',
+          label: 'Stage',
+          kind: 'badge',
+          role: 'meta',
+          value: (r: { stage?: Stage }) => r.stage,
+          tone: (r: { stage?: Stage }) => (r.stage ? tones[r.stage] : 'neutral'),
+        },
+        { key: 'weighing', label: 'Weighed by', kind: 'mono', role: 'hidden', value: (r: { weighing?: string | null }) => r.weighing },
+      ],
+      look: { layout: 'board', by: 'stage', lanes: { stage: [...stages] }, cards: ['circle', 'weighing'] },
+      page: {
+        properties: (d: OnProposal) => {
+          const now = d.weighed.find((w) => w.outcome === 'weighing')
+          return now ? [{ label: 'Under consideration', value: now.motion, href: `/motions/${now.motion}`, lead: 'weighed by' }] : []
+        },
+        related: (d: OnProposal) => d.weighed.map((w) => ({ label: w.motionTitle, sub: `${w.motion}, ${w.outcome}`, href: `/motions/${w.motion}` })),
+        blocks: [Motions],
+      },
+    },
+  },
+}

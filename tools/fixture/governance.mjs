@@ -9,11 +9,18 @@
 
 // The kinds the grafts register, and `policy` and `end`, which the motion
 // feat registers itself.
-const kinds = new Set(['admit', 'suspend', 'exit', 'seat', 'unseat', 'seat-role', 'unseat-role', 'adopt', 'distribution', 'policy', 'end'])
+const kinds = new Set(['admit', 'suspend', 'exit', 'seat', 'unseat', 'seat-role', 'unseat-role', 'adopt', 'distribution', 'proposal', 'policy', 'end'])
 
 export function governance(read, fail) {
   const members = new Map((read('membership').member ?? []).map((m) => [m.address, m]))
   const circles = new Set((read('circle').circle ?? []).map((c) => c.id))
+  const proposals = new Map((read('proposal').proposal ?? []).map((p) => [p.id, p]))
+  // A proposal's revision, `p-3@2`, as a motion adopts one: one the
+  // fixture's proposal holds.
+  const revised = (ref) => {
+    const [id, n] = String(ref ?? '').split('@')
+    return Number(n) > 0 && Number(n) <= (proposals.get(id)?.revision ?? []).length
+  }
   for (const d of read('motion').motion ?? []) {
     for (const m of d.action ?? []) {
       const where = `motion ${d.id}, action ${m.kind}`
@@ -30,9 +37,37 @@ export function governance(read, fail) {
       if (m.kind === 'policy' && (!['mandate', 'right', 'rule', 'procedure'].includes(a.kind) || !a.wording)) {
         fail(`${where}: a policy is a mandate, a right, a rule or a procedure, with its wording`)
       }
+      if (m.kind === 'proposal' && !revised(a.revision)) {
+        fail(`${where}: ${a.revision} is no proposal's revision`)
+      }
       if (['seat', 'unseat', 'seat-role', 'unseat-role'].includes(m.kind) && !circles.has(a.circle)) {
         fail(`${where}: no circle ${a.circle}`)
       }
+    }
+  }
+  // A proposal is its circle's, by authors the coop knows; one adopted
+  // names the closed motion that adopts it at the revision it names, and
+  // each a motion weighed beside the one it adopts is a revision the
+  // proposal holds, on a motion there is.
+  const people = new Set((read('person').person ?? []).map((x) => x.address))
+  const motions = new Map((read('motion').motion ?? []).map((d) => [d.id, d]))
+  for (const pr of proposals.values()) {
+    if (!circles.has(pr.circle) || (pr.joint && !circles.has(pr.joint))) {
+      fail(`proposal ${pr.id}: no circle ${circles.has(pr.circle) ? pr.joint : pr.circle}`)
+    }
+    for (const a of pr.author ?? []) {
+      if (!people.has(a)) {
+        fail(`proposal ${pr.id}: its author ${a} is no one the coop knows`)
+      }
+    }
+    const adopts = (motions.get(pr.motion)?.action ?? []).some((m) => m.kind === 'proposal' && m.args?.revision === `${pr.id}@${pr.adopted}`)
+    if ((pr.state === 'adopted') !== (!!pr.motion && adopts && !!motions.get(pr.motion)?.closed)) {
+      fail(`proposal ${pr.id}: adopted exactly where a closed motion adopts it at the revision it names`)
+    }
+  }
+  for (const c of read('graft.motion-proposal').consideration ?? []) {
+    if (!motions.has(c.motion) || !revised(`${c.proposal}@${c.revision}`)) {
+      fail(`consideration of ${c.proposal}@${c.revision}: no such motion or revision`)
     }
   }
   const carried = new Set()

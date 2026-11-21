@@ -272,8 +272,11 @@ saves nothing itself, since the server signs with none
   to open a body starts the session from the saved snapshot, the next
   ones join it, and the last to leave closes it. Joining needs
   `discuss` in the record's circle, asked of the membership feat's
-  `may` as every power is; one who may read the record and not discuss
-  it gets the body read-only, and one who reads no such record nothing.
+  `may` as every power is, and, where the feat narrows who edits a body
+  beyond who may discuss it, its mount's `edits` too, as a proposal's
+  authors alone edit its text; one who may read the record and not
+  edit it gets the body read-only, and one who reads no such record
+  nothing.
   An editor posts its updates to the same address, a Loro update in the
   form's `update` field, answered as a form's post is; bytes that are
   not a Loro update, or leave the body with no canonical form, are

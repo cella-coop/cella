@@ -89,9 +89,9 @@ test('the founding motion grants the assembly\'s collective mandates and coordin
   assert.deepEqual(held, [
     {
       circle: 'ag',
-      powers: ['admit-member', 'adopt-document', 'adopt-policy', 'amend-circle', 'approve-distribution', 'arrange-features', 'create-circle', 'end-policy', 'exclude-member', 'seat-member', 'suspend-member'],
+      powers: ['admit-member', 'adopt-document', 'adopt-policy', 'adopt-proposal', 'amend-circle', 'approve-distribution', 'arrange-features', 'create-circle', 'end-policy', 'exclude-member', 'seat-member', 'suspend-member'],
     },
-    { circle: 'coordination', powers: ['adopt-document', 'adopt-policy', 'end-policy', 'seat-member'] },
+    { circle: 'coordination', powers: ['adopt-document', 'adopt-policy', 'adopt-proposal', 'end-policy', 'seat-member'] },
   ])
   assert.equal(
     (await one<{ sentence: string }>(`SELECT policy.sentence(w.legal) AS sentence FROM policy.wording w WHERE w.policy = 'm-2021-001/47'`)).sentence,

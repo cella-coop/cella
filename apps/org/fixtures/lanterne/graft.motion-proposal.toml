@@ -1,0 +1,8 @@
+# The proposals a motion weighed beside the one it adopts, each at the
+# revision it weighed: m-2026-001 adopted one rate for all, p-1@1, and
+# weighed rates by seniority, p-2@1, beside it, which it did not adopt.
+[[consideration]]
+motion = "m-2026-001"
+proposal = "p-2"
+revision = 1
+considered = 2026-01-30

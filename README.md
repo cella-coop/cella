@@ -13,6 +13,10 @@
   <a href="LICENSE">MPL-2.0</a>
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Built%20with-AI%2C%20Care%20%26%20Love%20%E2%9D%A4-e25555" alt="Built with AI, Care & Love">
+</p>
+
 Cella is a digital workspace for coops and other democratic
 organizations: governance, work and finance in one place. Members
 organize into circles, decide by motion, and grant mandates that the

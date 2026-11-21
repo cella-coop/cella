@@ -254,6 +254,15 @@ and not in front of anyone.
 Lanterne's demo at app.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).
 
+A host is proven live by its URL: `cella smoke <url>` asks a running
+one over HTTPS what a visitor sees, its demo's front, one visitor copy
+and that copy's sign-in, or a scope's sign-in offering no one, and fails
+naming the first check it refuses
+([the CLI](../../apps/org/core/shells/cli/index.md#commands)). It reads nothing inside
+the host: the database's own rows, such as the demo template's flags and
+comment, are read by the VM tests until cella's sandboxed checks and
+e2e scenarios over a local cluster read them.
+
 ## Packaging
 
 A host installs a scope from the flake, never from a checkout. The

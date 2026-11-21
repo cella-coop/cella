@@ -153,6 +153,17 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
                 compare,
             },
         ),
+        Command::Smoke { url, scope, site } => {
+            let mut cmd = Repo::find()?.node("smoke.mjs");
+            cmd.arg(&url);
+            if scope {
+                cmd.arg("--scope");
+            }
+            if let Some(site) = site {
+                cmd.arg("--site").arg(site);
+            }
+            Steps::exec(&mut cmd)
+        }
         Command::Log {
             command: Log::Verify { url },
         } => data::verify(&Repo::find()?, url.as_deref()),

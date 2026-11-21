@@ -378,8 +378,9 @@ async function start(cookie, address) {
           PATH: process.env.PATH ?? '',
           SOCKET_PATH: socket,
           // The server takes a URL's role as it is, where with none it names
-          // `cella_app`, whom this role may act as and never log in as.
-          DATABASE_URL: `postgresql://${name}:${password}@/${name}?host=${encodeURIComponent(process.env.PGHOST ?? '/run/postgresql')}`,
+          // `cella_app`, whom this role may act as and never log in as; on
+          // the front's own cluster, by its PGPORT where one is set.
+          DATABASE_URL: `postgresql://${name}:${password}@/${name}?host=${encodeURIComponent(process.env.PGHOST ?? '/run/postgresql')}${process.env.PGPORT ? `&port=${encodeURIComponent(process.env.PGPORT)}` : ''}`,
           CELLA_DEMO: '1',
           CELLA_DEMO_IDLE: String(config.idle),
           CELLA_DEMO_LIFETIME: String(config.lifetime),

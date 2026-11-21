@@ -227,6 +227,20 @@ pub enum Command {
         compare: bool,
     },
 
+    /// Check a running host by its URL, as a visitor: its front, one visitor copy and its sign-in, or a shell's sign-in
+    Smoke {
+        /// The host, such as https://app.cella.coop/
+        url: String,
+
+        /// The host serves a scope, no demo: its sign-in offers no one and wears no banner
+        #[arg(long)]
+        scope: bool,
+
+        /// The landing site too, such as https://cella.coop/
+        #[arg(long, value_name = "URL")]
+        site: Option<String>,
+    },
+
     /// The notary log
     Log {
         #[command(subcommand)]

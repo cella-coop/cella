@@ -88,13 +88,19 @@ eachBrowser((engine, launch) => {
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
         await page.goto(`${base}/tasks`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait, and Firefox, on a cold
+        // profile's first navigation, can stay busy past it. The view
+        // bar's + is what this visit is waited for.
+        const save = page.getByRole('button', { name: 'Save this as a view' })
+        await save.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         const bar = page.getByRole('navigation', { name: 'Views' })
         const chip = (name: string) => bar.getByRole('link', { name, exact: true })
         const opened = (name: string) => page.getByRole('menu', { name, exact: true })
 
         // Her own view, saved from the view bar's +.
-        await page.getByRole('button', { name: 'Save this as a view' }).click()
+        await save.click()
         await page.getByLabel('Rename view Untitled view').fill('Mine')
         await page.getByLabel('Rename view Untitled view').press('Enter')
         await page.waitForURL(/[?&]v=c-/)

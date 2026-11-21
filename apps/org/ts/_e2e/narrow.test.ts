@@ -48,7 +48,16 @@ eachBrowser((name, launch) => {
         const visit = async (path: string) => {
           await context.addCookies([{ name: 'cella-drawer', value: 'open', url: base }])
           await page.goto(`${base}${path}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait, and Firefox, on a cold
+          // profile's first navigation, can stay busy past it. The
+          // drawer this visit opens is what every assertion after it
+          // needs, and is reached whether or not the network ever goes
+          // idle; the short, best-effort wait after it just gives
+          // whatever is still loading (the editor's WASM) a chance to
+          // settle before the next navigation cuts it off.
+          await page.locator('.frame > .drawer').waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
 
         for (const [what, path, panel] of [

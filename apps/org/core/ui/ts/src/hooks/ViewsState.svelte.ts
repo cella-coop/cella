@@ -1,6 +1,7 @@
 import { onMount } from 'svelte'
 import { saved, writable, type Custom, type Layout, type Saved, type Spec } from '../models/query.ts'
 import { reorder } from '../models/drag.ts'
+import { abandon } from '../models/navigation.ts'
 import type { PinnedState } from './PinnedState.svelte.ts'
 import { usePinned } from './usePinned.ts'
 
@@ -54,7 +55,14 @@ export class ViewsState {
     const where = encodeURIComponent(JSON.stringify(list.map((c) => c.spec.where)))
     const across = encodeURIComponent(JSON.stringify(list.map((c) => c.spec.across)))
     const answer = await fetch(`/${encodeURIComponent(collection)}?where=${where}&across=${across}`, { headers: { accept: 'application/json' } }).catch(() => null)
-    const counts: unknown = answer?.ok ? await answer.json() : null
+    // Reading the body can itself abort, where the page is left while it
+    // is on its way; nobody awaits this call, so let that go too.
+    const counts: unknown = answer?.ok
+      ? await answer.json().catch((e) => {
+          abandon(e)
+          return null
+        })
+      : null
     if (Array.isArray(counts) && collection === this.#collection()) {
       this.tallies = Object.fromEntries(list.flatMap((c, i) => (typeof counts[i] === 'number' ? [[c.id, counts[i]]] : [])))
     }

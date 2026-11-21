@@ -6,6 +6,10 @@
 -- it shows no more than the view.
 ALTER FUNCTION patronage_timesheet.division(text) SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 COMMENT ON FUNCTION patronage_timesheet.division(text) IS 'audience: shared: a share that needs every worker''s time to divide, it keeps each part for the reader the personal row opens it to';
+-- The guards' role calls it too: `divides`, approval's guard, divides
+-- again to compare, and `time_share`, which the guards read, calls it.
+REVOKE EXECUTE ON FUNCTION patronage_timesheet.division(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION patronage_timesheet.division(text) TO cella_app, cella_guards;
 
 CREATE VIEW patronage_timesheet.time_share AS
 SELECT d.id AS distribution, v.worker AS member, v.quantity AS minutes, v.cents AS amount

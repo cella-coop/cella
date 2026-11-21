@@ -5,6 +5,10 @@
 -- called alone it shows no more than the view.
 ALTER FUNCTION patronage_payslip.division(text) SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 COMMENT ON FUNCTION patronage_payslip.division(text) IS 'audience: shared: a share that needs every salary to divide, it keeps each part for the reader the personal row opens it to';
+-- The guards' role calls it too: `divides`, approval's guard, divides
+-- again to compare, and `work_share`, which the guards read, calls it.
+REVOKE EXECUTE ON FUNCTION patronage_payslip.division(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION patronage_payslip.division(text) TO cella_app, cella_guards;
 
 CREATE OR REPLACE VIEW patronage_payslip.work_share AS
 SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount

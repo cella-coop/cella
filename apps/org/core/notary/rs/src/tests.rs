@@ -1548,13 +1548,20 @@ END $$"#
     }
 
     /// Opens a write on the dblink session `conn` as `actor` from `key`,
-    /// as a handler does: begun, then its state, a row taking `seat`;
-    /// returns the submit that settles it, unsent.
+    /// as a handler does, at `READ COMMITTED` set and read back: begun,
+    /// then its state, a row taking `seat`; returns the submit that
+    /// settles it, unsent.
     fn take(conn: &str, key: &SigningKey, actor: &str, seat: &str, nonce: &str) -> String {
         let request = json!({ "seat": seat });
         let envelope = signed(key, actor, &request, nonce);
         let device = hex(&key.verifying_key().to_bytes());
         on(conn, "BEGIN");
+        on(conn, "SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+        assert_eq!(
+            ask(conn, "SELECT current_setting('transaction_isolation')").as_deref(),
+            Some("read committed"),
+            "{conn} writes at READ COMMITTED"
+        );
         ask(
             conn,
             &format!("SELECT cella.begin('{OP}', '{actor}', '\\x{device}')"),
@@ -1568,17 +1575,100 @@ END $$"#
         )
     }
 
+    /// What marks the guards role as the two-session tests made it, so
+    /// their cleanup drops it and no other.
+    const RACE_ROLE: &str = "made by the two-session tests of the notary, dropped after";
+
+    /// Undoes what the two-session tests commit outside the test's own
+    /// transaction: each dblink session cancelled and closed, the
+    /// database `cella_race` dropped, and the guards role dropped where
+    /// they made it. It runs before each, for what a crashed run left, and
+    /// after each, whether it passed, panicked or raised.
+    fn race_cleanup() {
+        Spi::run(
+            "SELECT dblink_cancel_query(n), dblink_disconnect(n)
+             FROM unnest(coalesce(dblink_get_connections(), '{}')) n",
+        )
+        .expect("the sessions closed");
+        Spi::run(
+            "SELECT dblink_exec(
+               format('host=localhost port=%s user=%s dbname=%s', current_setting('port'), current_user, current_database()),
+               'DROP DATABASE IF EXISTS cella_race WITH (FORCE)')",
+        )
+        .expect("the race database dropped");
+        let ours = Spi::get_one_with_args::<bool>(
+            "SELECT EXISTS (SELECT FROM pg_roles r WHERE r.rolname = 'cella_guards'
+               AND shobj_description(r.oid, 'pg_authid') = $1)",
+            &[RACE_ROLE.into()],
+        )
+        .expect("the roles");
+        if ours == Some(true) {
+            Spi::run(
+                "SELECT dblink_exec(
+                   format('host=localhost port=%s user=%s dbname=%s', current_setting('port'), current_user, current_database()),
+                   'DROP ROLE cella_guards')",
+            )
+            .expect("the guards role dropped");
+        }
+    }
+
+    /// Runs `body` in a subtransaction of its own, then `race_cleanup`,
+    /// whether `body` returned, panicked or raised: a raise is caught,
+    /// the subtransaction rolled back so the test's transaction runs SQL
+    /// again, cleaned up after, and raised again.
+    fn cleaned<R>(body: impl FnOnce() -> R) -> R {
+        // SAFETY: the subtransaction is begun and ended here, each end
+        // restoring the memory context and resource owner, as PL/pgSQL's
+        // exception block does.
+        let (context, owner) =
+            unsafe { (pg_sys::CurrentMemoryContext, pg_sys::CurrentResourceOwner) };
+        unsafe {
+            pg_sys::BeginInternalSubTransaction(std::ptr::null());
+            pg_sys::MemoryContextSwitchTo(context);
+        }
+        let ran = pg_sys::PgTryBuilder::new(std::panic::AssertUnwindSafe(|| Ok(body())))
+            .catch_others(Err)
+            .execute();
+        unsafe {
+            if ran.is_ok() {
+                pg_sys::ReleaseCurrentSubTransaction();
+            } else {
+                pg_sys::RollbackAndReleaseCurrentSubTransaction();
+            }
+            pg_sys::MemoryContextSwitchTo(context);
+            pg_sys::CurrentResourceOwner = owner;
+        }
+        race_cleanup();
+        // Raised again as a panic of its own: the error the subtransaction
+        // caught is flushed with it, so it cannot be re-thrown as it was.
+        ran.unwrap_or_else(|e| {
+            use pgrx::pg_sys::panic::CaughtError;
+            let (CaughtError::RustPanic { ereport, .. }
+            | CaughtError::ErrorReport(ereport)
+            | CaughtError::PostgresError(ereport)) = e;
+            panic!("{}", ereport.message())
+        })
+    }
+
     /// Two writes from two sessions, each taking the one seat a guard
-    /// lets be taken once. A settles and holds the head's lock,
-    /// uncommitted; B, its seat written and its submit's statement begun
-    /// before A commits, blocks on that lock; A commits; B's guard, run
-    /// once B holds the lock, sees A's seat and refuses, as it would
-    /// serially. It runs alone, as it may commit the guards role, and its
-    /// sessions write a database of their own, dropped after.
-    #[pg_test]
-    fn a_guard_judges_the_state_after_the_head_lock() {
-        alone();
+    /// lets be taken once, each at `READ COMMITTED`. A settles and holds
+    /// the head's lock, uncommitted; B, its seat written and its submit's
+    /// statement begun before A commits, blocks on that lock; A commits;
+    /// B's guard, run once B holds the lock, sees A's seat and refuses, as
+    /// it would serially. With `seeded`, a verdict committed first makes
+    /// the head; without, A makes it. Either way B waits on A's
+    /// transaction in the head lock's `INSERT … ON CONFLICT`, before its
+    /// `SELECT … FOR UPDATE`.
+    /// Each runs alone, as it may commit the guards role, its sessions
+    /// writing a database of their own, all of it undone after however
+    /// the test ends.
+    fn race(seeded: bool) {
         Spi::run("CREATE EXTENSION IF NOT EXISTS dblink").expect("dblink");
+        race_cleanup();
+        cleaned(|| raced(seeded));
+    }
+
+    fn raced(seeded: bool) {
         let conn = Spi::get_one::<String>(
             "SELECT format('host=localhost port=%s user=%s dbname=', current_setting('port'), current_user)",
         )
@@ -1589,17 +1679,21 @@ END $$"#
             &[conn.clone().into()],
         )
         .expect("the admin session");
+        on("admin", "CREATE DATABASE cella_race");
         let had_role = Spi::get_one::<bool>(
             "SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_guards')",
         )
         .expect("the roles")
         .expect("a role or none");
-        on("admin", "DROP DATABASE IF EXISTS cella_race WITH (FORCE)");
-        on("admin", "CREATE DATABASE cella_race");
         if !had_role {
+            // Made and marked in one remote transaction, so no role stands
+            // unmarked for the cleanup to miss.
             on(
                 "admin",
-                "CREATE ROLE cella_guards NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT",
+                &format!(
+                    "CREATE ROLE cella_guards NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT;
+                     COMMENT ON ROLE cella_guards IS '{RACE_ROLE}'"
+                ),
             );
         }
         let race = format!("{conn}cella_race");
@@ -1637,11 +1731,29 @@ GRANT SELECT ON t.device, t.seat TO cella_guards;
 INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
 INSERT INTO cella.guard (op, fn, owner) VALUES ('{OP}', 't.once(jsonb)', 't');
 INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
+SET cella.unbound = off;
 ",
                 julien = hex(&device(1).verifying_key().to_bytes()),
                 camille = hex(&device(2).verifying_key().to_bytes()),
             ),
         );
+        // Seeded, a verdict on another seat commits first, making the head.
+        let before = i64::from(seeded);
+        if seeded {
+            let seed = take(
+                "setup",
+                &device(1),
+                JULIEN,
+                "1",
+                "00000000000000000000000000000001",
+            );
+            assert_eq!(
+                ask("setup", &seed).as_deref(),
+                Some("1"),
+                "the seed settles"
+            );
+            on("setup", "COMMIT");
+        }
         let pid = |name: &str| {
             ask(name, "SELECT pg_backend_pid()::text")
                 .and_then(|p| p.parse::<i32>().ok())
@@ -1651,7 +1763,13 @@ INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camill
 
         // A settles and holds the head's lock, uncommitted.
         let submit_a = take("a", &device(1), JULIEN, "7", NONCE);
-        assert_eq!(ask("a", &submit_a).as_deref(), Some("1"), "A settles");
+        let verdict_a = (before + 1).to_string();
+        assert_eq!(
+            ask("a", &submit_a).as_deref(),
+            Some(verdict_a.as_str()),
+            "A settles"
+        );
+        let xid_a = ask("a", "SELECT pg_current_xact_id()::text").expect("A's transaction");
         // B's seat is written, and its submit's statement and the snapshot
         // it opens with begin, before A commits: it blocks on the lock.
         let submit_b = take(
@@ -1664,7 +1782,7 @@ INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camill
         Spi::run_with_args("SELECT dblink_send_query('b', $1)", &[submit_b.into()])
             .expect("B sent");
         Spi::run(
-            "CREATE FUNCTION pg_temp.blocked(b int, a int) RETURNS boolean LANGUAGE plpgsql AS $f$
+            "CREATE OR REPLACE FUNCTION pg_temp.blocked(b int, a int) RETURNS boolean LANGUAGE plpgsql AS $f$
              BEGIN
                FOR i IN 1..1000 LOOP
                  IF a = ANY (pg_blocking_pids(b)) THEN RETURN true; END IF;
@@ -1677,11 +1795,38 @@ INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camill
         let blocked =
             Spi::get_one_with_args::<bool>("SELECT pg_temp.blocked($1, $2)", &[b.into(), a.into()])
                 .expect("B's locks");
-        assert_eq!(blocked, Some(true), "B waits on A's head lock");
+        assert_eq!(blocked, Some(true), "B waits on A");
         assert_eq!(
             Spi::get_one::<bool>("SELECT dblink_is_busy('b') = 1").expect("B busy"),
             Some(true),
             "B's submit has not returned"
+        );
+        // What B waits on: A's transaction, inside the head lock's
+        // `INSERT … ON CONFLICT DO NOTHING`, holding the head's table for
+        // it. A head row already standing does not change it: A's lock
+        // updated the row, and the insert's conflict check waits on the
+        // updater before B reaches `SELECT … FOR UPDATE`, so B never holds
+        // the row's tuple lock.
+        let on_a = ask(
+            "setup",
+            &format!(
+                "SELECT EXISTS (SELECT FROM pg_locks WHERE pid = {b} AND NOT granted
+                   AND locktype = 'transactionid' AND transactionid::text = '{xid_a}')::text"
+            ),
+        );
+        assert_eq!(on_a.as_deref(), Some("true"), "B waits on A's transaction");
+        let on_head = ask(
+            "setup",
+            &format!(
+                "SELECT (bool_or(locktype = 'relation' AND mode = 'RowExclusiveLock')
+                   AND NOT bool_or(locktype = 'tuple'))::text
+                 FROM pg_locks WHERE pid = {b} AND granted AND relation = 'cella.head'::regclass"
+            ),
+        );
+        assert_eq!(
+            on_head.as_deref(),
+            Some("true"),
+            "B waits in the head lock's insert, holding no tuple lock"
         );
 
         on("a", "COMMIT");
@@ -1697,27 +1842,39 @@ INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camill
             .expect("B's results read");
         on("b", "ROLLBACK");
 
-        let entries = ask("setup", "SELECT count(*)::text FROM cella.log");
-        let seats = ask("setup", "SELECT count(*)::text FROM t.seat");
-        for name in ["setup", "a", "b"] {
-            Spi::run_with_args("SELECT dblink_disconnect($1)", &[name.into()]).expect("closed");
-        }
-        on("admin", "DROP DATABASE cella_race WITH (FORCE)");
-        if !had_role {
-            on("admin", "DROP ROLE cella_guards");
-        }
-        Spi::run("SELECT dblink_disconnect('admin')").expect("closed");
-
         assert_eq!(verdict_b, None, "B settles no verdict: {error_b}");
         assert!(
             error_b.contains("seat 7 is taken already"),
             "B is refused by the guard, as it would be serially: {error_b}"
         );
+        let entries = (before + 1).to_string();
         assert_eq!(
-            entries.as_deref(),
-            Some("1"),
-            "exactly one write is accepted"
+            ask("setup", "SELECT count(*)::text FROM cella.log").as_deref(),
+            Some(entries.as_str()),
+            "exactly one of A and B is accepted"
         );
-        assert_eq!(seats.as_deref(), Some("1"), "exactly one seat is taken");
+        assert_eq!(
+            ask(
+                "setup",
+                "SELECT count(*)::text FROM t.seat WHERE seat = '7'"
+            )
+            .as_deref(),
+            Some("1"),
+            "seat 7 is taken once"
+        );
+    }
+
+    /// A and B race for the log's first head, which A's lock makes.
+    #[pg_test]
+    fn a_guard_judges_the_state_after_the_first_head_lock() {
+        alone();
+        race(false);
+    }
+
+    /// A and B race for a head a committed verdict made.
+    #[pg_test]
+    fn a_guard_judges_the_state_after_an_existing_head_lock() {
+        alone();
+        race(true);
     }
 }

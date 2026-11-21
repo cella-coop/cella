@@ -36,4 +36,5 @@ WHERE p.probation IS NOT NULL AND p.stage IN ('candidate', 'invited');
 
 GRANT USAGE ON SCHEMA employment_membership_motion TO cella_app, cella_guards;
 GRANT SELECT ON employment_membership_motion.admission TO cella_app, cella_guards;
+REVOKE EXECUTE ON FUNCTION employment_membership_motion.admitting() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION employment_membership_motion.admitting() TO cella_app, cella_guards;

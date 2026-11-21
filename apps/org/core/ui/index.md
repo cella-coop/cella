@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-11-20
+updated = 2026-11-21
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -8,6 +8,17 @@ page frame, collection component, detail view and drawer, and the
 primitives a slice's blocks compose. It is the only package that holds
 CSS; `cella check feats` refuses a `<style>` or a `style` attribute in any
 other `.svelte` file, so no page or block styles itself.
+
+The shell is dense and calm, inspired by Linear for its lists and
+interaction and by Notion's block editor for a record's body. Rows are
+compact and headers one row; the keyboard reaches everything; each job
+has one component, so every collection shares one view panel and every
+record one page; nothing is on screen that does not help the task at
+hand. A record's body holds its blocks, and whatever else a slice shows
+there is a panel; status and metadata are one quiet line. Choosing among
+options happens in a menu or the drawer, and the content shows only what
+is chosen. Navigation ideas parked for a design session with the
+operator wait in `_corpus/review/2026-10-25/design-session.md`.
 
 ## Tokens
 

@@ -1,6 +1,6 @@
 +++
 title = "Brand"
-updated = 2026-11-19
+updated = 2026-11-21
 +++
 
 `@cella/brand` is cella's house style as one package: the tones and
@@ -26,7 +26,9 @@ which the explorer's settings leave at their defaults:
   `statusC` (0.085), the states' tones, quieter since they colour text
   and tints.
 
-A change of brand is a change of `house.json`, then `cella brand`.
+A change of brand is a change of `house.json`, then `cella brand`. New
+defaults arrive from the explorer as its "Copy settings" JSON, saved
+verbatim as `house.json`.
 
 The brand has no accent. The five status hues are the brand, the mark is
 the five, and an action is plain ink: the accent tone is the paper's, a

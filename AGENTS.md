@@ -318,6 +318,20 @@ entries.**
   spelling, as "Co-operatives UK" and a legal form's "co-operative" do;
   `cella check spelling` refuses the hyphenated word by file and line
   ([enforcement](_corpus/doc/enforcement.md)).
+- **A write's label is mechanical.** Whether a write is confluent,
+  bounded or ordered follows from which writes conflict and what they
+  threaten ([conflicts](_corpus/doc/conflicts.md)): decide it, apply
+  it, and report it in one line. A real domain choice hidden inside a
+  label question, such as whether a correction needs a vote, is the
+  operator's.
+- **Authority is RBAC in cella's own terms**: users, roles,
+  permissions, assignment, constraints, and cella's
+  [glossary](_corpus/doc/glossary.md). Name and justify a concept by
+  those, never by what a word means in seedling, sociocracy or
+  Holacracy; those models are use cases the RBAC represents.
+- **A unit of build work is an increment**, never a slice: "slice"
+  means a feat or a graft. A test scoped to exactly one feat or graft is
+  a slice test; one spanning several is e2e.
 
 ## Workflow
 

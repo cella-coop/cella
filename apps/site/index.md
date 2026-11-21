@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-11-19
+updated = 2026-11-21
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -643,7 +643,10 @@ forge does not learn who pushed a version for the text's sake.
 
 ## How it lands
 
-The site's work lands as every stream's does, through the kept stream
+The operator works on the site and the brand together, in a session on
+their laptop that asks the box for site work itself; other sessions
+neither flag, hold nor question the site's streams. The site's work
+lands as every stream's does, through the kept stream
 `site`, which the operator owns and whose merge leaves it standing.
 The site session works on it and never pushes main: each of its
 commits is one change, carrying its `Change-Id:` trailer, so the queue

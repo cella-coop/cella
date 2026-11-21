@@ -177,6 +177,8 @@ cella test    # Rust and tool tests, each slice's tests, then the end-to-end sce
 
 ## Docs
 
+- [Vision](_corpus/doc/vision.md): what cella is for, and the few
+  commitments that stay fixed.
 - [Architecture](_corpus/doc/architecture.md): the axioms, feats,
   grafts, guards and the shell.
 - [Trust](_corpus/doc/trust.md): the three kinds of command, the notary

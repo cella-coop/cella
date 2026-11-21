@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -22,7 +22,7 @@ a power covers ([circles](#circles)). Declared by `project`.
 - `membership_project.pot`: each project's budget, what was shared from it
   and what remains, in cents. It reads as its reader.
 - `membership_project.lead` and `membership_project.member` (`sql/004-crew.sql`):
-  a project's crew, Linear's lead and members, independent of who wrote
+  a project's crew, its lead and its members, independent of who wrote
   its log: at most one lead, any number of members. A trigger refuses a
   project that is missing or archived, and a person who is not an active
   member (SQLSTATE `09000`). A crew write replaces the whole crew.

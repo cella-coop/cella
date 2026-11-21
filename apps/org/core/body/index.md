@@ -5,8 +5,9 @@ updated = 2026-11-22
 
 Core's body: free-form content as a Loro tree of blocks, its
 canonical form, the edits that change it and the block editor that
-draws it, which every slice that keeps a body builds on. It is a
-library of org's core, `apps/org/core/body` (`@cella/org-body`), pure
+draws it, inspired by Notion's block editor, which every slice that
+keeps a body builds on. It is a library of org's core,
+`apps/org/core/body` (`@cella/org-body`), pure
 TypeScript, and no feat: it has no schema, no SQL and no actions of its
 own. The document feat keeps its drafts and versions in it
 ([document](../../feats/document/index.md)), and the task feat each
@@ -363,7 +364,7 @@ a comment table in its schema, with a foreign key to its record and the
 author's to `person.person`, and its own post and resolve actions and
 folds. What every feat shares is drawn here, in the UI core's comment
 parts ([comments](../ui/index.md#comments)): `Thread`, a root comment
-with its flat replies under it, one level as in Linear, in one quiet
+with its flat replies under it, one level, in one quiet
 card, each comment in its rich text, and at the card's foot the box
 that replies; at a comment's top right, on hover, a smiley that adds a
 reaction, and on the root Reply, which goes to that box, and Resolve,

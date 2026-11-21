@@ -317,6 +317,16 @@ entries.**
 - **Docs are present-tense** and say what the thing is. A feat's doc is its
   `index.md`; when you change a feat, update its doc and its `updated`.
   No tool sees a doc's tense or its `updated`; review holds both.
+- **Cella's design is said by its principles**, never by another
+  product as the reference. A doc, a comment, a fixture or a string says
+  what a thing is (dense, calm, keyboard-first, a one-row header, flat
+  replies); it may name a product as an inspiration, "inspired by
+  Linear" or "inspired by Notion's block editor", once where naming it
+  helps, never in wording that reads as copying it: no product's
+  possessive as the model of a part, no "as it chooses them", and never
+  what another product would do as the test. A product a coop runs
+  today, named as a fact, is no reference. No tool sees it; review holds
+  it ([enforcement](_corpus/doc/enforcement.md)).
 - **Write "coop" and "coops"**, never with a hyphen, in every string,
   reason, comment, fixture, doc and test. A proper name keeps its own
   spelling, as "Co-operatives UK" and a legal form's "co-operative" do;

@@ -186,7 +186,7 @@ draws.
   Settings, so a feature that owns none, as membership, which adds to
   the people, or one whose only collection is Settings' or unlisted, as
   imports and files, shows nothing of its own. A run of features under
-  an accordion the circle named sits under it, as Linear's teams, its
+  an accordion the circle named sits under it, its
   name and a caret, flat, never nested, a dot on a shut one whose
   collections hold rows waiting on the acting member, whole whatever
   the lens as the Inbox is; open, its collections hang from a guide
@@ -208,7 +208,7 @@ draws.
   then the account menu, the signed-in member, whose menu holds their
   address, Settings and Sign out, beside one icon button for the theme,
   which cycles system, light and dark and shows the current one. Settings is its own
-  sidebar, one for the member and the coop as Linear's, in place of
+  sidebar, one for the member and the coop, in place of
   the top and the features while one of its pages is open: Back to app,
   which returns to the last page left, then Settings' own heading, the
   sidebar's title, above the `platform` collections in two groups, each
@@ -318,8 +318,8 @@ draws.
   `ProposeInstead`, whose submit starts with Save
   ([enforcement](../../../../_corpus/doc/enforcement.md)).
 - `Frame` (`PageFrame.svelte`): the one page frame, its header one
-  compact row as Linear's, spanning the content and the drawer: on an
-  item, a breadcrumb as Linear's, its collection's icon and name as the
+  compact row, spanning the content and the drawer: on an
+  item, a breadcrumb, its collection's icon and name as the
   sidebar shows them, muted, a link back to the collection, a small
   caret, then the item's title in the text's colour, which alone gives
   way to a narrow row, cut short by an ellipsis (the circle is left out,
@@ -357,8 +357,8 @@ draws.
   or broken, with the error's status and message, inside the shell.
 - `Collection`: the one collection component, the same header, filter
   bar, view bar and rows for every collection, and a drawer holding one
-  panel, View (`Viewing`), of one shape for every collection, as
-  Linear's display menu, display only: layout, grouping, sort and
+  panel, View (`Viewing`), of one shape for every collection, a
+  display menu that changes the display only: layout, grouping, sort and
   fields. At its top the layout, a segmented control of icons (list ·
   table · gallery · board · calendar, those the
   collection's fields allow; an address or a saved view naming a layout
@@ -393,7 +393,7 @@ draws.
   disabled with no lens or where the lens leaves the collection whole;
   and last, while a view is being saved, its name and its icon. The
   panel holds how a view looks alone: what is done to a view is its
-  chip's menu in the view bar (`ContextMenu`), as Linear's, every view's
+  chip's menu in the view bar (`ContextMenu`), every view's
   Pin to sidebar (or Unpin from sidebar), which pins it under Pinned,
   and Duplicate, which saves a copy of it as one of the viewer's own,
   named "… copy", just after it, and opens it; and on one of the
@@ -484,7 +484,7 @@ draws.
   None, and the view's order within each; so a page of a hundred continues
   the group the last one ended in, under its header again, and each
   header's count is the group's whole, read with the page. A group's
-  header is a bar across the row's width, as Linear's, coloured only
+  header is a bar across the row's width, coloured only
   where the field's values are a closed set the code declares, a
   handful (`closed` in `models/view.ts`: a state, a priority, a
   boolean): a state's bar is a subtle gradient in its tone, or, where
@@ -513,10 +513,10 @@ draws.
   other, and is drawn where the view's order puts it, once that is
   among the lane's drawn cards. A calendar places every row the view
   keeps on the days it shows. `Gallery`
-  lays the items out as cards (`Tile`, drawn as Linear's: a muted reference and a person's avatar on top, the title in two lines at most, the other fields as quiet unlabelled chips (a hairline outline with an icon or a tone's dot, a record its filled `Chip`, none drawn for an empty field) and a muted created or updated line at the foot); `Board` puts them in a column
+  lays the items out as cards (`Tile`, compact and quiet: a muted reference and a person's avatar on top, the title in two lines at most, the other fields as quiet unlabelled chips (a hairline outline with an icon or a tone's dot, a record its filled `Chip`, none drawn for an empty field) and a muted created or updated line at the foot); `Board` puts them in a column
   per value of an enumeration, a person or a circle, each with its
-  count, the board offered only where a field is one of them. As
-  Linear's, its column headers are one row across the top, each value's
+  count, the board offered only where a field is one of them. Its
+  column headers are one row across the top, each value's
   chip, its count over the whole board and, where the collection offers
   New, a + that opens it; the row stays pinned to the top of the
   content as it scrolls down and moves across with the columns
@@ -622,8 +622,8 @@ draws.
   every layout's: a list's, a table's and a gallery's rows, a
   board's cards in each column and a calendar's in each day, each read
   in that order by the one statement, so the next hundred continue it.
-- `Detail`: the one record page, the same for every collection, as
-  Linear's issue page. The content is the record's, one column centred
+- `Detail`: the one record page, the same for every collection. The
+  content is the record's, one column centred
   in it: its title, large, then its words where it holds them as text, a
   circle's purpose or a report's caption (`summary`, in the text face as
   `Prose`), then its overview as its record page layout lays it out
@@ -633,8 +633,8 @@ draws.
   takes comments (`comment`). Each slice gives its events newest first
   (`activity`), a comment's words as its `body`; the page merges every
   slice's and shows them oldest first, the box last. The drawer's
-  Details panel holds its properties, in sections as Linear's drawer
-  has them, nothing boxed and no form in it, each under the one heading,
+  Details panel holds its properties, in flat sections,
+  nothing boxed and no form in it, each under the one heading,
   a small gap under it: Properties, its state first, then who and
   where, then its phrases; and Dates, its days, the record's Created
   and Updated last. A slice names another section by a property's
@@ -948,8 +948,8 @@ draws.
   `models/menu.ts`); a press on its buttons never takes the focus, so the
   caret stays. As a `menu` it fades and grows in quickly from the corner
   it opens at.
-- `ContextMenu`: what can be done to a target, a chip, a row, a card, as
-  Linear's: the target wrapped, its menu built from `items`, plain data
+- `ContextMenu`: what can be done to a target, a chip, a row, a card,
+  one menu on every target: the target wrapped, its menu built from `items`, plain data
   (`MenuEntry` in `models/menu.ts`): each item a `label`, an `icon`, else
   its verb's (`verb`, as a button's), a shortcut's hint (`kbd`), what
   choosing it does (`onselect`), `danger` for a write that cannot be
@@ -1087,7 +1087,7 @@ block wrapped around it.
 
 ### Comments
 
-Every comment is drawn by the same parts, as Linear draws them: a
+Every comment is drawn by the same parts, flat and quiet: a
 record's threads (core body's `Thread`), a motion's discussion and a
 document's comments alike, under the record's Activity.
 
@@ -1228,7 +1228,7 @@ Its inner elements are the UI core's, used inside panels and out:
   is made and a typed value on leaving it or on Enter, Escape taking a
   typed edit back (`committing`); `Setting` draws its field so.
 
-`bare` draws it compactly, as Linear's properties: its icon and its
+`bare` draws it compactly: its icon and its
 value alone, its label only its tooltip and its accessible name. The
 icon is the value's own lead where it has one, else the field's
 (`icon`); a quiet word or two before the value (`lead`, "closes",

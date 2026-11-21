@@ -12,7 +12,7 @@
   import Value from './Value.svelte'
 
   // The header over a group of a list's, a table's or a
-  // gallery's rows, as Linear's: a solid bar across its width. A closed
+  // gallery's rows: a solid bar across its width. A closed
   // set's (`closed`: a state, a priority, a boolean, whose values the code
   // declares and are a handful) keeps its colour: a subtle gradient in its
   // tone, or in an ink seeded by its value where the tone has none

@@ -4,7 +4,7 @@ import type { actions, Crew } from '../models/actions.ts'
 
 const op = 'membership-project:project:crew' satisfies keyof typeof actions
 
-// Sets who leads a project and who's on it, Linear's lead and members,
+// Sets who leads a project and who's on it, its lead and its members,
 // independent of who edits it: the lead replaced by the one named, or by
 // no one, and the members replaced by the whole list named. The graft's
 // trigger refuses one not an active member.

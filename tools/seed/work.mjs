@@ -1,5 +1,5 @@
 // seed, work: loads a mock coop's projects with their milestones,
-// budgets and shares, their crew, Linear's lead and members, its tasks,
+// budgets and shares, their crew, its lead and its members, its tasks,
 // each its circle's, and its timesheets into the project,
 // task and timesheet schemas and their grafts' (contact-project,
 // invoice-project, membership-project, membership-task, project-task,

@@ -2,7 +2,7 @@
   import { Pick, useWrites } from '@cella/org-ui'
   import type { Pot } from '../../models/share.ts'
 
-  // Who runs the project, Linear's lead and members, independent of who
+  // Who runs the project, its lead and its members, independent of who
   // edits it: both from active membership, the lead one of them or no
   // one, the members as many as join it, chosen in the popover of its
   // People property. Each choice writes the whole crew, which replaces

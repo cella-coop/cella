@@ -61,7 +61,7 @@
 </button>
 
 <dialog bind:this={state.dialog} class="menu" onclick={onbackdrop} aria-label="Jump to">
-  <!-- svelte-ignore a11y_autofocus: the menu opens to type into, as Linear's does -->
+  <!-- svelte-ignore a11y_autofocus: the menu opens to type into, keyboard first -->
   <!-- A combobox over its listbox: focus stays in the input, and the
        active option is announced through aria-activedescendant. -->
   <input

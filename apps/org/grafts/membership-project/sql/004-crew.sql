@@ -1,4 +1,4 @@
--- Who runs a project day to day, Linear's lead and members, independent
+-- Who runs a project day to day, its lead and its members, independent
 -- of who wrote its log: at most one lead, as many members as join it,
 -- both active members as membership-task's assignee is one. The last
 -- crew written replaces the whole of it.

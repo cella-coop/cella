@@ -4,7 +4,7 @@
   import type { Option } from '../models/select.ts'
   import Choice from './Choice.svelte'
 
-  // What a property's popover offers, as Linear's does: a search box over
+  // What a property's popover offers: a search box over
   // the options, each with its icon, its tone's dot or its avatar, the
   // chosen ones wearing a check. One choice closes it as it is made; with
   // `multi` each press toggles and it stays open. Typing filters; the

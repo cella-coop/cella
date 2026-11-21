@@ -276,7 +276,7 @@
   const customPin = (c: Custom): Pin => ({ collection: name, view: c.id, name: c.name, ...(c.icon ? { icon: c.icon } : {}), href: customLink(c) })
   const presetPin = (p: Preset): Pin => ({ collection: name, view: p.id, name: p.id === 'all' ? title : `${title}: ${p.name}`, ...(p.icon ? { icon: p.icon } : {}), href: presetLink(p) })
 
-  // A chip's menu, as Linear's: what can be done to the view, here and
+  // A chip's menu: what can be done to the view, here and
   // not in the View panel, which holds how it looks. Every view pins and
   // duplicates; the viewer's own also renames in place on its chip,
   // changes its icon and is deleted.
@@ -784,7 +784,7 @@
 {/snippet}
 
 <style>
-  /* The view bar, as Linear's: quiet tabs, the active one on a sunk fill,
+  /* The view bar: quiet tabs, the active one on a sunk fill,
      and the button that saves what is shown as a new view. */
   .viewbar {
     display: flex;

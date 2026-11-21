@@ -11,7 +11,7 @@
   import Icon from './Icon.svelte'
   import Tick from './Tick.svelte'
 
-  // A target's context menu, as Linear's: what can be done to a chip, a
+  // A target's context menu: what can be done to a chip, a
   // row, a card, built from `items` as data (`models/menu.ts`). It opens
   // on a right click, a long press on touch, the Menu key or Shift+F10
   // where the target has the focus, and from the ⋯ the target shows on
@@ -313,7 +313,7 @@
     background: var(--hover);
     color: var(--text);
   }
-  /* Compact rows, as Linear's: a mark in the muted ink, the label, a
+  /* Compact rows: a mark in the muted ink, the label, a
      shortcut's hint and a submenu's chevron at the end; the row the
      pointer or the keyboard is on filled with the hover. Stronger than
      `Floating`'s buttons, which it lays out its own way. */

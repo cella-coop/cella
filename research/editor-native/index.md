@@ -1,6 +1,6 @@
 +++
 title = "Block editor spike: native"
-updated = 2026-10-24
+updated = 2026-11-22
 +++
 
 # Block editor spike: native
@@ -44,7 +44,7 @@ delta.
 It has Enter split with marks, Backspace and Delete merge, arrows across
 blocks, Tab nesting, markdown shortcuts (`#`–`###`, `-`, `1.`, `[]`, `>`,
 ```` ``` ````, `---`), a filterable keyboard slash menu, Ctrl-B/I/E/K with
-pending marks and a selection toolbar, Notion-style block selection
+pending marks and a selection toolbar, whole-block selection
 (Shift-arrows at an edge, Escape, the handle, or a drag leaving its block)
 that deletes, copies, cuts, nests and moves, a drag handle dropping before,
 after or into a block, fragment and plain-text clipboard, an atomic

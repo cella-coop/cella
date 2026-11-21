@@ -7,7 +7,7 @@ export interface Granted {
   granted: string
 }
 
-// Who runs the project, Linear's lead or one of its members: an active
+// Who runs the project, its lead or one of its members: an active
 // member, by address and name.
 export interface Crewed {
   address: string

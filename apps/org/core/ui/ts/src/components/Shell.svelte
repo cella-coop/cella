@@ -291,7 +291,7 @@
     </div>
 
     <!-- The features of the circle the member is in, in its order: a run
-         under an accordion as Linear's teams, the name and a caret, no
+         under an accordion, the name and a caret, no
          icon, open, its collections indented on a guide line; a run under
          none listed flat. More… opens the circle's features page. -->
     <div class="middle">

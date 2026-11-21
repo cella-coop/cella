@@ -4,7 +4,7 @@ export const actions = {
   // spends the project's budget, a right set in advance: waits only when
   // what is left of it runs out
   'membership-project:project:share': bounded('budget', { power: 'set-budget', amount: 'amount' }),
-  // the last crew written stands, Linear's lead and members, independent
+  // the last crew written stands, its lead and its members, independent
   // of who edits the project
   'membership-project:project:crew': confluent({ power: 'manage-project' }),
 } satisfies Actions

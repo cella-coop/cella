@@ -5,7 +5,7 @@
 // them, whatever its fields, and no
 // Filter and no search box, which are the filter bar's (`filter` covers
 // those, including the lens's circle as a chip, "Circle is <name>", no
-// longer a row here); on a board, Columns above Grouping instead, as Linear's.
+// longer a row here); on a board, Columns above Grouping instead.
 // On tasks, a board, Columns is its enumeration, migrated from the
 // grouping an older view named, and Grouping opens on None, one lane,
 // until it names a field of its own, each lane the whole set of columns;

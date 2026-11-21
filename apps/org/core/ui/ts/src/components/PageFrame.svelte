@@ -9,7 +9,7 @@
   import Badge from './Badge.svelte'
   import Icon from './Icon.svelte'
 
-  // The one page frame, its header one compact row as Linear's: on an
+  // The one page frame, its header one compact row: on an
   // item, a breadcrumb, its collection's icon and name, the way back,
   // then the item's name; elsewhere the page's icon and name; either with
   // its count and status; the page's tabs right after it, a collection's
@@ -193,7 +193,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* The breadcrumb as Linear's: the collection quiet and whole, a small
+  /* The breadcrumb: the collection quiet and whole, a small
      caret, then the item's name in the text's own colour, which alone
      gives way to the row, cut short by an ellipsis. */
   .crumbs {

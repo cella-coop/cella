@@ -23,7 +23,7 @@
   import { useTab } from '../hooks/useTab.ts'
   import { judging } from '../hooks/useRefusals.ts'
 
-  // The one record page, as Linear's issue page: in the content, the
+  // The one record page, one centred column: in the content, the
   // record's title, large, its own words where it holds them as text,
   // its free-form content, and under a hairline its Activity, oldest
   // first, with the box that adds a comment where

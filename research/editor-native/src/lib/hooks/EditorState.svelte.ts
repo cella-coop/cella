@@ -1031,7 +1031,7 @@ export class EditorState {
   }
 
   // Pointer: a drag that leaves the block it started in turns into a block
-  // selection, as Notion's does; native selection cannot span two
+  // selection of whole blocks; native selection cannot span two
   // contenteditables.
   pointerdown(e: PointerEvent): void {
     const target = e.target as HTMLElement

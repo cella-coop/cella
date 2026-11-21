@@ -1,8 +1,8 @@
 import type { Component } from 'svelte'
 import { stated, type Prop } from './view.ts'
 
-// The drawer's properties, laid out to be read at a glance, as Linear's
-// are: sections, each a quiet heading over rows of one height. Every
+// The drawer's properties, laid out to be read at a glance: sections,
+// each a quiet heading over rows of one height. Every
 // row is bare, an icon and its value, its name only its tooltip and its
 // accessible name: the value's own lead says what it is where it has
 // one (a state's pill, a priority's bars, a person's avatar, a circle's

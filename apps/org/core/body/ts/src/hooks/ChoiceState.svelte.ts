@@ -3,7 +3,7 @@ import { atomic, exists, text, type TreeID } from '../models/blocks.ts'
 import * as ops from '../models/edits.ts'
 import type { EditorState } from './EditorState.svelte.ts'
 
-// Blocks chosen whole, as Notion chooses them: native selection cannot
+// Blocks chosen whole, never a run of text across them: native selection cannot
 // span two editable blocks, so a selection across blocks is a range of
 // blocks, from an anchor to a focus in reading order, grown to cover
 // their subtrees. Shift and an arrow at a block's edge, Escape, a click

@@ -19,7 +19,7 @@
   // naming a record wears its collection's `icon` before its text, in
   // the record's own ink (`ink`, `models/ink.ts`'s `inkOf`) where one is
   // given; one with neither wears the kit's own `Dot` instead, in its
-  // tone or its ink, as Linear's chips do, so a state is never told by
+  // tone or its ink, so a state is never told by
   // colour alone but always carries one. A status wears its category's
   // glyph (`Glyph`) in place of the dot, its `stage`.
   let { tone = 'neutral', icon, ink, stage, children }: { tone?: Tone; icon?: Component<any>; ink?: number; stage?: Stage; children: Snippet } = $props()

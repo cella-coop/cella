@@ -22,7 +22,7 @@
   import PropEdit from './PropEdit.svelte'
   import Value from './Value.svelte'
 
-  // The drawer's properties as Linear's: sections under the one heading,
+  // The drawer's properties, read at a glance: sections under the one heading,
   // Properties, then any its slices name, then Dates, each of rows of one
   // height a step in from it. Every row is a bare `Field`, its icon and
   // its value, no name shown: its name is its tooltip and its accessible

@@ -25,7 +25,7 @@ member = "camille@lanterne.example"
 amount = 300000
 granted = 2026-10-12
 
-# Who runs each client project day to day, Linear's lead and members,
+# Who runs each client project day to day, its lead and its members,
 # independent of who edited it: the studio's own, un-crewed.
 
 [[crew]]

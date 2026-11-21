@@ -23,8 +23,8 @@
   import Segmented from './Segmented.svelte'
   import Select from './Select.svelte'
 
-  // The drawer's View panel, of one shape for every collection, as
-  // Linear's display menu: the layout on top, then the same rows in the
+  // The drawer's View panel, of one shape for every collection, for
+  // display alone: the layout on top, then the same rows in the
   // same order, each a label and a dropdown, Group by and Order by, then
   // Fields, what is shown, and Circles, whether the view reads the lens's
   // circle or every circle the reader reads. It holds how a view looks
@@ -219,7 +219,7 @@
 
   <div class="rows" {@attach following} {@attach nearing}>
     {#if spec.layout === 'board'}
-      <!-- A board's columns, above its Grouping, as Linear's: the
+      <!-- A board's columns, above its Grouping: the
            enumeration, person or circle its cards stand in, always
            chosen, never None. -->
       <span class="label" id="{id}-columns">Columns</span>

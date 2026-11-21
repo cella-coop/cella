@@ -8,7 +8,7 @@
   import Value from './Value.svelte'
   import Icon from './Icon.svelte'
 
-  // An item as a card in a gallery or on a board, laid out as Linear's:
+  // An item as a card in a gallery or on a board, compact and calm:
   // a muted reference (the first monospaced field the view chose) at the
   // top left and, at the right, the avatar of the first field naming a
   // person; then its title, two lines at most, after its own icon; then

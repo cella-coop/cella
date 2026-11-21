@@ -6,7 +6,7 @@ import Shares from './blocks/Shares.svelte'
 
 // The graft's client side: what each project has shared out of its
 // budget, a project's shares and granting one in its Budget tab, its
-// crew, Linear's lead and members, set in its People property's popover, and a member's
+// crew, its lead and its members, set in its People property's popover, and a member's
 // shares under Own and decide.
 export const app: App = {
   name: 'membership-project',

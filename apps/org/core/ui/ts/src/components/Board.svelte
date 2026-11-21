@@ -12,7 +12,7 @@
   import Group from './Group.svelte'
   import Tile from './Tile.svelte'
 
-  // The one board, as Linear's: a column per value of the enumeration,
+  // The one board: a column per value of the enumeration,
   // the person or the circle it groups by, in the declared order, its
   // header in one row across the top, pinned there as the page scrolls
   // down and moving across with the columns, each with its count over the

@@ -166,7 +166,7 @@
     opacity: 0.6;
   }
 
-  /* A card's property as a quiet chip, as Linear's board draws them. */
+  /* A card's property as a quiet chip, unlabelled. */
   .chip {
     padding: 0 var(--space-2);
     border: 1px solid var(--line);

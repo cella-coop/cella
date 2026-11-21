@@ -31,3 +31,5 @@ BEGIN ATOMIC
 END;
 
 COMMENT ON FUNCTION account_membership_patronage_transaction.federation(text) IS 'audience: shared by year: the coop''s figures of a distributed year, counts and sums that name no one';
+REVOKE EXECUTE ON FUNCTION account_membership_patronage_transaction.federation(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION account_membership_patronage_transaction.federation(text) TO cella_app;

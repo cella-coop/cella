@@ -15,11 +15,19 @@ type Page = Bodied & { id: string }
 // merged in, which Loro does without changing what is already there.
 export class BodyState {
   readonly #page: () => Page
+  // The one record this instance is for, taken once at construction: its
+  // doc, its live session and the snapshot it ever imports are all this
+  // record's alone, so a caller kept across a navigation it should not
+  // survive (a missing `{#key}`, say) still never merges another
+  // record's body into this one's.
+  readonly #id: string
   doc: LoroDoc | null = $state.raw(null)
   live: LiveState | null = $state.raw(null)
 
   constructor(collection: () => string, page: () => Page) {
     this.#page = page
+    this.#id = page().id
+    const id = this.#id
     const writes = useWrites()
     onMount(() => {
       const doc = createDoc()
@@ -27,7 +35,6 @@ export class BodyState {
       if (snapshot) {
         doc.import(b64.decode(snapshot))
       }
-      const id = this.#page().id
       const live = new LiveState(doc, {
         live: () => `/${collection()}/${encodeURIComponent(id)}/body/live`,
         save: (write, fields) => writes.send(write, fields, id, collection()),
@@ -43,7 +50,13 @@ export class BodyState {
       }
     })
     $effect(() => {
-      const snapshot = this.#page().snapshot
+      const current = this.#page()
+      // Never this record's own: a page that runs ahead of this
+      // instance's record while the next one reads is not imported.
+      if (current.id !== id) {
+        return
+      }
+      const snapshot = current.snapshot
       if (snapshot) {
         untrack(() => this.doc)?.import(b64.decode(snapshot))
       }
@@ -55,7 +68,7 @@ export class BodyState {
   get canon(): Canon | null {
     const live = this.live
     if (!live || !this.doc) {
-      return this.#page().canon
+      return this.#page().id === this.#id ? this.#page().canon : null
     }
     void live.hash
     return canonical(this.doc)

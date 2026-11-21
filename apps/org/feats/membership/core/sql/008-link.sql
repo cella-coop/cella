@@ -118,3 +118,5 @@ BEGIN ATOMIC
     AND NOT EXISTS (SELECT FROM membership.invitation i WHERE i.member = m.address);
 END;
 COMMENT ON FUNCTION membership.invited(bytea) IS 'audience: keyed by secret: whom a link invites, for whoever holds its secret';
+REVOKE EXECUTE ON FUNCTION membership.invited(bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION membership.invited(bytea) TO cella_app;

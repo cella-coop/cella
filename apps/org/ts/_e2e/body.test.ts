@@ -572,3 +572,114 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
     }
   })
 }
+
+// A client-side navigation from one record to another of the same
+// collection, as Ctrl K's own jump makes it (never a full page load),
+// must never keep the first record's body shown, and must never import
+// the second record's snapshot into the first record's Loro document,
+// which the next autosave would otherwise write back into the first:
+// the body remounts by the record shown, and BodyState binds to its own
+// record for its lifetime. In every browser.
+const navTasks: Record<string, [from: string, to: string, fromText: string, query: string, toText: string]> = {
+  chromium: ['t-56', 't-55', 'A label on each machine with the year it was bought', 'backup and its last test', "The studio's own files and the password manager's export"],
+  firefox: ['t-46', 't-47', 'Every domain Lanterne or a client keeps through the studio', 'Move the staging servers', 'Move the staging copies of every site to the new host'],
+  webkit: ['t-10', 't-11', "October's newsletter to Nuvola's list", 'Social calendar, November', 'Draft the week-by-week posts for November'],
+}
+for (const [name, launch] of browsers().filter(([n]) => n in navTasks)) {
+  test(`${name}: jumping client-side from one task to another shows only the second task's body, and its edit never reaches the first`, async () => {
+    const [from, to, fromText, query, toText] = navTasks[name]
+    const su = new pg.Client()
+    await su.connect()
+    const { base, stop } = await serve()
+    const browser = await launch()
+    const errors: string[] = []
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, base, lea)
+      const page = await context.newPage()
+      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+      await page.goto(`${base}/tasks/${from}`)
+      await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
+      await shows(page, [fromText], `${name}: the first task`)
+
+      // Ctrl K's own jump: a client-side `goto`, never a full page
+      // load, so a BodyState kept across it, or a body never
+      // remounted, is exactly what would show the bug.
+      await page.getByRole('button', { name: /Jump to/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Jump to' })
+      await dialog.waitFor()
+      await dialog.getByRole('combobox', { name: 'Jump to' }).fill(query)
+      await dialog.getByRole('option').first().click()
+      await page.waitForURL(`${base}/tasks/${to}`)
+
+      await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
+      await shows(page, [toText], `${name}: the second task, right after the client-side jump`)
+      const shownAfterJump = (await page.locator('main [role=document]').first().textContent()) ?? ''
+      assert.ok(!shownAfterJump.includes(fromText), `${name}: the first task's body is gone once the second task shows`)
+
+      const line = `an edit of the second task, right after a client-side jump, in ${name}`
+      await editor(page).locator('[contenteditable=true]').last().click()
+      await page.keyboard.press('End')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type(line)
+      await saved(page)
+
+      // A full reload of the first task: untouched by the jump, and by
+      // the edit the second task's autosave just saved.
+      await page.goto(`${base}/tasks/${from}`)
+      await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
+      await shows(page, [fromText], `${name}: the first task, reloaded`)
+      const shownAfterReload = (await page.locator('main [role=document]').first().textContent()) ?? ''
+      assert.ok(!shownAfterReload.includes(line), `${name}: the first task shows none of the second task's edit`)
+
+      const row = await su.query<{ text: string }>('SELECT cella.document_text(body) AS text FROM task.task WHERE id = $1', [from])
+      assert.ok(!(row.rows[0]?.text ?? '').includes(line), `${name}: the first task's saved body never took the second task's edit`)
+      assert.deepEqual(errors, [], `${name}: the pages threw nothing`)
+    } finally {
+      await browser.close()
+      await stop()
+      await su.end()
+    }
+  })
+}
+
+// Projects to projects client-side, Ctrl K from one project to another:
+// the same remount must show the second project's own body with no
+// error, which was the same cause as the task scenario above: the data
+// request itself answers 200, and the "Error 500" was this browser's
+// own, the boundary's default for an uncaught exception, thrown from
+// the body merging the next project's snapshot into the first's doc. In
+// every browser.
+eachBrowser((name, launch) => {
+  test(`${name}: jumping client-side from one project to another shows the second project, never the boundary's "Error 500"`, async () => {
+    const { base, stop } = await serve()
+    const browser = await launch()
+    const errors: string[] = []
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, base, camille)
+      const page = await context.newPage()
+      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+      await page.goto(`${base}/projects/terres-report`)
+      await page.waitForSelector('[data-body]', { timeout: 20_000 })
+
+      await page.getByRole('button', { name: /Jump to/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Jump to' })
+      await dialog.waitFor()
+      await dialog.getByRole('combobox', { name: 'Jump to' }).fill('The statutes, revised for 2027')
+      await dialog.getByRole('option').first().click()
+      await page.waitForURL(`${base}/projects/statutes-2027`)
+
+      await page.waitForSelector('[data-body]', { timeout: 20_000 })
+      await shows(page, ['The statutes are the founders'], `${name}: the second project`)
+      // Past the ~2.5 s the bug took to throw.
+      await page.waitForTimeout(3_000)
+      assert.equal(await page.locator('[data-failed]').count(), 0, `${name}: no "Something broke" boundary shows`)
+      assert.equal(await page.getByText('Error 500').count(), 0, `${name}: the client never shows "Error 500"`)
+      assert.deepEqual(errors, [], `${name}: the pages threw nothing`)
+    } finally {
+      await browser.close()
+      await stop()
+    }
+  })
+})

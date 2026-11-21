@@ -176,7 +176,9 @@
       {#if subtitle}<p class="reference">{subtitle}</p>{/if}
     </hgroup>
     {#if first && summary}<Prose text={summary} />{/if}
-    {#if first && layout === 'body'}{@render body?.()}{/if}
+    <!-- Keyed by the record shown, so a body reused for the next record
+         starts afresh over its own document, never keeps the last. -->
+    {#if first && layout === 'body'}{#key record}{@render body?.()}{/key}{/if}
     {#if first && shown.length}
       <Panel title="Figures" icon={ChartBar}>
         <Stats items={shown} />
@@ -184,7 +186,9 @@
     {/if}
     {@render children?.()}
     {#if first && layout === 'panels' && body}
-      <Notes {record} {blank}>{@render body()}</Notes>
+      {#key record}
+        <Notes {record} {blank}>{@render body()}</Notes>
+      {/key}
     {/if}
     {#if first && (activity.length || comment)}
       <!-- Its heading heads what happened: with no event and no thread

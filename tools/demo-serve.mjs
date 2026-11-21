@@ -816,13 +816,19 @@ function prepare(res, { again = false } = {}) {
     script: `<script>
 (async () => {
   const state = document.getElementById('state')
-  for (let i = 0; i < 120; i++) {
+  // An hour of tries outlasts the idle window that frees a seat; past it
+  // the page offers to try again, never stopping silently.
+  for (let i = 0; i < 900; i++) {
     const res = await fetch('/_demo/start', { method: 'POST', credentials: 'same-origin' }).catch(() => null)
     if (res && res.ok) { location.reload(); return }
     const text = res ? await res.text() : 'The demo cannot be reached.'
     state.textContent = text
     await new Promise((r) => setTimeout(r, res && res.status === 503 ? 4000 : 15000))
   }
+  const again = document.createElement('a')
+  again.href = location.href
+  again.textContent = 'Try again'
+  state.append(' ', again)
 })()
 </script>`,
   })

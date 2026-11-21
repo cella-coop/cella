@@ -24,3 +24,5 @@ BEGIN ATOMIC
 END;
 
 COMMENT ON FUNCTION account_transaction.about() IS 'audience: shared by id, category, flow: the chart''s own account names an entry posts to and whether it is income, expense or a move, never a held account''s name nor any amount; the journal''s list joins it onto the entries its reader reads';
+REVOKE EXECUTE ON FUNCTION account_transaction.about() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION account_transaction.about() TO cella_app;

@@ -1527,4 +1527,197 @@ END $$"#
         Spi::run("SET LOCAL cella.fold_redacting = off").expect("off");
         assert!(!redacting());
     }
+
+    /// Runs `statement` on the dblink session `conn`, which commits it
+    /// unless the session holds a transaction open.
+    fn on(conn: &str, statement: &str) {
+        Spi::run_with_args(
+            "SELECT dblink_exec($1, $2)",
+            &[conn.into(), statement.into()],
+        )
+        .unwrap_or_else(|e| panic!("{conn}: {statement}: {e}"));
+    }
+
+    /// The one text `query` answers on the dblink session `conn`.
+    fn ask(conn: &str, query: &str) -> Option<String> {
+        Spi::get_one_with_args::<String>(
+            "SELECT (array_agg(v))[1] FROM dblink($1, $2) AS r(v text)",
+            &[conn.into(), query.into()],
+        )
+        .unwrap_or_else(|e| panic!("{conn}: {query}: {e}"))
+    }
+
+    /// Opens a write on the dblink session `conn` as `actor` from `key`,
+    /// as a handler does: begun, then its state, a row taking `seat`;
+    /// returns the submit that settles it, unsent.
+    fn take(conn: &str, key: &SigningKey, actor: &str, seat: &str, nonce: &str) -> String {
+        let request = json!({ "seat": seat });
+        let envelope = signed(key, actor, &request, nonce);
+        let device = hex(&key.verifying_key().to_bytes());
+        on(conn, "BEGIN");
+        ask(
+            conn,
+            &format!("SELECT cella.begin('{OP}', '{actor}', '\\x{device}')"),
+        );
+        on(
+            conn,
+            &format!("INSERT INTO t.seat VALUES ('{seat}', '{actor}')"),
+        );
+        format!(
+            "SELECT verdict::text FROM cella.submit('{OP}', '{request}', '{actor}', '{envelope}')"
+        )
+    }
+
+    /// Two writes from two sessions, each taking the one seat a guard
+    /// lets be taken once. A settles and holds the head's lock,
+    /// uncommitted; B, its seat written and its submit's statement begun
+    /// before A commits, blocks on that lock; A commits; B's guard, run
+    /// once B holds the lock, sees A's seat and refuses, as it would
+    /// serially. It runs alone, as it may commit the guards role, and its
+    /// sessions write a database of their own, dropped after.
+    #[pg_test]
+    fn a_guard_judges_the_state_after_the_head_lock() {
+        alone();
+        Spi::run("CREATE EXTENSION IF NOT EXISTS dblink").expect("dblink");
+        let conn = Spi::get_one::<String>(
+            "SELECT format('host=localhost port=%s user=%s dbname=', current_setting('port'), current_user)",
+        )
+        .expect("the server")
+        .expect("a connection string");
+        Spi::run_with_args(
+            "SELECT dblink_connect('admin', $1 || current_database())",
+            &[conn.clone().into()],
+        )
+        .expect("the admin session");
+        let had_role = Spi::get_one::<bool>(
+            "SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_guards')",
+        )
+        .expect("the roles")
+        .expect("a role or none");
+        on("admin", "DROP DATABASE IF EXISTS cella_race WITH (FORCE)");
+        on("admin", "CREATE DATABASE cella_race");
+        if !had_role {
+            on(
+                "admin",
+                "CREATE ROLE cella_guards NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT",
+            );
+        }
+        let race = format!("{conn}cella_race");
+        let session = format!(
+            "SELECT set_config('cella.scope', '{SCOPE}', false) || set_config('cella.clock', '2026-10-25', false)"
+        );
+        for name in ["setup", "a", "b"] {
+            Spi::run_with_args(
+                "SELECT dblink_connect($1, $2)",
+                &[name.into(), race.clone().into()],
+            )
+            .expect("a session");
+            ask(name, &session);
+        }
+        on(
+            "setup",
+            &format!(
+                r"
+SET cella.unbound = on;
+CREATE EXTENSION cella;
+CREATE SCHEMA t;
+CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL);
+CREATE FUNCTION t.keyring(actor text, device bytea) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2) THEN NULL
+    ELSE 'the device is not a current key of ' || $1 END
+$f$;
+CREATE TABLE t.seat (seat text NOT NULL, actor text NOT NULL);
+DO $$ BEGIN PERFORM cella.notarise('t.seat'); END $$;
+CREATE FUNCTION t.once(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN (SELECT count(*) FROM t.seat s WHERE s.seat = payload->>'seat') > 1
+    THEN 'seat ' || (payload->>'seat') || ' is taken already' END
+$f$;
+GRANT USAGE ON SCHEMA cella, t TO cella_guards;
+GRANT SELECT ON t.device, t.seat TO cella_guards;
+INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
+INSERT INTO cella.guard (op, fn, owner) VALUES ('{OP}', 't.once(jsonb)', 't');
+INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
+",
+                julien = hex(&device(1).verifying_key().to_bytes()),
+                camille = hex(&device(2).verifying_key().to_bytes()),
+            ),
+        );
+        let pid = |name: &str| {
+            ask(name, "SELECT pg_backend_pid()::text")
+                .and_then(|p| p.parse::<i32>().ok())
+                .expect("a pid")
+        };
+        let (a, b) = (pid("a"), pid("b"));
+
+        // A settles and holds the head's lock, uncommitted.
+        let submit_a = take("a", &device(1), JULIEN, "7", NONCE);
+        assert_eq!(ask("a", &submit_a).as_deref(), Some("1"), "A settles");
+        // B's seat is written, and its submit's statement and the snapshot
+        // it opens with begin, before A commits: it blocks on the lock.
+        let submit_b = take(
+            "b",
+            &device(2),
+            CAMILLE,
+            "7",
+            "fedcba9876543210fedcba9876543210",
+        );
+        Spi::run_with_args("SELECT dblink_send_query('b', $1)", &[submit_b.into()])
+            .expect("B sent");
+        Spi::run(
+            "CREATE FUNCTION pg_temp.blocked(b int, a int) RETURNS boolean LANGUAGE plpgsql AS $f$
+             BEGIN
+               FOR i IN 1..1000 LOOP
+                 IF a = ANY (pg_blocking_pids(b)) THEN RETURN true; END IF;
+                 PERFORM pg_sleep(0.01);
+               END LOOP;
+               RETURN false;
+             END $f$",
+        )
+        .expect("the wait");
+        let blocked =
+            Spi::get_one_with_args::<bool>("SELECT pg_temp.blocked($1, $2)", &[b.into(), a.into()])
+                .expect("B's locks");
+        assert_eq!(blocked, Some(true), "B waits on A's head lock");
+        assert_eq!(
+            Spi::get_one::<bool>("SELECT dblink_is_busy('b') = 1").expect("B busy"),
+            Some(true),
+            "B's submit has not returned"
+        );
+
+        on("a", "COMMIT");
+        let verdict_b = Spi::get_one::<String>(
+            "SELECT (array_agg(v))[1] FROM dblink_get_result('b', false) AS r(v text)",
+        )
+        .expect("B's result");
+        let error_b = Spi::get_one::<String>("SELECT dblink_error_message('b')")
+            .expect("B's error")
+            .unwrap_or_default();
+        // The end of B's results, which dblink answers empty.
+        Spi::run("SELECT count(*) FROM dblink_get_result('b', false) AS r(v text)")
+            .expect("B's results read");
+        on("b", "ROLLBACK");
+
+        let entries = ask("setup", "SELECT count(*)::text FROM cella.log");
+        let seats = ask("setup", "SELECT count(*)::text FROM t.seat");
+        for name in ["setup", "a", "b"] {
+            Spi::run_with_args("SELECT dblink_disconnect($1)", &[name.into()]).expect("closed");
+        }
+        on("admin", "DROP DATABASE cella_race WITH (FORCE)");
+        if !had_role {
+            on("admin", "DROP ROLE cella_guards");
+        }
+        Spi::run("SELECT dblink_disconnect('admin')").expect("closed");
+
+        assert_eq!(verdict_b, None, "B settles no verdict: {error_b}");
+        assert!(
+            error_b.contains("seat 7 is taken already"),
+            "B is refused by the guard, as it would be serially: {error_b}"
+        );
+        assert_eq!(
+            entries.as_deref(),
+            Some("1"),
+            "exactly one write is accepted"
+        );
+        assert_eq!(seats.as_deref(), Some("1"), "exactly one seat is taken");
+    }
 }

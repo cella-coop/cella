@@ -1,4 +1,4 @@
-import { ask as asking, counts, made, ordered, read, texts, today, type Condition, type Db } from '@cella/org-db'
+import { ask as asking, counts, made, ordered, read, tallied, texts, today, type Condition, type Db, type Source } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
 import { anchor, declared, fields, grouping, LANE, limits, logged, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
@@ -208,12 +208,13 @@ export const item = {
     if (!found) {
       throw new Missing(`${name} has no ${id}`)
     }
-    // One after another: `db` is one connection, which runs one query at
-    // a time, so reading them at once would only queue them on it.
-    const added: (readonly [string, unknown])[] = []
-    for (const e of m.extensions.filter((e) => e.extension.item)) {
-      added.push([e.slice.name, await e.extension.item?.(db, id, who.actor)] as const)
-    }
+    // Together, not one after another: `db` is one connection, which
+    // still runs one query at a time, but not awaiting each extension
+    // before asking the next lets the driver pipeline them, one round
+    // trip of latency for all instead of one each.
+    const added = await Promise.all(
+      m.extensions.filter((e) => e.extension.item).map(async (e) => [e.slice.name, await e.extension.item?.(db, id, who.actor)] as const),
+    )
     const viewer = who.session && { actor: who.session.actor, device: who.session.device }
     return {
       name,
@@ -259,26 +260,34 @@ const naming = (from: string, collection: string): string | undefined => {
 // Where a record's page jumps to, the drawer's Related: every other
 // collection whose rows name it, by the column that does, with how many
 // of them the reader sees through their lens, as that collection's page
-// filtered to the record shows them, each counted in the core read's one
-// statement; a collection holding none is no jump, nor one of home or
-// Settings, what waits on the reader and their own.
+// filtered to the record shows them, every collection's counted together
+// in the core read's one grouped statement, not one per collection; a
+// collection holding none is no jump, nor one of home or Settings, what
+// waits on the reader and their own.
 async function jumps(db: Db, name: string, id: string, who: Reader) {
   const lens = await lensed(db, who.cookies, who.actor)
-  // One count after another, on `db`'s one connection, as above.
-  const found: { collection: string; count: number; href: string }[] = []
-  for (const c of slices.flatMap((s) => Object.keys(s.collections ?? {})).filter((c) => c !== name && !owned(c)?.view.group)) {
-    const key = naming(c, name)
-    const from = key ? source(c, lens) : undefined
-    if (!key || !from) {
-      continue
-    }
-    const where = [{ field: key, is: [id] }]
-    const [count = 0] = await counts(db, from, [{ where }])
-    if (count) {
-      found.push({ collection: c, count, href: `/${c}?${new URLSearchParams({ where: JSON.stringify(where) })}` })
-    }
-  }
-  return found
+  // Every other collection that could hold a jump, each with the column
+  // that would name this record and the rows the reader's lens leaves it,
+  // where it has both.
+  const asks = slices
+    .flatMap((s) => Object.keys(s.collections ?? {}))
+    .filter((c) => c !== name && !owned(c)?.view.group)
+    .map((c) => {
+      const key = naming(c, name)
+      const from = key ? source(c, lens) : undefined
+      return key && from ? { collection: c, where: [{ field: key, is: [id] }], from } : undefined
+    })
+    .filter((a): a is { collection: string; where: { field: string; is: string[] }[]; from: Source } => a !== undefined)
+  // Every one of their counts, together in one statement: through the
+  // same reader-scoped rows a single count reads, never a raw query past
+  // them, so a count here never counts a row the reader may not see.
+  const tallies = await tallied(
+    db,
+    asks.map((a) => ({ key: a.collection, s: a.from, where: a.where })),
+  )
+  return asks
+    .filter((a) => tallies[a.collection])
+    .map((a) => ({ collection: a.collection, count: tallies[a.collection], href: `/${a.collection}?${new URLSearchParams({ where: JSON.stringify(a.where) })}` }))
 }
 
 // Every item the command menu can jump to, from each collection's index.

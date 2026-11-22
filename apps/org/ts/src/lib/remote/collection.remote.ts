@@ -26,6 +26,15 @@ export const index = query(() => served((db) => indexed.run(db)))
 // in its answer where the page reads it.
 const touched = () => [collection, within, offers, offersWithin, item, index]
 
+// What a body's own save may change: never a row another collection's
+// Related jump counts, nor the record's own fields the index reads, only
+// the body its own page already holds live; read again by every other
+// write, since it may have moved what Related counts or what the
+// command menu indexes. A save autosaves every idle pause (`Live` in
+// core body's `hooks/live.ts`), so reading `item` again here, which reads
+// every jump's count, would make every one of those an N+1 too.
+const touchedByBody = () => [collection, within, offers, offersWithin, index]
+
 // A write on a collection's page or an item's, by the write its
 // collection's slices name, keyed by the collection, the item and the
 // write (`write.for(key)`): its fields as the form posts them.
@@ -39,11 +48,14 @@ export const write = form('unchecked', async (data: Record<string, unknown>) => 
 })
 
 // The same write posted without a form, by a page's script: a dropped
-// card's move, an agenda's, a document's edit.
+// card's move, an agenda's, a document's edit, or a body's own autosave,
+// named by its resolved action's permission, every feat's body save
+// labelled `<feat>:body:save…`.
 export const send = command(sent, async ({ at, write: name, fields }) => {
   const key = keyed({ at, write: name }, ['collection'], ['id'])
   if (typeof key === 'string') {
     return failed(400, key)
   }
-  return answer(await written(action(key.at.collection!, name), name, pairs(fields), key.at.id), touched())
+  const act = action(key.at.collection!, name)
+  return answer(await written(act, name, pairs(fields), key.at.id), act?.op.includes(':body:save') ? touchedByBody() : touched())
 })

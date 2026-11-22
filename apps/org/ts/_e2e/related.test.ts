@@ -8,8 +8,11 @@
 // count the scenario reads itself in SQL; following the jump lands on
 // that collection filtered to the record, the condition in the address,
 // with as many rows in its header's count, or, where a tab of the record
-// lists it, as a project's Tasks, on that tab. Nothing is written. Run by
-// `cella test e2e related`.
+// lists it, as a project's Tasks, on that tab. Lensed to one of the
+// circles Julien's assigned tasks spread over, fewer than his whole, the
+// person's page's Tasks jump counts only that circle's, the same reads
+// permission a single count: never one the lens leaves him unable to
+// see. Nothing is written. Run by `cella test e2e related`.
 // covers: core membership membership-task employment project project-task project-timesheet
 
 import { after, before, test } from 'node:test'
@@ -37,7 +40,7 @@ after(async () => {
   await su.end()
 })
 
-const rows = async (name: string, where: Condition[] = []) => (await read(app, source(name) as Source, { where })) as { id: string }[]
+const rows = async (name: string, where: Condition[] = [], lens: string | null = null) => (await read(app, source(name, lens) as Source, { where })) as { id: string }[]
 
 // The person with the most open tasks Julien reads, a circle holding
 // projects, and the project holding the most tasks.
@@ -133,6 +136,33 @@ eachBrowser((browserName, launch) => {
         await jumps(home, 'Tasks', 'assigned', person)
         await jumps(`/circles/${encodeURIComponent(circle)}`, 'Projects', 'circle', circle)
         await jumps(`/projects/${encodeURIComponent(project)}`, 'Tasks', 'project_id', project, 'tasks')
+
+        // Lensed to one circle, a reader who otherwise sees a jump's rows
+        // over several sees only that one's: the person's page's Tasks
+        // jump, for a circle Julien's assigned tasks spread over, holding
+        // fewer than his whole, as the lensed read counts them, never his
+        // whole however many a lens would otherwise hide.
+        const assigned = [{ field: 'assigned', is: [person] }]
+        const whole = await rows('tasks', assigned)
+        // Never the assembly: a lens never names it, so a cookie that
+        // would is read as none, the whole coop, not a narrower one.
+        const spread = await su.query<{ circle: string; n: string }>(
+          `SELECT t.circle, count(*) AS n FROM task.task t JOIN circle.circle c ON c.id = t.circle WHERE t.id = ANY($1) AND NOT c.assembly GROUP BY t.circle ORDER BY count(*) ASC`,
+          [whole.map((r) => r.id)],
+        )
+        const narrower = spread.rows.find((r) => Number(r.n) < whole.length && Number(r.n) > 0)
+        if (narrower) {
+          const lensed = await rows('tasks', assigned, narrower.circle)
+          assert.equal(lensed.length, Number(narrower.n), `${at}: the lensed read matches the fixture's own tally of ${narrower.circle}`)
+          assert.ok(lensed.length < whole.length, `${at}: the lens leaves fewer of Julien's tasks than his whole`)
+          await context.addCookies([{ name: 'cella-lens', value: narrower.circle, url: base }])
+          await visit(home)
+          const link = page.locator('section.related a.jump', { hasText: 'Tasks' })
+          await link.first().waitFor()
+          assert.equal((await link.locator('.count').textContent())?.trim(), String(lensed.length), `${at}: lensed to ${narrower.circle}, Related counts only its Tasks, not Julien's whole`)
+          await context.addCookies([{ name: 'cella-lens', value: '', url: base }])
+        }
+
         assert.deepEqual(errors, [], `${at}: no page error`)
         await context.close()
       }

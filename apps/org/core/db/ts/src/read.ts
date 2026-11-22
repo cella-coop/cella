@@ -130,20 +130,23 @@ export async function made(db: Db, ids: string[]): Promise<Record<string, Made>>
 // that names no owning circle, and a row that names none, are kept. Where
 // the read asks after the logged fields over every row (`every`), each
 // row holds them under its own, which win; else a page joins them to the
-// rows it draws alone.
-function rows(st: Statement, s: Source, every = false): string {
+// rows it draws alone. `o` and `r` name the two CTEs this builds; a
+// statement reading several sources at once, as `tallied` does, gives
+// each source its own pair, so one holds every source without their
+// names colliding.
+function rows(st: Statement, s: Source, every = false, o = 'o', r = 'r'): string {
   const lens = s.lens ? st.p(s.lens) : null
   const lensed = lens ? ` WHERE coalesce(to_jsonb(x)->>'circle', ${lens}) = ${lens}` : ''
   const from = s.rows.length
-    ? s.rows.map((r, i) => `SELECT ${i} AS src, row_number() OVER (ORDER BY ${r.order}) AS at, to_jsonb(x) AS row FROM (${r.sql}) x${lensed}`).join('\n  UNION ALL\n  ')
+    ? s.rows.map((rd, i) => `SELECT ${i} AS src, row_number() OVER (ORDER BY ${rd.order}) AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed}`).join('\n  UNION ALL\n  ')
     : `SELECT 0 AS src, 0::bigint AS at, NULL::jsonb AS row WHERE false`
-  const merged = [...(every ? [dated] : []), 'o.row', ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
-  const joins = [...(every ? [`LEFT JOIN ${making('o')} m ON m.id = o.row->>'id'`] : []), ...s.fields.map((f, i) => `LEFT JOIN (${f}) e${i} ON e${i}.id::text = o.row->>'id'`)].join('\n  ')
-  const merging = `SELECT o.src, o.at, ${merged} AS row FROM o\n  ${joins}`
+  const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
+  const joins = [...(every ? [`LEFT JOIN ${making(o)} m ON m.id = ${o}.row->>'id'`] : []), ...s.fields.map((f, i) => `LEFT JOIN (${f}) e${i} ON e${i}.id::text = ${o}.row->>'id'`)].join('\n  ')
+  const merging = `SELECT ${o}.src, ${o}.at, ${merged} AS row FROM ${o}\n  ${joins}`
   // A scope's conditions test the merged row, as an extension's field
   // may be what names the record.
   const scoped = s.scope?.length ? `SELECT * FROM (\n  ${merging}\n  ) s WHERE ${s.scope.map((c) => condition(st, c)).join(' AND ')}` : merging
-  return `WITH o AS (\n  ${from}\n), r AS MATERIALIZED (\n  ${scoped}\n)`
+  return `WITH ${o} AS (\n  ${from}\n), ${r} AS MATERIALIZED (\n  ${scoped}\n)`
 }
 
 // The SQL test of one condition; a field's value is as the row holds it
@@ -352,6 +355,37 @@ export const page = async (db: Db, s: Source, keep: Keep, limit?: number, offset
 
 // How many rows each of `keeps` keeps.
 export const counts = async (db: Db, s: Source, keeps: Keep[]) => (await read(db, s, { counts: keeps })).counts
+
+// Each of `many` sources' rows meeting its own `where`, tallied together
+// in one statement, one round trip, where `counts` above would read one
+// source at a time: a record's page's Related jumps, one count per
+// collection that may name it, read as one grouped query instead of one
+// query per collection. Each source's rows are built exactly as a single
+// count's are (`rows`, above), under its own pair of names so the one
+// statement holds every source without their names colliding; so a count
+// here is permissioned exactly as `counts` permissions a single one,
+// through the same lensed, scoped rows, never a raw query past them.
+export async function tallied(db: Db, many: { key: string; s: Source; where: Condition[] }[]): Promise<Record<string, number>> {
+  if (!many.length) {
+    return {}
+  }
+  const st = new Statement()
+  const ctes: string[] = []
+  const cols: string[] = []
+  many.forEach((m, i) => {
+    const o = `o${i}`
+    const r = `r${i}`
+    const every = asking([...scoping(m.s), ...m.where.map((c) => c.field)])
+    // `rows` returns its own leading `WITH `, which only the first source
+    // keeps; the rest join it as one more pair of CTEs in the same clause.
+    ctes.push(rows(st, m.s, every, o, r).replace(/^WITH /, ''))
+    const where = m.where.length ? m.where.map((c) => condition(st, c)).join(' AND ') : 'true'
+    cols.push(`(SELECT count(*) FROM ${r} WHERE ${where}) AS c${i}`)
+  })
+  const { rows: found } = await db.query<Record<string, string>>(`WITH ${ctes.join(',\n  ')}\nSELECT ${cols.join(',\n  ')}`, st.params)
+  const row = found[0] ?? {}
+  return Object.fromEntries(many.map((m, i) => [m.key, Number(row[`c${i}`] ?? 0)]))
+}
 
 // Each of `keys`' values over the rows.
 export const values = async (db: Db, s: Source, keys: string[]) => (await read(db, s, { values: keys })).values

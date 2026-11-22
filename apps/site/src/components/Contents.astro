@@ -1,11 +1,11 @@
 ---
-// A post's contents: its headings, `#` and `##`, listed in the gutter right
+// A post's contents: its headings, `#` and `##`, listed in the gutter left
 // of its prose, each a link to its section, the one being read marked as
-// the reader scrolls. It stands fixed in the gutter on a screen wide
-// enough for one, once the hero has passed under it, so it never lies
-// over its cover; while a band passes under it, it stands on a pane of
-// the header's glass, denser, so it reads over the band's ink. A post with fewer
-// than two headings has none.
+// the reader scrolls; the gutter right of it holds its asides. It stands
+// fixed in the gutter on a screen wide enough for one, once the hero has
+// passed under it, so it never lies over its cover; while a band passes
+// under it, it stands on a pane of the header's glass, denser, so it
+// reads over the band's ink. A post with fewer than two headings has none.
 import type { MarkdownHeading } from 'astro'
 import { swatch } from '../lib/place'
 import type { Status } from '../schemas'
@@ -92,18 +92,20 @@ const listed = headings.filter((h) => h.depth <= 2)
     display: none;
   }
 
-  /* only where the gutter right of the prose column holds it; its pane's
-     padding is always there, so the glass coming and going moves nothing */
-  @media (min-width: 72rem) {
+  /* in the gutter left of the prose, its text ending 2.5rem short of the
+     prose's, where the gutter holds it: from 1440px, as a post's history;
+     its pane's padding is always there, so the glass coming and going
+     moves nothing */
+  @media (min-width: 90rem) {
     .contents {
       position: fixed;
       top: 6rem;
-      right: max(0px, calc((100% - var(--wrap)) / 2));
+      left: max(8px, calc((100% - var(--wrap)) / 2 + 16px - 13.5rem));
       z-index: 2;
       display: grid;
       gap: 0.9rem;
       box-sizing: border-box;
-      width: calc(14rem + 2rem);
+      width: 12rem;
       max-height: calc(100vh - 9rem);
       padding: 1rem;
       overflow-y: auto;

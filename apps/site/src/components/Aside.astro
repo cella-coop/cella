@@ -1,0 +1,124 @@
+---
+// A note in the margin of a page's or a post's prose (index.md, asides):
+// an example, a source or a technical sidenote, written in the text right
+// after the paragraph it belongs to. On a screen wide enough it stands in
+// the margin right of the prose's column, level with that paragraph, and
+// one that would overlap the note before it stands under it instead; on a
+// narrower screen it is an inset note in the column, under its paragraph.
+// Its title links its source where it names one.
+interface Props {
+  title?: string
+  // its source, which its title links
+  href?: string
+}
+
+const { title, href } = Astro.props
+---
+
+<aside class="aside" data-margin>
+  <div class="note">
+    {title && <p class="title">{href ? <a href={href}>{title}</a> : title}</p>}
+    <div class="body"><slot /></div>
+  </div>
+  <!-- inside the aside, so the prose's paragraphs stay each other's siblings -->
+  <script>
+    // in the margin, each note level with the paragraph before it, and
+    // below the note before it where the two would overlap
+    const wide = matchMedia('(min-width: 62rem)')
+    const gap = 16
+
+    // the paragraph an aside follows, past any script between them
+    const before = (el: Element) => {
+      let prev = el.previousElementSibling
+      while (prev?.tagName === 'SCRIPT') {
+        prev = prev.previousElementSibling
+      }
+      return prev
+    }
+
+    const place = () => {
+      let floor = -Infinity
+      for (const aside of document.querySelectorAll<HTMLElement>('[data-margin]')) {
+        const note = aside.firstElementChild as HTMLElement
+        if (!wide.matches) {
+          note.style.removeProperty('top')
+          continue
+        }
+        const at = aside.getBoundingClientRect().top + scrollY
+        const prev = before(aside)
+        const level = prev ? prev.getBoundingClientRect().top + scrollY : at
+        const top = Math.max(level, floor + gap)
+        note.style.top = `${top - at}px`
+        floor = top + note.offsetHeight
+      }
+    }
+
+    place()
+    wide.addEventListener('change', place)
+    addEventListener('resize', place)
+    document.fonts.ready.then(place)
+  </script>
+</aside>
+
+<style>
+  .aside {
+    margin-block: 1.25rem;
+  }
+
+  .note {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.8rem 1rem;
+    border-left: 2px solid color-mix(in oklch, var(--text) 22%, transparent);
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: color-mix(in oklch, var(--text) 4%, transparent);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .title a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, var(--text) 35%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .title a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .body :global(p) {
+    margin: 0;
+  }
+
+  .body :global(p + p) {
+    margin-top: 0.5em;
+  }
+
+  /* in the margin: the aside takes no room in the column, its note standing
+     2rem past the prose's text, which its padding keeps 16px in */
+  @media (min-width: 62rem) {
+    .aside {
+      position: relative;
+      height: 0;
+      margin-block: 0;
+    }
+
+    .note {
+      position: absolute;
+      top: 0;
+      left: calc(100% - 16px + 2rem);
+      width: 16rem;
+      padding: 0 0 0 0.9rem;
+      border-radius: 0;
+      background: none;
+    }
+  }
+</style>

@@ -26,7 +26,7 @@ under `pages/` in the text, and one for each post of the blog.
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
 | `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, laid over its foot corner, on the right and the left in turn, mostly under it on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
-| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its history in the left gutter where it changed since its publication ([a post's versions](#a-posts-versions)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter right of its prose, headed by `blog.contents`, each a link to its section, fixed there on a screen 72rem wide or more, the one being read marked in the post's ink, shown once the hero has passed under it and standing on a pane of the header's glass while a band passes under it; a post's bands span the screen as a page's do, their words kept to the prose's column at its left edge |
+| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its history in the left gutter where it changed since its publication ([a post's versions](#a-posts-versions)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter left of its prose, headed by `blog.contents`, each a link to its section, fixed there on a screen 1440px wide or more, the one being read marked in the post's ink, shown once the hero has passed under it and standing on a pane of the header's glass while a band passes under it; a post's bands span the screen as a page's do, their words kept to the prose's column at its left edge; its asides stand in the gutter right of its prose ([asides](#asides)) |
 | `/blog/<name>/<stamp>/` | `src/pages/blog/[post]/[version].astro` | an older version of a post, as a commit after its publication held it, rendered as the post is and marked older, kept from search engines ([a post's versions](#a-posts-versions)) |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
@@ -623,6 +623,30 @@ renderer hands it:
   HTML inlines a photo; `cella site screenshots` takes its
   four screenshots, over and beside, light and dark, which show the
   figure without adding any text or publishing a fixture photo.
+
+## Asides
+
+An aside, `src/components/Aside.astro`, is a note in the margin of a
+page's or a post's prose: an example, a source or a technical sidenote.
+The text writes it right after the paragraph it belongs to,
+`<Aside title="…" href="…">…</Aside>`, its title and its link to a
+source both optional, its title the link where it names one. On a
+screen 992px wide or more it takes no room in the column: it stands in
+the margin, 2rem past the prose's text and 16rem wide, level with the
+paragraph before it, and one that would overlap the note before it
+stands 16px under it instead, placed by a small script once the fonts
+have loaded and again on a resize. On a narrower screen it is an inset
+note in the column under its paragraph, on a faint wash with a rule at
+its left. In the margin or in the column, the paragraphs around it keep
+their rhythm, as if it were not between them, and its script stays
+inside it, so it never comes between them either. The build-only
+fixture's `/test/aside` places asides beside filler prose, two close
+enough that the second stands under the first, with a band and a post's
+contents.
+
+A post's content stands 3rem further in than the header's, its
+`--wrap` 70rem against the site's 76rem, which leaves its contents room
+in the left gutter and its asides room in the right one.
 
 ## The people
 

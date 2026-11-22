@@ -1,0 +1,45 @@
+---
+// A post's margins in the fixture (index.md, asides): filler prose with
+// asides beside it, two close enough that the second stands under the
+// first, a band between, and the contents in the left gutter.
+import Aside from '../src/components/Aside.astro'
+import Band from '../src/components/Band.astro'
+import Contents from '../src/components/Contents.astro'
+import Page from '../src/layouts/Page.astro'
+
+const lorem =
+  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
+const headings = [
+  { depth: 1, slug: 'first', text: 'First heading' },
+  { depth: 1, slug: 'second', text: 'Second heading' },
+  { depth: 2, slug: 'third', text: 'A third, one level down' },
+]
+---
+
+<Page title="Aside fixture" post>
+  <h2 id="first">First heading</h2>
+  <p>{lorem} {lorem}</p>
+  <Aside title="An example with a source" href="https://example.org">
+    <p>A short note beside the paragraph above, level with its first line.</p>
+  </Aside>
+  <p>{lorem}</p>
+  <p>{lorem} {lorem} {lorem}</p>
+  <Aside title="A longer note">
+    <p>{lorem}</p>
+    <p>{lorem}</p>
+  </Aside>
+  <p>Short.</p>
+  <Aside title="Pushed down">
+    <p>This one would overlap the note before it, so it stands under it.</p>
+  </Aside>
+  <Band heading="a band" ink="info" icon="lightbulb" quote page="fixture" place="1">A quote in a band</Band>
+  <h2 id="second">Second heading</h2>
+  <p>{lorem} {lorem}</p>
+  <Aside>
+    <p>A note with no title.</p>
+  </Aside>
+  <h3 id="third">A third, one level down</h3>
+  <p>{lorem} {lorem} {lorem} {lorem}</p>
+  <p>{lorem} {lorem} {lorem} {lorem}</p>
+  <Contents headings={headings} label="Contents" ink="info" />
+</Page>

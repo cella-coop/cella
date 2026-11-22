@@ -259,7 +259,10 @@ const shared = cardMeta({ title, description, card, path: canonical ?? Astro.url
     padding-inline-start: 1.6em;
   }
 
-  .flow > p + p {
+  /* an aside between two paragraphs keeps them apart as if it were not
+     there, since in the margin it takes no room (Aside.astro) */
+  .flow > p + p,
+  .flow > p + [data-margin] + p {
     margin-top: 1em;
   }
 

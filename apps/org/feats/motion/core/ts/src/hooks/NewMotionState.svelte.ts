@@ -3,7 +3,7 @@ import type { Arg, Choice, Offered } from '../models/motion.ts'
 // The New motion form's choices: the circle it is put in and the kind of
 // action, whose arguments the form then asks for. It names no procedure:
 // the motion's requirements fix the one it is decided by.
-export class ProposalState {
+export class NewMotionState {
   circle = $state('')
   author = $state('')
   kind = $state('')

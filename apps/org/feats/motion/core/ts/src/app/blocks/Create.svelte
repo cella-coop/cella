@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
   import type { Motion, Offered } from '../../models/motion.ts'
-  import { useProposal } from '../../hooks/useProposal.ts'
+  import { useNewMotion } from '../../hooks/useNewMotion.ts'
 
   // A new motion: the circle it is put in, open until its deadline, and
   // what it decides beyond its text, an action of a kind a graft
@@ -9,7 +9,7 @@
   // is proposed and the procedure its requirements fix are the server's.
   let { about }: { rows: Motion[]; about: Offered } = $props()
 
-  const state = useProposal(() => about)
+  const state = useNewMotion(() => about)
   const circles = $derived((about.circles ?? []).map((c) => ({ value: c.id, label: c.name })))
   const authors = $derived([
     { value: '', label: 'The circle' },
@@ -27,5 +27,5 @@
   {#each state.fields as f (f.name)}
     <Field label={f.label} name="arg.{f.name}" type={f.type} options={state.choices(f)} placeholder={state.choices(f) ? 'Choose…' : undefined} required={!f.optional} />
   {/each}
-  <Field label="Proposal" name="body" rows={4} wide />
+  <Field label="Body" name="body" rows={4} wide />
 </Form>

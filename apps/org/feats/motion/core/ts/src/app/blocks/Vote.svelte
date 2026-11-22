@@ -3,7 +3,7 @@
   import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
   import { stanceTone, stances, stateTone, type Detail, type Labelled, type Stance } from '../../models/motion.ts'
 
-  // The motion's vote, one panel after the proposal: its state and
+  // The motion's vote, one panel after its body: its state and
   // deadline at its head, the tally so far, where it stands by its
   // procedure, and what it decides, each action as its kind names it with
   // its arguments as chips, a policy linking to the motion that made it,

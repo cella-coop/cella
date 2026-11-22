@@ -4,11 +4,11 @@ import Close from './blocks/Close.svelte'
 import Create from './blocks/Create.svelte'
 import Discussion from './blocks/Discussion.svelte'
 import Effects from './blocks/Effects.svelte'
-import Proposal from './blocks/Proposal.svelte'
+import Text from './blocks/Text.svelte'
 import Vote from './blocks/Vote.svelte'
 
 // The feat's client side: the motions, open first, a new one with what
-// it decides, and a motion's page with its proposal and then its Vote widget,
+// it decides, and a motion's page with its body and then its Vote widget,
 // the stances given and its close, with what it does
 // and what the close carried; its deliberation is the shared thread
 // under its Overview, not a tab of its own.
@@ -48,7 +48,7 @@ export const app: App = {
         ],
         related: (d: Detail) => [{ label: d.circleName, sub: 'circle', href: `/circles/${d.circle}` }],
         activity: (d: Detail) => d.given.map((g) => ({ at: g.at, who: g.member, text: `${g.stance}, receipt ${g.receipt}` })),
-        // The motion itself, what is proposed, and then the data central to
+        // The motion itself, its body, and then the data central to
         // it, each its own view: who stands where on it, what it does, to
         // the mandates and at its close, and the proposals it weighs in
         // full, which motion-proposal fills and is not shown where it is
@@ -60,7 +60,7 @@ export const app: App = {
           { id: 'proposals', label: 'Proposals' },
         ],
         layout: 'body',
-        body: Proposal,
+        body: Text,
         blocks: [Vote, { tab: 'effects', block: Effects }],
         // The deliberation, under the Activity like any record's.
         comment: Discussion,

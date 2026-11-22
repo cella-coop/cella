@@ -6,7 +6,12 @@ import { onMount } from 'svelte'
 // The box keeps the quote attached until it is dropped, another is
 // attached, or the page has a new comment (its count moves), which posted
 // it. The selection is the browser's, so it is followed from the block's
-// mount.
+// mount. Below the selection's end, never above it: the editor's own
+// format toolbar floats above a selection inside the same block
+// (`MenuState`'s `bar`), and a short selection leaves too little room
+// between its start and its end for both to float above without
+// touching; floating below keeps this button clear of it regardless of
+// which one a browser happens to paint on top.
 export class QuoteState {
   text = $state('')
   at = $state<{ x: number; y: number } | null>(null)
@@ -30,7 +35,7 @@ export class QuoteState {
         const rects = s.getRangeAt(0).getClientRects()
         const end = rects[rects.length - 1]
         this.text = s.toString()
-        this.at = end ? { x: end.right + 8, y: end.top - 2 } : null
+        this.at = end ? { x: end.right + 8, y: end.bottom + 8 } : null
       }
       // The point is viewport-fixed, so it follows the page as it scrolls.
       document.addEventListener('selectionchange', seen)

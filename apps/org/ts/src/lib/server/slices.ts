@@ -166,19 +166,23 @@ export const reacting = (deps: Deps): Deps => ({ ...deps, react })
 // pages it there; under the member's lens, `lens`, it keeps only the lensed
 // circle's rows, but in the Inbox, which is what waits on the member and
 // reads whatever the lens. `need`, by the slice adding it, is which
-// extensions' fields a read actually asks after, where it draws no row of
-// its own, as a count, a tally or a filter's offers: an extension outside
-// it is never joined, never paying to merge a field nothing reads; with
-// none given, every extension's joined, as a page that draws its rows
-// needs each of them whole.
+// extensions' fields a read keeps, orders or counts by: those are joined
+// to every row, and every other extension's is `shown`, joined only to
+// the rows a page draws, once they are kept, ordered and cut, so a count,
+// a tally or a filter's offers, which draw none, never join it, and a
+// page merges it a page of times, never once a row; with none given,
+// every extension's is joined to every row, as a record's own read does.
 export function source(name: string, lens: string | null = null, need?: Set<string>): Source | undefined {
   const m = collections.get(name)
   if (!m) {
     return undefined
   }
+  const listed = m.extensions.filter((e) => e.extension.list)
+  const shown = need ? listed.filter((e) => !need.has(e.slice.name)) : []
   return {
     rows: [m.collection.list, ...m.extensions.map((e) => e.extension.rows)].filter((r) => r !== undefined),
-    fields: m.extensions.filter((e) => e.extension.list && (!need || need.has(e.slice.name))).map((e) => e.extension.list as string),
+    fields: listed.filter((e) => !need || need.has(e.slice.name)).map((e) => e.extension.list as string),
+    ...(shown.length ? { shown: shown.map((e) => e.extension.list as string) } : {}),
     lens: name === 'inbox' ? null : lens,
   }
 }

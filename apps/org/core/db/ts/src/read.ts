@@ -26,9 +26,14 @@ export const numbered = (id: string, dir: 'ASC' | 'DESC' = 'ASC') => `length(${i
 // rows a select says that circle owns, under `circle`; and its scope,
 // conditions every read of it keeps to whatever else it asks, as a
 // record's tab lists only the rows of a collection that name the record.
+// `shown` are the selects of the extensions whose fields a page only
+// shows, none of them kept, ordered or counted by: joined to the rows a
+// page draws alone, once they are kept, ordered and cut, never to every
+// row, and never by a read that draws none.
 export interface Source {
   rows: Read[]
   fields: string[]
+  shown?: string[]
   lens?: string | null
   scope?: Condition[]
 }
@@ -260,13 +265,54 @@ function asked(a: Asked): { keys: string[]; most: number | null; keep?: Keep }[]
   ]
 }
 
+// The rows a page draws, `drawn`, with the fields of the extensions it
+// only shows merged over each, one join per extension, as `rows` merges
+// the others over every row.
+function showing(drawn: string, shown: string[]): string {
+  if (!shown.length) {
+    return drawn
+  }
+  const merged = ['d.row', ...shown.map((_, i) => `coalesce(to_jsonb(x${i}) - 'id', '{}')`)].join(' || ')
+  const joins = shown.map((f, i) => `LEFT JOIN (${f}) x${i} ON x${i}.id::text = d.row->>'id'`).join('\n  ')
+  return `SELECT d.src, d.at, ${merged} AS row FROM (${drawn}) d\n  ${joins}`
+}
+
 // What a page asks, read in one statement over the rows composed once.
 export async function read(
   db: Db,
   s: Source,
   a: Asked,
 ): Promise<{ rows: { id: string }[]; counts: number[]; values: Record<string, string[]>; groups: Record<string, number>; cells: Cells; whole: boolean }> {
+  const { text, values, keys } = composing(s, a)
+  const found = text
+    ? (
+        await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; cells?: (string | number)[][]; whole?: boolean }>(
+          text,
+          values,
+        )
+      ).rows[0]
+    : undefined
+  return {
+    rows: found?.rows ?? [],
+    counts: found?.counts ?? [],
+    values: { ...Object.fromEntries(keys.map((k) => [k, []])), ...found?.values },
+    groups: found?.groups ?? {},
+    cells: nest(found?.cells ?? []),
+    whole: found?.whole ?? false,
+  }
+}
+
+// The one statement `read` runs for what a page asks, its text and its
+// parameters, none where it asks nothing: what a test explains to see
+// how many rows each part of it reads.
+export const composed = (s: Source, a: Asked) => {
+  const { text, values } = composing(s, a)
+  return { text, values }
+}
+
+function composing(s: Source, a: Asked): { text: string; values: unknown[]; keys: string[] } {
   const st = new Statement()
+  const ctes: string[] = []
   const parts: string[] = []
   const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
   // Only a page, a board's lanes or a group's own tiebreak ever reads a
@@ -281,13 +327,16 @@ export async function read(
     // A board's lanes each take their first rows in the read's order,
     // numbered within the lane, as many as the lane is asked for.
     const by = a.lanes?.by.map((f) => laned(st, f)) ?? []
-    const drawn = a.lanes
-      ? `(SELECT src, at, row FROM (SELECT src, at, row, row_number() OVER (PARTITION BY ${by.join(', ')} ORDER BY ${order}) AS nth FROM r WHERE ${where}) w WHERE nth <= coalesce((${st.p(JSON.stringify(a.lanes.more ?? {}))}::jsonb #>> ARRAY[${by.join(', ')}])::int, ${st.p(a.lanes.limit)}) ORDER BY ${order})`
-      : `(SELECT src, at, row FROM r WHERE ${where} ORDER BY ${order}${bounds})`
+    const cut = a.lanes
+      ? `SELECT src, at, row FROM (SELECT src, at, row, row_number() OVER (PARTITION BY ${by.join(', ')} ORDER BY ${order}) AS nth FROM r WHERE ${where}) w WHERE nth <= coalesce((${st.p(JSON.stringify(a.lanes.more ?? {}))}::jsonb #>> ARRAY[${by.join(', ')}])::int, ${st.p(a.lanes.limit)}) ORDER BY ${order}`
+      : `SELECT src, at, row FROM r WHERE ${where} ORDER BY ${order}${bounds}`
+    // The rows drawn, kept, ordered and cut over every row, and only then
+    // given the fields of the extensions the page only shows.
+    ctes.push(`drawn AS MATERIALIZED (\n  ${showing(cut, s.shown ?? [])}\n)`)
     parts.push(
       every
-        ? `(SELECT coalesce(json_agg(row ORDER BY ${order}), '[]') FROM ${drawn} p) AS rows`
-        : `(WITH p AS ${drawn} SELECT coalesce(json_agg(${dated} || p.row ORDER BY ${order}), '[]') FROM p LEFT JOIN ${making('p')} m ON m.id = p.row->>'id') AS rows`,
+        ? `(SELECT coalesce(json_agg(row ORDER BY ${order}), '[]') FROM drawn) AS rows`
+        : `(SELECT coalesce(json_agg(${dated} || p.row ORDER BY ${order}), '[]') FROM drawn p LEFT JOIN ${making('drawn')} m ON m.id = p.row->>'id') AS rows`,
     )
     if (a.keep.group) {
       const value = grouped(st, a.keep.group)
@@ -324,22 +373,11 @@ export async function read(
   if (parts.length && s.lens) {
     parts.push(`NOT (${['false', ...s.rows.map(owning)].join(' OR ')}) AS whole`)
   }
-  const found = parts.length
-    ? (
-        await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; cells?: (string | number)[][]; whole?: boolean }>(
-          `${rows(st, s, every, 'o', 'r', ordering)}${beside ? `, lg AS MATERIALIZED (SELECT * FROM ${making('r')})` : ''}\nSELECT ${parts.join(',\n  ')}`,
-          st.params,
-        )
-      ).rows[0]
-    : undefined
-  return {
-    rows: found?.rows ?? [],
-    counts: found?.counts ?? [],
-    values: { ...Object.fromEntries(keys.map((k) => [k, []])), ...found?.values },
-    groups: found?.groups ?? {},
-    cells: nest(found?.cells ?? []),
-    whole: found?.whole ?? false,
+  if (beside) {
+    ctes.push(`lg AS MATERIALIZED (SELECT * FROM ${making('r')})`)
   }
+  const text = parts.length ? `${rows(st, s, every, 'o', 'r', ordering)}${ctes.map((c) => `, ${c}`).join('')}\nSELECT ${parts.join(',\n  ')}` : ''
+  return { text, values: st.params, keys }
 }
 
 // Each lane's count, read as its values then its count, put under its

@@ -14,9 +14,9 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import pg from 'pg'
-import { counts, page, read, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
+import { composed, counts, named, page, read, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
 import { add, update } from '@cella/org-contact/api'
-import { fields, limits } from '@cella/org-ui/models'
+import { fields, limits, wheres } from '@cella/org-ui/models'
 import { slices, source } from '#lib/server/slices.ts'
 import type { Reader } from '#lib/server/calls.ts'
 import { reader, sign } from './lanterne.ts'
@@ -33,7 +33,7 @@ export async function resolve(spec, ctx, next) {
   return next(spec, ctx)
 }`
 register(`data:text/javascript,${encodeURIComponent(stub)}`)
-const { columns, extending, providing } = await import('#lib/slices.ts')
+const { columns, extending, providing, views } = await import('#lib/slices.ts')
 // calls.ts itself reaches the UI registry (its views, columns), so it is
 // imported the same way, after the stub, never statically.
 const { item, needing, offers } = await import('#lib/server/calls.ts')
@@ -234,6 +234,37 @@ test('a count with no field asked after needs no extension, whatever collection 
       }
     }
   }
+})
+
+// read-pushdown: a page joins over every row only the extensions a
+// field it keeps, orders or counts by comes from, and the rest to the
+// rows it draws alone (`shown`); each view's rows, each field's sort
+// and the text filter read exactly what the full join does, row for row
+// and field for field, as finance, who reads the most; a sort's
+// direction changes no join, so each field sorts one way.
+test('a page joining the extensions it only shows to the rows it draws reads every view and sort exactly as the full join', async () => {
+  const db = await as(julien)
+  let split = 0
+  for (const name of collections) {
+    const fs = fields(columns(name))
+    const keeps: Keep[] = [
+      ...views(name).map((p) => ({ where: wheres(p.where, fs) })),
+      { where: [], q: { text: 'a', keys: fs.map((f) => f.key) } },
+      ...fs.map((f) => ({ where: [], sort: { field: f.key, dir: 'desc' as const } })),
+    ]
+    for (const keep of keeps) {
+      const lean = source(name, null, needing(name, named(keep))) as Source
+      // A read naming a field of every extension joins none to the drawn
+      // rows alone, and is the full join's own statement.
+      if (!lean.shown?.length) {
+        continue
+      }
+      const [full, drawn] = [await read(db, source(name) as Source, { keep, limit: 100 }), await read(db, lean, { keep, limit: 100 })]
+      assert.deepEqual(drawn.rows, full.rows, `${name}, ${JSON.stringify(keep)}: the rows drawn, then shown, are the full join's`)
+      split++
+    }
+  }
+  assert.ok(split > 50, `${split} reads joining an extension to the drawn rows alone compared with the full join`)
 })
 
 test('a tally or offers\' fast path still joins the one extension a where or a scope names; dropping it, which it never does, would break what the scope keeps', async () => {
@@ -493,6 +524,39 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
   assert.ok(all >= 50838, `the All tab counts every entry: ${all}`)
   assert.ok(first.text.length < 2_000_000, `the page carries a page of rows, not fifty thousand: ${first.text.length} bytes`)
   console.log(`# /timesheets over ${all} entries: ${Math.round(took)} ms, ${first.text.length} bytes`)
+
+  // The rows read: a page that keeps and orders by no extension's field
+  // merges every row once, with the owner's fields alone, and the
+  // extensions it shows only into the hundred rows it draws.
+  {
+    const db = await as(julien)
+    const lean = source('timesheets', null, needing('timesheets', [])) as Source
+    assert.ok(lean.shown?.length, 'the timesheets page shows an extension it keeps and orders by no field of')
+    const { text, values: params } = composed(lean, { keep: { where: [] }, limit: 100 })
+    const [{ 'QUERY PLAN': [plan] }] = (await db.query(`EXPLAIN (ANALYZE, VERBOSE, FORMAT JSON) ${text}`, params)).rows
+    type Node = { 'Subplan Name'?: string; 'Actual Rows': number; 'Actual Loops': number; Schema?: string; Plans?: Node[] }
+    const nodes = (n: Node): Node[] => [n, ...(n.Plans ?? []).flatMap(nodes)]
+    const cte = (name: string) => nodes(plan.Plan).find((n) => n['Subplan Name'] === `CTE ${name}`)
+    const [every, drawn] = [cte('r'), cte('drawn')]
+    assert.ok(every && every['Actual Rows'] >= 50000, `every row is composed once, to be kept and ordered: ${every?.['Actual Rows']}`)
+    assert.equal(drawn?.['Actual Rows'], 100, 'a hundred rows are drawn')
+    const shownSchemas = new Set(nodes(drawn as Node).map((n) => n.Schema).filter((x) => x && x !== 'timesheet'))
+    assert.ok(shownSchemas.size > 0, 'the drawn rows join the shown extension')
+    assert.ok(!nodes(every as Node).some((n) => n.Schema && shownSchemas.has(n.Schema)), `no shown extension's table is read to compose every row: ${[...shownSchemas].join(', ')}`)
+    // The page's read, every extension joined to every row as it was,
+    // beside the shown extensions joined to the drawn rows alone, the
+    // best of three each.
+    const timed = async (s: Source) => {
+      let best = Infinity
+      for (let i = 0; i < 3; i++) {
+        const t = performance.now()
+        await read(db, s, { keep: { where: [] }, limit: 100, counts: [{ where: [] }] })
+        best = Math.min(best, performance.now() - t)
+      }
+      return Math.round(best)
+    }
+    console.log(`# the timesheets page's read: ${await timed(source('timesheets') as Source)} ms with every extension over every row, ${await timed(lean)} ms with ${lean.shown?.length} shown over the drawn rows alone`)
+  }
 
   const more = await shell.page('/timesheets?n=250', julien)
   assert.equal(rows(more.text), 250, 'the address asks for more')

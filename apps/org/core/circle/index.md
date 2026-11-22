@@ -666,8 +666,14 @@ a feature's write in a circle that has not enabled it is refused: one
 guard, `circle.enabling`, on every op a feat or a graft registers a
 power for, attached as each registers it, as the power's guard is
 ([guards](#guards)). A feat's write needs its feat enabled in the
-circle its payload names, a graft's every feat it joins
+circle its payload names, a graft's every feat it joins but membership
 (`circle.concerns(op)`, by the owner its power is registered under).
+Membership is exempt as core's collections are: it is the coop's
+register, its roll of members, which every circle uses as it uses
+core's people, so neither its own writes nor a graft's joining it need
+it enabled, and Lanterne enables it at the root alone: crewing a
+project, assigning a task, recording attendance, reading a document, attaching a member's file or opening a
+candidacy in Web needs what it joins of Web's, never membership there.
 Core's own writes are never refused by it, nor the motion feat's own,
 since a circle decides by motion whatever it shows, its features among
 them: the motion stays open to every circle, and what a motion does is
@@ -1132,7 +1138,8 @@ The circles' own:
 - `circle.enabling`, which the circles attach to every op a feat or a
   graft registers in `cella.power`, by a trigger on it as each
   migrates: each feature the op concerns (`circle.concerns`), a feat's
-  own, every feat a graft joins, but core's and the motion feat's, is
+  own, every feat a graft joins, but core's, the motion feat's and
+  membership's, the coop's register, is
   enabled in the circle its payload names (`circle.enabled`), else the
   first that is not, the circle and what it shows, as a reason
   ([features](#features)).

@@ -106,17 +106,23 @@ transactions, reports and imports; Payments, invoices, bills, expenses
 and payslips; and Membership, membership, patronage and employment. The
 assembly, the root, shows it all. Each other circle shows the groups
 its work uses and hides what it does not, the founding's `[[show]]`
-rows: coordination its organization, projects and documents;
+rows: coordination its organization, projects, timesheets and documents;
 Operations, where finance sits, the books and the payments, with
-documents, contacts and employment; Web its projects, tasks,
-timesheets, documents, files and contacts; Brand its projects, tasks,
+timesheets, documents, contacts and employment; Web its projects, tasks,
+timesheets, documents, files, contacts and expenses; Brand its projects, tasks,
 timesheets, documents, files and the print and paper bills Sofia
 approves; Marketing its projects, tasks, timesheets, documents and
-contacts; Clients its organization, and its contacts, projects, tasks
-and documents; Hiring its organization, tasks, documents and
-employment; Care its organization, tasks and documents; Tools its
-projects, tasks, timesheets, documents, files and expenses. Every circle's sidebar draws the layout
-in its order, so Project sits in Work, first, wherever it shows. How
+contacts; Clients its organization, and its contacts, projects, tasks,
+timesheets and documents; Hiring its organization, tasks, timesheets,
+documents and employment; Care its organization, tasks, timesheets and
+documents; Tools its projects, tasks, timesheets, documents,
+files and expenses. A circle that logs time shows Timesheet and one that spends shows
+Expense, so its sidebar tells what its records are; a scenario that
+writes anything else in a circle that hides it, an invoice or a bill in
+Web or a meeting in Brand, first shows it there by the lead's write or
+a motion, as a coop would. Membership shows at the root alone, the
+coop's register, which every circle uses without showing it. Every
+circle's sidebar draws the layout in its order, so Project sits in Work, first, wherever it shows. How
 the coop lays them out and what a circle shows is `arrange-features`'s:
 the assembly holds it over every circle from the founding, the root
 among them, and grants it to every circle but Hiring over itself by

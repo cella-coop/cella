@@ -25,7 +25,7 @@ under `pages/` in the text, and one for each post of the blog.
 |---|---|---|
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
-| `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, diagonal from it at its foot corner, on the right and the left in turn, mostly under it on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
+| `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, laid over its foot corner, on the right and the left in turn, mostly under it on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
 | `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its body |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
@@ -312,20 +312,21 @@ to the photo's page.
 
 An **avatar** (`src/components/Avatar.astro`, `src/lib/avatar.ts`) is a
 photo and its words as one figure: the engraving cut into a lobed
-cluster of the brand's cells round its focus, and diagonal from it, in
-the same diagram (the brand's `avatar`), one small cell just round its
-slot's words, a raised surface washed with the photo's ink. The bounds
-of the cluster and the panel overlap by a quarter of the panel's, so
-the cluster wraps only the panel's tucked corner, above it and beside
-it, and the avatar's box is the bounds of both. The panel is one more
-cell of the cluster: round its tucked corner it shares an edge with
-each cell across it, a gutter apart as the cells keep, the cells there
-full grown, and it is cut just round its words, about a quarter pitch
-clear of them all round. The panel stands at the cluster's foot corner on
-`side`, `right` unset: while the avatar is at least 40rem wide, half its
-width and half its height tucked in; where it is narrower, three
-quarters of its width and a third of its height, so it stands mostly
-under the cluster and the column still holds its words. The brand lays
+cluster of the brand's cells round its focus, the brand's ordinary
+cluster, and laid over its foot corner (the brand's `avatar`) a panel
+round its slot's words, a raised surface washed with the photo's ink:
+one convex cell of six to eight sides, every corner obtuse, about a
+third of a pitch clear of the words all round. The bounds of the
+cluster and the panel overlap by a quarter of the panel's, and the
+avatar's box is the bounds of both. Every cell is cut a gutter clear of
+the panel, as the cells keep a gutter from each other, so the cells
+meet the panel along its edge as they meet each other; what the cut
+leaves too small or too thin is left out. The panel stands at the
+cluster's foot corner on `side`, `right` unset: while the avatar is at
+least 40rem wide, half its width by half its height over the cluster's
+corner, two squares corner to corner; where it is narrower, three quarters of its
+width and a third of its height, so it stands mostly under the cluster
+and the column still holds its words. The brand lays
 the panel at the foot right, and the avatar mirrors the cells, never the
 photo, mirroring its focus into the brand's way round so the focus is
 seated clear of the panel on either side. The words' sizes follow the

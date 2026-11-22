@@ -84,35 +84,33 @@ from the explorer:
   signed distance in the box's units, negative inside, its cells full
   grown `depth` in (two pitches unless given); and `loose`, how many of
   the stray cells past the rim it keeps against the default;
-  and `avatar`, a picture's cluster in the box w by h and, diagonal
-  from it in the same diagram, one more cell, its panel, just round
-  words of the size `words` gives. Its room is the words `pad` clear all
-  round (a quarter pitch unless given), its corners cut as a disk's
-  would round them and its sides bowed out a fifth of a pitch at their
-  middles. The cluster is the lobed blob, its tail toward the panel, the
-  corner the panel tucks into and a pitch round it held whole, and its
-  seeds never heed the panel. The panel stands at the cluster's foot
-  right, the bounds of the two overlapping by a quarter of the panel's:
-  `tuck` of its width (a half unless given) by a quarter over `tuck` of
-  its height lies inside the cluster's bounds and the rest past them.
-  The seeds within 1.3 pitches of its room go, and the room is packed
-  again with seeds tangent to it, as large as fit, then any that fit
-  near it, so the cells meet the panel full grown. The panel and each
-  cell near it share an edge, a line square to the way from the room's
-  nearest point to the seed, halfway across the room between the room
-  and the disk, each kept half a gutter off it as two cells keep off
-  their bisector; the bowed room turns each edge its own way, a facet
-  apiece. Where it faces away from the cluster its sides are its own
-  facets, half a gutter past its room, each tilted 1.5° to 4° either way or
-  two bent at a point, some corners cut. As the cells move the
-  cluster's bounds, the panel is set again on them until the quarter
-  holds, or else sought along its width where it swung. A
-  focus keeps clear of where the panel may stand: its disk moves away
-  within its region to where it has the most room and shrinks clear,
-  and is left out where too little is left for a large cell. It returns
-  the cells and the panel as paths, where the words stand, the
-  cluster's bounds and the panel's, and `box`, the bounds of both; the
-  panel is always at the foot right, and a page mirrors the paths;
+  and `avatar`, a picture's cluster in the box w by h and, laid over its
+  foot corner, a panel round words of the size `words` gives. The
+  cluster is the brand's own, made as any cluster is: its lobed blob,
+  its focus seated as usual, blind to the panel. The panel is one
+  convex cell of its own, `pad` clear of the words (a third of a pitch
+  unless given), a little more on its top and its foot, each tilted 1°
+  to 2.5° off level; each end is a side tilted 1.5° to 4° off upright
+  with a chamfer at either corner, or two sides meeting at a shallow
+  point, so it has six sides, seven or eight, never mirrored. Every
+  corner is at least 105° and every side at least 0.45 of a pitch: a
+  draft that misses is drawn again from the seed's next numbers, and
+  none holding is a fault, so no panel with a sharper corner is drawn.
+  The two are laid by their bounds: `tuck` of the panel's width (a half
+  unless given) and a quarter over `tuck` of its height lie over the
+  cluster's foot right corner, so the bounds overlap by a quarter of the
+  panel's, two squares corner to corner while `tuck` is a half. Then
+  every cell is cut a gutter clear of the panel, the panel grown by a
+  gutter and taken from each cell, as the cells keep a gutter from each
+  other: a cell the panel's corner reaches into is bitten round it, a
+  piece under a quarter of a small cell or thinner than a gutter and a
+  half is left out, a corner the cut leaves under 60° is blunted two
+  gutters back along its sides, and each piece is rounded as its cell
+  was. It
+  returns the cells and the panel as paths, where the words stand, the
+  cluster's bounds as made and the panel's, and `box`, the bounds of
+  both; the panel is always at the foot right, and a page mirrors the
+  paths;
 - `actions.ts`, a row of actions as a row of cells, the site's links and
   the shell's buttons alike: `actionCell`, one cell's corners in its
   box, flat along its top and foot, each end either a point bulging

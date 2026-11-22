@@ -1,10 +1,10 @@
 ---
 // An avatar (index.md, figures): a photo's engraving cut into a cluster of
-// the brand's cells round its focus, and diagonal from it, in the same
-// diagram, one small cell of the panel's colour just round its words, its
-// slot (lib/avatar.ts). The panel stands at the cluster's foot corner on
-// `side`, half past it while the avatar is wide and mostly under it where
-// it is narrow, by its own width, so it fits any column; its words scale
+// the brand's cells round its focus, and laid over the cluster's foot
+// corner on `side` a panel round its words, its slot, the cells cut a
+// gutter clear of it (lib/avatar.ts). The panel stands half past the
+// corner while the avatar is wide and mostly under the cluster where it
+// is narrow, by its own width, so it fits any column; its words scale
 // with it. The engraving
 // is the figure's unless `src` names another, as a post's cover on the
 // blog's index does.
@@ -87,7 +87,7 @@ const style = { '--ink': `var(--print-${ink}-deep)`, '--beside': inset(beside.wo
     fill: color-mix(in oklch, var(--ink) 14%, var(--raised));
   }
 
-  /* the words where the panel is cut round them, which keeps their
+  /* the words where the panel stands round them, which keeps their
      room, sized by the avatar's width as the panel is, so they fit it at
      any width; their least sizes stay legible, so the avatar turns its
      panel to the foot before they would outgrow it */

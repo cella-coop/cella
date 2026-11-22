@@ -22,7 +22,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
-import { cell, cluster, grain, hues, maskField, markSvg, ORGANIC, sample, print, printCss, PRINT_INKS, printInk, printMarkup, PRINT_STYLES, PRINT_TONE, resolve, rgb8, shades, sunkL, actionL, onActionL, tokensCss } from '../../packages/brand/src/index.ts'
+import { avatar, cell, cluster, grain, hues, maskField, markSvg, ORGANIC, sample, print, printCss, PRINT_INKS, printInk, printMarkup, PRINT_STYLES, PRINT_TONE, resolve, rgb8, shades, sunkL, actionL, onActionL, tokensCss } from '../../packages/brand/src/index.ts'
 import { printFile } from '../../packages/brand/src/print-file.ts'
 
 const repo = new URL('../..', import.meta.url).pathname
@@ -127,6 +127,50 @@ test('a cluster holds each focus whole in one cell, its largest round it', () =>
   }
   assert.ok(mean(true) > mean(false) * 1.5, `cells near the focus average ${mean(true).toFixed(0)}, elsewhere ${mean(false).toFixed(0)}`)
   assert.deepEqual(cluster(1000, 769, { ...opts, seed: 7, focus }), cells, 'the same focus and seed, the same cells')
+})
+
+test('an avatar\'s panel is convex, every corner obtuse, laid a quarter over its cluster, the cells a gutter clear of it', () => {
+  const look = { pitch: 130, gutter: 13, round: 18 }
+  // the corner at p, in degrees, its inside where the path winds
+  const angle = (a, p, c) => {
+    const [ax, ay, cx, cy] = [a[0] - p[0], a[1] - p[1], c[0] - p[0], c[1] - p[1]]
+    const deg = (Math.acos((ax * cx + ay * cy) / (Math.hypot(ax, ay) * Math.hypot(cx, cy))) * 180) / Math.PI
+    return (p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]) < 0 ? 360 - deg : deg
+  }
+  const around = (ps, f) => ps.map((p, k) => f(ps[(k - 1 + ps.length) % ps.length], p, ps[(k + 1) % ps.length]))
+  const fits = [[1300, 760, { w: 600, h: 210 }, 0.5], [800, 800, { w: 560, h: 370 }, 0.75]]
+  for (const seed of [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]) {
+    for (const [w, h, words, tuck] of fits) {
+      const at = `seed ${seed}, ${w} by ${h}`
+      const a = avatar(w, h, { ...look, seed, drop: 0.2, focus: [{ x: w * 0.42, y: h * 0.42, r: 110 }], words, tuck })
+      const panel = corners(a.panel)
+      assert.ok(panel.length >= 6 && panel.length <= 8, `${at}: six to eight sides, not ${panel.length}`)
+      const least = Math.min(...around(panel, angle))
+      assert.ok(least >= 104.5, `${at}: every corner of the panel obtuse, 105° or more, its least ${least.toFixed(1)}°`)
+      const side = Math.min(...around(panel, (_, p, c) => Math.hypot(c[0] - p[0], c[1] - p[1])))
+      assert.ok(side >= look.pitch * 0.45 - 1, `${at}: no side under half a pitch, its least ${side.toFixed(0)}`)
+      // the words inside it, a third of a pitch clear but where a chamfer cuts a corner
+      const sides = panel.map((p, k) => {
+        const q = panel[(k + 1) % panel.length]
+        const l = Math.hypot(q[0] - p[0], q[1] - p[1])
+        return { p, n: [(q[1] - p[1]) / l, -(q[0] - p[0]) / l] }
+      })
+      const out = (x, y) => Math.max(...sides.map(({ p, n }) => (x - p[0]) * n[0] + (y - p[1]) * n[1]))
+      const room = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => out(a.words.x + u * words.w, a.words.y + v * words.h))
+      assert.ok(Math.max(...room) <= -look.pitch / 3 * 0.6 + 0.5, `${at}: the words inside the panel with their room`)
+      // the bounds as laid overlap by a quarter of the panel's
+      const { cluster: c, plate: p } = a
+      const overlap = (Math.min(c.x + c.w, p.x + p.w) - Math.max(c.x, p.x)) * (Math.min(c.y + c.h, p.y + p.h) - Math.max(c.y, p.y))
+      assert.ok(Math.abs(overlap / (p.w * p.h) - 0.25) < 1e-6, `${at}: the bounds overlap by a quarter of the panel's, not ${(overlap / (p.w * p.h)).toFixed(4)}`)
+      // every cell's corner a gutter clear of the panel, none a spike
+      for (const d of a.cells) {
+        const ps = corners(d)
+        assert.ok(ps.every(([x, y]) => out(x, y) >= look.gutter - 0.2), `${at}: a cell reaches within a gutter of the panel`)
+        assert.ok(Math.min(...around(ps, angle)) >= 50, `${at}: a cell's corner is a spike`)
+      }
+      assert.deepEqual(avatar(w, h, { ...look, seed, drop: 0.2, focus: [{ x: w * 0.42, y: h * 0.42, r: 110 }], words, tuck }), a, `${at}: the same seed, the same avatar`)
+    }
+  }
 })
 
 test('a mask is a signed distance a cluster fills, and a grid is sampled between its cells', () => {

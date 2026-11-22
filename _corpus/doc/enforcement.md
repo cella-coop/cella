@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 # Enforcement
@@ -80,6 +80,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A feat that keeps a body or threads keeps them whole: their commands with `discuss`, their folds, the session's mount, the mention table and the reaction guard | [threads](../../apps/org/core/body/index.md#threads) | fc, "keeps a body", "keeps threads" | `T/threads.test.mjs`: a body with no save, a save needing another power or with no fold, a body no session mounts; threads with no post, resolve or react, no mention table, no guard on react |
 | Every kind a record page shows mounts a body | [threads](../../apps/org/core/body/index.md#threads) | fc, "has a record page but mounts no body" | `T/embodied.test.mjs`: a collection whose page shows but whose slice names no body; document's documents, motion's motions and patronage's statements, each held out by its exact kind, their body, if any, their own, and any other kind of those feats refused |
 | A slice reads a setting by `circle.setting_of`, never `circle.setting_value` | [settings](architecture.md#settings) | sc | `T/settings.test.mjs`: a guard that reads `circle.setting_value` |
+| A setting's name is the slice's that registered it first: another slice's registration of it is refused | [settings](architecture.md#settings) | `circle.register_setting`, as a migration runs | `circles.test.ts`: `reactions` registered as another slice than `circle`, refused naming `circle`; `circle` registering it again, passing; two sessions registering one new name at once, the later refused in the same words, never a bare 23505 |
 | A guard is never re-implemented in TypeScript | [SQL](architecture.md#sql) | no tool can see it | none |
 | A guard refuses early, says what would fix it, and names no person | [early and actionable](architecture.md#early-and-actionable) | no tool can see it | none |
 | A guard lives at the lowest level that owns it | [guards](architecture.md#guards) | sc, a graft guards only the ops of the feats it joins; the lowest level itself no tool can see | `T/powers.test.mjs`: a graft registers guards on the ops it joins |

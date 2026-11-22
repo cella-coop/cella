@@ -7,7 +7,8 @@
 // coop's layout read from a listing, judged, its groups keeping their
 // ids, and a circle's rows of it, each folding as its entry says; and
 // a circle reads a setting as its own rule set it, else the assembly's,
-// else its default; and the first slice to register a setting owns it.
+// else its default; and the first slice to register a setting owns it,
+// two sessions registering one at once the later refused in words.
 // Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -338,6 +339,7 @@ test('the first slice to register a setting owns it: it may change its default, 
     await db.query('SAVEPOINT taken')
     await assert.rejects(db.query(`SELECT circle.register_setting('reactions', 'off', 'comment')`), (e: Error & { code?: string }) => {
       assert.equal(e.code, '23505', e.message)
+      assert.match(e.message, /^setting reactions is registered by circle: comment cannot register it, and registers its own setting by another name$/)
       return true
     })
     await db.query('ROLLBACK TO SAVEPOINT taken')
@@ -346,5 +348,37 @@ test('the first slice to register a setting owns it: it may change its default, 
     assert.deepEqual(await held(), { default: 'off', owner: 'circle' })
   } finally {
     await db.query('ROLLBACK')
+  }
+})
+
+test('two slices registering one new setting at once: the later is refused in words, never a bare unique violation', async () => {
+  const other = new pg.Client()
+  await other.connect()
+  try {
+    const { pid } = (await other.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
+    await db.query('BEGIN')
+    await db.query(`SELECT circle.register_setting('pinning', 'on', 'circle')`)
+    // The other session's insert waits on this one's, held open until it is.
+    const later = other.query(`SELECT circle.register_setting('pinning', 'off', 'comment')`).then(
+      () => null,
+      (e: Error & { code?: string }) => e,
+    )
+    for (;;) {
+      const { rows } = await db.query(`SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid])
+      if (rows[0]?.wait_event_type === 'Lock') break
+      await new Promise((done) => setTimeout(done, 10))
+    }
+    await db.query('COMMIT')
+    const e = await later
+    assert.ok(e, 'the later registration was not refused')
+    assert.equal(e.code, '23505', e.message)
+    assert.match(e.message, /^setting pinning is registered by circle: comment cannot register it, and registers its own setting by another name$/)
+    assert.deepEqual((await db.query(`SELECT "default", owner FROM circle.setting WHERE name = 'pinning'`)).rows, [
+      { default: 'on', owner: 'circle' },
+    ])
+  } finally {
+    await db.query('ROLLBACK')
+    await db.query(`DELETE FROM circle.setting WHERE name = 'pinning'`)
+    await other.end()
   }
 })

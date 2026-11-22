@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-11-20
+updated = 2026-11-22
 +++
 
 # Architecture
@@ -2960,7 +2960,10 @@ A **setting** is a value a coop or a circle sets for itself, never one
 person: whether its comments take reactions is the first. Settings are
 the one sanctioned use of a registry for what slices offer, and it is
 used sparingly: core circle keeps `circle.setting`, the settings slices
-register by `circle.register_setting(name, default, owner)`, and each
+register by `circle.register_setting(name, default, owner)`, a name
+the slice's that registered it first and refused to any other, even
+the later of two registering it at once, the refusal asking for another
+name, and each
 circle's value of each, which a circle inherits from the assembly, the
 root, where it sets none, the assembly's being the coop's. A value
 changes by a rule the circle adopts by motion, its value marked as

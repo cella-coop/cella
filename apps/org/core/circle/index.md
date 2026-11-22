@@ -679,7 +679,8 @@ reads them with the selector's circles.
 name, its default and the slice that registered it by
 `circle.register_setting`, each a switch, `on` or `off`, the first slice to
 register a name owning it: the same slice registering it again changes
-its default, and another is refused; and
+its default, and another is refused, even the later of two registering
+it at once, and told to take another name; and
 `circle.setting_value`, each circle's value of each that a rule it
 adopted set, on the rule's days until it is revoked.
 `circle.setting_of(circle, name)` reads the circle's value on the

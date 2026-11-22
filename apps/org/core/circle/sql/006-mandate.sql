@@ -395,22 +395,30 @@ END;
 -- Registers a setting a slice offers, from its migration: its name, its
 -- default, `on` or `off`, and the slice. The first slice to register a
 -- name owns it: registered again by that slice, it takes the default
--- given; by another slice, it is refused, naming the setting and both
--- slices, so no slice's migration takes over another's setting.
+-- given; by another slice, it is refused, naming the setting, the slice
+-- that owns it and what would fix it, another name, so no slice's
+-- migration takes over another's setting. It inserts first, waiting on
+-- another session's insert of the name, and reads the owner only once
+-- one holds it, so the later of two first registrations at once is
+-- refused in the same words, never by the bare primary key.
 CREATE FUNCTION circle.register_setting(name text, "default" text, owner text) RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
   held text;
 BEGIN
+  INSERT INTO circle.setting (name, "default", owner)
+  VALUES (register_setting.name, register_setting."default", register_setting.owner)
+  ON CONFLICT ON CONSTRAINT setting_pkey DO NOTHING;
+  IF FOUND THEN
+    RETURN;
+  END IF;
   SELECT s.owner INTO held FROM circle.setting s WHERE s.name = register_setting.name FOR UPDATE;
-  IF held IS NULL THEN
-    INSERT INTO circle.setting (name, "default", owner)
-    VALUES (register_setting.name, register_setting."default", register_setting.owner);
-  ELSIF held = register_setting.owner THEN
+  IF held = register_setting.owner THEN
     UPDATE circle.setting s SET "default" = register_setting."default" WHERE s.name = register_setting.name;
   ELSE
-    RAISE EXCEPTION 'setting % is registered by %: % cannot register it', register_setting.name, held, register_setting.owner
+    RAISE EXCEPTION 'setting % is registered by %: % cannot register it, and registers its own setting by another name',
+      register_setting.name, held, register_setting.owner
       USING ERRCODE = 'unique_violation';
   END IF;
 END

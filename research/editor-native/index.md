@@ -89,8 +89,8 @@ Non-blank, non-comment; Svelte includes CSS.
   remote edit landed; the caret now rides the delta from the live DOM
   selection.
 - **Selection across contenteditables.** Native selection cannot span two
-  editing hosts, so a cross-block selection is a block selection, as in
-  Notion; there is no mid-block to mid-block text selection.
+  editing hosts, so a cross-block selection is a selection of whole blocks;
+  there is no mid-block to mid-block text selection.
 - **IME.** Tested only by CDP emulation in Chromium.
 - **UTF-16.** Loro refuses offsets inside a surrogate pair; the convergence
   test found it, and offsets snap to code points.

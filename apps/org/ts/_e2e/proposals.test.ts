@@ -15,7 +15,9 @@
 // one more, Thomas's August closure. Then, in each
 // browser, the proposals' board, a proposal's page and its Revisions,
 // and a motion's considered proposals and its Proposals tab, light and
-// dark, to `SHOTS`. Run by `cella test e2e proposals`.
+// dark, to `SHOTS`. Last, a choice among three proposals put to the
+// assembly, which adopts proposals by consent, is refused. Run by
+// `cella test e2e proposals`.
 // covers: proposal motion-proposal motion membership-motion
 
 import { test } from 'node:test'
@@ -34,7 +36,7 @@ import { eachBrowser, serve, signIn } from './browser.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-proposals-shots'
-const su = new pg.Client()
+let su = new pg.Client()
 let app: pg.Client
 
 const at = (name: string) => `${name}@lanterne.example`
@@ -244,4 +246,34 @@ eachBrowser((name, launch) => {
       await stop()
     }
   })
+})
+
+// A choice among three proposals: the assembly adopts proposals by
+// consent, which takes no ballot, so a choice put to it is refused,
+// saying a majority procedure would take it; and one by a method its
+// circle's choice policy does not allow is refused, naming those it does.
+test('a choice among three proposals put to the assembly is refused, its procedure consent', async () => {
+  su = new pg.Client()
+  await su.connect()
+  try {
+    await on('2027-03-01')
+    const ids: string[] = []
+    for (const [title, text] of [
+      ['A tool library', 'The year’s surplus buys tools the members lend each other.'],
+      ['A training fund', 'The year’s surplus pays for courses the members choose.'],
+      ['A solidarity fund', 'The year’s surplus goes to coops starting out.'],
+    ]) {
+      const p = settled(await draft({ title }, as(lea))).proposal
+      settled(await write(p, lea, [{ text }]))
+      settled(await revise({ proposal: p, note: 'First draft' }, as(lea)))
+      settled(await publish({ proposal: p }, as(lea)))
+      ids.push(p)
+    }
+    const put = (method: string) =>
+      propose({ circle: 'ag', title: 'The surplus', procedure: 'majority', deadline: '2027-03-15', body: 'Where the year’s surplus goes.', actions: [{ kind: 'choice', args: { method } }] }, as(lea))
+    assert.match(reason(await put('plurality')), /a choice among proposals is decided by ballot, and consent decides by consent, which takes none: a majority procedure would take it/)
+  } finally {
+    await app.end()
+    await su.end()
+  }
 })

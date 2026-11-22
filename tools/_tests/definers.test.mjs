@@ -155,3 +155,48 @@ COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: as its reader reads the
   assert.equal(await check(invoker, [executes]), '')
   assert.equal(await check(fn('holds(who text) RETURNS boolean', 'SELECT EXISTS (SELECT FROM ledger.line l WHERE l.member = who AND who = cella.reader())'), [executes]), '')
 })
+
+// A declared function made and commented by its signature alone, `sig`
+// e.g. 'totals()' or 'totals(date)': what the revoke/grant rule checks,
+// with none of definers' own demands on its body.
+const audience = (sig, why = 'audience: shared: why') =>
+  `${fn(`${sig} RETURNS boolean`, 'SELECT true')}COMMENT ON FUNCTION ledger.${sig} IS '${why}';\n`
+
+test('an overload is held to its own signature: a revoke or a grant on one leaves another open', async () => {
+  const both = audience('totals()') + audience('totals(date)')
+  const fixedZero = 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;\n'
+  assert.match(await check(both + fixedZero, [executes]), /ledger.totals runs as its owner and declares its audience, yet any login may call it/, 'totals(date) is still open though totals() is fixed')
+  const fixedOne = 'REVOKE EXECUTE ON FUNCTION ledger.totals(date) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(date) TO cella_app;\n'
+  assert.equal(await check(both + fixedZero + fixedOne, [executes]), '', 'each overload is now revoked and granted on its own')
+})
+
+test('a schema-wide revoke and grant cover a function made before it, never one made after', async () => {
+  const before = audience('totals()')
+  const wide = 'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger FROM PUBLIC;\nGRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger TO cella_app;\n'
+  assert.equal(await check(before + wide, [executes]), '', 'made before the schema-wide statements, totals is covered by them')
+  const after = audience('counts()')
+  assert.match(await check(before + wide + after, [executes]), /ledger.counts runs as its owner and declares its audience, yet any login may call it/, 'made after them, counts is not')
+  assert.equal(await check(before + wide + after + 'REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA ledger FROM PUBLIC;\nGRANT EXECUTE ON ALL ROUTINES IN SCHEMA ledger TO cella_app;\n', [executes]), '', 'ALL ROUTINES IN SCHEMA, run again, now covers counts too')
+})
+
+test('REVOKE/GRANT on ROUTINE or PROCEDURE are read the same as on FUNCTION', async () => {
+  const both = audience('totals()') + 'REVOKE EXECUTE ON ROUTINE ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON PROCEDURE ledger.totals() TO cella_app;\n'
+  assert.equal(await check(both, [executes]), '')
+  const partial = await check(audience('totals()') + 'REVOKE EXECUTE ON ROUTINE ledger.totals() FROM PUBLIC;\n', [executes])
+  assert.doesNotMatch(partial, /yet any login may call it/, 'the ROUTINE revoke is read: PUBLIC no longer may call it')
+  assert.match(partial, /the app may not call it/, 'but it was never granted to the app')
+})
+
+test('REVOKE GRANT OPTION FOR EXECUTE takes back no one\'s EXECUTE, its own', async () => {
+  const untouched = audience('totals()') + 'REVOKE GRANT OPTION FOR EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\n'
+  assert.match(await check(untouched, [executes]), /yet any login may call it/, 'PUBLIC keeps EXECUTE: only its grant option was revoked, never granted')
+  const compliant = audience('totals()') + 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;\nREVOKE GRANT OPTION FOR EXECUTE ON FUNCTION ledger.totals() FROM cella_app;\n'
+  assert.equal(await check(compliant, [executes]), '', 'cella_app keeps EXECUTE: only its grant option on it was revoked')
+})
+
+test('a later GRANT … TO PUBLIC undoes an earlier revoke, named or schema-wide', async () => {
+  const compliant = audience('totals()') + 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;\n'
+  assert.equal(await check(compliant, [executes]), '')
+  assert.match(await check(`${compliant}GRANT EXECUTE ON FUNCTION ledger.totals() TO PUBLIC;\n`, [executes]), /yet any login may call it/, 'a named re-grant to PUBLIC undoes it')
+  assert.match(await check(`${compliant}GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger TO PUBLIC;\n`, [executes]), /yet any login may call it/, 'a schema-wide re-grant to PUBLIC undoes it too')
+})

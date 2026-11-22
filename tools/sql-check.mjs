@@ -605,9 +605,11 @@ function made(b, name, s, found) {
 // whether it runs as its owner, its comment, whether PUBLIC may call it,
 // as Postgres lets it by default, and the roles granted EXECUTE. A CREATE
 // OR REPLACE keeps its privileges, as Postgres does; a drop takes them.
-function callable(b, name, found) {
-  const was = found.callable?.get(name)
-  ;(found.callable ??= new Map()).set(name, {
+// Kept by `sig`, its call signature, so one overload's privileges are
+// never read as another's.
+function callable(b, name, sig, found) {
+  const was = found.callable?.get(sig)
+  ;(found.callable ??= new Map()).set(sig, {
     name,
     path: found.at,
     definer: b.options?.find((x) => x.DefElem.defname === 'security')?.DefElem.arg?.Boolean?.boolval === true,
@@ -617,15 +619,51 @@ function callable(b, name, found) {
   })
 }
 
-// A GRANT or a REVOKE of EXECUTE, or of ALL, on functions: what it gives
-// PUBLIC and each role it names, or takes from them.
+// A function's call signature: its schema-qualified name and the types
+// of the arguments that decide its overload, normalised — whitespace,
+// case, an argument's name and a default's value all stripped. Never an
+// output-only parameter, a RETURNS TABLE column neither: GRANT and DROP
+// name a function by its input arguments alone, as Postgres resolves it.
+function signature(name, params) {
+  const args = (params ?? [])
+    .map((p) => p.FunctionParameter)
+    .filter((p) => p && !['FUNC_PARAM_OUT', 'FUNC_PARAM_TABLE'].includes(p.mode))
+    .map((p) => `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${strings(p.argType?.names).join('.').toLowerCase()}`)
+  return `${name}(${args.join(',')})`
+}
+
+// A GRANT or a REVOKE of EXECUTE, or of ALL, on one or more functions
+// named by their call signature, or on every function or routine of a
+// schema (ALL FUNCTIONS, ALL ROUTINES): it reaches only what the file
+// has already made, the conservative order Postgres itself keeps, since
+// the statement reaches only what exists when it runs. REVOKE GRANT
+// OPTION FOR EXECUTE takes back only the right to grant EXECUTE on,
+// never EXECUTE itself, so it changes nothing here; a later GRANT … TO
+// PUBLIC undoes an earlier revoke the same way, named or schema-wide.
 function granted(b, found) {
   if (b.privileges && !b.privileges.some((p) => p.AccessPriv?.priv_name === 'execute')) {
     return
   }
+  if (!b.is_grant && b.grant_option) {
+    return
+  }
+  const fns = []
   for (const obj of b.objects ?? []) {
-    const fn = found.callable?.get(strings(obj.ObjectWithArgs?.objname).join('.'))
-    for (const g of fn ? (b.grantees ?? []) : []) {
+    if (obj.ObjectWithArgs) {
+      const fn = found.callable?.get(signature(strings(obj.ObjectWithArgs.objname).join('.'), obj.ObjectWithArgs.objfuncargs))
+      if (fn) {
+        fns.push(fn)
+      }
+    } else if (obj.String?.sval) {
+      for (const fn of found.callable?.values() ?? []) {
+        if (fn.name.split('.')[0] === obj.String.sval) {
+          fns.push(fn)
+        }
+      }
+    }
+  }
+  for (const fn of fns) {
+    for (const g of b.grantees ?? []) {
       if (g.RoleSpec?.roletype === 'ROLESPEC_PUBLIC') {
         fn.public = b.is_grant === true
       } else if (g.RoleSpec?.rolename) {
@@ -1137,7 +1175,8 @@ function statement(type, b, o, s, fail, owned, named, found) {
       }
       if (b.objtype === 'OBJECT_FUNCTION') {
         const name = strings(b.object?.ObjectWithArgs?.objname).join('.')
-        for (const fn of [found.functions?.get(name), found.callable?.get(name)]) {
+        const sig = signature(name, b.object?.ObjectWithArgs?.objfuncargs)
+        for (const fn of [found.functions?.get(name), found.callable?.get(sig)]) {
           if (fn) {
             fn.comment = b.comment ?? null
           }
@@ -1157,7 +1196,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if (o.kind !== 'core') {
         made(b, f.join('.'), s, found)
       }
-      callable(b, f.join('.'), found)
+      callable(b, f.join('.'), signature(f.join('.'), b.parameters), found)
       for (const o2 of b.options ?? []) {
         const set = o2.DefElem.defname === 'set' ? o2.DefElem.arg.VariableSetStmt : null
         if (set?.name === 'search_path') {
@@ -1199,7 +1238,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       owned(f.length > 1 ? f[0] : null, `alters ${f.join('.')}`)
       for (const a of b.actions ?? []) {
         const fn = found.functions?.get(f.join('.'))
-        for (const g of [fn, found.callable?.get(f.join('.'))]) {
+        for (const g of [fn, found.callable?.get(signature(f.join('.'), b.func?.objfuncargs))]) {
           if (a.DefElem.defname === 'security' && g) {
             g.definer = a.DefElem.arg?.Boolean?.boolval === true
           }
@@ -1237,7 +1276,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         owned(parts.length > 1 ? parts[0] : parts[0] ?? null, `drops ${parts.join('.')}`)
         if (b.removeType === 'OBJECT_FUNCTION') {
           found.functions?.delete(parts.join('.'))
-          found.callable?.delete(parts.join('.'))
+          found.callable?.delete(signature(parts.join('.'), obj.ObjectWithArgs?.objfuncargs))
         }
         if (b.removeType === 'OBJECT_POLICY' && o.kind !== 'core') {
           const table = parts.slice(0, 2).join('.')
@@ -1254,11 +1293,11 @@ function statement(type, b, o, s, fail, owned, named, found) {
       }
       for (const obj of b.objects ?? []) {
         const schema = obj.String?.sval ?? obj.RangeVar?.schemaname ?? strings(obj.ObjectWithArgs?.objname)[0] ?? null
-        if (b.objtype === 'OBJECT_SCHEMA' || obj.RangeVar || obj.ObjectWithArgs) {
+        if (b.objtype === 'OBJECT_SCHEMA' || obj.RangeVar || obj.ObjectWithArgs || b.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
           owned(schema, `${b.is_grant ? 'grants' : 'revokes'} on ${schema}`)
         }
       }
-      if (b.objtype === 'OBJECT_FUNCTION' && b.targtype === 'ACL_TARGET_OBJECT') {
+      if (['OBJECT_FUNCTION', 'OBJECT_ROUTINE', 'OBJECT_PROCEDURE'].includes(b.objtype) && ['ACL_TARGET_OBJECT', 'ACL_TARGET_ALL_IN_SCHEMA'].includes(b.targtype)) {
         granted(b, found)
       }
       break

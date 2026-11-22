@@ -442,20 +442,12 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     }
   }
 
-  /* in a post a band keeps to its prose's column: it bleeds off the
-     screen's left edge as a page's does, but stops a little past the
-     column's right one, its words at the prose's left edge, so the gutter
-     where the post's contents stand stays the page's paper. A band's
-     padding and margin resolve against the page's width, as the column's
-     do */
-  :global(main[data-post]) > [data-band] {
-    margin-right: max(0px, calc(100% - max(0px, (100% - var(--wrap)) / 2) - 48rem - 32px));
-    padding-left: max(0px, calc((100% - var(--wrap)) / 2));
-  }
-
+  /* in a post a band's ink spans the screen as a page's does, but its
+     words keep to the prose's column, at its left edge, clear of the
+     gutter where the post's contents stand (Page.astro's column) */
   :global(main[data-post]) > [data-band] > .wrap {
     max-width: calc(44rem + 32px);
-    margin-inline: 0;
+    margin-inline: max(0px, calc((100% - var(--wrap)) / 2)) auto;
   }
 
   /* its words and a diagram stack, the column too narrow to pair them,

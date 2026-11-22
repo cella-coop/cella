@@ -3,8 +3,9 @@
 // of its prose, each a link to its section, the one being read marked as
 // the reader scrolls. It stands fixed in the gutter on a screen wide
 // enough for one, once the hero has passed under it, so it never lies
-// over its cover; a post's bands stop short of the gutter (Block.astro).
-// A post with fewer than two headings has none.
+// over its cover; while a band passes under it, it stands on a pane of
+// the header's glass, denser, so it reads over the band's ink. A post with fewer
+// than two headings has none.
 import type { MarkdownHeading } from 'astro'
 import { swatch } from '../lib/place'
 import type { Status } from '../schemas'
@@ -37,23 +38,26 @@ const listed = headings.filter((h) => h.depth <= 2)
 }
 
 <script>
-  // which heading is read, and whether the hero lies under the nav, both
-  // from one pass a frame after each scroll
+  // which heading is read, and whether the hero or a band lies under the
+  // nav, all from one pass a frame after each scroll
   const nav = document.querySelector<HTMLElement>('[data-contents]')
   if (nav) {
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')]
     const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
     const covers = [...document.querySelectorAll<HTMLElement>('main .hero, main .hero figure')]
+    const bands = [...document.querySelectorAll<HTMLElement>('main [data-band]')]
     let queued = false
 
     const update = () => {
       queued = false
       const box = nav.getBoundingClientRect()
-      const under = covers.some((c) => {
-        const r = c.getBoundingClientRect()
-        return r.bottom > box.top && r.top < box.bottom
-      })
-      nav.toggleAttribute('data-aside', under)
+      const under = (els: HTMLElement[]) =>
+        els.some((c) => {
+          const r = c.getBoundingClientRect()
+          return r.bottom > box.top && r.top < box.bottom
+        })
+      nav.toggleAttribute('data-aside', under(covers))
+      nav.toggleAttribute('data-glass', under(bands))
       const line = innerHeight * 0.3
       let read = -1
       heads.forEach((h, i) => {
@@ -88,25 +92,42 @@ const listed = headings.filter((h) => h.depth <= 2)
     display: none;
   }
 
-  /* only where the gutter right of the prose column holds it */
+  /* only where the gutter right of the prose column holds it; its pane's
+     padding is always there, so the glass coming and going moves nothing */
   @media (min-width: 72rem) {
     .contents {
       position: fixed;
-      top: 7rem;
-      right: max(16px, calc((100% - var(--wrap)) / 2 + 16px));
+      top: 6rem;
+      right: max(0px, calc((100% - var(--wrap)) / 2));
       z-index: 2;
       display: grid;
       gap: 0.9rem;
-      width: 14rem;
-      max-height: calc(100vh - 10rem);
+      box-sizing: border-box;
+      width: calc(14rem + 2rem);
+      max-height: calc(100vh - 9rem);
+      padding: 1rem;
       overflow-y: auto;
-      transition: opacity 0.2s ease, visibility 0.2s;
+      border-radius: 0.75rem;
+      transition:
+        opacity 0.2s ease,
+        visibility 0.2s,
+        background-color 0.2s ease,
+        backdrop-filter 0.2s ease;
     }
   }
 
   .contents[data-aside] {
     visibility: hidden;
     opacity: 0;
+  }
+
+  /* over a band, the header's glass, denser, so small grey type reads
+     over a band's strong ink */
+  .contents[data-glass] {
+    background-color: color-mix(in oklch, var(--panel) 88%, transparent);
+    background-image: var(--grain-panel);
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
   }
 
   .label {

@@ -1,47 +1,44 @@
 <script lang="ts">
   import { Note, type Embeds } from '@cella/org-ui'
-  import { Editor, Reader } from '@cella/org-body/app'
+  import { Reader } from '@cella/org-body/app'
+  import { LazyState } from '../../hooks/LazyState.svelte.ts'
   import type { Page } from '../../models/document.ts'
-  import { useDraft } from '../../hooks/useDraft.ts'
 
-  // The draft, edited together: every member with the document open sees
-  // the others' edits as they settle. The server renders it to read; the
-  // editor takes it over once the browser holds the Loro document. Over
-  // it, where the draft stands: the version it still is, or changed since
-  // the last one, and whether this member's edits are saved, as one quiet
-  // line at the top right. Its canonical hash as the page was read, what a version
-  // saved then is named by, is among the page's Properties. A generated
-  // document is read, never edited: it changes only as its circle's
-  // policies do.
-  let { data, embeds = {} }: { data: Page; id: string; embeds?: Embeds } = $props()
+  // The draft, the document's content: its own module imports no Loro,
+  // so a document never opened downloads neither it nor the editor. The
+  // server renders the draft's canon to read here, whole; once mounted
+  // in the browser it fetches `DraftLive.svelte`, which holds the Loro
+  // document, its live sync and the block editor, and attaches it over
+  // this same reader, with no layout shift, after hydration. A
+  // generated document is read, never edited, so it never fetches it.
+  type Props = { data: Page; id: string; embeds?: Embeds }
+  let props: Props = $props()
 
-  const draft = useDraft(() => data)
-  const anchors = $derived(data.comments.filter((c) => !c.resolved && c.anchor).map((c) => c.anchor!))
-  const hash = $derived(draft.sync?.hash ?? data.hash)
-  const latest = $derived(data.versions[0])
-  const stands = $derived(!latest ? 'never saved' : latest.hash === hash ? `v${latest.n} saved` : `changed since v${latest.n}`)
-  const state = $derived.by(() => {
-    const s = draft.sync
-    if (!s) {
-      return 'opening'
-    }
-    if (s.problem) {
-      return `not saved: ${s.problem}`
-    }
-    if (!s.online) {
-      return s.waiting ? 'offline, edits wait' : 'offline'
-    }
-    return s.waiting ? 'saving' : 'saved'
-  })
+  const live = new LazyState<Props>(
+    () => import('./DraftLive.svelte').then((m) => m.default),
+    () => !props.data.generated,
+  )
+
+  // Before `DraftLive` attaches, and during SSR, the same line it shows
+  // while its own sync has not yet opened: the draft's hash as the page
+  // read it, and whether a saved version already matches it.
+  const latest = $derived(props.data.versions[0])
+  const stands = $derived(!latest ? 'never saved' : latest.hash === props.data.hash ? `v${latest.n} saved` : `changed since v${latest.n}`)
 </script>
-{#if data.generated}
-  <Note text="Generated from the policies of {data.generated} at each adoption · {data.adopted ? `adopted as ${data.adopted}` : 'not adopted'} · not edited by hand" subtle end />
-  <Reader canon={data.draft} label={data.title} {embeds} />
+
+{#if props.data.generated}
+  <Note
+    text="Generated from the policies of {props.data.generated} at each adoption · {props.data.adopted ? `adopted as ${props.data.adopted}` : 'not adopted'} · not edited by hand"
+    subtle
+    end
+  />
+  <Reader canon={props.data.draft} label={props.data.title} embeds={props.embeds ?? {}} />
+{:else if live.component}
+  {const Live = $derived(live.component)}
+  <Live {...props} />
 {:else}
-  <Note text="Draft · {stands} · edits {state}" subtle end data-sync={draft.sync?.online ? 'live' : 'off'} data-hash={hash} data-state={state} />
-  {#if draft.doc}
-    <Editor doc={draft.doc} name={data.title} {anchors} {embeds} />
-  {:else}
-    <Reader canon={data.draft} label={data.title} {embeds} readonly={false} />
-  {/if}
+  <!-- The server's own output, and the browser's until `DraftLive`
+       attaches: same markup, so nothing shifts when it does. -->
+  <Note text="Draft · {stands} · edits opening" subtle end data-sync="off" data-hash={props.data.hash} data-state="opening" />
+  <Reader canon={props.data.draft} label={props.data.title} embeds={props.embeds ?? {}} readonly={false} />
 {/if}

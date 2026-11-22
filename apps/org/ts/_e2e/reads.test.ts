@@ -13,7 +13,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import pg from 'pg'
-import { counts, page, read, today, values, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
+import { counts, page, read, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
 import { add, update } from '@cella/org-contact/api'
 import { fields } from '@cella/org-ui/models'
 import { slices, source } from '#lib/server/slices.ts'
@@ -31,7 +31,7 @@ export async function resolve(spec, ctx, next) {
   return next(spec, ctx)
 }`
 register(`data:text/javascript,${encodeURIComponent(stub)}`)
-const { columns } = await import('#lib/slices.ts')
+const { columns, providing } = await import('#lib/slices.ts')
 
 const su = new pg.Client()
 const shell = new Shell(su)
@@ -203,6 +203,53 @@ test('every collection reads in one statement, as a worker and as finance', asyn
       )
     }
   }
+})
+
+// read-pushdown: a count asks `source` to join only the extensions a
+// condition, a scope or a value names (its `need`), never every one a
+// page's full row would; this fast path must read exactly what the full
+// one does, as a worker and as finance, lensed or not.
+test('a count with no field asked after needs no extension, whatever collection it reads, lensed or not, matching the full join', async () => {
+  const circle = (await su.query<{ id: string }>('SELECT id FROM circle.circle ORDER BY id LIMIT 1')).rows[0]?.id ?? null
+  for (const actor of [camille, julien]) {
+    const db = await as(actor)
+    for (const name of collections) {
+      for (const lens of [null, circle]) {
+        const full = await counts(db, source(name, lens) as Source, [{ where: [] }])
+        const none = await counts(db, source(name, lens, new Set()) as Source, [{ where: [] }])
+        assert.deepEqual(none, full, `${name}, lens ${lens}: a plain count matches whether every extension joins or none does`)
+      }
+    }
+  }
+})
+
+test('a tally or offers\' fast path still joins the one extension a where or a scope names; dropping it, which it never does, would break what the scope keeps', async () => {
+  const db = await as(julien)
+  const name = 'timesheets'
+  const need = (keys: string[]): Set<string> => {
+    const by = providing(name)
+    return new Set(keys.flatMap((k) => (by[k] ? [by[k]] : [])))
+  }
+  const booked = (await su.query<{ project: string; circle: string }>('SELECT b.project, e.circle FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry LIMIT 1')).rows[0]
+  assert.ok(booked?.project, 'Lanterne books at least one time entry to a project')
+  const scope: Condition[] = [{ field: 'project_id', is: [booked.project] }]
+  const sources = {
+    full: { ...(source(name, booked.circle) as Source), scope },
+    // The fast path a tally and offers use: only the extension the scope
+    // names, `project-timesheet`, which read.ts's comment on `rows` says
+    // a scope's condition may test even though nothing else asks after it.
+    lean: { ...(source(name, booked.circle, need(['project_id'])) as Source), scope },
+    // What a fast path must never do: skip the extension the scope's own
+    // condition reads. Kept here only to show it breaks, never a path
+    // calls.ts takes.
+    wrong: { ...(source(name, booked.circle, new Set<string>()) as Source), scope },
+  }
+  const ids = async (s: Source) => (await page(db, s, { where: [] })).map((r) => r.id).sort()
+  const [full, lean, wrong] = await Promise.all([ids(sources.full), ids(sources.lean), ids(sources.wrong)])
+  assert.ok(full.length > 0, 'the booked project has entries the lensed reader sees')
+  assert.deepEqual(lean, full, 'the extension the scope names is still joined: the fast path reads the same rows as the full one')
+  assert.notDeepEqual(wrong, full, 'the extension dropped, the scope reads a missing field as none, and keeps nothing: never a path that fast path takes')
+  assert.deepEqual(await counts(db, sources.lean, [{ where: [] }]), await counts(db, sources.full, [{ where: [] }]), 'and so do its counts')
 })
 
 test('each badge, status and date column\'s key holds what the column shows, as conditions and boards read it', async () => {

@@ -1,4 +1,4 @@
-import { ask as asking, counts, made, ordered, read, tallied, texts, today, type Condition, type Db, type Source } from '@cella/org-db'
+import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Condition, type Db, type Source } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
 import { anchor, declared, fields, grouping, LANE, limits, logged, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
@@ -9,7 +9,17 @@ import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
 import { mounted, queried, refusals, slices, source } from '#lib/server/slices.ts'
-import { collection as owned, columns, counted, look, views } from '#lib/slices.ts'
+import { collection as owned, columns, counted, look, providing, views } from '#lib/slices.ts'
+
+// Which extensions a collection's read needs for the fields a count, a
+// tally or a filter's offers names, by its own where, scope and keys, so
+// a read that draws no row of its own joins only those, never every
+// extension a page's full row would. A key the owner's own names needs
+// none.
+const needing = (name: string, keys: string[]): Set<string> => {
+  const by = providing(name)
+  return new Set(keys.flatMap((k) => (by[k] ? [by[k]] : [])))
+}
 
 // The shell's queries over the slices' reads, as the slice registry
 // mounts them: framework-free, each with the schema its argument is
@@ -163,7 +173,13 @@ export const offers = {
   async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
     const { fs, keeps, from, full } = await opening(db, name, search, who, scope)
     const few = fs.filter((f) => !full(f) && f.type !== 'date').map((f) => f.key)
-    return (await read(db, from, { few: { keys: few, most: limits.values, keep: keeps } })).values
+    // Offers reads no row of its own, only each key's values over the
+    // rows `keeps` keeps: the extensions those keys, `keeps`'s own
+    // fields and the scope name, never every extension a page's full row
+    // would.
+    const need = needing(name, [...few, ...fielded(keeps), ...scope.map((c) => c.field)])
+    const lean = source(name, from.lens ?? null, need) ?? from
+    return (await read(db, scope.length ? { ...lean, scope } : lean, { few: { keys: few, most: limits.values, keep: keeps } })).values
   },
 }
 
@@ -274,7 +290,9 @@ async function jumps(db: Db, name: string, id: string, who: Reader) {
     .filter((c) => c !== name && !owned(c)?.view.group)
     .map((c) => {
       const key = naming(c, name)
-      const from = key ? source(c, lens) : undefined
+      // A tally reads no row of its own, only the column naming this
+      // record: the one extension it may be on, never the others.
+      const from = key ? source(c, lens, needing(c, [key])) : undefined
       return key && from ? { collection: c, where: [{ field: key, is: [id] }], from } : undefined
     })
     .filter((a): a is { collection: string; where: { field: string; is: string[] }[]; from: Source } => a !== undefined)
@@ -323,8 +341,11 @@ export const shell = {
     const waiting: Record<string, number> = {}
     const held: Record<string, number> = {}
     for (const name of someone ? counted() : []) {
-      const whole = source(name)
-      const through = source(name, lensed.lens?.id ?? null)
+      // A plain count over every row, no field asked after: no extension
+      // is needed to read it.
+      const none = new Set<string>()
+      const whole = source(name, null, none)
+      const through = source(name, lensed.lens?.id ?? null, none)
       waiting[`/${name}`] = whole ? ((await counts(db, whole, [{ where: [] }]))[0] ?? 0) : 0
       held[`/${name}`] = through?.lens ? ((await counts(db, through, [{ where: [] }]))[0] ?? 0) : waiting[`/${name}`]
     }

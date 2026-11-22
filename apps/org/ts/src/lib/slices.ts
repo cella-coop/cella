@@ -22,6 +22,14 @@ export const extensions = (name: string): { slice: string; extension: Added }[] 
 export const columns = (name: string): Column[] =>
   logging([...(collection(name)?.view.columns ?? []), ...extensions(name).flatMap((e) => e.extension.columns ?? [])])
 
+// Which slice provides each of a collection's fields, by key, for those
+// an extension adds: a read that needs only a few fields of many, a
+// count or a filter's offers, reads this to ask of the server only the
+// extensions its fields name, never one named by none of them. A key the
+// owner's own names is not here, which needs no extension at all.
+export const providing = (name: string): Record<string, string> =>
+  Object.fromEntries(extensions(name).flatMap((e) => (e.extension.columns ?? []).map((c) => [c.key, e.slice])))
+
 // How a collection looks before a view changes it: its owner's look, each
 // extension's overriding it, its table hiding the logged fields it adds
 // until a view shows them, and every column each of them hides.

@@ -165,15 +165,20 @@ export const reacting = (deps: Deps): Deps => ({ ...deps, react })
 // into one statement, as the acting member reads, and filters, orders and
 // pages it there; under the member's lens, `lens`, it keeps only the lensed
 // circle's rows, but in the Inbox, which is what waits on the member and
-// reads whatever the lens.
-export function source(name: string, lens: string | null = null): Source | undefined {
+// reads whatever the lens. `need`, by the slice adding it, is which
+// extensions' fields a read actually asks after, where it draws no row of
+// its own, as a count, a tally or a filter's offers: an extension outside
+// it is never joined, never paying to merge a field nothing reads; with
+// none given, every extension's joined, as a page that draws its rows
+// needs each of them whole.
+export function source(name: string, lens: string | null = null, need?: Set<string>): Source | undefined {
   const m = collections.get(name)
   if (!m) {
     return undefined
   }
   return {
     rows: [m.collection.list, ...m.extensions.map((e) => e.extension.rows)].filter((r) => r !== undefined),
-    fields: m.extensions.flatMap((e) => (e.extension.list ? [e.extension.list] : [])),
+    fields: m.extensions.filter((e) => e.extension.list && (!need || need.has(e.slice.name))).map((e) => e.extension.list as string),
     lens: name === 'inbox' ? null : lens,
   }
 }

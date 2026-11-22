@@ -99,8 +99,11 @@ export const logged = ['created', 'updated', 'created_by', 'updated_by'] as cons
 // read them beside the rows, never merged into each.
 const loggedKey = (k: string) => (logged as readonly string[]).includes(k)
 const asking = (keys: string[]) => keys.some(loggedKey)
-const scoping = (s: Source) => (s.scope ?? []).map((c) => c.field)
-const named = (k: Keep) => [...k.where.map((c) => c.field), ...(k.q?.text.trim() ? k.q.keys : []), ...(k.sort ? [k.sort.field] : []), ...(k.then ? [k.then.field] : []), ...(k.group ? [k.group.field] : [])]
+// A source's scope's fields, and a keep's: what a caller composing its
+// own, leaner source reads to learn which extensions it must still join,
+// never past what the scope or the keep itself names.
+export const scoping = (s: Source) => (s.scope ?? []).map((c) => c.field)
+export const named = (k: Keep) => [...k.where.map((c) => c.field), ...(k.q?.text.trim() ? k.q.keys : []), ...(k.sort ? [k.sort.field] : []), ...(k.then ? [k.then.field] : []), ...(k.group ? [k.group.field] : [])]
 
 // A row's logged fields, from `cella.made` over the ids of `rows`, a
 // relation of `row`s: what the log holds of the rows read, so only of
@@ -133,12 +136,18 @@ export async function made(db: Db, ids: string[]): Promise<Record<string, Made>>
 // rows it draws alone. `o` and `r` name the two CTEs this builds; a
 // statement reading several sources at once, as `tallied` does, gives
 // each source its own pair, so one holds every source without their
-// names colliding.
-function rows(st: Statement, s: Source, every = false, o = 'o', r = 'r'): string {
+// names colliding. `at` is each source's rows numbered in its order,
+// which only a page, a board's lanes or a group's own tiebreak reads;
+// where nothing after this reads it (`ordering`), as a count or a value
+// never does, it is left `0` so the source's own sort, which can cost as
+// much as the rows it orders, is never run for nothing.
+function rows(st: Statement, s: Source, every = false, o = 'o', r = 'r', ordering = true): string {
   const lens = s.lens ? st.p(s.lens) : null
   const lensed = lens ? ` WHERE coalesce(to_jsonb(x)->>'circle', ${lens}) = ${lens}` : ''
   const from = s.rows.length
-    ? s.rows.map((rd, i) => `SELECT ${i} AS src, row_number() OVER (ORDER BY ${rd.order}) AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed}`).join('\n  UNION ALL\n  ')
+    ? s.rows
+        .map((rd, i) => `SELECT ${i} AS src, ${ordering ? `row_number() OVER (ORDER BY ${rd.order})` : '0::bigint'} AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed}`)
+        .join('\n  UNION ALL\n  ')
     : `SELECT 0 AS src, 0::bigint AS at, NULL::jsonb AS row WHERE false`
   const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
   const joins = [...(every ? [`LEFT JOIN ${making(o)} m ON m.id = ${o}.row->>'id'`] : []), ...s.fields.map((f, i) => `LEFT JOIN (${f}) e${i} ON e${i}.id::text = ${o}.row->>'id'`)].join('\n  ')
@@ -260,6 +269,11 @@ export async function read(
   const st = new Statement()
   const parts: string[] = []
   const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
+  // Only a page, a board's lanes or a group's own tiebreak ever reads a
+  // source's rows in its order (`at`); a count, a value or `few` never
+  // sorts by it, so where `keep` asks for none of them, the source's own
+  // sort, which can cost as much as the rows it orders, is skipped.
+  const ordering = !!a.keep
   if (a.keep) {
     const order = sorting(st, a.keep.sort, a.keep.group, a.keep.then)
     const where = kept(st, a.keep)
@@ -313,7 +327,7 @@ export async function read(
   const found = parts.length
     ? (
         await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; cells?: (string | number)[][]; whole?: boolean }>(
-          `${rows(st, s, every)}${beside ? `, lg AS MATERIALIZED (SELECT * FROM ${making('r')})` : ''}\nSELECT ${parts.join(',\n  ')}`,
+          `${rows(st, s, every, 'o', 'r', ordering)}${beside ? `, lg AS MATERIALIZED (SELECT * FROM ${making('r')})` : ''}\nSELECT ${parts.join(',\n  ')}`,
           st.params,
         )
       ).rows[0]
@@ -378,7 +392,9 @@ export async function tallied(db: Db, many: { key: string; s: Source; where: Con
     const every = asking([...scoping(m.s), ...m.where.map((c) => c.field)])
     // `rows` returns its own leading `WITH `, which only the first source
     // keeps; the rest join it as one more pair of CTEs in the same clause.
-    ctes.push(rows(st, m.s, every, o, r).replace(/^WITH /, ''))
+    // A tally never orders its rows, only counts them, so each source's
+    // own sort is skipped (`ordering` false).
+    ctes.push(rows(st, m.s, every, o, r, false).replace(/^WITH /, ''))
     const where = m.where.length ? m.where.map((c) => condition(st, c)).join(' AND ') : 'true'
     cols.push(`(SELECT count(*) FROM ${r} WHERE ${where}) AS c${i}`)
   })

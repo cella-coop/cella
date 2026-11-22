@@ -42,15 +42,9 @@ const blog = 'blog'
 </Page>
 
 <style>
-  /* the body's prose in the display face, Urbanist, set at a heavier text
-     weight, a tenth over the flow's size
-     and a looser leading than its headings; the blocks it places keep
-     their own */
+  /* the post's prose a tenth larger than a page's; the blocks it places
+     keep their own */
   :global(.flow > :is(p, ul, ol, blockquote)) {
-    font-family: var(--font-display);
-    font-weight: 500;
     font-size: calc(var(--t-lg) * 1.1);
-    line-height: 1.65;
-    letter-spacing: 0;
   }
 </style>

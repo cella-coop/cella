@@ -83,7 +83,9 @@ const [between, after = ''] = rest.split('{unsplash}')
     letter-spacing: -0.005em;
   }
 
+  /* the credit dimmer still, owed but not read */
   .credit {
+    opacity: 0.7;
     font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.16em;
@@ -101,32 +103,29 @@ const [between, after = ''] = rest.split('{unsplash}')
   }
 
   /* bleeding, the figure runs past the column to the screen's edge on its
-     outer side, and its caption stands toward that edge, a gutter in from
-     it and never more than 5rem past the column, so a wide screen keeps
-     it by the cells */
-  [data-bleed] {
-    --bleed: calc((100vw - min(100vw, var(--wrap))) / 2 + max(16px, env(safe-area-inset-right, 0px)));
-    --edge: max(16px, env(safe-area-inset-right, 0px));
-    --inset: max(var(--edge), calc(var(--bleed) - 5rem));
-  }
-
+     outer side, and its caption stands at that edge, a gutter in from
+     it, out of the cells' way */
   [data-bleed='r'] {
+    --edge: max(16px, env(safe-area-inset-right, 0px));
+    --bleed: calc((100vw - min(100vw, var(--wrap))) / 2 + var(--edge));
     margin-right: calc(-1 * var(--bleed));
   }
 
   [data-bleed='r'] figcaption {
     justify-items: end;
-    padding-right: var(--inset);
+    padding-right: var(--edge);
     text-align: right;
   }
 
   [data-bleed='l'] {
+    --edge: max(16px, env(safe-area-inset-left, 0px));
+    --bleed: calc((100vw - min(100vw, var(--wrap))) / 2 + var(--edge));
     margin-left: calc(-1 * var(--bleed));
   }
 
   [data-bleed='l'] figcaption {
     justify-items: start;
-    padding-left: var(--inset);
+    padding-left: var(--edge);
   }
 
   .engraving > :global([data-fit='narrow']) {
@@ -145,13 +144,14 @@ const [between, after = ''] = rest.split('{unsplash}')
     }
 
     [data-turns][data-bleed='l'] {
+      --edge: max(16px, env(safe-area-inset-right, 0px));
       margin-right: calc(-1 * var(--bleed));
       margin-left: 0;
     }
 
     [data-turns][data-bleed='l'] figcaption {
       justify-items: end;
-      padding-right: var(--inset);
+      padding-right: var(--edge);
       padding-left: 0;
       text-align: right;
     }

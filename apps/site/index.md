@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-11-21
+updated = 2026-11-22
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -301,10 +301,10 @@ section's cluster is seeded by its page's and its own name, so it is
 the same on every build. A figure that bleeds left is cut twice, the
 second cut bleeding right: stacked under its words under 56rem, it has
 no words beside it to point its tail to, so it wears the second cut and
-bleeds right, as the hero does. Under the figure, toward the screen's
-edge on the side it bleeds to, at most 5rem past the column, and quiet,
-its caption in the display face over the
-credit Unsplash asks for, a small spaced label: the `site` entry's photo
+bleeds right, as the hero does. Under the figure, at the screen's
+edge on the side it bleeds to, a gutter in from it, and quiet, its
+caption in the display face over the credit Unsplash asks for, dimmer
+still, a small spaced label: the `site` entry's photo
 credit, the photographer's name linked to their profile and "Unsplash"
 to the photo's page.
 

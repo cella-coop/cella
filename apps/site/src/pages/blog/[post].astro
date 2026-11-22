@@ -55,4 +55,14 @@ const blog = 'blog'
   .authors li + li::before {
     content: ', ';
   }
+
+  /* the body's prose in the display face, Urbanist, set at a text weight
+     and a looser leading than its headings; the blocks it places keep
+     their own */
+  :global(.flow > :is(p, ul, ol, blockquote)) {
+    font-family: var(--font-display);
+    font-weight: 450;
+    line-height: 1.65;
+    letter-spacing: 0;
+  }
 </style>

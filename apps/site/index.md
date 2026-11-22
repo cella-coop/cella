@@ -45,7 +45,7 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
 - **the page's body**, whatever its file places, in the order it places
   them ([the layout](#the-layout)); words it writes outside a section,
   as a post's prose, keep to a readable column at the sections' left
-  edge.
+  edge. A post's prose is set in the display face, Urbanist, at a text weight.
 - **the footer**, on the page's own paper and its grid: the lockup
   and the site's closing line, the header's links in a row, the home
   page's first, and under them the note that the site shows prototype

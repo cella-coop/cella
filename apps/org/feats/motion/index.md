@@ -546,7 +546,7 @@ page shows Open books.
 ## Grafts
 
 - `membership-motion`, which this feat declares: what a motion decides of a membership, the seats and circles a motion gives, ends and makes, and the founding; it draws the roll this feat fixes.
-- `motion-proposal`, which the proposal feat declares: the proposals a motion weighs, none, one or several competing ones, the one it adopts by an action of the `proposal` kind, and the adoption its close carries out ([motion-proposal](../../grafts/motion-proposal/index.md)).
+- `motion-proposal`, which the proposal feat declares: the proposals a motion weighs, none, one or several competing ones; with none or one, the one it adopts by an action of the `proposal` kind, decided by the stances of its procedure as any motion is; with two or more, a choice among them by an action of the `choice` kind, each member casting a ballot by the voting method its circle allows, which gives their stance; and the adoption its close carries out ([motion-proposal](../../grafts/motion-proposal/index.md)).
 
 ## Shell
 

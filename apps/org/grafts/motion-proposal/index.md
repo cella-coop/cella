@@ -1,19 +1,176 @@
 +++
 title = "motion-proposal"
-updated = 2026-11-20
+updated = 2026-11-22
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
 revision, which one it adopts, and what came of each; and the adoption a
 passing motion carries out. Declared by the `proposal` feat.
 
-A motion weighs none, one, or several competing proposals. It adopts at
-most one, by one action of the `proposal` kind naming a revision, and
-weighs the others beside it; it is decided by its own procedure, for or
-against adopting that one, so a motion's rules, its roll, its quorum,
-consent or a majority, stay the motion feat's. A proposal it weighed and
-did not adopt is open again: its authors revise it, and a later motion
+A motion weighs none, one, or several competing proposals. With none or
+one, it is decided as any motion is, by its procedure's stances, For,
+Against or Abstain, or consent's: it adopts at most one, by one action
+of the `proposal` kind naming a revision, may weigh others beside it,
+and its members stand for or against adopting that one, so a motion's
+rules, its roll, its quorum, consent or a majority, stay the motion
+feat's. With two or more weighed as a choice, by one action of the
+`choice` kind, its members choose among them by the voting method the
+action names ([choices](#choices)). A proposal a motion weighed and did
+not adopt is open again: its authors revise it, and a later motion
 weighs it again at its new revision.
+
+## Choices
+
+A choice is a motion carrying one action of the `choice` kind, `Choose
+among proposals`, its argument the voting method, and weighing two or
+more proposals, each at its revision, by considerations
+(`motion-proposal:proposal:consider`), until its first ballot fixes
+what it weighs. Beside them, "keep things as they are" (`keep`) is
+always one option, and it winning adopts nothing. The choice carries
+one action adopting whichever proposal the count chooses: at the close,
+the chosen one is adopted at the revision weighed, by the proposal
+feat's `adopt`, as a `proposal` action's is. A motion carries a
+`choice` or a `proposal` action, never both, and one at most.
+
+The method is fixed as the motion is proposed, as its ballot is, and it
+is one the circle allows on that day ([the policy](#the-choice-policy)).
+
+The procedure still rules a choice:
+
+- Its roll: those on the motion's roll cast ballots, each their own,
+  where their seat counts on the day (`motion.on_roll`,
+  `motion.own_stance`).
+- Its quorum: a ballot cast is a stance given. The cast's reaction gives
+  the member's stance, `motion:motion:vote`, an effect citing the cast:
+  For where the ballot puts some proposal strictly above keeping things
+  as they are, Against where it puts none there. So the motion feat's
+  turnout, its quorum, its share and its tally count a choice as they
+  count any motion, and a stance on a choice is refused unless it is the
+  stance of its member's latest ballot (`motion_proposal.stands`).
+- Its ballot: a secret choice logs each ballot by its commitment, the
+  vault keeping its marks under the member's key, as a secret stance
+  does; a member reads their own ballot, and an open choice's ballots
+  are read by whoever reads its circle.
+- Its vetoes: a veto party's ballot that puts keeping things as they
+  are first gives Against, which vetoes the motion as their stance would.
+- Its share: a chosen proposal is adopted only where, head to head
+  against keeping things as they are, it carries the procedure's share
+  of the ballots that prefer one to the other, more than half where the
+  procedure names no share, two in three for two thirds
+  (`motion_proposal.carries`).
+
+A consent procedure's motion weighs one proposal to adopt, as today: a
+choice put to it is refused (`a choice among proposals is decided by
+ballot, and consent takes no ballot: a majority procedure would take
+it`).
+
+### Ballots
+
+A ballot is an entry, `motion-proposal:ballot:cast`, its member's mark
+for each option, by the option's name, a proposal's id or `keep`
+(`{"p-7": 3, "p-8": 1}`); an option it leaves out is marked 0, or for a
+ranking, ranked below every option it ranks. The member's latest ballot
+received before the motion's cutoff counts, as their latest stance
+does, from the motion's electorate (`motion.electorate`). The guard
+refuses a ballot its method does not take, each reason saying what
+would fix it: an option the motion does not weigh, a rank given twice,
+a score or a grade out of its range, an approval of nothing, a
+plurality marking other than one option, or quadratic votes costing
+more than the member's voice credits.
+
+Every method reads one preference per ballot and option, its mark,
+higher preferred (a rank `r` of `n` options reads as `n + 1 - r`, an
+unranked option as 0; `motion_proposal.preferences`), so a ballot
+prefers `a` to `b` where `a`'s mark is higher. The count is SQL, one
+function per method in this schema, each returning the count's rounds,
+an option's value in each; the options with the highest value in the
+last round are chosen, one alone, or tied (`motion_proposal.outcome`).
+
+### Ties
+
+A guard reads no randomness, so a tie for the win adopts nothing: the
+outcome names the tied proposals, and a later motion decides between
+them. Keeping things as they are tied for the win adopts nothing too.
+
+### The methods
+
+The examples are Lanterne's choice `m-2026-029`, which weighs three of
+its proposals for the year's surplus, a tool library (`p-7`), a
+training fund (`p-8`) and a solidarity fund (`p-9`), by nine members'
+ballots: four who like the tool library best, then the training fund,
+three the solidarity fund, then the training fund, and two the training
+fund, then the tool library, none of whom would keep things as they
+are.
+
+- `plurality`: the ballot marks one option, `{"p-8": 1}`; each option's
+  value is the ballots marking it. Four mark `p-7`, three `p-9`, two
+  `p-8`: `p-7` is chosen.
+- `approval`: the ballot approves any options, marking each 1,
+  `{"p-7": 1, "p-8": 1}`, at least one; each option's value is its
+  approvals. The four approve `p-7` and `p-8`, the three `p-9` and
+  `p-8`, the two `p-8`: `p-8` has nine, `p-7` four, `p-9` three, and
+  `p-8` is chosen.
+- `score`: the ballot scores each option from 0 to 5, `{"p-7": 5,
+  "p-8": 3}`; each option's value is its total. The four score `p-7` 5
+  and `p-8` 3, the three `p-9` 5 and `p-8` 3, the two `p-8` 5 and `p-7`
+  2: `p-8` 31, `p-7` 24, `p-9` 15, and `p-8` is chosen.
+- `star`, score then automatic runoff: the ballot scores as for
+  `score`; the first round totals them, and the two highest go to a
+  runoff, whose value for each is the ballots scoring it above the
+  other. Where a tie leaves more than two for the runoff's places, the
+  count ends tied among those it cannot part. On the scores above, `p-8`
+  and `p-7` go to the runoff, where five ballots score `p-8` higher and
+  four `p-7`: `p-8` is chosen.
+- `instant-runoff`, ranked choice: the ballot ranks options from 1, no
+  rank twice, `{"p-7": 1, "p-8": 2, "p-9": 3}`. Each round, each ballot
+  counts for the option it ranks highest among those left; an option
+  with more than half of the ballots counting wins, and otherwise every
+  option with the fewest is eliminated, all of them where several tie
+  for fewest, unless none would be left, when those left are tied. The
+  first round counts `p-7` 4, `p-9` 3, `p-8` 2 and keep 0, which goes;
+  the second the same, and `p-8` goes; the third `p-7` 6 and `p-9` 3:
+  `p-7` is chosen.
+- `schulze`, the Condorcet method: the ballot ranks as for
+  instant-runoff. For each pair, the ballots preferring one to the
+  other; a path's strength is its weakest link, a link where more
+  prefer the one than the other, and the strongest path from each
+  option to each other is found; an option is chosen where no other has
+  a stronger path to it than it has back, its value the count of
+  options with a stronger path to it, negated, so the chosen read 0.
+  `p-8` beats `p-7` five to four and `p-9` six to three: `p-8` is
+  chosen, where instant-runoff chose `p-7`.
+- `majority-judgment`: the ballot grades each option, 0 Reject, 1 Poor,
+  2 Fair, 3 Good, 4 Very good, 5 Excellent, `{"p-7": 5, "p-8": 3}`, an
+  option left out graded Reject. Each option's value is its median
+  grade, the lower of the two middle ones for an even count; where
+  several share the highest, one of that grade is taken from each of
+  them and their medians read again, round by round, until one is
+  highest, or their grades run out and they are tied. The four grade
+  `p-7` Excellent, `p-8` Good, `p-9` Reject, the three `p-7` Poor,
+  `p-8` Good, `p-9` Excellent, the two `p-7` Fair, `p-8` Very good,
+  `p-9` Poor: medians `p-7` Fair, `p-8` Good, `p-9` Poor, and `p-8` is
+  chosen.
+- `quadratic`: the ballot spends voice credits, giving each option
+  whole votes, `{"p-7": 3, "p-8": 2}`, each option's votes costing their
+  square, 13 credits here, never more than the circle's policy gives
+  each member; each option's value is its votes. With sixteen credits
+  each, the four give `p-7` 3 and `p-8` 2, the three `p-9` 4, the two
+  `p-8` 4: `p-8` 16, `p-7` 12, `p-9` 12, and `p-8` is chosen.
+
+### The choice policy
+
+Which methods a circle's choices may take, its default and its voice
+credits are a rule its circle adopts by motion, marking `choice_methods`
+(the methods by name, separated by commas, `{choice_methods: plurality,
+instant-runoff, schulze}`), `choice_default` (one of them) and, where
+it allows `quadratic`, `choice_credits` (a whole number). As it is
+adopted, its values are copied into this graft's own typed rows,
+`motion_proposal.choices`, by `motion-proposal:choices:adopt`, an
+effect citing the motion, never parsed from its wording. The rule in
+force in a motion's circle on the day it is proposed is the one its
+choice is held to; where none is, a circle's choices take plurality
+alone. The New motion form offers only the methods the circle allows,
+its default first.
 
 ## Schema
 
@@ -27,9 +184,24 @@ weighs it again at its new revision.
   feat's action, never copied, and those its considerations add.
 - `motion_proposal.weighing`: those an open motion weighs, so the
   proposal is under consideration.
+- `motion_proposal.ballot`: a member's ballot on a choice, by its
+  receipt: the motion, the member, their marks and the day, in the
+  motion's circle. Its marks are personal data of class `books` on a
+  secret choice, as a stance is. Who reads a ballot is its row-level
+  policy's, as the motion feat's stances are: an open choice's, whoever
+  reads its circle; a secret choice's, its member alone; a write's
+  transaction and the guards role, every one.
+- `motion_proposal.preferences`: each counting ballot's mark for each
+  option, a view, the member's latest before the cutoff from the
+  electorate, keep among the options.
+- `motion_proposal.choices`: a choice policy's values, copied as it is
+  adopted: the rule by its id, its circle, the day it applies from, the
+  methods it allows, its default and its voice credits.
 
 The app role and the guards role may select them; the app role inserts
-considerations. Each reads as its reader, so a reader who may not read a
+considerations, ballots and choices. A choice's count is read through
+`motion_proposal.count(motion)`, which runs as its owner and is sealed
+on a secret choice until its close, as `motion.tally` is. Each reads as its reader, so a reader who may not read a
 proposal of another circle sees the motion weigh it by its id alone.
 
 It registers with the motion feat (`sql/001-motion-proposal.sql`): the
@@ -40,17 +212,26 @@ revision the New form picks from those this graft adds to the motions'
 the motion feat attaches `motion.carried` and `motion.mandated`; its
 guard on what a motion asks by `motion.register_ask_guard`, so a motion
 put by any write is judged the same; and that the close may be followed
-by the adoption (`cella.lets_follow`).
+by the adoption (`cella.lets_follow`). The `choice` kind, `Choose among
+proposals`, its argument a method the New form picks from those the
+circle allows (`methods`), carried out by the same adoption; the cast,
+whose power is the stance's, `vote`, in `motion.stance_power`, followed
+by its stance; and the choice policy's copy, in `motion.cites` with
+`adopt-policy`, followed by the adoption of a policy.
 
 ## Actions
 
 | Action | Label | Power | Why |
 |---|---|---|---|
 | `motion-proposal:proposal:consider` | confluent | `propose` | a fact: a motion weighs a proposal once, until its first stance fixes what it weighs |
+| `motion-proposal:ballot:cast` | confluent | `vote` | signed by its member; their latest ballot counts, as a stance does |
+| `motion-proposal:choices:adopt` | ordered | `adopt-policy` | the cited motion carries the rule it copies |
 
 Weighing a proposal on a motion needs `propose`, the participant's, in
 the motion's circle, and a seat there that counts on the day: whoever
-may put a motion of a circle may have it weigh a proposal.
+may put a motion of a circle may have it weigh a proposal. A ballot
+needs `vote`, which the motion's procedure gives the seats on its roll,
+as a stance does.
 
 ## Guards
 
@@ -60,13 +241,29 @@ may put a motion of a circle may have it weigh a proposal.
   weigh the others beside it`), named by a revision, `p-3@2`, of a
   proposal published, neither adopted nor withdrawn, at its latest
   revision (`p-8@1 is not p-8's latest revision: weigh p-8@2`), weighed
-  by no other open motion (`weigh_flaw`).
+  by no other open motion (`weigh_flaw`). A motion carries a `choice`
+  or a `proposal` action, not both, and one choice at most; a choice is
+  put to a majority procedure, never consent; and its method is one
+  the choice policy in force in its circle allows on the day
+  (`motion_proposal.method_flaw`).
 - `motion_proposal.considers`, on `consider`: the motion is open and no
   stance is given, since what a motion weighs is fixed once its members
   vote, as its actions are; the actor is seated in its circle; it does
   not weigh the proposal already; and the proposal passes `weigh_flaw`.
+- `motion_proposal.casts`, on `cast`: the motion is open and a choice
+  weighing two or more proposals; the member is on its roll, the actor,
+  with a seat that counts (`motion.on_roll`, `motion.own_stance`); a
+  secret choice's ballot is logged by its commitment, an open one's as
+  cast; and its marks are ones its method takes (`ballot_flaw`).
+- `motion_proposal.stands`, on `motion:motion:vote`: a stance on a choice
+  is the stance of its member's latest ballot.
 - `motion_proposal.adopts`, on `proposal:proposal:adopt`: the cited
-  motion adopts this proposal at this revision.
+  motion adopts this proposal at this revision; for a choice, the count
+  chose it, alone, and it carries the procedure's share head to head
+  against keeping things as they are.
+- `motion_proposal.copies`, on `choices:adopt`: the choices copy the
+  rule the write names, as it marks them, and allow `quadratic` only
+  with voice credits.
 - `motion_proposal.withdraws`, on `proposal:proposal:withdraw`: no open
   motion weighs the proposal, since its members are deciding on it; it
   may be withdrawn once that motion closes.
@@ -77,13 +274,24 @@ On `motion:motion:close`, in the close's transaction: where the motion
 passed, the proposal its `proposal` action names is adopted at the
 revision it names by the proposal feat's `adopt`, an effect citing the
 close and the motion, its actor whoever closed it, judged by its guards
-(`handlers/consider.ts`). A motion that did not pass makes no write: the
+(`handlers/consider.ts`). Where a passing choice closes, the proposal
+its count chose is adopted the same way, where it carries against
+keeping things as they are; a tie, or keeping things as they are
+chosen, makes no write. A motion that did not pass makes no write: the
 proposals it weighed stay open, not adopted.
+
+On `motion-proposal:ballot:cast`, in the cast's transaction: the
+member's stance, For or Against, as the ballot gives it, by the motion
+feat's `vote` (`handlers/ballot.ts`). On `motion:policy:adopt`: a rule
+marking a `choice_…` value is copied into the choices
+(`handlers/choices.ts`).
 
 ## Folds
 
 A consideration folds by `sql/001-motion-proposal.sql`, inserting the
-row its entry names on its day. What a motion adopts is its action,
+row its entry names on its day; a ballot by `sql/002-ballot.sql`, its
+marks as the entry gives them, from the vault on a secret choice; the
+choices by `sql/004-choices.sql`. What a motion adopts is its action,
 which the motion feat's fold writes, and the adoption is the proposal
 feat's write, which its own fold applies.
 
@@ -100,7 +308,17 @@ feat's write, which its own fold applies.
   another, the one it adopts first, saying where its authors have revised
   it since.
 - On the New motion form, `Adopt a proposal`, with the open proposals'
-  latest revisions that no open motion weighs.
+  latest revisions that no open motion weighs; and `Choose among
+  proposals`, with the methods the chosen circle allows, its default
+  first, the proposals weighed then on the motion's page.
+- On a choice's Vote panel, its method's ballot, from the kit's
+  components alone: a ranking, dragged in order; an approval of each
+  option; a score or a grade per option; or votes per option with the
+  credits they spend and what is left; cast by Cast ballot. The count is
+  sealed on a secret choice until its close; once counted, its rounds,
+  or for Schulze its pairwise table, and the outcome: the proposal
+  chosen and adopted, chosen and not carried, keeping things as they
+  are, or the proposals tied.
 - On the proposals, each one's stage, `considering` while an open motion
   weighs it, and the motion weighing it, and their board by stage; on a
   proposal's overview, Motions, every motion that weighed it with the
@@ -112,4 +330,8 @@ feat's write, which its own fold applies.
 
 `m-2026-001` adopts `p-1@1` and weighs `p-2@1` beside it
 (`fixtures/lanterne/graft.motion-proposal.toml`); `m-2026-002` adopts
-`p-3@1` and is rejected; `m-2026-003` adopts `p-3@2` and passes.
+`p-3@1` and is rejected; `m-2026-003` adopts `p-3@2` and passes. The
+assembly adopts a choice policy allowing every method, instant-runoff
+its default, sixteen voice credits each; `m-2026-029` weighs `p-7@1`,
+`p-8@1` and `p-9@1` by instant-runoff, the nine ballots above, and
+adopts `p-7`.

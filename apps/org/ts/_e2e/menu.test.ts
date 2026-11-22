@@ -63,6 +63,23 @@ const focused = (page: Page) =>
 // Once the menus have faded in, for a screenshot.
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
 
+// Whether `test` holds of the boxes once they stop moving: a submenu is
+// placed a frame or more after it opens, and under load its scale-in may
+// not have begun when `settled` asks, so its geometry is read again until
+// it holds or a few seconds pass, never once mid-placement.
+const holds = async (page: Page, boxes: () => Promise<Box[]>, test: (b: Box[]) => boolean) => {
+  for (const end = Date.now() + 5000; Date.now() < end; ) {
+    await settled(page)
+    const b = await boxes()
+    if (test(b)) {
+      return true
+    }
+    await page.waitForTimeout(100)
+  }
+  return false
+}
+type Box = { x: number; y: number; width: number; height: number } | null
+
 // The views Pinned lists, by name.
 const pins = (page: Page) =>
   page
@@ -135,10 +152,12 @@ eachBrowser((engine, launch) => {
         await icons_.waitFor()
         assert.equal(await icon.getAttribute('aria-expanded'), 'true', `${at}: Icon reads as open`)
         // Measured once its scale-in has ended, not mid-animation.
-        await settled(page)
-        const sub = await icons_.boundingBox()
-        const parent = await mine.boundingBox()
-        assert.ok(sub && parent && sub.x >= parent.x + parent.width - 8, `${at}: the submenu opens beside the menu`)
+        const beside = await holds(
+          page,
+          () => Promise.all([icons_.boundingBox(), mine.boundingBox()]),
+          ([sub, parent]) => !!(sub && parent && sub.x >= parent.x + parent.width - 8),
+        )
+        assert.ok(beside, `${at}: the submenu opens beside the menu`)
         assert.equal(await icons_.locator('[role=menuitemradio][aria-checked=true]').textContent().then((t) => t?.trim()), 'Bookmark', `${at}: the icon she wears is checked`)
         await page.screenshot({ path: `${shots}/menu-submenu-${engine}-${scheme}.png` })
         await page.keyboard.press('Escape')

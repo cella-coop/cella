@@ -19,6 +19,26 @@ const bin = process.env.CELLA_BIN ?? 'cella'
 // on one, nor two workers of a run, nor a scenario on the run's dev shell.
 export const own = (offset: number) => String((Number(process.env.CELLA_ANALYTICS_PORT) || 54343) + offset)
 
+// Start the shell, again if its port was still held: a shell just
+// stopped on it, or a stray of a run before, may hold it for a moment, and
+// one refused bind would fail the scenario and every one after it that
+// reads what it wrote. Any other failure throws at once.
+function starting(db: string, port: string) {
+  for (let tries = 1; ; tries++) {
+    try {
+      execFileSync(bin, ['analytics', 'start', '--db', db, '--port', port], { cwd: repo, stdio: 'pipe' })
+      return
+    } catch (e) {
+      const out = String((e as { stderr?: unknown }).stderr ?? '') + String((e as { stdout?: unknown }).stdout ?? '')
+      if (tries >= 5 || !out.includes('Failed to bind')) {
+        throw e
+      }
+      execFileSync(bin, ['analytics', 'stop', '--port', port], { cwd: repo })
+      execFileSync('sleep', [String(tries)])
+    }
+  }
+}
+
 export interface Reading {
   analytics: Analytics & { close: () => void }
   env: NodeJS.ProcessEnv
@@ -32,7 +52,7 @@ export async function reading(su: pg.Client, offset: number, day: string): Promi
   await su.query(`ALTER ROLE cella_analytics IN DATABASE ${su.escapeIdentifier(db)} SET cella.clock = '${day}'`)
   const stop = () => execFileSync(bin, ['analytics', 'stop', '--port', port], { cwd: repo })
   stop()
-  execFileSync(bin, ['analytics', 'start', '--db', db, '--port', port], { cwd: repo })
+  starting(db, port)
   const url = `quack:127.0.0.1:${port}`
   const token = join(repo, '.data/analytics', port, 'token')
   const analytics = await shell({ url, token: readFileSync(token, 'utf8').trim(), extensions: process.env.CELLA_DUCKDB_EXTENSIONS ?? '' })

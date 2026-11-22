@@ -2,15 +2,22 @@
 // at the first commit along its history, oldest first and across renames,
 // whose frontmatter does not say `draft`, and updated at the newest commit
 // that changes it, each by its author date, which a cherry-pick or a
-// rebase keeps where it resets the committer's. A root commit dates
-// nothing: a repository restarting from one holds every file in it at
-// once, on the day of the restart. Each post is read once a build, and a
-// build that cannot read the whole history fails rather than date a post
-// wrongly.
+// rebase keeps where it resets the committer's. Its versions are the
+// commits from its publication on whose file is published, oldest first,
+// so a draft's commits are never one. A root commit dates nothing: a
+// repository restarting from one holds every file in it at once, on the
+// day of the restart. Each post is read once a build, and a build that
+// cannot read the whole history fails rather than date a post wrongly.
 import { execFileSync } from 'node:child_process'
 import { parse } from 'smol-toml'
 
 export type Dates = { published?: Date; updated?: Date }
+
+/** A commit that changes a post: its hash, its author date, and the post's
+ * path from the repository's top as it stood then. */
+export type Version = { sha: string; at: Date; path: string }
+
+export type History = Dates & { versions: Version[] }
 
 const git = (root: string, ...args: string[]) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -70,11 +77,15 @@ function commits(root: string, path: string): Commit[] {
     .reverse()
 }
 
-const cache = new Map<string, Dates>()
+const cache = new Map<string, History>()
 
-/** A post's dates from git, by its file's path from `root`, the site's;
- * none where no commit holds it, as a post only in the working tree. */
-export function dates(path: string, root = process.cwd()): Dates {
+/** A post's file as a commit holds it. */
+export const blob = (v: Version, root = process.cwd()) => git(root, 'show', `${v.sha}:${v.path}`)
+
+/** A post's dates and versions from git, by its file's path from `root`,
+ * the site's; none where no commit holds it, as a post only in the
+ * working tree. */
+export function history(path: string, root = process.cwd()): History {
   const key = `${root}\0${path}`
   const known = cache.get(key)
   if (known) {
@@ -82,8 +93,24 @@ export function dates(path: string, root = process.cwd()): Dates {
   }
   check(root)
   const all = commits(root, path).filter((c) => !c.root)
-  const first = all.find((c) => published(git(root, 'show', `${c.sha}:${c.path}`)))
-  const found = { published: first?.at, updated: all.at(-1)?.at }
+  // a commit that leaves the text as it was, as a rename alone does, is no
+  // new version
+  const versions: Version[] = []
+  let last: string | undefined
+  for (const { sha, at, path } of all) {
+    const text = blob({ sha, at, path }, root)
+    if (published(text) && text !== last) {
+      versions.push({ sha, at, path })
+    }
+    last = text
+  }
+  const found = { published: versions[0]?.at, updated: all.at(-1)?.at, versions }
   cache.set(key, found)
   return found
+}
+
+/** A post's dates from git (`history`). */
+export function dates(path: string, root = process.cwd()): Dates {
+  const { published, updated } = history(path, root)
+  return { published, updated }
 }

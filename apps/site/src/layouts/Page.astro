@@ -19,9 +19,12 @@ interface Props {
   drafted?: boolean
   // its card, where it is shared (lib/meta.ts)
   card?: string
+  // the page it stands for, where it is another's copy, as a post's older
+  // version is
+  canonical?: string
 }
 
-const { title, description, unlisted: hidden = false, drafted = false, card } = Astro.props
+const { title, description, unlisted: hidden = false, drafted = false, card, canonical } = Astro.props
 const site = await siteData()
 const full = title === site.title ? title : site.titled.replace('{page}', title).replace('{site}', site.title)
 
@@ -36,7 +39,7 @@ const out = await held()
 const nav = site.nav.filter((l) => !out.includes(linkedPage(l.href)))
 ---
 
-<Base title={full} description={description ?? site.description} noindex={hidden} card={card} name={site.title} me={site.social.filter((s) => s.me).map((s) => s.href)} creator={site.fediverse}>
+<Base title={full} description={description ?? site.description} noindex={hidden} canonical={canonical} card={card} name={site.title} me={site.social.filter((s) => s.me).map((s) => s.href)} creator={site.fediverse}>
   <Header title={site.title} nav={nav} toggle={site.theme.toggle} menu={site.menu} cta={site.cta} social={site.social} drafted={site.drafted} />
   <main class="flow" data-drafted={drafted || undefined}>
     <slot />

@@ -41,6 +41,8 @@ test('a page is named by its file, a post by the blog', () => {
   assert.equal(pageOf('/x/apps/site/src/content/pages/about.mdx'), 'about')
   assert.equal(pageOf('/x/apps/site/src/drafts/pages/home.mdx'), 'home')
   assert.equal(pageOf('/x/apps/site/src/content/blog/why.mdx'), 'blog')
+  assert.equal(pageOf('/x/apps/site/.astro/versions/why/2026-11-20-2019.mdx'), 'blog')
+  assert.equal(pageOf('/x/apps/site/.astro/versions/why.mdx'), undefined)
   assert.equal(pageOf('/x/apps/site/src/content/pages/home/hero.mdx'), undefined)
   assert.equal(pageOf('/x/apps/site/src/components/Section.astro'), undefined)
 })

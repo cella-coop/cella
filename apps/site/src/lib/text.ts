@@ -5,10 +5,11 @@
 // whole, one they left out is the draft's. What a draft gives is marked
 // drafted, so the dev server underlines it and a release refuses it while
 // any remains.
-import { getCollection, render } from 'astro:content'
+import { getCollection, getEntry, render } from 'astro:content'
 import { site as siteSchema } from '../schemas'
-import { dates } from './history'
+import { history } from './history'
 import { cardOf } from './meta'
+import { stamped } from './versions'
 
 type Json = Record<string, unknown>
 const plain = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date)
@@ -114,7 +115,8 @@ const today = new Date()
  * Each is `published` on its frontmatter's `date`, where it backdates
  * one, or else at the first commit that publishes it (lib/history.ts),
  * and `updated` at the newest commit that changes it, where that falls on
- * a later day. A post no commit publishes, a draft or one only in the
+ * a later day, and its `versions`, where it changed since its publication
+ * (lib/versions.ts). A post no commit publishes, a draft or one only in the
  * working tree, is dated the day of the build; a release refuses one that
  * is not a draft. */
 export async function posts() {
@@ -122,15 +124,28 @@ export async function posts() {
   return all
     .map((p) => {
       const file = `src/content/blog/${p.id}.mdx`
-      const git = dates(p.filePath ?? file)
+      const git = history(p.filePath ?? file)
       if (!p.data.date && !git.published && !p.data.draft && !import.meta.env.DEV && process.env.CELLA_SITE_RELEASE === '1') {
         throw new Error(`${file}: no commit publishes it, so git cannot date it: commit it without \`draft\`, or give it a \`date\``)
       }
       const published = p.data.date ?? git.published ?? today
       const later = git.updated && git.updated > published && dated(git.updated) !== dated(published)
-      return { ...p, published, updated: later ? git.updated : undefined }
+      // a post never changed since its publication has no history to show
+      const versions = git.versions.length > 1 ? stamped(p.id, git.versions) : []
+      return { ...p, published, updated: later ? git.updated : undefined, versions }
     })
     .sort((a, b) => b.published.valueOf() - a.published.valueOf())
+}
+
+export type Post = Awaited<ReturnType<typeof posts>>[number]
+
+/** A post's older version as the `versions` collection holds it. */
+export async function version(post: string, stamp: string) {
+  const entry = await getEntry('versions', `${post}/${stamp}`)
+  if (!entry) {
+    throw new Error(`.astro/versions/${post}/${stamp}.mdx is missing: restart the dev server or the build, which writes every version`)
+  }
+  return entry
 }
 
 /** A heading's parts: plain, and thin where it marks them `*so*`. */

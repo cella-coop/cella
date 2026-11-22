@@ -26,7 +26,8 @@ under `pages/` in the text, and one for each post of the blog.
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
 | `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, laid over its foot corner, on the right and the left in turn, mostly under it on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
-| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter right of its prose, headed by `blog.contents`, each a link to its section, fixed there on a screen 72rem wide or more, the one being read marked in the post's ink, and hidden while the hero or a band passes under it |
+| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its history in the left gutter where it changed since its publication ([a post's versions](#a-posts-versions)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter right of its prose, headed by `blog.contents`, each a link to its section, fixed there on a screen 72rem wide or more, the one being read marked in the post's ink, and hidden while the hero or a band passes under it |
+| `/blog/<name>/<stamp>/` | `src/pages/blog/[post]/[version].astro` | an older version of a post, as a commit after its publication held it, rendered as the post is and marked older, kept from search engines ([a post's versions](#a-posts-versions)) |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
 
@@ -454,9 +455,10 @@ frontmatter between `+++` lines.
 
 | Collection | Where | What it holds |
 |---|---|---|
-| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors and the `updated` before the day it last changed, the forms' words, the mark a diagram wears and the credit under a photo |
+| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors, the `updated` before the day it last changed, the `history` over its versions, the `version` before an older one's time and the `latest` linking it to the post, the forms' words, the mark a diagram wears and the credit under a photo |
 | `pages`, `pageDrafts` | `pages/<name>.mdx` | a page a file: its `title`, its `description` and whether it is `unlisted` or a `draft` in its frontmatter, and in its body the components it places ([the layout](#the-layout)); `home` is `/` and `blog` heads the blog |
 | `blog` | `blog/<name>.mdx` | one post a file, the operator's alone: its title, summary, authors, a `date` only where it backdates the day git says it was published, its cover (`photo`, with `caption`, `alt` and `ink`, engraved beside its title as a page's hero's) and whether it is a draft post, which shows in the dev server and is left out of the build; its body places what a page's may |
+| `versions` | `.astro/versions/<name>/<stamp>.mdx` | a post's older versions, written by the build from git, never by hand ([a post's versions](#a-posts-versions)) |
 
 A page's frontmatter and a merged `site.toml` are held to their schemas
 (`src/schemas.ts`), and one missing a field fails the build, naming the
@@ -491,6 +493,55 @@ An item's title reads inline markdown (`src/lib/inline.ts`, `marked`):
 **bold**, *italic*, [links](…) and `code`, no blocks; its words are
 markdown. A heading keeps its own convention, its stars setting a part
 thin.
+
+## A post's versions
+
+A post's **versions** are its file as each commit since its publication
+held it (`src/lib/history.ts`, `src/lib/versions.ts`): the commit that
+publishes it is the first, and each later commit whose file is
+published and whose text changed is another. A draft's commits, before
+its publication or between two of its versions, are never one, and a
+rename alone is none. A post with a single version, unchanged since its
+publication, shows no history.
+
+Its hero holds its **history** (`src/components/History.astro`),
+newest first under the `site` entry's `history`: each version's day and
+time, a link to it, the one being read marked and no link. On a screen
+90rem wide or more, 1440px, it stands in the left gutter, out of the prose's
+column, its top level with the hero's date and held to the height of
+the hero's words, scrolling within them where it is longer, so it meets
+neither the hero's cover, on the right, nor a band below; a thin rail
+with a ringed mark at each version, the one being read filled, in small
+type and the text's muted ink with tabular figures, a hovered link
+taking the text's ink and nothing else. It scrolls with the page,
+never sticky. On a narrower screen, where the gutter has no room for
+it, it is a row of stamps under the byline, under its word.
+
+A version's time is Paris's, CET or CEST (`Europe/Paris`), whatever the
+zone of the machine building it, so every build names a version alike:
+`20 Nov 2026` over `20:19 CET`. Its address is
+`/blog/<name>/<stamp>/`, the stamp its day and minute in Paris,
+`2026-11-20-2019`, numbered on, `-2`, where an earlier version of the
+post took that minute, so a version's address never changes once given.
+The newest is the post itself, at `/blog/<name>/`.
+
+Each older version is a page of its own
+(`src/pages/blog/[post]/[version].astro`), rendered by the post's own
+page from what its commit held, its title, summary, cover and body as
+they were, through the same components and the same section placing.
+The build writes each one, `git show <commit>:<path>`, into the ignored
+`.astro/versions/<name>/<stamp>.mdx`, rewriting only what changed and
+removing what no post holds now, and the `versions` collection reads
+them with Astro's `glob` as the posts are read, its frontmatter a
+post's, with any field a later schema dropped set aside rather than
+refused (`src/content.config.ts`, `src/lib/sections.ts`). Its hero says
+it is older, `version` and its time, with `latest` linking the post, and
+shows no `Updated`; it is kept from search engines (`noindex,
+nofollow`), names the post as its canonical, and is listed by neither
+the blog's index nor any other page but its post's history. The dev
+server writes the versions as it starts, so a new commit shows in it
+after a restart. A post whose history git cannot read has no versions,
+and its dating then fails the build ([a post's dates](#the-text)).
 
 ## Formatting
 

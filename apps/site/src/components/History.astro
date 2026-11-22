@@ -1,0 +1,174 @@
+---
+// A post's history (index.md, a post's versions), in its hero: every
+// version since its publication, newest first, each its day and its time
+// in Paris and a link to it, the one being read marked. On a wide screen
+// it stands in the left gutter, level with the hero's date and never past
+// the hero's words, a thin rail with a mark at each; where the gutter is
+// too narrow, it is a row under the byline. An older version says so over
+// it and links the latest. A post never changed since its publication has
+// none.
+import type { Stamped } from '../lib/versions'
+import { clock, day, zone } from '../lib/versions'
+import { siteData, type Post } from '../lib/text'
+
+interface Props {
+  post: Post
+  // the older version being read; unset, the latest
+  reading?: Stamped
+}
+
+const { post, reading } = Astro.props
+const site = await siteData()
+const newest = [...post.versions].reverse()
+const read = reading?.stamp ?? newest[0]?.stamp
+const latest = newest[0]?.href
+const heading = `history-${post.id}`
+---
+
+{
+  reading && (
+    <div class="old label">
+      <span>
+        <span data-drafted={site.drafted('blog.version')}>{site.blog.version}</span> <time datetime={reading.at.toISOString()}>{day(reading.at)} {clock(reading.at)} {zone(reading.at)}</time>
+      </span>
+      <a href={latest} data-drafted={site.drafted('blog.latest')}>{site.blog.latest}</a>
+    </div>
+  )
+}
+{
+  newest.length > 0 && (
+    <nav class="history" aria-labelledby={heading}>
+      <span class="label" id={heading} data-drafted={site.drafted('blog.history')}>{site.blog.history}</span>
+      <ol>
+        {newest.map((v) => {
+          const when = (
+            <time datetime={v.at.toISOString()}>
+              <span class="day">{day(v.at)}</span> <span class="clock">{clock(v.at)} {zone(v.at)}</span>
+            </time>
+          )
+          return (
+            <li>
+              {v.stamp === read ? (
+                <span class="at" aria-current="page">{when}</span>
+              ) : (
+                <a class="at" href={v.href}>{when}</a>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  /* an older version: a quiet line naming its time, the latest beside */
+  .old {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+  }
+
+  .old a {
+    color: var(--text);
+    text-decoration-color: var(--rule);
+    text-underline-offset: 0.25em;
+  }
+
+  .old a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* where the gutter is narrow: a row under the byline, under its word */
+  .history {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .at {
+    display: block;
+    color: var(--text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .clock {
+    opacity: 0.7;
+  }
+
+  a.at:hover {
+    color: var(--text);
+  }
+
+  [aria-current] {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* where the gutter has room: a rail in it, level with the hero's date,
+     held to the height of the hero's words, a mark at each version and
+     the one being read filled */
+  @media (min-width: 90rem) {
+    /* its padding keeps the marks, which stand over the rail, from its
+       scroll's clip */
+    .history {
+      position: absolute;
+      top: 0;
+      right: calc(100% + 1.75rem);
+      gap: 0.85rem;
+      max-height: 100%;
+      margin: 0;
+      padding-left: 4px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      font-size: 0.75rem;
+      line-height: 1.35;
+    }
+
+    ol {
+      display: grid;
+      gap: 0.7rem;
+      border-left: 1px solid color-mix(in oklch, var(--text) 16%, transparent);
+    }
+
+    li {
+      position: relative;
+      padding-left: 0.85rem;
+    }
+
+    /* its mark on the rail, ringed, filled where it is read */
+    li::before {
+      content: '';
+      position: absolute;
+      top: 0.42em;
+      left: -3.5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      box-sizing: border-box;
+      border: 1px solid color-mix(in oklch, var(--text) 40%, transparent);
+      background: var(--panel);
+    }
+
+    li:has([aria-current])::before {
+      border-color: var(--text);
+      background: var(--text);
+    }
+
+    .day,
+    .clock {
+      display: block;
+    }
+  }
+</style>

@@ -11,6 +11,9 @@ href = "https://app.cella.coop"
 by = "By"
 updated = "Updated"
 contents = "On this page"
+history = "History"
+version = "Version of"
+latest = "Read the latest"
 
 [footer]
 home = "Home"

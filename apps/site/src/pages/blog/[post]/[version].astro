@@ -1,0 +1,22 @@
+---
+// An older version of a post at `/blog/<name>/<stamp>/` (index.md, a
+// post's versions): the post as a commit after its publication held it,
+// rendered by the post's own page from that version's entry, its title,
+// summary and body as they were, marked older in its hero with a link to
+// the latest, kept from search engines and naming the post as its
+// canonical. The blog's index lists none.
+import Post from '../[post].astro'
+import { held, posts, version } from '../../../lib/text'
+
+export async function getStaticPaths() {
+  if ((await held()).includes('blog')) {
+    return []
+  }
+  return (await posts()).flatMap((post) => post.versions.slice(0, -1).map((reading) => ({ params: { post: post.id, version: reading.stamp }, props: { post, reading } })))
+}
+
+const { post, reading } = Astro.props
+const entry = await version(post.id, reading.stamp)
+---
+
+<Post post={{ ...post, data: entry.data, updated: undefined }} entry={entry} reading={reading} />

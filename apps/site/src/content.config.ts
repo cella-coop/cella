@@ -7,6 +7,7 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
+import { VERSIONS, write } from './lib/versions'
 import { page, post } from './schemas'
 
 const loose = z.looseObject({})
@@ -22,4 +23,20 @@ const pageDrafts = defineCollection({ loader: glob({ pattern: '*.mdx', base: './
 // One post a file, its name its path under `/blog/`; the operator's alone.
 const blog = defineCollection({ loader: glob({ pattern: '*.mdx', base: './src/content/blog' }), schema: post })
 
-export const collections = { site, siteDrafts, pages, pageDrafts, blog }
+// A post's older versions, each its file as a commit after its publication
+// held it, written where `glob` then reads them (lib/versions.ts), each
+// entry's id `<post>/<stamp>`; its frontmatter read as a post's, a field a
+// later schema dropped set aside, never refused, since a commit is history.
+const written = glob({ pattern: '**/*.mdx', base: `./${VERSIONS}` })
+const versions = defineCollection({
+  loader: {
+    name: 'versions',
+    load: async (context) => {
+      write()
+      return written.load(context)
+    },
+  },
+  schema: z.object(post.shape),
+})
+
+export const collections = { site, siteDrafts, pages, pageDrafts, blog, versions }

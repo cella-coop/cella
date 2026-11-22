@@ -2,18 +2,23 @@
 // One post at `/blog/<name>/`: its title as the hero, the day it was
 // published above and its summary under as the lede with its authors'
 // byline and the day it was updated, where it was later, its cover beside
-// it where it names one, its contents in the gutter right of its prose
-// (Contents.astro), its body, prose in a
-// readable column and the sections it places as a page's. A build leaves
-// every post out while the blog's page is a draft.
-import { render } from 'astro:content'
+// it where it names one, its history where it changed since its
+// publication, its contents in the gutter right of its prose
+// (Contents.astro), its body, prose in a readable column and the sections
+// it places as a page's. An older version renders through it too
+// (`[post]/[version].astro`), from that version's entry, kept from search
+// engines with the post as its canonical. A build leaves every post out
+// while the blog's page is a draft.
+import { render, type CollectionEntry } from 'astro:content'
 import Contents from '../../components/Contents.astro'
 import { figures } from '../../components/figures'
 import Hero from '../../components/Hero.astro'
+import History from '../../components/History.astro'
 import Page from '../../layouts/Page.astro'
 import { cardOf } from '../../lib/meta'
 import { postInk } from '../../lib/place'
-import { dated, held, posts, siteData } from '../../lib/text'
+import { dated, held, posts, siteData, type Post } from '../../lib/text'
+import type { Stamped } from '../../lib/versions'
 
 export async function getStaticPaths() {
   if ((await held()).includes('blog')) {
@@ -22,15 +27,22 @@ export async function getStaticPaths() {
   return (await posts()).map((p) => ({ params: { post: p.id }, props: { post: p } }))
 }
 
-const { post } = Astro.props
-const { Content, headings } = await render(post)
+interface Props {
+  post: Post
+  // the older version read, and its entry (`[post]/[version].astro`)
+  entry?: CollectionEntry<'blog' | 'versions'>
+  reading?: Stamped
+}
+
+const { post, entry = post, reading } = Astro.props
+const { Content, headings } = await render(entry)
 const site = await siteData()
 // its cover's ink, the post's own and the same as on the index
 const ink = await postInk(post.id)
 const blog = 'blog'
 ---
 
-<Page title={post.data.title} description={post.data.description} card={cardOf(blog, post.id)}>
+<Page title={post.data.title} description={post.data.description} card={cardOf(blog, post.id)} unlisted={!!reading} canonical={reading && `/blog/${post.id}/`}>
   <Hero heading={post.data.title} eyebrow={dated(post.published)} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
     <p>{post.data.description}</p>
     {
@@ -49,6 +61,7 @@ const blog = 'blog'
         </div>
       )
     }
+    <History post={post} reading={reading} />
   </Hero>
   <Content components={figures} />
   <Contents headings={headings} label={site.blog.contents} drafted={site.drafted('blog.contents')} ink={ink} />

@@ -10,8 +10,13 @@
 
 const PLACED = new Set(['Section', 'Band'])
 
-/** A page's name from its file: `pages/<name>.mdx`; a post's is the blog's. */
+/** A page's name from its file: `pages/<name>.mdx`; a post's is the blog's,
+ * and so is an older version of one, `.astro/versions/<post>/<stamp>.mdx`
+ * (lib/versions.ts). */
 export function pageOf(path: string) {
+  if (/\/\.astro\/versions\/[^/]+\/[^/]+\.mdx$/.test(path)) {
+    return 'blog'
+  }
   const m = path.match(/\/src\/(?:content|drafts)\/(pages|blog)\/([^/]+)\.mdx$/)
   if (!m) {
     return undefined

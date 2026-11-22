@@ -8,7 +8,7 @@ import '@cella/brand/fonts.css'
 import '@cella/brand/tokens.css'
 import '@cella/brand/print.css'
 import favicon from '@cella/brand/favicon.svg?url'
-import { cardMeta, cardOf } from '../lib/meta'
+import { cardMeta, cardOf, ORIGIN } from '../lib/meta'
 import { NOINDEX } from '../lib/refuse'
 
 const dev = import.meta.env.DEV
@@ -18,6 +18,8 @@ interface Props {
   description: string
   // kept from search engines, for an unlisted page
   noindex?: boolean
+  // the page it stands for, where it is another's copy, by its path
+  canonical?: string
   // the picture a link to the page shows where it is shared (lib/card.ts),
   // the home page's unset, and the site's name beside it
   card?: string
@@ -28,8 +30,8 @@ interface Props {
   creator?: string
 }
 
-const { title, description, noindex = false, card = cardOf(), name = title, me = [], creator } = Astro.props
-const shared = cardMeta({ title, description, card, path: Astro.url.pathname, name })
+const { title, description, noindex = false, canonical, card = cardOf(), name = title, me = [], creator } = Astro.props
+const shared = cardMeta({ title, description, card, path: canonical ?? Astro.url.pathname, name })
 ---
 
 <!doctype html>
@@ -39,6 +41,7 @@ const shared = cardMeta({ title, description, card, path: Astro.url.pathname, na
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content={NOINDEX} />}
+    {canonical && <link rel="canonical" href={new URL(canonical, ORIGIN).href} />}
     {shared.map((m) => <meta {...m} />)}
     {me.map((href) => <link rel="me" href={href} />)}
     {creator && <meta name="fediverse:creator" content={creator} />}

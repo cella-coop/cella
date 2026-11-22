@@ -2,7 +2,9 @@
 // first commit whose frontmatter does not say `draft`, across a rename,
 // updated at the newest that changes it, both by author date; a root
 // commit dates nothing, a post no commit holds has no dates, and a shallow
-// clone is refused. Each case is a repository of its own.
+// clone is refused. Its versions are its published commits from its
+// publication on, each stamped by its minute in Paris. Each case is a
+// repository of its own.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,7 +12,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { dates, published } from '../../apps/site/src/lib/history.ts'
+import { blob, dates, history, published } from '../../apps/site/src/lib/history.ts'
+import { clock, day, stamped, stampOf, zone } from '../../apps/site/src/lib/versions.ts'
 
 const post = (draft) => `+++\ntitle = "A"\ndescription = "B"\n${draft ? 'draft = true\n' : ''}+++\n\nWords.\n`
 
@@ -50,6 +53,9 @@ test('a post is published at its first commit without draft and updated at its n
   commit('2026-02-07T09:00:00Z')
   commit('2026-02-10T09:00:00Z', { 'blog/b.mdx': post(false) + 'Later.\n' })
   assert.deepEqual(dates('blog/b.mdx', root), { published: new Date('2026-02-05T09:00:00Z'), updated: new Date('2026-02-10T09:00:00Z') })
+  // the rename alone leaves the text as it was, so it is no new version
+  const versions = history('blog/b.mdx', root).versions
+  assert.deepEqual(versions.map((v) => [v.at, v.path]), [[new Date('2026-02-05T09:00:00Z'), 'blog/a.mdx'], [new Date('2026-02-10T09:00:00Z'), 'blog/b.mdx']])
 })
 
 test('a post git never saw published, or never saw at all, has no published date', () => {
@@ -86,4 +92,26 @@ test('a draft is a frontmatter that says so, as a boolean or a string, or one th
   assert.equal(published('+++\ntitle = "A"\ndraft = "true"\n+++\n'), false)
   assert.equal(published('+++\ntitle = "A\n+++\n'), false)
   assert.equal(published('No frontmatter.\n'), false)
+})
+
+test('a post’s versions are its published commits from its publication on, a draft’s left out', () => {
+  const { root, commit } = repo()
+  commit('2026-01-01T09:00:00Z')
+  commit('2026-02-01T09:00:00Z', { 'blog/a.mdx': post(true) })
+  commit('2026-02-05T09:00:00Z', { 'blog/a.mdx': post(false) })
+  commit('2026-02-06T09:00:00Z', { 'blog/a.mdx': post(true) + 'Held back.\n' })
+  commit('2026-02-07T09:00:00Z', { 'blog/a.mdx': post(false) + 'Later.\n' })
+  const { versions } = history('blog/a.mdx', root)
+  assert.deepEqual(versions.map((v) => v.at), [new Date('2026-02-05T09:00:00Z'), new Date('2026-02-07T09:00:00Z')])
+  assert.equal(blob(versions[0], root), post(false))
+})
+
+test('a version is stamped by its minute in Paris, numbered on where an earlier one took it, the newest read at the post', () => {
+  const at = (iso) => ({ sha: iso, path: 'a.mdx', at: new Date(iso) })
+  const out = stamped('a', [at('2026-07-01T08:05:10Z'), at('2026-12-01T19:19:00Z'), at('2026-12-01T19:19:40Z'), at('2026-12-02T23:30:00Z')])
+  assert.deepEqual(out.map((v) => v.stamp), ['2026-07-01-1005', '2026-12-01-2019', '2026-12-01-2019-2', '2026-12-03-0030'])
+  assert.deepEqual(out.map((v) => v.href), ['/blog/a/2026-07-01-1005/', '/blog/a/2026-12-01-2019/', '/blog/a/2026-12-01-2019-2/', '/blog/a/'])
+  assert.equal(stampOf(new Date('2026-12-01T19:19:00Z')), '2026-12-01-2019')
+  const summer = new Date('2026-07-01T08:05:10Z')
+  assert.equal(`${day(summer)} ${clock(summer)} ${zone(summer)}`, '1 Jul 2026 10:05 CEST')
 })

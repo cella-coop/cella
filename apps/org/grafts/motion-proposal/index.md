@@ -81,10 +81,14 @@ more than the member's voice credits.
 Every method reads one preference per ballot and option, its mark,
 higher preferred (a rank `r` of `n` options reads as `n + 1 - r`, an
 unranked option as 0; `motion_proposal.preferences`), so a ballot
-prefers `a` to `b` where `a`'s mark is higher. The count is SQL, one
-function per method in this schema, each returning the count's rounds,
-an option's value in each; the options with the highest value in the
-last round are chosen, one alone, or tied (`motion_proposal.outcome`).
+prefers `a` to `b` where `a`'s mark is higher. The count is SQL in this schema,
+read by the close: `motion_proposal.totals` sums the marks for the
+methods that sum them, plurality, approval, score and quadratic, and
+each other method has a function of its own, `star`, `runoff`,
+`schulze` and `judgment`, each returning the count's rounds, an
+option's value in each (`motion_proposal.rounds`); the options with the
+highest value in the last round are chosen, one alone, or tied
+(`motion_proposal.outcome`).
 
 ### Ties
 
@@ -191,9 +195,14 @@ its default first.
   policy's, as the motion feat's stances are: an open choice's, whoever
   reads its circle; a secret choice's, its member alone; a write's
   transaction and the guards role, every one.
-- `motion_proposal.preferences`: each counting ballot's mark for each
-  option, a view, the member's latest before the cutoff from the
-  electorate, keep among the options.
+- `motion_proposal.method`: the voting methods a choice may take, a
+  registry, each with the mark its ballot gives an option.
+- `motion_proposal.choice` and `motion_proposal.option`: each choice and
+  its method, read from the motion feat's action, and its options, the
+  proposals it weighs and `keep`, views.
+- `motion_proposal.preferences(motion)`: each counting ballot's
+  preference for each option, the member's latest before the cutoff
+  from the electorate (`motion_proposal.ballots`).
 - `motion_proposal.choices`: a choice policy's values, copied as it is
   adopted: the rule by its id, its circle, the day it applies from, the
   methods it allows, its default and its voice credits.

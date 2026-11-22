@@ -35,17 +35,25 @@ export async function consider(input: Consider, deps: Deps): Promise<Outcome<(ty
 
 // What follows a passing motion's close: the proposal it adopts, adopted
 // at the revision it weighs by the proposal feat's write, an effect citing
-// the close and the motion, its actor whoever closed it. A motion that did
-// not pass, or adopts none, makes no write; the proposals it weighed
-// stand open, not adopted, revisable for a later motion.
+// the close and the motion, its actor whoever closed it; for a choice, the
+// one its count chose alone, where it carries against keeping things as
+// they are. A motion that did not pass, adopts none, or whose choice is
+// tied or keeps things as they are, makes no write; the proposals it
+// weighed stand open, not adopted, revisable for a later motion.
 export async function carried(request: unknown, deps: Deps): Promise<Done[]> {
   const { motion } = request as { motion: string }
   const { rows } = await deps.db.query<{ proposal: string; revision: number }>(
-    `SELECT split_part(a.args ->> 'revision', '@', 1) AS proposal, split_part(a.args ->> 'revision', '@', 2)::integer AS revision
+    `SELECT split_part(a.args ->> 'revision', '@', 1) AS proposal, split_part(a.args ->> 'revision', '@', 2)::integer AS revision, a.n
      FROM motion.action a JOIN motion.motion d ON d.id = a.motion
      WHERE a.motion = $1 AND a.kind = 'proposal' AND a.args ->> 'revision' ~ '^p-[0-9]+@[0-9]+$'
        AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
-     ORDER BY a.n`,
+     UNION ALL
+     SELECT x.proposal, x.revision, a.n
+     FROM motion.action a JOIN motion.motion d ON d.id = a.motion
+     CROSS JOIN LATERAL motion_proposal.adopted(d.id) x
+     WHERE a.motion = $1 AND a.kind = 'choice' AND x.proposal IS NOT NULL
+       AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
+     ORDER BY n`,
     [motion],
   )
   const out: Done[] = []

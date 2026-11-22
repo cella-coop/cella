@@ -5,10 +5,14 @@
 // and on a proposal's page the motions that weighed it; and, once a
 // passing motion closes, the proposal it adopts adopted.
 import { action, type Form, type Slice } from '@cella/org-db'
+import { cast, stanced } from '../handlers/ballot.ts'
 import { carried, consider } from '../handlers/consider.ts'
+import { methods } from '../drivers/choice.ts'
 import { offered, onMotion, onProposal, stages } from '../drivers/considered.ts'
+import type { Ballot } from '../models/ballot.ts'
 import type { Consider } from '../models/consideration.ts'
 
+export { cast, stanced } from '../handlers/ballot.ts'
 export { carried, consider } from '../handlers/consider.ts'
 export { offered, onMotion, onProposal, weighed } from '../drivers/considered.ts'
 
@@ -23,14 +27,30 @@ export function considering(form: Form, motion: string): Consider {
   return { motion, proposal: m[1], revision: Number(m[2]) }
 }
 
+// A ballot as the Vote panel sends it: each option by name beside its
+// mark, an option left blank left out, as the acting member.
+export function balloting(form: Form, motion: string, member: string): Ballot {
+  const options = form.all('option')
+  const given = form.all('mark')
+  const marks: Record<string, number> = {}
+  options.forEach((o, i) => {
+    const m = (given[i] ?? '').trim()
+    if (m !== '') {
+      marks[o] = Number(m)
+    }
+  })
+  return { motion, member, marks }
+}
+
 export const slice: Slice = {
   name: 'motion-proposal',
   extends: {
     motions: {
-      about: async (db) => ({ proposals: await offered(db) }),
+      about: async (db) => ({ proposals: await offered(db), methods: await methods(db) }),
       item: (db, motion) => onMotion(db, motion),
       actions: {
         consider: action('motion-proposal:proposal:consider', (form, id) => considering(form, id ?? ''), consider),
+        cast: action('motion-proposal:ballot:cast', (form, id, deps) => balloting(form, id ?? '', deps.actor), cast),
       },
     },
     proposals: {
@@ -40,5 +60,6 @@ export const slice: Slice = {
   },
   on: {
     'motion:motion:close': carried,
+    'motion-proposal:ballot:cast': stanced,
   },
 }

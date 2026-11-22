@@ -365,15 +365,19 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     --check-tick: var(--band);
   }
 
+  /* a quote's measure is in its own characters, since its type scales
+     with the screen; the blockquote fits it, so a flipped one sits right */
   blockquote {
     display: grid;
     gap: 1.6rem;
-    max-width: 54rem;
+    width: fit-content;
     margin: 0;
   }
 
   .said :global(p) {
+    max-width: 24ch;
     margin: 0;
+    text-wrap: balance;
     font-family: var(--font-display);
     font-size: clamp(1.8rem, 3.6vw, 3.1rem);
     font-weight: 300;

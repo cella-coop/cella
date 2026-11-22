@@ -45,7 +45,7 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
 - **the page's body**, whatever its file places, in the order it places
   them ([the layout](#the-layout)); words it writes outside a section,
   as a post's prose, keep to a readable column at the sections' left
-  edge. A post's prose is set in the display face, Urbanist, at a text weight.
+  edge. A post's prose is set in the display face, Urbanist, at a text weight, a tenth larger than the flow's size.
   A link in a page's words, one with no class of its own, wears the info
   ink, the brand's blue; the bar's, a cell, a card and a credit keep their own.
 - **the footer**, on the page's own paper and its grid: the lockup

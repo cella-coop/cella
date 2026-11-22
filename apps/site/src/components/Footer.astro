@@ -20,6 +20,8 @@ interface Props {
 const { footer, nav, email, drafted } = Astro.props
 const home = '/'
 const dev = import.meta.env.DEV
+// the library's link reads as its path, a name and not copy
+const library = '/assets'
 ---
 
 <footer class="footer">
@@ -43,7 +45,7 @@ const dev = import.meta.env.DEV
     </nav>
     <p class="disclaimer" data-drafted={drafted('footer.disclaimer')}>{footer.disclaimer}</p>
   </div>
-  {dev && <a class="assets" href="/assets">assets</a>}
+  {dev && <a class="assets" href={library}>{library}</a>}
 </footer>
 
 <style>

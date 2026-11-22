@@ -2,7 +2,8 @@
 // A band's icon (index.md, bands): Phosphor's filled glyph engraved in
 // rippled lines (src/lib/glyph.ts), large and faint behind the band's
 // words, running off its far side and turned away in perspective, the
-// turn mirrored on a flipped band. It shows the band's light ink.
+// turn mirrored on a flipped band but in a post. It shows the band's
+// light ink.
 import { engravedLines } from '../lib/glyph'
 import { glyphPaths } from '../lib/icon'
 
@@ -54,10 +55,15 @@ const off = 'false'
     transform: translateY(-50%) perspective(60rem) rotateY(-28deg) rotateX(10deg) rotateZ(-6deg);
   }
 
-  .band-glyph[data-flip] {
-    right: auto;
-    left: var(--past);
-    transform: translateY(-50%) perspective(60rem) rotateY(28deg) rotateX(10deg) rotateZ(6deg);
+  /* a flipped band's icon stands on its left on a wide screen, but in a
+     post, whose bands keep to its column with their words at its left
+     edge (Block.astro) */
+  @media (min-width: 56.01rem) {
+    :global(main:not([data-post])) .band-glyph[data-flip] {
+      right: auto;
+      left: var(--past);
+      transform: translateY(-50%) perspective(60rem) rotateY(28deg) rotateX(10deg) rotateZ(6deg);
+    }
   }
 
   @media (max-width: 56rem) {
@@ -69,12 +75,6 @@ const off = 'false'
       width: 78vw;
       max-width: none;
       opacity: 0.14;
-      transform: perspective(50rem) rotateY(-24deg) rotateX(8deg) rotateZ(-6deg);
-    }
-
-    .band-glyph[data-flip] {
-      right: -14%;
-      left: auto;
       transform: perspective(50rem) rotateY(-24deg) rotateX(8deg) rotateZ(-6deg);
     }
   }

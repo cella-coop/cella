@@ -441,4 +441,34 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
       margin-bottom: 0;
     }
   }
+
+  /* in a post a band keeps to its prose's column: it bleeds off the
+     screen's left edge as a page's does, but stops a little past the
+     column's right one, its words at the prose's left edge, so the gutter
+     where the post's contents stand stays the page's paper. A band's
+     padding and margin resolve against the page's width, as the column's
+     do */
+  :global(main[data-post]) > [data-band] {
+    margin-right: max(0px, calc(100% - max(0px, (100% - var(--wrap)) / 2) - 48rem - 32px));
+    padding-left: max(0px, calc((100% - var(--wrap)) / 2));
+  }
+
+  :global(main[data-post]) > [data-band] > .wrap {
+    max-width: calc(44rem + 32px);
+    margin-inline: 0;
+  }
+
+  /* its words and a diagram stack, the column too narrow to pair them,
+     and a flipped band's words stay at the column's left edge */
+  :global(main[data-post]) > [data-band] .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(main[data-post]) > [data-band] .pair.flip > .plate {
+    order: 0;
+  }
+
+  :global(main[data-post]) > [data-band] .single.flip :is(.copy, blockquote) {
+    margin-left: 0;
+  }
 </style>

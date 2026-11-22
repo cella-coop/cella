@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -107,6 +107,30 @@ from that same read's snapshot and open the live stream
 `Editor` takes over once the session has joined and said this browser may
 write. A session that joins slowly, or not at all, delays only who may
 edit, never what is shown.
+
+## Its WebAssembly
+
+Loro is Rust compiled to WebAssembly, `loro_wasm_bg.wasm`, about 3.6 MB
+(840 KB as Brotli). The shell's server imports `loro-crdt` from
+`node_modules` at run time and reads the file beside it. The browser
+loads it once, the first time a body or a draft mounts, without
+blocking its main thread. The shell's Vite config resolves every
+browser import of `loro-crdt` to the package's `bundler` entry, never its
+`browser` one, which its exports list first
+(`cella:loro-crdt-bundler`, `apps/org/ts/vite.config.ts`). The
+`browser` entry reads the file by a synchronous request, which blocks
+the main thread while the file is fetched and compiled. It also takes a
+request a navigation cut off, status 0 with an empty body, for a file
+and compiles it, which Firefox reports as "failed to match magic number".
+The `bundler` entry imports the file as an ES module, which Vite
+compiles into a `fetch` of the file's URL and
+`WebAssembly.instantiateStreaming`. A fetch a navigation cuts off is
+abandoned with its page, never compiled.
+
+The dev server serves the file from the pnpm store under `/@fs/`, and
+the built server from `/_app/immutable/assets/` under a content hash,
+cached for a year, Brotli or gzip where the browser accepts them. Both
+serve it whole as `application/wasm`.
 
 ## The editor
 
@@ -398,7 +422,11 @@ are their feats' own, and not held.
   driven; a record's page drives the same editor, over the live
   session, in the task feat's walk (`_e2e/body.test.ts`): two members
   editing one task's body in two tabs, each browser's saves signed and
-  naming both, and a reload opening on the save.
+  naming both, and a reload opening on the save. The same walk checks,
+  in every browser, that a task's page fetches the editor's WebAssembly
+  once, by `fetch` and never a synchronous request, whole as
+  `application/wasm`, its first four bytes `\0asm`, and that a page
+  left while that fetch is still running throws no compile error.
 - The threads' slice tests (`_tests/thread.test.ts`): a text's parts and
   its mentions, each once in the order given; a mention's label; and a
   record's comments grouped into threads, each root with its replies in

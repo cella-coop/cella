@@ -702,3 +702,65 @@ eachBrowser((name, launch) => {
     }
   })
 })
+
+// The editor's WebAssembly, in every browser: a task's page fetches
+// Loro's `.wasm` once, by `fetch`, never by the synchronous request
+// loro-crdt's `browser` entry makes, and the built server answers it
+// whole, as `application/wasm`, its first four bytes WebAssembly's
+// magic number. A page left while that fetch still runs throws no
+// compile error: the `browser` entry compiled a request a navigation
+// cut off, status 0 with an empty body, and Firefox reported it as
+// "failed to match magic number" (core body's doc, its WebAssembly).
+// Each check runs in a context of its own, so the file is never
+// served from the other's cache.
+const wasmTasks: Record<string, string> = { chromium: 't-12', firefox: 't-13', webkit: 't-14' }
+for (const [name, launch] of browsers().filter(([n]) => n in wasmTasks)) {
+  test(`${name}: the editor's WebAssembly is fetched once and served whole, and a page left during its fetch compiles nothing cut off`, async () => {
+    const task = wasmTasks[name]
+    const { base, stop } = await serve()
+    const browser = await launch()
+    const errors: string[] = []
+    try {
+      const fresh = async () => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+        await signIn(context, base, lea)
+        const page = await context.newPage()
+        page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+        return { context, page }
+      }
+
+      const { context, page } = await fresh()
+      const wasms: { url: string; type: string }[] = []
+      page.on('request', (r) => {
+        if (new URL(r.url()).pathname.endsWith('.wasm')) wasms.push({ url: r.url(), type: r.resourceType() })
+      })
+      await page.goto(`${base}/tasks/${task}`)
+      await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
+      assert.equal(wasms.length, 1, `${name}: the page fetches one .wasm: ${JSON.stringify(wasms)}`)
+      assert.equal(wasms[0].type, 'fetch', `${name}: the .wasm is fetched, never read by a synchronous request`)
+      const served = await context.request.get(wasms[0].url)
+      assert.equal(served.status(), 200, `${name}: the .wasm answers 200`)
+      assert.equal(served.headers()['content-type'], 'application/wasm', `${name}: the .wasm is served as application/wasm`)
+      const bytes = await served.body()
+      assert.deepEqual([...bytes.subarray(0, 4)], [0x00, 0x61, 0x73, 0x6d], `${name}: the .wasm starts with WebAssembly's magic number`)
+      assert.ok(WebAssembly.validate(new Uint8Array(bytes)), `${name}: the .wasm is whole, ${bytes.length} bytes`)
+      await context.close()
+
+      // Left the moment the fetch starts, as a member clicking on at
+      // once does, before the file can have arrived.
+      const left = await fresh()
+      const started = left.page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('.wasm'), { timeout: 20_000 })
+      await left.page.goto(`${base}/tasks/${task}`, { waitUntil: 'commit' })
+      await started
+      await left.page.goto(`${base}/inbox`)
+      await left.page.waitForLoadState('networkidle')
+      await left.context.close()
+      const compiles = errors.filter((e) => /magic number|CompileError|WebAssembly/i.test(e))
+      assert.deepEqual(compiles, [], `${name}: no page compiled a .wasm cut off`)
+      assert.deepEqual(errors, [], `${name}: the pages threw nothing`)
+    } finally {
+      await browser.close()
+      await stop()
+    }
+  })
+}

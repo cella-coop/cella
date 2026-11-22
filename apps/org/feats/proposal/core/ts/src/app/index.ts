@@ -4,7 +4,7 @@ import Actions from './blocks/Actions.svelte'
 import Create from './blocks/Create.svelte'
 import History from './blocks/History.svelte'
 import Revisions from './blocks/Revisions.svelte'
-import Body from './blocks/Body.svelte'
+import { Body } from '@cella/org-body/app'
 import Comments from './blocks/Comments.svelte'
 
 // The states read as a lifecycle: in the making, open for discussion,

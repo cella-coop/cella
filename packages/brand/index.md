@@ -1,6 +1,6 @@
 +++
 title = "Brand"
-updated = 2026-11-21
+updated = 2026-11-22
 +++
 
 `@cella/brand` is cella's house style as one package: the tones and
@@ -87,7 +87,9 @@ from the explorer:
   and `avatar`, a picture's cells and, beside them in the same diagram,
   one large cell, its panel, for words: the panel's seed a disk three
   times the box's height, centred past its right edge, so the panel
-  fills the right side whole, cut flat by the box and rounded as a cell
+  fills the right side, its top, right and foot each two facets bent
+  at a point along it and falling inward, as a cell's sides are by
+  neighbours past the box, so it reads as one more cell, and rounded as a cell
   is, its left side a shallow arc at `seam` of the width; it is cut
   only by the cells kept, so it reaches into a gap a dropped one leaves
   and meets each across one gutter; the cells fill the rest whole, full

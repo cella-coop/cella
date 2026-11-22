@@ -85,21 +85,28 @@ from the explorer:
   grown `depth` in (two pitches unless given); and `loose`, how many of
   the stray cells past the rim it keeps against the default;
   and `avatar`, a picture's cluster in the box w by h and, diagonal
-  from it in the same diagram, one small cell, its panel, cut round
-  words of the size `words` gives: a convex cell `pad` clear of them (a
-  third of a pitch unless given) and up to a quarter pitch more, each
-  of its four sides one facet tilted 2° to 6° either way or two bent at
-  a point, and some of its corners cut off, so it is lopsided as a cell
-  is, never a card, and rounded as a cell is. The cluster is the lobed
-  blob, its tail toward the panel, and its seeds never heed the panel.
-  The panel stands at the cluster's foot right, the bounds of the two
-  overlapping by a quarter of the panel's: `tuck` of its width (a half
-  unless given) by a quarter over `tuck` of its height lies inside the
-  cluster's bounds and the rest past them. The seeds whose disks reach
-  the panel go, and the cells round them close up to it, each cut by a
-  line a gutter off its nearest point, so every cell meets it across
-  the gutter they keep between each other; as that moves the cluster's
-  bounds, the panel is set again on them until the quarter holds. A
+  from it in the same diagram, one more cell, its panel, just round
+  words of the size `words` gives. Its room is the words `pad` clear all
+  round (a quarter pitch unless given), its corners cut as a disk's
+  would round them and its sides bowed out a fifth of a pitch at their
+  middles. The cluster is the lobed blob, its tail toward the panel, the
+  corner the panel tucks into and a pitch round it held whole, and its
+  seeds never heed the panel. The panel stands at the cluster's foot
+  right, the bounds of the two overlapping by a quarter of the panel's:
+  `tuck` of its width (a half unless given) by a quarter over `tuck` of
+  its height lies inside the cluster's bounds and the rest past them.
+  The seeds within 1.3 pitches of its room go, and the room is packed
+  again with seeds tangent to it, as large as fit, then any that fit
+  near it, so the cells meet the panel full grown. The panel and each
+  cell near it share an edge, a line square to the way from the room's
+  nearest point to the seed, halfway across the room between the room
+  and the disk, each kept half a gutter off it as two cells keep off
+  their bisector; the bowed room turns each edge its own way, a facet
+  apiece. Where it faces away from the cluster its sides are its own
+  facets, half a gutter past its room, each tilted 1.5° to 4° either way or
+  two bent at a point, some corners cut. As the cells move the
+  cluster's bounds, the panel is set again on them until the quarter
+  holds, or else sought along its width where it swung. A
   focus keeps clear of where the panel may stand: its disk moves away
   within its region to where it has the most room and shrinks clear,
   and is left out where too little is left for a large cell. It returns

@@ -317,8 +317,11 @@ the same diagram (the brand's `avatar`), one small cell just round its
 slot's words, a raised surface washed with the photo's ink. The bounds
 of the cluster and the panel overlap by a quarter of the panel's, so
 the cluster wraps only the panel's tucked corner, above it and beside
-it, across the same gutter as its cells keep, and the avatar's box is
-the bounds of both. The panel stands at the cluster's foot corner on
+it, and the avatar's box is the bounds of both. The panel is one more
+cell of the cluster: round its tucked corner it shares an edge with
+each cell across it, a gutter apart as the cells keep, the cells there
+full grown, and it is cut just round its words, about a quarter pitch
+clear of them all round. The panel stands at the cluster's foot corner on
 `side`, `right` unset: while the avatar is at least 40rem wide, half its
 width and half its height tucked in; where it is narrower, three
 quarters of its width and a third of its height, so it stands mostly

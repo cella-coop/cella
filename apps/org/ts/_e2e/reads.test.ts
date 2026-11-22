@@ -415,6 +415,13 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
      SELECT $1, date '2026-10-01' + (i % 23), 15, i % 3 <> 0, 'load ' || i FROM generate_series(1, 50000) i`,
     [camille],
   )
+  // Fifty thousand rows in one statement leave the planner's stats on
+  // `timesheet.entry` stale until autovacuum's own analyze gets to it,
+  // which can race the read right below: on a loaded host the planner
+  // picks a plan sized to the table's old, much smaller count, and that
+  // plan's cost explodes against the real one. An explicit analyze, not
+  // a guess at autovacuum's timing, keeps the read that follows honest.
+  await su.query('ANALYZE timesheet.entry')
   // The table's rows, past its header and the groups' headers.
   const rows = (html: string) => (html.match(/<tr\b(?![^>]*\bgroup\b)/g) ?? []).length - 1
   const started = performance.now()

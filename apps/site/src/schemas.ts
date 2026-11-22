@@ -44,9 +44,10 @@ export const site = z.object({
     home: z.string(),
     disclaimer: z.string(),
   }),
+  // `by` is the word before a post's authors.
   // `back` once labelled a post's link to the index, which no post places now;
   // it stays optional so a `site.toml` that still holds it builds.
-  blog: z.object({ empty: z.string(), back: z.string().optional() }),
+  blog: z.object({ empty: z.string(), by: z.string(), back: z.string().optional() }),
   // The compact sign-up for news: the field's label read aloud and its
   // placeholder, the box a coop that might pilot ticks, the button, and
   // what it says once sent or failed. A form's words are needed only

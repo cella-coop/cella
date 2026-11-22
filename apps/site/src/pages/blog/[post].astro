@@ -1,7 +1,7 @@
 ---
 // One post at `/blog/<name>/`: its title as the hero, its date above and
-// its summary under as the lede, its cover beside it where it names one,
-// its authors, its body, prose in a
+// its summary under as the lede with its authors' byline, its cover beside
+// it where it names one, its body, prose in a
 // readable column and the sections it places as a page's. A build leaves
 // every post out while the blog's page is a draft.
 import { render } from 'astro:content'
@@ -30,32 +30,18 @@ const blog = 'blog'
 <Page title={post.data.title} description={post.data.description} card={cardOf(blog, post.id)}>
   <Hero heading={post.data.title} eyebrow={dated(post.data.date)} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
     <p>{post.data.description}</p>
+    {
+      post.data.authors.length > 0 && (
+        <div class="by label">
+          <span data-drafted={site.drafted('blog.by')}>{site.blog.by}</span> {post.data.authors.join(', ')}
+        </div>
+      )
+    }
   </Hero>
-  {
-    post.data.authors.length > 0 && (
-      <ul class="authors label" role="list">
-        {post.data.authors.map((a) => (
-          <li>{a}</li>
-        ))}
-      </ul>
-    )
-  }
   <Content components={figures} />
 </Page>
 
 <style>
-  .authors {
-    display: flex;
-    flex-wrap: wrap;
-    margin-block: 2rem 2.5rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .authors li + li::before {
-    content: ', ';
-  }
-
   /* the body's prose in the display face, Urbanist, set at a text weight
      and a looser leading than its headings; the blocks it places keep
      their own */

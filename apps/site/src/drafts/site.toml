@@ -7,6 +7,9 @@ email = "hello@cella.coop"
 label = "Demo"
 href = "https://app.cella.coop"
 
+[blog]
+by = "By"
+
 [footer]
 home = "Home"
 

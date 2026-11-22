@@ -60,7 +60,7 @@ this feat's `approving` and `reimbursing` specs.
 
 `002-powers.sql` registers them in `cella.power`; the membership
 feat checks the power and the limit, a right's for a claim
-([rights](../circle/index.md#rights)), and the `expense-membership`
+([rights](../../core/circle/index.md#rights)), and the `expense-membership`
 graft the budget.
 
 ## Invariants

@@ -246,6 +246,16 @@ const shared = cardMeta({ title, description, card, path: Astro.url.pathname, na
     font-size: clamp(1.3rem, 1.85vw, 1.65rem);
   }
 
+  /* a list in prose: its markers inside the column, its text indented
+     past them, a nested list one step further */
+  .flow.flow.flow > :is(ul, ol) {
+    padding-inline-start: calc(max(16px, env(safe-area-inset-left, 0px)) + 1.6em);
+  }
+
+  .flow > :is(ul, ol) :is(ul, ol) {
+    padding-inline-start: 1.6em;
+  }
+
   .flow > p + p {
     margin-top: 1em;
   }

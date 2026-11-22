@@ -46,6 +46,9 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
   them ([the layout](#the-layout)); words it writes outside a section,
   as a post's prose, keep to a readable column at the sections' left
   edge. A post's prose is the site's standard prose, in the body face, Inter, at the flow's size and weight.
+  A list in a page's words is indented: its markers sit inside the
+  column and its text hangs past them, a nested list one step further;
+  the designed lists below are untouched.
   A link in a page's words, one with no class of its own, wears the info
   ink, the brand's blue; the bar's, a cell, a card and a credit keep their own.
 - **the footer**, on the page's own paper and its grid: the lockup

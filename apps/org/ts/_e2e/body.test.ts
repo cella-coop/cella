@@ -546,7 +546,17 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       // nothing of Léa's edit, which was never posted and is this
       // page's to begin with, never replayed into it.
       const page3 = await context.newPage()
-      page3.on('pageerror', (e) => errors.push(`${name}: page 3: ${e.message}`))
+      // `leaving` (LiveState.svelte.ts) never aborts a save this browser
+      // holds unsaved edits for, on its own hand, so an edit that is
+      // still unsaved when `reload` below tears the page down is sent
+      // anyway rather than lost; the browser itself may still cut that
+      // request off mid-flight once the document actually goes, which
+      // this page's own script cannot see or catch (it is the browser,
+      // not a rejection this instance is ever handed). WebKit alone
+      // reports such a cut-off `send` as the page's own error, worded
+      // "due to access control checks"; dropped here for that one
+      // request alone, never more broadly.
+      page3.on('pageerror', (e) => /\/send due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 3: ${e.message}`))
       await page3.goto(`${base}/tasks/${task}`)
       await page3.waitForSelector('[data-body=edit]', { timeout: 20_000 })
       const shown = (await page3.locator('main [role=document]').first().textContent()) ?? ''

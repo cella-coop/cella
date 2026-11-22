@@ -190,8 +190,17 @@ const shared = cardMeta({ title, description, card, path: Astro.url.pathname, na
     text-wrap: pretty;
   }
 
-  a {
+  :where(a) {
     color: inherit;
+  }
+
+  /* a text link, one in the page's words and so one with no class of its
+     own, wears the brand's blue, the info ink, which the theme lights and
+     darkens; a link that is something else, the bar's, a cell, a card, a
+     credit, sets its own colour or none, which a scoped rule beats, this
+     one weighing nothing */
+  :where(main a:not([class])) {
+    color: var(--info-text);
   }
 
   .label {

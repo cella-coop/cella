@@ -5,6 +5,10 @@ import { b64, type Joined, type Kept, type Merged } from '../models/body.ts'
 import { Live, type Link, type Sent } from './live.ts'
 
 const retry = 2000
+// How long after the last batch the canonical hash is recomputed, and the
+// draft restashed: both are cheap at this pause, costly on every
+// keystroke of a large body.
+const idle = 300
 
 // Where a record's body lives, as the slice that mounts it says: the URL
 // of its live session, and the write that saves it, sent by the page's
@@ -124,6 +128,10 @@ export class LiveState {
   // edit of its own, so WebKit reports no error for one cut off as the
   // document goes.
   #abort = new AbortController()
+  // What the hash and the stash wait on at the idle pause, each cleared
+  // once it runs, whether debounced or flushed early.
+  #hashTimer: ReturnType<typeof setTimeout> | undefined
+  #stashTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(doc: LoroDoc, at: Seat) {
     this.#at = at
@@ -200,17 +208,16 @@ export class LiveState {
     this.#source?.close()
     this.#source = null
     this.#abort.abort()
+    clearTimeout(this.#stashTimer)
+    this.#stashTimer = undefined
     this.writable = false
     this.online = false
     this.problem = 'signed in as someone else now: this edit was not saved here'
     this.#unstash()
   }
 
-  // Keeps the merged document now, replacing what was kept before: called
-  // the moment a real edit is made, never debounced, so a reload with
-  // nothing dispatched between the keystroke and the unload still finds
-  // it.
-  #stash(): void {
+  // Keeps the merged document now, replacing what was kept before.
+  #writeStash(): void {
     const t = token()
     try {
       localStorage.setItem(this.#draft, JSON.stringify({ snapshot: b64.encode(this.#live.doc.export({ mode: 'snapshot' })), ts: Date.now(), token: t }))
@@ -219,6 +226,41 @@ export class LiveState {
       // A draft too big to keep, or kept nowhere, is simply not replayed:
       // this browser's own save is still tried as before.
     }
+  }
+
+  // Marks the document to restash at the idle pause: exporting a full
+  // snapshot on every keystroke costs the document's size, which a real
+  // edit does not need paid that often. `#flushStash` still keeps it
+  // written the moment the browser might not get another chance to.
+  #stash(): void {
+    clearTimeout(this.#stashTimer)
+    this.#stashTimer = setTimeout(() => this.#writeStash(), idle)
+  }
+
+  // Writes the stash at once where one is still owed, so a reload or a
+  // hidden tab never loses an edit the idle pause has not reached yet.
+  #flushStash(): void {
+    if (this.#stashTimer === undefined) {
+      return
+    }
+    clearTimeout(this.#stashTimer)
+    this.#stashTimer = undefined
+    this.#writeStash()
+  }
+
+  // Recomputes the canonical hash at once: called on every state change
+  // `#show` reports, saved among them, so `data-hash` never shows a
+  // stale value once the body settles. `#scheduleHash` debounces the
+  // same computation between those, at the idle pause.
+  #computeHash(): void {
+    clearTimeout(this.#hashTimer)
+    this.#hashTimer = undefined
+    this.hash = hash(this.#live.doc)
+  }
+
+  #scheduleHash(): void {
+    clearTimeout(this.#hashTimer)
+    this.#hashTimer = setTimeout(() => this.#computeHash(), idle)
   }
 
   // Removes the draft kept for this body, but only where it is still
@@ -249,6 +291,7 @@ export class LiveState {
     this.writable = this.#live.writable
     this.problem = this.#live.problem
     this.unsaved = this.#live.unsaved
+    this.#computeHash()
     // Carried by a save, this browser's own or one it heard: what was
     // kept for it is no longer needed.
     if (!this.unsaved) {
@@ -261,7 +304,7 @@ export class LiveState {
     this.#stopped = false
     const offs = [
       doc.subscribe((batch) => {
-        this.hash = hash(doc)
+        this.#scheduleHash()
         if (batch.by !== 'local') {
           return
         }
@@ -294,8 +337,11 @@ export class LiveState {
     const hidden = () => {
       if (!this.#current()) {
         this.#disown()
-      } else if (document.visibilityState === 'hidden' && this.unsaved) {
-        void this.#live.save()
+      } else {
+        this.#flushStash()
+        if (document.visibilityState === 'hidden' && this.unsaved) {
+          void this.#live.save()
+        }
       }
     }
     // A page left for another document (`pagehide`, which fires after
@@ -310,10 +356,13 @@ export class LiveState {
     const leaving = () => {
       if (!this.#current()) {
         this.#disown()
-      } else if (this.unsaved) {
-        void this.#live.save()
       } else {
-        this.#abort.abort()
+        this.#flushStash()
+        if (this.unsaved) {
+          void this.#live.save()
+        } else {
+          this.#abort.abort()
+        }
       }
     }
     // Back from the browser's cache, the page posts again.
@@ -330,6 +379,7 @@ export class LiveState {
     this.#open()
     return () => {
       this.#stopped = true
+      this.#flushStash()
       for (const off of offs) {
         off()
       }

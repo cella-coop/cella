@@ -5,6 +5,9 @@ import { b64, type Relayed } from '../models/body.ts'
 
 const pause = 250
 const retry = 2000
+// How long after the last batch the canonical hash is recomputed: cheap
+// at this pause, costly on every keystroke of a large draft.
+const idle = 300
 
 // Where a draft lives, as the slice that mounts it says: the URL of its
 // live stream, and the write that takes an edit, its update in the
@@ -34,6 +37,7 @@ export class SyncState {
   #sent = 0
   #sending = false
   #timer: ReturnType<typeof setTimeout> | undefined
+  #hashTimer: ReturnType<typeof setTimeout> | undefined
   #source: EventSource | null = null
   #stopped = true
 
@@ -55,7 +59,7 @@ export class SyncState {
         this.#later(pause)
       }),
       this.#doc.subscribe(() => {
-        this.hash = hash(this.#doc)
+        this.#scheduleHash()
       }),
     ]
     const back = () => {
@@ -76,9 +80,25 @@ export class SyncState {
       window.removeEventListener('online', back)
       window.removeEventListener('offline', gone)
       clearTimeout(this.#timer)
+      clearTimeout(this.#hashTimer)
       this.#source?.close()
       this.#source = null
     }
+  }
+
+  // Recomputes the canonical hash at once, called on every edit sent,
+  // so `data-hash` never shows a stale value once the draft settles;
+  // `#scheduleHash` debounces the same computation between those, at
+  // the idle pause.
+  #computeHash(): void {
+    clearTimeout(this.#hashTimer)
+    this.#hashTimer = undefined
+    this.hash = hash(this.#doc)
+  }
+
+  #scheduleHash(): void {
+    clearTimeout(this.#hashTimer)
+    this.#hashTimer = setTimeout(() => this.#computeHash(), idle)
   }
 
   #open(): void {
@@ -137,6 +157,7 @@ export class SyncState {
       if (took(out)) {
         this.#sent = upto
         this.problem = null
+        this.#computeHash()
       } else if ('done' in out) {
         this.problem = out.done?.reason ?? `the edit was refused (${out.status})`
       } else {

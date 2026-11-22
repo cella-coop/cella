@@ -217,7 +217,12 @@ export class EditorState {
     const kids = new Map<string, TreeID[]>()
     for (const r of order(this.doc)) {
       const scope = r.parent ?? ''
-      kids.set(scope, [...(kids.get(scope) ?? []), r.id])
+      const siblings = kids.get(scope)
+      if (siblings) {
+        siblings.push(r.id)
+      } else {
+        kids.set(scope, [r.id])
+      }
     }
     for (const r of order(this.doc)) {
       const k = kind(this.doc, r.id)

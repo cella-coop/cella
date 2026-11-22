@@ -2,10 +2,12 @@
 // One post at `/blog/<name>/`: its title as the hero, the day it was
 // published above and its summary under as the lede with its authors'
 // byline and the day it was updated, where it was later, its cover beside
-// it where it names one, its body, prose in a
+// it where it names one, its contents in the gutter right of its prose
+// (Contents.astro), its body, prose in a
 // readable column and the sections it places as a page's. A build leaves
 // every post out while the blog's page is a draft.
 import { render } from 'astro:content'
+import Contents from '../../components/Contents.astro'
 import { figures } from '../../components/figures'
 import Hero from '../../components/Hero.astro'
 import Page from '../../layouts/Page.astro'
@@ -21,7 +23,7 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props
-const { Content } = await render(post)
+const { Content, headings } = await render(post)
 const site = await siteData()
 // its cover's ink, the post's own and the same as on the index
 const ink = await postInk(post.id)
@@ -49,6 +51,7 @@ const blog = 'blog'
     }
   </Hero>
   <Content components={figures} />
+  <Contents headings={headings} label={site.blog.contents} drafted={site.drafted('blog.contents')} ink={ink} />
 </Page>
 
 <style>

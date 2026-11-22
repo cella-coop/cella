@@ -1,0 +1,159 @@
+---
+// A post's contents: its headings, `#` and `##`, listed in the gutter right
+// of its prose, each a link to its section, the one being read marked as
+// the reader scrolls. It stands fixed in the gutter on a screen wide
+// enough for one, and steps aside while the hero or a band passes under
+// it, so it never lies over a photo or a band's ink. A post with fewer
+// than two headings has none.
+import type { MarkdownHeading } from 'astro'
+import { swatch } from '../lib/place'
+import type { Status } from '../schemas'
+
+interface Props {
+  headings: MarkdownHeading[]
+  label: string
+  drafted?: true
+  // the post's ink, which marks the heading being read
+  ink: Status
+}
+
+const { headings, label, drafted, ink } = Astro.props
+const listed = headings.filter((h) => h.depth <= 2)
+---
+
+{
+  listed.length > 1 && (
+    <nav class="contents" aria-labelledby="contents-label" data-contents style={{ '--mark': swatch(ink) }}>
+      <p id="contents-label" class="label" data-drafted={drafted}>{label}</p>
+      <ul role="list">
+        {listed.map((h) => (
+          <li class:list={{ sub: h.depth > 1 }}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<script>
+  // which heading is read, and whether the hero or a band lies under the
+  // nav, both from one pass a frame after each scroll
+  const nav = document.querySelector<HTMLElement>('[data-contents]')
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')]
+    const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+    const covers = [...document.querySelectorAll<HTMLElement>('main .hero, main .hero figure, main [data-band]')]
+    let queued = false
+
+    const update = () => {
+      queued = false
+      const box = nav.getBoundingClientRect()
+      const under = covers.some((c) => {
+        const r = c.getBoundingClientRect()
+        return r.bottom > box.top && r.top < box.bottom
+      })
+      nav.toggleAttribute('data-aside', under)
+      const line = innerHeight * 0.3
+      let read = -1
+      heads.forEach((h, i) => {
+        if (h && h.getBoundingClientRect().top <= line) {
+          read = i
+        }
+      })
+      links.forEach((a, i) => {
+        if (i === read) {
+          a.setAttribute('aria-current', 'location')
+        } else {
+          a.removeAttribute('aria-current')
+        }
+      })
+    }
+
+    const queue = () => {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(update)
+      }
+    }
+
+    addEventListener('scroll', queue, { passive: true })
+    addEventListener('resize', queue)
+    update()
+  }
+</script>
+
+<style>
+  .contents {
+    display: none;
+  }
+
+  /* only where the gutter right of the prose column holds it */
+  @media (min-width: 72rem) {
+    .contents {
+      position: fixed;
+      top: 7rem;
+      right: max(16px, calc((100% - var(--wrap)) / 2 + 16px));
+      z-index: 2;
+      display: grid;
+      gap: 0.9rem;
+      width: 14rem;
+      max-height: calc(100vh - 10rem);
+      overflow-y: auto;
+      transition: opacity 0.2s ease, visibility 0.2s;
+    }
+  }
+
+  .contents[data-aside] {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .label {
+    margin: 0;
+    color: var(--text-subtle);
+  }
+
+  ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid color-mix(in oklch, var(--text) 12%, transparent);
+    list-style: none;
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding: 0.3rem 0 0.3rem 0.9rem;
+    color: var(--text-subtle);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .sub a {
+    padding-left: 1.7rem;
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+
+  /* the heading being read: its ink, and a mark over the rail */
+  a[aria-current] {
+    color: var(--text);
+  }
+
+  a[aria-current]::before {
+    position: absolute;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--mark);
+    content: '';
+  }
+</style>

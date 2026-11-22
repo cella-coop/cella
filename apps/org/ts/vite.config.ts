@@ -16,6 +16,30 @@ export default defineConfig({
       compilerOptions: { experimental: { async: true } },
       experimental: { remoteFunctions: true },
     }),
+    // loro-crdt's package.json lists its `browser` export before its
+    // `import` one, so a plain `import 'loro-crdt'` resolves, in the
+    // browser, to its `browser` build: WebAssembly loaded by a
+    // synchronous XMLHttpRequest, which blocks the main thread for as
+    // long as the fetch and the compile take. Reached eagerly, before
+    // the page is interactive, that block is paid before anything
+    // depends on the main thread staying free; reached by `import()`
+    // once a body or a draft mounts, as lazy-editor's loading does, the
+    // same block now falls wherever the browser happens to be in its
+    // own turn, a keystroke or a dialog's own among them, which
+    // Firefox, slow to compile WebAssembly synchronously, loses to.
+    // Every import of bare `loro-crdt` in the browser is rewritten here
+    // to its `bundler` entry instead, the one the server's own
+    // `import.meta.url` fetch already resolves to for SSR: WebAssembly
+    // loaded by `fetch`, asynchronously, off the main thread's own turn.
+    {
+      name: 'cella:loro-crdt-bundler',
+      enforce: 'pre',
+      resolveId(source, importer, options) {
+        if (source === 'loro-crdt' && !options.ssr) {
+          return this.resolve('loro-crdt/bundler', importer, { skipSelf: true, ...options })
+        }
+      },
+    },
   ],
   server: {
     fs: { allow: [repo] },

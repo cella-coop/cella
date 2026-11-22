@@ -34,6 +34,22 @@ test('module-level mutable state in client code is refused', () => {
   assert.deepEqual(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', 'const [get, set, has] = createContext()\nexport function useIssue() {\n  let x = 1\n}\n', false), [])
 })
 
+test('a const holding an empty, mutable container is refused too, wherever it sits and however deep it is indented', () => {
+  for (const text of ['const seen = new Map()\n', 'const seen = new Set()\n', 'const cache: Record<string, string> = {}\n', 'const queued: string[] = []\n']) {
+    assert.match(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', text, false)[0], /module-level mutable state/)
+  }
+  assert.match(problems(block, `<script module lang="ts">\n      const seen = new Map()\n</script>\n${component('')}`, false)[0], /module-level mutable state/, 'however many spaces it is indented past the module block')
+  // A static table, never mutated, and a container built inside a
+  // function are no module-level state.
+  assert.deepEqual(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', 'const KINDS = { a: 1, b: 2 }\nexport function useIssue() {\n  const seen = new Map()\n  return seen\n}\n', false), [])
+})
+
+test('a slice\'s own models, and the shell\'s lib past its server, are read for module-level mutable state too; the shell\'s server keeps a pool or a cache on purpose', () => {
+  assert.match(problems('apps/org/feats/invoice/core/ts/src/models/invoice.ts', 'let seen = null\n', false)[0], /module-level mutable state/)
+  assert.match(problems('apps/org/ts/src/lib/writes.ts', 'const seen = new Map()\n', false)[0], /module-level mutable state/)
+  assert.deepEqual(problems('apps/org/ts/src/lib/server/db.ts', 'const pool = new Map()\n', false), [])
+})
+
 test('a client layer importing a server layer is refused', () => {
   for (const spec of ['../../api/index.ts', '../../drivers/invoice.ts', '../handlers/issue.ts', '@cella/org-invoice/api', '@cella/org-db', 'pg']) {
     assert.match(problems(block, component(`  import { x } from '${spec}'`), false)[0], /a server layer, from a client layer/)

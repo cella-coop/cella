@@ -28,6 +28,10 @@ export class ViewsState {
   readonly #href: (view: Custom) => string
   readonly #layout: () => Layout
   readonly #pinned: PinnedState
+  // The last tally asked for, so an answer behind it is dropped: two
+  // can be in flight together, the rows changing again before the
+  // first comes back, and nobody awaits either.
+  #asked = 0
 
   // `rows` is anything that changes when the rows do, such as how many
   // the view keeps. Another collection is another component, and so
@@ -52,6 +56,7 @@ export class ViewsState {
     if (!list.length) {
       return
     }
+    const asked = ++this.#asked
     const where = encodeURIComponent(JSON.stringify(list.map((c) => c.spec.where)))
     const across = encodeURIComponent(JSON.stringify(list.map((c) => c.spec.across)))
     const answer = await fetch(`/${encodeURIComponent(collection)}?where=${where}&across=${across}`, { headers: { accept: 'application/json' } }).catch(() => null)
@@ -63,7 +68,7 @@ export class ViewsState {
           return null
         })
       : null
-    if (Array.isArray(counts) && collection === this.#collection()) {
+    if (Array.isArray(counts) && collection === this.#collection() && asked === this.#asked) {
       this.tallies = Object.fromEntries(list.flatMap((c, i) => (typeof counts[i] === 'number' ? [[c.id, counts[i]]] : [])))
     }
   }

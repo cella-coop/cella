@@ -9,6 +9,10 @@ const retry = 2000
 // draft restashed: both are cheap at this pause, costly on every
 // keystroke of a large body.
 const idle = 300
+// How long the stream waits on the leaving save before closing anyway:
+// the save has no timeout of its own, and a page torn down must not
+// hold the stream open on its account.
+const parting = 3000
 
 // Where a record's body lives, as the slice that mounts it says: the URL
 // of its live session, and the write that saves it, sent by the page's
@@ -389,10 +393,13 @@ export class LiveState {
       window.removeEventListener('pageshow', shown)
       document.removeEventListener('visibilitychange', hidden)
       // The stream stays open until the leaving save is made, so the
-      // session still holds this peer when it posts and tells it.
+      // session still holds this peer when it posts and tells it; the
+      // save itself has no timeout, so the wait is bounded here, and
+      // the save still runs to completion either way.
       const source = this.#source
       this.#source = null
-      void this.#live.leave().finally(() => source?.close())
+      const bound = new Promise<void>((resolve) => setTimeout(resolve, parting))
+      void Promise.race([this.#live.leave(), bound]).finally(() => source?.close())
     }
   }
 

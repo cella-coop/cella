@@ -7,8 +7,10 @@
 // - State lives in hooks: `$state` appears only in a state class under
 //   `hooks/`, a `*.svelte.ts` file, which a `use*` hook puts in context.
 // - Client code keeps no module-level mutable state: it would be shared by
-//   every request the server renders. No top-level `let` or `var` in a
-//   hook, an app or component module, or a component's `<script module>`.
+//   every request the server renders. No top-level `let` or `var`, and no
+//   top-level `const` holding an empty, mutable container (`new Map()`,
+//   `[]`, `{}`), in a hook, an app, a component or a models module, the
+//   shell's own lib past its server, or a component's `<script module>`.
 // - The client layers import no server layer: no `.svelte` file and no
 //   module under `app/`, `hooks/` or `components/` imports a package's
 //   `api`, its `drivers`, `handlers` or `interfaces`, `@cella/*-db` or `pg`.
@@ -65,6 +67,11 @@ import { dirname, join, normalize, relative, sep } from 'node:path'
 import { pages } from './tabs.mjs'
 
 const client = /(^|\/)src\/(app|hooks|components)\//
+// Where module-level state would be shared the same way, but reached by
+// no import rule of its own: a slice's own models, framework-free but
+// still read for the life of the process, and the shell's lib, never
+// its own `server/`, which legitimately keeps a pool or a cache for it.
+const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)ts\/src\/lib\/(?!server\/)/
 const server = /(^|\/)(api|drivers|handlers|interfaces)(\/|\.ts$|$)/
 
 // Legacy forms and what replaces each: in a component's markup, in its
@@ -149,14 +156,42 @@ const ringless = (path, text) => {
     .map(([, selector]) => selector.trim().replace(/\s+/g, ' '))
 }
 
-// Unindented `let` or `var` in a module's own scope; in a component, only
-// in its `<script module>`, whose top level is indented once.
-const mutable = (path, text) => {
-  if (path.endsWith('.svelte')) {
-    const module = text.match(/<script[^>]*\smodule[^>]*>([\s\S]*?)<\/script>/)
-    return module ? /^ {0,2}(export\s+)?(let|var)\s/m.test(module[1]) : false
+// The brace depth at each position of `text`, so a match's own depth
+// says whether it sits at the top level, whatever it is indented.
+// Braces alone, never parens or brackets: a statement sits only inside
+// a block's `{…}`, and counting the others too would be thrown off by
+// one inside a regular expression or a type. A pattern whose own brace
+// count is uneven, as one matching `{power: …}` in a wording, throws
+// this off too, the same blind spot `effected` already carries for
+// its parens; no file today pairs one with a declaration behind it.
+const depths = (text) => {
+  const out = new Array(text.length)
+  let depth = 0
+  for (let i = 0; i < text.length; i++) {
+    out[i] = depth
+    const c = text[i]
+    if (c === '{') {
+      depth++
+    } else if (c === '}') {
+      depth--
+    }
   }
-  return /^(export\s+)?(let|var)\s/m.test(text)
+  return out
+}
+
+// A `let` or `var`, or a `const` holding an empty, mutable container
+// (`new Map()`, `new Set()`, `[]`, `{}`): shared by every request a
+// server renders once it sits at a module's top level, however deep
+// the line itself is indented.
+const declares = /^\s*(export\s+)?(let|var)\s|^\s*(export\s+)?const\s+[\w$]+\s*(?::[^=\n]+)?=\s*(new\s+(Map|Set|WeakMap|WeakSet)\s*\(\s*\)|\[\s*\]|\{\s*\})(?![\w$(])/gm
+
+const mutable = (path, text) => {
+  const scope = path.endsWith('.svelte') ? text.match(/<script[^>]*\smodule[^>]*>([\s\S]*?)<\/script>/)?.[1] : text
+  if (!scope) {
+    return false
+  }
+  const depth = depths(scope)
+  return [...scope.matchAll(declares)].some((m) => depth[m.index] === 0)
 }
 
 // A shell's collection page renders the UI core's one Collection and
@@ -306,7 +341,7 @@ export function problems(path, text, ui) {
       out.push(`${path}: renders <${tag}> beside the Detail; a record's page is the Detail and its slices' blocks`)
     }
   }
-  if (layer && mutable(path, text)) {
+  if ((layer || sharing.test(path)) && mutable(path, text)) {
     out.push(`${path}: keeps module-level mutable state, which every request the server renders would share`)
   }
   if (layer) {

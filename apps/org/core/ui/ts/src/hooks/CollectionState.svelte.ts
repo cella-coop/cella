@@ -1,5 +1,5 @@
 import { SvelteSet } from 'svelte/reactivity'
-import { tick } from 'svelte'
+import { onMount, tick } from 'svelte'
 import { step, stop } from '../models/keys.ts'
 
 // What a collection's page holds while it is looked at: the text filter
@@ -55,6 +55,9 @@ export class CollectionState {
     this.#left = left
     this.#ask = ask
     this.#q = q
+    // Left within the debounce, the pending filter would otherwise fire
+    // on whatever page is mounted next.
+    onMount(() => () => clearTimeout(this.#typing))
   }
 
   get filter() {

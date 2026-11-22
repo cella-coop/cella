@@ -40,13 +40,13 @@ const sides = ['right', 'left'] as const
               <a class="card" href={`/blog/${post.id}/`}>
                 {post.data.photo ? (
                   <Avatar photo={post.data.photo} ink={inks[i]} seed={seedOf(`blog/${post.id}`)} side={sides[i % 2]} src={coverUrl(post.data.photo)} id={`cover-${post.id}`} label={post.data.alt ?? post.data.caption ?? post.data.title}>
-                    <time class="label" datetime={post.data.date.toISOString()}>{dated(post.data.date)}</time>
+                    <time class="label" datetime={post.published.toISOString()}>{dated(post.published)}</time>
                     <h2>{post.data.title}</h2>
                     <p>{post.data.description}</p>
                   </Avatar>
                 ) : (
                   <div class="bare">
-                    <time class="label" datetime={post.data.date.toISOString()}>{dated(post.data.date)}</time>
+                    <time class="label" datetime={post.published.toISOString()}>{dated(post.published)}</time>
                     <h2>{post.data.title}</h2>
                     <p>{post.data.description}</p>
                   </div>

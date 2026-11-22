@@ -232,7 +232,7 @@ export async function postCards(): Promise<Card[]> {
   return Promise.all(
     (await posts()).map(async (p) => ({
       key: p.id,
-      eyebrow: dated(p.data.date),
+      eyebrow: dated(p.published),
       heading: p.data.title,
       summary: p.data.description,
       photo: p.data.photo,

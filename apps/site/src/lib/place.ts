@@ -24,7 +24,7 @@ export async function inkAt(page: string, turn: number): Promise<Status> {
  * posts follow it and no two posts in a row share one. */
 export async function postInk(id: string): Promise<Status> {
   const { posts } = await import('./text')
-  const all = (await posts()).slice().sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf() || a.id.localeCompare(b.id))
+  const all = (await posts()).slice().sort((a, b) => a.published.valueOf() - b.published.valueOf() || a.id.localeCompare(b.id))
   const post = all.find((p) => p.id === id)
   if (post?.data.ink) {
     return post.data.ink

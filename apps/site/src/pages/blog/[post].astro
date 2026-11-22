@@ -1,6 +1,7 @@
 ---
-// One post at `/blog/<name>/`: its title as the hero, its date above and
-// its summary under as the lede with its authors' byline, its cover beside
+// One post at `/blog/<name>/`: its title as the hero, the day it was
+// published above and its summary under as the lede with its authors'
+// byline and the day it was updated, where it was later, its cover beside
 // it where it names one, its body, prose in a
 // readable column and the sections it places as a page's. A build leaves
 // every post out while the blog's page is a draft.
@@ -28,12 +29,21 @@ const blog = 'blog'
 ---
 
 <Page title={post.data.title} description={post.data.description} card={cardOf(blog, post.id)}>
-  <Hero heading={post.data.title} eyebrow={dated(post.data.date)} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
+  <Hero heading={post.data.title} eyebrow={dated(post.published)} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
     <p>{post.data.description}</p>
     {
-      post.data.authors.length > 0 && (
+      (post.data.authors.length > 0 || post.updated) && (
         <div class="by label">
-          <span data-drafted={site.drafted('blog.by')}>{site.blog.by}</span> {post.data.authors.join(', ')}
+          {post.data.authors.length > 0 && (
+            <span>
+              <span data-drafted={site.drafted('blog.by')}>{site.blog.by}</span> {post.data.authors.join(', ')}
+            </span>
+          )}
+          {post.updated && (
+            <span>
+              <span data-drafted={site.drafted('blog.updated')}>{site.blog.updated}</span> <time datetime={post.updated.toISOString()}>{dated(post.updated)}</time>
+            </span>
+          )}
         </div>
       )
     }
@@ -42,6 +52,13 @@ const blog = 'blog'
 </Page>
 
 <style>
+  /* its byline, then the day it last changed, apart on one line */
+  .by {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+  }
+
   /* the post's prose a tenth larger than a page's; the blocks it places
      keep their own */
   :global(.flow > :is(p, ul, ol, blockquote)) {

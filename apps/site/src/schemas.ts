@@ -44,10 +44,11 @@ export const site = z.object({
     home: z.string(),
     disclaimer: z.string(),
   }),
-  // `by` is the word before a post's authors.
+  // `by` is the word before a post's authors, and `updated` the one before
+  // the day it last changed, where that is a later day than it was published.
   // `back` once labelled a post's link to the index, which no post places now;
   // it stays optional so a `site.toml` that still holds it builds.
-  blog: z.object({ empty: z.string(), by: z.string(), back: z.string().optional() }),
+  blog: z.object({ empty: z.string(), by: z.string(), updated: z.string(), back: z.string().optional() }),
   // The compact sign-up for news: the field's label read aloud and its
   // placeholder, the box a coop that might pilot ticks, the button, and
   // what it says once sent or failed. A form's words are needed only
@@ -108,7 +109,8 @@ export type Figure = {
 export type Link = z.infer<typeof link>
 export type Social = Link & { icon: string; me: boolean }
 
-// A post: its title, its summary, its date and its authors, and its cover,
+// A post: its title, its summary, its authors, a `date` only where it
+// backdates the day git says it was published (lib/history.ts), and its cover,
 // a vendored photo engraved and cut into cells beside its title, as a
 // page's hero holds one: `photo`, with its `caption`, its `alt` and its
 // `ink` where the blog's turn should not choose it. A draft post shows in
@@ -118,7 +120,7 @@ export const post = z
   .object({
     title: z.string(),
     description: z.string(),
-    date: z.coerce.date(),
+    date: z.coerce.date().optional(),
     authors: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
     photo: z.string().optional(),

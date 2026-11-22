@@ -26,7 +26,7 @@ under `pages/` in the text, and one for each post of the blog.
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
 | `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, on the right and the left in turn, under the photo on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
-| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, its date over it and its summary under it with its authors' byline, `By` and their names, its body |
+| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its body |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
 
@@ -433,9 +433,9 @@ frontmatter between `+++` lines.
 
 | Collection | Where | What it holds |
 |---|---|---|
-| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors, the forms' words, the mark a diagram wears and the credit under a photo |
+| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors and the `updated` before the day it last changed, the forms' words, the mark a diagram wears and the credit under a photo |
 | `pages`, `pageDrafts` | `pages/<name>.mdx` | a page a file: its `title`, its `description` and whether it is `unlisted` or a `draft` in its frontmatter, and in its body the components it places ([the layout](#the-layout)); `home` is `/` and `blog` heads the blog |
-| `blog` | `blog/<name>.mdx` | one post a file, the operator's alone: its title, summary, date, authors, its cover (`photo`, with `caption`, `alt` and `ink`, engraved beside its title as a page's hero's) and whether it is a draft post, which shows in the dev server and is left out of the build; its body places what a page's may |
+| `blog` | `blog/<name>.mdx` | one post a file, the operator's alone: its title, summary, authors, a `date` only where it backdates the day git says it was published, its cover (`photo`, with `caption`, `alt` and `ink`, engraved beside its title as a page's hero's) and whether it is a draft post, which shows in the dev server and is left out of the build; its body places what a page's may |
 
 A page's frontmatter and a merged `site.toml` are held to their schemas
 (`src/schemas.ts`), and one missing a field fails the build, naming the
@@ -451,6 +451,20 @@ and its links leave the header and the footer, so a page in progress
 stays in the text and keeps being written. The blog's page held holds
 its posts too, its index a rest route of one path so a build can leave
 it out.
+
+**A post's dates** are git's (`src/lib/history.ts`), read once a build.
+It is published at the first commit along its file's history, oldest
+first and across renames, whose frontmatter does not say `draft`, and
+updated at the newest commit that changes it; the post shows `Updated`
+where that falls on a later day. Both are author dates, which a
+cherry-pick or a rebase keeps where it resets the committer's. A root
+commit dates nothing, since a repository restarting from one holds
+every file at once on the day of the restart. A frontmatter `date`
+overrides the published day, to backdate a post. A post no commit
+publishes, a draft or one only in the working tree, is dated the day of
+the build, and a release refuses one that is not a draft. A build in a
+shallow clone, or where git cannot read the history, fails rather than
+date a post wrongly.
 
 An item's title reads inline markdown (`src/lib/inline.ts`, `marked`):
 **bold**, *italic*, [links](…) and `code`, no blocks; its words are
@@ -673,7 +687,8 @@ into main, and `site` stands on the merge for the next piece of work.
 A release is `cella site release`, run on bacillus, and only it puts
 the site live. It builds main's head as the forge holds it, never a
 working tree or another branch, with `--release`, so it refuses any
-text a draft still supplies; it syncs the build into a new directory
+text a draft still supplies; it builds in the checkout it is run in,
+whose whole history dates the posts ([a post's dates](#the-text)); it syncs the build into a new directory
 under the production host's `/var/www/cella.coop/`, named by its
 commit, and swaps the `current` link to it. It writes nothing where
 what `current` serves holds the same site, brand and diagrams, and it

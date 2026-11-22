@@ -9,6 +9,7 @@ href = "https://app.cella.coop"
 
 [blog]
 by = "By"
+updated = "Updated"
 
 [footer]
 home = "Home"

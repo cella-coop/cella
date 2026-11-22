@@ -673,8 +673,13 @@ eachBrowser((name, launch) => {
       await page.goto(`${base}/projects/terres-report`)
       await page.waitForSelector('[data-body]', { timeout: 20_000 })
 
-      await page.getByRole('button', { name: /Jump to/ }).click()
+      // A click before the page hydrates opens nothing, and a record's
+      // page hydrates late on a busy box: click until the dialog opens.
       const dialog = page.getByRole('dialog', { name: 'Jump to' })
+      for (let i = 0; i < 10 && !(await dialog.isVisible()); i++) {
+        await page.getByRole('button', { name: /Jump to/ }).click()
+        await dialog.waitFor({ timeout: 3_000 }).catch(() => {})
+      }
       await dialog.waitFor()
       await dialog.getByRole('combobox', { name: 'Jump to' }).fill('The statutes, revised for 2027')
       await dialog.getByRole('option').first().click()

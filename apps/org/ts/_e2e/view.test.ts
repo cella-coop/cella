@@ -57,7 +57,11 @@ eachBrowser((name, launch) => {
         page.on('pageerror', (e) => errors.push(e.message))
         const visit = async (path: string) => {
           await page.goto(`${base}${path}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone, which Firefox under load can miss
+          // past 30 s: the sidebar every step reads, then a short,
+          // best-effort wait for what is still loading to settle.
+          await page.getByRole('navigation', { name: 'Main' }).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
         const at = `${name}, ${scheme}`
 

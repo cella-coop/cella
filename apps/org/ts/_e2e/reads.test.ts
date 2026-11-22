@@ -13,10 +13,11 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import pg from 'pg'
-import { counts, page, read, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
+import { counts, page, read, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
 import { add, update } from '@cella/org-contact/api'
-import { fields } from '@cella/org-ui/models'
+import { fields, limits } from '@cella/org-ui/models'
 import { slices, source } from '#lib/server/slices.ts'
+import type { Reader } from '#lib/server/calls.ts'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
 
@@ -31,7 +32,18 @@ export async function resolve(spec, ctx, next) {
   return next(spec, ctx)
 }`
 register(`data:text/javascript,${encodeURIComponent(stub)}`)
-const { columns, providing } = await import('#lib/slices.ts')
+const { columns, extending, providing } = await import('#lib/slices.ts')
+// calls.ts itself reaches the UI registry (its views, columns), so it is
+// imported the same way, after the stub, never statically.
+const { item, needing, offers } = await import('#lib/server/calls.ts')
+
+// A reader signed in as `actor`, lensed to `lens` where given, as a
+// cookie would name it.
+const reading = (actor: string, lens: string | null = null): Reader => ({
+  actor,
+  session: null,
+  cookies: { get: (name: string) => (name === 'cella-lens' && lens ? lens : undefined) },
+})
 
 const su = new pg.Client()
 const shell = new Shell(su)
@@ -250,6 +262,55 @@ test('a tally or offers\' fast path still joins the one extension a where or a s
   assert.deepEqual(lean, full, 'the extension the scope names is still joined: the fast path reads the same rows as the full one')
   assert.notDeepEqual(wrong, full, 'the extension dropped, the scope reads a missing field as none, and keeps nothing: never a path that fast path takes')
   assert.deepEqual(await counts(db, sources.lean, [{ where: [] }]), await counts(db, sources.full, [{ where: [] }]), 'and so do its counts')
+})
+
+test('Related\'s jumps, the actual caller: a project\'s Timesheets jump, through project_id, matches the full, unpruned tally, lensed', async () => {
+  const db = await as(julien)
+  const booked = (await su.query<{ project: string; circle: string }>('SELECT b.project, e.circle FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry LIMIT 1')).rows[0]
+  assert.ok(booked?.project, 'Lanterne books at least one time entry to a project')
+  const who = reading(julien, booked.circle)
+  const found = (await item.run(db, { name: 'projects', id: booked.project, search: '' }, who)) as { jumps: { collection: string; count: number }[] }
+  const jump = found.jumps.find((j) => j.collection === 'timesheets')
+  // The full, unpruned tally over the same lensed rows, the exact where
+  // `jumps` itself builds from the column naming the record.
+  const full = (
+    await tallied(db, [{ key: 'timesheets', s: source('timesheets', booked.circle) as Source, where: [{ field: 'project_id', is: [booked.project] }] }])
+  ).timesheets
+  assert.ok(full > 0, 'the booked project has timesheets the lensed reader sees')
+  assert.ok(jump, 'the project\'s page jumps to its Timesheets')
+  assert.equal(jump?.count, full, 'jumps(), the real caller, counts exactly what the full, unpruned tally does')
+})
+
+test('offers, the actual caller: a scope on an extension field, including an empty value, matches the full, unpruned join', async () => {
+  const db = await as(julien)
+  const booked = (await su.query<{ project: string; circle: string }>('SELECT b.project, e.circle FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry LIMIT 1')).rows[0]
+  assert.ok(booked?.project, 'Lanterne books at least one time entry to a project')
+  const who = reading(julien, booked.circle)
+  // An empty value: a row with no project at all satisfies `is: ['']`
+  // too, as `condition()` reads a missing field as the empty text; the
+  // case that would overcount every row, not undercount, if the
+  // extension the scope reads were dropped instead of kept.
+  const scope: Condition[] = [{ field: 'project_id', is: [''] }]
+  const got = (await offers.run(db, { name: 'timesheets', search: '' }, who, scope)) as Record<string, string[]>
+  // The full, unpruned equivalent: offers' own `few` (every field but an
+  // enum or a date) and `keep` (the view's own, none asked in the
+  // address), over every extension joined, scoped the same way.
+  const few = fields(columns('timesheets'))
+    .filter((f) => f.type !== 'enum' && f.type !== 'date')
+    .map((f) => f.key)
+  const oracle = await read(db, { ...(source('timesheets', booked.circle) as Source), scope }, { few: { keys: few, most: limits.values, keep: { where: [] } } })
+  assert.deepEqual(got, oracle.values, 'offers(), the real caller, reads exactly the values the full, unpruned join does, even for an empty-value scope')
+})
+
+test('needing() fails closed: a field the registry cannot place needs every extension, never none', async () => {
+  const name = 'timesheets'
+  const all = new Set(extending(name))
+  assert.ok(all.size > 0, 'timesheets has at least one extension')
+  assert.deepEqual(needing(name, ['not-a-real-field']), all, 'a key naming none of them it knows needs every extension, as a field an extension reads without a declared column would')
+  assert.deepEqual(needing(name, []), new Set(), 'no field at all needs no extension')
+  const known = Object.entries(providing(name)).find(([, slice]) => slice)
+  assert.ok(known, 'timesheets has at least one extension-provided field, declared in its columns')
+  assert.deepEqual(needing(name, [known?.[0] ?? '']), new Set([known?.[1]]), 'a field the registry does place needs only its own extension, never every one')
 })
 
 test('each badge, status and date column\'s key holds what the column shows, as conditions and boards read it', async () => {

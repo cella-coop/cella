@@ -9,16 +9,28 @@ import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
 import { mounted, queried, refusals, slices, source } from '#lib/server/slices.ts'
-import { collection as owned, columns, counted, look, providing, views } from '#lib/slices.ts'
+import { collection as owned, columns, counted, extending, look, providing, views } from '#lib/slices.ts'
 
 // Which extensions a collection's read needs for the fields a count, a
 // tally or a filter's offers names, by its own where, scope and keys, so
 // a read that draws no row of its own joins only those, never every
 // extension a page's full row would. A key the owner's own names needs
-// none.
-const needing = (name: string, keys: string[]): Set<string> => {
+// none; a key `providing` cannot place, naming none of them it knows,
+// fails closed to every extension, never none, so a field an extension's
+// list reads without a declared column is never read as the owner's.
+export const needing = (name: string, keys: string[]): Set<string> => {
   const by = providing(name)
-  return new Set(keys.flatMap((k) => (by[k] ? [by[k]] : [])))
+  const all = extending(name)
+  const need = new Set<string>()
+  for (const k of keys) {
+    const at = by[k]
+    if (at === undefined) {
+      all.forEach((s) => need.add(s))
+    } else if (at) {
+      need.add(at)
+    }
+  }
+  return need
 }
 
 // The shell's queries over the slices' reads, as the slice registry

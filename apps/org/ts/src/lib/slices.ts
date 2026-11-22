@@ -22,13 +22,25 @@ export const extensions = (name: string): { slice: string; extension: Added }[] 
 export const columns = (name: string): Column[] =>
   logging([...(collection(name)?.view.columns ?? []), ...extensions(name).flatMap((e) => e.extension.columns ?? [])])
 
-// Which slice provides each of a collection's fields, by key, for those
-// an extension adds: a read that needs only a few fields of many, a
-// count or a filter's offers, reads this to ask of the server only the
-// extensions its fields name, never one named by none of them. A key the
-// owner's own names is not here, which needs no extension at all.
-export const providing = (name: string): Record<string, string> =>
-  Object.fromEntries(extensions(name).flatMap((e) => (e.extension.columns ?? []).map((c) => [c.key, e.slice])))
+// Which slice provides each of a collection's fields, by key: the empty
+// text for the owner's own, which needs no extension at all. A read that
+// needs only a few fields of many, a count or a filter's offers, reads
+// this to ask of the server only the extensions its fields name, never
+// one named by none of them. A key outside this map names none of them
+// it knows: an extension's list may read a field its columns never
+// declare (`columns` is what a view shows, not every field a select
+// reads), so a caller that cannot place a key here must never read it as
+// the owner's; `extending` is every extension for it to fail closed to
+// instead.
+export const providing = (name: string): Record<string, string> => ({
+  ...Object.fromEntries((collection(name)?.view.columns ?? []).map((c) => [c.key, ''])),
+  ...Object.fromEntries(extensions(name).flatMap((e) => (e.extension.columns ?? []).map((c) => [c.key, e.slice]))),
+})
+
+// Every extension's slice name for a collection, in no particular order:
+// what a caller that cannot place a field falls back to needing, all of
+// them, rather than none.
+export const extending = (name: string): string[] => extensions(name).map((e) => e.slice)
 
 // How a collection looks before a view changes it: its owner's look, each
 // extension's overriding it, its table hiding the logged fields it adds

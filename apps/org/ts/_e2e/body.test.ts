@@ -747,13 +747,24 @@ for (const [name, launch] of browsers().filter(([n]) => n in wasmTasks)) {
       await context.close()
 
       // Left the moment the fetch starts, as a member clicking on at
-      // once does, before the file can have arrived.
+      // once does: the file is held until the page has gone, so it
+      // never arrives before the member leaves.
       const left = await fresh()
+      let release = () => {}
+      const gone = new Promise<void>((r) => (release = r))
+      let held = 0
+      await left.page.route('**/*.wasm', async (route: Route) => {
+        held++
+        await gone
+        await route.continue().catch(() => {})
+      })
       const started = left.page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('.wasm'), { timeout: 20_000 })
       await left.page.goto(`${base}/tasks/${task}`, { waitUntil: 'commit' })
       await started
       await left.page.goto(`${base}/inbox`)
+      release()
       await left.page.waitForLoadState('networkidle')
+      assert.equal(held, 1, `${name}: the .wasm was held until the page was left`)
       await left.context.close()
       const compiles = errors.filter((e) => /magic number|CompileError|WebAssembly/i.test(e))
       assert.deepEqual(compiles, [], `${name}: no page compiled a .wasm cut off`)

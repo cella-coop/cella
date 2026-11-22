@@ -315,18 +315,21 @@ photo and its words as one figure: the engraving cut into a lobed
 cluster of the brand's cells round its focus, the brand's ordinary
 cluster, and laid over its foot corner (the brand's `avatar`) a panel
 round its slot's words, a raised surface washed with the photo's ink:
-one convex cell of six to eight sides, every corner obtuse, about a
-third of a pitch clear of the words all round. The bounds of the
-cluster and the panel overlap by a quarter of the panel's, and the
+one convex cell of six to eight sides, its top and its foot level so
+the words never read crooked, every corner obtuse, about a third of a
+pitch clear of the words all round. The bounds of the cluster and the
+panel overlap by about a third of the panel's (the brand's `OVERLAP`,
+0.36), and the
 avatar's box is the bounds of both. Every cell is cut a gutter clear of
 the panel, as the cells keep a gutter from each other, so the cells
 meet the panel along its edge as they meet each other; what the cut
 leaves too small or too thin is left out. The panel stands at the
 cluster's foot corner on `side`, `right` unset: while the avatar is at
-least 40rem wide, half its width by half its height over the cluster's
-corner, two squares corner to corner; where it is narrower, three quarters of its
-width and a third of its height, so it stands mostly under the cluster
-and the column still holds its words. The brand lays
+least 40rem wide, 0.6 of its width by 0.6 of its height over the
+cluster's corner, two squares corner to corner; where it is narrower,
+three quarters of its width and the height that makes the same
+overlap, so it stands mostly under the cluster and the column still
+holds its words. The brand lays
 the panel at the foot right, and the avatar mirrors the cells, never the
 photo, mirroring its focus into the brand's way round so the focus is
 seated clear of the panel on either side. The words' sizes follow the

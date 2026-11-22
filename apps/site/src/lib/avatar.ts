@@ -1,7 +1,7 @@
 // An avatar (index.md, figures): a photo cut into a cluster of the
 // brand's cells round its focus, and laid over the cluster's foot corner
 // a panel round its words (`avatar` in @cella/brand): the bounds of the
-// two overlap by a quarter of the panel's, and every cell is cut a gutter
+// two overlap by about a third of the panel's, and every cell is cut a gutter
 // clear of the panel, as the cells keep a gutter from each other. The
 // brand lays the panel at the cluster's foot right; an avatar that wants
 // it at the foot left mirrors the cells, never the photo, which keeps its
@@ -27,15 +27,17 @@ export type Shape = {
 const LOOK = { pitch: 130, gutter: 13, round: 18 }
 // The cluster's box, the words' room in its units, as the words are
 // sized by the avatar's width, and how much of the panel's width lies
-// over the cluster's bounds, the panel standing round that room. Beside:
-// a date, a title of one line and a summary of two, the panel's top left
-// quarter over the cluster's foot right corner. Below, in a narrow
-// column: a title of two lines and a summary of three, three quarters of
-// the panel's width over the cluster and a third of its height, still a
-// quarter of its bounds, so it stands mostly under the cluster and the
-// column holds its words
-const BESIDE = { w: 1300, h: 760, words: { w: 600, h: 210 }, tuck: 0.5 }
-const BELOW = { w: 800, h: 800, words: { w: 560, h: 370 }, tuck: 0.75 }
+// over the cluster's bounds, the panel standing round that room, its
+// bounds overlapping the cluster's by the brand's OVERLAP, about a third
+// of the panel's. Beside: a date, a title of one line and a summary of
+// two, the panel's top left corner over the cluster's foot right corner,
+// as much of its width as of its height. Below, in a narrow column: a
+// title of two lines and a summary of three, three quarters of the
+// panel's width over the cluster and the height that makes the overlap,
+// so it stands mostly under the cluster and the column holds its words
+const BESIDE: Fit = { w: 1300, h: 760, words: { w: 600, h: 210 } }
+const BELOW: Fit = { w: 800, h: 800, words: { w: 560, h: 370 }, tuck: 0.75 }
+type Fit = { w: number; h: number; words: { w: number; h: number }; tuck?: number }
 
 /** Where a layout's words stand, as a CSS inset. */
 export const inset = ({ top, right, bottom, left }: Shape['words']) => [top, right, bottom, left].map((v) => `${v.toFixed(2)}%`).join(' ')
@@ -47,7 +49,7 @@ export async function avatarOf(photo: string, seed: number, side: Side = 'right'
   return { beside: await shape(photo, seed, side, BESIDE), below: await shape(photo, seed, side, BELOW) }
 }
 
-async function shape(photo: string, seed: number, side: Side, { w, h, words, tuck }: typeof BESIDE): Promise<Shape> {
+async function shape(photo: string, seed: number, side: Side, { w, h, words, tuck }: Fit): Promise<Shape> {
   const left = side === 'left'
   const at = await placed(photo, w, h, left)
   // the focus where the brand lays it, mirrored with the panel

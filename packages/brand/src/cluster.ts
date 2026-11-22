@@ -71,9 +71,9 @@ export type AvatarOptions = Omit<ClusterOptions, 'bleed' | 'silhouette'> & {
   /** The room between the words and the panel's sides, a third of a
    * pitch unless given. */
   pad?: number
-  /** How much of the panel's width lies over the cluster's bounds, a half
-   * unless given; as much of its height does as makes the two overlap by
-   * a quarter of the panel's bounds. */
+  /** How much of the panel's width lies over the cluster's bounds, as
+   * much as of its height unless given; as much of its height does as
+   * makes the two overlap by OVERLAP of the panel's bounds. */
   tuck?: number
 }
 
@@ -82,8 +82,9 @@ export type AvatarOptions = Omit<ClusterOptions, 'bleed' | 'silhouette'> & {
  * round both. */
 export type Avatar = { cells: string[]; panel: string; words: Rect; cluster: Rect; plate: Rect; box: Rect }
 
-/** How much of a panel's bounds an avatar's cluster's overlap. */
-const QUARTER = 0.25
+/** How much of a panel's bounds an avatar's cluster's overlap: about a
+ * third, 0.6 of its width by 0.6 of its height. */
+export const OVERLAP = 0.36
 
 /** What of a cut cell is too little to keep: less than SLIVER of a small
  * cell, or thinner than THIN gutters, twice its area over its perimeter;
@@ -99,22 +100,23 @@ const BLUNT = 2
  * never the picture. The cluster is the brand's own in the box w by h,
  * its lobed blob and its focus seated as any cluster's, blind to the
  * panel. The panel is one convex cell of its own round the words, `pad`
- * clear of them, every corner obtuse (`around`). It is laid over the
- * cluster by their bounds, `tuck` of its width and a quarter over `tuck`
- * of its height over the cluster's foot right corner, so the two overlap
- * by a quarter of the panel's bounds: a half over a half, two squares
- * corner to corner, while `tuck` is a half. Then every cell is cut a
+ * clear of them, level top and foot, every corner obtuse (`around`). It
+ * is laid over the cluster by their bounds, `tuck` of its width and
+ * OVERLAP over `tuck` of its height over the cluster's foot right corner,
+ * so the two overlap by OVERLAP of the panel's bounds: two squares
+ * corner to corner, 0.6 of each side over the other unless `tuck` is
+ * given. Then every cell is cut a
  * gutter clear of the panel, as the cells keep a gutter from each other:
  * a cell the panel's corner reaches into is bitten round it, what is left
  * too small or too thin is left out, a corner the cut leaves sharp is
  * blunted, and each is rounded as its cell was. */
 export function avatar(w: number, h: number, options: AvatarOptions): Avatar {
-  const { words, pad = options.pitch / 3, tuck = 0.5, pitch, gutter, round, seed } = options
+  const { words, pad = options.pitch / 3, tuck = Math.sqrt(OVERLAP), pitch, gutter, round, seed } = options
   const made = diagram(w, h, { ...options, silhouette: 'blob' })
   const cluster = extent(made)
   const own = around(words, pad, pitch, seed)
   const ob = extent([{ poly: own, round }])
-  const [x, y] = [cluster.x + cluster.w - ob.w * tuck - ob.x, cluster.y + cluster.h - (ob.h * QUARTER) / tuck - ob.y]
+  const [x, y] = [cluster.x + cluster.w - ob.w * tuck - ob.x, cluster.y + cluster.h - (ob.h * OVERLAP) / tuck - ob.y]
   const panel = own.map(([px, py]): Point => [px + x, py + y])
   const plate = { ...ob, x: ob.x + x, y: ob.y + y }
   const clear = grown(panel, gutter)
@@ -169,13 +171,14 @@ const OBTUSE = 105
 const SIDE = 0.45
 
 /** A panel round its words: one convex cell `pad` clear of them, a
- * little more on its top and its foot, each tilted off level. Each end is
- * a side tilted off upright with a chamfer at either corner, or two sides
- * meeting at a shallow point, so the panel has six sides, seven or eight,
- * lopsided as a cell is, never mirrored, every corner at least OBTUSE
- * and every side at least SIDE pitches. A draft that misses either is
- * drawn again from the seed's next numbers; none holding is a fault, so
- * no panel is ever drawn with a sharper corner. */
+ * little more above and as much below, its top and its foot level, so
+ * the words never read crooked. Each end is a side tilted off upright
+ * with a chamfer at either corner, or two sides meeting at a shallow
+ * point, so the panel has six sides, seven or eight, lopsided as a cell
+ * is, never mirrored, every corner at least OBTUSE and every side at
+ * least SIDE pitches. A draft that misses any of these is drawn again
+ * from the seed's next numbers; none holding is a fault, so no panel is
+ * ever drawn crooked or with a sharper corner. */
 function around(words: { w: number; h: number }, pad: number, pitch: number, seed: number): Point[] {
   const rand = rng(seed * 13 + 5)
   const between = (lo: number, hi: number) => lo + rand() * (hi - lo)
@@ -189,12 +192,11 @@ function around(words: { w: number; h: number }, pad: number, pitch: number, see
   for (let tries = 0; tries < 64; tries++) {
     let poly: Point[] = [[-far, -far], [far, -far], [far, far], [-far, far]]
     const tilt = (lo: number, hi: number) => (rand() < 0.5 ? -1 : 1) * between(lo, hi)
-    // the long sides tilt less, so the words keep an even room
-    const level = [270 + tilt(1, 2.5), 90 + tilt(1, 2.5)]
-    for (const deg of level) {
-      const n = normal(deg)
-      poly = cut(poly, n, support(n) + pad * between(1.05, 1.25))
-    }
+    // the top and the foot level, the same room above the words as below,
+    // lest the words read crooked
+    const level = [270, 90]
+    const room = pad * between(1.05, 1.2)
+    poly = cut(cut(poly, [0, -1], room), [0, 1], words.h + room)
     // the right end, then the left: flat, or a shallow point
     const ends = [0, 180].map((deg) => ({ deg: deg + tilt(1.5, 4), flat: rand() < 2 / 3 }))
     for (const { deg, flat } of ends) {
@@ -224,11 +226,19 @@ function around(words: { w: number; h: number }, pad: number, pitch: number, see
       }
     }
     const sides = 2 + ends.reduce((s, e) => s + (e.flat ? 3 : 2), 0)
-    if (poly.length === sides && corner(poly) >= OBTUSE && shortest(poly) >= pitch * SIDE) {
+    if (poly.length === sides && corner(poly) >= OBTUSE && shortest(poly) >= pitch * SIDE && levelled(poly)) {
       return poly
     }
   }
   throw new Error(`no panel round words ${words.w} by ${words.h} has every corner ${OBTUSE}° or more`)
+}
+
+/** Whether a polygon's top and foot are each one level side: two corners
+ * at its least height and two at its most. */
+function levelled(poly: Point[]): boolean {
+  const ys = poly.map(([, y]) => y)
+  const [top, foot] = [Math.min(...ys), Math.max(...ys)]
+  return ys.filter((y) => y - top < 1e-6).length === 2 && ys.filter((y) => foot - y < 1e-6).length === 2
 }
 
 /** A polygon's sharpest corner, in degrees, a reflex one read as its

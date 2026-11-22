@@ -22,7 +22,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
-import { avatar, cell, cluster, grain, hues, maskField, markSvg, ORGANIC, sample, print, printCss, PRINT_INKS, printInk, printMarkup, PRINT_STYLES, PRINT_TONE, resolve, rgb8, shades, sunkL, actionL, onActionL, tokensCss } from '../../packages/brand/src/index.ts'
+import { avatar, OVERLAP, cell, cluster, grain, hues, maskField, markSvg, ORGANIC, sample, print, printCss, PRINT_INKS, printInk, printMarkup, PRINT_STYLES, PRINT_TONE, resolve, rgb8, shades, sunkL, actionL, onActionL, tokensCss } from '../../packages/brand/src/index.ts'
 import { printFile } from '../../packages/brand/src/print-file.ts'
 
 const repo = new URL('../..', import.meta.url).pathname
@@ -129,7 +129,7 @@ test('a cluster holds each focus whole in one cell, its largest round it', () =>
   assert.deepEqual(cluster(1000, 769, { ...opts, seed: 7, focus }), cells, 'the same focus and seed, the same cells')
 })
 
-test('an avatar\'s panel is convex, every corner obtuse, laid a quarter over its cluster, the cells a gutter clear of it', () => {
+test('an avatar\'s panel is convex, every corner obtuse, its top and foot level, laid a third over its cluster, the cells a gutter clear of it', () => {
   const look = { pitch: 130, gutter: 13, round: 18 }
   // the corner at p, in degrees, its inside where the path winds
   const angle = (a, p, c) => {
@@ -138,7 +138,7 @@ test('an avatar\'s panel is convex, every corner obtuse, laid a quarter over its
     return (p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]) < 0 ? 360 - deg : deg
   }
   const around = (ps, f) => ps.map((p, k) => f(ps[(k - 1 + ps.length) % ps.length], p, ps[(k + 1) % ps.length]))
-  const fits = [[1300, 760, { w: 600, h: 210 }, 0.5], [800, 800, { w: 560, h: 370 }, 0.75]]
+  const fits = [[1300, 760, { w: 600, h: 210 }, undefined], [800, 800, { w: 560, h: 370 }, 0.75]]
   for (const seed of [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]) {
     for (const [w, h, words, tuck] of fits) {
       const at = `seed ${seed}, ${w} by ${h}`
@@ -147,6 +147,13 @@ test('an avatar\'s panel is convex, every corner obtuse, laid a quarter over its
       assert.ok(panel.length >= 6 && panel.length <= 8, `${at}: six to eight sides, not ${panel.length}`)
       const least = Math.min(...around(panel, angle))
       assert.ok(least >= 104.5, `${at}: every corner of the panel obtuse, 105° or more, its least ${least.toFixed(1)}°`)
+      // its top and its foot each one level side, along most of the words
+      const ys = panel.map(([, y]) => y)
+      for (const edge of [Math.min(...ys), Math.max(...ys)]) {
+        const on = panel.filter(([, y]) => Math.abs(y - edge) < 0.051)
+        assert.equal(on.length, 2, `${at}: two corners at the panel's ${edge === Math.min(...ys) ? 'top' : 'foot'}, level`)
+        assert.ok(Math.abs(on[0][0] - on[1][0]) >= words.w * 0.75, `${at}: the level side runs along most of the words`)
+      }
       const side = Math.min(...around(panel, (_, p, c) => Math.hypot(c[0] - p[0], c[1] - p[1])))
       assert.ok(side >= look.pitch * 0.45 - 1, `${at}: no side under half a pitch, its least ${side.toFixed(0)}`)
       // the words inside it, a third of a pitch clear but where a chamfer cuts a corner
@@ -158,10 +165,10 @@ test('an avatar\'s panel is convex, every corner obtuse, laid a quarter over its
       const out = (x, y) => Math.max(...sides.map(({ p, n }) => (x - p[0]) * n[0] + (y - p[1]) * n[1]))
       const room = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => out(a.words.x + u * words.w, a.words.y + v * words.h))
       assert.ok(Math.max(...room) <= -look.pitch / 3 * 0.6 + 0.5, `${at}: the words inside the panel with their room`)
-      // the bounds as laid overlap by a quarter of the panel's
+      // the bounds as laid overlap by OVERLAP of the panel's, about a third, 0.6 by 0.6 beside
       const { cluster: c, plate: p } = a
       const overlap = (Math.min(c.x + c.w, p.x + p.w) - Math.max(c.x, p.x)) * (Math.min(c.y + c.h, p.y + p.h) - Math.max(c.y, p.y))
-      assert.ok(Math.abs(overlap / (p.w * p.h) - 0.25) < 1e-6, `${at}: the bounds overlap by a quarter of the panel's, not ${(overlap / (p.w * p.h)).toFixed(4)}`)
+      assert.ok(Math.abs(overlap / (p.w * p.h) - OVERLAP) < 1e-6 && OVERLAP > 0.3 && OVERLAP < 0.4, `${at}: the bounds overlap by about a third of the panel's, not ${(overlap / (p.w * p.h)).toFixed(4)}`)
       // every cell's corner a gutter clear of the panel, none a spike
       for (const d of a.cells) {
         const ps = corners(d)

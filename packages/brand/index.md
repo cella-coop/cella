@@ -89,17 +89,19 @@ from the explorer:
   cluster is the brand's own, made as any cluster is: its lobed blob,
   its focus seated as usual, blind to the panel. The panel is one
   convex cell of its own, `pad` clear of the words (a third of a pitch
-  unless given), a little more on its top and its foot, each tilted 1°
-  to 2.5° off level; each end is a side tilted 1.5° to 4° off upright
-  with a chamfer at either corner, or two sides meeting at a shallow
-  point, so it has six sides, seven or eight, never mirrored. Every
-  corner is at least 105° and every side at least 0.45 of a pitch: a
-  draft that misses is drawn again from the seed's next numbers, and
-  none holding is a fault, so no panel with a sharper corner is drawn.
-  The two are laid by their bounds: `tuck` of the panel's width (a half
-  unless given) and a quarter over `tuck` of its height lie over the
-  cluster's foot right corner, so the bounds overlap by a quarter of the
-  panel's, two squares corner to corner while `tuck` is a half. Then
+  unless given), a little more above the words and as much below, its
+  top and its foot level, each one side, so the words never read
+  crooked; each end is a side tilted 1.5° to 4° off upright with a
+  chamfer at either corner, or two sides meeting at a shallow point, so
+  it has six sides, seven or eight, never mirrored. Every corner is at
+  least 105° and every side at least 0.45 of a pitch: a draft that
+  misses any of these is drawn again from the seed's next numbers, and
+  none holding is a fault, so no crooked panel and none with a sharper
+  corner is drawn. The two are laid by their bounds: `tuck` of the
+  panel's width and `OVERLAP` over `tuck` of its height lie over the
+  cluster's foot right corner, so the bounds overlap by `OVERLAP` of the
+  panel's, 0.36, about a third: two squares corner to corner, 0.6 of
+  each side over the other, unless `tuck` is given. Then
   every cell is cut a gutter clear of the panel, the panel grown by a
   gutter and taken from each cell, as the cells keep a gutter from each
   other: a cell the panel's corner reaches into is bitten round it, a

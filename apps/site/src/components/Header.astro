@@ -64,7 +64,6 @@ const current = (href: string) => {
               <div class="sheet-top">
                 <div class="sheet-start">
                   {cta && <Actions links={[{ link: cta, field: 'cta.label' }]} ink={ink} seed={3} drafted={drafted} />}
-                  <ThemeToggle label={toggle} bare />
                 </div>
                 <div class="sheet-icons">
                   {social.map((s) => (
@@ -73,11 +72,17 @@ const current = (href: string) => {
                 </div>
               </div>
               <hr />
-              {nav.map((l) => (
+              {nav.slice(0, -1).map((l) => (
                 <a class="link" href={l.href} aria-current={current(l.href) ? 'page' : undefined}>
                   {l.label}
                 </a>
               ))}
+              <div class="sheet-last">
+                <a class="link" href={nav[nav.length - 1].href} aria-current={current(nav[nav.length - 1].href) ? 'page' : undefined}>
+                  {nav[nav.length - 1].label}
+                </a>
+                <ThemeToggle label={toggle} bare />
+              </div>
             </nav>
           </details>
         )
@@ -320,7 +325,7 @@ const current = (href: string) => {
     }
 
     /* under the menu's width the bar holds the lockup and the menu alone:
-       the call to action, the accounts and the theme toggle are its rows
+       the call to action, the accounts and the theme toggle are in its sheet
        (the operator, 20 Nov) */
     .bar > .corner,
     .cta {
@@ -368,10 +373,12 @@ const current = (href: string) => {
     }
   }
 
-  /* The sheet (the operator, 20 Nov): the call to action, its cell as in
-     the bar, at the top left; the accounts and the theme toggle, bare
-     icons, at the top right; then, under a hairline, the site's links at
-     the right, nearest the bar and the thumb. */
+  /* The sheet (the operator, 20 and 22 Nov): the call to action, its cell
+     as in the bar, at the top left; the accounts, bare icons, at the top
+     right; then, under a hairline, the site's links at the right, nearest
+     the bar and the thumb, and the theme toggle, a bare icon, at the
+     bottom left on the last link's line. The toggle follows the links in
+     the focus order and the row is reversed to set it at the left. */
   .sheet-top {
     display: flex;
     align-items: center;
@@ -388,6 +395,17 @@ const current = (href: string) => {
     font-size: 0.88rem;
   }
 
+  .sheet-last {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sheet-last :global(.toggle) {
+    margin-inline-start: 0.25rem;
+  }
+
   .sheet-start,
   .sheet-icons {
     display: flex;
@@ -401,7 +419,7 @@ const current = (href: string) => {
 
   /* every icon in the sheet one size and one shade, the toggle with the
      accounts' */
-  .sheet-top :global(.toggle),
+  .sheet-last :global(.toggle),
   .sheet-top .source {
     width: 44px;
     height: 44px;
@@ -409,7 +427,7 @@ const current = (href: string) => {
     color: oklch(var(--shade-5) var(--tone-base));
   }
 
-  .sheet-top :global(.toggle):hover,
+  .sheet-last :global(.toggle):hover,
   .sheet-top .source:hover {
     color: var(--text);
   }

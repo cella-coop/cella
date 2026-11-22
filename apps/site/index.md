@@ -42,6 +42,9 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
   `<details>`, which opens and closes with no script; a small one closes
   it too on a press outside it or Escape. The call to action stays in
   the bar beside the menu, and on a phone narrows with the bar's gaps.
+  In the open sheet the call to action and the accounts are the top
+  row and the links the rows below, the theme toggle at the sheet's
+  bottom left on the last link's line.
 - **the page's body**, whatever its file places, in the order it places
   them ([the layout](#the-layout)); words it writes outside a section,
   as a post's prose, keep to a readable column at the sections' left

@@ -621,14 +621,21 @@ function callable(b, name, sig, found) {
 
 // A function's call signature: its schema-qualified name and the types
 // of the arguments that decide its overload, normalised — whitespace,
-// case, an argument's name and a default's value all stripped. Never an
-// output-only parameter, a RETURNS TABLE column neither: GRANT and DROP
-// name a function by its input arguments alone, as Postgres resolves it.
+// case, an argument's name and a default's value all stripped. An
+// array argument keeps its brackets, so `f(text)` and `f(text[])` are
+// two overloads, but never its bounds or dimensions: Postgres takes
+// `text[3]`, `text[]` and `text[][]` as one type, the array of text,
+// so each is written `text[]`. Never an output-only parameter, a
+// RETURNS TABLE column neither: GRANT and DROP name a function by its
+// input arguments alone, as Postgres resolves it.
 function signature(name, params) {
   const args = (params ?? [])
     .map((p) => p.FunctionParameter)
     .filter((p) => p && !['FUNC_PARAM_OUT', 'FUNC_PARAM_TABLE'].includes(p.mode))
-    .map((p) => `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${strings(p.argType?.names).join('.').toLowerCase()}`)
+    .map(
+      (p) =>
+        `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${strings(p.argType?.names).join('.').toLowerCase()}${p.argType?.arrayBounds?.length ? '[]' : ''}`,
+    )
   return `${name}(${args.join(',')})`
 }
 

@@ -170,6 +170,23 @@ test('an overload is held to its own signature: a revoke or a grant on one leave
   assert.equal(await check(both + fixedZero + fixedOne, [executes]), '', 'each overload is now revoked and granted on its own')
 })
 
+test('an overload an array argument alone tells apart keeps its own signature too', async () => {
+  const both = audience('totals(text)') + audience('totals(text[])')
+  const fixedScalar = 'REVOKE EXECUTE ON FUNCTION ledger.totals(text) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(text) TO cella_app;\n'
+  assert.match(
+    await check(both + fixedScalar, [executes]),
+    /apps\/org\/feats\/ledger\/core\/sql\/001\.sql: ledger\.totals runs as its owner and declares its audience, yet any login may call it/,
+    'totals(text[]) is still open though totals(text) is fixed',
+  )
+  const fixedArray = 'REVOKE EXECUTE ON FUNCTION ledger.totals(text[]) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(text[]) TO cella_app;\n'
+  assert.equal(await check(both + fixedScalar + fixedArray, [executes]), '', 'each overload, text and text[], is now revoked and granted on its own')
+  assert.equal(
+    await check(audience('totals(text[3][])') + fixedArray, [executes]),
+    '',
+    'an array argument is one type whatever its bounds and dimensions, as Postgres takes it',
+  )
+})
+
 test('a schema-wide revoke and grant cover a function made before it, never one made after', async () => {
   const before = audience('totals()')
   const wide = 'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger FROM PUBLIC;\nGRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger TO cella_app;\n'

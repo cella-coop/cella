@@ -393,15 +393,28 @@ BEGIN ATOMIC
 END;
 
 -- Registers a setting a slice offers, from its migration: its name, its
--- default, `on` or `off`, and the slice. A setting registered again takes
--- the default and owner given.
+-- default, `on` or `off`, and the slice. The first slice to register a
+-- name owns it: registered again by that slice, it takes the default
+-- given; by another slice, it is refused, naming the setting and both
+-- slices, so no slice's migration takes over another's setting.
 CREATE FUNCTION circle.register_setting(name text, "default" text, owner text) RETURNS void
-LANGUAGE sql
-BEGIN ATOMIC
-  INSERT INTO circle.setting (name, "default", owner)
-  VALUES (register_setting.name, register_setting."default", register_setting.owner)
-  ON CONFLICT (name) DO UPDATE SET "default" = excluded."default", owner = excluded.owner;
-END;
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  held text;
+BEGIN
+  SELECT s.owner INTO held FROM circle.setting s WHERE s.name = register_setting.name FOR UPDATE;
+  IF held IS NULL THEN
+    INSERT INTO circle.setting (name, "default", owner)
+    VALUES (register_setting.name, register_setting."default", register_setting.owner);
+  ELSIF held = register_setting.owner THEN
+    UPDATE circle.setting s SET "default" = register_setting."default" WHERE s.name = register_setting.name;
+  ELSE
+    RAISE EXCEPTION 'setting % is registered by %: % cannot register it', register_setting.name, held, register_setting.owner
+      USING ERRCODE = 'unique_violation';
+  END IF;
+END
+$$;
 
 REVOKE EXECUTE ON FUNCTION circle.register_setting(text, text, text) FROM PUBLIC;
 

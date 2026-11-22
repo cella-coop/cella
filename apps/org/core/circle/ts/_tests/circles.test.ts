@@ -7,7 +7,8 @@
 // coop's layout read from a listing, judged, its groups keeping their
 // ids, and a circle's rows of it, each folding as its entry says; and
 // a circle reads a setting as its own rule set it, else the assembly's,
-// else its default. Run by `cella test slice circle`.
+// else its default; and the first slice to register a setting owns it.
+// Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -327,4 +328,23 @@ test('a circle reads a setting as its own rule set it, else as the assembly did,
   }
   await db.query(`INSERT INTO circle.setting_value (policy, circle, setting, value, "from") VALUES ('m-2000-003/1', 'brand', 'reactions', 'off', '2000-01-01')`)
   await refused(`UPDATE circle.setting_value SET value = 'on' WHERE policy = 'm-2000-003/1'`, /keeps its grant, and stays revoked/)
+})
+
+test('the first slice to register a setting owns it: it may change its default, and another slice is refused', async () => {
+  const held = async () => (await db.query(`SELECT "default", owner FROM circle.setting WHERE name = 'reactions'`)).rows[0]
+  await db.query('BEGIN')
+  try {
+    assert.deepEqual(await held(), { default: 'on', owner: 'circle' })
+    await db.query('SAVEPOINT taken')
+    await assert.rejects(db.query(`SELECT circle.register_setting('reactions', 'off', 'comment')`), (e: Error & { code?: string }) => {
+      assert.equal(e.code, '23505', e.message)
+      return true
+    })
+    await db.query('ROLLBACK TO SAVEPOINT taken')
+    assert.deepEqual(await held(), { default: 'on', owner: 'circle' })
+    await db.query(`SELECT circle.register_setting('reactions', 'off', 'circle')`)
+    assert.deepEqual(await held(), { default: 'off', owner: 'circle' })
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

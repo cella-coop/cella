@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-11-19
+updated = 2026-11-22
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -677,7 +677,9 @@ reads them with the selector's circles.
 `circle.setting` is the registry of settings
 ([settings](../../../../_corpus/doc/architecture.md#settings)): each a
 name, its default and the slice that registered it by
-`circle.register_setting`, each a switch, `on` or `off`; and
+`circle.register_setting`, each a switch, `on` or `off`, the first slice to
+register a name owning it: the same slice registering it again changes
+its default, and another is refused; and
 `circle.setting_value`, each circle's value of each that a rule it
 adopted set, on the rule's days until it is revoked.
 `circle.setting_of(circle, name)` reads the circle's value on the

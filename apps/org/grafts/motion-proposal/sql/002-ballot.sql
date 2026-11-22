@@ -186,8 +186,11 @@ CREATE FUNCTION motion_proposal.rounds(ref text) RETURNS TABLE (round integer, o
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
   CASE (SELECT c.method FROM motion_proposal.choice c WHERE c.motion = ref)
-    WHEN 'plurality', 'approval', 'score' THEN RETURN QUERY SELECT * FROM motion_proposal.totals(ref);
+    WHEN 'plurality', 'approval', 'score', 'quadratic' THEN RETURN QUERY SELECT * FROM motion_proposal.totals(ref);
     WHEN 'star' THEN RETURN QUERY SELECT * FROM motion_proposal.star(ref);
+    WHEN 'instant-runoff' THEN RETURN QUERY SELECT * FROM motion_proposal.runoff(ref);
+    WHEN 'schulze' THEN RETURN QUERY SELECT * FROM motion_proposal.schulze(ref);
+    WHEN 'majority-judgment' THEN RETURN QUERY SELECT * FROM motion_proposal.judgment(ref);
     ELSE RETURN;
   END CASE;
 END

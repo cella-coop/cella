@@ -202,3 +202,66 @@ test('a cast folds as its entry names it, its marks as their commitment on a sec
     { receipt: 9002, member: at(4), marks: 'redacted', at: '2026-11-04' },
   ])
 })
+
+// The same nine, ranking: four p-7, p-8, p-9; three p-9, p-8, p-7; two
+// p-8, p-7, p-9; none ranking keeping things as they are.
+const ranks = [...times(4, { 'p-7': 1, 'p-8': 2, 'p-9': 3 }), ...times(3, { 'p-9': 1, 'p-8': 2, 'p-7': 3 }), ...times(2, { 'p-8': 1, 'p-7': 2, 'p-9': 3 })]
+
+test('instant-runoff and Schulze choose differently on the same rankings', async () => {
+  const irv = await choice('instant-runoff')
+  await cast(irv, ranks)
+  assert.deepEqual(await rounds(irv), [
+    '1 keep 0', '1 p-7 4', '1 p-8 2', '1 p-9 3',
+    '2 p-7 4', '2 p-8 2', '2 p-9 3',
+    '3 p-7 6', '3 p-9 3',
+  ])
+  assert.equal(await adopted(irv), 'p-7')
+
+  const s = await choice('schulze')
+  await cast(s, ranks)
+  assert.deepEqual(await rounds(s), ['1 keep -3', '1 p-7 -1', '1 p-8 0', '1 p-9 -2'])
+  assert.equal(await adopted(s), 'p-8', 'p-8 beats p-7 five to four and p-9 six to three')
+  const pairs = await db.query(`SELECT a, b, n FROM motion_proposal.pairs($1) WHERE a IN ('p-7', 'p-8') AND b IN ('p-7', 'p-8') ORDER BY a`, [s])
+  assert.deepEqual(pairs.rows, [{ a: 'p-7', b: 'p-8', n: 4 }, { a: 'p-8', b: 'p-7', n: 5 }])
+
+  const flaw = await db.query<{ r: string }>(`SELECT motion_proposal.ballot_flaw($1, '{"p-7": 1, "p-8": 1}') AS r`, [s])
+  assert.equal(flaw.rows[0].r, 'rank 1 is given twice: give each option a rank of its own')
+})
+
+test('majority judgment chooses the highest median grade, and a tie is broken by taking that grade from each', async () => {
+  const m = await choice('majority-judgment')
+  await cast(m, [...times(4, { 'p-7': 5, 'p-8': 3 }), ...times(3, { 'p-7': 1, 'p-8': 3, 'p-9': 5 }), ...times(2, { 'p-7': 2, 'p-8': 4, 'p-9': 1 })])
+  assert.deepEqual(await rounds(m), ['1 keep 0', '1 p-7 2', '1 p-8 3', '1 p-9 1'])
+  assert.equal(await adopted(m), 'p-8')
+
+  const t = await choice('majority-judgment')
+  await cast(t, [{ 'p-7': 4, 'p-8': 5 }, { 'p-7': 3, 'p-8': 3 }, { 'p-7': 1 }])
+  assert.deepEqual(await rounds(t), ['1 keep 0', '1 p-7 3', '1 p-8 3', '1 p-9 0', '2 p-7 1', '2 p-8 0'])
+  assert.equal(await adopted(t), 'p-7')
+
+  const all = await choice('majority-judgment')
+  await cast(all, [{ 'p-7': 3, 'p-8': 3 }])
+  assert.deepEqual(await outcome(all), { chosen: null, tied: ['p-7', 'p-8'] }, 'their grades run out tied')
+})
+
+test('quadratic counts each option\'s votes, and a ballot costing more than its voice credits is refused', async () => {
+  const m = await choice('quadratic')
+  await cast(m, [...times(4, { 'p-7': 3, 'p-8': 2 }), ...times(3, { 'p-9': 4 }), ...times(2, { 'p-8': 4 })])
+  assert.deepEqual(await rounds(m), ['1 keep 0', '1 p-7 12', '1 p-8 16', '1 p-9 12'])
+  assert.equal(await adopted(m), 'p-8')
+  assert.equal(await guard('motion_proposal.spends', { receipt }), null)
+  await cast(m, [{ 'p-7': 10, 'p-8': 1 }])
+  assert.equal(await guard('motion_proposal.spends', { receipt }), `these votes cost 101 voice credits, and each member has 100 on ${m}: give fewer votes`)
+  const votes = await db.query<{ r: string }>(`SELECT motion_proposal.ballot_flaw($1, '{"p-7": -1}') AS r`, [m])
+  assert.equal(votes.rows[0].r, 'quadratic votes are given for an option, 0 or more, not -1')
+})
+
+test('a ranked, a graded and a quadratic cast fold as their entries name them', async () => {
+  let n = 10
+  for (const [method, marks] of [['schulze', { 'p-8': 1, 'p-7': 2 }], ['majority-judgment', { 'p-7': 4 }], ['quadratic', { 'p-9': 3 }]] as const) {
+    const m = await choice(method)
+    await db.query(`SELECT motion_proposal.fold_cast($1)`, [{ n: ++n, date: '2026-11-05', payload: { motion: m, member: at(5), marks, receipt: 9000 + n } }])
+    const { rows } = await db.query<{ marks: string }>(`SELECT marks FROM motion_proposal.ballot WHERE receipt = $1`, [9000 + n])
+    assert.deepEqual(JSON.parse(rows[0].marks), marks)
+  }
+})

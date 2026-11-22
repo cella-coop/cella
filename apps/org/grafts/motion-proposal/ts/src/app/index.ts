@@ -1,5 +1,6 @@
 import { type App, type Tone } from '@cella/org-ui'
 import type { OnMotion, OnProposal } from '../models/consideration.ts'
+import Ballot from './blocks/Ballot.svelte'
 import Compare from './blocks/Compare.svelte'
 import Motions from './blocks/Motions.svelte'
 import Weighed from './blocks/Weighed.svelte'
@@ -18,7 +19,7 @@ export const app: App = {
     motions: {
       page: {
         related: (d: OnMotion | null) => (d?.weighed ?? []).map((w) => ({ label: w.title ?? w.proposal, sub: `${w.proposal}@${w.revision}, ${w.outcome}`, href: `/proposals/${w.proposal}` })),
-        blocks: [Weighed, { tab: 'proposals', block: Compare }],
+        blocks: [Weighed, Ballot, { tab: 'proposals', block: Compare }],
       },
     },
     proposals: {

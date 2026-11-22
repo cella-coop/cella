@@ -69,6 +69,10 @@ before(async () => {
   for (let n = 1; n <= 9; n++) {
     await db.query('INSERT INTO person.person (circle, address, name) VALUES (\'ag\', $1, $2)', [at(n), `Member ${n}`])
   }
+  // The assembly's choice policy: every method, a hundred voice credits each.
+  await db.query(`INSERT INTO motion_proposal.choices (circle, policy, "from", methods, "default", credits, adopted) VALUES ('ag', 'm-2026-001/1', '2026-01-01', $1, 'instant-runoff', 100, '2026-01-01')`, [
+    ['plurality', 'approval', 'score', 'star', 'instant-runoff', 'schulze', 'majority-judgment', 'quadratic'],
+  ])
 })
 
 after(async () => {
@@ -264,4 +268,30 @@ test('a ranked, a graded and a quadratic cast fold as their entries name them', 
     const { rows } = await db.query<{ marks: string }>(`SELECT marks FROM motion_proposal.ballot WHERE receipt = $1`, [9000 + n])
     assert.deepEqual(JSON.parse(rows[0].marks), marks)
   }
+})
+
+test('a choice policy is copied into the choices it marks, refused where they make none, and holds a choice to the methods it allows', async () => {
+  const flaw = async (marked: object) => (await db.query<{ r: string | null }>('SELECT motion_proposal.choices_flaw($1) AS r', [marked])).rows[0].r
+  assert.equal(await flaw({ choice_methods: 'plurality, schulze', choice_default: 'schulze' }), null)
+  assert.equal(await flaw({ choice_methods: 'plurality, lottery', choice_default: 'plurality' }), 'lottery is no voting method: choose among plurality, approval, score, star, instant-runoff, schulze, majority-judgment, quadratic')
+  assert.equal(await flaw({ choice_methods: 'plurality', choice_default: 'schulze' }), 'choice_default is one of the methods it allows, plurality, not schulze')
+  assert.equal(await flaw({ choice_methods: 'quadratic', choice_default: 'quadratic' }), 'a choice policy allowing quadratic marks choice_credits, the voice credits each member spends, a whole number')
+
+  await db.query(`INSERT INTO circle.circle (id, name, purpose) VALUES ('web', 'Web', 'The site') ON CONFLICT DO NOTHING`)
+  const allowed = async (circle: string, day: string) => (await db.query('SELECT * FROM motion_proposal.allowed($1, $2)', [circle, day])).rows[0]
+  assert.deepEqual(await allowed('web', '2026-11-03'), { methods: ['plurality'], default: 'plurality', credits: null }, 'a circle with no choice policy takes plurality alone')
+  await db.query(
+    `SELECT policy.adopt('web', 'rule', 'Choices take {choice_methods: plurality, approval, quadratic}, by {choice_default: approval}, each member spending {choice_credits: 25 | less is stricter}', NULL, 'm-2026-090', 1, '2026-11-03', NULL, NULL)`,
+  )
+  assert.equal((await db.query(`SELECT motion_proposal.choices_from('m-2026-090/1') AS r`)).rows[0].r, 'm-2026-090/1')
+  assert.deepEqual(await allowed('web', '2026-11-03'), { methods: ['plurality', 'approval', 'quadratic'], default: 'approval', credits: 25 })
+  assert.equal(await guard('motion_proposal.copies', { policy: 'm-2026-090/1' }), null)
+
+  await db.query(
+    `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ('m-2026-491', 'web', $1, 'Ranked', 'majority', 'majority', '2026-11-03', '2026-11-16')`,
+    [at(1)],
+  )
+  await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-2026-491', 1, 'choice', '{"method": "schulze"}')`)
+  assert.equal(await guard('motion_proposal.allows', { motion: 'm-2026-491' }), 'schulze is not a method web\'s choices take on 2026-11-03: choose one of plurality, approval, quadratic')
+  assert.equal(await guard('motion_proposal.allows', { motion: await choice('schulze') }), null, 'the assembly allows every method')
 })

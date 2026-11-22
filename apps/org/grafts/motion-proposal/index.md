@@ -167,7 +167,8 @@ Which methods a circle's choices may take, its default and its voice
 credits are a rule its circle adopts by motion, marking `choice_methods`
 (the methods by name, separated by commas, `{choice_methods: plurality,
 instant-runoff, schulze}`), `choice_default` (one of them) and, where
-it allows `quadratic`, `choice_credits` (a whole number). As it is
+it allows `quadratic`, `choice_credits` (a whole number, saying which way is
+stricter, `{choice_credits: 16 | less is stricter}`). As it is
 adopted, its values are copied into this graft's own typed rows,
 `motion_proposal.choices`, by `motion-proposal:choices:adopt`, an
 effect citing the motion, never parsed from its wording. The rule in

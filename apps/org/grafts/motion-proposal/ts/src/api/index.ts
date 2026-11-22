@@ -6,6 +6,7 @@
 // passing motion closes, the proposal it adopts adopted.
 import { action, type Form, type Slice } from '@cella/org-db'
 import { cast, stanced } from '../handlers/ballot.ts'
+import { adopted } from '../handlers/choices.ts'
 import { carried, consider } from '../handlers/consider.ts'
 import { methods } from '../drivers/choice.ts'
 import { offered, onMotion, onProposal, stages } from '../drivers/considered.ts'
@@ -13,6 +14,7 @@ import type { Ballot } from '../models/ballot.ts'
 import type { Consider } from '../models/consideration.ts'
 
 export { cast, stanced } from '../handlers/ballot.ts'
+export { adopted, choose } from '../handlers/choices.ts'
 export { carried, consider } from '../handlers/consider.ts'
 export { offered, onMotion, onProposal, weighed } from '../drivers/considered.ts'
 
@@ -27,12 +29,19 @@ export function considering(form: Form, motion: string): Consider {
   return { motion, proposal: m[1], revision: Number(m[2]) }
 }
 
-// A ballot as the Vote panel sends it: each option by name beside its
-// mark, an option left blank left out, as the acting member.
+// A ballot as the Ballot panel sends it, as the acting member: the one
+// option chosen, those approved, or each option by name beside its mark,
+// an option left blank left out.
 export function balloting(form: Form, motion: string, member: string): Ballot {
   const options = form.all('option')
   const given = form.all('mark')
   const marks: Record<string, number> = {}
+  if (form.get('choose')) {
+    marks[form.get('choose')] = 1
+  }
+  for (const o of form.all('approve')) {
+    marks[o] = 1
+  }
   options.forEach((o, i) => {
     const m = (given[i] ?? '').trim()
     if (m !== '') {
@@ -61,5 +70,6 @@ export const slice: Slice = {
   on: {
     'motion:motion:close': carried,
     'motion-proposal:ballot:cast': stanced,
+    'motion:policy:adopt': adopted,
   },
 }

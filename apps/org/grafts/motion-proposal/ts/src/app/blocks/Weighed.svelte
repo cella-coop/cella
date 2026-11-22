@@ -15,7 +15,7 @@
   const columns: Column<Weighing>[] = [
     { key: 'title', label: 'Proposal', kind: 'title', value: (w) => w.title ?? w.proposal },
     { key: 'revision', label: 'Revision', kind: 'mono', value: (w) => `${w.proposal}@${w.revision}` },
-    { key: 'adopts', label: 'Put', value: (w) => (w.adopts ? 'to adopt' : 'beside it') },
+    { key: 'adopts', label: 'Put', value: (w) => (w.adopts ? 'to adopt' : data.choice ? 'to choose among' : 'beside it') },
     { key: 'outcome', label: 'Outcome', kind: 'badge', value: (w) => w.outcome, tone: (w) => tones[w.outcome] },
   ]
 </script>
@@ -25,7 +25,7 @@
     <Table dense {columns} rows={data.weighed} href={(w: Weighing) => `/proposals/${w.proposal}`} empty="It weighs no proposal yet" />
     {#if data.open && data.offered.length}
       <Form id={form} action="consider" bare>
-        <Field label="Weigh beside it" name="revision" options={data.offered} placeholder="Choose a proposal" required />
+        <Field label={data.choice ? 'Weigh among them' : 'Weigh beside it'} name="revision" options={data.offered} placeholder="Choose a proposal" required />
       </Form>
     {/if}
     {#snippet help()}{#if data.open && data.offered.length}What a motion weighs is fixed once anyone gives a stance.{/if}{/snippet}

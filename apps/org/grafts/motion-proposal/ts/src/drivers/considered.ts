@@ -1,3 +1,4 @@
+import { choice } from './choice.ts'
 import type { Db } from '@cella/org-db'
 import type { OnMotion, OnProposal, Weigher, Weighing } from '../models/consideration.ts'
 
@@ -55,7 +56,7 @@ export async function onMotion(db: Db, motion: string): Promise<OnMotion | null>
     return null
   }
   const open = rows[0].open
-  return { weighed: await weighed(db, motion), offered: open ? await offered(db, motion) : [], open }
+  return { weighed: await weighed(db, motion), offered: open ? await offered(db, motion) : [], open, choice: await choice(db, motion) }
 }
 
 // A proposal's page: every motion that weighed it, newest first, with

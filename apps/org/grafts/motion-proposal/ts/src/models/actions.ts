@@ -1,4 +1,4 @@
-import { confluent, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Actions } from '@cella/org-actions'
 
 export const actions = {
   // a fact: a motion weighs a proposal once, until its first stance fixes what it weighs
@@ -6,4 +6,7 @@ export const actions = {
   // signed by its member; their latest ballot counts, as a stance does.
   // Needs the power the motion's procedure gives the seats on its roll
   'motion-proposal:ballot:cast': confluent({ power: 'vote' }),
+  // a choice policy's values copied as it is adopted; the cited motion
+  // carries the rule
+  'motion-proposal:choices:adopt': ordered({ decide: 'majority', power: 'adopt-policy' }),
 } satisfies Actions

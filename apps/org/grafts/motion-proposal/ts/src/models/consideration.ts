@@ -1,3 +1,4 @@
+import type { Choice } from './ballot.ts'
 import type { Canon } from '@cella/org-body/models'
 
 // Where a proposal a motion weighed stands by it: weighed while the
@@ -37,6 +38,7 @@ export interface OnMotion {
   weighed: Weighing[]
   offered: { value: string; label: string }[]
   open: boolean
+  choice: Choice | null
 }
 
 // A motion that weighed a proposal, as the proposal's page shows it.

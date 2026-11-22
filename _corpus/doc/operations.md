@@ -263,7 +263,12 @@ CVE-2026-6460, in the sandbox: its shared library and its control and SQL
 files, every version's upgrade script among them, laid out as nixpkgs'
 `postgresql.withPackages` takes an extension, so a host's Postgres is
 `postgresql_18.withPackages (p: [ cella-pg ])` and its
-`shared_preload_libraries` names `cella`.
+`shared_preload_libraries` names `cella`. A host moves from 18.6 to 18.7
+by a restart, with no dump; since 18.7's release notes ask that GIN
+indexes be rebuilt, each scope then runs
+`REINDEX INDEX CONCURRENTLY cella.log_about`, the log's one GIN index.
+A host on the module's default Postgres, its own `pkgs.postgresql_18`,
+takes 18.7 only when its own nixpkgs carries it.
 
 The flake's `cella-org` is the org app as one derivation: the shell
 built with adapter-node, its node modules (a fixed-output fetch of the

@@ -354,18 +354,20 @@ test('the first slice to register a setting owns it: it may change its default, 
 test('two slices registering one new setting at once: the later is refused in words, never a bare unique violation', async () => {
   const other = new pg.Client()
   await other.connect()
+  let later: Promise<(Error & { code?: string }) | null> | undefined
   try {
     const { pid } = (await other.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
     await db.query('BEGIN')
     await db.query(`SELECT circle.register_setting('pinning', 'on', 'circle')`)
     // The other session's insert waits on this one's, held open until it is.
-    const later = other.query(`SELECT circle.register_setting('pinning', 'off', 'comment')`).then(
+    later = other.query(`SELECT circle.register_setting('pinning', 'off', 'comment')`).then(
       () => null,
       (e: Error & { code?: string }) => e,
     )
-    for (;;) {
+    for (let i = 0; ; i++) {
       const { rows } = await db.query(`SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid])
       if (rows[0]?.wait_event_type === 'Lock') break
+      if (i === 200) throw new Error(`the other registration on backend ${pid} never waited on a lock`)
       await new Promise((done) => setTimeout(done, 10))
     }
     await db.query('COMMIT')
@@ -378,6 +380,8 @@ test('two slices registering one new setting at once: the later is refused in wo
     ])
   } finally {
     await db.query('ROLLBACK')
+    // A failure before the commit frees the other session: let it settle first.
+    await later
     await db.query(`DELETE FROM circle.setting WHERE name = 'pinning'`)
     await other.end()
   }

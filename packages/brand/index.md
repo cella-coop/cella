@@ -85,12 +85,13 @@ from the explorer:
   grown `depth` in (two pitches unless given); and `loose`, how many of
   the stray cells past the rim it keeps against the default;
   and `avatar`, a picture's cells and, beside them in the same diagram,
-  one large cell, its panel, for words: the panel's seed a disk three
-  times the box's height, centred past its right edge, so the panel
-  fills the right side, its top, right and foot each two facets bent
-  at a point along it and falling inward, as a cell's sides are by
+  one large cell, its panel, for words: the panel's seed a disk 0.85
+  of the box's height, centred past its right edge, so the panel
+  fills the right side, its top, right and foot each one facet or two bent
+  at a point along it, lopsided, as a cell's sides are by
   neighbours past the box, so it reads as one more cell, and rounded as a cell
-  is, its left side a shallow arc at `seam` of the width; it is cut
+  is, its left side an arc at `seam` of the width, faceted by each cell
+  along it as any cell's side is, never one straight wall; it is cut
   only by the cells kept, so it reaches into a gap a dropped one leaves
   and meets each across one gutter; the cells fill the rest whole, full
   grown most of a pitch in from the box's edge, a focus kept clear of

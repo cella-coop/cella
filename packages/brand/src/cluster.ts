@@ -61,12 +61,12 @@ export function cluster(w: number, h: number, options: ClusterOptions): string[]
 }
 
 /** An avatar's layout: a picture's cells and, beside them, one large
- * cell, its panel, for words. The panel's seed is a disk far larger than
- * the box is tall, centred past its right edge, so the panel fills the
- * box's right side, its left side a shallow arc the picture's cells meet
- * with the same gutter as each other, and its top, right and foot each
- * two facets bent at a point, as a cell's sides are, so it reads as
- * one more cell. */
+ * cell, its panel, for words. The panel's seed is a disk most of the
+ * box's height, centred past its right edge, so the panel fills the
+ * box's right side, its left side an arc the picture's cells facet as
+ * they meet it, with the same gutter as each other, and its top, right
+ * and foot each one facet or two bent at a point, lopsided, as a cell's
+ * sides are, so it reads as one more cell. */
 export type AvatarOptions = Omit<ClusterOptions, 'bleed' | 'silhouette'> & {
   /** Where the arc stands at the box's middle, a share of its width. */
   seam?: number
@@ -83,10 +83,13 @@ export function avatarFrame(w: number, h: number, { seam = 0.5, pitch, gutter }:
   return { panel: { x, y: h / 2, r }, photo: Math.min(w, corner + pitch), words: corner + gutter }
 }
 
-/** How wide an avatar's arc is, in the box's heights: wide enough that
- * the arc is shallow, its corners near where it stands at the middle,
- * so the picture's cells meet it all along, never leaving a wedge. */
-const ARC = 3
+/** How wide an avatar's arc is, in the box's heights: near enough that
+ * the bisectors between the panel and the cells along it fan out, so
+ * the seam breaks into a facet per cell as every other side does, not
+ * one straight wall the cells are sliced flat against (at 3 it was),
+ * and wide enough that its corners stay near where it stands at the
+ * middle, so the picture's cells meet it all along. */
+const ARC = 0.85
 
 /** An avatar's cells and its panel, as SVG paths, the panel always on the
  * right: a page that wants it elsewhere mirrors or turns the paths, never
@@ -297,10 +300,11 @@ const BEND = 0.3
 const SLOPE: [number, number] = [5, 13]
 
 /** A panel's outer sides, its top, its right and its foot, cut as a
- * cell's sides are by neighbours past the box: each side two facets that
- * bend at a point along it and fall away from it, convex as a cell is, so
- * the panel has a cell's eight or nine sides at a cell's angles and reads
- * as one more cell of the cluster, never a card. */
+ * cell's sides are by neighbours past the box: each side one facet
+ * tilted either way, or two that bend at a point anywhere along it and
+ * fall away from it, convex as a cell is and lopsided as one is, never
+ * mirrored top to foot, so the panel reads as one more cell of the
+ * cluster, not a card or a badge. */
 function facet(poly: Point[], w: number, h: number, pitch: number, seed: number): Point[] {
   if (poly.length < 3) {
     return poly
@@ -318,21 +322,24 @@ function facet(poly: Point[], w: number, h: number, pitch: number, seed: number)
     const l = Math.hypot(nx, ny)
     return at.length >= 3 ? clipHalf(at, p[0], p[1], nx / l, ny / l) : at
   }
-  // a side's bend, a share along it and a little in, and its two facets
-  // falling inward from it, one each way
-  const along = () => 0.3 + rand() * 0.4
+  // a side's bend, anywhere but its ends and a little in, and its
+  // facets: two falling inward from the bend, one each way, or one
+  // through it falling toward either end
+  const along = () => 0.15 + rand() * 0.7
   const inward = () => rand() * pitch * BEND
+  const side = (at: Point[], bend: Point, toward: (k: 1 | -1) => Point) => {
+    if (rand() < 0.6) {
+      return cut(cut(at, bend, toward(1)), bend, toward(-1))
+    }
+    return cut(at, bend, toward(rand() < 0.5 ? 1 : -1))
+  }
   let out = poly
   // the top and the foot run left to right, falling toward the middle
   for (const [y, s] of [[0, 1], [h, -1]] as const) {
-    const bend: Point = [left + (w - left) * along(), y + s * inward()]
-    out = cut(out, bend, [-1, s * tilt()])
-    out = cut(out, bend, [1, s * tilt()])
+    out = side(out, [left + (w - left) * along(), y + s * inward()], (k) => [k, s * tilt()])
   }
   // the right runs top to foot, falling toward the middle
-  const bend: Point = [w - inward(), h * along()]
-  out = cut(out, bend, [-tilt(), -1])
-  return cut(out, bend, [-tilt(), 1])
+  return side(out, [w - inward(), h * along()], (k) => [-tilt(), k])
 }
 
 /** How far from a focus, in pitches, the cells have shrunk to the rest. */

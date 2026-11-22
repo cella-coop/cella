@@ -418,7 +418,8 @@ page's. A draft page has no card, as it has no page.
 
 `/assets`, `src/pages/assets/[...path].astro`, is the asset library,
 in the dev server alone: its `getStaticPaths` gives no path in a build,
-so no build has it, and no page of the site links to it. It wears the
+so no build has it, and only the footer links to it, at its
+bottom-right corner in the dev server alone. It wears the
 site's header, its links the library's parts and its lockup leading to
 the library's index, and the site's footer (`src/layouts/Assets.astro`).
 Its index leads to its parts, `src/lib/assets.ts`'s `PARTS`, each a page

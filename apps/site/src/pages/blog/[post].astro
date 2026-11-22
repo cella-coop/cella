@@ -2,9 +2,8 @@
 // One post at `/blog/<name>/`: its title as the hero, its date above and
 // its summary under as the lede, its cover beside it where it names one,
 // its authors, its body, prose in a
-// readable column and the sections it places as a page's, and the way
-// back to the index. A build leaves every post out while the blog's page
-// is a draft.
+// readable column and the sections it places as a page's. A build leaves
+// every post out while the blog's page is a draft.
 import { render } from 'astro:content'
 import { figures } from '../../components/figures'
 import Hero from '../../components/Hero.astro'
@@ -42,7 +41,6 @@ const blog = 'blog'
     )
   }
   <Content components={figures} />
-  <p class="back"><a href="/blog/" data-drafted={site.drafted('blog.back')}>{site.blog.back}</a></p>
 </Page>
 
 <style>
@@ -56,10 +54,5 @@ const blog = 'blog'
 
   .authors li + li::before {
     content: ', ';
-  }
-
-  .back {
-    margin-block: 4rem 6rem;
-    color: var(--text-muted);
   }
 </style>

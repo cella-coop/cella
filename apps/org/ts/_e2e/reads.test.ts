@@ -33,7 +33,7 @@ export async function resolve(spec, ctx, next) {
   return next(spec, ctx)
 }`
 register(`data:text/javascript,${encodeURIComponent(stub)}`)
-const { columns, extending, providing, views } = await import('#lib/slices.ts')
+const { columns, extending, look, providing, views } = await import('#lib/slices.ts')
 // calls.ts itself reaches the UI registry (its views, columns), so it is
 // imported the same way, after the stub, never statically.
 const { item, needing, offers } = await import('#lib/server/calls.ts')
@@ -53,6 +53,9 @@ let app: pg.Client
 const hugo = 'hugo@lanterne.example'
 const julien = 'julien@lanterne.example'
 const camille = 'camille@lanterne.example'
+// Brand's own, no lead and no finance: Brand and Care alone, narrower
+// than finance's ag, operations and hiring.
+const sofia = 'sofia@lanterne.example'
 
 // Reads as `actor` on the app's role.
 const as = async (actor: string) => {
@@ -265,6 +268,79 @@ test('a page joining the extensions it only shows to the rows it draws reads eve
     }
   }
   assert.ok(split > 50, `${split} reads joining an extension to the drawn rows alone compared with the full join`)
+})
+
+// read-pushdown: a group's own field is `named()`'s and `needing()`'s
+// exactly as a sort's, so a list's or a table's rows, grouped group by
+// group, must read exactly what the full join does too.
+test('a page grouped by a field reads a production list\'s or table\'s rows, and their groups\' counts, exactly as the full join', async () => {
+  const db = await as(julien)
+  let split = 0
+  for (const name of ['timesheets', 'accounts', 'payslips']) {
+    const by = look(name).by
+    if (!by) {
+      continue
+    }
+    const keep: Keep = { where: [], group: { field: by, values: [] } }
+    const lean = source(name, null, needing(name, named(keep))) as Source
+    if (!lean.shown?.length) {
+      continue
+    }
+    const [full, drawn] = [await read(db, source(name) as Source, { keep, limit: 100 }), await read(db, lean, { keep, limit: 100 })]
+    assert.deepEqual(drawn.rows, full.rows, `${name}, grouped by ${by}: the rows drawn, then shown, are the full join's`)
+    assert.deepEqual(drawn.groups, full.groups, `${name}, grouped by ${by}: each group's count across every page matches too`)
+    split++
+  }
+  assert.ok(split > 0, `${split} collections' grouped pushdown compared with the full join`)
+})
+
+// read-pushdown: `lanes.by` needs exactly the extensions `needing()`
+// finds for it, as a sort's or a group's field does, so a board's lanes
+// must read exactly what the full join does too, lane by lane.
+test('a board reads its lanes, and their cells\' counts, exactly as the full join', async () => {
+  const db = await as(julien)
+  let split = 0
+  for (const [name, by] of [['tasks', ['status']], ['projects', ['circle', 'state']]] as [string, string[]][]) {
+    const lanes = { by, limit: 25 }
+    const lean = source(name, null, needing(name, by)) as Source
+    if (!lean.shown?.length) {
+      continue
+    }
+    const [full, drawn] = [await read(db, source(name) as Source, { keep: { where: [] }, lanes }), await read(db, lean, { keep: { where: [] }, lanes })]
+    assert.deepEqual(drawn.rows, full.rows, `${name}: the lanes' rows drawn, then shown, are the full join's`)
+    assert.deepEqual(drawn.cells, full.cells, `${name}: each lane's count across every page matches too`)
+    split++
+  }
+  assert.ok(split > 0, `${split} boards' lanes pushdown compared with the full join`)
+})
+
+// read-pushdown: the pushed-down join reads exactly what the full join
+// does for any reader, a lens narrowing both the same way, and a reader
+// with narrower circles than finance's own.
+test('a lensed reader\'s and a narrower reader\'s pushed-down read still match the full join', async () => {
+  const circle = (await su.query<{ id: string }>('SELECT id FROM circle.circle ORDER BY id LIMIT 1')).rows[0]?.id ?? null
+  let split = 0
+  for (const [actor, lens, names] of [
+    [julien, circle, ['timesheets', 'invoices']],
+    [sofia, null, ['timesheets', 'tasks']],
+  ] as [string, string | null, string[]][]) {
+    const db = await as(actor)
+    for (const name of names) {
+      const fs = fields(columns(name))
+      // The owner's own first field, never an extension's, so needing()
+      // needs none and the join still has one to push down to the rows
+      // drawn alone.
+      const keep: Keep = { where: [], sort: { field: fs[0]?.key ?? '', dir: 'desc' } }
+      const lean = source(name, lens, needing(name, named(keep))) as Source
+      if (!lean.shown?.length) {
+        continue
+      }
+      const [full, drawn] = [await read(db, source(name, lens) as Source, { keep, limit: 100 }), await read(db, lean, { keep, limit: 100 })]
+      assert.deepEqual(drawn.rows, full.rows, `${name}, ${actor}, lens ${lens}: pushed down matches the full join`)
+      split++
+    }
+  }
+  assert.ok(split > 0, `${split} reads compared for a lensed and a narrower reader`)
 })
 
 test('a tally or offers\' fast path still joins the one extension a where or a scope names; dropping it, which it never does, would break what the scope keeps', async () => {

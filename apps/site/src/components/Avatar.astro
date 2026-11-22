@@ -1,10 +1,11 @@
 ---
-// An avatar (index.md, figures): a photo's engraving cut into the brand's
-// cells round its focus, and among them, in the same diagram, one small
-// cell of the panel's colour just round its words, its slot
-// (lib/avatar.ts). The panel stands at the foot corner on `side` while
-// the avatar is wide, and along its foot where it is narrow, by its own
-// width, so it fits any column; its words scale with it. The engraving
+// An avatar (index.md, figures): a photo's engraving cut into a cluster of
+// the brand's cells round its focus, and diagonal from it, in the same
+// diagram, one small cell of the panel's colour just round its words, its
+// slot (lib/avatar.ts). The panel stands at the cluster's foot corner on
+// `side`, half past it while the avatar is wide and mostly under it where
+// it is narrow, by its own width, so it fits any column; its words scale
+// with it. The engraving
 // is the figure's unless `src` names another, as a post's cover on the
 // blog's index does.
 import type { Status } from '../schemas'
@@ -33,7 +34,7 @@ const style = { '--ink': `var(--print-${ink}-deep)`, '--beside': inset(beside.wo
 <div class="avatar" style={style}>
   {
     fits.map(([fit, s]) => (
-      <svg class="shape" data-fit={fit} viewBox={`0 0 ${s.w} ${s.h}`} role="img" aria-label={label}>
+      <svg class="shape" data-fit={fit} viewBox={`${s.box.x.toFixed(1)} ${s.box.y.toFixed(1)} ${s.box.w.toFixed(1)} ${s.box.h.toFixed(1)}`} role="img" aria-label={label}>
         <defs>
           <clipPath id={`${id}-${fit}-c`}>
             {s.cells.map((d) => (

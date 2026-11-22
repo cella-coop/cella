@@ -63,31 +63,112 @@ export function cluster(w: number, h: number, options: ClusterOptions): string[]
 /** A rectangle of a box, its corner and its size, in the box's units. */
 export type Rect = { x: number; y: number; w: number; h: number }
 
-/** An avatar's layout: a picture's cells and, among them, one small cell,
- * its panel, cut round its words wherever they stand in the box. */
+/** An avatar's layout: a picture's cluster and, at its foot corner, one
+ * small cell, its panel, cut round its words. */
 export type AvatarOptions = Omit<ClusterOptions, 'bleed' | 'silhouette'> & {
-  /** Where the words stand. */
-  words: Rect
+  /** The words' size; the panel is cut round them where it stands. */
+  words: { w: number; h: number }
   /** The least room between the words and the panel's sides, a third of
    * a pitch unless given. */
   pad?: number
+  /** How much of the panel's width stands inside the cluster's bounds,
+   * a half unless given; as much of its height does as makes the two
+   * overlap by a quarter of the panel's bounds. */
+  tuck?: number
 }
 
-/** An avatar's cells and its panel, as SVG paths. The panel is a convex
+/** An avatar: its cells and its panel as SVG paths, where its words
+ * stand, the bounds of its cells and of its panel, and the box round both,
+ * which runs past the cluster's box. */
+export type Avatar = { cells: string[]; panel: string; words: Rect; cluster: Rect; plate: Rect; box: Rect }
+
+/** How much of a panel's bounds an avatar's cluster's overlap. */
+const QUARTER = 0.25
+
+/** An avatar's cells and its panel, the panel always at the cluster's
+ * foot right: a page that wants it at the foot left mirrors the paths,
+ * never the picture. The cells are a cluster in the box w by h, its lobed
+ * blob, its tail toward the panel, larger toward the picture's focus,
+ * which is seated clear of where the panel stands. The panel is a convex
  * cell just round its words, `pad` clear of them and lopsided, each side
  * tilted or bent and some corners cut, so it reads as one more cell and
- * never a card; the picture's cells fill the box round it, each cut
- * against it by the gutter they keep between each other, smaller toward
- * the box's edges and the panel, larger toward the picture's focus, which
- * is seated clear of the panel. */
-export function avatar(w: number, h: number, options: AvatarOptions): { cells: string[]; panel: string } {
-  const { words, pad = options.pitch / 3 } = options
-  const panel = around(words, pad, w, h, options.pitch, options.seed)
-  // the box less the panel, its cells full grown most of a pitch in from
-  // the box's edge and the panel's
-  const field = (x: number, y: number) => Math.max(-x, x - w, -y, y - h, -reach(panel, x, y).d)
-  const { cells } = diagram(w, h, { ...options, silhouette: { field } }, panel)
-  return { cells, panel: roundedPath(panel, options.round, f) }
+ * never a card. It stands diagonal from the cluster: the bounds of the
+ * two overlap by a quarter of the panel's, its top left corner tucked
+ * into the cluster's foot right, `tuck` of its width by a quarter over
+ * `tuck` of its height, the rest past it, and the cells there, above it
+ * and left of it, are cut against it by the gutter they keep between
+ * each other. */
+export function avatar(w: number, h: number, options: AvatarOptions): Avatar {
+  const { words, pad = options.pitch / 3, tuck = 0.5, pitch, round, seed } = options
+  const shape = around({ x: 0, y: 0, ...words }, pad, pitch, seed)
+  const pb = extent([{ poly: shape, round }])
+  const [tw, th] = [pb.w * tuck, (pb.h * QUARTER) / tuck]
+  // the panel with its bounds' corner at x, y
+  const at = (x: number, y: number): Point[] => shape.map(([px, py]) => [px + x - pb.x, py + y - pb.y])
+  // the focus keeps clear of where the panel would stand were the cluster
+  // to fill its box, and a pitch further in, as it fills less
+  const { against } = diagram(w, h, { ...options, silhouette: 'blob' }, at(w - tw - pitch, h - th - pitch), Math.PI / 4)
+  // the panel tucked into the cluster's bounds, which it cuts in turn, so
+  // it is set again on the bounds it leaves until it holds, or else where
+  // it came nearest
+  const share = (c: Rect, x: number, y: number) => (Math.max(0, Math.min(c.x + c.w, x + pb.w) - Math.max(c.x, x)) * Math.max(0, Math.min(c.y + c.h, y + pb.h) - Math.max(c.y, y))) / (pb.w * pb.h)
+  let [x, y] = [w - tw, h - th]
+  let best: { x: number; y: number; cells: ReturnType<typeof against>; off: number } | undefined
+  for (let k = 0; k < 12; k++) {
+    const cells = against(at(x, y))
+    const c = extent(cells)
+    const off = Math.abs(share(c, x, y) - QUARTER)
+    if (!best || off < best.off) {
+      best = { x, y, cells, off }
+    }
+    const [nx, ny] = [c.x + c.w - tw, c.y + c.h - th]
+    if (Math.abs(nx - x) < 0.5 && Math.abs(ny - y) < 0.5) {
+      break
+    }
+    // halfway after a few, lest it swing between two bounds
+    ;[x, y] = k < 4 ? [nx, ny] : [(x + nx) / 2, (y + ny) / 2]
+  }
+  const { cells } = best!
+  ;({ x, y } = best!)
+  const cluster = extent(cells)
+  const plate = { x, y, w: pb.w, h: pb.h }
+  const [x0, y0] = [Math.min(cluster.x, x), Math.min(cluster.y, y)]
+  const [x1, y1] = [Math.max(cluster.x + cluster.w, x + pb.w), Math.max(cluster.y + cluster.h, y + pb.h)]
+  return {
+    cells: cells.map(({ poly, round: r }) => roundedPath(poly, r, f)),
+    panel: roundedPath(at(x, y), round, f),
+    words: { x: x - pb.x, y: y - pb.y, ...words },
+    cluster,
+    plate,
+    box: { x: x0 - 2, y: y0 - 2, w: x1 - x0 + 4, h: y1 - y0 + 4 },
+  }
+}
+
+/** The bounds of polygons as their rounded paths draw them. */
+function extent(shapes: { poly: Point[]; round: number }[]): Rect {
+  const b = [Infinity, Infinity, -Infinity, -Infinity]
+  const add = (x: number, y: number) => {
+    b[0] = Math.min(b[0], x)
+    b[1] = Math.min(b[1], y)
+    b[2] = Math.max(b[2], x)
+    b[3] = Math.max(b[3], y)
+  }
+  for (const { poly, round } of shapes) {
+    poly.forEach((p, k) => {
+      const a = poly[(k - 1 + poly.length) % poly.length]
+      const c = poly[(k + 1) % poly.length]
+      const [la, lc] = [Math.hypot(a[0] - p[0], a[1] - p[1]), Math.hypot(c[0] - p[0], c[1] - p[1])]
+      const r = Math.min(round, la / 2, lc / 2)
+      const p1 = [p[0] + ((a[0] - p[0]) / la) * r, p[1] + ((a[1] - p[1]) / la) * r]
+      const p2 = [p[0] + ((c[0] - p[0]) / lc) * r, p[1] + ((c[1] - p[1]) / lc) * r]
+      // the corner's curve, sampled
+      for (let t = 0; t <= 1; t += 0.125) {
+        const [u, v, s] = [(1 - t) ** 2, 2 * t * (1 - t), t * t]
+        add(u * p1[0] + v * p[0] + s * p2[0], u * p1[1] + v * p[1] + s * p2[1])
+      }
+    })
+  }
+  return { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] }
 }
 
 /** How far a panel's sides stand past its least room, at most, in
@@ -95,17 +176,19 @@ export function avatar(w: number, h: number, options: AvatarOptions): { cells: s
  * enough to read as a cell's angles and shallow enough that the panel
  * keeps close round its words. */
 const SLACK = 0.25
-const SLOPE: [number, number] = [3, 8]
+const SLOPE: [number, number] = [2, 6]
 
 /** A panel round its words: each of its four sides one facet tilted
  * either way or two bent at a point, and some of its corners cut off,
  * each side a line `pad` clear of the words and a little more, so the
  * panel is convex as a cell is and lopsided as one is, never mirrored. */
-function around(words: Rect, pad: number, w: number, h: number, pitch: number, seed: number): Point[] {
+function around(words: Rect, pad: number, pitch: number, seed: number): Point[] {
   const rand = rng(seed * 13 + 5)
   const corners: Point[] = [[words.x, words.y], [words.x + words.w, words.y], [words.x + words.w, words.y + words.h], [words.x, words.y + words.h]]
   const tilt = () => SLOPE[0] + rand() * (SLOPE[1] - SLOPE[0])
-  let poly: Point[] = [[2, 2], [w - 2, 2], [w - 2, h - 2], [2, h - 2]]
+  // a square far round the words, which the sides cut down
+  const far = words.w + words.h + pitch * 4
+  let poly: Point[] = [[words.x - far, words.y - far], [words.x + far, words.y - far], [words.x + far, words.y + far], [words.x - far, words.y + far]]
   // a side facing `deg`, as far out as the words reach that way, and
   // `pad` and a little more past them
   const side = (deg: number, more: number) => {
@@ -151,12 +234,14 @@ function reach(poly: Point[], x: number, y: number): { d: number; q: Point } {
   return inside ? { d: 0, q: [x, y] } : best
 }
 
-/** A cluster's cells, and, given a panel, those cut against it. */
-function diagram(w: number, h: number, { pitch, gutter, round, seed, drop = 0, bleed = null, silhouette = 'blob', focus = [], loose = 1 }: ClusterOptions, panel?: Point[]): { cells: string[] } {
+/** A cluster's cells, and how to cut those kept against a panel. Its
+ * seeds never heed the panel, so wherever the panel stands its cells
+ * stay the same but where it reaches them; only a focus keeps `clear` of
+ * where it may stand. */
+function diagram(w: number, h: number, { pitch, gutter, round, seed, drop = 0, bleed = null, silhouette = 'blob', focus = [], loose = 1 }: ClusterOptions, clear?: Point[], toward?: number) {
   const [rmin, rmax, alpha] = [pitch * 0.2, pitch * 1.3, 1.5]
   const sep = gutter * 0.4
-  // a focus's disk stays clear of a panel
-  const foci = seat(focus, { w, h, gutter, sep, rmin, rmax, bleed, panel })
+  const foci = seat(focus, { w, h, gutter, sep, rmin, rmax, bleed, panel: clear })
 
   // The outline: a blob whose radius wobbles with the angle, and a lobe,
   // its tail. Bleeding off one side, its middle leans toward that edge and
@@ -176,7 +261,7 @@ function diagram(w: number, h: number, { pitch, gutter, round, seed, drop = 0, b
   // the outline already reaches past that edge, and the cells close round
   // each focus whatever the outline
   cx = bleed === 'r' ? Math.min(cx, w * HUB) : bleed === 'l' ? Math.max(cx, w * (1 - HUB)) : cx
-  const tail = bleed === 'r' ? Math.PI + (shape() - 0.5) * 1.4 : bleed === 'l' ? (shape() - 0.5) * 1.4 : shape() * 6.3
+  const tail = toward !== undefined ? toward + (shape() - 0.5) * 0.6 : bleed === 'r' ? Math.PI + (shape() - 0.5) * 1.4 : bleed === 'l' ? (shape() - 0.5) * 1.4 : shape() * 6.3
   const blob = (x: number, y: number) => {
     let u = (x - cx) / (w / 2)
     // toward the bleeding edge the outline reaches past it
@@ -227,9 +312,6 @@ function diagram(w: number, h: number, { pitch, gutter, round, seed, drop = 0, b
     buckets.set(k, [...(buckets.get(k) ?? []), d])
   }
   const free = (x: number, y: number, r: number) => {
-    if (panel && reach(panel, x, y).d < r + sep) {
-      return false
-    }
     const [i, j] = [Math.floor(x / span), Math.floor(y / span)]
     for (let di = -1; di <= 1; di++) {
       for (let dj = -1; dj <= 1; dj++) {
@@ -267,57 +349,74 @@ function diagram(w: number, h: number, { pitch, gutter, round, seed, drop = 0, b
     const at = (d * d + s.r * s.r - t.r * t.r) / (2 * d) - gutter / 2
     return clipHalf(poly, s.x + nx * at, s.y + ny * at, nx, ny)
   }
-  const paths: string[] = []
-  disks.forEach((s, i) => {
+  // a seed's cell: cut by its neighbours but those `gone`, by a panel's
+  // line a gutter off it, square to the way from the panel's nearest point
+  // to the seed, so every cell round it meets it across one gutter as the
+  // cells meet each other, and no further from its seed than a reach of
+  // its disk, so a cell on the rim, with no neighbour beyond it, rounds
+  // off instead of running out to a spike. A focus's is cut by the box
+  // where it runs past it; any other is whole inside the box, but on a
+  // bleeding side, and reads as a cell, or is none
+  const cellOf = (i: number, gone?: Set<number>, panel?: Point[]): Point[] | undefined => {
+    const s = disks[i]
     let poly = box
     for (let j = 0; j < disks.length && poly.length >= 3; j++) {
       const t = disks[j]
-      if (i !== j && Math.hypot(t.x - s.x, t.y - s.y) <= (s.r + t.r) * REACH * 2) {
+      if (i !== j && !gone?.has(j) && Math.hypot(t.x - s.x, t.y - s.y) <= (s.r + t.r) * REACH * 2) {
         poly = bisect(poly, s, t)
       }
     }
-    // a panel cuts a cell by the line a gutter off it, square to the way
-    // from the panel's nearest point to the seed, so every cell round it
-    // meets it across one gutter, as the cells meet each other
     if (panel && poly.length >= 3) {
       const { d, q } = reach(panel, s.x, s.y)
-      const [nx, ny] = [(s.x - q[0]) / d, (s.y - q[1]) / d]
-      poly = clipHalf(poly, q[0] + nx * gutter, q[1] + ny * gutter, -nx, -ny)
+      if (d > 0) {
+        const [nx, ny] = [(s.x - q[0]) / d, (s.y - q[1]) / d]
+        poly = clipHalf(poly, q[0] + nx * gutter, q[1] + ny * gutter, -nx, -ny)
+      }
     }
-    // and no further from its seed than a reach of its disk, so a cell on
-    // the rim, with no neighbour beyond it, rounds off instead of running
-    // out to a spike
     for (let k = 0; k < REACH_SIDES && poly.length >= 3; k++) {
       const [nx, ny] = [Math.cos((k / REACH_SIDES) * Math.PI * 2), Math.sin((k / REACH_SIDES) * Math.PI * 2)]
       poly = clipHalf(poly, s.x + nx * s.r * REACH, s.y + ny * s.r * REACH, nx, ny)
     }
-    // a focus's cell is always kept, cut by the box where it runs past it
     if (i < foci.length) {
       for (const [px, py, nx, ny] of [[2, 0, -1, 0], [w - 2, 0, 1, 0], [0, 2, 0, -1], [0, h - 2, 0, 1]]) {
         if ((bleed !== 'l' || nx !== -1) && (bleed !== 'r' || nx !== 1)) {
           poly = clipHalf(poly, px, py, nx, ny)
         }
       }
-      if (poly.length >= 3) {
-        paths.push(roundedPath(poly, Math.min(round, 0.3 * s.r), f))
-      }
-      return
+      return poly.length >= 3 ? poly : undefined
     }
-    // wholly inside the box, but on a bleeding side it may run off the edge
     const inside = poly.length >= 3 && poly.every(([x, y]) => (bleed === 'l' || x >= 2) && (bleed === 'r' || x <= w - 2) && y >= 2 && y <= h - 2)
-    if (!inside || !cellLike(poly)) {
+    return inside && cellLike(poly) ? poly : undefined
+  }
+  const kept: number[] = []
+  const paths: string[] = []
+  disks.forEach((s, i) => {
+    const poly = cellOf(i)
+    if (!poly) {
       return
     }
     // inside the outline, or a loose cell past it, the smaller the likelier
-    const at = outline(s.x, s.y)
-    const small = s.r < rmin * 1.6
-    const stray = at >= 1 && at < (small ? 1.45 : 1.15) && rand() < (small ? 0.45 : 0.15) * loose
-    if ((at >= 1 && !stray) ||(at < 1 && at > 0.9 && rand() < drop)) {
-      return
+    if (i >= foci.length) {
+      const at = outline(s.x, s.y)
+      const small = s.r < rmin * 1.6
+      const stray = at >= 1 && at < (small ? 1.45 : 1.15) && rand() < (small ? 0.45 : 0.15) * loose
+      if ((at >= 1 && !stray) || (at < 1 && at > 0.9 && rand() < drop)) {
+        return
+      }
     }
+    kept.push(i)
     paths.push(roundedPath(poly, Math.min(round, 0.3 * s.r), f))
   })
-  return { cells: paths }
+  // the cells kept, against a panel: the seeds whose disks reach it gone,
+  // so the cells round them close up to it, and each cut against it
+  const against = (panel: Point[]) => {
+    const gone = new Set(disks.flatMap((s, j) => (j >= foci.length && reach(panel, s.x, s.y).d < s.r + sep ? [j] : [])))
+    return kept.flatMap((i) => {
+      const poly = gone.has(i) ? undefined : cellOf(i, gone, panel)
+      return poly ? [{ poly, round: Math.min(round, 0.3 * disks[i].r) }] : []
+    })
+  }
+  return { cells: paths, against }
 }
 
 /** How far from a focus, in pitches, the cells have shrunk to the rest. */

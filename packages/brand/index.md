@@ -84,20 +84,28 @@ from the explorer:
   signed distance in the box's units, negative inside, its cells full
   grown `depth` in (two pitches unless given); and `loose`, how many of
   the stray cells past the rim it keeps against the default;
-  and `avatar`, a picture's cells and, among them in the same diagram,
-  one small cell, its panel, cut round `words`, the rect its words
-  stand in, wherever in the box a page puts it: a convex cell `pad`
-  clear of the words (a third of a pitch unless given) and up to a
-  quarter pitch more, each of its four sides one facet tilted 3° to 8°
-  either way or two bent at a point, and some of its corners cut off,
-  so it is lopsided as a cell is, never a card, and rounded as a cell
-  is; the picture's cells fill the box round it, above, beside and
-  below, each cut against it by a line a gutter off its nearest point,
-  so every cell meets it across the gutter they keep between each
-  other, smaller toward the box's edges and the panel, full grown two
-  pitches in from them. A focus disk reaching the panel moves away from
-  it within its region to where it has the most room and shrinks clear
-  of it, and is left out where too little is left for a large cell;
+  and `avatar`, a picture's cluster in the box w by h and, diagonal
+  from it in the same diagram, one small cell, its panel, cut round
+  words of the size `words` gives: a convex cell `pad` clear of them (a
+  third of a pitch unless given) and up to a quarter pitch more, each
+  of its four sides one facet tilted 2° to 6° either way or two bent at
+  a point, and some of its corners cut off, so it is lopsided as a cell
+  is, never a card, and rounded as a cell is. The cluster is the lobed
+  blob, its tail toward the panel, and its seeds never heed the panel.
+  The panel stands at the cluster's foot right, the bounds of the two
+  overlapping by a quarter of the panel's: `tuck` of its width (a half
+  unless given) by a quarter over `tuck` of its height lies inside the
+  cluster's bounds and the rest past them. The seeds whose disks reach
+  the panel go, and the cells round them close up to it, each cut by a
+  line a gutter off its nearest point, so every cell meets it across
+  the gutter they keep between each other; as that moves the cluster's
+  bounds, the panel is set again on them until the quarter holds. A
+  focus keeps clear of where the panel may stand: its disk moves away
+  within its region to where it has the most room and shrinks clear,
+  and is left out where too little is left for a large cell. It returns
+  the cells and the panel as paths, where the words stand, the
+  cluster's bounds and the panel's, and `box`, the bounds of both; the
+  panel is always at the foot right, and a page mirrors the paths;
 - `actions.ts`, a row of actions as a row of cells, the site's links and
   the shell's buttons alike: `actionCell`, one cell's corners in its
   box, flat along its top and foot, each end either a point bulging

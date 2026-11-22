@@ -1,11 +1,12 @@
 ---
-// An avatar (index.md, figures): a photo's engraving cut into a few of the
-// brand's cells round its focus, and beside them, in the same diagram,
-// one large cell of the panel's colour holding its words, its slot
-// (lib/avatar.ts). The panel stands on `side` while the avatar is wide,
-// and under the photo where it is narrow, by its own width, so it fits
-// any column. The engraving is the figure's unless `src` names another,
-// as a post's cover on the blog's index does.
+// An avatar (index.md, figures): a photo's engraving cut into the brand's
+// cells round its focus, and among them, in the same diagram, one small
+// cell of the panel's colour just round its words, its slot
+// (lib/avatar.ts). The panel stands at the foot corner on `side` while
+// the avatar is wide, and along its foot where it is narrow, by its own
+// width, so it fits any column; its words scale with it. The engraving
+// is the figure's unless `src` names another, as a post's cover on the
+// blog's index does.
 import type { Status } from '../schemas'
 import { avatarOf, inset, type Side } from '../lib/avatar'
 import { engravingUrl } from '../lib/engrave'
@@ -85,18 +86,33 @@ const style = { '--ink': `var(--print-${ink}-deep)`, '--beside': inset(beside.wo
     fill: color-mix(in oklch, var(--ink) 14%, var(--raised));
   }
 
-  /* the words over the panel, clear of its rounded corners and the seam */
+  /* the words where the panel is cut round them, which keeps their
+     room, sized by the avatar's width as the panel is, so they fit it at
+     any width; their least sizes stay legible, so the avatar turns its
+     panel to the foot before they would outgrow it */
   .words {
     position: absolute;
     inset: var(--beside);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.55rem;
-    padding: clamp(1.25rem, 4.5cqi, 3rem);
+    gap: 0.5em;
+    font-size: clamp(0.8rem, 1.6cqi, 1rem);
   }
 
-  @container (width < 34rem) {
+  .words > :global(.label) {
+    font-size: clamp(0.68rem, 1.2cqi, 0.78rem);
+  }
+
+  .words > :global(h2) {
+    font-size: clamp(1.1rem, 2.8cqi, 1.9rem);
+  }
+
+  .words > :global(p) {
+    font-size: 1em;
+  }
+
+  @container (width < 40rem) {
     [data-fit='beside'] {
       display: none;
     }
@@ -107,7 +123,15 @@ const style = { '--ink': `var(--print-${ink}-deep)`, '--beside': inset(beside.wo
 
     .words {
       inset: var(--below);
-      justify-content: start;
+      font-size: clamp(0.85rem, 3.6cqi, 1rem);
+    }
+
+    .words > :global(.label) {
+      font-size: clamp(0.68rem, 2.7cqi, 0.78rem);
+    }
+
+    .words > :global(h2) {
+      font-size: clamp(1.2rem, 5.6cqi, 1.9rem);
     }
   }
 </style>

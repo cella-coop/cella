@@ -84,19 +84,20 @@ from the explorer:
   signed distance in the box's units, negative inside, its cells full
   grown `depth` in (two pitches unless given); and `loose`, how many of
   the stray cells past the rim it keeps against the default;
-  and `avatar`, a picture's cells and, beside them in the same diagram,
-  one large cell, its panel, for words: the panel's seed a disk 0.85
-  of the box's height, centred past its right edge, so the panel
-  fills the right side, its top, right and foot each one facet or two bent
-  at a point along it, lopsided, as a cell's sides are by
-  neighbours past the box, so it reads as one more cell, and rounded as a cell
-  is, its left side an arc at `seam` of the width, faceted by each cell
-  along it as any cell's side is, never one straight wall; it is cut
-  only by the cells kept, so it reaches into a gap a dropped one leaves
-  and meets each across one gutter; the cells fill the rest whole, full
-  grown most of a pitch in from the box's edge, a focus kept clear of
-  the panel. `avatarFrame` says where its picture and its words fall.
-  The panel is always on the right: a page mirrors or turns the paths;
+  and `avatar`, a picture's cells and, among them in the same diagram,
+  one small cell, its panel, cut round `words`, the rect its words
+  stand in, wherever in the box a page puts it: a convex cell `pad`
+  clear of the words (a third of a pitch unless given) and up to a
+  quarter pitch more, each of its four sides one facet tilted 3° to 8°
+  either way or two bent at a point, and some of its corners cut off,
+  so it is lopsided as a cell is, never a card, and rounded as a cell
+  is; the picture's cells fill the box round it, above, beside and
+  below, each cut against it by a line a gutter off its nearest point,
+  so every cell meets it across the gutter they keep between each
+  other, smaller toward the box's edges and the panel, full grown two
+  pitches in from them. A focus disk reaching the panel moves away from
+  it within its region to where it has the most room and shrinks clear
+  of it, and is left out where too little is left for a large cell;
 - `actions.ts`, a row of actions as a row of cells, the site's links and
   the shell's buttons alike: `actionCell`, one cell's corners in its
   box, flat along its top and foot, each end either a point bulging

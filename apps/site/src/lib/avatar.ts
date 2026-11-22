@@ -1,14 +1,15 @@
-// An avatar (index.md, figures): a photo cut into a few of the brand's
-// cells round its focus, and one large cell beside them, its panel, that
-// holds words, all one diagram (`avatar` in @cella/brand), so the panel
-// meets the photo's cells across the same gutter as they meet each other.
-// The brand lays the panel on the right; an avatar that wants it on the
-// left mirrors the cells, and one that wants it below, on a narrow
-// screen, turns them, never the photo, which keeps its own way up.
-import { avatar, avatarFrame } from '@cella/brand'
+// An avatar (index.md, figures): a photo cut into the brand's cells round
+// its focus, and among them one small cell, its panel, just round its
+// words, all one diagram (`avatar` in @cella/brand), so the panel meets
+// the photo's cells across the same gutter as they meet each other. The
+// panel stands at a foot corner of the box, diagonal from the photo's
+// subject, the cells wrapping it; on a narrow screen, along the foot.
+import { avatar, type Rect } from '@cella/brand'
+import { ratio } from './engrave'
 import { focusIn } from './focus'
 
-/** Where an avatar's panel stands beside its photo on a wide screen. */
+/** Which foot corner of the box an avatar's panel stands at on a wide
+ * screen. */
 export type Side = 'left' | 'right'
 
 /** A layout of an avatar: its box, its cells and its panel, as SVG paths
@@ -19,69 +20,62 @@ export type Shape = {
   h: number
   cells: string[]
   panel: string
-  photo: { x: number; y: number; w: number; h: number }
+  photo: Rect
   words: { top: number; right: number; bottom: number; left: number }
 }
 
 const LOOK = { pitch: 130, gutter: 13, round: 18 }
-// beside: the photo near square, the panel most of the rest; below: the
-// photo a little taller than wide, the panel under it
-const BESIDE = { w: 1700, h: 900, seam: 0.5 }
-const BELOW = { w: 1600, h: 900, seam: 0.58 }
-
-// every point of a path moved: its numbers are its points, x then y
-const moved = (d: string, to: (x: number, y: number) => [number, number]) =>
-  d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) =>
-    to(Number(x), Number(y))
-      .map((v) => v.toFixed(1))
-      .join(' '),
-  )
-
-const pct = (v: number, of: number) => (v / of) * 100
+// The words' room, in the box's units, as the words are sized by its
+// width: a date, a title of two lines at most and a summary of two
+// beside, three below, which the panel's pad clears. Beside, they stand
+// toward a foot corner, room past them on the outer side and the foot
+// for a row of small cells; below, along the foot of a narrow column,
+// centred
+const BESIDE = { w: 1700, h: 950, words: { w: 600, h: 260 }, side: 230, foot: 210 }
+const BELOW = { w: 900, h: 1250, words: { w: 520, h: 380 }, foot: 150 }
 
 /** Where a layout's words stand, as a CSS inset. */
 export const inset = ({ top, right, bottom, left }: Shape['words']) => [top, right, bottom, left].map((v) => `${v.toFixed(2)}%`).join(' ')
 
-/** An avatar's two layouts: `beside`, its panel on `side`, and `below`,
- * for a narrow column, its panel under its photo. */
+/** An avatar's two layouts: `beside`, its panel at the foot corner on
+ * `side`, and `below`, for a narrow column, its panel along the foot. */
 export async function avatarOf(photo: string, seed: number, side: Side = 'right'): Promise<{ beside: Shape; below: Shape }> {
-  return { beside: await beside(photo, seed, side), below: await below(photo, seed) }
+  const { w, h, words, side: edge, foot } = BESIDE
+  const x = side === 'left' ? edge : w - edge - words.w
+  return {
+    beside: await shape(photo, seed, w, h, { x, y: h - foot - words.h, ...words }),
+    below: await shape(photo, seed, BELOW.w, BELOW.h, { x: (BELOW.w - BELOW.words.w) / 2, y: BELOW.h - BELOW.foot - BELOW.words.h, ...BELOW.words }),
+  }
 }
 
-async function beside(photo: string, seed: number, side: Side): Promise<Shape> {
-  const { w, h, seam } = BESIDE
-  const frame = avatarFrame(w, h, { ...LOOK, seam })
-  const p = frame.photo
-  const left = side === 'left'
-  // the focus where the brand lays it, the photo's own mirrored with it
-  const focus = (await focusIn(photo, p, h)).map((f) => (left ? { ...f, x: p - f.x } : f))
-  const { cells, panel } = avatar(w, h, { ...LOOK, seam, seed, focus })
-  const flip = (x: number, y: number): [number, number] => [w - x, y]
-  const edge = pct(frame.words, w)
+async function shape(photo: string, seed: number, w: number, h: number, words: Rect): Promise<Shape> {
+  const at = await placed(photo, w, h, words)
+  const focus = (await focusIn(photo, at.w, at.h)).map((f) => ({ ...f, x: f.x + at.x, y: f.y + at.y }))
+  const { cells, panel } = avatar(w, h, { ...LOOK, seed, focus, words })
+  const pct = (v: number, of: number) => (v / of) * 100
   return {
     w,
     h,
-    cells: left ? cells.map((d) => moved(d, flip)) : cells,
-    panel: left ? moved(panel, flip) : panel,
-    photo: { x: left ? w - p : 0, y: 0, w: p, h },
-    words: { top: 0, bottom: 0, left: left ? 0 : edge, right: left ? edge : 0 },
+    cells,
+    panel,
+    photo: at,
+    words: { top: pct(words.y, h), right: pct(w - words.x - words.w, w), bottom: pct(h - words.y - words.h, h), left: pct(words.x, w) },
   }
 }
 
-async function below(photo: string, seed: number): Promise<Shape> {
-  const { w, h, seam } = BELOW
-  const frame = avatarFrame(w, h, { ...LOOK, seam })
-  const p = frame.photo
-  // the brand's box turned: its width the avatar's height
-  const focus = (await focusIn(photo, h, p)).map((f) => ({ ...f, x: f.y, y: f.x }))
-  const { cells, panel } = avatar(w, h, { ...LOOK, seam, seed, focus })
-  const turn = (x: number, y: number): [number, number] => [y, x]
-  return {
-    w: h,
-    h: w,
-    cells: cells.map((d) => moved(d, turn)),
-    panel: moved(panel, turn),
-    photo: { x: 0, y: 0, w: h, h: p },
-    words: { top: pct(frame.words, w), bottom: 0, left: 0, right: 0 },
+/** Where a photo lies under an avatar's cells: whole, covering the box,
+ * and slid as far as it overhangs toward where its focus stands clear of
+ * the words, halfway from the box's middle to the far side from them. */
+async function placed(photo: string, w: number, h: number, words: Rect): Promise<Rect> {
+  const r = await ratio(photo)
+  const [pw, ph] = r > w / h ? [h * r, h] : [w, w / r]
+  const focus = await focusIn(photo, pw, ph)
+  if (!focus.length) {
+    return { x: (w - pw) / 2, y: (h - ph) / 2, w: pw, h: ph }
   }
+  const mass = focus.reduce((s, f) => s + f.r * f.r, 0)
+  const [fx, fy] = [focus.reduce((s, f) => s + f.x * f.r * f.r, 0) / mass, focus.reduce((s, f) => s + f.y * f.r * f.r, 0) / mass]
+  const [tx, ty] = [w / 2 - (words.x + words.w / 2 - w / 2) / 2, h / 2 - (words.y + words.h / 2 - h / 2) / 2]
+  const within = (v: number, lo: number) => Math.min(0, Math.max(lo, v))
+  return { x: within(tx - fx, w - pw), y: within(ty - fy, h - ph), w: pw, h: ph }
 }

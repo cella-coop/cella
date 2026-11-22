@@ -25,7 +25,7 @@ under `pages/` in the text, and one for each post of the blog.
 |---|---|---|
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
-| `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, on the right and the left in turn, under the photo on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
+| `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, at the foot corner on the right and the left in turn, along the foot on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
 | `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its body |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
@@ -311,15 +311,20 @@ credit, the photographer's name linked to their profile and "Unsplash"
 to the photo's page.
 
 An **avatar** (`src/components/Avatar.astro`, `src/lib/avatar.ts`) is a
-photo and its words as one figure: the engraving cut into a few of the
-brand's cells round its focus, and beside them, in the same diagram
-(the brand's `avatar`), one large cell, a raised surface washed with the
-photo's ink, holding its slot's words, so the panel meets the cells
-across the same gutter as they meet each other. Its panel stands on
-`side`, `right` unset, while the avatar is at least 34rem wide, and
-under the photo where it is narrower, by its own width, so it fits any
-column: the brand lays the panel on the right, and the avatar mirrors
-or turns the cells, never the photo. It is seeded by `seed`, so it is
+photo and its words as one figure: the engraving cut into the brand's
+cells round its focus, and among them, in the same diagram (the brand's
+`avatar`), one small cell just round its slot's words, a raised surface
+washed with the photo's ink, so the panel meets the cells across the
+same gutter as they meet each other and the cells wrap it. While the
+avatar is at least 40rem wide, its panel stands at the foot corner on
+`side`, `right` unset, diagonal from the photo's subject, with room past
+it on the outer side and the foot for a row of small cells; where it is
+narrower, along its foot, centred, by its own width, so it fits any
+column. The words' sizes follow the avatar's width, as the panel does,
+so they fit it at any width, within least sizes that stay legible. The
+photo lies whole under the cells, covering the box, slid as far as it
+overhangs so its focus stands clear of the words, halfway from the box's
+middle to the far side from them. It is seeded by `seed`, so it is
 the same on every build.
 
 ## The forms

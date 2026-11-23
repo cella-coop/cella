@@ -1,3 +1,4 @@
+import type { Tone } from '@cella/org-ui'
 import type { Line, Taxed } from '@cella/org-vat'
 import { status } from './status.ts'
 
@@ -36,6 +37,10 @@ export interface Listed {
   approver: string | null
   paid: string | null
 }
+
+// A bill's standing is its status, drawn by its lifecycle, but overdue,
+// which wants attention.
+export const overdue = (s: Listed['standing']): Tone | undefined => (s === 'overdue' ? 'warning' : undefined)
 
 export interface Lined {
   id: string

@@ -1,6 +1,16 @@
+import type { Tone } from '@cella/org-ui'
 import type { Line, Taxed } from '@cella/org-vat'
 
 export type Standing = 'unpaid' | 'partial' | 'paid' | 'overpaid' | 'voided'
+
+// An invoice's standing, read as a reader does: overdue past its state
+// where it is, else its own.
+export type Overall = Standing | 'overdue'
+export const standing = (i: Pick<Listed, 'overdue' | 'state'>): Overall => (i.overdue ? 'overdue' : i.state)
+
+// Each standing's tone: paid positive, voided at rest, overdue and
+// overpaid both want attention, unpaid and partial accent until paid.
+export const standingTone: Record<Overall, Tone> = { overdue: 'warning', unpaid: 'accent', partial: 'accent', paid: 'positive', overpaid: 'warning', voided: 'neutral' }
 
 // An invoice as the feat lists it, amounts in cents, its standing read
 // from its payments by `invoice.standing`.

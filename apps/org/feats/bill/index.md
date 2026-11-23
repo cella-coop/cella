@@ -190,6 +190,12 @@ opens on its Lines, its lines, its VAT by rate where it has several, and
 its totals ruled off, then its Notes, its body; its postings are its
 Postings tab.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its standing's tone is its own, `overdue` in `models/bill.ts`, read
+by the collection and the properties alike, never a literal in a
+block's markup.
+
 ## Lanterne
 
 Two October bills, recorded by Julien and not yet approved: Imprimerie

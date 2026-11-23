@@ -1,14 +1,11 @@
 import { icons, type App } from '@cella/org-ui'
-import { categories, type Detail, type Listed } from '../models/bill.ts'
+import { categories, overdue, type Detail, type Listed } from '../models/bill.ts'
 import { status } from '../models/status.ts'
 import Lines from './blocks/Lines.svelte'
 import Record from './blocks/Record.svelte'
 import Status from './blocks/Status.svelte'
 import { Body } from '@cella/org-body/app'
 
-// A bill's standing is its status, drawn by its lifecycle, but overdue,
-// which wants attention.
-const overdue = (s: Listed['standing']) => (s === 'overdue' ? ('warning' as const) : undefined)
 const category = (b: Listed) => categories.find((c) => c.code === b.category)?.label ?? b.category
 
 // The feat's client side: the bills, a new one recorded with its lines,
@@ -52,7 +49,7 @@ export const app: App = {
           { label: 'Their reference', value: b.reference, kind: 'mono', lead: 'their ref' },
           { label: 'Category', value: `${category(b)}, ${b.category}`, kind: 'badge' },
           { label: 'Dated', value: b.issued, kind: 'date' },
-          { label: 'Due', value: b.due, kind: 'date', tone: b.standing === 'overdue' ? 'warning' : undefined },
+          { label: 'Due', value: b.due, kind: 'date', tone: overdue(b.standing) },
         ],
         activity: (b: Detail) => [
           ...(b.paid ? [{ at: b.paid, text: 'paid' }] : []),

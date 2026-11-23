@@ -1,13 +1,10 @@
-import { icons, money, type App, type Tone } from '@cella/org-ui'
-import type { Detail, Listed } from '../models/invoice.ts'
+import { icons, money, type App } from '@cella/org-ui'
+import { standing, standingTone, type Detail, type Listed } from '../models/invoice.ts'
 import Issue from './blocks/Issue.svelte'
 import Lines from './blocks/Lines.svelte'
 import Payments from './blocks/Payments.svelte'
 import Send from './blocks/Send.svelte'
 import { Body } from '@cella/org-body/app'
-
-const standing = (i: Listed) => (i.overdue ? 'overdue' : i.state)
-const tones: Record<string, Tone> = { overdue: 'warning', unpaid: 'accent', partial: 'accent', paid: 'positive', overpaid: 'warning', voided: 'neutral' }
 
 // The feat's client side: the invoices, a new invoice, and an invoice's
 // page, which opens on its panels: its lines and totals, then its
@@ -28,7 +25,7 @@ export const app: App = {
           { key: 'total', label: 'Total', kind: 'money', role: 'hidden', value: (i: Listed) => i.total },
           { key: 'owed', label: 'Owed', kind: 'money', role: 'meta', value: (i: Listed) => i.owed },
           { key: 'due', label: 'Due', kind: 'date', role: 'meta', value: (i: Listed) => i.due },
-          { key: 'state', label: 'Standing', kind: 'badge', role: 'meta', value: (i: Listed) => i.state, tone: (i: Listed) => tones[i.state] },
+          { key: 'state', label: 'Standing', kind: 'badge', role: 'meta', value: (i: Listed) => i.state, tone: (i: Listed) => standingTone[i.state] },
           { key: 'circle', label: 'Circle', kind: 'circle', role: 'hidden', value: (i: Listed & { circle?: string }) => i.circle },
         ],
         // Grouped by standing, overdue first, what someone acts on; the
@@ -43,7 +40,7 @@ export const app: App = {
         // its due day is the Payments panel's header's but once voided.
         properties: (i: Detail) => [
           { label: 'Bills', value: i.bill_to, glyph: icons.Receipt, lead: 'bills' },
-          { label: 'Standing', value: standing(i), kind: 'badge', tone: tones[standing(i)] },
+          { label: 'Standing', value: standing(i), kind: 'badge', tone: standingTone[standing(i)] },
           { label: 'Issued', value: i.issued, kind: 'date' },
           ...(i.voided ? [{ label: 'Due', value: i.due, kind: 'date' as const }] : []),
           { label: 'Sent', value: i.sent, kind: 'date' },

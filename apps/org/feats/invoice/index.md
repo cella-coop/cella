@@ -235,6 +235,12 @@ amounts typed in euros and VAT rates in percent (`5,5`), so a graft's writes rea
 `invoice-transaction` replaces issue, payment and void with the writes
 that post them. Whom an invoice bills is `contact-invoice`'s.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its standing's tone is its own map, `standingTone` in `models/invoice.ts`,
+read with `standing`, which the collection, the properties and the
+Payments panel all call alike, never a literal in a block's markup.
+
 ## The PDF
 
 An issued invoice's bytes, `/invoices/<id>/content`, are its PDF, which

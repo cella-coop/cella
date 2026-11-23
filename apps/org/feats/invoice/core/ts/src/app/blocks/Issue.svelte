@@ -23,8 +23,8 @@
     <Field label="Unit price, €" name="unit_price" placeholder="1200.00" required />
     <Field label="VAT %" name="vat_rate" value="20" required />
     {#if issue.lines.length > 1}
-      <div><Button lead={verb('Remove line')} onclick={() => issue.remove(line.key)}>Remove line</Button></div>
+      <Button lead={verb('Remove line')} onclick={() => issue.remove(line.key)}>Remove line</Button>
     {/if}
   {/each}
-  <div><Button lead={verb('Add a line')} onclick={() => issue.add()}>Add a line</Button></div>
+  <Button lead={verb('Add a line')} onclick={() => issue.add()}>Add a line</Button>
 </Form>

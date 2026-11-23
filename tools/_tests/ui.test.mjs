@@ -270,6 +270,24 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
 })
 
+test('a native datalist is refused anywhere in the tree, by file and line; the kit\'s own Field, until the combobox replaces it, passes', () => {
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Other.svelte', component('', '<datalist id="x"></datalist>'), true), [
+    "apps/org/core/ui/ts/src/components/Other.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
+  ])
+  assert.deepEqual(problems(block, component('', '<datalist id="x"></datalist>'), false), [
+    `${block}:5: draws a native <datalist>; never native components: compose the kit's combobox`,
+  ])
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<datalist id="x"></datalist>'), true), [])
+})
+
+test("a slice's tone is read from its feat's models/ map, never written as a literal, refused by file and line; Form's and Button's own tone, a design choice and not a status's, and a tone read from a map, pass", () => {
+  assert.deepEqual(problems(block, component('', '<Value value={x} kind="badge" tone="accent" />'), false), [
+    `${block}:5: draws tone="accent" on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  assert.deepEqual(problems(block, component('', '<Form action="x" submit="Go" tone="quiet" />\n<Button tone="primary">Go</Button>'), false), [])
+  assert.deepEqual(problems(block, component('', '<Value value={x} tone={standingTone[x]} />'), false), [])
+})
+
 test('a create form drawn inline on a page is refused by name; New opens it in the Dialog', () => {
   const app = {
     path: 'apps/org/feats/task/core/ts/src/app/index.ts',

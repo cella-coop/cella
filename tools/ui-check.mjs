@@ -260,7 +260,7 @@ const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path
 // The tag names the native-component and the legacy-form checks above
 // already name by themselves, so the general rule below never refuses
 // the same element twice.
-const alreadyNative = new Set(['select', 'option', 'input', 'slot'])
+const alreadyNative = new Set(['select', 'option', 'input', 'datalist', 'slot'])
 
 // The 1-based line a position in `text` falls on.
 const lineAt = (text, at) => text.slice(0, at).split('\n').length
@@ -270,6 +270,11 @@ const lineAt = (text, at) => text.slice(0, at).split('\n').length
 // line in the file the refusal names.
 const blank = (s) => s.replace(/[^\n]/g, ' ')
 const linedMarkup = (text) => text.replace(/<script[\s\S]*?<\/script>/g, blank).replace(/<style[\s\S]*?<\/style>/g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+
+// A native <datalist>, anywhere in the tree: the UI core's own Field
+// still draws one for a free-text choice, until the combobox the
+// library plan names replaces it and takes this exemption with it.
+const datalistKept = new Set(['apps/org/core/ui/ts/src/components/Field.svelte'])
 
 // Each `<input>` tag drawn, read whole past a `>` in a `{…}` expression or
 // a quoted value, as an arrow's, its expressions emptied to `{}`.
@@ -415,6 +420,27 @@ export function problems(path, text, ui) {
     const classed = lined.match(/\sclass\s*=\s*["{]|\sclass:[\w$-]+/)
     if (classed) {
       out.push(`${path}:${lineAt(lined, classed.index)}: draws a class=; a slice styles nothing, only the kit's own components do`)
+    }
+  }
+  // A native <datalist>, anywhere in the tree but where `datalistKept`
+  // still allows one.
+  if (svelte && !datalistKept.has(path)) {
+    const lined = linedMarkup(text)
+    for (const m of lined.matchAll(/<datalist[\s>]/g)) {
+      out.push(`${path}:${lineAt(lined, m.index)}: draws a native <datalist>; never native components: compose the kit's combobox`)
+    }
+  }
+  // A tone is read from its feat's models/ map, never written as a
+  // literal in a slice's markup; Form's and Button's own tone, a
+  // design choice and not a status's, is excepted.
+  if (svelte && isSlice(path, ui)) {
+    const lined = linedMarkup(text)
+    for (const m of lined.matchAll(/<([A-Za-z][\w.:-]*)/g)) {
+      const tag = lined.slice(m.index, ending(lined, m.index, '>') + 1)
+      const tone = tag.match(/\stone\s*=\s*(["'])([^"']*)\1/)
+      if (tone && m[1] !== 'Form' && m[1] !== 'Button') {
+        out.push(`${path}:${lineAt(lined, m.index)}: draws tone="${tone[2]}" on <${m[1]}>; a tone comes from its feat's models/ map, never a literal`)
+      }
     }
   }
   return out

@@ -204,7 +204,9 @@ test('a member of the scope reads every row of the structure', async () => {
   const short: string[] = []
   for (const schema of STRUCTURE) {
     for (const read of (await su.query(OBJECTS, [schema])).rows as Read[]) {
-      if (!read.granted || read.kind === 'function') continue
+      // A circle's unpublished view is its circle's, not the structure's
+      // every member reads (`circle.view`).
+      if (!read.granted || read.kind === 'function' || read.name === 'circle.view') continue
       const [all, n] = [await whole(read.name), await as(read, member)]
       if (n !== all) short.push(`${read.name} shows ${n} of its ${all} rows`)
     }

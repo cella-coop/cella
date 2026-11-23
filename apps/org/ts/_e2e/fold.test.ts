@@ -20,7 +20,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { enrol, forget, profile, revoke } from '@cella/org-person/api'
-import { arrange, hide, icon as circleIcon, show } from '@cella/org-circle/api'
+import { arrange, hide, icon as circleIcon, show, view as saveView } from '@cella/org-circle/api'
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
@@ -294,6 +294,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
   settled(await show({ circle: 'web', group: 'organization', shown: true }, as(yusuf)))
   settled(await hide({ circle: 'web', feature: 'expense', hidden: true }, as(yusuf)))
   settled(await circleIcon({ circle: 'web', icon: 'rocket' }, as(yusuf)))
+  settled(await saveView({ circle: 'web', collection: 'tasks', name: 'Web board', spec: { layout: 'board', by: 'priority' }, published: false }, as(yusuf)))
   await proposed('assembly', 'ag', 'Admit Nadia, create Design, amend Web and its roles, adopt the handbook and the new terms', [
     { kind: 'admit', args: { member: nadia, shares: 20 } },
     { kind: 'circle', args: { id: 'design', name: 'Design', purpose: 'product and service design' } },

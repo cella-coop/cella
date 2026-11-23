@@ -8,7 +8,8 @@
 // Web, finds the timesheets among the assembly's published views, a tab
 // in the assembly, pins it, and reads through it only the timesheets she
 // may read of Web's, as the collection's own query reads them for her,
-// with nothing said of the rest. Run by `cella test e2e circle-views`.
+// with nothing said of the rest; Web's unpublished board is a row she
+// does not read at all. Run by `cella test e2e circle-views`.
 // covers: core task timesheet
 
 import { after, before, test } from 'node:test'
@@ -80,6 +81,19 @@ async function reads(actor: string, collection: string, circle: string): Promise
   }
 }
 
+// The views of Web's `actor` reads by name, as row-level security lets
+// the app read them.
+async function visible(actor: string): Promise<string[]> {
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  try {
+    await app.query(`SELECT set_config('cella.actor', $1, false)`, [actor])
+    return (await app.query<{ name: string }>(`SELECT name FROM circle.view WHERE circle = 'web' ORDER BY name`)).rows.map((r) => r.name)
+  } finally {
+    await app.end()
+  }
+}
+
 eachBrowser((engine, launch) => {
   test(`${engine}: Web's lead saves a board to Web and publishes its timesheets, a member of Web sees the tab, a member outside it reads only what she may`, async () => {
     mkdirSync(shots, { recursive: true })
@@ -117,6 +131,11 @@ eachBrowser((engine, launch) => {
       }
       const id = (await su.query<{ id: string }>(`SELECT id FROM circle.view WHERE name = $1`, [board])).rows[0]!.id
       const hours = (await su.query<{ id: string }>(`SELECT id FROM circle.view WHERE name = $1`, [dashboard])).rows[0]!.id
+
+      // The board unpublished is Web's: Léa, who sits in Web, reads it; Sofia,
+      // outside Web, reads the published timesheets alone.
+      assert.deepEqual((await visible(lea)).filter((n) => n.endsWith(engine)), [board, dashboard].sort(), `${engine}: Léa reads both of Web's views`)
+      assert.deepEqual((await visible(sofia)).filter((n) => n.endsWith(engine)), [dashboard], `${engine}: Sofia reads Web's published view alone, not its unpublished board`)
 
       // Léa, a member of Web, in Web: the board is a tab, Web's tasks alone.
       const member = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })

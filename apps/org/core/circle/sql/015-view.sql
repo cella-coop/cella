@@ -48,13 +48,16 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 GRANT SELECT ON circle.view TO cella_app, cella_guards;
 GRANT INSERT ON circle.view TO cella_app;
 
--- The structure's, read as a circle's rows of its features are: a member
--- of the scope reads every view, as the assembly's published views list
--- them, the shell drawing a circle's unpublished ones only in it.
+-- An unpublished view is its circle's: read by those who sit in the
+-- circle and those whose mandates for `arrange-features` cover it; a
+-- published one by every member of the scope too, and by a reader the
+-- coop publishes its circles to, as the assembly's published views list
+-- them.
 ALTER TABLE circle.view ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.view TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR circle = ANY ((SELECT circle.own())::text[])
-    OR (SELECT circle.published('circles'))) WITH CHECK (true);
+  USING ((SELECT circle.whole()) OR circle = ANY ((SELECT circle.own())::text[])
+    OR circle = ANY ((SELECT cella.covered('arrange-features'))::text[])
+    OR (published AND ((SELECT circle.inside()) OR (SELECT circle.published('circles'))))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.view FOR SELECT TO cella_guards USING (true);
 
 -- circle:view:save: the view its entry names, as it names it.

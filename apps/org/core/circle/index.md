@@ -724,8 +724,9 @@ on the collection's circle and across circles, through the collection's
 one query and the reads that exist, no aggregate, analytical contract
 or report kind of its own, so row-level security and the disclosure
 policies bound what each reader sees of it, and nothing says how many
-rows it leaves out. The views are the structure's, read as a circle's
-rows of its features are ([who reads it](#who-reads-the-structure)). A
+rows it leaves out. An unpublished view is its circle's: those who sit
+in the circle read it, and those whose mandates for `arrange-features`
+cover it; a published one every member of the scope reads too. A
 view is not proposed by motion, renamed or removed yet; a save makes a
 new one.
 

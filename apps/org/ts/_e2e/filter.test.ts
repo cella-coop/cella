@@ -123,7 +123,8 @@ eachBrowser((browserName, launch) => {
       }
       const visit = async (path: string) => {
         await settled()
-        await page.goto(`${base}${path}`)
+        // Across circles, as the rows it is held to are read whole.
+        await page.goto(`${base}${path}${path.includes('?') ? '&' : '?'}across=1`)
         // Not `networkidle` alone: no browser promises a quiet network
         // within the window a test can wait. The View panel is what
         // every caller reads next.
@@ -273,7 +274,7 @@ eachBrowser((browserName, launch) => {
 
       // Expenses' own look is a board; bare, it draws its own default
       // form, nothing changed from it.
-      await page.goto(`${base}/expenses`)
+      await page.goto(`${base}/expenses?across=1`)
       // Not `networkidle` alone: no browser promises a quiet network
       // within the window a test can wait. The filter bar is what this
       // visit needs next.
@@ -311,7 +312,7 @@ eachBrowser((browserName, launch) => {
 
       // Grouped by nothing and in the collection's own order, for a
       // deterministic check that typing filters live.
-      await page.goto(`${base}/expenses?view=list&by=&sort=`)
+      await page.goto(`${base}/expenses?across=1&view=list&by=&sort=`)
       // Not `networkidle` alone, as above; the filter bar is what this
       // visit needs before the next key is pressed. "/" is a shortcut,
       // not a click on a found element, so it has no retry of its own if
@@ -375,7 +376,7 @@ eachBrowser((browserName, launch) => {
       assert.equal(await page.locator('.bar .chip', { hasText: 'Status is' }).count(), 0, `${browserName}: × removes the condition at once`)
 
       // A filter in the address is shareable and survives a reload.
-      const direct = `${base}/expenses?view=list&by=&sort=&where=${encodeURIComponent(JSON.stringify([{ field: 'status', is: [a] }]))}`
+      const direct = `${base}/expenses?across=1&view=list&by=&sort=&where=${encodeURIComponent(JSON.stringify([{ field: 'status', is: [a] }]))}`
       await page.goto(direct)
       // Not `networkidle` alone, as above; the status chip is what this
       // visit and the reload after it need.
@@ -410,7 +411,7 @@ eachBrowser((browserName, launch) => {
       await phone.close()
 
       // Save and Reset, at the bar's end, once the view differs from All.
-      await page.goto(`${base}/expenses`)
+      await page.goto(`${base}/expenses?across=1`)
       // Not `networkidle` alone, as above; the filter bar is what
       // `addFilter` needs next.
       await filterButton(page).waitFor()
@@ -424,8 +425,13 @@ eachBrowser((browserName, launch) => {
       await page.getByRole('button', { name: 'Save', exact: true }).waitFor()
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
       await page.waitForURL((u) => !u.searchParams.has('where'))
-      await page.locator('.bar .chip').first().waitFor({ state: 'detached' })
-      assert.equal(await page.locator('.bar .chip').count(), 0, `${browserName}: Reset returns to All's own form, the bar empty again`)
+      // Reset returns to All, which reads the circle Julien is in: its
+      // chip, the circle's own condition, is the bar's one chip.
+      const filtering = page.locator('.bar .chip', { hasNotText: 'Circle is' })
+      await filtering.first().waitFor({ state: 'detached' })
+      assert.equal(await filtering.count(), 0, `${browserName}: Reset returns to All's own form, no condition but the circle's`)
+      await page.goto(`${base}/expenses?across=1`)
+      await page.waitForLoadState('networkidle')
 
       // Save, through the View panel's own naming form, since All is no
       // viewer's own.

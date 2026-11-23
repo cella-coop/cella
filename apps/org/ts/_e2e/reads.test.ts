@@ -591,13 +591,17 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
   // The table's rows, past its header and the groups' headers.
   const rows = (html: string) => (html.match(/<tr\b(?![^>]*\bgroup\b)/g) ?? []).length - 1
   const started = performance.now()
-  const first = await shell.page('/timesheets?across=1', julien)
+  const first = await shell.page('/timesheets', julien)
   const took = performance.now() - started
   assert.equal(first.status, 200)
   assert.equal(rows(first.text), 100, 'the table draws a hundred rows')
   assert.match(first.text, /Show 100 more/)
   const all = Number(first.text.match(/title="View All timesheets (\d+)"/)?.[1])
-  assert.ok(all >= 50838, `the All tab counts every entry: ${all}`)
+  // Julien is in the assembly, which owns the load, and reads every
+  // entry it owns.
+  const owned = (await su.query<{ n: number }>(`SELECT count(*)::int AS n FROM timesheet.entry WHERE circle = circle.assembly()`)).rows[0]!.n
+  assert.ok(owned >= 50000, 'the assembly owns the load')
+  assert.equal(all, owned, `the All tab counts every entry of the assembly's: ${all}`)
   assert.ok(first.text.length < 2_000_000, `the page carries a page of rows, not fifty thousand: ${first.text.length} bytes`)
   console.log(`# /timesheets over ${all} entries: ${Math.round(took)} ms, ${first.text.length} bytes`)
 
@@ -608,7 +612,7 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
     const db = await as(julien)
     const lean = source('timesheets', null, needing('timesheets', [])) as Source
     assert.ok(lean.shown?.length, 'the timesheets page shows an extension it keeps and orders by no field of')
-    const { text, values: params } = composed(lean, { keep: { where: [] }, limit: 100 })
+    const { text, values: params } = await composed(db, lean, { keep: { where: [] }, limit: 100 })
     const [{ 'QUERY PLAN': [plan] }] = (await db.query(`EXPLAIN (ANALYZE, VERBOSE, FORMAT JSON) ${text}`, params)).rows
     type Node = { 'Subplan Name'?: string; 'Actual Rows': number; 'Actual Loops': number; Schema?: string; Plans?: Node[] }
     const nodes = (n: Node): Node[] => [n, ...(n.Plans ?? []).flatMap(nodes)]
@@ -634,13 +638,15 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
     console.log(`# the timesheets page's read: ${await timed(source('timesheets') as Source)} ms with every extension over every row, ${await timed(lean)} ms with ${lean.shown?.length} shown over the drawn rows alone`)
   }
 
-  const more = await shell.page('/timesheets?across=1&n=250', julien)
+  const more = await shell.page('/timesheets?n=250', julien)
   assert.equal(rows(more.text), 250, 'the address asks for more')
 
   // A sort orders all fifty thousand before the page is cut: the next
   // hundred continue the first.
   const db = await as(julien)
-  const entries = source('timesheets') as Source
+  // Read as the page reads them, in the assembly Julien is in.
+  const ag = (await su.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0]!.id
+  const entries = source('timesheets', ag) as Source
   for (const sort of [{ field: 'hours', dir: 'desc' }, { field: 'day', dir: 'asc' }] as Sort[]) {
     const [one, two] = [await page(db, entries, { where: [], sort }, 100), await page(db, entries, { where: [], sort }, 100, 100)]
     const held = (r: { id: string } | undefined) => (r as Record<string, number | string> | undefined)?.[sort.field] ?? ''
@@ -658,20 +664,20 @@ test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn
   )
   assert.ok((grouped.groups.internal ?? 0) >= 16666 && (grouped.groups.billable ?? 0) >= 33333, `each group counted whole: ${JSON.stringify(grouped.groups)}`)
   // In the read's own order, so the groups run from billable.
-  const byKind = await shell.page('/timesheets?across=1&by=billable&sort=', julien)
+  const byKind = await shell.page('/timesheets?by=billable&sort=', julien)
   assert.equal((byKind.text.match(/<tr class="group/g) ?? []).length, 1, 'a page within one group heads it once')
   assert.match(byKind.text, new RegExp(`>${grouped.groups.billable}</span>`), 'its header counts the whole group')
 
-  const sorted = await shell.page('/timesheets?across=1&sort=-day', julien)
+  const sorted = await shell.page('/timesheets?sort=-day', julien)
   assert.match(sorted.text, /aria-sort="descending"[^>]*>(?:(?!<\/th>)[\s\S])*Day/, 'the Day header says the rows are sorted by it, descending')
   assert.equal(rows(sorted.text), 100, 'a sorted view draws a page')
 
-  const filtered = await shell.page('/timesheets?across=1&q=load%2049999', julien)
+  const filtered = await shell.page('/timesheets?q=load%2049999', julien)
   assert.equal(rows(filtered.text), 1, 'the text filter keeps the one entry in SQL')
   assert.match(filtered.text, /1 of \d+ · “load 49999”/)
 
   const unbillable = encodeURIComponent(JSON.stringify([[{ field: 'billable', is: ['internal'] }], [{ field: 'nothing', is: ['x'] }]]))
-  const tallies = (await shell.json(`/timesheets?where=${unbillable}&across=${encodeURIComponent(JSON.stringify([true, true]))}`, julien)) as (number | null)[]
+  const tallies = (await shell.json(`/timesheets?where=${unbillable}`, julien)) as (number | null)[]
   assert.ok(typeof tallies[0] === 'number' && tallies[0] >= 16666, `a viewer's own view is counted on the server: ${tallies[0]}`)
   assert.equal(tallies[1], null, 'a view naming no field of the collection counts nothing')
   // The load goes again, with the month it opened, so the log folds into

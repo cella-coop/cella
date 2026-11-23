@@ -1306,7 +1306,10 @@ choose: Overview, Roles, Policies, the policies in force, which motion
 fills, and Settings, its terms and the roles a motion makes, which
 membership-motion fills; a tab no slice fills is not shown. Its
 projects, motions, meetings and every other collection whose rows name
-it are jumps in Related. Its header offers "View as this
+it are jumps in Related, each counting the rows of the circle the
+member is in, as the collection it lands on reads them, so in the
+assembly a working circle's page jumps only to what the assembly owns
+of it, and in that circle to its own. Its header offers "View as this
 circle", which puts the member in it and returns to the home page,
 and "Stop viewing as this circle" where they are in it already, which puts
 them back in the assembly, whose own page offers neither then; the coop

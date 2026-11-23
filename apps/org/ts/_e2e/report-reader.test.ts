@@ -91,7 +91,8 @@ async function through(id: string, saved: Parameters<typeof custom>[1], actor: s
 
 // What the expenses' page shows `actor`.
 async function listed(actor: string) {
-  const page = await shell.page('/expenses', actor)
+  // Across circles, as her report reads every circle's expenses.
+  const page = await shell.page('/expenses?across=1', actor)
   assert.equal(page.status, 200)
   return shown(page.text, [...theirs, hers])
 }

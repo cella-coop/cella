@@ -93,7 +93,8 @@ test('a worker reads their own payslips and no colleague\'s; finance reads every
 })
 
 test('reading follows the mandates: Inès reads Web\'s expenses and not Marketing\'s, Chloé every circle\'s by open books, and her own pay and not Yusuf\'s', async () => {
-  const scoped = await page('/expenses', ines)
+  // Across circles, so the page holds every expense she may read.
+  const scoped = await page('/expenses?across=1', ines)
   assert.equal(scoped.status, 200)
   assert.ok(scoped.text.includes('ex-0002'), 'Inès, in Web, reads Web\'s expense by read on her own circle')
   assert.ok(scoped.text.includes('ex-0004'), 'and the assembly\'s, the whole coop\'s')
@@ -101,7 +102,7 @@ test('reading follows the mandates: Inès reads Web\'s expenses and not Marketin
   assert.equal((await page('/expenses/ex-0003', ines)).status, 404, 'Marketing\'s expense is none to her')
   assert.deepEqual(await reading(ines, `SELECT id FROM expense.expense WHERE circle = 'marketing'`), [], 'and a direct query as the app role reads none of Marketing\'s')
 
-  const expenses = await page('/expenses', chloe)
+  const expenses = await page('/expenses?across=1', chloe)
   for (const id of ['ex-0002', 'ex-0003', 'ex-0004']) {
     assert.ok(expenses.text.includes(id), `Chloé, a member, reads ${id} by open books`)
   }

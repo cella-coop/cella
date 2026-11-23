@@ -74,17 +74,18 @@ test('the work pages render, each collection in its own layout', async () => {
     ['/contacts/halles?tab=projects', 'Les Halles Paysannes, online shop'],
     ['/invoices/F-2026-0054', 'Les Halles Paysannes, online shop'],
   ]
-  for (const [path, says] of pages) {
+  // Across circles, so a list holds every circle's rows Thomas reads.
+  for (const [path, says] of pages.map(([p, s]) => [`${p}${p.includes('?') ? '&' : '?'}across=1`, s])) {
     const { status, text } = await shell.page(path, thomas)
     assert.equal(status, 200, path)
     assert.ok(text.includes(says), `${path} says ${says}`)
   }
   // A project's Tasks tab lists the tasks collection scoped to it: the
   // shop's tasks, and none of another project's.
-  const scoped = (await shell.page('/projects/halles-shop?tab=tasks', thomas)).text
+  const scoped = (await shell.page('/projects/halles-shop?tab=tasks&across=1', thomas)).text
   assert.ok(scoped.includes('href="/tasks/t-6"') && !scoped.includes('Press check at the printer'), "the shop's Tasks tab lists its tasks alone")
   assert.ok(!scoped.includes('aria-label="Views"'), 'under the project\'s header, with no views of its own')
-  const commissioned = (await shell.page('/contacts/halles?tab=projects', thomas)).text
+  const commissioned = (await shell.page('/contacts/halles?tab=projects&across=1', thomas)).text
   assert.ok(commissioned.includes('href="/projects/halles-shop"') && !commissioned.includes('href="/projects/ferrand-packaging"'), "a contact's Projects tab lists the projects it commissioned alone")
   // An invoice is the circle's whose project it bills: F-2026-0052 is
   // Brand's, so Inès, in Web and no member, reads none of it and finds no
@@ -96,15 +97,15 @@ test('the work pages render, each collection in its own layout', async () => {
   assert.ok((await shell.page('/invoices/F-2026-0052', hugo)).text.includes('Maison Ferrand, packaging'), 'and Brand\'s lead reads it')
   const time = await shell.page('/timesheets', thomas)
   assert.ok(!time.text.includes('Books, invoicing, payroll and contracts'), 'Thomas reads his own time, not Julien\'s')
-  const projects = await shell.page('/projects', thomas)
+  const projects = await shell.page('/projects?across=1', thomas)
   assert.match(projects.text, /class="list[\s"]/, 'projects open as a list, by circle')
   assert.ok(projects.text.includes('Les Halles Paysannes') && projects.text.includes('3 / 4'), 'a row names its contact and its milestones')
-  const tasks = await shell.page('/tasks', thomas)
+  const tasks = await shell.page('/tasks?across=1', thomas)
   assert.match(tasks.text, /class="board[\s"]/, 'tasks open as a board')
   for (const l of ['backlog', 'next', 'active', 'review', 'done']) {
     assert.ok(tasks.text.includes(`data-drop-list="${l}"`), `the board has its ${l} column`)
   }
-  assert.match((await shell.page('/timesheets', thomas)).text, /class="table[\s"]|<table/, 'timesheets open as a table')
+  assert.match((await shell.page('/timesheets?across=1', thomas)).text, /class="table[\s"]|<table/, 'timesheets open as a table')
   const tabs = await shell.page('/projects/halles-shop', thomas)
   for (const tab of ['Overview', 'Tasks', 'Milestones', 'Budget']) {
     assert.ok(tabs.text.includes(`>${tab}<`), `a project's page has its ${tab} tab`)
@@ -129,7 +130,7 @@ test('Thomas creates a task; Yusuf gives it to him and files it under the shop\'
   const away = await shell.act(`/tasks/${task}`, 'assign', { member: 'ines@lanterne.example' }, yusuf)
   assert.equal(away.state, 'refused')
   assert.match(away.reason ?? '', /ines@lanterne.example is no active member/)
-  assert.ok(lane(swimlane((await shell.page('/tasks', thomas)).text, shop), 'next').includes('Audit the checkout for RGAA'), 'it waits in Next')
+  assert.ok(lane(swimlane((await shell.page('/tasks?across=1', thomas)).text, shop), 'next').includes('Audit the checkout for RGAA'), 'it waits in Next')
 })
 
 test('Thomas drags it into Active, then Review, then Done, each drop a write signed as him', async () => {
@@ -138,7 +139,7 @@ test('Thomas drags it into Active, then Review, then Done, each drop a write sig
   for (const to of ['active', 'review']) {
     const moved = await shell.act(`/tasks/${task}`, 'move', { to }, thomas)
     assert.deepEqual([moved.op, moved.state], ['task:task:move', 'settled'])
-    assert.ok(lane(swimlane((await shell.page('/tasks', thomas)).text, shop), to).includes('Audit the checkout for RGAA'), `it moves into ${to}`)
+    assert.ok(lane(swimlane((await shell.page('/tasks?across=1', thomas)).text, shop), to).includes('Audit the checkout for RGAA'), `it moves into ${to}`)
   }
   const done = await shell.act(`/tasks/${task}`, 'complete', { to: 'done' }, thomas)
   assert.deepEqual([done.op, done.state], ['task:task:complete', 'settled'])

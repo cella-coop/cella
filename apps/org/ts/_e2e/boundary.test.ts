@@ -125,22 +125,22 @@ test('in every browser, a page opened draws its skeleton while its query is held
       // and another collection's from the item, a query not read before,
       // since one the browser holds answers at once.
       await open('/motions/m-2026-012', 'passes by consent')
-      await open('/documents', 'Rate card 2027')
+      await open('/documents?across=1', 'Rate card 2027')
       // A project's tasks, which its graft reads through a query written
       // in SQL, render on its page as any item's data.
-      await open('/projects/halles-shop?tab=tasks', 'Fix VAT display on mixed baskets')
+      await open('/projects/halles-shop?tab=tasks&across=1', 'Fix VAT display on mixed baskets')
       // A settings page reads through its own query, as a collection does.
       await open('/settings/account', 'Profile')
       await follow('/settings/nowhere')
       await page.locator('[data-failed]').waitFor({ state: 'visible' })
       assert.ok(await page.getByText('There is no settings page nowhere').isVisible(), `${engine}: a settings page that is not there draws its failed snippet`)
-      await follow('/documents')
+      await follow('/documents?across=1')
       await page.getByText('Rate card 2027').first().waitFor({ state: 'visible' })
 
       // The same page reading again, for another address: it keeps what
       // it shows, its frame busy, and draws no skeleton.
       await held()
-      await follow('/documents?q=Rate')
+      await follow('/documents?across=1&q=Rate')
       await page.locator('[aria-busy="true"]').first().waitFor({ state: 'visible' })
       assert.ok(await page.getByText('Rate card 2027').first().isVisible(), `${engine}: the content stays while it reads again`)
       assert.equal(await page.locator('[data-pending]').count(), 0, `${engine}: and no skeleton replaces it`)

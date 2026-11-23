@@ -179,7 +179,8 @@ eachBrowser((browserName, launch) => {
       }
       const visit = async (path: string) => {
         await settled()
-        await page.goto(`${base}${path}`)
+        // Across circles, as the rows it is held to are read whole.
+        await page.goto(`${base}${path}${path.includes('?') ? '&' : '?'}across=1`)
         // Not `networkidle` alone: no browser promises a quiet network
         // within the window a test can wait. The View panel is what
         // every caller reads next.

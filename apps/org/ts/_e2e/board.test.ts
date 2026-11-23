@@ -40,7 +40,8 @@ eachBrowser((browserName, launch) => {
       const page = await context.newPage()
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.goto(`${base}/tasks`)
+      // Across circles, the board of every circle's tasks she reads.
+      await page.goto(`${base}/tasks?across=1`)
       // Not `networkidle` alone: Firefox, on a cold profile's first
       // navigation, can stay busy past the test's window. A card in Next
       // is what the drag needs; the short, best-effort wait after it lets

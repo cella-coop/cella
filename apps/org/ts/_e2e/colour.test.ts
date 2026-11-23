@@ -137,7 +137,8 @@ eachBrowser((browserName, launch) => {
         page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
         // The meetings open coloured by their circle; asked for nothing,
         // the calendar has no legend.
-        await page.goto(`${base}/meetings?at=2026-10-01&by=`)
+        // Across circles, so the calendar holds every circle's meetings.
+        await page.goto(`${base}/meetings?at=2026-10-01&by=&across=1`)
         // Not `networkidle` alone: no browser promises a quiet network
         // within the window a test can wait. The View panel is what this
         // visit needs next.

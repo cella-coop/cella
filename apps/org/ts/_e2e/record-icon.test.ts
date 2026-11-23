@@ -70,7 +70,7 @@ eachBrowser((name, launch) => {
       assert.notEqual(rocket, briefcase, `${name}: the header's mark changed from the collection's to the project's own`)
       await page.screenshot({ path: `${shots}/record-icon-${name}-set.png`, fullPage: true })
 
-      await page.goto(`${base}/projects`)
+      await page.goto(`${base}/projects?across=1`)
       // Not `networkidle` alone, as above; the project's own tile is
       // what this visit needs next.
       const item = page.locator('.tile').filter({ has: page.getByText(title, { exact: true }) }).first()
@@ -97,7 +97,7 @@ eachBrowser((name, launch) => {
       assert.equal(cleared.rows[0]?.icon, null, `${name}: the icon cleared`)
       assert.equal(await markOf(h1), briefcase, `${name}: the header wears the collection's icon again`)
 
-      await page.goto(`${base}/projects`)
+      await page.goto(`${base}/projects?across=1`)
       // Not `networkidle` alone, as above; the project's own tile is
       // what this visit needs next.
       const again = page.locator('.tile').filter({ has: page.getByText(title, { exact: true }) }).first()

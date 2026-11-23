@@ -10,12 +10,17 @@ const from = `FROM timesheet.entry e
   JOIN timesheet.sheet s ON s.member = e.member AND s.month = timesheet.month_of(e.day) AND s.circle = e.circle`
 
 // Every entry as the collection lists it, the latest day first: its kind
-// as its badge shows it, and its note or, without one, its hours.
+// as its badge shows it, and its note or, without one, its hours; its
+// month and where it stands read from its period itself, as the sheet
+// reads them, never through the sheet's sums over every entry, which
+// leave the planner no estimate of how many entries the join keeps.
 export const entries: Read = {
-  sql: `SELECT e.id::text AS id, e.circle, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, s.month, ${hours} AS hours,
+  sql: `SELECT e.id::text AS id, e.circle, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, p.month, ${hours} AS hours,
           CASE WHEN e.billable THEN 'billable' ELSE 'internal' END AS billable,
-          coalesce(nullif(e.note, ''), ${hours}::text || ' h') AS note, s.state, e.id AS n
-        ${from}`,
+          coalesce(nullif(e.note, ''), ${hours}::text || ' h') AS note,
+          CASE WHEN p.approved IS NOT NULL THEN 'approved' WHEN p.submitted IS NOT NULL THEN 'submitted' ELSE 'open' END AS state, e.id AS n
+        FROM timesheet.entry e
+        JOIN timesheet.period p ON p.member = e.member AND p.month = timesheet.month_of(e.day) AND p.circle = e.circle`,
   order: 'day DESC, member, n',
 }
 

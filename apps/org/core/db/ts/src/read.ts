@@ -146,12 +146,33 @@ export async function made(db: Db, ids: string[]): Promise<Record<string, Made>>
 // where nothing after this reads it (`ordering`), as a count or a value
 // never does, it is left `0` so the source's own sort, which can cost as
 // much as the rows it orders, is never run for nothing.
-function rows(st: Statement, s: Source, every = false, o = 'o', r = 'r', ordering = true): string {
-  const lens = s.lens ? st.p(s.lens) : null
-  const lensed = lens ? ` WHERE coalesce(to_jsonb(x)->>'circle', ${lens}) = ${lens}` : ''
+
+// Whether each of a source's selects names the circle that owns its rows,
+// asked of the database once per select and kept: where it does, the
+// circle the member is in is a condition on that column, which Postgres
+// pushes into the select and estimates from the table's statistics, where
+// a test of each row's JSON is one it cannot see into, guesses keeps
+// almost nothing, and so joins the extensions row by row. No lens, none.
+const owns = new Map<string, boolean>()
+async function owners(db: Db, s: Source): Promise<boolean[]> {
+  if (!s.lens) {
+    return s.rows.map(() => false)
+  }
+  return Promise.all(
+    s.rows.map(async (rd) => {
+      if (!owns.has(rd.sql)) {
+        owns.set(rd.sql, (await db.query<{ owns: boolean }>(`SELECT ${owning(rd)} AS owns`)).rows[0]?.owns ?? false)
+      }
+      return owns.get(rd.sql)!
+    }),
+  )
+}
+function rows(st: Statement, s: Source, owned: boolean[], every = false, o = 'o', r = 'r', ordering = true): string {
+  const lens = s.lens && owned.some(Boolean) ? st.p(s.lens) : null
+  const lensed = (i: number) => (lens && owned[i] ? ` WHERE (x.circle IS NULL OR x.circle::text = ${lens})` : '')
   const from = s.rows.length
     ? s.rows
-        .map((rd, i) => `SELECT ${i} AS src, ${ordering ? `row_number() OVER (ORDER BY ${rd.order})` : '0::bigint'} AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed}`)
+        .map((rd, i) => `SELECT ${i} AS src, ${ordering ? `row_number() OVER (ORDER BY ${rd.order})` : '0::bigint'} AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed(i)}`)
         .join('\n  UNION ALL\n  ')
     : `SELECT 0 AS src, 0::bigint AS at, NULL::jsonb AS row WHERE false`
   const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
@@ -283,7 +304,8 @@ export async function read(
   s: Source,
   a: Asked,
 ): Promise<{ rows: { id: string }[]; counts: number[]; values: Record<string, string[]>; groups: Record<string, number>; cells: Cells; whole: boolean }> {
-  const { text, values, keys } = composing(s, a)
+  const owned = await owners(db, s)
+  const { text, values, keys } = composing(s, a, owned)
   const found = text
     ? (
         await db.query<{ rows?: { id: string }[]; counts?: number[]; values?: Record<string, string[]>; groups?: Record<string, number>; cells?: (string | number)[][]; whole?: boolean }>(
@@ -305,12 +327,12 @@ export async function read(
 // The one statement `read` runs for what a page asks, its text and its
 // parameters, none where it asks nothing: what a test explains to see
 // how many rows each part of it reads.
-export const composed = (s: Source, a: Asked) => {
-  const { text, values } = composing(s, a)
+export const composed = async (db: Db, s: Source, a: Asked) => {
+  const { text, values } = composing(s, a, await owners(db, s))
   return { text, values }
 }
 
-function composing(s: Source, a: Asked): { text: string; values: unknown[]; keys: string[] } {
+function composing(s: Source, a: Asked, owned: boolean[]): { text: string; values: unknown[]; keys: string[] } {
   const st = new Statement()
   const ctes: string[] = []
   const parts: string[] = []
@@ -376,7 +398,7 @@ function composing(s: Source, a: Asked): { text: string; values: unknown[]; keys
   if (beside) {
     ctes.push(`lg AS MATERIALIZED (SELECT * FROM ${making('r')})`)
   }
-  const text = parts.length ? `${rows(st, s, every, 'o', 'r', ordering)}${ctes.map((c) => `, ${c}`).join('')}\nSELECT ${parts.join(',\n  ')}` : ''
+  const text = parts.length ? `${rows(st, s, owned, every, 'o', 'r', ordering)}${ctes.map((c) => `, ${c}`).join('')}\nSELECT ${parts.join(',\n  ')}` : ''
   return { text, values: st.params, keys }
 }
 
@@ -421,6 +443,7 @@ export async function tallied(db: Db, many: { key: string; s: Source; where: Con
   if (!many.length) {
     return {}
   }
+  const owned = await Promise.all(many.map((m) => owners(db, m.s)))
   const st = new Statement()
   const ctes: string[] = []
   const cols: string[] = []
@@ -432,7 +455,7 @@ export async function tallied(db: Db, many: { key: string; s: Source; where: Con
     // keeps; the rest join it as one more pair of CTEs in the same clause.
     // A tally never orders its rows, only counts them, so each source's
     // own sort is skipped (`ordering` false).
-    ctes.push(rows(st, m.s, every, o, r, false).replace(/^WITH /, ''))
+    ctes.push(rows(st, m.s, owned[i]!, every, o, r, false).replace(/^WITH /, ''))
     const where = m.where.length ? m.where.map((c) => condition(st, c)).join(' AND ') : 'true'
     cols.push(`(SELECT count(*) FROM ${r} WHERE ${where}) AS c${i}`)
   })

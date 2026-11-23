@@ -125,7 +125,7 @@ test('a collection’s query string takes what its page’s address takes, and w
   assert.equal(viewed.status, 200)
   assert.equal((viewed.body.spec as { layout: string }).layout, 'table', 'the layout the address names')
   assert.notEqual((all.body.spec as { layout: string }).layout, 'table', 'not the collection’s own')
-  const filtered = await get('/api/expenses?q=ex-0003', chloe)
+  const filtered = await get('/api/expenses?across=1&q=ex-0003', chloe)
   assert.deepEqual((filtered.body.rows as { id: string }[]).map((r) => r.id), ['ex-0003'], 'the rows the text filter holds')
   const nowhere = await get('/api/nowhere', chloe)
   assert.equal(nowhere.status, 404)

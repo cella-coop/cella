@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import type { HTMLAttributes } from 'svelte/elements'
   import { CheckCircle } from '../icons.ts'
   import Icon from './Icon.svelte'
 
@@ -8,29 +9,32 @@
   // root, and at its foot the box that replies. A resolved thread folds to
   // one quiet line saying so, which opens it to read. `id` is the thread's
   // own, an anchor a notification or Related jumps to, in place of a
-  // slice's own wrapping div naming it.
+  // slice's own wrapping div naming it; its other attributes, as a
+  // feat's own hook on the thread (`data-thread`, `data-resolved`), pass
+  // through the same way.
   let {
     id,
     resolved = null,
     children,
     reply,
+    ...rest
   }: {
     id?: string
     // What its fold says, as `Resolved on 3 March`; none while it is open.
     resolved?: string | null
     children: Snippet
     reply?: Snippet
-  } = $props()
+  } & HTMLAttributes<HTMLElement> = $props()
 </script>
 
 {#if resolved}
-  <details {id} class="card resolved" data-conversation>
+  <details {id} class="card resolved" data-conversation {...rest}>
     <summary><Icon icon={CheckCircle} /> {resolved}</summary>
     <div class="messages">{@render children()}</div>
     {#if reply}<div class="reply">{@render reply()}</div>{/if}
   </details>
 {:else}
-  <section {id} class="card" data-conversation>
+  <section {id} class="card" data-conversation {...rest}>
     <div class="messages">{@render children()}</div>
     {#if reply}<div class="reply">{@render reply()}</div>{/if}
   </section>

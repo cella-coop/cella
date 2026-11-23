@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import type { HTMLAttributes } from 'svelte/elements'
   import { place } from '../models/place.ts'
 
   // The one popover: what a trigger opens, in the top layer, so no
@@ -12,7 +13,8 @@
   // condition just added opens to pick its values; `onopen` hears it open
   // and `onclose` hears it close. `form` is the preset a form popover
   // takes, `menu` false, `wide` and its trigger read as a button at
-  // once, as a motion's Propose.
+  // once, as a motion's Propose. Its own attributes pass through to the
+  // trigger button, as the body's toolbar names its own link control's.
   let {
     label,
     trigger,
@@ -28,6 +30,7 @@
     onopen,
     onclose,
     form = false,
+    ...rest
   }: {
     // The trigger is an icon alone, as `Button`'s `icon`: named by `label`.
     icon?: boolean
@@ -56,7 +59,7 @@
     // The form preset: no menu, wide, its trigger a button, one flag in
     // place of the three.
     form?: boolean
-  } = $props()
+  } & HTMLAttributes<HTMLButtonElement> = $props()
 
   const id = $props.id()
   const asMenu = $derived(form ? false : menu)
@@ -110,7 +113,7 @@
   }
 </script>
 
-<button type="button" class="trigger" class:button={button || form} class:chip class:icon popovertarget={id} title={icon ? label : undefined} aria-label={icon ? label : undefined} aria-haspopup={asMenu ? 'menu' : 'dialog'} aria-describedby="{id}-about" style:anchor-name="--{id}">
+<button type="button" class="trigger" class:button={button || form} class:chip class:icon popovertarget={id} title={icon ? label : undefined} aria-label={icon ? label : undefined} aria-haspopup={asMenu ? 'menu' : 'dialog'} aria-describedby="{id}-about" style:anchor-name="--{id}" {...rest}>
   {@render trigger()}
   <span id="{id}-about" hidden>{label}</span>
 </button>

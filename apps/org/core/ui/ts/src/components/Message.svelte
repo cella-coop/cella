@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import type { HTMLAttributes } from 'svelte/elements'
   import { useShell } from '../hooks/useShell.ts'
   import { date, relative } from '../models/format.ts'
   import Avatar from './Avatar.svelte'
@@ -11,7 +12,9 @@
   // Its `actions`, small icon buttons, sit at its top right, shown on
   // hover or focus, always where there is no hover. A reply is set in by
   // how deep it is. `who` draws the name where a slice draws people its
-  // own way; else it is the person's name as the coop knows it.
+  // own way; else it is the person's name as the coop knows it. Its
+  // other attributes, as a feat's own `data-comment`, pass through, in
+  // place of a slice's own wrapping div naming it.
   let {
     author,
     name,
@@ -22,6 +25,7 @@
     children,
     actions,
     foot,
+    ...rest
   }: {
     // Its author's address.
     author: string
@@ -35,13 +39,13 @@
     children: Snippet
     actions?: Snippet
     foot?: Snippet
-  } = $props()
+  } & HTMLAttributes<HTMLElement> = $props()
 
   const shell = useShell()
   const known = $derived(name ?? shell.name(author) ?? author)
 </script>
 
-<article class="message" class:marked style:--depth={Math.min(depth, 4)}>
+<article class="message" class:marked style:--depth={Math.min(depth, 4)} {...rest}>
   <header>
     <Avatar name={known} size="1.25rem" />
     <span class="who">{#if who}{@render who()}{:else if name}{name}{:else}<Person address={author} />{/if}</span>

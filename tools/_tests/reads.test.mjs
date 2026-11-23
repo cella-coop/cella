@@ -47,6 +47,18 @@ CREATE POLICY own ON ledger.kind FOR SELECT TO cella_app USING ((SELECT cella.wr
   assert.equal(errors, '')
 })
 
+test('a graft\'s reach read as a set, asked once per query, is of the known pattern', async () => {
+  const errors = await check(`DROP POLICY circle ON ledger.line;
+CREATE POLICY reads ON ledger.line FOR SELECT TO cella_app USING ((SELECT cella.sees('ledger')) OR member = cella.reader() OR account = ANY ((SELECT cella.reached('ledger'))::text[]));
+CREATE POLICY guards ON ledger.line FOR SELECT TO cella_guards USING (true);`)
+  assert.equal(errors, '')
+  // Another feat's reach, or one no reach answers, opens no row of its own.
+  const other = await check(`CREATE POLICY other ON ledger.line FOR SELECT TO cella_app USING (account = ANY ((SELECT cella.reached('payslip'))::text[]));`)
+  assert.match(other, /the policy other on ledger.line reads by no known pattern/)
+  const loose = await check(`CREATE POLICY loose ON ledger.line FOR SELECT TO cella_app USING (account = ANY ((SELECT cella.circles('ledger') || '{x}')::text[]));`)
+  assert.match(loose, /the policy loose on ledger.line reads by no known pattern/)
+})
+
 test('a slice never disables nor unforces row-level security on its table', async () => {
   assert.match(await check('ALTER TABLE ledger.line DISABLE ROW LEVEL SECURITY;'), /disables row-level security on ledger.line/)
   assert.match(await check('ALTER TABLE ledger.line NO FORCE ROW LEVEL SECURITY;'), /unforces row-level security on ledger.line/)

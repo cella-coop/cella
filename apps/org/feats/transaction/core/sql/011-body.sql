@@ -61,7 +61,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM transaction.entry r
   WHERE r.id = (legible.payload ->> 'transaction')
-    AND (r.circle = ANY (cella.circles('transaction')) OR EXISTS (SELECT FROM transaction.line l WHERE l.entry = r.id AND (l.circle = ANY (cella.circles('transaction')) OR cella.reaches('transaction', l.account)))) IS NOT TRUE;
+    AND (r.circle = ANY (cella.circles('transaction')) OR EXISTS (SELECT FROM transaction.line l WHERE l.entry = r.id AND (l.circle = ANY (cella.circles('transaction')) OR l.account = ANY ((SELECT cella.reached('transaction'))::text[])))) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('transaction:body:save', 'transaction.legible(jsonb)', 'transaction');

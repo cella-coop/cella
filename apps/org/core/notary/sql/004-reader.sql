@@ -22,7 +22,9 @@ RETURN coalesce(current_setting('cella.writing', true), '') = 'on';
 -- a power cover on a day, `(actor, power, day) → text[]`, a feat's; the powers that read a feat's
 -- rows, `key` narrowing one to the rows the feat passes it, such as a
 -- file's class; and the functions a graft registers to open a feat's rows
--- it joins to more readers, `(key, reader) → boolean`. Each is called by
+-- it joins to more readers, `(key, reader) → boolean`, each with, where
+-- its graft gives one, the same answer as a set, `keys`, `(reader) →
+-- text[]`, every key the function opens to that reader. Each is called by
 -- the schema and name its function has, its arguments cast to the types
 -- it was registered with, so a function overloaded under its name runs
 -- the overload registered.
@@ -44,6 +46,7 @@ CREATE TABLE cella.reading (
 CREATE TABLE cella.reach (
   what text NOT NULL,
   fn regprocedure NOT NULL,
+  keys regprocedure,
   owner text NOT NULL,
   PRIMARY KEY (what, fn)
 );
@@ -154,6 +157,43 @@ BEGIN
     END IF;
   END LOOP;
   RETURN false;
+END
+$$;
+
+-- The keys of `what` the reader reaches beyond their own, as a set: those
+-- of the powers they hold that read rows of a key, and every key each
+-- graft's reach opens to them, by its `keys`. A key is in it exactly where
+-- `reaches` answers true for it, but it does not depend on the row, so a
+-- policy asks it once per query, as
+-- `<column> = ANY ((SELECT cella.reached(what))::text[])`. A reach
+-- registered with no `keys` opens rows one key at a time only, so asking
+-- the set of its `what` is refused, never answered short.
+CREATE FUNCTION cella.reached(what text) RETURNS text[]
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  r record;
+  got text[];
+  out text[];
+BEGIN
+  IF cella.reader() IS NULL THEN
+    RETURN '{}';
+  END IF;
+  out := ARRAY(SELECT g.key FROM cella.reading g WHERE g.what = reached.what AND g.key IS NOT NULL AND cella.may(g.power));
+  FOR r IN
+    SELECT x.fn, CASE WHEN p.oid IS NOT NULL THEN format('SELECT %I.%I($1::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype) END AS call
+    FROM cella.reach x
+    LEFT JOIN pg_catalog.pg_proc p ON p.oid = x.keys
+    LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    WHERE x.what = reached.what
+    ORDER BY x.owner
+  LOOP
+    IF r.call IS NULL THEN
+      RAISE EXCEPTION 'cella.reached: % reaches rows of % one key at a time; registering its keys in cella.reach would let them be read as a set', r.fn, reached.what;
+    END IF;
+    EXECUTE r.call INTO got USING cella.reader();
+    out := out || coalesce(got, '{}');
+  END LOOP;
+  RETURN ARRAY(SELECT DISTINCT k FROM unnest(out) k WHERE k IS NOT NULL ORDER BY k);
 END
 $$;
 

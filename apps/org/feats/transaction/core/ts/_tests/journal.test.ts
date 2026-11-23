@@ -130,7 +130,7 @@ test('a correction names its base, and a second from the same base is refused by
   assert.equal(await guard(second.id, first.id ?? null), null)
 })
 
-test('as the app role, whoever keeps the books reads every entry and line; a graft opens an account\'s lines further; no one else reads any', async () => {
+test('as the app role, whoever keeps the books reads every entry and line; a graft opens an account\'s lines further, by the keys it gives as a set; no one else reads any', async () => {
   await app.connect()
   await db.query(`CREATE SCHEMA mandate`)
   await db.query(
@@ -144,7 +144,8 @@ test('as the app role, whoever keeps the books reads every entry and line; a gra
   )
   await db.query(`INSERT INTO cella.authority (fn, covered, owner) VALUES ('mandate.may(text, text, bigint, text, date)', 'mandate.covered(text, text, date)', 'test') ON CONFLICT (one) DO UPDATE SET fn = excluded.fn, covered = excluded.covered, owner = excluded.owner`)
   await db.query(`CREATE FUNCTION mandate.holds(code text, reader text) RETURNS boolean LANGUAGE sql STABLE RETURN code = '101302' AND reader = 'chloe@lanterne.example'`)
-  await db.query(`INSERT INTO cella.reach (what, fn, owner) VALUES ('transaction', 'mandate.holds(text, text)', 'test')`)
+  await db.query(`CREATE FUNCTION mandate.held(reader text) RETURNS text[] LANGUAGE sql STABLE RETURN CASE WHEN reader = 'chloe@lanterne.example' THEN '{101302}'::text[] ELSE '{}' END`)
+  await db.query(`INSERT INTO cella.reach (what, fn, keys, owner) VALUES ('transaction', 'mandate.holds(text, text)', 'mandate.held(text)', 'test')`)
   const { id } = await post([{ account: '512', side: 'debit', cents: 500_00 }, { account: '101302', side: 'credit', cents: 500_00 }])
   const count = async (table: string) => Number((await db.query(`SELECT count(*) AS n FROM transaction.${table}`)).rows[0].n)
   assert.equal((await reading('julien@lanterne.example', 'SELECT id FROM transaction.entry')).length, await count('entry'))
@@ -171,8 +172,10 @@ test('the authority and a graft\'s opening, overloaded under their names, run th
   await db.query(`CREATE FUNCTION mandate.vcovered(actor text, power text, day date) RETURNS text[] LANGUAGE sql STABLE RETURN ARRAY(SELECT id FROM circle.circle)`)
   await db.query(`CREATE FUNCTION mandate.vholds(code varchar, reader varchar) RETURNS boolean LANGUAGE sql STABLE RETURN mandate.holds(code, reader)`)
   await db.query(`CREATE FUNCTION mandate.vholds(code text, reader text) RETURNS boolean LANGUAGE sql STABLE RETURN true`)
+  await db.query(`CREATE FUNCTION mandate.vheld(reader varchar) RETURNS text[] LANGUAGE sql STABLE RETURN mandate.held(reader)`)
+  await db.query(`CREATE FUNCTION mandate.vheld(reader text) RETURNS text[] LANGUAGE sql STABLE RETURN ARRAY(SELECT DISTINCT account FROM transaction.line)`)
   await db.query(`UPDATE cella.authority SET fn = 'mandate.vmay(varchar, varchar, bigint, text, date)', covered = 'mandate.vcovered(varchar, varchar, date)'`)
-  await db.query(`UPDATE cella.reach SET fn = 'mandate.vholds(varchar, varchar)' WHERE what = 'transaction'`)
+  await db.query(`UPDATE cella.reach SET fn = 'mandate.vholds(varchar, varchar)', keys = 'mandate.vheld(varchar)' WHERE what = 'transaction'`)
   try {
     const opened = (await db.query(`SELECT entry, account FROM transaction.line WHERE account = '101302'`)).rows
     assert.equal(opened.length, 1)
@@ -181,7 +184,22 @@ test('the authority and a graft\'s opening, overloaded under their names, run th
     assert.deepEqual(await reading('chloe@lanterne.example', 'SELECT entry, account FROM transaction.line'), opened)
   } finally {
     await db.query(`UPDATE cella.authority SET fn = 'mandate.may(text, text, bigint, text, date)', covered = 'mandate.covered(text, text, date)'`)
-    await db.query(`UPDATE cella.reach SET fn = 'mandate.holds(text, text)' WHERE what = 'transaction'`)
+    await db.query(`UPDATE cella.reach SET fn = 'mandate.holds(text, text)', keys = 'mandate.held(text)' WHERE what = 'transaction'`)
+  }
+})
+
+test('a graft\'s reach read as a set answers as it does key by key, and one that gives no set is refused, never read short', async () => {
+  const accounts = (await db.query<{ account: string }>('SELECT DISTINCT account FROM transaction.line ORDER BY account')).rows.map((r) => r.account)
+  for (const reader of ['julien@lanterne.example', 'chloe@lanterne.example', 'paul@lanterne.example']) {
+    const [{ reached }] = await reading(reader, `SELECT cella.reached('transaction') AS reached`)
+    const reaches = await reading(reader, `SELECT a FROM unnest($1::text[]) a WHERE cella.reaches('transaction', a) ORDER BY a`, [accounts])
+    assert.deepEqual(reached, reaches.map((r) => r.a), reader)
+  }
+  await db.query(`UPDATE cella.reach SET keys = NULL WHERE what = 'transaction'`)
+  try {
+    await assert.rejects(reading('chloe@lanterne.example', 'SELECT entry FROM transaction.line'), /mandate.holds\(text,text\) reaches rows of transaction one key at a time/)
+  } finally {
+    await db.query(`UPDATE cella.reach SET keys = 'mandate.held(text)' WHERE what = 'transaction'`)
   }
 })
 

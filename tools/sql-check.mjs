@@ -470,7 +470,8 @@ function policy(b, s, found) {
 //   circle = ANY ((SELECT circle.reads('{<feat>,…}'))::text[])
 //   <column> = cella.reader()               the reader's own rows, or
 //   cella.reader() IN (<column>, …)         those of any of its columns
-//   cella.reaches('<feat>', <column>)       a graft's reach
+//   cella.reaches('<feat>', <column>)       a graft's reach, or as a set,
+//   <column> = ANY ((SELECT cella.reached('<feat>'))::text[])
 //   EXISTS (SELECT FROM <its own table> …)  a row of a table of its own,
 //                                           read under that table's policy
 // where '<feat>' is the slice's own name or, a graft's, a feat it joins.
@@ -511,6 +512,12 @@ function pattern(qual, s, found, definer = false) {
       return true
     }
     const e = n?.A_Expr
+    if (e?.kind === 'AEXPR_OP_ANY' && strings(e.name).join() === '=' && column(e.lexpr)) {
+      const r = asked(e.rexpr?.TypeCast?.arg)
+      if (r?.fn === 'cella.reached' && r.args.length === 1 && names.has(lit(r.args[0]))) {
+        return true
+      }
+    }
     if (e?.kind === 'AEXPR_OP_ANY' && strings(e.name).join() === '=' && column(e.lexpr, 'circle')) {
       const r = asked(e.rexpr?.TypeCast?.arg)
       const feats = (lit(r?.args[0]) ?? '').match(/^\{(.+)\}$/)?.[1].split(',') ?? []
@@ -1453,13 +1460,26 @@ function read(query) {
 }
 
 // The columns a policy's test says whose a row is by: compared with
-// cella.reader(), or the key cella.reaches() opens a row by.
+// cella.reader(), or the key cella.reaches() opens a row by, or that
+// cella.reached() holds.
 function readers(qual) {
   const out = []
   walk(qual, (key, n) => {
     if (key === 'FuncCall' && strings(n.funcname).join('.') === 'cella.reaches') {
       const col = strings(n.args?.[1]?.ColumnRef?.fields).at(-1)
       if (col) {
+        out.push(col)
+      }
+    }
+    if (key === 'A_Expr' && n.kind === 'AEXPR_OP_ANY') {
+      let set = false
+      walk(n.rexpr, (k, x) => {
+        if (k === 'FuncCall' && strings(x.funcname).join('.') === 'cella.reached') {
+          set = true
+        }
+      })
+      const col = strings(n.lexpr?.ColumnRef?.fields).at(-1)
+      if (set && col) {
         out.push(col)
       }
     }

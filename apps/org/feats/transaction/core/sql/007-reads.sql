@@ -13,7 +13,7 @@ ALTER TABLE transaction.line ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY circle ON transaction.line;
 CREATE POLICY reads ON transaction.line FOR SELECT TO cella_app
-  USING ((SELECT cella.sees('transaction')) OR circle = ANY ((SELECT cella.circles('transaction'))::text[]) OR cella.reaches('transaction', account));
+  USING ((SELECT cella.sees('transaction')) OR circle = ANY ((SELECT cella.circles('transaction'))::text[]) OR account = ANY ((SELECT cella.reached('transaction'))::text[]));
 DROP POLICY circle ON transaction.entry;
 CREATE POLICY reads ON transaction.entry FOR SELECT TO cella_app
   USING ((SELECT cella.sees('transaction')) OR circle = ANY ((SELECT cella.circles('transaction'))::text[]) OR EXISTS (SELECT FROM transaction.line l WHERE l.entry = entry.id));

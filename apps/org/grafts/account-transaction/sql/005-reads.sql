@@ -2,20 +2,32 @@
 -- account no one holds reads for whoever reads in its circle, as every
 -- member reads the assembly's, and for no one with no mandate; one on a
 -- capital account for its holder and whoever reads capital (`account`'s
--- readers), beside the books' own readers. It reads the chart whole, as its
--- owner, since what it answers is whose an account is, and it answers only
--- for the reader, so it tells no one else whose an account is.
-CREATE FUNCTION account_transaction.holds(code text, reader text) RETURNS boolean
+-- readers), beside the books' own readers. `held` gives the codes of every
+-- account whose lines the reader reads so, asked once per query, and
+-- `holds` whether one account is among them. They read the chart whole, as
+-- its owner, since what they answer is whose an account is, and they answer
+-- only for the reader, so they tell no one else whose an account is: the
+-- accounts `held` names are those the reader reads in the chart itself, by
+-- the same test `account`'s row-level policy reads them by.
+CREATE FUNCTION account_transaction.held(reader text) RETURNS text[]
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT coalesce(bool_and((a.holder IS NULL AND a.circle = ANY (circle.reads('{account}'))) OR a.holder = holds.reader OR a.circle = ANY (cella.circles('account')) OR cella.reaches('account', a.holder)), false)
-  FROM account.account a
-  WHERE a.code = holds.code AND holds.reader = cella.reader();
+  SELECT ARRAY(
+    SELECT a.code
+    FROM account.account a
+    WHERE held.reader = cella.reader()
+      AND ((a.holder IS NULL AND a.circle = ANY ((SELECT circle.reads('{account}'))::text[])) OR a.holder = held.reader OR a.circle = ANY ((SELECT cella.circles('account'))::text[]) OR cella.reaches('account', a.holder))
+    ORDER BY a.code
+  );
 END;
 
-INSERT INTO cella.reach (what, fn, owner) VALUES
-  ('transaction', 'account_transaction.holds(text, text)', 'account-transaction');
+CREATE FUNCTION account_transaction.holds(code text, reader text) RETURNS boolean
+LANGUAGE sql STABLE
+RETURN coalesce(holds.code = ANY (account_transaction.held(holds.reader)), false);
+
+INSERT INTO cella.reach (what, fn, keys, owner) VALUES
+  ('transaction', 'account_transaction.holds(text, text)', 'account_transaction.held(text)', 'account-transaction');
 
 -- The trial balance reads each account and its lines as its reader may:
 -- the coop's own accounts whole, a capital account for whoever reads it.

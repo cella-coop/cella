@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, verb, Note, Section, Table, money, type Column } from '@cella/org-ui'
-  import type { Figure } from '../../models/patronage.ts'
+  import { verifiedTone, type Figure } from '../../models/patronage.ts'
 
   // A year's return to the federation: each figure, the law it answers
   // to and whether that was checked, and the whole as CSV to file.
@@ -11,7 +11,7 @@
     { key: 'label', label: 'Figure', value: (f) => f.label },
     { key: 'value', label: 'Value', value: shown },
     { key: 'source', label: 'Source', value: (f) => f.source },
-    { key: 'verified', label: 'Checked', kind: 'badge', value: (f) => (f.verified ? 'checked' : 'unverified'), tone: (f) => (f.verified ? 'positive' : 'warning') },
+    { key: 'verified', label: 'Checked', kind: 'badge', value: (f) => (f.verified ? 'checked' : 'unverified'), tone: (f) => verifiedTone(f.verified) },
   ]
   const cell = (v: unknown) => `"${String(v ?? '').replaceAll('"', '""')}"`
   const csv = $derived(

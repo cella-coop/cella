@@ -1,6 +1,6 @@
 +++
 title = "account-membership-patronage-transaction"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -124,6 +124,11 @@ employed associates hold, each with its source and whether it was
 checked, and the whole as CSV. Which figures the CG SCOP's annual return
 and its cooperative review ask for is not verified against their
 forms, nor the article setting the employees' 51 % of the capital.
+
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=` and no `Intl` of its own. Its tones are its own,
+in `models/patronage.ts`: `distributedTone`, a statement's; `verifiedTone`,
+a figure's, never a literal in a block's markup.
 
 ## Lanterne
 

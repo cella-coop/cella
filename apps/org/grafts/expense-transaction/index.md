@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-11-13
+updated = 2026-11-23
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -58,6 +58,9 @@ as its event, and one that keeps none is refused.
 
 Replaces the expense feat's approve and reimburse with these, and adds an
 expense's postings to its page in a Postings tab.
+
+Its Postings tab draws only the UI core's own `Table` and `Value`
+kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 

@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-11-13
+updated = 2026-11-23
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -77,7 +77,8 @@ them by name, and no graft above puts a trigger on `posting`.
 ## Shell
 
 Replaces the payslip feat's approve and pay with these, and lists the
-entries a payslip's run posted on its page.
+entries a payslip's run posted on its page, as jumps in the drawer's
+Related, the UI core's own, drawing nothing of its own.
 
 ## Lanterne
 

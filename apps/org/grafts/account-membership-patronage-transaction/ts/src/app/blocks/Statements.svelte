@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Section, Table, type Column } from '@cella/org-ui'
-  import type { Owed } from '../../models/patronage.ts'
+  import { distributedTone, type Owed } from '../../models/patronage.ts'
 
   // A member's own statements of the work share, on their page: each
   // year's part, what it employs in shares and what it pays.
@@ -11,7 +11,7 @@
     { key: 'part', label: 'Part', kind: 'money', value: (s) => s.part },
     { key: 'capital', label: 'In shares', kind: 'money', value: (s) => s.capital },
     { key: 'cash', label: 'Paid', kind: 'money', value: (s) => s.cash },
-    { key: 'state', label: 'State', kind: 'badge', value: (s) => (s.distributed ? 'distributed' : 'approved'), tone: (s) => (s.distributed ? 'positive' : 'warning') },
+    { key: 'state', label: 'State', kind: 'badge', value: (s) => (s.distributed ? 'distributed' : 'approved'), tone: (s) => distributedTone(s.distributed) },
   ]
 </script>
 

@@ -68,6 +68,9 @@ all of it back.
 Replaces the bill feat's approve and pay with these, and adds a bill's
 postings, line by line, to its page in a Postings tab.
 
+Its Postings tab draws only the UI core's own `Table` and `Value`
+kinds; no raw element, no `class=` and no `Intl` of its own.
+
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

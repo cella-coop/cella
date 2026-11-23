@@ -1,3 +1,5 @@
+import type { Tone } from '@cella/org-ui'
+
 // A line of a worker's capital account, as their statement lists it, with
 // the balance after it, in cents.
 export interface Movement {
@@ -37,6 +39,10 @@ export interface Figure {
   verified: boolean
 }
 
+// A figure checked against its source stands, positive; one offered but
+// unverified wants a look.
+export const verifiedTone = (verified: boolean): Tone => (verified ? 'positive' : 'warning')
+
 // A member's statement of a year's work share, as their page lists it for
 // them: their part, and what it employs in shares and pays, as credited
 // once distributed.
@@ -50,6 +56,10 @@ export interface Owed {
   cash: number
   distributed: boolean
 }
+
+// A statement distributed is positive; one only approved still wants a
+// look, awaiting it.
+export const distributedTone = (distributed: boolean): Tone => (distributed ? 'positive' : 'warning')
 
 // An associate's part of a distribution employed in shares, citing the
 // motion that approved the split.

@@ -1,3 +1,5 @@
+import type { Tone } from '@cella/org-ui'
+
 // What an associate pays in on their subscription from the bank, in cents.
 export interface Pay {
   member: string
@@ -40,6 +42,9 @@ export interface Repayment {
   entry: string | null
   paid: string | null
 }
+
+// A repayment made is positive; one still to repay wants a look.
+export const repaidTone = (paid: string | null): Tone => (paid ? 'positive' : 'accent')
 
 // A member's capital paid in and out, as their page shows it: what their
 // subscription cost, what they paid of it and what is left, what their

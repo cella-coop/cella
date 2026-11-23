@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-11-16
+updated = 2026-11-23
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -210,6 +210,12 @@ while some is; once they left, their repayments, each with its day and
 whether it is paid, and the button paying the next; their capital in the
 books, what they drew and what is left, the entry that subscribed it,
 and, on their own page, the draw form, unless their account is frozen.
+
+Its pages and blocks draw only the UI core's own components: its
+payments and repayments are the kit's `Table` columns; no raw element,
+no `class=` and no `Intl` of its own. A repayment's tone is its own,
+`repaidTone` in `models/capital.ts`, never a literal in a block's
+markup.
 
 ## Lanterne
 

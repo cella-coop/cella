@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form, Note, Section, Stats, Table, type Column } from '@cella/org-ui'
-  import type { Called, Payment, Repayment } from '../../models/capital.ts'
+  import { repaidTone, type Called, type Payment, type Repayment } from '../../models/capital.ts'
 
   // A member's capital paid in and out: their subscription, what they paid
   // of it from the bank or their pay and what is left, and recording a
@@ -21,7 +21,7 @@
     { key: 'n', label: 'Repayment', kind: 'number', value: (r) => r.n },
     { key: 'due', label: 'Due', kind: 'date', value: (r) => r.due },
     { key: 'amount', label: 'Amount', kind: 'money', value: (r) => r.amount },
-    { key: 'state', label: 'State', kind: 'badge', value: (r) => (r.paid ? 'repaid' : 'to repay'), tone: (r) => (r.paid ? 'positive' : 'accent') },
+    { key: 'state', label: 'State', kind: 'badge', value: (r) => (r.paid ? 'repaid' : 'to repay'), tone: (r) => repaidTone(r.paid) },
     { key: 'paid', label: 'Repaid on', kind: 'date', value: (r) => r.paid },
   ]
 </script>

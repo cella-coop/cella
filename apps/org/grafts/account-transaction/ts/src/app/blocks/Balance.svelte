@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
-  import type { Ledger, Movement } from '../../models/balance.ts'
+  import { balanceTone, type Ledger, type Movement } from '../../models/balance.ts'
 
   // What the account holds: its debits, credits and balance, and the
   // latest lines posted to it, summarising its ledger, which its Ledger
@@ -25,7 +25,7 @@
     items={[
       { label: 'Debit', value: data.debit, kind: 'money' },
       { label: 'Credit', value: data.credit, kind: 'money' },
-      { label: 'Balance', value: data.balance, kind: 'money', tone: data.balance < 0 ? 'negative' : undefined },
+      { label: 'Balance', value: data.balance, kind: 'money', tone: balanceTone(data.balance) },
     ]}
   />
   {#if latest.length}

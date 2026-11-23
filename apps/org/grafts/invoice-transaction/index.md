@@ -83,6 +83,9 @@ with the payment and void forms; and replaces the invoice feat's issue, payment 
 with this graft's `issue`, `payment` and `annul`, which post in the same
 verdict, reading the same forms through the invoice feat's `forms`.
 
+Its Postings tab draws only the UI core's own `Table` and `Value`
+kinds; no raw element, no `class=` and no `Intl` of its own.
+
 ## Import
 
 Invoices to issue from a spreadsheet, a CSV with a row for each line,

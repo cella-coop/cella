@@ -1,9 +1,14 @@
+import type { Tone } from '@cella/org-ui'
+
 // An account's debits, credits and signed balance, debit positive, in cents.
 export interface Balance {
   debit: number
   credit: number
   balance: number
 }
+
+// A balance under zero wants a look.
+export const balanceTone = (balance: number): Tone | undefined => (balance < 0 ? 'negative' : undefined)
 
 // A line posted to an account, with its entry's date and label.
 export interface Movement {

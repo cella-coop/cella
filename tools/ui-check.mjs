@@ -224,6 +224,53 @@ const inputs = [
   [/^file$/, 'a native file input', "the UI core's Field of type file", 'hidden'],
 ]
 
+// A slice: outside the kit (`ui`, `core/ui/ts`) and outside a shell's
+// own root, `apps/<app>/ts/` or `apps/<app>/rs/`, the node's root a
+// shell alone imports a slice's app from. A path `kitBound` lists is a
+// slice a stream has not yet moved to the kit; the rules below do not
+// yet refuse it, and the list shrinks as each stream lands, never
+// grows (the operator, 19 Nov: a slice draws only components with no
+// exemption, but the streams that make it so land one at a time).
+const shellRoot = /^apps\/[^/]+\/(ts|rs)\//
+const kitBound = new Set([
+  // core body's own editing chrome: the kit already owns its
+  // presentational blocks (Paragraph, Heading, Quote, List, Item,
+  // Todo, Code, Divider, Embed, the toolbar and the slash menu, each
+  // already composing it); folding body's 18 copied blocks into one
+  // core Body with useBody(collection) is its own stream, left.
+  'apps/org/core/body/ts/src/components/Block.svelte',
+  'apps/org/core/body/ts/src/components/Body.svelte',
+  'apps/org/core/body/ts/src/components/Live.svelte',
+  'apps/org/core/body/ts/src/components/ReadEmbed.svelte',
+  'apps/org/core/body/ts/src/components/ReadList.svelte',
+  'apps/org/core/body/ts/src/components/Runs.svelte',
+  'apps/org/core/body/ts/src/components/Slash.svelte',
+  'apps/org/core/body/ts/src/components/Text.svelte',
+  'apps/org/core/body/ts/src/components/Thread.svelte',
+  'apps/org/core/body/ts/src/components/Threads.svelte',
+  'apps/org/core/body/ts/src/components/Toolbar.svelte',
+  'apps/org/core/body/ts/src/components/kinds/Embed.svelte',
+  // a mention drawn as its own card, two bindings still draw by hand;
+  // Mention becoming a Chip inline is its own stream too.
+  'apps/org/feats/motion/core/ts/src/components/Card.svelte',
+  'apps/org/grafts/document-meeting/ts/src/app/blocks/Card.svelte',
+])
+const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path)
+
+// The tag names the native-component and the legacy-form checks above
+// already name by themselves, so the general rule below never refuses
+// the same element twice.
+const alreadyNative = new Set(['select', 'option', 'input', 'slot'])
+
+// The 1-based line a position in `text` falls on.
+const lineAt = (text, at) => text.slice(0, at).split('\n').length
+
+// `markupOf`, its script, style and comment blocks blanked rather than
+// cut, so a position found in what is left still lands on its own
+// line in the file the refusal names.
+const blank = (s) => s.replace(/[^\n]/g, ' ')
+const linedMarkup = (text) => text.replace(/<script[\s\S]*?<\/script>/g, blank).replace(/<style[\s\S]*?<\/style>/g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+
 // Each `<input>` tag drawn, read whole past a `>` in a `{…}` expression or
 // a quoted value, as an arrow's, its expressions emptied to `{}`.
 function inputTags(drawn) {
@@ -350,6 +397,24 @@ export function problems(path, text, ui) {
       if ((relative && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
         out.push(`${path}: imports ${spec}, a server layer, from a client layer`)
       }
+    }
+  }
+  // A slice draws only the kit's components: no element of its own,
+  // past what the checks above already name, and no class=, which
+  // only the kit's own components style.
+  if (svelte && isSlice(path, ui)) {
+    const lined = linedMarkup(text)
+    const named = new Set()
+    for (const m of lined.matchAll(/<([A-Za-z][\w.:-]*)/g)) {
+      const name = m[1]
+      if (/^[a-z]/.test(name) && !name.includes('.') && !name.startsWith('svelte') && !alreadyNative.has(name) && !named.has(name)) {
+        named.add(name)
+        out.push(`${path}:${lineAt(lined, m.index)}: draws <${name}>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui`)
+      }
+    }
+    const classed = lined.match(/\sclass\s*=\s*["{]|\sclass:[\w$-]+/)
+    if (classed) {
+      out.push(`${path}:${lineAt(lined, classed.index)}: draws a class=; a slice styles nothing, only the kit's own components do`)
     }
   }
   return out

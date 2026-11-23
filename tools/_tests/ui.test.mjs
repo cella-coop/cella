@@ -8,7 +8,10 @@ import assert from 'node:assert/strict'
 import { figures, inlineCreates, layouts, loose, pageSaves, panels, problems, recordIconOverlap } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Lines.svelte'
-const component = (script, markup = '<p>x</p>') => `<script lang="ts">\n${script}\n</script>\n\n${markup}\n`
+// No element of its own by default: a slice's markup draws only the
+// kit's components, so a bare <p> would trip that check for every
+// test below that does not care what the markup is.
+const component = (script, markup = '') => `<script lang="ts">\n${script}\n</script>\n\n${markup}\n`
 
 test('a block that composes the UI core passes', () => {
   const text = component(`  import { Section } from '@cella/org-ui'\n  import type { Invoice } from '../../models/invoice.ts'\n  import { useIssue } from '../../hooks/useIssue.ts'\n  let { data } = $props()`)
@@ -93,12 +96,12 @@ test('an effect that writes a $state field of its class is refused; a $derived h
 
 test('legacy Svelte and SvelteKit forms are refused, wherever they are written', () => {
   const refused = [
-    [component('', '<button on:click={go}>Go</button>'), /uses on:event; use an onevent attribute/],
-    [component('', '<div><slot /></div>'), /uses <slot>; use a snippet/],
-    [component('', '<form use:enhance></form>'), /uses use:action; use \{@attach\}/],
+    [component('', '<Button on:click={go}>Go</Button>'), /uses on:event; use an onevent attribute/],
+    [component('', '<slot />'), /uses <slot>; use a snippet/],
+    [component('', '<Form use:enhance></Form>'), /uses use:action; use \{@attach\}/],
     [component('', '{#each xs as x (x)}{@const y = x * 2}{y}{/each}'), /uses \{@const\}; use a declaration tag/],
-    [component('', '<p>{@html body}</p>'), /uses \{@html\}; use text/],
-    [component('', '<p {...$$restProps}></p>'), /uses \$\$props; use \$props\(\)/],
+    [component('', '{@html body}'), /uses \{@html\}; use text/],
+    [component('', '<Row {...$$restProps}></Row>'), /uses \$\$props; use \$props\(\)/],
     [component('  export let data'), /uses export let; use \$props\(\)/],
     [component('  $: total = a + b'), /uses \$:; use \$derived/],
     [component("  import { createEventDispatcher } from 'svelte'"), /uses createEventDispatcher; use a callback prop/],
@@ -122,7 +125,7 @@ test('legacy Svelte and SvelteKit forms are refused, wherever they are written',
 test('the forms that replace them pass, and prose that names them does not trip the check', () => {
   const modern = component(
     "  import { page } from '$app/state'\n  import { fromAction } from 'svelte/attachments'\n  import { createContext } from 'svelte'\n  let { data, children } = $props()\n  const pixels = canvas.getContext('2d')\n  // never on:click, use:enhance, $app/stores or setContext here",
-    '<button onclick={go}>Go</button>\n<form {@attach enhanced}></form>\n{#each xs as x (x)}{const y = $derived(x * 2)}{y}{/each}\n{@render children()}\n<!-- not <slot />, not {@html} -->\n<p>Decided on: the close</p>',
+    '<Button onclick={go}>Go</Button>\n<Form {@attach enhanced}></Form>\n{#each xs as x (x)}{const y = $derived(x * 2)}{y}{/each}\n{@render children()}\n<!-- not <slot />, not {@html} -->\nDecided on: the close',
   )
   assert.deepEqual(problems(block, modern, false), [])
 })
@@ -224,7 +227,7 @@ test('never native components: a native select, date or time input, checkbox, ra
     ['<input type="radio" name="a" />', /draws a native checkbox or radio/],
     ['<input name="time" type="time" value="10:00" required />', /draws a native time input; never native components: compose the UI core's Field of type time/],
     ['<input {id} name={posted} type="file" {required} {accept} />', /draws a native file input; never native components: compose the UI core's Field of type file/],
-    ['<input\n  onchange={(e) => took(e)}\n  type=file\n  class="hidden"\n/>', /draws a native file input/],
+    ['<input\n  onchange={(e) => took(e)}\n  type=file\n/>', /draws a native file input/],
   ]) {
     const found = problems(block, component('', markup), false)
     assert.equal(found.length, 1, `${markup}: ${found}`)
@@ -234,7 +237,7 @@ test('never native components: a native select, date or time input, checkbox, ra
   assert.match(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<select {id}></select>'), true)[0], /draws a native <select>/)
   const composed = component(
     "  import { Select, Checkbox, Field } from '@cella/org-ui'",
-    '<Select label="Kind" options={kinds} bind:value />\n<Checkbox label="Done" bind:checked />\n<Field label="Due" name="due" type="date" />\n<input type="hidden" name="a" />\n<input class="selected" />\n<!-- <select> in a comment -->',
+    '<Select label="Kind" options={kinds} bind:value />\n<Checkbox label="Done" bind:checked />\n<Field label="Due" name="due" type="date" />\n<input type="hidden" name="a" />\n<!-- <select> in a comment -->',
   )
   assert.deepEqual(problems(block, composed, false), [])
   // The file picker's own input, kept hidden for the form to post, passes.
@@ -243,6 +246,28 @@ test('never native components: a native select, date or time input, checkbox, ra
   // A select in a script's string, or outside the org app, is not drawn here.
   assert.deepEqual(problems(block, component("  const html = '<select>'"), false), [])
   assert.deepEqual(problems('apps/site/src/components/Form.svelte', component('', '<select></select>'), false).filter((p) => /native/.test(p)), [])
+})
+
+test("a slice draws only the kit's components: a raw element and a class= are refused by file and line; the kit, a shell and a slice not yet moved pass", () => {
+  const found = problems(block, component('', '<div class="card">Hi</div>'), false)
+  assert.deepEqual(found, [
+    `${block}:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui`,
+    `${block}:5: draws a class=; a slice styles nothing, only the kit's own components do`,
+  ])
+  // composed of the kit's own components, with no class=, passes
+  assert.deepEqual(problems(block, component('', '<Section title="Lines">\n  <Table />\n</Section>'), false), [])
+  // the kit itself, the UI core, draws its own elements and classes
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Card.svelte', component('', '<div class="card" />'), true), [])
+  // a shell's own root composes a slice's app; it is no slice itself
+  assert.deepEqual(problems('apps/org/ts/src/routes/specimens/blocks/+page.svelte', component('', '<div class="block" />'), false), [])
+  // core body's own editing chrome, not yet folded into the kit's
+  // Body, and a mention's own card, not yet a Chip, are listed and
+  // pass until their own streams land
+  assert.deepEqual(problems('apps/org/core/body/ts/src/components/Block.svelte', component('', '<div class="block" />'), false), [])
+  assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [])
+  // a select, an input and a slot are the native-component and
+  // legacy-form checks' to name; this one never doubles on them
+  assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
 })
 
 test('a create form drawn inline on a page is refused by name; New opens it in the Dialog', () => {

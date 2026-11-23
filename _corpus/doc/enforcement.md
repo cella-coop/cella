@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-11-22
+updated = 2026-11-23
 +++
 
 # Enforcement
@@ -97,6 +97,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A report reads only the views the slices publish, through the port, and joins slices in the analytics shell alone | [the analytics shell](architecture.md#the-analytics-shell) | the port at run time, `apps/org/core/analytics/ts/src/check.ts`; a server reading past the port is review's, as [reading](architecture.md#reading) says | `_e2e/analytics-shell.test.ts`: the port refuses a report that reads past the catalog; a running shell is refused for another database |
 | The shell writes no SQL | [the shell](architecture.md#the-shell) | wr, a write of a table or a call of the notary in the shell's TypeScript; a read in SQL no tool can see | `T/writes.test.mjs`: the shell's TypeScript that writes a table or calls the notary |
 | Never native components: no select, date or time input, checkbox, radio or visible file input of the browser's in the org app | [the shell](architecture.md#the-shell), [the UI core](../../apps/org/core/ui/index.md#never-native) | ui, "never native components", on an org `.svelte` file's markup | `T/ui.test.mjs`: a native `<select>`, a date, a datetime-local and a time input, a checkbox, a switch, a radio and a visible file input, each refused by name; the UI core's `Select`, `Checkbox`, date and time `Field` and the file picker's hidden file input passing |
+| A slice draws only the kit's components: no raw HTML element and no `class=` in its markup, past what a more specific check above already names | [5. Layering](../../AGENTS.md#5-layering) | ui, on every `.svelte` file outside the kit and outside a shell's own root (`apps/<app>/ts/` or `apps/<app>/rs/`); core body's own editing chrome and two bindings' own mention card, each a slice its own stream has not yet moved to the kit, are named in `ui-check.mjs` and pass until it lands | `T/ui.test.mjs`: a raw element and a `class=`, each refused by file and line; a kit file, a shell file, a listed file not yet moved, and a slice composed of the kit's own components, passing |
 | A route has no server load or actions; the web shell reads through a slice's calls |
  [remote functions](architecture.md#remote-functions) | ui | `T/ui.test.mjs`: a route's server load or actions, or a universal load |
 | A graft extends only the collections of the feats it joins | [the shell](architecture.md#the-shell) | the shell's registry as it loads, `apps/org/ts/src/lib/server/slices.ts`; no check sees it before | none |

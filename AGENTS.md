@@ -245,6 +245,13 @@ contract; only shells import its app.**
   and keeps no module-level mutable state. The shell writes no SQL,
   which `writes` refuses in its TypeScript. See
   [the shell](_corpus/doc/architecture.md#the-shell).
+- *enforced* (`ui-check`): **A slice draws only the kit's components.**
+  No raw HTML element and no `class=` in a slice's markup, past what a
+  more specific rule already names. A slice a stream has not yet moved
+  to the kit is named in `ui-check.mjs` and passes until it lands:
+  core body's own editing chrome and the two bindings still drawing
+  their own mention card
+  ([enforcement](_corpus/doc/enforcement.md)).
 - *accepted*: a slice's api is its calls, each a query or a command,
   framework-free and validated by a Standard Schema. Built for every
   read the web shell makes, which `ui-check` holds by refusing a route's

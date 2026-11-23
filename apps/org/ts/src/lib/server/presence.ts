@@ -42,9 +42,24 @@ export interface Point {
 // Another reader's point, by their address.
 export type Pointer = Point & { who: string }
 
-// A session on a record's page: who, when it last said so, and where it
-// points and when that last moved, while it points.
-type Here = { actor: string; at: number; point?: Point; moved?: number }
+// Where a session's editor has its caret, inside a record's body: the
+// block it is in and Loro cursors at its anchor and its focus, each as
+// the editor's own `EditorState` encodes them, opaque here; equal when
+// the caret is collapsed. `null` where its editor holds none, as when it
+// is blurred or the body is not open.
+export interface Caret {
+  block: string
+  anchor: string
+  focus: string
+}
+
+// Another editor's caret, by their address.
+export type Cared = Caret & { who: string }
+
+// A session on a record's page: who, when it last said so, where it
+// points and when that last moved, while it points, and where its
+// editor's caret is and when that last moved, while it holds one.
+type Here = { actor: string; at: number; point?: Point; moved?: number; caret?: Caret; cared?: number }
 
 // One record's page as the sessions on it share it: its id, which a write
 // names it by, and who is on it, by session.
@@ -147,6 +162,9 @@ function sweep() {
       } else if (h.point && now - h.moved! > silent * 1000) {
         h.point = undefined
         gone = true
+      } else if (h.caret && now - h.cared! > silent * 1000) {
+        h.caret = undefined
+        gone = true
       }
     }
     if (!room.here.size) {
@@ -229,6 +247,20 @@ export function point(key: string, session: string, point: Point) {
   tell(room.id)
 }
 
+// `session`'s editor has its caret at `caret` on the record's body, a
+// reader of it as the caller judged: the latest alone is kept, and only
+// while the session is on the page; the others are told.
+export function caret(key: string, session: string, c: Caret | null) {
+  const room = hub.rooms.get(key)
+  const h = room?.here.get(session)
+  if (!room || !h) {
+    return
+  }
+  h.caret = c ?? undefined
+  h.cared = Date.now()
+  tell(room.id)
+}
+
 // `session` left the record's page.
 export function leave(key: string, session: string) {
   const room = hub.rooms.get(key)
@@ -260,6 +292,19 @@ export function pointers(key: string, actor: string): Pointer[] {
     }
   }
   return [...out.values()].map((h) => ({ who: h.actor, ...h.point! }))
+}
+
+// Where the others' editors have their caret, as `present` counts them:
+// each person once, wherever the device of theirs that moved last put
+// it.
+export function careds(key: string, actor: string): Cared[] {
+  const out = new Map<string, Here>()
+  for (const h of others(key, actor)) {
+    if (h.caret && h.cared! > (out.get(h.actor)?.cared ?? 0)) {
+      out.set(h.actor, h)
+    }
+  }
+  return [...out.values()].map((h) => ({ who: h.actor, ...h.caret! }))
 }
 
 // The sessions on the record's page but `actor`'s, while they beat and

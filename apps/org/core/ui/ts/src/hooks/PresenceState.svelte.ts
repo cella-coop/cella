@@ -12,13 +12,27 @@ export interface Point {
 // Another reader's point, by their address.
 export type Pointer = Point & { who: string }
 
+// Where a reader's editor has its caret inside a record's body: the
+// block it is in and two Loro cursors, opaque here, at its anchor and
+// its focus, each as the editor's own state encodes them; equal when
+// the caret is collapsed.
+export interface Caret {
+  block: string
+  anchor: string
+  focus: string
+}
+
+// Another reader's caret, by their address.
+export type Cared = Caret & { who: string }
+
 // What a record's page hears: who else is on it, by address, where they
-// point, and how many writes about the record settled since its stream
-// opened.
+// point, where their editor has its caret, and how many writes about
+// the record settled since its stream opened.
 export interface Heard {
   people: string[]
   changes: number
   pointing: Pointer[]
+  carets: Cared[]
 }
 
 // A record, by its collection and id.
@@ -29,21 +43,24 @@ export interface At {
 
 // How a record's page is present on it, which its route names: the record
 // it shows, the address of its stream (server-sent events of `Heard`),
-// how its browser says it is on the page and where it points there, and
-// how the page reads the record again.
+// how its browser says it is on the page and where it points there, how
+// an editor open on it says where its caret is, and how the page reads
+// the record again.
 export interface Presence {
   at: () => At
   stream: (at: At) => string
   here: (at: At) => Promise<unknown>
   point: (at: At, point: Point) => Promise<unknown>
+  caret: (at: At, caret: Caret | null) => Promise<unknown>
   again: () => unknown
 }
 
 // How often a page in view says it is still there, in seconds: the
 // server drops one silent for 45 (`#lib/server/presence.ts`).
 const beat = 20
-// How often it says where it points at most, in milliseconds: the server
-// refuses a session more than 20 times a second.
+// How often it says where it points, or where its editor's caret is, at
+// most, in milliseconds: the server refuses a session more than 20
+// times a second, across both.
 const pace = 100
 
 // Who else is on a record's page, by address, and the record read again
@@ -53,12 +70,14 @@ const pace = 100
 // to another record or away, it closes the stream, which is how the page
 // leaves. A stream opened again, coming back into view or after the
 // network dropped it, reads the record again once, as it may have changed
-// meanwhile. While its stream is open it says where the page points, the
-// latest alone, at most every `pace` milliseconds.
+// meanwhile. While its stream is open it says where the page points and
+// where its editor, if it has one open, has its caret, each the latest
+// alone, at most every `pace` milliseconds.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
   #point: ((point: Point) => void) | null = null
+  #caret: ((caret: Caret | null) => void) | null = null
 
   constructor(source: () => Presence) {
     this.#p = source
@@ -78,9 +97,19 @@ export class PresenceState {
     return this.#heard?.pointing ?? []
   }
 
+  // Where the others' editors have their caret in the body.
+  get carets(): Cared[] {
+    return this.#heard?.carets ?? []
+  }
+
   // Where this page points and what it selects, which the others hear.
   point(point: Point) {
     this.#point?.(point)
+  }
+
+  // Where this page's editor has its caret, or none: the others hear it.
+  caret(caret: Caret | null) {
+    this.#caret?.(caret)
   }
 
   #follow(at: At) {
@@ -113,10 +142,32 @@ export class PresenceState {
         say()
       }
     }
+    // Where this page's editor said its caret is last, and is to say
+    // next, the same way, over its own pace.
+    let cared = ''
+    let caring = ''
+    let caretPacing: ReturnType<typeof setTimeout> | undefined
+    const sayCaret = () => {
+      caretPacing = undefined
+      if (!source || caring === cared) {
+        return
+      }
+      cared = caring
+      p.caret(at, JSON.parse(cared) as Caret | null).catch(quiet)
+      caretPacing = setTimeout(sayCaret, pace)
+    }
+    this.#caret = (caret) => {
+      caring = JSON.stringify(caret)
+      if (!caretPacing) {
+        sayCaret()
+      }
+    }
     const close = () => {
       clearInterval(timer)
       clearTimeout(pacing)
+      clearTimeout(caretPacing)
       pacing = undefined
+      caretPacing = undefined
       source?.close()
       source = null
     }
@@ -145,10 +196,14 @@ export class PresenceState {
       source.addEventListener('open', () => {
         seen = null
       })
-      // Once there, it says where it points, as a page come back into
-      // view points where it did.
+      // Once there, it says where it points and where its editor has its
+      // caret, as a page come back into view does where it last did.
       said = ''
-      p.here(at).then(say, quiet)
+      cared = ''
+      p.here(at).then(() => {
+        say()
+        sayCaret()
+      }, quiet)
       timer = setInterval(() => p.here(at).catch(quiet), beat * 1000)
     }
     const turned = () => {
@@ -167,6 +222,7 @@ export class PresenceState {
       document.removeEventListener('visibilitychange', turned)
       close()
       this.#point = null
+      this.#caret = null
     }
   }
 }

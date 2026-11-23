@@ -2273,6 +2273,29 @@ judged as every answer is, and answers at most every tenth of a second,
 so a moving pointer's wakes answer together. A point keeps no demo
 member alive, as `here` does not.
 
+**Collaborators in the editor.** A body open by several readers shows
+each collaborator's caret and selection in its live session, in their
+ink and named beside it, over the blocks (`Carets` in `@cella/org-ui`,
+over the screen positions core body's own editor resolves them to).
+The body's own live session, over `/<collection>/<record>/body/live`,
+carries only Loro updates and saves, to this browser's own Loro peer
+alone, never a caret: a caret is carried over the record's presence
+stream instead, the same `point` carries a pointer by, since the
+session admits a peer no wider than the record's readers already are
+and offers no channel of its own for something as ephemeral as a
+caret. An editor says where its own caret is, by the block it is in
+and two Loro cursors, which survive a remote edit as the undo's own
+do, or none once it leaves the blocks, as a blur does (`caret`, a
+remote command that writes nothing, named and judged exactly as
+`point` is, and paced with it: `paced` counts both together, so the
+twenty a second a session may say either in is one budget, not two).
+Each browser resolves another's caret against its own drawing of the
+block its cursors name, nothing where that block is not drawn or the
+cursors no longer resolve into it, past some edit only one of them has
+seen. A caret is held and swept exactly as a point is: kept only while
+its session is on the page, dropped once it has not moved for 45
+seconds, and gone with the session; never in the log.
+
 A write's own answer brings back the queries its page reads ([remote
 functions](#remote-functions)); every other page hears of it from the
 log. Once a write settles, the server reads the records its entries,

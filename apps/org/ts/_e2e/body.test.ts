@@ -1,18 +1,20 @@
 // A task's body, in every browser, on a seeded Lanterne through the dev
 // server: Léa and Thomas, who sit in Web, open one of Web's tasks in two
 // tabs, each their own device, and its main area opens on core body's
-// editor over the task's live session. What one types the other sees; at
-// a pause each browser saves through `task:body:save`, signed by its
-// device, and the entry names who contributed; a reload opens on the
-// save. Camille, whose seats are in Brand and Coordination, opens it on
-// the save and may edit it too, since Lanterne's participants discuss in
-// every circle, by a mandate with no scope; a reader who may not discuss
-// the body is core body's session tests' to prove. Each browser edits a
-// task of its own, so they meet in nothing they write. Screenshots light
-// and dark go to `SHOTS`. Run by `cella test e2e body`. One drawer
-// property, which saves the same way core body's own save does, has the
-// same window an edit followed at once by a reload opens, so Léa picks
-// a task's priority and reloads at once too.
+// editor over the task's live session. What one types the other sees,
+// and each sees the other's caret where they type, named; at a pause
+// each browser saves through `task:body:save`, signed by its device,
+// and the entry names who contributed; a reload opens on the save, and
+// drops the caret with the session that held it. Camille, whose seats
+// are in Brand and Coordination, opens it on the save and may edit it
+// too, since Lanterne's participants discuss in every circle, by a
+// mandate with no scope; a reader who may not discuss the body is core
+// body's session tests' to prove. Each browser edits a task of its own,
+// so they meet in nothing they write. Screenshots light and dark go to
+// `SHOTS`. Run by `cella test e2e body`. One drawer property, which
+// saves the same way core body's own save does, has the same window an
+// edit followed at once by a reload opens, so Léa picks a task's
+// priority and reloads at once too.
 // covers: task
 
 import { test } from 'node:test'
@@ -30,6 +32,8 @@ const tasks: Record<string, string> = { chromium: 't-4', firefox: 't-5', webkit:
 
 const body = (page: Page) => page.locator('[data-body]')
 const editor = (page: Page) => page.locator('[data-editor]')
+// Where a tab draws someone's caret, by their address.
+const caret = (page: Page, who: string) => page.locator(`[data-carets] [data-caret="${who}"]`)
 
 // Waits until the body's text, as a tab shows it, holds every one of
 // `texts`, as edits travel.
@@ -79,6 +83,11 @@ eachBrowser((name, launch) => {
       await editor(a).locator('[contenteditable=true]').first().click()
       await a.keyboard.type(first)
       await shows(b, [first], `${name}: Thomas's tab`)
+      // Thomas's tab shows Léa's caret where she types, named; Léa sees
+      // no caret of her own.
+      await caret(b, lea).waitFor({ timeout: 10_000 })
+      assert.match((await caret(b, lea).textContent()) ?? '', /Léa/, `${name}: Thomas's tab names Léa's caret`)
+      assert.equal(await editor(a).locator('[data-caret]').count(), 0, `${name}: Léa sees no caret of her own`)
 
       const second = `Thomas adds a line in ${name}`
       await editor(b).locator('[contenteditable=true]').last().click()
@@ -86,6 +95,12 @@ eachBrowser((name, launch) => {
       await b.keyboard.press('Enter')
       await b.keyboard.type(second)
       await shows(a, [first, second], `${name}: Léa's tab`)
+      // Léa's tab shows Thomas's caret where he types, named; he sees
+      // none of his own, Léa's alone.
+      await caret(a, thomas).waitFor({ timeout: 10_000 })
+      assert.match((await caret(a, thomas).textContent()) ?? '', /Thomas/, `${name}: Léa's tab names Thomas's caret`)
+      assert.equal(await caret(b, thomas).count(), 0, `${name}: Thomas sees no caret of his own`)
+      assert.equal(await caret(b, lea).count(), 1, `${name}: Thomas still sees Léa's caret`)
 
       await saved(a)
       await saved(b)
@@ -305,7 +320,11 @@ for (const [name, launch] of browsers().filter(([n]) => n in reloadNowTasks)) {
       contexts.push(context)
       await signIn(context, base, lea)
       const page = await context.newPage()
-      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+      // The reload below races a caret's own post the same way it races
+      // the save's; WebKit alone reports the one it cuts off, worded
+      // the same way a cut-off `send` is, dropped here for that one
+      // request alone, never more broadly.
+      page.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: ${e.message}`))
       return page
     }
     try {
@@ -415,7 +434,11 @@ for (const [name, launch] of browsers().filter(([n]) => n in signOutTasks)) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, lea)
       const page = await context.newPage()
-      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+      // WebKit reports a caret's own post, cut off by the block below
+      // while Léa keeps typing, the same way it reports a cut-off
+      // `send` elsewhere: dropped here for that one request alone,
+      // never more broadly.
+      page.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: ${e.message}`))
       await page.goto(`${base}/tasks/${task}`)
       await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -509,7 +532,11 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, lea)
       const page1 = await context.newPage()
-      page1.on('pageerror', (e) => errors.push(`${name}: page 1: ${e.message}`))
+      // WebKit reports a caret's own post, cut off by the block below
+      // while Léa keeps typing, the same way it reports a cut-off
+      // `send` elsewhere: dropped here for that one request alone,
+      // never more broadly.
+      page1.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 1: ${e.message}`))
       await page1.goto(`${base}/tasks/${task}`)
       await page1.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -554,13 +581,14 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       // holds unsaved edits for, on its own hand, so an edit that is
       // still unsaved when `reload` below tears the page down is sent
       // anyway rather than lost; the browser itself may still cut that
-      // request off mid-flight once the document actually goes, which
-      // this page's own script cannot see or catch (it is the browser,
-      // not a rejection this instance is ever handed). WebKit alone
-      // reports such a cut-off `send` as the page's own error, worded
-      // "due to access control checks"; dropped here for that one
-      // request alone, never more broadly.
-      page3.on('pageerror', (e) => /\/send due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 3: ${e.message}`))
+      // request, or a caret's own post racing it, off mid-flight once
+      // the document actually goes, which this page's own script
+      // cannot see or catch (it is the browser, not a rejection this
+      // instance is ever handed). WebKit alone reports such a cut-off
+      // `send` or `caret` as the page's own error, worded "due to
+      // access control checks"; dropped here for that one request
+      // alone, never more broadly.
+      page3.on('pageerror', (e) => /\/(send|caret) due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 3: ${e.message}`))
       await page3.goto(`${base}/tasks/${task}`)
       await page3.waitForSelector('[data-body=edit]', { timeout: 20_000 })
       const shown = (await page3.locator('main [role=document]').first().textContent()) ?? ''

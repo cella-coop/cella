@@ -1620,6 +1620,18 @@ inside it, by the state's `point`, which sends the latest alone at
 most every tenth of a second while the stream is open, and again as
 the page says it is there.
 
+`Carets` draws named carets at given screen positions, each in its
+person's ink, with its selection, if it has one, washed in it, fixed
+to the viewport, letting every pointer and click through: it knows
+nothing of Loro or of a body's blocks, only a list of `{ who, rect,
+selected }`, the pixels a caller already resolved. Core body's own
+editor is its one caller today, resolving a collaborator's caret
+against its own drawing of the block the caret names
+([the editor](../body/index.md#the-editor)), but nothing here ties it
+to a body; the state's `carets`, carried the same way `pointing` is,
+and the state's own `caret` to say where this browser's is, are
+`PresenceState`'s alone.
+
 ## Dragging
 
 Every list that reorders, reorders by dragging; the ui check refuses up

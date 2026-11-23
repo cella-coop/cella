@@ -2,7 +2,7 @@ import type { Cookies } from '@sveltejs/kit'
 import { reads } from './calls.ts'
 import { reading, using } from './db.ts'
 import { holds } from './leases.ts'
-import { page, pointers, present, unwatch, watch, type Pointer } from './presence.ts'
+import { careds, page, pointers, present, unwatch, watch, type Cared, type Pointer } from './presence.ts'
 import { read, type Session } from './session.ts'
 import { owner } from './write.ts'
 
@@ -19,22 +19,25 @@ const encoder = new TextEncoder()
 const event = (name: string, data: unknown) => encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`)
 
 // What a record's page hears: who else is on it, by address, where they
-// point and what they select, and how many writes about the record
-// settled since its stream opened.
+// point and what they select, where their editor has its caret in the
+// body, and how many writes about the record settled since its stream
+// opened.
 export interface Heard {
   people: string[]
   changes: number
   pointing: Pointer[]
+  carets: Cared[]
 }
 
 // A record's page, as server-sent events, for a reader of it, which the
 // caller judged: `heard` at once, and again whenever someone comes,
-// goes or points elsewhere or a write settles about it, at most every
-// `gap` milliseconds, so a moving pointer's wakes answer together. After
-// the first it judges the reader again, their session, their room's
-// lease and their read of the record, on every answer once a write
-// settled and otherwise at most every `judging` milliseconds, so a moving
-// pointer costs no reads: one who no longer reads it
+// goes, points elsewhere, moves a caret in the body or a write settles
+// about it, at most every `gap` milliseconds, so a moving pointer's or
+// caret's wakes answer together. After the first it judges the reader
+// again, their session, their room's lease and their read of the
+// record, on every answer once a write settled and otherwise at most
+// every `judging` milliseconds, so a moving pointer or caret costs no
+// reads: one who no longer reads it
 // hears no one and `ended`, and the stream closes, as one ended for its
 // session holding too many streams does. It answers at least every 20
 // seconds, so a reader signed out or no longer reading is judged within
@@ -72,12 +75,14 @@ export function watching(s: Session, name: string, id: string, request: Request,
             lost = !(await still())
           }
           if (w.ended || lost) {
-            c.enqueue(event('heard', { people: [], changes: w.changes, pointing: [] } satisfies Heard))
+            c.enqueue(event('heard', { people: [], changes: w.changes, pointing: [], carets: [] } satisfies Heard))
             c.enqueue(event('ended', {}))
             break
           }
           first = false
-          c.enqueue(event('heard', { people: present(key, s.actor), changes: w.changes, pointing: pointers(key, s.actor) } satisfies Heard))
+          c.enqueue(
+            event('heard', { people: present(key, s.actor), changes: w.changes, pointing: pointers(key, s.actor), carets: careds(key, s.actor) } satisfies Heard),
+          )
           await w.wait(request.signal, performance.now() + gap)
         }
       } catch {

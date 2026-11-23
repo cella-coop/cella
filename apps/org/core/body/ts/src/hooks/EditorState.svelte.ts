@@ -1,10 +1,10 @@
 import { flushSync } from 'svelte'
 import { Cursor, UndoManager, type Delta, type LoroDoc, type LoroEventBatch } from 'loro-crdt'
-import type { DragState, Embeds } from '@cella/org-ui'
+import { usePresent, type DragState, type Embeds, type PresenceState } from '@cella/org-ui'
 import { atomic, exists, kind, order, props, text, type Kind, type Props, type TreeID } from '../models/blocks.ts'
 import * as ops from '../models/edits.ts'
 import { b64, type Anchor } from '../models/body.ts'
-import { caretRect, offsetAt, paint, readSel, writeSel, type Sel, type Span } from './dom.ts'
+import { caretRect, offsetAt, paint, pointIn, readSel, writeSel, type Sel, type Span } from './dom.ts'
 import { ChoiceState } from './ChoiceState.svelte.ts'
 import { MenuState } from './MenuState.svelte.ts'
 import { Input } from './input.ts'
@@ -27,6 +27,12 @@ export type Want = { id: TreeID; anchor: number; focus: number }
 type Caret = { id: TreeID; anchor: Cursor; focus: Cursor }
 export type Located = Sel & { id: TreeID; el: HTMLElement }
 
+// Where another session's caret sits on the page, a collaborator's,
+// resolved to this browser's own drawing of the block: the caret's own
+// rect, collapsed, and the boxes of its selection, if it is not, each a
+// `DOMRect` as `getClientRects` gives it.
+export type Rested = { rect: DOMRect; selected: DOMRect[] }
+
 // The editor over one Loro document: the blocks as views, the caret as
 // Loro cursors, and the painting of each block's text from Loro. Input,
 // block selection, the menus and the clipboard are its parts, each over
@@ -48,6 +54,30 @@ export class EditorState {
   // The editor took over from the server's rendering of the draft.
   ready = $state(false)
 
+  // Where this browser's own caret is, as its collaborators hear it: the
+  // block it is in and Loro cursors at its anchor and its focus, which
+  // survive a remote edit, as the undo's own does; `null` once it leaves
+  // the blocks, as a blur does. The page's presence carries it over its
+  // own channel, encoded; this state knows nothing of that.
+  shared: Caret | null = $state.raw(null)
+  // Bumped at every flush and every resize or scroll under the editor:
+  // a collaborator's caret, resolved by `locate` from the DOM, is
+  // reactive to this alone, since those are the only moments its
+  // block's own rect, which its own depends on, can have moved.
+  version = $state(0)
+
+  // The others' carets, resolved against this browser's own drawing of
+  // the blocks they are in (`locate`), nothing for one not found there:
+  // screen positions alone, for the UI core's own `Carets` to draw and
+  // style; this state knows nothing of how.
+  carets: { who: string; rect: DOMRect; selected: DOMRect[] }[] = $derived.by(() => {
+    this.version
+    return (this.#present?.carets ?? []).flatMap((c) => {
+      const at = this.locate(c.block, c.anchor, c.focus)
+      return at ? [{ who: c.who, rect: at.rect, selected: at.selected }] : []
+    })
+  })
+
   root: HTMLElement | null = null
   readonly #els = new Map<TreeID, HTMLElement>()
   #dirty = new Set<TreeID>()
@@ -60,11 +90,15 @@ export class EditorState {
   #observer: MutationObserver | null = null
   #anchored = ''
   readonly #unsubscribe: () => void
+  // The record's presence, where the page above this editor carries
+  // one; none where it does not, as a document's own page may not.
+  readonly #present: PresenceState | null
 
   constructor(doc: LoroDoc, drag: DragState, anchors: Anchor[] = [], embeds: () => Embeds = () => ({})) {
     this.doc = doc
     this.drag = drag
     this.embeds = embeds
+    this.#present = usePresent()
     this.#anchor(anchors)
     // The undo stack holds this peer's commits only; a remote edit is never
     // undone here. Each step keeps the caret it was made at.
@@ -91,6 +125,14 @@ export class EditorState {
     this.clip = new Clipboard(this)
     this.#unsubscribe = doc.subscribe((batch) => this.#events(batch))
     this.#rebuild()
+    // This browser's own caret, encoded for the others, over the
+    // record's presence: the latest alone, none once it leaves the
+    // blocks, as a blur does, and none once this editor is gone.
+    $effect(() => {
+      const s = this.shared
+      this.#present?.caret(s ? { block: s.id, anchor: b64.encode(s.anchor.encode()), focus: b64.encode(s.focus.encode()) } : null)
+    })
+    $effect(() => () => this.#present?.caret(null))
   }
 
   attach(el: HTMLElement): () => void {
@@ -103,10 +145,13 @@ export class EditorState {
       this.#watch(block)
     }
     this.ready = true
-    // The floating chrome follows its caret as the page moves under it.
+    // The floating chrome follows its caret as the page moves under it,
+    // and a collaborator's caret, resolved fresh from `version`, follows
+    // with it.
     const reflow = (e: Event) => {
       if (!(e.target instanceof Element && e.target.closest('[popover]'))) {
         this.menu.reflow()
+        this.version++
       }
     }
     window.addEventListener('resize', reflow)
@@ -268,6 +313,7 @@ export class EditorState {
 
   flush(): void {
     this.#scheduled = false
+    this.version++
     if (this.#structure) {
       this.#structure = false
       this.#rebuild()
@@ -409,7 +455,9 @@ export class EditorState {
   }
 
   // Keep the caret as Loro cursors, which survive remote edits, and keep
-  // the toolbar and slash menu in step with it.
+  // the toolbar and slash menu in step with it; and keep the caret this
+  // browser shares with its collaborators, none once the blocks hold no
+  // selection, as on a blur.
   track(): void {
     if (this.input.composing) {
       return
@@ -417,6 +465,7 @@ export class EditorState {
     const s = this.sel()
     if (!s) {
       this.menu.away()
+      this.shared = null
       return
     }
     const t = text(this.doc, s.id)
@@ -424,8 +473,49 @@ export class EditorState {
     const focus = t.getCursor(s.focus)
     if (anchor && focus) {
       this.#caret = { id: s.id, anchor, focus }
+      this.shared = { id: s.id, anchor, focus }
     }
     this.menu.follow(s, t.toString())
+  }
+
+  // A collaborator's caret, by its block and its anchor and focus, each
+  // a Loro cursor as this browser's `shared` encodes it, resolved to
+  // this browser's own drawing of that block, wherever its cursors find
+  // it now: `null` where the block is not drawn, or past some remote
+  // edit its cursors no longer resolve into it.
+  locate(block: string, anchor: string, focus: string): Rested | null {
+    const el = this.#els.get(block as TreeID)
+    if (!el) {
+      return null
+    }
+    // Another browser's cursors, whatever it sent: one that does not
+    // decode, or names no container of this doc, resolves to nothing.
+    let ao: number | undefined
+    let fo: number | undefined
+    try {
+      ao = this.doc.getCursorPos(Cursor.decode(b64.decode(anchor)))?.offset
+      fo = this.doc.getCursorPos(Cursor.decode(b64.decode(focus)))?.offset
+    } catch {
+      return null
+    }
+    if (ao === undefined || fo === undefined) {
+      return null
+    }
+    const [fn, foff] = pointIn(el, fo)
+    const r = document.createRange()
+    r.setStart(fn, foff)
+    r.collapse(true)
+    const rect = r.getClientRects()[0] ?? r.getBoundingClientRect()
+    const selected: DOMRect[] = []
+    if (ao !== fo) {
+      const [an, aoff] = pointIn(el, Math.min(ao, fo))
+      const [en, eoff] = pointIn(el, Math.max(ao, fo))
+      const sr = document.createRange()
+      sr.setStart(an, aoff)
+      sr.setEnd(en, eoff)
+      selected.push(...sr.getClientRects())
+    }
+    return { rect, selected }
   }
 
   selectionChanged(): void {

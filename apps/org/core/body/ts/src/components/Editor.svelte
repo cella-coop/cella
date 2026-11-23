@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LoroDoc } from 'loro-crdt'
-  import { Blocks, sortable, type Embeds } from '@cella/org-ui'
+  import { Blocks, Carets, sortable, type Embeds } from '@cella/org-ui'
   import { useEditor } from '../hooks/useEditor.ts'
   import type { Anchor } from '../models/body.ts'
   import type { TreeID } from '../models/blocks.ts'
@@ -101,4 +101,5 @@
   {/each}
   <Slash />
   <Toolbar />
+  <Carets carets={ed.carets} />
 </Blocks>

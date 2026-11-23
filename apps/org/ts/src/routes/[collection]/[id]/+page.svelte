@@ -7,7 +7,7 @@
   import { offersWithin, within } from '#lib/remote/collection.remote.ts'
   import { item as read } from '#lib/remote/item.remote.ts'
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
-  import { here as arrive, point } from '#lib/remote/presence.remote.ts'
+  import { caret, here as arrive, point } from '#lib/remote/presence.remote.ts'
   import { collection, columns, extensions } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
@@ -27,15 +27,16 @@
     return s ? `?${s}` : ''
   })
   const one = $derived(read({ name, id, search }))
-  // Who else is on the record's page and where they point, and the
-  // record read again as a write by another settles about it, by its
-  // stream, in the browser alone: the server renders the page with no one
-  // on it.
+  // Who else is on the record's page and where they point, where their
+  // editor has its caret in the body, and the record read again as a
+  // write by another settles about it, by its stream, in the browser
+  // alone: the server renders the page with no one on it.
   const present = usePresence(() => ({
     at: () => ({ name, id }),
     stream: (at) => `/${at.name}/${encodeURIComponent(at.id)}/presence`,
     here: (at) => arrive(at),
     point: (at, p) => point({ ...at, ...p }),
+    caret: (at, c) => caret({ ...at, caret: c }),
     again: () => one.refresh(),
   }))
 

@@ -1096,11 +1096,11 @@ async function handle(req, res) {
     return waiting(req, res, path)
   }
 
-  // Seen, but for a record page's presence, its beat (`here`) or its
-  // pointer (`point`), which says nothing of anyone there and so keeps
-  // neither the browser nor its room alive, as the server's own hook does
-  // not count it.
-  if (!(req.method === 'POST' && /^\/_app\/remote\/[0-9a-z]+\/(here|point)$/.test(path))) {
+  // Seen, but for a record page's presence, its beat (`here`), its
+  // pointer (`point`) or its caret (`caret`), which says nothing of
+  // anyone there and so keeps neither the browser nor its room alive, as
+  // the server's own hook does not count it.
+  if (!(req.method === 'POST' && /^\/_app\/remote\/[0-9a-z]+\/(here|point|caret)$/.test(path))) {
     copy.seen = Date.now()
     seenAt.set(cookie, copy.seen)
   }

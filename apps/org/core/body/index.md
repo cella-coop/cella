@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-11-22
+updated = 2026-11-23
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -179,6 +179,36 @@ again from Loro. Its parts:
   same without Svelte, on a clock of its own), whether the session has
   said what this browser may do (`joined`) and whether it may edit, and
   the body's hash.
+
+A body open by several readers shows each collaborator's caret and
+selection as they write, in their ink and named beside it, over the
+blocks. This is never the live session's: that session, over
+`/<collection>/<record>/body/live`, carries only Loro updates and
+saves, to this browser's own Loro peer, never a caret; a caret is
+carried over the record's own presence stream instead, the shell's
+([presence](../../../../_corpus/doc/architecture.md#presence)), the
+same way a shared cursor is. `EditorState` keeps this browser's own
+caret as it keeps the one it carries through remote edits (`shared`,
+by the block it is in and two Loro cursors), none once it leaves the
+blocks, and hands it to the record's presence itself, where one is
+above it (`usePresent`), encoded, which says it to the others at most
+ten times a second, the latest alone, and hears theirs back the same
+way; a document's own page, which carries no presence, is handed none
+and asks for none. `EditorState.locate` resolves another's caret, by
+its block and its two cursors, against this browser's own drawing of
+that block, nothing where it is not drawn or the cursors no longer
+find themselves in it past some edit only this browser's peer has
+seen, to a screen position alone, in `carets`: the UI core's own
+`Carets` (`Editor`'s) draws and styles what resolves, named from the
+address and inked, fixed to the viewport as the toolbar and the slash
+menu are, letting every pointer and click through; core body knows
+nothing of how a caret is drawn, only where it is. Who sees a
+collaborator's caret is who sees who is on the record's page, never
+wider; a reader
+with no write access to the body still opens it read-only, through
+`Reader`, which carries no `EditorState` at all, so it neither says
+its own caret nor draws another's: a collaborator, here, is always an
+editor.
 
 Blocks reorder by their grips with the UI core's `sortable`, by pointer
 or keyboard; where the slice anchors comments to quotes, the quotes are
@@ -423,7 +453,9 @@ are their feats' own, and not held.
   driven; a record's page drives the same editor, over the live
   session, in the task feat's walk (`_e2e/body.test.ts`): two members
   editing one task's body in two tabs, each browser's saves signed and
-  naming both, and a reload opening on the save. The same walk checks,
+  naming both, a reload opening on the save, and each seeing the
+  other's caret, named, over the blocks they are not themselves
+  typing in, gone once that member stops. The same walk checks,
   in every browser, that a task's page fetches the editor's WebAssembly
   once, by `fetch` and never a synchronous request, whole as
   `application/wasm`, its first four bytes `\0asm`, and that a page

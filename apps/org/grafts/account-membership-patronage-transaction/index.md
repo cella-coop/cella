@@ -82,8 +82,9 @@ that approved the split, which `motion-patronage` checks.
   47-1775, art. 14). The capital is what the journal holds on the day the
   split is approved (`patronage_transaction.capital`), before the shares
   the work share buys; a year no terms govern pays no interest. It is
-  this graft's as the lowest that sees the capital's terms and the
-  journal both. That the rate is within art. 14's ceiling, the TMO plus
+  this graft's as the lowest existing graft that sees account, patronage
+  and the journal: the guard needs no membership. That the rate is
+  within art. 14's ceiling, the TMO plus
   two points, is not checked: the TMO is not known here.
 
 ## Folds

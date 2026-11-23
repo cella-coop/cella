@@ -70,13 +70,13 @@ test('a year no terms govern pays no interest', async () => {
   assert.equal(await guard('2020'), '2020\'s interest on capital of 10000 cents exceeds the 0 % its terms pay on 1300000 cents of capital, 0 cents (loi 47-1775, art. 14)')
 })
 
-test('the capital\'s terms\' rate governs once they set one, and terms after that set none keep it', async () => {
+test('the capital\'s terms\' rate governs once they set one, and later terms that set none fall back to the work share\'s', async () => {
   await capitalTerms('ct-2024', '2024-06-01', 2)
   assert.equal(await rate(2025), 2)
   // 2025's 448,22 € is now over the 260 € that 2 % of 13 000 € allows.
   assert.equal(await guard('2025'), '2025\'s interest on capital of 44822 cents exceeds the 2.00 % its terms pay on 1300000 cents of capital, 26000 cents (loi 47-1775, art. 14)')
   await capitalTerms('ct-2025', '2025-06-01', null)
-  assert.equal(await rate(2025), 2)
+  assert.equal(await rate(2025), 3.5)
   // A year before them still reads the work share's.
   assert.equal(await rate(2023), 3.5)
 })

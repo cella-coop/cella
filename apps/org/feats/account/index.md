@@ -221,10 +221,10 @@ its balance, as a bank overdraft is among the debts.
   each repayment of an exit falls due. The interest on capital is a
   capital clause (`interest`, added by `015-interest.sql`): the highest
   rate the statutes pay, in percent, the cap the interest share comes
-  to; `interest_for(day)` reads the rate of the latest terms on or before
-  the day that set one, or null where none has. Terms adopted before it
-  set none, so `account-patronage` reads the rate from the work share's
-  terms until a capital rule marking `account_interest` is adopted.
+  to; `interest_for(day)` reads the rate of the terms governing the day,
+  as every capital clause is read, or null where they set none. Terms
+  that set none, as those adopted before it do, leave `account-patronage`
+  to read the rate from the work share's terms.
 - `account.capital(marked)`, `account.reads(marked)` and
   `account.terms_flaw(marked)`: a rule's values by name, typed; whether
   it marks a value of this feat's; and what is wrong with the terms they
@@ -337,7 +337,7 @@ capital's clauses are copied from a rule marking all five, govern from
 the day it applies until later terms do, fall due a year apart after the
 delay, and repay within five years; a rule marking `account_interest`
 copies its rate and one marking none copies none, `interest_for(day)`
-reading the latest set; adopted terms never change. `core/ts/_tests/report.test.ts`: each
+reading the governing terms' rate, none where they set none; adopted terms never change. `core/ts/_tests/report.test.ts`: each
 account is placed by the longest prefix of its code on each sheet, every
 code of classes 1 to 7 has a place on the balance sheet, a total names
 only rubrics of its own sheet and a line its side, and the spans are each

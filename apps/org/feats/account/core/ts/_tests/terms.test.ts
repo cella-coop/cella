@@ -92,7 +92,7 @@ test('a capital rule may mark the highest rate of interest on capital, which the
     const on = async (day: string) => (await one<{ r: string | null }>('SELECT account.interest_for($1::date) AS r', [day])).r
     assert.equal(await on('2030-06-01'), null, 'no terms before it set one')
     assert.equal(await on('2031-06-01'), '3.50')
-    assert.equal(await on('2032-06-01'), '3.50', 'later terms that set none keep the latest set')
+    assert.equal(await on('2032-06-01'), null, 'later terms that set none govern with none')
   } finally {
     await db.query('ROLLBACK')
   }

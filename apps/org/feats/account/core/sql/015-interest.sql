@@ -90,12 +90,8 @@ BEGIN ATOMIC
 END;
 
 -- The rate of interest the capital's terms pay on a day: that of the
--- latest terms on or before it that set one, or null where none has.
+-- terms governing it, as every capital clause is read, or null where
+-- they set none or none govern it.
 CREATE FUNCTION account.interest_for(day date) RETURNS numeric
 LANGUAGE sql STABLE
-RETURN (
-  SELECT t.interest FROM account.terms t
-  WHERE t."from" <= day AND t.interest IS NOT NULL
-  ORDER BY t."from" DESC, t.adopted DESC, t.id DESC
-  LIMIT 1
-);
+RETURN (SELECT t.interest FROM account.terms t WHERE t.id = account.capital_for(day));

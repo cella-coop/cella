@@ -4,10 +4,9 @@
 -- cent below: the capital the journal holds on the day the split is
 -- approved, before the shares the work share buys. The rate is the
 -- capital's terms' and the capital the journal's, so the guard is the
--- lowest graft's that sees both; it was patronage-transaction's, which
--- sees no capital terms (its 005-interest.sql makes it pass). That the rate is
--- within the law's ceiling is the members' to adopt; the TMO is not known
--- here.
+-- lowest graft's that sees both; patronage-transaction's own,
+-- patronage_transaction.interest, refuses nothing. That the rate is within
+-- the law's ceiling is the members' to adopt; the TMO is not known here.
 CREATE FUNCTION account_membership_patronage_transaction.interest(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

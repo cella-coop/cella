@@ -43,11 +43,11 @@ assembly's, unless the write that makes it names another.
   reserve, read from the journal, reaches the highest amount the capital
   ever reached (loi n° 78-763, art. 33, 1°).
 
-The cap on the interest on capital was this graft's guard,
-`patronage_transaction.interest` (`sql/002-interest.sql`), until its rate
-moved to the capital's terms, which this graft does not see:
-`sql/005-interest.sql` makes it refuse nothing, and
-`account-membership-patronage-transaction` holds it.
+`patronage_transaction.interest` (`sql/002-interest.sql`, `sql/005-interest.sql`)
+stays registered on `patronage:distribution:approve` and refuses
+nothing: the cap on the interest on capital is
+`account-membership-patronage-transaction`'s, which sees the capital's
+terms that hold its rate.
 
 ## Folds
 

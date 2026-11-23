@@ -20,11 +20,10 @@ shell.
 
 - `account_patronage.rate(year)` (`sql/002-interest.sql`): the highest
   rate of interest, in percent, the capital earns on a year's surplus:
-  the capital's terms (`account.interest_for`) on
-  the year's last day, the latest that set one; or, for a year no
-  capital terms set one, as terms adopted before the account feat held
-  the rate do not, the rate of the work share's terms governing the
-  year (`patronage.terms`); or 0, from none, where neither governs it.
+  the rate of the capital's terms governing the year's last day
+  (`account.interest_for`); where they set none, as terms adopted before
+  the account feat held the rate do not, the rate of the work share's
+  terms governing the year (`patronage.terms`); or 0 where neither does.
   `account-membership-patronage-transaction`'s guard caps the interest
   share by it.
 

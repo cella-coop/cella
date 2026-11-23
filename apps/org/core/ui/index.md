@@ -1588,6 +1588,26 @@ slice's block reaches it through `useShell`, as a circle's View as
 this circle reads the lens. `useSection` hands a `Section`'s title down, so an empty
 `Table` in it says "No roles" in one quiet line, with no headers.
 
+## Presence
+
+A record's page shows who else is on it and reads the record again as
+someone else's write about it settles ([presence](../../../../_corpus/doc/architecture.md#presence)).
+`usePresence` (`PresenceState`) holds it, made by the record's route,
+which names how its page is present (`Present`): the record it shows,
+the address of its stream, how its browser says it is on the page, and
+how the page reads the record again. In the browser alone, while the
+page is in view, the state holds the record's stream open, an
+`EventSource` of `Heard`, as core body's live session holds a body's,
+and says the page is there as it opens and every 20 seconds after; put
+out of view, or moved to another record or away, it closes the stream,
+which is how the page leaves. It reads the record again each time the
+count of changes it hears grows, and once as a stream opens
+again; its `people` are the others on the page, by address. `Presence` draws them
+in `PageFrame`'s header, before the page's writes, as `Detail`'s
+`present` hands them: each person's `Avatar`, overlapping, their name
+as its tooltip (`attachments/tip.ts`) and its label, at most four and
+then how many more; nothing while no one else is there.
+
 ## Dragging
 
 Every list that reorders, reorders by dragging; the ui check refuses up

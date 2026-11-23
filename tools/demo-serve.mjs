@@ -1096,8 +1096,13 @@ async function handle(req, res) {
     return waiting(req, res, path)
   }
 
-  copy.seen = Date.now()
-  seenAt.set(cookie, copy.seen)
+  // Seen, but for a record page's presence beat (`here`), which says
+  // nothing of anyone there and so keeps neither the browser nor its
+  // room alive, as the server's own hook does not count it.
+  if (!(req.method === 'POST' && /^\/_app\/remote\/[0-9a-z]+\/here$/.test(path))) {
+    copy.seen = Date.now()
+    seenAt.set(cookie, copy.seen)
+  }
   try {
     await copy.ready
   } catch {

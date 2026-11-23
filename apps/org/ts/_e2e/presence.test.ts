@@ -1,0 +1,283 @@
+// Presence on a record's page and the record changing under it, on a
+// seeded Lanterne through the dev server, in every browser one at a
+// time: Hugo and Chloé open a submitted expense of the browser's own,
+// Sofia's print proofs, ex-0001, in Chromium, Léa's font licence,
+// ex-0004, in Firefox, Chloé's workshop coffee, ex-0003, in WebKit, and
+// each sees the other's disc in the page's header, their name as its
+// tooltip; Chloé moves away and Hugo's header drops her at once, and
+// comes back; Hugo approves the expense, signed by his device, and
+// Chloé's open page shows it approved without a reload; Chloé closes her
+// browser and Hugo's header drops her. Only readers see presence: Inès,
+// who does not read Marketing's ex-0003, is refused its stream, a 404,
+// though Hugo is on it, and her announcing herself on it is refused, so
+// no one there sees her. And a reader who stops reading a record mid-
+// stream, Inès as Coordination ends her seat in Web, hears it ended and
+// is refused it again. A record's page still settles to the network's
+// idle, as the other scenarios wait for it: its stream is server-sent
+// events, which Playwright leaves out of it. Presence never writes the log: the
+// only entry each browser adds is its approval. Screenshots go to
+// `SHOTS`. Run by `cella test e2e presence`.
+// browsers: one at a time: each browser counts the log's entries around its approval, which another's would add to
+// covers: expense
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import pg from 'pg'
+import type { BrowserContext, Page, Request } from 'playwright-core'
+import type { Deps } from '@cella/org-db'
+import { vote } from '@cella/org-motion/api'
+import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { browsers, inBrowsers, serve, signIn } from './browser.ts'
+import { reader, sign } from './lanterne.ts'
+
+const su = new pg.Client()
+
+const shots = process.env.SHOTS ?? '/tmp/cella-presence-shots'
+const hugo = 'hugo@lanterne.example'
+const chloe = 'chloe@lanterne.example'
+const ines = 'ines@lanterne.example'
+const expenses: Record<string, string> = { chromium: 'ex-0001', firefox: 'ex-0004', webkit: 'ex-0003' }
+const marketing = 'ex-0003'
+
+const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
+const entries = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
+
+// The discs in a page's header, by the address each stands for.
+const faces = (page: Page) => page.locator('[data-presence] [data-present]')
+const present = async (page: Page) => (await faces(page).evaluateAll((all) => all.map((f) => f.getAttribute('data-present')))).sort()
+
+// Waits until the page's header shows exactly `who`, within `ms`.
+async function shows(page: Page, who: string[], what: string, ms = 10_000) {
+  const until = Date.now() + ms
+  let seen: (string | null)[] = []
+  while (Date.now() < until) {
+    seen = await present(page)
+    if (JSON.stringify(seen) === JSON.stringify([...who].sort())) {
+      return
+    }
+    await page.waitForTimeout(100)
+  }
+  assert.fail(`${what}: the header showed ${JSON.stringify(seen)}, never ${JSON.stringify(who)}`)
+}
+
+// The announcements a page makes of presence, by the record each names,
+// as the page sent them.
+function listening(page: Page) {
+  const sent: Request[] = []
+  page.on('request', (r) => {
+    if (/\/_app\/remote\/[^/]+\/here\b/.test(r.url())) {
+      sent.push(r)
+    }
+  })
+  return (id: string) => sent.find((r) => argument(r).includes(id))
+}
+
+// A remote command's argument as devalue writes it, in URL-friendly
+// base64, in its body.
+const argument = (r: Request) => Buffer.from((JSON.parse(r.postData() ?? '{}') as { payload?: string }).payload ?? '', 'base64url').toString()
+
+before(async () => {
+  await su.connect()
+})
+
+after(async () => {
+  await su.end()
+})
+
+test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approval live, and Inès, who does not read a record, sees no one on it and is seen by no one', async () => {
+  mkdirSync(shots, { recursive: true })
+  await inBrowsers(async (engine, launch) => {
+    const expense = expenses[engine]
+    assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [expense])).status, 'submitted', `${engine}: ${expense} waits to be decided`)
+    const dev = await serve()
+    const browser = await launch()
+    const contexts: BrowserContext[] = []
+    const errors: string[] = []
+    const open = async (actor: string, scheme: 'light' | 'dark' = 'light') => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      contexts.push(context)
+      await signIn(context, dev.base, actor)
+      const page = await context.newPage()
+      page.on('pageerror', (e) => errors.push(`${actor}: ${e.message}`))
+      return { context, page }
+    }
+    // A record's page, settled; one still to decide, its approval drawn.
+    const record = async (page: Page, id: string, deciding = true) => {
+      await page.goto(`${dev.base}/expenses/${id}`)
+      await page.waitForLoadState('networkidle', { timeout: 10_000 })
+      if (deciding) {
+        await page.locator('form[data-write="approve"] button').waitFor()
+      }
+    }
+    try {
+      const h = await open(hugo)
+      const c = await open(chloe, 'dark')
+      const sent = listening(h.page)
+      const before = await entries()
+
+      // Each sees the other, and never themselves.
+      await record(h.page, expense)
+      await record(c.page, expense)
+      await shows(h.page, [chloe], 'Hugo sees Chloé')
+      await shows(c.page, [hugo], 'Chloé sees Hugo')
+      const face = faces(h.page).first()
+      assert.match((await face.getAttribute('aria-label')) ?? '', /^Chloé \S+ is here too$/, 'her disc is labelled by her name')
+      await face.hover()
+      const tip = h.page.locator('[data-presence] [role=tooltip]').first()
+      await h.page.waitForFunction(() => document.querySelector('[data-presence] [role=tooltip]')?.matches(':popover-open'))
+      assert.match((await tip.textContent()) ?? '', /^Chloé /, 'its tooltip names her')
+      await h.page.screenshot({ path: `${shots}/${engine}-presence-hugo-light.png` })
+      await c.page.screenshot({ path: `${shots}/${engine}-presence-chloe-dark.png` })
+
+      // Chloé moves away: Hugo's header drops her as the page says it left,
+      // long before the silence that drops a browser that says nothing.
+      await c.page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click()
+      await c.page.waitForURL(`${dev.base}/expenses`)
+      await shows(h.page, [], 'Hugo’s header once Chloé left', 5_000)
+      await c.page.goBack()
+      await c.page.locator('form[data-write="approve"] button').waitFor()
+      await shows(h.page, [chloe], 'Hugo sees Chloé back')
+      await shows(c.page, [hugo], 'Chloé sees Hugo again')
+
+      // Hugo approves; Chloé's page, open all along, shows it approved,
+      // read again, with no reload.
+      await c.page.evaluate(() => Object.assign(window, { stayed: true }))
+      await h.page.locator('form[data-write="approve"] button[type="submit"]').click()
+      for (let i = 0; i < 100 && (await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [expense])).status !== 'approved'; i++) {
+        await h.page.waitForTimeout(100)
+      }
+      assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [expense])).status, 'approved', 'Hugo’s approval settled')
+      await c.page.locator('form[data-write="approve"]').waitFor({ state: 'detached', timeout: 10_000 })
+      await c.page.getByText('approved', { exact: true }).first().waitFor({ timeout: 10_000 })
+      assert.equal(await c.page.evaluate(() => (window as { stayed?: boolean }).stayed), true, 'Chloé’s page was never reloaded')
+      await c.page.screenshot({ path: `${shots}/${engine}-presence-chloe-approved-dark.png` })
+      assert.equal(await entries(), before + 1, 'presence wrote nothing to the log: the approval is its only entry')
+
+      // Chloé closes her browser: her page's stream ends with it, and
+      // Hugo's header drops her.
+      await c.context.close()
+      contexts.splice(contexts.indexOf(c.context), 1)
+      await shows(h.page, [], 'Hugo’s header once Chloé closed her browser', 50_000)
+
+      // Only readers: Hugo is on Marketing's ex-0003, which Chloé reads by
+      // open books and Inès does not read.
+      await record(h.page, marketing, false)
+      const c2 = await open(chloe)
+      await record(c2.page, marketing, false)
+      await shows(c2.page, [hugo], 'Chloé, a reader of ex-0003, sees Hugo on it')
+      await shows(h.page, [chloe], 'and Hugo her')
+      const announced = sent(marketing)
+      assert.ok(announced, 'Hugo’s page announced itself on ex-0003')
+
+      const i = await open(ines)
+      const response = await i.page.goto(`${dev.base}/expenses/${marketing}`)
+      assert.equal(response?.status(), 404, 'ex-0003 is none to Inès')
+      assert.equal(await i.page.locator('[data-presence]').count(), 0, 'and her page shows no one')
+      const heard = await i.context.request.get(`${dev.base}/expenses/${marketing}/presence`, { headers: { accept: 'text/event-stream' }, timeout: 10_000 })
+      const said = await heard.text()
+      assert.equal(heard.status(), 404, 'its stream is none to her')
+      assert.ok(!said.includes(hugo) && !said.includes(chloe), `and names no one on it: ${said}`)
+      const refused = await i.context.request.post(announced!.url(), { data: announced!.postData() ?? '', headers: { 'content-type': 'application/json', origin: dev.base } })
+      const answer = await refused.text()
+      // A remote command's refusal is its answer's, the request itself served.
+      assert.equal((JSON.parse(answer) as { error?: { status?: number } }).error?.status, 404, `her announcing herself on ex-0003 is none to her: ${refused.status()} ${answer}`)
+      await h.page.waitForTimeout(1_000)
+      await shows(h.page, [chloe], 'Hugo’s header never shows Inès')
+      await shows(c2.page, [hugo], 'nor Chloé’s')
+      await h.page.screenshot({ path: `${shots}/${engine}-presence-hugo-marketing-light.png` })
+
+      assert.equal(await entries(), before + 1, 'still the approval alone')
+      assert.deepEqual(errors, [], 'the pages threw nothing')
+    } finally {
+      for (const context of contexts) {
+        await context.close()
+      }
+      await browser.close()
+      await dev.stop()
+    }
+  })
+})
+
+// Inès, in Web and no member, reads Web's expenses; on Web's reimbursed
+// ex-1003 her stream hears her, until Coordination's motion ends her
+// seat in Web: within the 20 seconds the stream judges her again in, it
+// says no one is there and `ended`, and closes, and opening it again is
+// a 404. What it proves is the server's, so one browser signs her in.
+test('a reader who stops reading a record mid-stream is told it ended, and refused it again', async () => {
+  const web = 'ex-1003'
+  const coordination = ['camille', 'hugo', 'julien', 'malik', 'yusuf'].map((n) => `${n}@lanterne.example`)
+  // Coordination's motion is put today on one connection and closed
+  // tomorrow on another, each its clock as it connected; the server
+  // connects the day after, so it reads her seat in Web as standing
+  // until the motion ends it, and ended once it has.
+  const day = async (n: number) => (await one<{ d: string }>(`SELECT to_char(cella.verdict_date() + $1::int, 'YYYY-MM-DD') AS d`, [n])).d
+  const [today, tomorrow, after] = [await day(0), await day(1), await day(2)]
+  const role = `ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')}`
+  const clients: pg.Client[] = []
+  const connect = async (date: string) => {
+    await su.query(`${role} SET cella.clock = '${date}'`)
+    const c = new pg.Client({ user: 'cella_app' })
+    clients.push(c)
+    await c.connect()
+    return c
+  }
+  try {
+    const put = await connect(today)
+    const closing = await connect(tomorrow)
+    await su.query(`${role} SET cella.clock = '${after}'`)
+    const as = (actor: string, app = put): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+    const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
+      assert.equal(out.state, 'settled', out.reason)
+      return out.value as T
+    }
+    const stream = new AbortController()
+    const dev = await serve()
+    const browser = await browsers()[0][1]()
+    try {
+      const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, dev.base, ines)
+      const cookie = (await context.cookies(dev.base)).map((c) => `${c.name}=${c.value}`).join('; ')
+      const headers = { cookie, accept: 'text/event-stream', 'x-forwarded-proto': 'http' }
+      const res = await fetch(`${dev.base}/expenses/${web}/presence`, { headers, signal: stream.signal })
+      assert.equal(res.status, 200, 'Inès reads ex-1003, so its stream is hers')
+      const read = res.body!.getReader()
+      let said = ''
+      const hear = async (what: string, ms: number) => {
+        const until = Date.now() + ms
+        while (!said.includes(`event: ${what}`)) {
+          assert.ok(Date.now() < until, `the stream said ${what} within ${ms} ms: ${said}`)
+          const { value, done } = await Promise.race([read.read(), new Promise<never>((_, no) => setTimeout(() => no(new Error(`no ${what} within ${ms} ms: ${said}`)), until - Date.now()))])
+          assert.ok(!done || said.includes(`event: ${what}`), `the stream closed before ${what}: ${said}`)
+          said += new TextDecoder().decode(value)
+        }
+      }
+      await hear('heard', 10_000)
+
+      const { motion } = settled(
+        await propose({ circle: 'coordination', title: 'Inès leaves Web', procedure: 'consent', deadline: tomorrow, body: '', actions: [{ kind: 'unseat', args: { circle: 'web', member: ines } }] }, as(coordination[0])),
+      )
+      for (const member of coordination) {
+        settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+      }
+      settled(await close({ motion }, as(coordination[0], closing)))
+      assert.deepEqual((await carried(motion, as(coordination[0], closing))).map((d) => [d.op, d.state]), [['circle:seat:remove', 'settled']], 'her seat in Web ended')
+
+      await hear('ended', 30_000)
+      assert.match(said.slice(said.lastIndexOf('event: heard')), /"people":\[\]/, 'and as it ends it names no one')
+      assert.equal((await read.read()).done, true, 'and the stream closed')
+      const again = await fetch(`${dev.base}/expenses/${web}/presence`, { headers })
+      assert.equal(again.status, 404, 'opened again, it is none to her')
+      await again.body?.cancel()
+    } finally {
+      stream.abort()
+      await browser.close()
+      await dev.stop()
+    }
+  } finally {
+    for (const c of clients) {
+      await c.end()
+    }
+    await su.query(`${role} RESET cella.clock`)
+  }
+})

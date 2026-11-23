@@ -274,6 +274,17 @@ export const item = {
   },
 }
 
+// Whether the reader reads a record, as its page's own read judges it:
+// the owner's read of the item, as the reader, the row-level policies
+// deciding; what presence on its page is shown to, and announced by.
+export const reads = {
+  schema: texts(['name', 'id']),
+  async run(db: Db, { name, id }: { name: string; id: string }): Promise<boolean> {
+    const one = mounted(name)?.collection.item
+    return !!one && !!(await one(db, id, new URLSearchParams()))
+  },
+}
+
 // Whom a mention of an item may name, by the collection and the record:
 // edit-time data for the comment box's mention picker, read by the
 // browser only once the box mounts, never with the item at SSR.

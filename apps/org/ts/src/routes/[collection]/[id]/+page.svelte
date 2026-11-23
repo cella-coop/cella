@@ -1,12 +1,13 @@
 <script lang="ts">
   import { browser } from '$app/env'
   import { page as here } from '$app/state'
-  import { Collection, Detail, Failed, recordIcon, Skeleton, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
+  import { Collection, Detail, Failed, recordIcon, Skeleton, usePresence, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
   import { stamps } from '@cella/org-ui/models'
   import { blank, type Canon } from '@cella/org-body/models'
   import { offersWithin, within } from '#lib/remote/collection.remote.ts'
   import { item as read } from '#lib/remote/item.remote.ts'
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
+  import { here as arrive } from '#lib/remote/presence.remote.ts'
   import { collection, columns, extensions } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
@@ -26,6 +27,15 @@
     return s ? `?${s}` : ''
   })
   const one = $derived(read({ name, id, search }))
+  // Who else is on the record's page, and the record read again as a
+  // write by another settles about it, by its stream, in the browser
+  // alone: the server renders the page with no one on it.
+  const present = usePresence(() => ({
+    at: () => ({ name, id }),
+    stream: (at) => `/${at.name}/${encodeURIComponent(at.id)}/presence`,
+    here: (at) => arrive(at),
+    again: () => one.refresh(),
+  }))
 
   type Data = Awaited<typeof one>
 
@@ -206,6 +216,7 @@
       comment={v.comment ? commenting : undefined}
       fields={v.fields.length ? setting : undefined}
       refused={data.refused}
+      present={present.people}
     >
       {#if v.scope}
         <!-- The collection the open tab lists, scoped to the record, as

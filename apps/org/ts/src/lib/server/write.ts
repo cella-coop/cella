@@ -1,6 +1,7 @@
 import { lent, type Action, type Done, type Form, type Upload } from '@cella/org-db'
-import { scope } from '@cella/org-log/api'
+import { about, scope } from '@cella/org-log/api'
 import { using } from './db.ts'
+import { changed, watched } from './presence.ts'
 import { answered, proof, relay, type Ask } from './relay.ts'
 import { reacting } from './slices.ts'
 
@@ -85,12 +86,33 @@ export async function perform(who: Poster | null, write: Action, data: Fields, i
       return failed(400, reason(e), write.op)
     }
     const { done } = result
+    if (done.state === 'settled' && watched()) {
+      void told(who, done)
+    }
     return { done, status: done.state === 'refused' ? 422 : 200 }
   })
   if (typeof started === 'string') {
     return failed(429, started, write.op)
   }
   return step(started)
+}
+
+// The entries a settled write appended, its own and its effects', but an
+// effect forgone, which changed nothing.
+const appended = (d: Done): number[] => [...(d.state === 'settled' && d.entry !== undefined ? [d.entry] : []), ...d.then.flatMap(appended)]
+
+// Tells every open page of a record a settled write is
+// about, as the log names them (`about`), that it changed: the log is
+// what says what a write touched, never the page that posted it. After
+// the write's transaction, so a page reading again reads it; a failure
+// to tell is the server's output's, never the write's.
+async function told(who: Poster, done: Done) {
+  try {
+    const ids = await using(who.actor, (db) => about(db, appended(done)))
+    changed(ids)
+  } catch (e) {
+    console.error(e)
+  }
 }
 
 // Who may answer a run a session started.

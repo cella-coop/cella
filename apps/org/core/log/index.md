@@ -1,6 +1,6 @@
 +++
 title = "Log"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 A signed, hash-chained log in CBOR, with an envelope every entry extends. It becomes the notary's log: receipts, verdicts and signed batches of confluent writes, checked by their hashes and signatures and never replayed to rebuild the state, which a scope restores from its backup ([trust](../../../../_corpus/doc/trust.md#one-server)).
@@ -17,7 +17,10 @@ passes, which the collection's header shows as its status, and the head
 and the scope's key; and the scope's address, and its name and legal
 name (`named`, from the coop's particulars in force, `circle.particulars()`). Its slice
 mounts the `log` collection, the one a core library owns; it has no
-writes, since only the notary appends.
+writes, since only the notary appends. `about` reads the ids of the
+records some settled entries are about, by `cella.records(n)`, as
+Activity links them: what the shell tells a record's open page changed
+under it ([presence](../../../../_corpus/doc/architecture.md#presence)).
 
 ## Activity
 

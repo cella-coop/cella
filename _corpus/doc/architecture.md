@@ -1758,7 +1758,10 @@ invitation's link invites (`invited`), which the server hook opens to a
 person not yet signed in with `accept`; and a settings page as its
 slice reads it (`page`, in `settings.remote.ts`). No
 page asks for one row per thing it lists or shows what changes while
-it is open, so none is served by `query.batch` or `query.live`. Each
+it is open, so none is served by `query.batch` or `query.live`: what
+changes while a page is open comes as server-sent events from a
+`+server.ts` endpoint, as a record's presence does ([presence](#presence)),
+and its one command, `here`, in `presence.remote.ts`, writes nothing. Each
 remote function validates its argument
 by its call's schema, and a query runs as the session's person through
 `using`, as every read does (`served` in `#lib/remote/serve.ts`), what
@@ -1908,7 +1911,7 @@ UI core's `Select`, date field and `Checkbox` replace. No route of the shell has
 `+page.ts` or `+layout.ts`: a page reads through queries and writes
 through forms, a redirect is the server hook's, and what stays on the
 server of a route is a `+server.ts` endpoint (an item's stream and
-content, the session's challenge, the search, the theme). Each refusal has a negative test in
+content, a record's presence, the session's challenge, the search, the theme). Each refusal has a negative test in
 `tools/_tests/ui.test.mjs`, a source that holds the form and is refused
 by name.
 
@@ -2192,6 +2195,82 @@ panel of its own, its filters, grouping, layout and paging working as
 on its page and kept in the address with the tab, and none of it saved;
 its writes are the record's, so it offers no New and moves no card. A
 jump in Related to such a collection opens the tab.
+
+### Presence
+
+A record's page shows who else is on it, and reads the record again
+when someone else's write about it settles, so a page left open never
+needs a reload to show another member's change (the operator, 20 Nov).
+Both live in the memory of the scope's one server process
+(`#lib/server/presence.ts`), kept on `globalThis` as the room's leases
+are, so the dev server's hot reload keeps them; a scope is one process,
+a demo's copy one of its own, so nothing else needs to hear of it, and
+nothing of it is in Redis, the database or the log.
+
+Presence is ephemeral and personal, so it **never touches the notary**:
+no command with a fold, no write through `write`, no entry. While a
+record's page is in view its browser holds the page's stream open,
+`GET /<collection>/<id>/presence`, server-sent events
+(`#lib/server/watching.ts`), and says it is there as it opens and
+every 20 seconds after (`here`, a remote command that writes nothing);
+put out of view, or moved to another record or away, it closes the
+stream (`PresenceState` in `@cella/org-ui`). A session is on the page
+while its stream is open and it beat in the last 45 seconds, so a
+closed tab, a page moved on and a browser gone silent all drop out. A
+session is on at most eight records at once, the one it beat on
+longest ago giving way, and holds at most sixteen streams open, the
+one it opened longest ago ended; a record with no one on it is
+forgotten, so what the server holds grows only with the sessions
+signed in.
+
+The stream is server-sent events from an endpoint, as an item's own
+streams and a body's live session are, rather than a `query.live`: the
+browser closes it the moment its page leaves, where a live query's
+fetch is closed only once its cache entry is collected, and an
+`EventSource` is left out of the network's idle that the browser e2e
+waits for, where a streamed fetch keeps it from ever settling.
+
+**Only readers see it.** Someone's presence on a record is shown only
+to those who read the record, judged as the record's page's own read
+is: the owner's `item` read, as the reader, the row-level policies
+deciding (`reads` in `#lib/server/calls.ts`). The stream is refused, a
+404, to one who does not read the record, as its page is. It judges the
+reader again, their session, their room's lease as every request
+judges it (`holds`, under the generation the session opened) and their
+read of the record, each time it answers after the first, and it
+answers at least every 20 seconds, so one who stops reading the record,
+or whose lease was released or taken, hears no one and `ended`, and
+the stream closes. `here` is refused, a 404, to one who does not read
+the record, so only readers are ever on it; a page whose stream is
+refused stops saying it is there. In a demo's room `here` keeps no one
+alive: neither the room's front nor the server counts it as the browser
+seen, and it never renews a lapsed lease, so a tab left open on a record
+frees its member as an idle one does. The stream answers with who else
+is on the page, by address, each person once and never the reader, and
+how many writes about the record have settled since it opened
+(`heard`).
+
+A write's own answer brings back the queries its page reads ([remote
+functions](#remote-functions)); every other page hears of it from the
+log. Once a write settles, the server reads the records its entries,
+its own and its effects', are about, by `about` in `@cella/org-log/api`
+(`cella.records(n)`, the ids Activity links an entry by), and wakes the
+stream of every open page of each record an entry names, the writer's
+own other tabs among them and the page that wrote once more, which
+counts it; the page reads its `item` again as the count grows, and once
+as a stream opens again, coming back into view or after the network
+dropped it. Each reads again as its reader, its own read deciding what
+it shows, so a reader learns from a wake only that a record they read
+changed, and when; nothing of the write itself. Only writes this
+process settles are heard, which is every write a scope's pages and its
+API post.
+
+The header draws the others' discs before the page's writes
+(`Presence` in `@cella/org-ui`), each their initials, their name as its
+tooltip and its label, four at most and how many more. The server
+renders the page with no one on it: the stream opens in the browser
+alone. `cella test e2e presence` covers it in Chromium, Firefox and
+WebKit.
 
 ### Reading at scale
 

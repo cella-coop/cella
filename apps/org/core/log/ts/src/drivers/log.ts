@@ -63,3 +63,18 @@ export async function head(db: Db): Promise<Head> {
   )
   return rows[0]
 }
+
+// The ids of the records the settled entries `ns` are about, as
+// `cella.records(n)` reads them, which Activity links an entry by: what
+// the shell tells an open page of a record changed under it. Only ids, so
+// nothing else of an entry's form is read.
+export async function about(db: Db, ns: number[]): Promise<string[]> {
+  if (!ns.length) {
+    return []
+  }
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT DISTINCT r.value AS id FROM cella.log l, jsonb_each_text(cella.records(l.n)) r WHERE l.n = ANY($1::bigint[]) AND l.settled`,
+    [ns],
+  )
+  return rows.map((r) => r.id)
+}

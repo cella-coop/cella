@@ -63,6 +63,7 @@
     comment,
     fields,
     refused = {},
+    present = [],
     children,
   }: {
     eyebrow: string
@@ -110,6 +111,9 @@
     // on the page that is its one button draws itself unavailable, its
     // reason its tooltip, and is judged again when it is made.
     refused?: Record<string, string>
+    // Who else is on the record's page, by address: their discs in the
+    // header, before its writes.
+    present?: string[]
     children?: Snippet
   } = $props()
 
@@ -153,6 +157,7 @@
   caption={eyebrow}
   {back}
   {actions}
+  {present}
   panels={[{ id: 'details', label: 'Details', icon: Info, body: details }]}
 >
   {#snippet bar()}

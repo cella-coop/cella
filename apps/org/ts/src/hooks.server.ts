@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks'
 import { reading } from '#lib/server/db.ts'
 import { copy } from '#lib/server/device.ts'
-import { ends, renew, touch } from '#lib/server/leases.ts'
+import { ends, holds, renew, touch } from '#lib/server/leases.ts'
 import { safe } from '#lib/server/back.ts'
 import { end, ended, read } from '#lib/server/session.ts'
 
@@ -21,6 +21,10 @@ const open = (path: string) =>
   path.startsWith('/join/') ||
   /^\/_app\/remote\/[0-9a-z]+\/(shell|signing|invited|accept)$/.test(path)
 
+// A record page's presence beat, `here` in `#lib/remote/presence.remote.ts`,
+// which the room's own front (`tools/demo-serve.mjs`) knows by the same.
+const beating = /^\/_app\/remote\/[0-9a-z]+\/here$/
+
 // Who is signed in, from the session's cookie, read on a connection kept
 // for reading sessions (`reading`), and the theme, from its own; the
 // theme is written into the page so it renders right before any script
@@ -28,9 +32,15 @@ const open = (path: string) =>
 // goes to the sign-in page, and anything else is refused.
 export const handle: Handle = async ({ event, resolve }) => {
   // In a demo's room, keeps this browser's member lease alive while it
-  // is seen; one idle 15 minutes is forgotten and its member freed.
+  // is seen; one idle 15 minutes is forgotten and its member freed. A
+  // record page's presence beat (`here`) is no sign of anyone there, so
+  // it keeps nothing alive: it neither marks the browser seen nor renews
+  // a lapsed lease, only checks it holds.
   const browser = event.request.headers.get('x-cella-browser')
-  touch(browser)
+  const beat = event.request.method === 'POST' && beating.test(event.url.pathname)
+  if (!beat) {
+    touch(browser)
+  }
   const kept = await reading(null, (db) => read(db, event.cookies))
   event.locals.session = kept && { actor: kept.actor, device: kept.device }
   // A session authorizes nothing once its browser no longer holds its
@@ -45,7 +55,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   // own record of it (`lost`), never the link's.
   const secure = event.url.protocol === 'https:'
   let ending: string[] = []
-  if (kept && !renew(kept.actor, browser, kept.lease)) {
+  if (kept && beat && !holds(kept.actor, browser, kept.lease)) {
+    event.locals.session = null
+  } else if (kept && !beat && !renew(kept.actor, browser, kept.lease)) {
     end(event.cookies, secure)
     ending = ended(event.cookies, secure)
     event.locals.session = null

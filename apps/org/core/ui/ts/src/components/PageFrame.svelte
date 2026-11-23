@@ -8,13 +8,14 @@
   import { scroller, typing } from '../models/keys.ts'
   import Badge from './Badge.svelte'
   import Icon from './Icon.svelte'
+  import Presence from './Presence.svelte'
 
   // The one page frame, its header one compact row: on an
   // item, a breadcrumb, its collection's icon and name, the way back,
   // then the item's name; elsewhere the page's icon and name; either with
   // its count and status; the page's tabs right after it, a collection's
   // views, scrolling in their own strip when they run out of room; then
-  // the page's writes and one quiet icon
+  // who else is on the page, then the page's writes and one quiet icon
   // group, the drawer's panel tabs beside its toggle, which stays there
   // when the drawer is shut. The header spans the content and the drawer
   // on one grid; under it, the content with an item's subtitle, and the
@@ -29,6 +30,7 @@
     back,
     actions,
     bar,
+    present = [],
     panels = [],
     children,
   }: {
@@ -50,6 +52,8 @@
     back?: { href: string; label: string; icon?: Component<any> }
     actions?: Snippet
     bar?: Snippet
+    // Who else is on the page, by address (`Presence`).
+    present?: string[]
     panels?: DrawerPanel[]
     children: Snippet
   } = $props()
@@ -103,6 +107,7 @@
       {#each badges as b (b.label)}<Badge tone={b.tone}>{b.label}</Badge>{/each}
     </div>
     <div class="tabs">{@render bar?.()}</div>
+    <Presence people={present} />
     {#if actions}<div class="actions" data-run>{@render actions()}</div>{/if}
     {#if drawer}
       <div class="icons">

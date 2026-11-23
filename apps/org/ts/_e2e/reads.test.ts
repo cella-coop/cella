@@ -3,7 +3,8 @@
 // collection's read composed and run on a seeded Lanterne, each badge
 // and date column's key holding what it shows, each field sorting either
 // way; every row's created, updated and their actors from the log, and
-// none of them to a reader hidden the row; and the built shell paging
+// none of them to a reader hidden the row, each id's two entries those a
+// read of the whole log finds; and the built shell paging
 // fifty thousand time entries, sorted and grouped, its text filter, its
 // counts and the viewer's own views' tallies, outside dev mode. Run by
 // `cella test e2e reads`.
@@ -406,6 +407,64 @@ test('every row carries when and by whom it was created and last updated, from t
   assert.deepEqual(await page(nobody, contacts, { where: [] }), [], 'no row')
   assert.deepEqual(await values(nobody, contacts, ['created', 'created_by', 'updated', 'updated_by']), { created: [], created_by: [], updated: [], updated_by: [] }, 'no date and no actor')
   assert.deepEqual(await counts(nobody, contacts, [{ where: [{ field: 'created_by', is: [camille] }] }]), [0])
+})
+
+// What `cella.made` gave before it looked each id up by itself: one read
+// of the whole log, every id an entry names joined to those asked.
+const wholeLog = `
+  WITH a AS (
+    SELECT x.id, min(l.n) AS first, max(l.n) AS last
+    FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form)) x(id)
+    JOIN (SELECT DISTINCT i FROM unnest($1::text[]) i) i ON i.i = x.id
+    WHERE l.settled
+    GROUP BY x.id
+  ), c AS (SELECT * FROM cella.carried_rows($1::text[]))
+  SELECT a.id, CASE WHEN w.carried THEN NULL ELSE f.date END AS created, CASE WHEN w.carried THEN NULL ELSE f.actor END AS created_by, u.date AS updated, u.actor AS updated_by
+  FROM a JOIN cella.log f ON f.n = a.first JOIN cella.log u ON u.n = a.last
+  CROSS JOIN LATERAL (
+    SELECT EXISTS (
+      SELECT FROM c CROSS JOIN LATERAL unnest(array_prepend(split_part(f.op, ':', 2), string_to_array(split_part(f.op, ':', 1), '-'))) k
+      WHERE c.id = a.id AND f.form ->> k = a.id AND k IN (c.schema, c.tab)
+    ) AS carried
+  ) w
+  ORDER BY a.id`
+
+test('cella.made gives each id the rows one read of the whole log gives it, for ids no entry, one entry and many entries name', async () => {
+  const made = async (ids: (string | null)[]) => (await su.query('SELECT * FROM cella.made($1::text[]) ORDER BY id', [ids])).rows
+  const whole = async (ids: (string | null)[]) => (await su.query(wholeLog, [ids])).rows
+  // Every id a settled entry names, by how many entries name it.
+  const named = (
+    await su.query<{ id: string; entries: number }>(
+      `SELECT x.id, count(*)::int AS entries FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form)) x(id) WHERE l.settled GROUP BY x.id`,
+    )
+  ).rows
+  const one = named.filter((r) => r.entries === 1).map((r) => r.id)
+  const many = named.filter((r) => r.entries > 2).sort((a, b) => b.entries - a.entries).map((r) => r.id)
+  assert.ok(one.length && many.length, `the log names ids once and many times: ${one.length} once, ${many.length} more than twice`)
+  const none = ['no-entry-names-this', 'nor-this']
+  for (const [what, ids] of [
+    ['no entry', none],
+    ['one entry', one.slice(0, 5)],
+    ['many entries', many.slice(0, 5)],
+    ['carried before the log, and made since', ['clairval', 'dated-atelier']],
+    ['repeated, null and mixed', [one[0], one[0], null, many[0], none[0], many[0], 'clairval']],
+  ] as const) {
+    const rows = await made([...ids])
+    assert.deepEqual(rows, await whole([...ids]), `${what}: the same rows`)
+    assert.equal(rows.length, new Set(ids.filter((i) => i !== null && !none.includes(i))).size, `${what}: a row for each distinct id an entry names, none for the rest`)
+  }
+  const [top] = await made([many[0]])
+  const [{ first, last }] = (
+    await su.query(`SELECT min(n) AS first, max(n) AS last FROM cella.log l WHERE cella.about(l.op, l.form) @> ARRAY[$1] AND l.settled`, [many[0]])
+  ).rows
+  const at = async (n: string) => (await su.query('SELECT date, actor FROM cella.log WHERE n = $1', [n])).rows[0]
+  assert.deepEqual([top.updated, top.updated_by], Object.values(await at(last)), 'the latest is the highest numbered settled entry about it')
+  if (top.created !== null) assert.deepEqual([top.created, top.created_by], Object.values(await at(first)), 'and the first the lowest')
+  // Every id the log names, and as many it does not, at once, more than
+  // the thousand the index once looked up together.
+  const all = [...named.map((r) => r.id), ...Array.from({ length: 1000 }, (_, i) => `unnamed-${i}`)]
+  assert.deepEqual(await made(all), await whole(all), `all ${named.length} named ids and a thousand unnamed: the same rows`)
+  assert.deepEqual(await made([]), [], 'no id, no row')
 })
 
 test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn, more in the address, the filter and the counts on the server', async () => {

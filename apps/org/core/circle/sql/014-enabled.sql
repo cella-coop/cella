@@ -20,13 +20,15 @@ RETURN EXISTS (SELECT FROM circle.showing(enabled.circle) s WHERE s.feat = enabl
 
 -- The features an op concerns that a guard of enabling judges: those of
 -- its slice, by the owner its power is registered under, a feat's its
--- own, a graft's each it joins, but core's and the motion feat's.
+-- own, a graft's each it joins, but core's, the motion feat's and
+-- membership's, the coop's register, enabled at the root alone, which
+-- every circle uses without showing it.
 CREATE FUNCTION circle.concerns(op text) RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT f FROM cella.power p
   CROSS JOIN LATERAL string_to_table(p.owner, '-') WITH ORDINALITY x(f, i)
-  WHERE p.op = concerns.op AND f NOT IN ('circle', 'person', 'policy', 'motion')
+  WHERE p.op = concerns.op AND f NOT IN ('circle', 'person', 'policy', 'motion', 'membership')
   ORDER BY x.i;
 END;
 

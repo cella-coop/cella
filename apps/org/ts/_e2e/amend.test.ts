@@ -203,7 +203,7 @@ test('the assembly arranges the coop\'s layout by motion, a group renamed keepin
   assert.deepEqual(entry.p.groups, ['organization', 'work', 'books', 'payments', 'membership'])
   assert.equal(entry.p.was, was, 'its entry says what the layout was')
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, 'Studio: project, task, timesheet, document, file', 'Web still shows the renamed group, and Contact moved to Membership, which it does not show')
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f.startsWith('Studio: document; Books:'), true, 'Operations keeps Document in the renamed group and shows Contact in Membership now, where it shows Membership')
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f.startsWith('Studio: timesheet, document; Books:'), true, 'Operations keeps Timesheet and Document in the renamed group and shows Contact in Membership now, where it shows Membership')
   assert.match((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f, /Membership: contact, employment$/)
   const back = settled(await arranging({ circle: 'ag', features: was }, 'ag', camille)) as { motion: string }
   assert.deepEqual(states(await decided(back.motion)), [['circle:circle:arrange', 'settled', '']])

@@ -81,7 +81,7 @@ features = "Organization: circle, person, motion, meeting, policy; Work: project
 [[show]]
 circle = "coordination"
 groups = "organization, work"
-hides = "policy, task, timesheet, file, contact"
+hides = "policy, task, file, contact"
 
 [[show]]
 circle = "web"
@@ -100,22 +100,22 @@ hides = "file"
 [[show]]
 circle = "operations"
 groups = "work, books, payments, membership"
-hides = "project, task, timesheet, file, membership, patronage"
+hides = "project, task, file, membership, patronage"
 
 [[show]]
 circle = "clients"
 groups = "organization, work"
-hides = "policy, timesheet, file"
+hides = "policy, file"
 
 [[show]]
 circle = "hiring"
 groups = "organization, work, membership"
-hides = "policy, project, timesheet, file, contact, membership, patronage"
+hides = "policy, project, file, contact, membership, patronage"
 
 [[show]]
 circle = "care"
 groups = "organization, work"
-hides = "policy, project, timesheet, file, contact"
+hides = "policy, project, file, contact"
 
 [[show]]
 circle = "tools"

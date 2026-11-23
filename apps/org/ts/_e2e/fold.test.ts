@@ -183,6 +183,9 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await archiveContact({ id: 'velo' }, as(camille)))
   settled(await eraseContact({ id: 'halles-roux' }, as(camille)))
   const { project } = settled(await createProject({ title: 'Terres d\'Oc, label refresh', circle: 'brand', summary: 'A new label range' }, as(hugo))) as { project: string }
+  // Brand hides contacts: its client is shown there first, by Hugo, its
+  // lead, who arranges its features.
+  settled(await hide({ circle: 'brand', feature: 'contact', hidden: false }, as(hugo)))
   settled(await clientOf({ project, contact: 'terres' }, as(hugo)))
   settled(await budget({ project, amount: 8_000_00 }, as(hugo)))
   settled(await share({ project, member: sofia, amount: 2_000_00 }, as(hugo)))
@@ -288,7 +291,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
   const founding = (await one<{ policy: string }>(`SELECT policy FROM account.terms WHERE id = 'm-2021-001-43'`)).policy
   const patronage = (await one<{ policy: string }>(`SELECT policy FROM patronage.terms ORDER BY id LIMIT 1`)).policy
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
-  settled(await show({ circle: 'web', group: 'payments', shown: true }, as(yusuf)))
+  settled(await show({ circle: 'web', group: 'organization', shown: true }, as(yusuf)))
   settled(await hide({ circle: 'web', feature: 'expense', hidden: true }, as(yusuf)))
   settled(await circleIcon({ circle: 'web', icon: 'rocket' }, as(yusuf)))
   await proposed('assembly', 'ag', 'Admit Nadia, create Design, amend Web and its roles, adopt the handbook and the new terms', [
@@ -377,6 +380,11 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
     return { snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [camille] }
   }
   const by = as(camille)
+  // The first expense and the first invoice are Brand's, which hides
+  // both: Hugo, its lead, shows them there first.
+  for (const feature of ['expense', 'invoice']) {
+    settled(await hide({ circle: 'brand', feature, hidden: false }, as(hugo)))
+  }
   settled(await saveBodyAccount({ account: await first(`SELECT code AS id FROM account.account WHERE code = '512'`), ...note('The current account at the Crédit Coopératif') }, by))
   settled(await saveBodyPeriod({ period: '2026-10', ...note('October closed with the pay run paid') }, by))
   settled(await accountTermsBody({ terms: await first('SELECT id FROM account.terms ORDER BY id LIMIT 1'), ...note('Why the accounts bear no interest') }, by))

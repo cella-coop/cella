@@ -47,11 +47,11 @@ surplus split, then the assembly.
 | Pain | Severity | Cella's answer |
 |---|---|---|
 | Five to eight disconnected tools; the same data typed twice | critical | one cooperative workspace: books, invoices, decisions and members in one scope |
-| Year-end surplus split in a spreadsheet, opaque to members | critical | `patronage`, a feat of its own: each year's distribution, its split checked against the law and approved by signed vote, the work share divided by the statutes' terms in that write, then distributed by finance into the books and the associates' capital; a statement for each worker and the year's return to the federation |
+| Year-end surplus split in a spreadsheet, opaque to members | critical | `returns`, a feat of its own: each year's distribution, its split checked against the law and approved by signed vote, the work share divided by the statutes' terms in that write, then distributed by finance into the books and the associates' capital; a statement for each worker and the year's return to the federation |
 | Capital accounts no accounting tool models | critical | capital as accounts, balances from the journal; a subscription paid in at once or in instalments from pay, what is left to pay on 1012, and a departed associate's capital repaid on the statutes' schedule |
 | Decisions scattered across email, chat and forms | high | `motion`, with outcomes folded from signed votes |
 | No live view of margins; overruns found late | high | each project's margin, live: invoiced less its time's cost and its expenses, its budget burn and forecasts at completion, and the projects to watch past the coop's thresholds |
-| Time tracking resented, yet patronage depends on it | medium | `timesheet`, entry by entry; a weekly grid is not built |
+| Time tracking resented, yet the returns depend on it | medium | `timesheet`, entry by entry; a weekly grid is not built |
 | New members do not understand what they own | medium | a member's page among the people: what joining asks, step by step, each kept by the slice that knows it, and what they own and decide, read back as sentences from the statutes' terms, their seats and their mandates |
 | Workers who are not members, and the probation before admission | medium | one `person` for everyone, with `membership` and `employment` nested in it: every worker's contract, member or not, so their time and pay rest on their employment, and a worker invited to join is the same person, their roles chips on the People collection; a candidacy's probation and pledge, and the admission proposed from it once the probation ends |
 
@@ -79,7 +79,7 @@ What the first target needs that the org app does not do yet, by severity:
   tasks (Asana's export among them) from CSV, its books from the FEC, its
   invoices to issue, and each worker's own time from Toggl or Harvest;
   Notion's exports, whose columns are each database's own, and carrying
-  over open invoices with their old numbers are not built. The patronage
+  over open invoices with their old numbers are not built. The returns
   cycle runs end to end: the terms the statutes adopt, the split between
   shares and cash, a statement per worker and the year's return to the
   federation, whose required figures are not yet
@@ -129,10 +129,10 @@ government](users/09-large-gov.md).
 | Segment | Size | Takes first | Differs by |
 |---|---|---|---|
 | Professional partnerships (law, audit, medicine) | 2–50 partners | `account`, `motion` | profit formulas with many factors; votes weighted by equity |
-| Producer and freelancer coops | 5–50 producers | `invoice`, `account` | patronage by volume traded; members are busy, governance light |
+| Producer and freelancer coops | 5–50 producers | `invoice`, `account` | returns by volume traded; members are busy, governance light |
 | Freelancers | 1 | `invoice`, `contact` | not member-governed; the on-ramp to forming a coop |
 | Industrial worker coops | 50–250 | `account`, `motion` | shifts, safety, delegated governance |
-| Multi-stakeholder coops (SCIC) | 50–250 | `circle`, `motion` | colleges with weighted votes and their own patronage basis |
+| Multi-stakeholder coops (SCIC) | 50–250 | `circle`, `motion` | colleges with weighted votes and their own basis for returns |
 | Agricultural coops | 50–250 | `account`, `invoice` | pool pricing, seasons, revolving capital |
 | Consumer coops | 500+ | `member`, `motion` | mass membership, delegate assemblies |
 | Collectives, housing coops, mutual aid | 3–50 | `motion`, `document` | consensus, often no legal entity, shared property |

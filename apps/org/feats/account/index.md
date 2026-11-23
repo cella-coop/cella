@@ -7,7 +7,7 @@ The coop's accounts and what its members own: the chart of accounts,
 members' capital accounts, reserves and funds, the periods the books are
 kept in, the statutes' terms for its capital, and the presentation of the
 financial statements, their rubrics and the spans they are drawn for. A
-year's surplus and how it is shared out is the `patronage` feat's.
+year's surplus and how it is shared out is the `returns` feat's.
 This is the
 coop-specific layer that generic accounting software lacks. An account
 holds no balance of its own: its balance is the sum of the journal lines
@@ -178,11 +178,11 @@ The account feat owns the guards about its own collection:
 
 What it does not own:
 
-- a year's surplus, its split and each worker's part: the `patronage`
+- a year's surplus, its split and each worker's part: the `returns`
   feat's; that a year is closed before its split is approved, and the
-  rate of interest the capital earns that year, `account-patronage`'s;
+  rate of interest the capital earns that year, `account-returns`'s;
   and that the interest share is at most that rate of the capital,
-  `account-membership-patronage-transaction`'s;
+  `account-membership-returns-transaction`'s;
 - that nothing posts into a closed period: `account-transaction`'s;
 - who holds a capital account, and freezing it on exit:
   `account-membership`'s, through this feat's `freeze`; what a member subscribes, pays in and draws, and
@@ -190,8 +190,8 @@ What it does not own:
   `account-membership-transaction`'s; the instalments withheld from pay:
   `account-membership-payslip-transaction`'s;
 - what of a worker's part of the work share buys shares:
-  `account-membership-patronage`'s, and the shares credited:
-  `account-membership-patronage-transaction`'s;
+  `account-membership-returns`'s, and the shares credited:
+  `account-membership-returns-transaction`'s;
 - that the members decided the terms, and that the motion a
   subscription, a withdrawal or a freeze cites admitted or excluded its
   member: `account-motion`'s;
@@ -223,7 +223,7 @@ its balance, as a bank overdraft is among the debts.
   rate the statutes pay, in percent, the cap the interest share comes
   to; `interest_for(day)` reads the rate of the terms governing the day,
   as every capital clause is read, or null where they set none. Terms
-  that set none, as those adopted before it do, leave `account-patronage`
+  that set none, as those adopted before it do, leave `account-returns`
   to read the rate from the work share's terms.
 - `account.capital(marked)`, `account.reads(marked)` and
   `account.terms_flaw(marked)`: a rule's values by name, typed; whether
@@ -346,7 +346,7 @@ month, quarter and year of the books against the one before.
 next one after the latest, twice changing nothing; a month leaving a gap
 is refused. `core/ts/_tests/numbers.test.ts`: a holder's account is the
 next under its parent, two digits or more, so the 100th holder's follows
-the 99th's. The e2e scenario `patronage` opens 2027's first month.
+the 99th's. The e2e scenario `returns` opens 2027's first month.
 
 ## Reads
 
@@ -387,7 +387,7 @@ motion that adopted a terms' rule, `account-motion`'s.
   10 monthly instalments; one who leaves is repaid a year after the exit,
   in three yearly repayments. It marks no rate of interest, and an
   adopted wording is not rewritten, so the 3,5 % the capital earns is
-  read from the work share's terms (`patronage`) until the members adopt
+  read from the work share's terms (`returns`) until the members adopt
   a capital rule that marks one.
 - Each member may draw up to 500 € on their account.
 

@@ -2,7 +2,7 @@
 // index.md, "Threads"): the feat check refuses a collection whose
 // `app/index.ts` declares a `page` but whose slice names no `body` for
 // it, but the three kinds whose body is their own, each named exactly
-// (document's documents, motion's motions, patronage's statements), and
+// (document's documents, motion's motions, returns' statements), and
 // passes once the collection's `body` is mounted.
 
 import { test } from 'node:test'
@@ -54,8 +54,8 @@ test('a collection with a record page and a mounted body passes', () => {
   }
 })
 
-test("document's documents, motion's motions and patronage's statements are left out: their body, if any, is their own", () => {
-  for (const [name, kind] of [['document', 'documents'], ['motion', 'motions'], ['patronage', 'statements']]) {
+test("document's documents, motion's motions and returns' statements are left out: their body, if any, is their own", () => {
+  for (const [name, kind] of [['document', 'documents'], ['motion', 'motions'], ['returns', 'statements']]) {
     const { repo, dir } = tree(false, kind)
     try {
       assert.deepEqual(embodied(repo, [{ name, dir }]), [], `${name}'s ${kind}`)
@@ -65,8 +65,8 @@ test("document's documents, motion's motions and patronage's statements are left
   }
 })
 
-test('any other kind of document, motion or patronage is refused as any feat\'s is', () => {
-  for (const name of ['document', 'motion', 'patronage']) {
+test('any other kind of document, motion or returns is refused as any feat\'s is', () => {
+  for (const name of ['document', 'motion', 'returns']) {
     const { repo, dir } = tree(false)
     try {
       assert.deepEqual(embodied(repo, [{ name, dir }]), [

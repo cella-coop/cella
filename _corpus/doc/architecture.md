@@ -896,9 +896,9 @@ signed by them and is theirs by the same right, so the account feat
 publishes its freeze and its capital's withdrawal twice, once citing
 the motion that excluded a member and once as the member's own
 (`account:own:freeze`, `account:own:withdraw`). A distribution approved citing
-the assembly's motion is followed the same way: `patronage-transaction`
+the assembly's motion is followed the same way: `returns-transaction`
 posts it through `distribute`, and
-`account-membership-patronage-transaction` credits each associate the
+`account-membership-returns-transaction` credits each associate the
 shares their part buys through `employ`, posted through `record()` and
 added to what they hold by the membership feat's `crediting`, each an
 effect of the approval, its actor whoever signed it. `write` runs the
@@ -944,7 +944,7 @@ holds each function as a `regprocedure`, its name and its arguments'
 types, and calls it by its schema-qualified name with each argument
 cast to the type it was registered with, so a function overloaded
 under its name runs the overload registered and never another: the
-journal's line checks, patronage's divisions, a payslip posting's
+journal's line checks, returns' divisions, a payslip posting's
 withholdings, the rights and the notary's authority are all called so.
 
 `cella check feats` checks this. `tools/sql-check.mjs` collects every
@@ -1047,7 +1047,7 @@ makes is held to it by tooling, never by hand:
   the federation's figures of a distributed year are the coop's. Or it
   **filters**: a share that needs the whole to divide, or a figure of
   one record, keeps only the rows its reader may read by its query's own
-  test, of the known pattern above, as `patronage_payslip.division`
+  test, of the known pattern above, as `payslip_returns.division`
   keeps a worker's part for the worker, their circle's readers and a
   write. In a definer function `cella.sees` answers for the owner, a
   superuser, and a table of its own reads past its policy, so its test
@@ -1120,9 +1120,9 @@ can see, and review holds it.
 - Nothing posts into a closed period: the `account-transaction` graft's.
   The period is an account's and the entry a transaction's; neither feat
   sees both, and the graft that resolves an entry's lines to accounts does.
-- A surplus split adds up to the surplus: the patronage feat's. That the
-  members approved it is the `motion-patronage` graft's, and that the
-  year's books are closed `account-patronage`'s.
+- A surplus split adds up to the surplus: the returns feat's. That the
+  members approved it is the `motion-returns` graft's, and that the
+  year's books are closed `account-returns`'s.
 - An actor holds a power by a mandate covering the record's owning
   circle: one guard on every action with a power, core's graft
   `circle-person`'s (`circle_person.empowered`), since who may act is
@@ -1308,8 +1308,8 @@ a project's spend, invoicing and burn, summed by project
 (`expense_project.spent`, `invoice_project.invoiced`,
 `project_timesheet.burn`); and a member's capital and a worker's two
 shares of the surplus, kept by their reader's test
-(`account_membership.capital`, `patronage_payslip.work_share`,
-`patronage_timesheet.time_share`). Every other reads as its reader.
+(`account_membership.capital`, `payslip_returns.work_share`,
+`returns_timesheet.time_share`). Every other reads as its reader.
 The e2e scenario `reading` proves it on the database the migrations
 make, whatever made or granted a view: it fails a view the app role
 may read that reads as its owner and is not declared shared. It reads
@@ -1484,8 +1484,8 @@ withheld cell is left out before any report sums it, so a total over
 the view is the sum of the cells it shows, and no difference between
 two reports is a withheld cell ([the port](../../apps/org/core/analytics/index.md#what-is-withheld)).
 `payslip.months`, `timesheet.months`, `project_timesheet.months` and
-`.forecasts`, `patronage.parts`,
-`account_membership_patronage_transaction.credits`,
+`.forecasts`, `returns.parts`,
+`account_membership_returns_transaction.credits`,
 `account_membership_transaction.capital_months` and
 `expense_project.totals` are counted. The journal's views,
 `account_transaction.movements` and what they sum, are not yet: whether
@@ -3103,19 +3103,19 @@ terms are the account feat's rule (`account_share`, `account_minimum`,
 `account_instalments`, `account_delay`, `account_repayments`, and the
 highest rate of interest on capital, `account_interest`, which a rule
 may leave out), copied into `account.terms`; the work share's terms the
-patronage feat's (`patronage_salary`, `patronage_hours`,
-`patronage_equal`, `patronage_capital`, and `patronage_interest`, the
+returns feat's (`returns_salary`, `returns_hours`,
+`returns_equal`, `returns_capital`, and `returns_interest`, the
 rate terms adopted before the capital's held it carry, read through
-`account-patronage` only for a year no capital terms set one), copied
-into `patronage.terms`. The adoption's own write reaches only the grafts of
+`account-returns` only for a year no capital terms set one), copied
+into `returns.terms`. The adoption's own write reaches only the grafts of
 the feats that carry it out, so these are copied by a reaction: once the
 adoption settles, the graft joining the feat to `motion`
-(`account-motion`, `motion-patronage`) carries the feat's own write,
-`account:terms:adopt` or `patronage:terms:adopt`, which cites the motion
+(`account-motion`, `motion-returns`) carries the feat's own write,
+`account:terms:adopt` or `returns:terms:adopt`, which cites the motion
 and copies the values on the same verdict date. So that no rule is
 adopted whose values its feat would refuse, the same graft's guard on
 the proposal checks them as the feat does (`account.terms_flaw`,
-`patronage.terms_flaw`). Terms are replaced by later terms, never ended,
+`returns.terms_flaw`). Terms are replaced by later terms, never ended,
 since a coop always has its terms.
 
 **The statutes are the coop's policies in order**, generated and never

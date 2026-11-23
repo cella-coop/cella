@@ -6,10 +6,10 @@
 // body's note under its header: opening, read-only or ready to edit,
 // never nothing, a record laid out on its panels once its Notes' "Add a
 // note" opens it. Left out: the import and report feats, whose fixture
-// seeds no run and no saved report to open, and patronage's statements,
+// seeds no run and no saved report to open, and returns' statements,
 // a view with no row of its own to keep one on. `SHOTS` names where its
 // screenshots go. Run by `cella test e2e record`.
-// covers: account bill contact expense file invoice meeting patronage payslip project task timesheet transaction
+// covers: account bill contact expense file invoice meeting returns payslip project task timesheet transaction
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -39,8 +39,8 @@ const kinds = [
   { table: 'account.account', id: 'code', path: 'accounts' },
   { table: 'account.period', id: 'month', path: 'periods' },
   { table: 'account.terms', id: 'id', path: 'terms' },
-  { table: 'patronage.terms', id: 'id', path: 'bases' },
-  { table: 'patronage.distribution', id: 'id', path: 'distributions' },
+  { table: 'returns.terms', id: 'id', path: 'bases' },
+  { table: 'returns.distribution', id: 'id', path: 'distributions' },
 ] as const
 
 eachBrowser((name, launch) => {

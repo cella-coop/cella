@@ -40,7 +40,7 @@ const check = (name) => {
   const contact = read('contact')
   const invoice = read('invoice')
   const account = read('account')
-  const patronage = read('patronage')
+  const returns = read('returns')
   const transaction = read('transaction')
   const person = read('person')
 
@@ -193,12 +193,12 @@ const check = (name) => {
   const invoices = new Map((invoice.invoice ?? []).map((i) => [i.id, i]))
   const accounts = ids(account.account, 'code')
   const periods = ids(account.period, 'month')
-  const distributions = ids(patronage.distribution)
+  const distributions = ids(returns.distribution)
 
   // A surplus distribution splits the whole surplus, each share at its
   // percent, counted in hundredths of a percent as the schema keeps them
   const hundredths = (x) => Math.round(x.percent * 100)
-  for (const a of patronage.distribution ?? []) {
+  for (const a of returns.distribution ?? []) {
     const shares = a.share ?? []
     const percent = shares.reduce((s, x) => s + hundredths(x), 0) / 100
     const amount = shares.reduce((s, x) => s + x.amount, 0)

@@ -56,7 +56,7 @@ another, and nothing connects the two. Cella puts them together:
   coops' data. Coops will join each other later by signed events, never
   by pooling their data.
 - **Work and money too.** Projects, tasks and timesheets; invoices,
-  bills and expenses on double-entry books; member capital, patronage
+  bills and expenses on double-entry books; member capital, year-end
   returns and payslips; documents, meetings and files.
 
 Our first focus is small worker coops in professional services, five

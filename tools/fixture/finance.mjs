@@ -45,7 +45,7 @@ export function finance(read, fail) {
   const members = new Map((read('membership').member ?? []).map((m) => [m.address, m]))
   const workers = new Set((read('employment').worker ?? []).map((w) => w.address))
   const books = read('account')
-  const patronage = read('patronage')
+  const returns = read('returns')
   // The share's value and the capital clauses: the latest adopted terms
   const clauses = rules(read, 'account').filter((t) => t.adopted).sort((x, y) => y.from - x.from)[0] ?? {}
   const value = clauses.share
@@ -104,7 +104,7 @@ export function finance(read, fail) {
 
   // The work share's terms divide all of it (Code du travail, art.
   // L3324-5), and each distribution names its year's terms' basis
-  const terms = rules(read, 'patronage')
+  const terms = rules(read, 'returns')
   const weights = ['salary', 'hours', 'equal']
   for (const t of terms) {
     if (weights.reduce((s, w) => s + (t[w] ?? 0), 0) !== 100) {
@@ -114,7 +114,7 @@ export function finance(read, fail) {
       fail(`terms ${t.id}: ${t.capital} % of a part employed in shares`)
     }
   }
-  for (const a of patronage.distribution ?? []) {
+  for (const a of returns.distribution ?? []) {
     const t = terms.filter((t) => t.adopted && t.from <= a.year).sort((x, y) => y.from - x.from || iso(y.adopted).localeCompare(iso(x.adopted)))[0]
     const basis = t ? (weights.find((w) => t[w] === 100) ?? 'mix') : null
     if (!t) {
@@ -126,7 +126,7 @@ export function finance(read, fail) {
 
   // Art. 33: the work share at least 25 % (3°), the legal reserve 15 % (1°),
   // and interest no more than the reserves nor the work share (4°)
-  for (const a of patronage.distribution ?? []) {
+  for (const a of returns.distribution ?? []) {
     const of = (kind) => (a.share ?? []).find((s) => s.kind === kind)?.amount ?? 0
     if (of('work') * 4 < a.surplus) {
       fail(`distribution ${a.id}: the work share is under 25 % of the surplus`)
@@ -145,7 +145,7 @@ export function finance(read, fail) {
     .flatMap((e) => e.line)
     .filter((l) => l.account.startsWith('101'))
     .reduce((s, l) => s + (l.credit ?? 0) - (l.debit ?? 0), 0)
-  for (const a of patronage.distribution ?? []) {
+  for (const a of returns.distribution ?? []) {
     const t = terms.filter((t) => t.adopted && t.from <= a.year).sort((x, y) => y.from - x.from || iso(y.adopted).localeCompare(iso(x.adopted)))[0]
     const interest = (a.share ?? []).find((s) => s.kind === 'interest')?.amount ?? 0
     const cap = Math.floor((Math.max(capital, 0) * Math.round((t?.interest ?? 0) * 100)) / 10000)

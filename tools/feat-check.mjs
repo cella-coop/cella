@@ -595,7 +595,7 @@ if (sql) {
       const api = join(repo, d, 'src', 'api')
       // A feat mounts one body per kind it keeps one for; several where
       // more than one of its collections does, as account's and
-      // patronage's do.
+      // returns' do.
       const mounts = existsSync(api)
         ? readdirSync(api).reduce((n, f) => n + (readFileSync(join(api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
         : 0

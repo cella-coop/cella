@@ -183,7 +183,7 @@ test('draws add up against the limit, and the guard refuses one not the actor\'s
 })
 
 test('Hugo\'s capital account holds 600 €, twelve shares a past year\'s work share bought him', async () => {
-  // Stands in for the distribution that credits them, the patronage
+  // Stands in for the distribution that credits them, the returns
   // grafts' write.
   await db.query(`INSERT INTO account.account (code, label, kind) VALUES ('424', 'Work share owed', 'liability')`)
   await db.query('BEGIN')

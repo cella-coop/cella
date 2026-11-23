@@ -5,7 +5,7 @@ import { app as document } from '@cella/org-document/app'
 import { app as contact } from '@cella/org-contact/app'
 import { app as invoice } from '@cella/org-invoice/app'
 import { app as account } from '@cella/org-account/app'
-import { app as patronage } from '@cella/org-patronage/app'
+import { app as returns } from '@cella/org-returns/app'
 import { app as transaction } from '@cella/org-transaction/app'
 import { app as project } from '@cella/org-project/app'
 import { app as task } from '@cella/org-task/app'
@@ -37,12 +37,12 @@ import { app as accountMotion } from '@cella/org-graft-account-motion/app'
 import { app as accountMembership } from '@cella/org-graft-account-membership/app'
 import { app as accountMembershipTransaction } from '@cella/org-graft-account-membership-transaction/app'
 import { app as accountMembershipPayslipTransaction } from '@cella/org-graft-account-membership-payslip-transaction/app'
-import { app as accountMembershipPatronage } from '@cella/org-graft-account-membership-patronage/app'
-import { app as accountMembershipPatronageTransaction } from '@cella/org-graft-account-membership-patronage-transaction/app'
-import { app as motionPatronage } from '@cella/org-graft-motion-patronage/app'
-import { app as patronagePayslip } from '@cella/org-graft-patronage-payslip/app'
-import { app as patronageTimesheet } from '@cella/org-graft-patronage-timesheet/app'
-import { app as patronageTransaction } from '@cella/org-graft-patronage-transaction/app'
+import { app as accountMembershipReturns } from '@cella/org-graft-account-membership-returns/app'
+import { app as accountMembershipReturnsTransaction } from '@cella/org-graft-account-membership-returns-transaction/app'
+import { app as motionReturns } from '@cella/org-graft-motion-returns/app'
+import { app as payslipReturns } from '@cella/org-graft-payslip-returns/app'
+import { app as returnsTimesheet } from '@cella/org-graft-returns-timesheet/app'
+import { app as returnsTransaction } from '@cella/org-graft-returns-transaction/app'
 import { app as expenseMembership } from '@cella/org-graft-expense-membership/app'
 import { app as expenseProject } from '@cella/org-graft-expense-project/app'
 import { app as expenseTransaction } from '@cella/org-graft-expense-transaction/app'
@@ -90,7 +90,7 @@ export const feats: App[] = [
   imports,
   invoice,
   account,
-  patronage,
+  returns,
   transaction,
   expense,
   bill,
@@ -118,12 +118,12 @@ export const feats: App[] = [
   accountMembership,
   accountMembershipTransaction,
   accountMembershipPayslipTransaction,
-  accountMembershipPatronageTransaction,
-  accountMembershipPatronage,
-  motionPatronage,
-  patronageTransaction,
-  patronagePayslip,
-  patronageTimesheet,
+  accountMembershipReturnsTransaction,
+  accountMembershipReturns,
+  motionReturns,
+  returnsTransaction,
+  payslipReturns,
+  returnsTimesheet,
   expenseMembership,
   expenseProject,
   expenseTransaction,

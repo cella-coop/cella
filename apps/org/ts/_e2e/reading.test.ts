@@ -22,7 +22,7 @@
 // whoever runs it, through the analytics shell;
 // and a server logging in as the superuser reads as the app role all the
 // same. Run by `cella test e2e reading`.
-// covers: account account-membership account-membership-patronage-transaction account-transaction bill contact-invoice document document-membership document-motion employment-membership employment-membership-motion expense expense-membership expense-project invoice invoice-project meeting-membership membership-motion membership-project motion motion-patronage patronage-payslip patronage-timesheet payslip project project-task project-timesheet report timesheet transaction
+// covers: account account-membership account-membership-returns-transaction account-transaction bill contact-invoice document document-membership document-motion employment-membership employment-membership-motion expense expense-membership expense-project invoice invoice-project meeting-membership membership-motion membership-project motion motion-returns payslip-returns returns-timesheet payslip project project-task project-timesheet report timesheet transaction
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -198,7 +198,7 @@ test('what sums the whole is the same whoever reads it: the statements, an entry
 
   // The 2025 surplus, not yet approved: what its work share would give
   // each worker by pay.
-  const shares = `SELECT member, amount FROM patronage_payslip.work_share WHERE distribution = '2025' ORDER BY member`
+  const shares = `SELECT member, amount FROM payslip_returns.work_share WHERE distribution = '2025' ORDER BY member`
   const everyone = await reading(julien, shares)
   assert.equal(everyone.length, 10, 'Julien, who distributes the surplus, reads every worker\'s share')
   assert.deepEqual(await reading(chloe, shares), everyone.filter((s) => s.member === chloe), 'Chloé reads her own, the same as Julien reads it')
@@ -207,7 +207,7 @@ test('what sums the whole is the same whoever reads it: the statements, an entry
 test('a function reading as its owner keeps its rows to whoever reads them: Inès, in Web and no member, and Paul, who left, read nothing of another\'s', async () => {
   // A share that needs the whole to divide: each worker's part of the 2025
   // surplus, by pay and by time.
-  for (const fn of ['patronage_payslip.division', 'patronage_timesheet.division']) {
+  for (const fn of ['payslip_returns.division', 'returns_timesheet.division']) {
     const sql = `SELECT DISTINCT worker FROM ${fn}('2025') ORDER BY worker`
     for (const member of [ines, paul]) {
       const read = (await reading(member, sql)).map((r) => r.worker)
@@ -216,7 +216,7 @@ test('a function reading as its owner keeps its rows to whoever reads them: Inè
     const own = (await reading(chloe, sql)).map((r) => r.worker)
     assert.ok(own.every((w) => w === chloe), `Chloé, holding no power over pay, reads through ${fn} her own part alone`)
   }
-  const pay = await reading(julien, `SELECT DISTINCT worker FROM patronage_payslip.division('2025')`)
+  const pay = await reading(julien, `SELECT DISTINCT worker FROM payslip_returns.division('2025')`)
   assert.equal(pay.length, 10, 'Julien, who distributes the surplus, reads every worker\'s part by pay')
 
   // A motion's count, of Coordination's open motion on the rate card.
@@ -236,7 +236,7 @@ test('a function reading as its owner keeps its rows to whoever reads them: Inè
 
   // Who a distributed split credits: none to whoever reads no distribution.
   for (const member of [ines, paul]) {
-    assert.deepEqual(await reading(member, `SELECT member FROM account_membership_patronage_transaction.employable('2025')`), [])
+    assert.deepEqual(await reading(member, `SELECT member FROM account_membership_returns_transaction.employable('2025')`), [])
   }
   await app.query(`SELECT set_config('cella.actor', '', false)`)
 })
@@ -262,7 +262,7 @@ test('a view the app reads reads as its reader: Inès, in Web and no member, and
 
   // What a motion of Coordination's carries, read through each view over
   // its actions.
-  for (const view of ['motion.circle_action', 'membership_motion.action', 'membership_motion.seating', 'motion_patronage.approval']) {
+  for (const view of ['motion.circle_action', 'membership_motion.action', 'membership_motion.seating', 'motion_returns.approval']) {
     assert.deepEqual(await reading(ines, `SELECT motion FROM ${view} WHERE motion = 'm-2026-011'`), [], `Inès reads nothing of Coordination's motion through ${view}`)
   }
 
@@ -273,7 +273,7 @@ test('a view the app reads reads as its reader: Inès, in Web and no member, and
     'bill.taxed', 'contact_invoice.standing', 'document.adopted', 'document_membership.texts', 'document_motion.adoption',
     'employment_membership_motion.admission', 'expense_membership.claim', 'invoice.standing', 'invoice.taxed',
     'meeting_membership.quorum', 'meeting_membership.roll', 'membership_motion.action', 'membership_motion.mention',
-    'membership_motion.seating', 'membership_project.pot', 'motion.circle_action', 'motion_patronage.approval',
+    'membership_motion.seating', 'membership_project.pot', 'motion.circle_action', 'motion_returns.approval',
     'project.progress', 'project_task.count', 'project_task.tasks',
   ]
   for (const view of views) {
@@ -302,7 +302,7 @@ test('every view the app role may read reads as its reader, or is declared share
     rows.map((r) => r.view),
     [
       'account.report', 'account_membership.capital', 'expense_project.spent', 'invoice_project.invoiced',
-      'patronage_payslip.work_share', 'patronage_timesheet.time_share', 'project_timesheet.burn',
+      'payslip_returns.work_share', 'project_timesheet.burn', 'returns_timesheet.time_share',
     ],
     'the statements\' spans, a project\'s spend, invoicing and burn, a member\'s capital and a worker\'s two shares of the surplus',
   )

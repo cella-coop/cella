@@ -17,7 +17,7 @@ work share by time divides, and it is counted against projects' budgets.
 
 A period is a **month**, not seedling's week: Lanterne's payroll, its
 books and its retainers run by the month, and the work share by time
-worked sums approved months (`patronage-timesheet`).
+worked sums approved months (`returns-timesheet`).
 A period is a member's month **in one circle**: time a member works for
 Web and for Brand in October is two months, Web's and Brand's, each
 submitted and approved apart, so approving Web's closes only Web's

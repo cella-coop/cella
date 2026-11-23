@@ -74,10 +74,10 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'motion.puts',
     'motion.stance_power',
     'motion_proposal.method',
-    'patronage.division',
     'payslip_transaction.payment_lines',
     'person.rights',
     'report.drawn',
+    'returns.division',
     'transaction.journal',
     'transaction.line_check',
   ])

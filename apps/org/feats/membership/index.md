@@ -172,7 +172,7 @@ commitment.
 - `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: makes an invited member active since `cella.verdict_date()` with their shares; a member admitted already, even that day, is refused by the lifecycle's trigger, and one suspended or exited is left as they are, for the guards to refuse. Submits `{ member, shares, motion }`.
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again by the lifecycle's trigger, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused by the lifecycle's trigger. `membership-motion` carries them out when the motion that asks them passes.
-- `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-patronage-transaction`'s `employ` adds the shares an associate's part of the work share buys.
+- `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 
 ### The exit's hook
@@ -354,7 +354,7 @@ from their seats and mandates ([seats](#seats)); and holds what the
 member owns in figures: their capital (`account-membership`), what they
 paid in and drew (`account-membership-transaction`), their instalments
 from pay (`account-membership-payslip-transaction`), their work share
-statements (`account-membership-patronage-transaction`) and the
+statements (`account-membership-returns-transaction`) and the
 projects' budget shares they hold (`membership-project`). Each slice writes its
 sentences from its own guards and parameters, so the page says what the
 guards say. For a person who is no member, both say what joining would be.

@@ -103,7 +103,7 @@ under one of five groups: Organization, core's circles and mandates,
 core's people, motions, meetings, policies and proposals; Work,
 projects, tasks, timesheets, documents, files and contacts; Books,
 accounts, transactions, reports and imports; Payments, invoices, bills, expenses
-and payslips; and Membership, membership, patronage and employment. The
+and payslips; and Membership, membership, returns and employment. The
 assembly, the root, shows it all. Each other circle shows the groups
 its work uses and hides what it does not, the founding's `[[show]]`
 rows: coordination its organization, projects, timesheets and documents;
@@ -302,7 +302,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   feat that reads them and copied into its terms as each is adopted:
   `m-2021-001/43`, `Each associate subscribes at least {account_minimum:
   20 | more is stricter} shares`, and `m-2021-001/44`, the work share
-  `{patronage_salary: 100 % | more is stricter}` by pay; and the law's
+  `{returns_salary: 100 % | more is stricter}` by pay; and the law's
   floors on the surplus, `m-2021-001/72`, at least `{work_share: 25 % |
   more is stricter}` to all the employees, and `/73`, at least
   `{reserve_share: 15 % | more is stricter}` to the reserves, named for no
@@ -398,16 +398,16 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   development fund and 448,22 € as interest on capital, within the 3,5 %
   of the 13 000 € of capital the statutes pay at most (Act No. 47-1775, article
   14, caps it at 5,36 % for the 2026 assembly); the result was
-  carried over undistributed. The 2025 distribution (`patronage.toml`) is
+  carried over undistributed. The 2025 distribution (`returns.toml`) is
   a draft until its approval cites m-2026-006, which makes each worker's
   part; distributing it, posting it and crediting its shares, is Julien's
-  to do as finance. The statutes' patronage terms, a rule, divide the work share by
+  to do as finance. The statutes' returns terms, a rule, divide the work share by
   pay and employ half of each member's part in shares, blocked five
   years; the rest is paid. Their capital terms, a rule too, value a share at 50 €, ask
   at least 20 of an associate, paid in at most
   10 monthly instalments, and repay one who leaves a year after the exit,
   in three yearly repayments; they mark no rate of interest, so the 3,5 %
-  is the patronage terms' until a capital rule marks one. Paul Garnier,
+  is the returns terms' until a capital rule marks one. Paul Garnier,
   an art director, left on 30
   November 2025: his 30 shares, 1 500 €, are owed him, the first 500 €
   due on 30 November 2026.

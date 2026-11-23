@@ -82,11 +82,11 @@ and the settings above bind only the first.
 - **A person's measure, summed**: `payslip.months` (pay, by month);
   `timesheet.months` and `project_timesheet.months`, `.burn` and
   `.forecasts` (members' time, and its cost at one rate);
-  `patronage.parts` and `account_membership_patronage_transaction.credits`
+  `returns.parts` and `account_membership_returns_transaction.credits`
   (workers' parts); `account_membership_transaction.capital_months`
   (members' capital moves); `expense_project.spent` and `.totals` (what
   members filed); and `account_transaction.movements` and
-  `account_membership_patronage_transaction.posted`, where a held account
+  `account_membership_returns_transaction.posted`, where a held account
   is summed into its parent's code, so a day on which one member's capital
   moved is that member's row. In a small coop each is often a cell of one
   or a few contributors, and a month's or a day's grain is differenced at
@@ -104,7 +104,7 @@ and the settings above bind only the first.
   reads the motion). No setting here applies to them.
 
 The views that keep each part for the reader its personal row opens it to
-(`patronage_payslip.work_share`, `patronage_timesheet.time_share`,
+(`payslip_returns.work_share`, `returns_timesheet.time_share`,
 `account_membership.capital` and their functions) show a reader only their
 own part, and are not shared totals in this sense.
 

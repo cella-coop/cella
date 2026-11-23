@@ -77,7 +77,7 @@ What each reaches, and what it alone reaches, which no other scenario covers.
 
 | Scenario | Minutes | Commands | Queries | Routes | Its own |
 |---|---:|---:|---:|---:|---|
-| `a11y` | 9.61 | 0 | 126 | 57 | `query patronage_timesheet.time_share`, `route GET /bases/:id`, `route GET /distributions/:id`, `route GET /imports`, `route GET /log/:id`, `route GET /terms/:id`, `route GET /timesheets/:id` |
+| `a11y` | 9.61 | 0 | 126 | 57 | `query returns_timesheet.time_share`, `route GET /bases/:id`, `route GET /distributions/:id`, `route GET /imports`, `route GET /log/:id`, `route GET /terms/:id`, `route GET /timesheets/:id` |
 | `account` | 0.68 | 1 | 18 | 10 |  |
 | `admission` | 0.14 | 6 | 82 | 0 |  |
 | `amend` | 1.32 | 4 | 30 | 8 |  |
@@ -132,7 +132,7 @@ What each reaches, and what it alone reaches, which no other scenario covers.
 | `owning` | 0.01 | 2 | 21 | 0 |  |
 | `participation` | 0.17 | 7 | 43 | 7 |  |
 | `particulars` | 0.02 | 5 | 8 | 0 |  |
-| `patronage` | 0.26 | 12 | 27 | 0 |  |
+| `returns` | 0.26 | 12 | 27 | 0 |  |
 | `pending` | 0.11 | 1 | 2 | 5 |  |
 | `people` | 0.40 | 16 | 66 | 7 |  |
 | `policy` | 0.08 | 4 | 13 | 0 |  |
@@ -149,7 +149,7 @@ What each reaches, and what it alone reaches, which no other scenario covers.
 | `reports` | 1.28 | 2 | 26 | 5 |  |
 | `requirements` | 0.07 | 5 | 7 | 0 |  |
 | `reserve` | 0.10 | 1 | 3 | 5 |  |
-| `restore` | 0.63 | 6 | 147 | 0 | `query account.rubric`, `query cella.authority`, `query cella.checkpoint`, `query cella.commitment`, `query cella.fold_head`, `query cella.guard`, `query cella.kept_field`, `query cella.keyring`, `query cella.personal`, `query cella.power`, `query cella.reach`, `query cella.retention`, `query cella.signer`, `query cella.slot`, `query cella.table_hash`, `query circle_person.standing`, `query file.contract`, `query file.receipt`, `query file.record`, `query file.shared`, `query file_membership.opener`, `query motion.ask_guard`, `query motion.cite_guard`, `query motion.cites`, `query motion.puts`, `query motion.stance_power`, `query patronage.division`, `query payslip_transaction.payment_lines`, `query person.rights`, `query report.drawn`, `query transaction.journal`, `query transaction.line_check`, `query vault.swept` |
+| `restore` | 0.63 | 6 | 147 | 0 | `query account.rubric`, `query cella.authority`, `query cella.checkpoint`, `query cella.commitment`, `query cella.fold_head`, `query cella.guard`, `query cella.kept_field`, `query cella.keyring`, `query cella.personal`, `query cella.power`, `query cella.reach`, `query cella.retention`, `query cella.signer`, `query cella.slot`, `query cella.table_hash`, `query circle_person.standing`, `query file.contract`, `query file.receipt`, `query file.record`, `query file.shared`, `query file_membership.opener`, `query motion.ask_guard`, `query motion.cite_guard`, `query motion.cites`, `query motion.puts`, `query motion.stance_power`, `query returns.division`, `query payslip_transaction.payment_lines`, `query person.rights`, `query report.drawn`, `query transaction.journal`, `query transaction.line_check`, `query vault.swept` |
 | `role-seat` | 0.03 | 7 | 7 | 0 |  |
 | `roles` | 0.59 | 6 | 30 | 8 |  |
 | `roll` | 0.04 | 4 | 8 | 0 |  |

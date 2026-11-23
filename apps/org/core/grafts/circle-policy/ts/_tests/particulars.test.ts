@@ -99,7 +99,7 @@ test('the register types the SIREN and the capital as text, and no other value b
     (await db.query<{ type: string }>('SELECT type FROM policy.typed($1, $2)', [name, literal])).rows[0].type
   assert.equal(await typed('particulars_siren', '000000000'), 'text')
   assert.equal(await typed('particulars_capital', '7 500 €'), 'text')
-  assert.equal(await typed('patronage_capital', '50 %'), 'share')
+  assert.equal(await typed('returns_capital', '50 %'), 'share')
   assert.equal(await typed('siren', '000000000'), 'number')
   assert.equal((await db.query<{ r: string | null }>(`SELECT policy.flaw('rule', $1, NULL) AS r`, [particulars(montreuil, '000000000')])).rows[0].r, null)
 })

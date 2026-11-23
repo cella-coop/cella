@@ -96,7 +96,7 @@ END
 $$;
 
 -- What `crediting` wrote, in the write of an extender that credits
--- shares, as account-membership-patronage-transaction's employing a
+-- shares, as account-membership-returns-transaction's employing a
 -- part of the work share does: what the member holds once it credits
 -- them, the register's figure the entry keeps, while they are active, as
 -- its handler credits them, since the shares it credits are theirs and

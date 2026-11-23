@@ -138,4 +138,4 @@ employee associates' 65 % of the votes and 51 % of the capital (loi n°
 78-763 art. 3 bis, found only in secondary sources), and the repayment
 of a departed associate's shares within five years (loi n° 47-1775 art.
 18; loi n° 78-763 art. 42). The capital's and the work share's terms are
-each coop's own rules, read by the account and patronage feats.
+each coop's own rules, read by the account and returns feats.

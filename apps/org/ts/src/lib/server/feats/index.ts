@@ -5,7 +5,7 @@ import { slice as document } from '@cella/org-document/api'
 import { slice as contact } from '@cella/org-contact/api'
 import { slice as invoice } from '@cella/org-invoice/api'
 import { slice as account } from '@cella/org-account/api'
-import { slice as patronage } from '@cella/org-patronage/api'
+import { slice as returns } from '@cella/org-returns/api'
 import { slice as transaction } from '@cella/org-transaction/api'
 import { slice as project } from '@cella/org-project/api'
 import { slice as task } from '@cella/org-task/api'
@@ -37,12 +37,12 @@ import { slice as accountMotion } from '@cella/org-graft-account-motion/api'
 import { slice as accountMembership } from '@cella/org-graft-account-membership/api'
 import { slice as accountMembershipTransaction } from '@cella/org-graft-account-membership-transaction/api'
 import { slice as accountMembershipPayslipTransaction } from '@cella/org-graft-account-membership-payslip-transaction/api'
-import { slice as accountMembershipPatronage } from '@cella/org-graft-account-membership-patronage/api'
-import { slice as accountMembershipPatronageTransaction } from '@cella/org-graft-account-membership-patronage-transaction/api'
-import { slice as motionPatronage } from '@cella/org-graft-motion-patronage/api'
-import { slice as patronagePayslip } from '@cella/org-graft-patronage-payslip/api'
-import { slice as patronageTimesheet } from '@cella/org-graft-patronage-timesheet/api'
-import { slice as patronageTransaction } from '@cella/org-graft-patronage-transaction/api'
+import { slice as accountMembershipReturns } from '@cella/org-graft-account-membership-returns/api'
+import { slice as accountMembershipReturnsTransaction } from '@cella/org-graft-account-membership-returns-transaction/api'
+import { slice as motionReturns } from '@cella/org-graft-motion-returns/api'
+import { slice as payslipReturns } from '@cella/org-graft-payslip-returns/api'
+import { slice as returnsTimesheet } from '@cella/org-graft-returns-timesheet/api'
+import { slice as returnsTransaction } from '@cella/org-graft-returns-transaction/api'
 import { slice as expenseMembership } from '@cella/org-graft-expense-membership/api'
 import { slice as expenseProject } from '@cella/org-graft-expense-project/api'
 import { slice as expenseTransaction } from '@cella/org-graft-expense-transaction/api'
@@ -99,7 +99,7 @@ export const feats: Slice[] = [
   imports,
   invoice,
   account,
-  patronage,
+  returns,
   transaction,
   expense,
   bill,
@@ -125,12 +125,12 @@ export const feats: Slice[] = [
   accountMembership,
   accountMembershipTransaction,
   accountMembershipPayslipTransaction,
-  accountMembershipPatronageTransaction,
-  accountMembershipPatronage,
-  motionPatronage,
-  patronageTransaction,
-  patronagePayslip,
-  patronageTimesheet,
+  accountMembershipReturnsTransaction,
+  accountMembershipReturns,
+  motionReturns,
+  returnsTransaction,
+  payslipReturns,
+  returnsTimesheet,
   expenseMembership,
   expenseProject,
   expenseTransaction,

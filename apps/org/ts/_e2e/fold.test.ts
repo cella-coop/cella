@@ -63,7 +63,7 @@ import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-t
 import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
-import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as patronageTermsBody } from '@cella/org-patronage/api'
+import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as returnsTermsBody } from '@cella/org-returns/api'
 import { saveBody as payslipBody } from '@cella/org-payslip/api'
 import { saveBody as importBody } from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
@@ -142,10 +142,10 @@ const capitalRule = (minimum: number) =>
   'and may pay them in at most {account_instalments: 10 | less is stricter} monthly instalments. An associate who leaves is repaid their shares ' +
   'at their nominal value from {account_delay: 12 | more is stricter} months after the exit, in {account_repayments: 3 | more is stricter} yearly repayments'
 const workRule =
-  'The work share is divided among the workers {patronage_salary: 60 % | more is stricter} in proportion to pay, ' +
-  '{patronage_hours: 40 % | more is stricter} to time worked and {patronage_equal: 0 % | more is stricter} in equal parts. ' +
-  "{patronage_capital: 50 % | more is stricter} of each associate's part is employed in shares of the capital, and the capital earns " +
-  'interest of at most {patronage_interest: 3.5 % | less is stricter} a year'
+  'The work share is divided among the workers {returns_salary: 60 % | more is stricter} in proportion to pay, ' +
+  '{returns_hours: 40 % | more is stricter} to time worked and {returns_equal: 0 % | more is stricter} in equal parts. ' +
+  "{returns_capital: 50 % | more is stricter} of each associate's part is employed in shares of the capital, and the capital earns " +
+  'interest of at most {returns_interest: 3.5 % | less is stricter} a year'
 
 let started = 0
 let head = 0
@@ -317,7 +317,7 @@ test('24 October: proposals are drafted, written together, revised, published an
 test('24 October: the assembly and coordination put their motions, which are discussed and tabled at coordination\'s meeting', async () => {
   const adopts = (await one<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'coordination' AND power = 'adopt-document'`)).policy
   const founding = (await one<{ policy: string }>(`SELECT policy FROM account.terms WHERE id = 'm-2021-001-43'`)).policy
-  const patronage = (await one<{ policy: string }>(`SELECT policy FROM patronage.terms ORDER BY id LIMIT 1`)).policy
+  const returns = (await one<{ policy: string }>(`SELECT policy FROM returns.terms ORDER BY id LIMIT 1`)).policy
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   settled(await show({ circle: 'web', group: 'organization', shown: true }, as(yusuf)))
   settled(await hide({ circle: 'web', feature: 'expense', hidden: true }, as(yusuf)))
@@ -336,7 +336,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'seat', args: { circle: 'web', member: sofia, role: 'editor' } },
     { kind: 'amend-role', args: { role: 'print-buyer', duty: 'orders Brand\'s print and paper' } },
     { kind: 'policy', args: { kind: 'rule', wording: capitalRule(20), replaces: founding } },
-    { kind: 'policy', args: { kind: 'rule', wording: workRule, from: '2027-01-01', replaces: patronage } },
+    { kind: 'policy', args: { kind: 'rule', wording: workRule, from: '2027-01-01', replaces: returns } },
     { kind: 'policy', args: { kind: 'rule', wording: 'A motion weighing several proposals is counted by {choice_method: approval}' } },
     { kind: 'end', args: { policy: adopts } },
     { kind: 'adopt', args: { version: motions.get('handbook') ?? '' } },
@@ -446,7 +446,7 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
   const held = await one<{ id: string; base: string }>(`SELECT id, encode(sha256(body), 'hex') AS base FROM meeting.meeting ORDER BY id LIMIT 1`)
   settled(await meetingBody({ meeting: held.id, ...note('Coffee from the corner shop'), base: held.base }, by))
   settled(await saveBodyDistribution({ distribution: '2025', ...note('Approved as the assembly moved it') }, by))
-  settled(await patronageTermsBody({ terms: await first('SELECT id FROM patronage.terms ORDER BY id LIMIT 1'), ...note('Why pay alone weighs') }, by))
+  settled(await returnsTermsBody({ terms: await first('SELECT id FROM returns.terms ORDER BY id LIMIT 1'), ...note('Why pay alone weighs') }, by))
   settled(await payslipBody({ payslip: await first(`SELECT id FROM payslip.payslip WHERE month = '2026-10' AND member = '${camille}'`), ...note('Overtime agreed with the circle') }, by))
   settled(await reportBody({ report: await first('SELECT id FROM report.report ORDER BY id LIMIT 1'), ...note('Read at the assembly') }, by))
   settled(await timeBody({ timesheet: await first(`SELECT id::text AS id FROM timesheet.entry WHERE member = '${camille}' ORDER BY id LIMIT 1`), ...note('The Halles shop’s proofs') }, by))

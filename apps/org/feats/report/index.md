@@ -57,7 +57,7 @@ A member's capital account is summed into its parent's code by the
 movements, so a statement's line on capital shows `1013` whole and never
 one member's account. Every figure equals the account-transaction graft's
 `statement` to the cent, which draws the same sheet in SQL for the
-patronage feat's surplus.
+returns feat's surplus.
 
 ## The project margins
 
@@ -87,19 +87,19 @@ per project is not built.
 
 A distributed year, the latest unless the address names one (`year`), read
 through the port: its surplus and split, each share's percent and amount
-(`patronage.distributions`, `patronage.shares`); what its entry and the
+(`returns.distributions`, `returns.shares`); what its entry and the
 credits that follow it posted, account by account, a member's capital account summed into its parent's
-code (`account_membership_patronage_transaction.posted`); the capital it
+code (`account_membership_returns_transaction.posted`); the capital it
 credited, how many members, how many shares and until when
-(`account_membership_patronage_transaction.credits`); its work share by
-basis (`patronage.parts`); the members active and the legal reserve as the books
+(`account_membership_returns_transaction.credits`); its work share by
+basis (`returns.parts`); the members active and the legal reserve as the books
 stand (`membership.members`, `account_transaction.movements`). Each figure it shares with the return
-on a distribution's page (`account_membership_patronage_transaction.federation`)
+on a distribution's page (`account_membership_returns_transaction.federation`)
 is that figure, and what the entry posted to each reserve is that share.
 
 A member's own statement is not a report: what a year's distribution
 gave one member is theirs, which no contract shares, so it stays on the
-patronage feat's statements, read under its row-level policy.
+returns feat's statements, read under its row-level policy.
 
 ## Custom reports
 

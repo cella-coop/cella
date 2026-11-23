@@ -37,7 +37,7 @@ The app role and the guards role may use the schema.
   terms (`account.terms_flaw`: all five clauses marked, the share an
   amount, the others whole numbers, an exit repaid within five years),
   and replaces the rule of the latest terms, those whose rule applies
-  latest, if any, as `motion_patronage.asks` does: while terms adopted
+  latest, if any, as `motion_returns.asks` does: while terms adopted
   to apply on 1 January wait, a rule proposed in November replaces
   those, never the terms that govern today, and applies on or after
   their day, since the motion feat refuses to replace a policy not in

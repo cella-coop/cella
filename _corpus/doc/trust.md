@@ -619,7 +619,7 @@ erased until their legal clock runs out.
   ([current limits](#current-limits)).
 - **A figure that is both a person's and the coop's is personal, an
   open question.** A draw, a pay, a capital payment in or withdrawn and
-  a patronage part are a member's and also a line of the coop's books,
+  a part of the returns are a member's and also a line of the coop's books,
   which every member reads. They are kept personal, in the vault behind
   their commitments, and the log carries no plain figure of them; whether
   some of them are the coop's to log plain is open, and keeping them

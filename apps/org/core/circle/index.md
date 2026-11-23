@@ -175,9 +175,9 @@ each action is carried out ([motion](../../feats/motion/index.md#circles)).
 | `admit-member` | admitting a member (`membership:member:admit`), and the subscription that follows (`account:capital:subscribe`) |
 | `suspend-member` | suspending a member (`membership:member:suspend`) |
 | `exclude-member` | excluding a member (`membership:member:exclude`), and the freeze and withdrawal of capital that follow (`account:account:freeze`, `account:capital:withdraw`) |
-| `adopt-policy` | adopting a policy (`motion:policy:adopt`), granting a mandate among them, and the copies into terms and the statutes that follow (`account:terms:adopt`, `patronage:terms:adopt`, `document:document:generate`) |
+| `adopt-policy` | adopting a policy (`motion:policy:adopt`), granting a mandate among them, and the copies into terms and the statutes that follow (`account:terms:adopt`, `returns:terms:adopt`, `document:document:generate`) |
 | `end-policy` | ending a policy (`motion:policy:end`), revoking a mandate among them |
-| `approve-distribution` | approving a year's distribution (`patronage:distribution:approve`), and the posting and the parts employed that follow (`patronage:distribution:distribute`, `patronage:part:employ`) |
+| `approve-distribution` | approving a year's distribution (`returns:distribution:approve`), and the posting and the parts employed that follow (`returns:distribution:distribute`, `returns:part:employ`) |
 | `adopt-document` | adopting a document's version (`document:document:adopt`) |
 | `seat-member` | giving and ending a seat (`circle:seat:add`, `:remove`) |
 | `create-circle` | creating a circle (`circle:circle:create`) |
@@ -1433,7 +1433,7 @@ them ([features](#features)):
 
 | Circle | Features |
 |---|---|
-| General assembly | Organization: circle, person, motion, meeting, policy; Membership: membership, patronage |
+| General assembly | Organization: circle, person, motion, meeting, policy; Membership: membership, returns |
 | Coordination | Organization: circle, person, motion, meeting; project, document |
 | Web | project, task, timesheet, document, file, contact |
 | Brand | project, task, timesheet, document, file, bill |

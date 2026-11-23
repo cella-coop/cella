@@ -197,10 +197,10 @@ export const listing = (read) => {
     accounts: { rows: () => read('account').account },
     periods: { rows: () => read('account').period },
     terms: { rows: () => rules(read, 'account'), min: 1 },
-    distributions: { rows: () => read('patronage').distribution, min: 1 },
-    bases: { rows: () => rules(read, 'patronage'), min: 1 },
+    distributions: { rows: () => read('returns').distribution, min: 1 },
+    bases: { rows: () => rules(read, 'returns'), min: 1 },
     statements: {
-      none: 'a worker\'s statement is a part the approval of a distribution makes; Lanterne\'s 2025 distribution is a draft, for the patronage scenario to approve',
+      none: 'a worker\'s statement is a part the approval of a distribution makes; Lanterne\'s 2025 distribution is a draft, for the returns scenario to approve',
     },
     transactions: { rows: () => read('transaction').entry },
     expenses: {

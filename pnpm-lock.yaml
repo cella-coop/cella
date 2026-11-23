@@ -446,24 +446,6 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/patronage/core/ts:
-    dependencies:
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../../../core/actions/ts
-      '@cella/org-body':
-        specifier: workspace:*
-        version: link:../../../../core/body/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../../core/db/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
   apps/org/feats/payslip/core/ts:
     dependencies:
       '@cella/org-actions':
@@ -542,6 +524,24 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
+  apps/org/feats/returns/core/ts:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../../../core/actions/ts
+      '@cella/org-body':
+        specifier: workspace:*
+        version: link:../../../../core/body/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../../core/db/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
   apps/org/feats/task/core/ts:
     dependencies:
       '@cella/org-actions':
@@ -596,51 +596,6 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-membership-patronage-transaction/ts:
-    dependencies:
-      '@cella/org-account':
-        specifier: workspace:*
-        version: link:../../../feats/account/core/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/db/ts
-      '@cella/org-membership':
-        specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-transaction':
-        specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
-  apps/org/grafts/account-membership-patronage/ts:
-    dependencies:
-      '@cella/org-account':
-        specifier: workspace:*
-        version: link:../../../feats/account/core/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/db/ts
-      '@cella/org-membership':
-        specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
   apps/org/grafts/account-membership-payslip-transaction/ts:
     dependencies:
       '@cella/org-account':
@@ -661,6 +616,51 @@ importers:
       '@cella/org-transaction':
         specifier: workspace:*
         version: link:../../../feats/transaction/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/account-membership-returns-transaction/ts:
+    dependencies:
+      '@cella/org-account':
+        specifier: workspace:*
+        version: link:../../../feats/account/core/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-membership':
+        specifier: workspace:*
+        version: link:../../../feats/membership/core/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../../../feats/returns/core/ts
+      '@cella/org-transaction':
+        specifier: workspace:*
+        version: link:../../../feats/transaction/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/account-membership-returns/ts:
+    dependencies:
+      '@cella/org-account':
+        specifier: workspace:*
+        version: link:../../../feats/account/core/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-membership':
+        specifier: workspace:*
+        version: link:../../../feats/membership/core/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../../../feats/returns/core/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts
@@ -1323,27 +1323,6 @@ importers:
         specifier: workspace:*
         version: link:../../../core/person/ts
 
-  apps/org/grafts/motion-patronage/ts:
-    dependencies:
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../../core/actions/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/db/ts
-      '@cella/org-motion':
-        specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
   apps/org/grafts/motion-proposal/ts:
     dependencies:
       '@cella/org-actions':
@@ -1368,43 +1347,7 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/patronage-payslip/ts:
-    dependencies:
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/db/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-payslip':
-        specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
-  apps/org/grafts/patronage-timesheet/ts:
-    dependencies:
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/db/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-timesheet':
-        specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
-  apps/org/grafts/patronage-transaction/ts:
+  apps/org/grafts/motion-returns/ts:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
@@ -1412,12 +1355,30 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
-      '@cella/org-patronage':
+      '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/patronage/core/ts
-      '@cella/org-transaction':
+        version: link:../../../feats/motion/core/ts
+      '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../../feats/returns/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/payslip-returns/ts:
+    dependencies:
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-payslip':
+        specifier: workspace:*
+        version: link:../../../feats/payslip/core/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../../../feats/returns/core/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts
@@ -1506,6 +1467,45 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
+  apps/org/grafts/returns-timesheet/ts:
+    dependencies:
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../../../feats/returns/core/ts
+      '@cella/org-timesheet':
+        specifier: workspace:*
+        version: link:../../../feats/timesheet/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/returns-transaction/ts:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../../core/actions/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../../../feats/returns/core/ts
+      '@cella/org-transaction':
+        specifier: workspace:*
+        version: link:../../../feats/transaction/core/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
   apps/org/ts:
     dependencies:
       '@cella/org-account':
@@ -1547,15 +1547,15 @@ importers:
       '@cella/org-graft-account-membership':
         specifier: workspace:*
         version: link:../grafts/account-membership/ts
-      '@cella/org-graft-account-membership-patronage':
-        specifier: workspace:*
-        version: link:../grafts/account-membership-patronage/ts
-      '@cella/org-graft-account-membership-patronage-transaction':
-        specifier: workspace:*
-        version: link:../grafts/account-membership-patronage-transaction/ts
       '@cella/org-graft-account-membership-payslip-transaction':
         specifier: workspace:*
         version: link:../grafts/account-membership-payslip-transaction/ts
+      '@cella/org-graft-account-membership-returns':
+        specifier: workspace:*
+        version: link:../grafts/account-membership-returns/ts
+      '@cella/org-graft-account-membership-returns-transaction':
+        specifier: workspace:*
+        version: link:../grafts/account-membership-returns-transaction/ts
       '@cella/org-graft-account-membership-transaction':
         specifier: workspace:*
         version: link:../grafts/account-membership-transaction/ts
@@ -1646,21 +1646,15 @@ importers:
       '@cella/org-graft-membership-timesheet':
         specifier: workspace:*
         version: link:../grafts/membership-timesheet/ts
-      '@cella/org-graft-motion-patronage':
-        specifier: workspace:*
-        version: link:../grafts/motion-patronage/ts
       '@cella/org-graft-motion-proposal':
         specifier: workspace:*
         version: link:../grafts/motion-proposal/ts
-      '@cella/org-graft-patronage-payslip':
+      '@cella/org-graft-motion-returns':
         specifier: workspace:*
-        version: link:../grafts/patronage-payslip/ts
-      '@cella/org-graft-patronage-timesheet':
+        version: link:../grafts/motion-returns/ts
+      '@cella/org-graft-payslip-returns':
         specifier: workspace:*
-        version: link:../grafts/patronage-timesheet/ts
-      '@cella/org-graft-patronage-transaction':
-        specifier: workspace:*
-        version: link:../grafts/patronage-transaction/ts
+        version: link:../grafts/payslip-returns/ts
       '@cella/org-graft-payslip-timesheet':
         specifier: workspace:*
         version: link:../grafts/payslip-timesheet/ts
@@ -1673,6 +1667,12 @@ importers:
       '@cella/org-graft-project-timesheet':
         specifier: workspace:*
         version: link:../grafts/project-timesheet/ts
+      '@cella/org-graft-returns-timesheet':
+        specifier: workspace:*
+        version: link:../grafts/returns-timesheet/ts
+      '@cella/org-graft-returns-transaction':
+        specifier: workspace:*
+        version: link:../grafts/returns-transaction/ts
       '@cella/org-import':
         specifier: workspace:*
         version: link:../feats/import/core/ts
@@ -1691,9 +1691,6 @@ importers:
       '@cella/org-motion':
         specifier: workspace:*
         version: link:../feats/motion/core/ts
-      '@cella/org-patronage':
-        specifier: workspace:*
-        version: link:../feats/patronage/core/ts
       '@cella/org-payslip':
         specifier: workspace:*
         version: link:../feats/payslip/core/ts
@@ -1709,6 +1706,9 @@ importers:
       '@cella/org-report':
         specifier: workspace:*
         version: link:../feats/report/core/ts
+      '@cella/org-returns':
+        specifier: workspace:*
+        version: link:../feats/returns/core/ts
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../core/sign/ts

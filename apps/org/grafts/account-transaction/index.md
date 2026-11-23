@@ -31,7 +31,7 @@ limit, and draws the financial statements from the journal.
   rubric by rubric in its order, a line the sum of its accounts, a total
   what it adds less what it subtracts, expanded down to its lines, a
   heading none. The income statement is drawn over a span, the balance
-  sheet over every entry up to its last day. The patronage feat reads a
+  sheet over every entry up to its last day. The returns feat reads a
   year's result from it; the `report` feat draws the same sheets through
   the analytics port, from the movements below, and equals it to the
   cent.

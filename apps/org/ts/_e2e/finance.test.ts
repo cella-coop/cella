@@ -17,8 +17,8 @@ import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay } from '@cella/org-graft-payslip-transaction/api'
 import { approve as approveTime, log as logTime, submit as submitTime } from '@cella/org-timesheet/api'
 import { draw } from '@cella/org-graft-account-membership-transaction/api'
-import { approve as approveSplit } from '@cella/org-patronage/api'
-import { distribute } from '@cella/org-graft-patronage-transaction/api'
+import { approve as approveSplit } from '@cella/org-returns/api'
+import { distribute } from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { done as made, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -251,16 +251,16 @@ test('the 2025 surplus is approved by m-2026-006, then distributed, and posts th
   const judged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [approved.state === 'settled' && approved.entry])
   assert.deepEqual(
     [...new Set(judged.guards.map((r) => r.owner))].sort(),
-    ['account-membership-patronage-transaction', 'account-patronage', 'motion', 'motion-patronage', 'patronage', 'patronage-payslip', 'patronage-timesheet', 'patronage-transaction'],
+    ['account-membership-returns-transaction', 'account-returns', 'motion', 'motion-returns', 'payslip-returns', 'returns', 'returns-timesheet', 'returns-transaction'],
   )
 
   // The distribution follows the approval as an effect in its transaction,
   // its actor Julien, who approved it, and the credits of shares follow it, which
-  // the patronage scenario reads.
-  const then = made('patronage:distribution:approve', approved).then
-  assert.deepEqual(then.map((d) => [d.op, d.state]), [['patronage:distribution:distribute', 'settled']])
-  assert.deepEqual([...new Set(then[0].then.map((d) => `${d.op} ${d.state}`))], ['patronage:part:employ settled'])
-  const done = await one<{ entry: string }>(`SELECT entry FROM patronage_transaction.distribution WHERE distribution = '2025'`)
+  // the returns scenario reads.
+  const then = made('returns:distribution:approve', approved).then
+  assert.deepEqual(then.map((d) => [d.op, d.state]), [['returns:distribution:distribute', 'settled']])
+  assert.deepEqual([...new Set(then[0].then.map((d) => `${d.op} ${d.state}`))], ['returns:part:employ settled'])
+  const done = await one<{ entry: string }>(`SELECT entry FROM returns_transaction.distribution WHERE distribution = '2025'`)
   const posted = await lines(done.entry)
   assert.deepEqual(posted.sort((a, b) => a.account.localeCompare(b.account)), [
     { account: '1061', side: 'credit', cents: '921000' },
@@ -274,7 +274,7 @@ test('the 2025 surplus is approved by m-2026-006, then distributed, and posts th
   assert.equal(logged.actor, julien)
   assert.deepEqual(
     [...new Set(logged.guards.map((r) => r.owner))].sort(),
-    ['motion', 'motion-patronage', 'patronage', 'patronage-transaction'],
+    ['motion', 'motion-returns', 'returns', 'returns-transaction'],
   )
 
   const again = await distribute({ distribution: '2025', motion: 'm-2026-006' }, as(julien))
@@ -282,7 +282,7 @@ test('the 2025 surplus is approved by m-2026-006, then distributed, and posts th
   const twice = await approveSplit({ distribution: '2025', motion: 'm-2026-006' }, as(julien))
   assert.match(reason(twice), /the 2025 surplus was distributed on 2026-11-02/)
 
-  const parts = await all<{ amount: string }>(`SELECT amount FROM patronage_payslip.work_share WHERE distribution = '2025'`)
+  const parts = await all<{ amount: string }>(`SELECT amount FROM payslip_returns.work_share WHERE distribution = '2025'`)
   assert.equal(parts.length, 10)
   assert.equal(parts.reduce((s, p) => s + Number(p.amount), 0), 27_630_00, 'the work share divides by salary to the cent')
   await balanced()

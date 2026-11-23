@@ -228,7 +228,7 @@ eachBrowser((name, launch) => {
             const form = page.locator('form.settings')
             await form.getByLabel('Name of the Books group').waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-            assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Proposal, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Patronage, Employment', `${at}: the layout, in its order`)
+            assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Proposal, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Returns, Employment', `${at}: the layout, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
             assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not enabled.*Every feature is enabled/s, `${at}: what it leaves out is enabled nowhere`)
             assert.equal(await form.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 1, `${at}: the assembly's motion arranges it`)

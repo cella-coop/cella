@@ -4,7 +4,7 @@
 -- rule. The law caps it in turn (loi n° 47-1775 du 10 septembre 1947,
 -- art. 14). A rule may leave it out, as every rule adopted before this
 -- did: its terms set none, and the work share's terms' rate is read for
--- a year no capital terms set one (`account-patronage`). A new migration,
+-- a year no capital terms set one (`account-returns`). A new migration,
 -- not an edit of 006-terms.sql, which has run.
 ALTER TABLE account.terms
   ADD COLUMN interest numeric(5, 2) CHECK (interest BETWEEN 0 AND 100);

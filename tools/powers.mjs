@@ -239,7 +239,7 @@ export function whole(feats, ops, found) {
   const singleVerb = { report: 'save-body' }
   for (const { name: F, file, mounts } of feats) {
     // Its address is POST /api/<feat>/<verb>, the entity playing no part
-    // in it, so a feat with several bodies (account's, patronage's) needs
+    // in it, so a feat with several bodies (account's, returns') needs
     // a verb of its own for each: its guard's function is still named by
     // its table, `based_<table>`, which finds it whatever its verb is,
     // `save-<table>`.
@@ -292,11 +292,11 @@ export function whole(feats, ops, found) {
 // adopted once and never a live document (architecture.md, "Threads"); a
 // document's content keeps its drafts and versions already, core body's
 // own blocks under a richer session than a single save (core/body's
-// index.md, "The model"); patronage's statements are a view grouping
-// `patronage.part`'s rows, kept by the distribution's approval, with no
+// index.md, "The model"); returns' statements are a view grouping
+// `returns.part`'s rows, kept by the distribution's approval, with no
 // row of its own a column could be added to. Each is named exactly, so a
 // kind document or motion adds later mounts a body as any other does.
-const bodyless = new Set(['document/documents', 'motion/motions', 'patronage/statements'])
+const bodyless = new Set(['document/documents', 'motion/motions', 'returns/statements'])
 
 // A top-level key's whole object literal, by brace depth, from the first
 // `collections: {` the text holds: `{ accounts: '… accounts: { … } …',
@@ -336,7 +336,7 @@ function blocks(text, of) {
 
 // Every kind a record page shows mounts a body: `cella scaffold body
 // <feat>`, or by hand for a feat with more than one kind, as account's
-// and patronage's are. `feats` is `whole`'s list, with each feat's
+// and returns' are. `feats` is `whole`'s list, with each feat's
 // package directory added; a feat with no `app/index.ts` (none today) is
 // skipped, and so is one core's own rule governs (circles, people,
 // mandates, the log), since core is not a feat `embodied` is given.

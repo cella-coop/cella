@@ -36,11 +36,11 @@ state is that of 24 October 2026.
 | `document.adopt` | ordered | right; **applied**: the comment now names the adopted version, not the draft |
 | `account.draw` | bounded | right; **applied**: a member's own, on the draw limit granted them ([capital](#capital-is-paid-in-and-repaid-by-the-statutes)) |
 | `account.terms.adopt` | ordered | right: decided, citing the members' decision; the capital's clauses |
-| `patronage.distribution.approve` | ordered | right; **applied**: decided, citing the assembly's decision ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
-| `patronage.distribution.distribute` | ordered | right: the approved split posted once, decided, following the approval and citing its motion ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
-| `patronage.part.employ` | ordered | right: an associate's part employed in shares once, decided, following the distribution and citing its motion ([work share](#the-work-share-divides-as-the-years-terms-say)) |
-| `patronage.terms.adopt` | ordered | right: decided, citing the members' decision; never over a year already approved ([work share](#the-work-share-divides-as-the-years-terms-say)) |
-| `patronage.terms.draft`, `patronage.distribution.draft` | confluent | right: registers, the latest draft standing until it is adopted or approved; a draft after that is refused ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
+| `returns.distribution.approve` | ordered | right; **applied**: decided, citing the assembly's decision ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
+| `returns.distribution.distribute` | ordered | right: the approved split posted once, decided, following the approval and citing its motion ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
+| `returns.part.employ` | ordered | right: an associate's part employed in shares once, decided, following the distribution and citing its motion ([work share](#the-work-share-divides-as-the-years-terms-say)) |
+| `returns.terms.adopt` | ordered | right: decided, citing the members' decision; never over a year already approved ([work share](#the-work-share-divides-as-the-years-terms-say)) |
+| `returns.terms.draft`, `returns.distribution.draft` | confluent | right: registers, the latest draft standing until it is adopted or approved; a draft after that is refused ([surplus](#a-surplus-is-split-once-and-as-the-law-requires)) |
 | `account.period.open` | ordered | right: the months follow one another, so a month opens after the one before it ([closed period](#nothing-posts-into-a-closed-period)) |
 | `account.period.close` | ordered | right |
 | `account.capital.pay` | confluent | right: a deposit; payments commute, and at rung 1 none passes what is owed ([capital](#capital-is-paid-in-and-repaid-by-the-statutes)) |
@@ -97,7 +97,7 @@ Owner: the `account-transaction` graft. The period is an account's, the
 entry a transaction's; only the graft sees both. Every write that posts an
 entry contends with `account.period.close`: `transaction.post`, `.pay`
 and `.adjust` directly; `invoice.issue`, `.payment` and `.void` through
-`invoice-transaction`; `account.draw` and `patronage.distribution.distribute`,
+`invoice-transaction`; `account.draw` and `returns.distribution.distribute`,
 `expense.approve` and `.reimburse`, `payslip:run.approve` and `.pay`
 through their grafts; and `account.capital.subscribe` and `.withdraw`,
 which follow an admission and an exit. An admission never waits on the
@@ -370,10 +370,10 @@ F-2026-J-0001 onwards for invoicing at a client's.
 
 ## A surplus is split once, and as the law requires
 
-Owners: the `patronage` feat for the sums and the floors it sees, and the
-lifecycle; the `patronage-transaction` graft for the legal reserve's,
-which needs the books, and the entry; `account-patronage` for the closed
-year; the `decision-patronage` graft for the approval.
+Owners: the `returns` feat for the sums and the floors it sees, and the
+lifecycle; the `returns-transaction` graft for the legal reserve's,
+which needs the books, and the entry; `account-returns` for the closed
+year; the `motion-returns` graft for the approval.
 
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
@@ -401,12 +401,12 @@ decision, and its posting follows the approval as a write of its own.
 
 ## The work share divides as the year's terms say
 
-Owners: the `patronage` feat for the terms, the portions and their sums;
-the grafts that know each basis for its parts: `patronage-payslip` by
-pay and in equal parts, `patronage-timesheet` by time worked;
-`account-membership-patronage` for the split between shares and cash;
-`account-membership-patronage-transaction` for the shares credited;
-`decision-patronage` for the adoption.
+Owners: the `returns` feat for the terms, the portions and their sums;
+the grafts that know each basis for its parts: `payslip-returns` by
+pay and in equal parts, `returns-timesheet` by time worked;
+`account-membership-returns` for the split between shares and cash;
+`account-membership-returns-transaction` for the shares credited;
+`motion-returns` for the adoption.
 
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
@@ -419,7 +419,7 @@ pay and in equal parts, `patronage-timesheet` by time worked;
 All ordered; right. **Applied**: the parts are made by triggers in the
 write that approves, from the terms, the salaries and the approved time
 as they stand at its verdict, and never change after; each basis's guard
-checks its parts against what it gives, and `patronage.divides` that
+checks its parts against what it gives, and `returns.divides` that
 each portion adds up. The shares are credited by the writes that follow
 the distribution, one an associate, from the members as they stand at each one's verdict. The work
 share divides by pay, time worked, equal parts or a mix (Code du travail,
@@ -430,7 +430,7 @@ years from the first day of the sixth month after the year (art.
 L3324-10). Each credit posts an entry of its own, `424` debited and the
 associate's capital account credited.
 
-**Lanterne.** The statutes' patronage terms, `st-2021`, divide the work share by
+**Lanterne.** The statutes' returns terms, `st-2021`, divide the work share by
 pay and employ half of each associate's part in shares at 50 €.
 
 ## Membership changes are decided
@@ -797,7 +797,7 @@ The matrix found writes no `actions.ts` declares:
 | setting a draw limit or a salary | ordered | draws and pay runs spend and read what nothing writes but the seed |
 | a deduction for losses from a repayment | ordered | the repaid value is the nominal one less the losses the year's accounts show, which nothing reads |
 | opening a period | ordered | the fiscal year's months exist only as the seed made them; **applied**, now `account.period.open` |
-| drafting the work share's terms, or a distribution | confluent | adoption and approval act on drafts nothing writes but the seed; **applied**, now `patronage.terms.draft` and `.distribution.draft`, and a decision's motion moves to approve a draft |
+| drafting the work share's terms, or a distribution | confluent | adoption and approval act on drafts nothing writes but the seed; **applied**, now `returns.terms.draft` and `.distribution.draft`, and a decision's motion moves to approve a draft |
 | paying out the work share's cash | confluent | what `424` still owes after the shares, which nothing pays |
 
 ## Recommended label changes

@@ -1,0 +1,5 @@
+name = "returns"
+group = "equity"
+builtin = false
+rung = 1
+grafts = ["account-membership-returns", "account-membership-returns-transaction", "account-returns", "motion-returns", "payslip-returns", "returns-timesheet", "returns-transaction"]

@@ -35,7 +35,7 @@ const collections: Record<string, string[]> = {
   document: ['/documents'],
   meeting: ['/meetings'],
   membership: [],
-  patronage: ['/distributions', '/bases', '/statements'],
+  returns: ['/distributions', '/bases', '/statements'],
   person: ['/people'],
   circle: ['/circles', '/mandates'],
   project: ['/projects'],

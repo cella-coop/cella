@@ -72,7 +72,7 @@ purpose = "the studio's own stack: hosting, accounts, licences and internal tool
 # minted from its name (`apps/org/core/circle/index.md#features`).
 
 [layout]
-features = "Organization: circle, person, motion, meeting, policy, proposal; Work: project, task, timesheet, document, file, contact; Books: account, transaction, report, import; Payments: invoice, bill, expense, payslip; Membership: membership, patronage, employment"
+features = "Organization: circle, person, motion, meeting, policy, proposal; Work: project, task, timesheet, document, file, contact; Books: account, transaction, report, import; Payments: invoice, bill, expense, payslip; Membership: membership, returns, employment"
 
 # What each other circle shows of it: the groups it shows, by id, and the
 # features it hides inside them. A circle drops a feature, never moves
@@ -100,7 +100,7 @@ hides = "file, invoice, bill, payslip"
 [[show]]
 circle = "operations"
 groups = "work, books, payments, membership"
-hides = "project, task, file, membership, patronage"
+hides = "project, task, file, membership, returns"
 
 [[show]]
 circle = "clients"
@@ -110,7 +110,7 @@ hides = "policy, file"
 [[show]]
 circle = "hiring"
 groups = "organization, work, membership"
-hides = "policy, project, file, contact, membership, patronage"
+hides = "policy, project, file, contact, membership, returns"
 
 [[show]]
 circle = "care"

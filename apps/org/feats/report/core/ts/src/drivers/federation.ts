@@ -7,7 +7,7 @@ import type { Federation } from '../models/federation.ts'
 // reserve as the books stand. Null before any year is distributed.
 export async function federation(port: Analytics, asked: number | null): Promise<{ head: Head; federation: Federation | null }> {
   const years = await port.run({
-    from: { d: 'patronage.distributions' },
+    from: { d: 'returns.distributions' },
     fields: ['d.id', 'd.year', 'd.surplus', 'd.distributed'],
     where: [{ field: 'd.distributed', op: 'not null' }],
     order: ['-d.year'],
@@ -19,17 +19,17 @@ export async function federation(port: Analytics, asked: number | null): Promise
   const id = d['d.id'] as string
   const of = (field: string) => [{ field, op: '=' as const, value: id }]
   const [shares, posted, credits, parts, members, reserve] = await Promise.all([
-    port.run({ from: { s: 'patronage.shares' }, fields: ['s.kind', 's.percent', 's.amount'], where: of('s.distribution') }),
+    port.run({ from: { s: 'returns.shares' }, fields: ['s.kind', 's.percent', 's.amount'], where: of('s.distribution') }),
     port.run({
-      from: { x: 'account_membership_patronage_transaction.posted', c: 'account.chart' },
+      from: { x: 'account_membership_returns_transaction.posted', c: 'account.chart' },
       join: [['c.code', 'x.code']],
       outer: ['c'],
       fields: ['x.code', 'c.label', 'x.debit', 'x.credit'],
       where: of('x.distribution'),
       order: ['x.code'],
     }),
-    port.run({ from: { c: 'account_membership_patronage_transaction.credits' }, fields: ['c.members', 'c.shares', 'c.amount', 'c.until'], where: of('c.distribution') }),
-    port.run({ from: { p: 'patronage.parts' }, fields: ['p.basis', 'p.workers', 'p.quantity', 'p.amount'], where: of('p.distribution'), order: ['p.basis'] }),
+    port.run({ from: { c: 'account_membership_returns_transaction.credits' }, fields: ['c.members', 'c.shares', 'c.amount', 'c.until'], where: of('c.distribution') }),
+    port.run({ from: { p: 'returns.parts' }, fields: ['p.basis', 'p.workers', 'p.quantity', 'p.amount'], where: of('p.distribution'), order: ['p.basis'] }),
     port.run({ from: { m: 'membership.members' }, measures: { n: { fn: 'count' } }, where: [{ field: 'm.status', op: '=', value: 'active' }] }),
     port.run({
       from: { m: 'account_transaction.movements' },

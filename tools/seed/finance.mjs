@@ -1,5 +1,5 @@
 // seed, finance: loads a mock coop's capital, its surplus
-// distributions, pay, expenses and bills into the account, patronage, payslip,
+// distributions, pay, expenses and bills into the account, returns, payslip,
 // expense and bill schemas and their grafts' (account-membership,
 // account-membership-transaction's repayments, employment-payslip,
 // payslip-transaction, expense-project, expense-transaction). The chart, the
@@ -19,11 +19,11 @@ export async function finance(db, read, day) {
     await db.query('INSERT INTO account_membership.allowance (member, amount) VALUES ($1, cella.amount($2))', [a.member, a.amount])
   }
 
-  const patronage = read('patronage')
-  for (const a of patronage.distribution ?? []) {
-    await db.query('INSERT INTO patronage.distribution (id, year, surplus, basis) VALUES ($1, $2, cella.amount($3), $4)', [a.id, a.year, a.surplus, a.basis])
+  const returns = read('returns')
+  for (const a of returns.distribution ?? []) {
+    await db.query('INSERT INTO returns.distribution (id, year, surplus, basis) VALUES ($1, $2, cella.amount($3), $4)', [a.id, a.year, a.surplus, a.basis])
     for (const s of a.share ?? []) {
-      await db.query('INSERT INTO patronage.share (distribution, kind, percent, amount) VALUES ($1, $2, $3, cella.amount($4))', [a.id, s.kind, s.percent, s.amount])
+      await db.query('INSERT INTO returns.share (distribution, kind, percent, amount) VALUES ($1, $2, $3, cella.amount($4))', [a.id, s.kind, s.percent, s.amount])
     }
   }
   for (const r of read('graft.account-membership-transaction').repayment ?? []) {

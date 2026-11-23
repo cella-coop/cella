@@ -9,7 +9,7 @@
 -- Scop », 2014: « l'entreprise a cinq années pour rembourser les parts
 -- sociales »; the article setting it is not verified on Légifrance, which
 -- refuses the box). Terms govern from the day their rule applies, until
--- later terms do. How the work share divides is the patronage feat's
+-- later terms do. How the work share divides is the returns feat's
 -- terms.
 CREATE TABLE account.terms (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,

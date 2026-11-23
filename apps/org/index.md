@@ -123,7 +123,7 @@ guard's reason:
   motion that approved its split, its work share divided among the
   workers as the year's terms say in the same write, then distributed by
   finance, posted and half of each associate's part employed in shares;
-  the statutes' patronage and capital terms adopted, each citing the
+  the statutes' returns and capital terms adopted, each citing the
   motion that moved them;
   money an associate pays in on their subscription, recorded from the
   bank; their subscription spread over monthly instalments from their
@@ -175,7 +175,7 @@ that join a person's role name the feat.
 | `motion` | governance | 1 | proposals, votes, computed outcomes; mandates granted and revoked by motion, and whom a circle's motion decides about |
 | `document` | governance | 1 | drafts, versions and adoption |
 | `account` | finance | 1 | the chart of accounts, capital accounts, reserves and funds, their periods and balances, the statutes' capital terms, the statements' rubrics and the spans they are drawn for |
-| `patronage` | finance | 1 | the work share's terms, each year's distribution of its surplus, from draft to approved to distributed, and each worker's part and statement |
+| `returns` | finance | 1 | the work share's terms, each year's distribution of its surplus, from draft to approved to distributed, and each worker's part and statement |
 | `transaction` | finance | 1 | the journal's balanced entries |
 | `invoice` | finance | 1 | issue, send, get paid |
 | `contact` | work | 1 | the organisations and people the coop deals with |
@@ -205,12 +205,12 @@ and admit a member by vote (ordered).
 | Graft | What it joins |
 |---|---|
 | `account-motion` | the capital terms and the motion that adopts them |
-| `account-membership-patronage-transaction` | the shares the work share buys, credited to the associates' capital when a distribution posts; what each part became; a year's return to the federation |
-| `account-membership-patronage` | each worker's part of the work share split between shares and cash; whose a statement is; the work share's terms read back on a person's page |
+| `account-membership-returns-transaction` | the shares the work share buys, credited to the associates' capital when a distribution posts; what each part became; a year's return to the federation |
+| `account-membership-returns` | each worker's part of the work share split between shares and cash; whose a statement is; the work share's terms read back on a person's page |
 | `account-membership-payslip-transaction` | a subscription paid in monthly instalments withheld from pay, posted in the run's payment |
 | `account-membership-transaction` | a member's subscription called on admission and paid in, their draws, and a departing associate's capital owed and repaid, posted |
 | `account-membership` | who holds each capital account, the share's value from the statutes' terms, draw limits and the freeze on exit; the capital joining asks, and what a member owns, read back from the terms |
-| `account-patronage` | a year's split approved only once its books are closed |
+| `account-returns` | a year's split approved only once its books are closed |
 | `account-transaction` | a transaction's lines post to accounts, never into a closed period; the income statement and the balance sheet; the books carried over from a FEC |
 | `membership-motion` | a motion's roll, who was seated in its circle when it was proposed as its procedure says, and who may veto it, whether it passes on it, and what a passing one does to members and seats; admission, suspension and exclusion by a motion |
 | `expense-membership` | a mandate's budget, spent by the expenses its holder approves; the expenses waiting on a member's approval or reimbursement; whose an expense is |
@@ -224,7 +224,7 @@ and admit a member by vote (ordered).
 | `document-motion` | adoption of a document version by a motion |
 | `employment-membership-motion` | a candidate's admission, proposed from their candidacy once their probation is over |
 | `meeting-motion` | the motions a meeting's agenda tables, and where each stands |
-| `motion-patronage` | a year's distribution and the motion that approves its split; the work share's terms and the motion that adopts them |
+| `motion-returns` | a year's distribution and the motion that approves its split; the work share's terms and the motion that adopts them |
 | `document-meeting` | a meeting's minutes, written as a document |
 | `document-membership` | who has read the coop's adopted texts |
 | `employment-file` | a worker's employment records, filed by whoever hires |
@@ -239,9 +239,9 @@ and admit a member by vote (ordered).
 | `invoice-project` | which project an invoice bills, and what each project invoiced |
 | `invoice-transaction` | an invoice, its payments and its void post transactions |
 | `membership-task` | who does a task |
-| `patronage-payslip` | a surplus's work share divided by pay and in equal parts |
-| `patronage-timesheet` | a surplus's work share divided by time worked |
-| `patronage-transaction` | a year's split posted from its result, the legal reserve's floor |
+| `payslip-returns` | a surplus's work share divided by pay and in equal parts |
+| `returns-timesheet` | a surplus's work share divided by time worked |
+| `returns-transaction` | a year's split posted from its result, the legal reserve's floor |
 | `payslip-timesheet` | a pay run from approved time |
 | `payslip-transaction` | a pay run's approval and payment post transactions |
 | `project-task` | which project and milestone a task is in |

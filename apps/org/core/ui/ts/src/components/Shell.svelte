@@ -88,7 +88,7 @@
     people: Record<string, string>
     // The circles the member reads, the assembly first, then those they
     // sit in, each with its features spelt as one listing, and the one
-    // they lensed the coop on, if any, the circle they are in.
+    // they are in, the assembly where their cookie names none.
     circles?: { id: string; name: string; sits: boolean; assembly?: boolean; features?: string; icon?: string | null }[]
     lens?: Lens | null
     children: Snippet
@@ -122,18 +122,20 @@
   // A collection's own icon, as the sidebar draws it, for a pin of a
   // preset that names no mark of its own.
   const owner = (collection: string) => nav.flatMap((g) => g.items).find((i) => i.href === `/${collection}`)?.icon
-  // The circles the selector lists: those the member sits in, and the lens's
-  // own where they do not, so the lens shows checked and can be cleared; the
-  // assembly is the coop's own row.
+  // The circles the selector lists: those the member sits in, and the one
+  // they are in where they do not, so it shows checked; the assembly is the
+  // coop's own row.
   const sat = $derived(circles.filter((c) => !c.assembly && (c.sits || c.id === lens?.id)))
   // The theme button cycles system, light, dark; its icon is the current one.
   const cycle = { system: 'light', light: 'dark', dark: 'system' } as const
   const marks = { system: Desktop, light: Sun, dark: Moon } as const
   const next = $derived(cycle[theme])
 
-  // The circle the member is in: their lens, or the assembly where they
-  // lensed none, which reads whole.
-  const inside = $derived(lens ?? circles.find((c) => c.assembly) ?? null)
+  // The circle the member is in, the assembly where the server named none,
+  // and whether it is the assembly, the coop's own row.
+  const root = $derived(circles.find((c) => c.assembly) ?? null)
+  const inside = $derived(lens ?? root)
+  const working = $derived(inside && inside.id !== root?.id ? inside : null)
   // Its features in the layout's order, as runs: a group's features
   // together under its name, what the circle does not show left out,
   // never moved (`circle.features`); each drawn as the collections its
@@ -222,36 +224,36 @@
     {:else}
     <div class="top">
     <div class="coop">
-      <Popover label="Coop: {scope.name}{lens ? ` / ${lens.name}` : ''}">
+      <Popover label="Coop: {scope.name}{working ? ` / ${working.name}` : ''}">
         {#snippet trigger()}
           <Logo name={scope.name} logo={scope.logo} />
           <!-- Through a circle, the circle is the name and the coop its
                eyebrow. -->
-          {#if lens}
-            <span class="names"><span>{scope.name}</span><b class="name">{lens.name}</b></span>
+          {#if working}
+            <span class="names"><span>{scope.name}</span><b class="name">{working.name}</b></span>
           {:else}
             <b class="name">{scope.name}</b>
           {/if}
           <Icon icon={CaretUpDown} size="0.9em" />
         {/snippet}
         <!-- The coop and its circles are one radio group: the coop, whose
-             root is the assembly, clears the member's lens, a circle sets it,
-             and every collection reads through the one chosen. -->
+             root is the assembly, chooses the assembly, a circle chooses itself,
+             and every collection reads the one chosen's own records. -->
         <form method="post" action="/lens" class="list" role="group" aria-label="Coop">
           <input type="hidden" name="back" value={back} />
-          <button role="menuitemradio" aria-checked={!lens} class="item" name="lens" value="">
+          <button role="menuitemradio" aria-checked={!working} class="item" name="lens" value={root?.id ?? ''}>
             <Logo name={scope.name} logo={scope.logo} size="sm" />
             <span class="names">
               <b>{scope.name}</b>
               <span>{scope.legal ?? scope.address}</span>
             </span>
-            {#if !lens}<Tick />{/if}
+            {#if !working}<Tick />{/if}
           </button>
           {#if sat.length}
             <p class="label">Circles</p>
             {#each sat as c (c.id)}
-              <button role="menuitemradio" aria-checked={lens?.id === c.id} class="item" name="lens" value={c.id}>
-                {c.name}{#if lens?.id === c.id}<Tick />{/if}
+              <button role="menuitemradio" aria-checked={working?.id === c.id} class="item" name="lens" value={c.id}>
+                {c.name}{#if working?.id === c.id}<Tick />{/if}
               </button>
             {/each}
           {/if}

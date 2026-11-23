@@ -65,7 +65,9 @@ test('every main page renders on the seed', async () => {
     ['/devices', 'laptop'],
     ['/log', 'verifies'],
   ]
-  for (const [path, says] of pages) {
+  // A collection reads the circle Camille is in, the assembly, so each
+  // reads across circles to find a working circle's row.
+  for (const [path, says] of pages.map(([p, s]) => [/^\/[a-z]+$/.test(p) ? `${p}?across=1` : p, s])) {
     const { status, text } = await page(path)
     assert.equal(status, 200, path)
     assert.ok(text.includes(says), `${path} says ${says}`)
@@ -84,7 +86,7 @@ test('the sidebar names the coop as the database does, and its menus open in the
   assert.equal((sidebar.match(/popover="auto"/g) ?? []).length, 2, 'the coop menu and the account menu are popovers')
 })
 
-test('the coop selector lists the circles the member sits in, and the one chosen is the lens its trigger names until the coop clears it', async () => {
+test('the coop selector lists the circles the member sits in, and the one chosen is the circle its trigger names, the coop row the assembly', async () => {
   const session = await shell.signIn(camille)
   const logged = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
   const before = await logged()
@@ -109,12 +111,13 @@ test('the coop selector lists the circles the member sits in, and the one chosen
   const at = order.map((s) => menu.indexOf(s))
   assert.ok(at.every((i) => i >= 0), `the menu holds ${order.join(', ')}`)
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'the coop first, then the circles Camille sits in')
-  assert.ok(!menu.includes('All circles') && !menu.includes('Yours') && !menu.includes('Others'), 'no All circles and no groups: the coop itself clears the lens')
+  assert.ok(!menu.includes('All circles') && !menu.includes('Yours') && !menu.includes('Others'), 'no All circles and no groups: no row reads every circle')
+  assert.ok(!menu.includes('name="lens" value=""'), 'and none leaves her in no circle')
   assert.ok(!menu.includes('Assembly'), 'the assembly is the coop row, not a circle of its own')
   for (const other of ['Marketing', 'Operations', 'Web']) {
     assert.ok(!menu.includes(other), `${other}, a circle Camille does not sit in, is not listed`)
   }
-  assert.deepEqual(checked(whole), [''], 'with no lens, the coop is checked')
+  assert.deepEqual(checked(whole), ['ag'], 'with no cookie she is in the assembly, the coop row checked')
   assert.ok(!whole.includes('Coop: Lanterne / '), 'and the trigger names the coop alone')
 
   const set = await lensing('web')
@@ -127,15 +130,15 @@ test('the coop selector lists the circles the member sits in, and the one chosen
   assert.deepEqual(checked(lensed), ['web'], 'and Web is checked in the menu')
 
   const stale = await seen('nowhere')
-  assert.ok(!stale.includes('Coop: Lanterne / '), 'a lens naming no circle the member reads is none')
-  assert.deepEqual(checked(stale), [''])
+  assert.ok(!stale.includes('Coop: Lanterne / '), 'a cookie naming no circle the member reads puts her in the assembly')
+  assert.deepEqual(checked(stale), ['ag'])
   const root = await seen('ag')
-  assert.ok(!root.includes('Coop: Lanterne / '), 'a lens naming the assembly is none, where the coop reads whole')
-  assert.deepEqual(checked(root), [''])
+  assert.ok(!root.includes('Coop: Lanterne / '), 'the assembly is the coop row, the trigger naming the coop alone')
+  assert.deepEqual(checked(root), ['ag'])
 
   const cleared = await lensing('')
   assert.equal(cleared.status, 303)
-  assert.match(cleared.cookie, /^cella-lens=;.*Max-Age=0/i, 'the coop clears the lens')
+  assert.match(cleared.cookie, /^cella-lens=;.*Max-Age=0/i, 'no circle named puts her back in the assembly')
   assert.equal(await logged(), before, 'and nothing of it enters the log')
 })
 
@@ -152,7 +155,7 @@ test('a lensed collection lists only its circle’s rows, and a registry reads w
   for (const [name, table] of [['expenses', 'expense.expense'], ['projects', 'project.project']] as const) {
     // As a list of every row: a board draws only each column's first cards.
     const every = `/${name}?view=list&n=1000`
-    const all = listed(await seen(every), name)
+    const all = listed(await seen(`${every}&across=1`), name)
     const webs = await owned(table)
     const lensed = await seen(every, 'web')
     const kept = listed(lensed, name)
@@ -160,6 +163,8 @@ test('a lensed collection lists only its circle’s rows, and a registry reads w
     assert.deepEqual([...kept].sort(), [...all].filter((id) => webs.has(id)).sort(), `the lens on Web keeps exactly Web's ${name}`)
     assert.ok(lensed.includes('Coop: Lanterne / Web'), 'the trigger reads Lanterne / Web')
     assert.ok(!lensed.includes('whole: no circle owns its rows'), `the ${name} are not left whole`)
+    const ags = new Set((await su.query<{ id: string }>(`SELECT id::text FROM ${table} WHERE circle = 'ag'`)).rows.map((r) => r.id))
+    assert.deepEqual([...listed(await seen(every), name)].sort(), [...all].filter((id) => ags.has(id)).sort(), `in the assembly, the assembly's own ${name} and none of another circle's`)
   }
 
   const chart = await seen('/accounts', 'web')
@@ -284,7 +289,7 @@ test('a card dropped on a closed column is the close write; refused before the d
 })
 
 test('a collection leads with its All tab and its count, and a view in the address applies its filter', async () => {
-  const { text } = await page('/invoices')
+  const { text } = await page('/invoices?across=1')
   const all = Number(text.match(/title="View All invoices (\d+)"/)?.[1])
   assert.ok(all > 0, 'the invoices show the All tab with its count')
   assert.equal((text.match(/title="View /g) ?? []).length, 1, 'no preset repeats what the list and its filters show')
@@ -292,10 +297,10 @@ test('a collection leads with its All tab and its count, and a view in the addre
   // A page lists its first hundred rows; the tab counts them all.
   assert.equal(links(text).size, Math.min(all, 100))
   const overdue = encodeURIComponent(JSON.stringify([{ field: 'state', is: ['overdue'] }]))
-  const filtered = await page(`/invoices?where=${overdue}`)
+  const filtered = await page(`/invoices?across=1&where=${overdue}`)
   assert.ok(links(filtered.text).size > 0 && links(filtered.text).size < all, 'a condition in the address lists only the rows it keeps')
   const custom = encodeURIComponent(JSON.stringify([{ field: 'state', is: ['paid'] }]))
-  const paid = await page(`/invoices?v=c-mine&where=${custom}`)
+  const paid = await page(`/invoices?v=c-mine&across=1&where=${custom}`)
   assert.ok(links(paid.text).size > 0 && links(paid.text).size < all, 'a saved view\'s conditions in the address filter the rows')
 })
 

@@ -2348,7 +2348,7 @@ WebKit.
 A collection is read in SQL, a page at a time. `@cella/org-db` composes
 its owner's select, the selects of the extensions that add rows, and one
 join per extension that adds fields into one statement (`src/read.ts`),
-each row the JSON of its fields; the member's lens ([the lens](#the-lens)), the view's conditions, its
+each row the JSON of its fields; the circle the member is in ([the circle you are in](#the-circle-you-are-in)), the view's conditions, its
 text filter, the collection's order and the page's limit run in it, so the server
 holds a page of rows and Postgres the rest. Which rows its reader reads
 is asked once per statement, not once per row: each row-level policy
@@ -2379,45 +2379,49 @@ assistive technology in every browser alike, never the browser's select,
 date picker or checkbox.
 
 
-### The lens
+### The circle you are in
 
-A member may lens the coop on one of its circles, from the coop
-selector ([the shell](../../apps/org/core/ui/index.md#components)): the
-circles they read, the assembly first and the default. The assembly is
-the coop's root and the same place as the coop, so being in it is no
-lens, and the coop reads whole; any other circle chosen is the circle
-the member is in, whose enabled features the sidebar shows
-([features](../../apps/org/core/circle/index.md#features)). The lens is
-the member's view and never a write: a cookie of the scope's, which
-`/lens` writes, a sign-in clears and the root layout reads, as `/theme`
-and the drawer's are, naming one circle the member reads, or none.
-Nothing of it enters the log and no row-level policy reads it, so it
-narrows what a reader reads and never widens it; a lens naming a
-circle the member no longer reads, the assembly, or one of another
-scope, is none.
+A member is always in one of the coop's circles, which they choose from
+the coop selector ([the shell](../../apps/org/core/ui/index.md#components)):
+the circles they read, the assembly first and the default. The
+assembly is the coop's root, and being in it is being in a circle as
+any other is: it reads its own records, those the assembly owns, and
+none of another circle's. No row of the selector reads every circle,
+and none leaves the member in no circle. The circle the member is in,
+the code's lens, shows its enabled features in the sidebar
+([features](../../apps/org/core/circle/index.md#features)). It is the
+member's view and never a write: a cookie of the scope's, which `/lens`
+writes, a sign-in clears and the root layout reads, as `/theme` and the
+drawer's are, naming one circle the member reads; where it names none,
+a circle the member no longer reads, or one of another scope, the
+member is in the assembly. Nothing of it enters the log and no
+row-level policy reads it, so it narrows what a reader reads and never
+widens it.
 
-Every collection reads through the lens, but in a view that reads
-across circles. An owner's `list`, and each
-select that adds rows (`rows`), exposes the circle that owns each row
-under `circle`, as nearly every table holds one since circles are core
-([circles are core](#circles-are-core)), and where the member has a
-lens the composed read keeps only the rows whose `circle` is the
-lens's, one condition in the one statement
-([reading at scale](#reading-at-scale)): its page, its tabs' counts
-and its enumerations' values all narrow with it. The lens is one circle and not its subcircles, so a record the
-root circle owns, the assembly's, leaves the view while a working
-circle is lensed. A collection whose rows name no owning circle, a
-registry (the chart of accounts, the periods, the imports, the circles
-and the log), reads whole whatever the lens, and says so under its
-header; a row that names none, as a report the feat draws itself, is
-kept. An item's page,
-the command menu and the Inbox, which is what waits on the member,
-read whatever the lens. A view that reads across circles (`across`,
-[views](../../apps/org/core/ui/index.md#components)) only drops the
-lens's condition: it reads every circle's rows the reader may read, so
-the row-level policies and the coop's disclosure policies bound it as
-they bound the assembly's, no feature holds a read of its own for it,
-and nothing says how many rows the lens would have left out.
+Every collection reads the circle the member is in, but in a view that
+reads across circles. An owner's `list`, and each select that adds rows
+(`rows`), exposes the circle that owns each row under `circle`, as
+nearly every table holds one since circles are core ([circles are
+core](#circles-are-core)), and the composed read keeps only the rows
+whose `circle` is the one the member is in, the assembly's as any
+other's, one condition in the one statement ([reading at
+scale](#reading-at-scale)): its page, its tabs' counts and its
+enumerations' values all narrow with it. A circle is one circle and not
+its subcircles, so a record the assembly owns leaves the view while the
+member is in a working circle, and a working circle's while they are in
+the assembly. A collection whose rows name no owning circle, a registry
+(the chart of accounts, the periods, the imports, the circles and the
+log), reads whole in every circle, and says so under its header; a row
+that names none, as a report the feat draws itself, is kept. An item's
+page, the command menu and the Inbox, which is what waits on the
+member, read whatever circle the member is in. A view across circles is
+a viewer's own view (`across`,
+[views](../../apps/org/core/ui/index.md#components)) that only drops the
+circle's condition: it reads every circle's rows the reader may read,
+so the row-level policies and the coop's disclosure policies bound it
+as they bound every read, no feature holds a read of its own for it,
+and nothing says how many rows the circle the member is in would have
+left out, nor how many another circle holds.
 
 ## The analytics shell
 

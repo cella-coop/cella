@@ -148,3 +148,10 @@ export async function mandate(db: Db, id: string): Promise<Provenance | null> {
   const withheld = (chain.rows[0]?.parent ?? null) !== null
   return { ...capped(m), chain: chain.rows.map(capped), under: under.rows.map(capped), withheld }
 }
+
+// The assembly's id, the coop's root, which a member who does not read
+// its row is still in where they have chosen no other circle.
+export async function assembly(db: Db): Promise<string | null> {
+  const { rows } = await db.query<{ id: string | null }>('SELECT circle.assembly() AS id')
+  return rows[0]?.id ?? null
+}

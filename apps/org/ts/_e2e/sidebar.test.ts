@@ -1,6 +1,7 @@
 // The sidebar scenario, in every browser, light and dark, on a seeded
 // Lanterne through the dev server: Camille signs in and lands in the
 // assembly, the coop's own row first in the coop selector and checked,
+// where the motions are the assembly's own and none of Web's,
 // the circles she sits in below it, the coop's whole layout in the
 // sidebar under its groups, above it only the Inbox and Activity. Each
 // of Lanterne's circles, chosen, shows what it shows of the layout, in
@@ -138,6 +139,19 @@ eachBrowser((name, launch) => {
           assert.ok(middle.includes('/tasks') && middle.includes('/accounts'), `${at}: the assembly, the root, shows the coop's whole layout`)
           assert.equal(more, `/settings/features/${assembly.id}`, `${at}: More… opens the assembly's features page`)
           await page.screenshot({ path: `${shots}/sidebar-assembly-${name}-${scheme}.png` })
+
+          // In the assembly the motions are the assembly's own, none of
+          // Web's, and nothing counts what Web holds.
+          const motions = new Map((await su.query<{ id: string; circle: string }>(`SELECT id, circle FROM motion.motion`)).rows.map((r) => [r.id, r.circle]))
+          assert.ok([...motions.values()].includes('web'), `${at}: Web holds motions of its own`)
+          await page.goto(`${dev.base}/motions?view=list&n=1000`)
+          await page.waitForLoadState('networkidle')
+          await page.locator('main a[href^="/motions/"]').first().waitFor()
+          const seen = await page.locator('main a[href^="/motions/"]').evaluateAll((as) => as.map((a) => decodeURIComponent(a.getAttribute('href')!.split('/')[2]!.split(/[?#]/)[0]!)))
+          assert.ok(seen.length > 0 && seen.every((id) => motions.get(id) === assembly.id), `${at}: in the assembly, the assembly's motions alone, ${seen.length} of them`)
+          assert.equal(await page.locator('main', { hasText: /hidden|in other circles/i }).count(), 0, `${at}: no word of how many another circle holds`)
+          await page.goto(`${dev.base}/inbox`)
+          await page.waitForLoadState('networkidle')
           await trigger.click()
           const menu = page.getByRole('group', { name: 'Coop' })
           const rows = await menu.getByRole('menuitemradio').evaluateAll((bs) => bs.map((b) => `${b.textContent?.replace(/\s+/g, ' ').trim()}${b.getAttribute('aria-checked') === 'true' ? ' ✓' : ''}`))
@@ -169,7 +183,7 @@ eachBrowser((name, launch) => {
           // bounded and best-effort, after the state each step needs.
           await page.waitForFunction(() => !document.querySelector('.coop .trigger .names'))
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-          assert.equal(await named(), 'Lanterne', `${at}: the assembly's row clears the lens`)
+          assert.equal(await named(), 'Lanterne', `${at}: the assembly's row puts her back in the assembly`)
           await page.goto(`${dev.base}/tasks`)
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})

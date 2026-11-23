@@ -4,7 +4,8 @@
 // then in every browser, light and dark, signed in as Julien: a person's
 // page draws Overview, Membership, Work and Authority, each opening, and
 // no Tasks, Expenses or Records tab; on a person's, a circle's and a
-// project's page Related counts each collection whose rows name it, the
+// project's page, in the circle holding its rows, Related counts each
+// collection whose rows name it, the
 // count the scenario reads itself in SQL; following the jump lands on
 // that collection filtered to the record, the condition in the address,
 // with as many rows in its header's count, or, where a tab of the record
@@ -43,14 +44,19 @@ after(async () => {
 const rows = async (name: string, where: Condition[] = [], lens: string | null = null) => (await read(app, source(name, lens) as Source, { where })) as { id: string }[]
 
 // The person with the most open tasks Julien reads, a circle holding
-// projects, and the project holding the most tasks.
+// projects, and the project holding the most tasks, and for each the
+// circle Julien is put in to follow its jump, since a jump counts the
+// rows of the circle he is in: the one holding most of the person's
+// tasks, the circle itself, and the project's own.
 async function records() {
   const one = async (sql: string) => (await app.query<{ id: string }>(sql)).rows[0]?.id ?? ''
   const person = await one(`SELECT member AS id FROM membership_task.assignment GROUP BY member ORDER BY count(*) DESC, member LIMIT 1`)
   const circle = await one(`SELECT circle AS id FROM project.project GROUP BY circle ORDER BY count(*) DESC, circle LIMIT 1`)
   const project = await one(`SELECT project AS id FROM project_task.filing GROUP BY project ORDER BY count(*) DESC, project LIMIT 1`)
   assert.ok(person && circle && project, 'Lanterne has a person with tasks, a circle with projects and a project with tasks')
-  return { person, circle, project }
+  const most = await one(`SELECT t.circle AS id FROM membership_task.assignment a JOIN task.task t ON t.id = a.task WHERE a.member = '${person}' GROUP BY t.circle ORDER BY count(*) DESC, t.circle LIMIT 1`)
+  const own = await one(`SELECT circle AS id FROM project.project WHERE id = '${project}'`)
+  return { person, circle, project, most, own }
 }
 
 test('every record page of Lanterne draws four tabs or fewer', async () => {
@@ -75,7 +81,7 @@ test('every record page of Lanterne draws four tabs or fewer', async () => {
 
 eachBrowser((browserName, launch) => {
   test(`${browserName}: a person's four tabs open, and Related's jumps from a person, a circle and a project land filtered, light and dark`, async () => {
-    const { person, circle, project } = await records()
+    const { person, circle, project, most, own } = await records()
     const { base, stop } = await serve()
     const browser = await launch()
     try {
@@ -113,13 +119,14 @@ eachBrowser((browserName, launch) => {
         // Related's jumps: each count is what SQL reads of that collection
         // filtered to the record, and following it lands there, or on the
         // record's tab that lists it scoped to the record (`tab`).
-        const jumps = async (path: string, want: string, key: string, id: string, tab?: string) => {
+        const jumps = async (path: string, want: string, key: string, id: string, lens: string, tab?: string) => {
+          await context.addCookies([{ name: 'cella-lens', value: lens, url: base }])
           await visit(path)
           const related = page.locator('section.related')
           const link = related.locator('a.jump', { hasText: want })
           await link.first().waitFor()
           const where = [{ field: key, is: [id] }]
-          const matched = await rows(want.toLowerCase(), where)
+          const matched = await rows(want.toLowerCase(), where, lens)
           const count = matched.length
           assert.ok(count > 0, `${at}: ${path} has ${want}`)
           assert.equal((await link.locator('.count').textContent())?.trim(), String(count), `${at}: ${path}'s Related counts its ${want}`)
@@ -146,9 +153,9 @@ eachBrowser((browserName, launch) => {
           assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get('where') ?? '[]'), where, `${at}: ${want} filtered to ${id}`)
           assert.equal((await header.textContent())?.trim(), String(count), `${at}: ${want} counts ${count} rows`)
         }
-        await jumps(home, 'Tasks', 'assigned', person)
-        await jumps(`/circles/${encodeURIComponent(circle)}`, 'Projects', 'circle', circle)
-        await jumps(`/projects/${encodeURIComponent(project)}`, 'Tasks', 'project_id', project, 'tasks')
+        await jumps(home, 'Tasks', 'assigned', person, most)
+        await jumps(`/circles/${encodeURIComponent(circle)}`, 'Projects', 'circle', circle, circle)
+        await jumps(`/projects/${encodeURIComponent(project)}`, 'Tasks', 'project_id', project, own, 'tasks')
 
         // Lensed to one circle, a reader who otherwise sees a jump's rows
         // over several sees only that one's: the person's page's Tasks
@@ -157,8 +164,8 @@ eachBrowser((browserName, launch) => {
         // whole however many a lens would otherwise hide.
         const assigned = [{ field: 'assigned', is: [person] }]
         const whole = await rows('tasks', assigned)
-        // Never the assembly: a lens never names it, so a cookie that
-        // would is read as none, the whole coop, not a narrower one.
+        // A working circle, never the assembly, so the narrower read is
+        // one circle of those his tasks spread over.
         const spread = await su.query<{ circle: string; n: string }>(
           `SELECT t.circle, count(*) AS n FROM task.task t JOIN circle.circle c ON c.id = t.circle WHERE t.id = ANY($1) AND NOT c.assembly GROUP BY t.circle ORDER BY count(*) ASC`,
           [whole.map((r) => r.id)],

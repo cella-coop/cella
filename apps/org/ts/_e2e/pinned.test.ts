@@ -154,7 +154,7 @@ eachBrowser((engine, launch) => {
         await page.waitForURL((u) => u.pathname === '/tasks' && !u.searchParams.has('v'))
         await page.locator('main a[href^="/tasks/"]').first().waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-        assert.deepEqual(await listed(page, owner), lens ? ['web'] : reads, `${engine}: from ${lens || 'the assembly'}, All reads the circle she is in`)
+        assert.deepEqual(await listed(page, owner), [lens || assembly], `${engine}: from ${lens || 'the assembly'}, All reads the circle she is in, its own tasks alone`)
       }
       await page.screenshot({ path: `${shots}/pinned-assembly-${engine}.png` })
 

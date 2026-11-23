@@ -11,7 +11,7 @@ import * as forms from './forms.ts'
 export { amend, arrange, create, hide, hold, icon, show } from '../handlers/circle.ts'
 export { make, remake } from '../handlers/role.ts'
 export { add, remove, seatRole, seating, unseatRole } from '../handlers/seat.ts'
-export { circle, circles, lenses, mandate, sitting } from '../drivers/circle.ts'
+export { assembly, circle, circles, lenses, mandate, sitting } from '../drivers/circle.ts'
 
 // Core's slice: every feat builds on core, so any slice may extend its
 // collections, the circles and the mandates that link them.

@@ -55,7 +55,7 @@ export class Missing extends Error {}
 
 // A collection as the address asks for it: its view, its fields, the
 // rows a read of it keeps, and what it reads them from, through the
-// member's lens where they have one, but in a view that reads across
+// circle the member is in, but in a view that reads across
 // circles, which reads every circle's rows the member reads; and which of
 // its fields are answered with all their values (`full`): each
 // enumeration, and the field a list, a table or a gallery groups its rows
@@ -95,7 +95,7 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
 // fields is `offers`', read once the Filter or the View panel opens, so
 // a page reads no field's values over every row it does not draw by. A
 // board reads its rows lane by lane, the first of each and how many each
-// holds, and a calendar those on the days it shows. Under the member's lens it reads only the lensed circle's rows,
+// holds, and a calendar those on the days it shows. It reads only the rows of the circle the member is in,
 // but in a view that reads across circles, and says where the lens
 // leaves it whole. `search` is the page's address's query; `scope`, where
 // a record's tab lists it, the conditions keeping its rows to those
@@ -374,7 +374,8 @@ export const shell = {
   async run(db: Db, who: Reader) {
     const s = await named(db)
     const someone = who.actor ? await person(db, who.actor) : null
-    const lensed = someone ? await lensing(db, who.cookies, someone.address) : { circles: [], lens: null }
+    const chosen = someone ? await lensing(db, who.cookies, someone.address) : { circles: [], lens: null }
+    const inside = someone ? await lensed(db, who.cookies, someone.address) : null
     const waiting: Record<string, number> = {}
     const held: Record<string, number> = {}
     for (const name of someone ? counted() : []) {
@@ -382,7 +383,7 @@ export const shell = {
       // is needed to read it.
       const none = new Set<string>()
       const whole = source(name, null, none)
-      const through = source(name, lensed.lens?.id ?? null, none)
+      const through = source(name, inside, none)
       waiting[`/${name}`] = whole ? ((await counts(db, whole, [{ where: [] }]))[0] ?? 0) : 0
       held[`/${name}`] = through?.lens ? ((await counts(db, through, [{ where: [] }]))[0] ?? 0) : waiting[`/${name}`]
     }
@@ -392,8 +393,8 @@ export const shell = {
       people: someone ? Object.fromEntries((await people(db)).map((p) => [p.address, p.name])) : ({} as Record<string, string>),
       counts: held,
       waiting,
-      circles: lensed.circles,
-      lens: lensed.lens,
+      circles: chosen.circles,
+      lens: chosen.lens,
     }
   },
 }

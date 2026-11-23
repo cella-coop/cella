@@ -692,8 +692,8 @@ The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads
 it](#who-reads-the-structure)).
 
-The sidebar shows what the circle the member is in shows, the whole
-layout where they lensed none, in the layout's order and under its
+The sidebar shows what the circle the member is in shows, the
+assembly's where their cookie names none, in the layout's order and under its
 groups, and nothing else of the coop's collections but the Inbox and
 Activity ([the shell](../ui/index.md#components)): what a circle does
 not show is missing, never moved. Its api's `lenses` reads each circle
@@ -846,8 +846,8 @@ membership ([who may act](../grafts/circle-person/index.md#who-may-act)).
   it, as the week of time offers a project's circle.
 - `lenses(db, person, day)` (`./api`): every circle the person reads,
   those they sit in on the day first, then the rest, each marked
-  `sits`, which the coop selector offers as the member's lens
-  ([the lens](../../../../_corpus/doc/architecture.md#the-lens)).
+  `sits`, which the coop selector offers as the circle the member is in
+  ([the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
 
 The app role and the guards role may select, the app role what [the
 structure's reading](#who-reads-the-structure) lets it; the app role may insert a
@@ -1278,10 +1278,11 @@ fills, and Settings, its terms and the roles a motion makes, which
 membership-motion fills; a tab no slice fills is not shown. Its
 projects, motions, meetings and every other collection whose rows name
 it are jumps in Related. Its header offers "View as this
-circle", which sets the member's lens to it and returns to the home page,
-and "Stop viewing as this circle" where it is the lens already; the coop
-selector lists the circles the member sits in, and the lens's own, so any
-other circle is lensed from its page here.
+circle", which puts the member in it and returns to the home page,
+and "Stop viewing as this circle" where they are in it already, which puts
+them back in the assembly, whose own page offers neither then; the coop
+selector lists the circles the member sits in, and the one they are in, so any
+other circle is entered from its page here.
 
 The `mandates` collection lists every mandate, by power, with its
 grantee, cap, scope, issuer and whether it stands on the verdict date;

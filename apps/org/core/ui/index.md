@@ -155,21 +155,23 @@ draws.
   the member is in. Its top and foot stay put and only its middle
   scrolls. Its top is the coop selector, the coop's mark and name,
   followed by the circle's name where the member is in one but the
-  assembly, "Lanterne / Web", so a lens is never hidden. Its menu lists
-  the scopes the shell serves (one today) with their legal names; the
-  coop row, whose root is the assembly, is checked where the member has
-  no lens and clears it, and below it come the circles the member sits
-  in, with the lens's own where they do not; nothing lists all circles
-  at once, and a rule sets Settings apart below them. A circle chosen
-  there is the circle the member is in, their **lens**, which every
-  collection reads through
-  ([architecture](../../../../_corpus/doc/architecture.md#the-lens)):
+  assembly, "Lanterne / Web", so the circle they are in is never
+  hidden. Its menu lists the scopes the shell serves (one today) with
+  their legal names; the coop row, whose root is the assembly, chooses
+  the assembly and is checked where the member is in it, and below it
+  come the circles the member sits in, with the one they are in where
+  they do not sit in it; no row lists all circles or reads every
+  circle, none leaves the member in no circle, and a rule sets Settings
+  apart below them. The row chosen is the circle the member is in,
+  their **lens** in the code, and every collection reads that circle's
+  own records, the assembly's too
+  ([architecture](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
   a cookie of the scope's, written by `/lens` as `/theme` writes the
-  theme, so the server renders the lensed page and nothing of it enters
-  the log; a lens naming a circle the member no longer reads, or the
-  assembly, is none, and with none the member is in the assembly, which
-  reads whole. A sign-in clears it, so it lands in the assembly. Then,
-  always shown, the Inbox, whole whatever the lens, since it is what
+  theme, so the server renders the circle's page and nothing of it
+  enters the log; a cookie naming no circle, or one the member no longer
+  reads, puts them in the assembly. A sign-in clears it, so it lands in
+  the assembly. Then,
+  always shown, the Inbox, whole whatever the circle, since it is what
   waits on the member, where `/` and the sign-in land, and Activity,
   the log read as a list of who did what; then Pinned, the one place
   the same in every circle: the views the member pinned, a collection's
@@ -199,7 +201,7 @@ draws.
   opens the circle's features page in Settings
   ([the circle's shell](../circle/index.md#shell)). A collection the
   view declares `counted` shows how many rows it holds for the acting
-  member, in the lensed circle where there is a lens, the count its
+  member, in the circle the member is in, the count its
   page heads with, in a small quiet pill. Several accordions may be
   open at once: one the viewer never touched is open while it holds the
   page, and one they opened or shut stays so across page loads, a cookie
@@ -389,8 +391,8 @@ draws.
   lens's condition and reads every circle's rows the reader may read,
   so a view across circles is a person's own and no feature holds a
   read of its own for it
-  ([the lens](../../../../_corpus/doc/architecture.md#the-lens)),
-  disabled with no lens or where the lens leaves the collection whole;
+  ([the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)),
+  disabled where the circle leaves the collection whole;
   and last, while a view is being saved, its name and its icon. The
   panel holds how a view looks alone: what is done to a view is its
   chip's menu in the view bar (`ContextMenu`), every view's
@@ -466,12 +468,12 @@ draws.
   a board and a calendar as a view's fields. So every collection holds
   a date and a person, and offers a calendar. Its rows
   are the server's, kept, filtered, ordered and paged in SQL, and only
-  the lensed circle's where the member has a lens, but in a view across
+  the circle's the member is in, but in a view across
   circles: a collection whose
   rows name no owning circle says under its header that the lens
   leaves it whole
   ([reading at scale](../../../../_corpus/doc/architecture.md#reading-at-scale),
-  [the lens](../../../../_corpus/doc/architecture.md#the-lens)):
+  [the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
   a list, a table and a gallery draw a hundred rows at a time
   (`PAGE`), with a button under them that asks the address for the
   next hundred (`n`) and how many of the rows are drawn; the keyboard
@@ -1758,5 +1760,5 @@ writes: a write the reader holds no power for an item `disabled` with
 the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the coop selector offers, its id,
 name, own icon and features spelt as one listing, the shape `ShellState`'s
 `lens` and `circles` take and a slice's own circle choices may
-([the lens](../../../../_corpus/doc/architecture.md#the-lens)).
+([the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
 A slice's server side is `Slice` in `@cella/org-db`.

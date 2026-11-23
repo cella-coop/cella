@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-11-22
+updated = 2026-11-24
 +++
 
 # Architecture
@@ -987,7 +987,9 @@ makes is held to it by tooling, never by hand:
   `circle = ANY ((SELECT cella.circles('<feat>'))::text[])`, or those
   the reader reads in, `circle.reads('{<feat>}')`; the reader's own row,
   `<column> = cella.reader()` or `cella.reader() IN (<column>, …)`; a
-  graft's reach, `cella.reaches('<feat>', <column>)`; or a row of a
+  graft's reach, `cella.reaches('<feat>', <column>)`, or the same reach
+  as a set, asked once per query, `<column> = ANY ((SELECT
+  cella.reached('<feat>'))::text[])`; or a row of a
   table of its own, `EXISTS (SELECT FROM <its table> …)`, read under
   that table's policy, as a journal entry reads wherever one of its lines
   does. Each `<feat>` is the slice's own or, a graft's, a feat it joins,
@@ -1080,7 +1082,9 @@ they are the owner-rights paths, each declared or reading as its reader
 What no tool checks, and review does: that a declared share's why is
 true, a definer function's as a view's; that the powers a feat names in `cella.reading`, which its
 policies ask through `cella.circles`, are the ones that should read its
-rows; that a graft's `cella.reach` opens no more than it says; SQL built
+rows; that a graft's `cella.reach` opens no more than it says, and that
+its `keys` give the keys its `fn` answers true for, as
+`account_transaction.holds` reads `held` so they cannot differ; SQL built
 at run time; and a server that reads past the port, since the host sets
 the reader ([trust](trust.md#current-limits)).
 
@@ -1254,7 +1258,13 @@ whole. The pattern every such row-level policy takes, the power checks
 asked once per query:
 `USING ((SELECT cella.sees('<feat>')) OR circle = ANY ((SELECT
 cella.circles('<feat>'))::text[]) OR member = cella.reader() OR
-cella.reaches('<feat>', member))`. Every view a slice's or core's
+cella.reaches('<feat>', member))`. A graft that registers its reach
+with `keys`, every key it opens to a reader as a set, lets the policy
+ask it once per query too, `member = ANY ((SELECT
+cella.reached('<feat>'))::text[])`, as the journal's lines ask whose
+account each is: a table read a page at a time by every member takes
+that form, since `reaches` runs its graft's function once per row.
+Every view a slice's or core's
 migrations make reads as its reader (`security_invoker`), unless it is declared
 shared in its comment, `'audience: shared by <columns>: why'` or
 `'audience: shared: why'`, as a definer function is, and keeps the

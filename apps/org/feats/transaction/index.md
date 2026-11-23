@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-11-19
+updated = 2026-11-24
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -215,7 +215,7 @@ with none outside a fold.
 
 ## Reads
 
-Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`sql/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. An entry reads wherever one of its lines does, and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
+Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`sql/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
 
 ## Shell
 

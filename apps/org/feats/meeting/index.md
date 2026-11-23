@@ -194,6 +194,11 @@ add under it, the motions it tables and who came. Its circle, day,
 place and link are its properties. Holding and cancelling are the
 header's writes.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its status's tone is `models/status.ts`'s lifecycle, read by the kit's
+own `kind: 'status'` column and property, never a literal of its own.
+
 ## Tests
 
 - Slice tests (`core/ts/_tests/`): a held meeting's agenda fixed, a

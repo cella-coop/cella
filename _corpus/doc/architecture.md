@@ -1893,7 +1893,11 @@ session's person through `using`, as a page's read does, so the
 row-level policies decide what a client reads as they decide what a page
 shows; a request with no session is answered 401 by the server hook. The
 query string takes what the page's address takes, the view, the filter
-and the page, and the argument is validated by the query's own schema
+and the page; a collection reads the records of the circle the client
+is in, as a page does: the one its `cella-lens` cookie names, the
+assembly's for a client with none, and `across=1` reads every circle's
+records it may read ([the circle you are in](#the-circle-you-are-in)).
+The argument is validated by the query's own schema
 before it runs (`fetched` in `#lib/server/api.ts`), a 400 naming what is
 wrong; a collection that is not, or an item that is missing or of another
 circle's, is a 404, as on a page.

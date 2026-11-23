@@ -9,7 +9,8 @@
 // in the assembly, pins it, and reads through it only the timesheets she
 // may read of Web's, as the collection's own query reads them for her,
 // with nothing said of the rest; Web's unpublished board is a row she
-// does not read at all. Run by `cella test e2e circle-views`.
+// does not read at all, and a reader outside the scope reads neither.
+// Run by `cella test e2e circle-views`.
 // covers: core task timesheet
 
 import { after, before, test } from 'node:test'
@@ -136,6 +137,16 @@ eachBrowser((engine, launch) => {
       // outside Web, reads the published timesheets alone.
       assert.deepEqual((await visible(lea)).filter((n) => n.endsWith(engine)), [board, dashboard].sort(), `${engine}: Léa reads both of Web's views`)
       assert.deepEqual((await visible(sofia)).filter((n) => n.endsWith(engine)), [dashboard], `${engine}: Sofia reads Web's published view alone, not its unpublished board`)
+      // A signed-in reader outside the scope reads no view of Web's, its
+      // published one neither, even where the coop publishes its circles
+      // to such readers; the publication goes again, so the log folds.
+      await su.query('SET cella.unbound = on')
+      const { rows: [publication] } = await su.query<{ id: string }>(`INSERT INTO circle.publication (policy, parts, "from") VALUES ($1, '{circles}', '2020-01-01') RETURNING id`, [`circle-views-probe-${engine}`])
+      try {
+        assert.deepEqual((await visible('outside@circle-views.example')).filter((n) => n.endsWith(engine)), [], `${engine}: a reader outside the scope reads none of Web's views`)
+      } finally {
+        await su.query('DELETE FROM circle.publication WHERE id = $1', [publication!.id])
+      }
 
       // Léa, a member of Web, in Web: the board is a tab, Web's tasks alone.
       const member = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })

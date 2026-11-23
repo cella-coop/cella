@@ -50,14 +50,13 @@ GRANT INSERT ON circle.view TO cella_app;
 
 -- An unpublished view is its circle's: read by those who sit in the
 -- circle and those whose mandates for `arrange-features` cover it; a
--- published one by every member of the scope too, and by a reader the
--- coop publishes its circles to, as the assembly's published views list
--- them.
+-- published one by every member of the scope too, as the assembly's
+-- published views list them, and by no reader outside it.
 ALTER TABLE circle.view ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.view TO cella_app
   USING ((SELECT circle.whole()) OR circle = ANY ((SELECT circle.own())::text[])
     OR circle = ANY ((SELECT cella.covered('arrange-features'))::text[])
-    OR (published AND ((SELECT circle.inside()) OR (SELECT circle.published('circles'))))) WITH CHECK (true);
+    OR (published AND (SELECT circle.inside()))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.view FOR SELECT TO cella_guards USING (true);
 
 -- circle:view:save: the view its entry names, as it names it.

@@ -443,6 +443,16 @@ export function problems(path, text, ui) {
       }
     }
   }
+  // phosphor-svelte and Intl are the kit's: an icon or a format drawn
+  // outside it.
+  if (!ui) {
+    for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"](phosphor-svelte(?:\/[^'"]+)?)['"]/g)) {
+      out.push(`${path}:${lineAt(text, m.index)}: imports ${m[1]}; icons are the kit's: compose @cella/org-ui's Icon`)
+    }
+    for (const m of text.matchAll(/\bIntl\b/g)) {
+      out.push(`${path}:${lineAt(text, m.index)}: uses Intl; formats are the kit's: read its models/format.ts instead`)
+    }
+  }
   return out
 }
 

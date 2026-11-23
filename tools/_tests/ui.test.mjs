@@ -265,8 +265,8 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   // pass until their own streams land
   assert.deepEqual(problems('apps/org/core/body/ts/src/components/Block.svelte', component('', '<div class="block" />'), false), [])
   assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [])
-  // a select, an input and a slot are the native-component and
-  // legacy-form checks' to name; this one never doubles on them
+  // a select, an input, a datalist and a slot are the native-component
+  // and legacy-form checks' to name; this one never doubles on them
   assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
 })
 
@@ -286,6 +286,15 @@ test("a slice's tone is read from its feat's models/ map, never written as a lit
   ])
   assert.deepEqual(problems(block, component('', '<Form action="x" submit="Go" tone="quiet" />\n<Button tone="primary">Go</Button>'), false), [])
   assert.deepEqual(problems(block, component('', '<Value value={x} tone={standingTone[x]} />'), false), [])
+})
+
+test('phosphor-svelte and Intl are the kit\'s; an import or a use outside it is refused by file and line, and the kit\'s own passes', () => {
+  assert.deepEqual(problems(block, "import Plus from 'phosphor-svelte/lib/Plus'\n", false), [
+    `${block}:1: imports phosphor-svelte/lib/Plus; icons are the kit's: compose @cella/org-ui's Icon`,
+  ])
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Icon.svelte', "import Plus from 'phosphor-svelte/lib/Plus'\n", true), [])
+  assert.deepEqual(problems(block, "const f = new Intl.NumberFormat('en')\n", false), [`${block}:1: uses Intl; formats are the kit's: read its models/format.ts instead`])
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/models/format.ts', "const f = new Intl.NumberFormat('en')\n", true), [])
 })
 
 test('a create form drawn inline on a page is refused by name; New opens it in the Dialog', () => {

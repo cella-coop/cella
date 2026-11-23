@@ -267,7 +267,11 @@ draws.
   `open` opens it once drawn, as a condition just added opens to pick
   its values. `form` is the preset a form popover takes, in one flag
   what `menu` false, `wide` and `button` are together, as a motion's
-  Propose. The ui
+  Propose. Its own attributes pass through to the trigger button, as a
+  caller's own hook on it (`data-link`, the body toolbar's link
+  control); its address, in the form it opens, is `LinkEditor` (one
+  `Field` and the button that commits it, `onsubmit`, client-side,
+  never a `Form`'s own post, `data-href` the hook on it). The ui
   check refuses a layer floated by hand (`position: absolute` with a
   `z-index`) anywhere else.
 - `Dialog`: the one modal, a native `dialog` in the top layer, what
@@ -1042,7 +1046,8 @@ draws.
   each drawn by `item`, the one the keyboard is on (`active`) scrolling
   into view, "No match" with none; a press calls `onchoose` and reads no
   key itself. The body's slash menu and `RichField`'s `@` and `[[`
-  suggestions are both its items.
+  suggestions are both its items, each an item's label and, pushed to
+  its end, its hint (`Suggested`, `Floating`'s own `.hint`).
 - `Blocks`: a document of blocks, the block editor's surface and its
   read-only reader's, and the look of every kind of block (headings, list
   items with their markers, to-dos, quotes, code, dividers, embeds' cards,
@@ -1051,22 +1056,40 @@ draws.
   editor or its reader stands. Core body's components name its classes
   and draw nothing of their own.
 - `blocks` (a namespace, `Heading` among them colliding with the panel's
-  own): the presentational block components a body draws inside
+  own, `Block` and `Body` with a kind's own component of the same
+  name): the presentational block components a body draws inside
   `Blocks`, each named by this package alone and holding no editing
-  behaviour — `Paragraph` (its text, no box of its own), `Heading`
-  (`level`, 1 to 3), `Quote`, `List` (`kind`, bulleted or numbered) and
-  `Item` (its marker, a bullet, deeper under the last by `depth`, or a
-  counted `number`), `Todo` (the UI core's own `Checkbox`, struck through
-  once `checked`, `oncheck` hearing a turn), `Code` (`language`, the
+  behaviour — a block's own row chrome, shared by the editor's
+  draggable rows and the reader's plain ones, `Block` (`.block`),
+  `Line` (`.line`, the grip and the `Body`) and `Children` (`.children`,
+  nested one step under it); its text, `Editable` (the editor's
+  contenteditable surface, drawing no content of its own — what is
+  inside it is the editor's, painted from Loro — its `placeholder` its
+  own and `mount` attached to it once) and `Text` (a reader's own runs,
+  a link outermost, then bold, italic and code); then the kind's own,
+  `Paragraph` (its text, no box of its own), `Heading` (`level`, 1 to
+  3), `Quote`, `List` (`kind`, bulleted or numbered) and `Item` (its
+  marker, a bullet, deeper under the last by `depth`, or a counted
+  `number`), `Todo` (the UI core's own `Checkbox`, struck through once
+  `checked`, `oncheck` hearing a turn), `Code` (`language`, the
   caller's own control, a word or the editable `Select` the editor
   binds), `Divider` (one rule, atomic) and `Embed` (atomic, its content
-  wholly the caller's, a thing's card, its picker or `.unknown`). Each
-  takes its text or its content as `children`, its attributes and
-  attachments passed through to its own root, so core body (or any slice
-  keeping a body) binds the editable `Text`, the Loro-bound controls and
-  an atomic block's id, and nothing here imports a slice's editing state.
-  The `/specimens/blocks` page draws each one, read-only, for the `blocks`
-  e2e scenario's screenshot.
+  wholly the caller's, a thing's card, its picker or `Unknown`), and an
+  atomic embed's own picker, `Pick` and `Kind` (the kind of thing it
+  asks for). Each takes its text or its content as `children`, its
+  attributes and attachments passed through to its own root, so core
+  body (or any slice keeping a body) binds the editable `Text`'s
+  `mount`, the Loro-bound controls and an atomic block's id, and
+  nothing here imports a slice's editing state. The `/specimens/blocks`
+  page draws each one, read-only, for the `blocks` e2e scenario's
+  screenshot.
+- `BodyBanner`: a record's body, its live state for the hydration
+  boundary and the e2e scenarios that wait on it, `edit` or `read`
+  (`writable`), its hash once it has one, and `opening`, `saving`,
+  `saved`, `offline`, `read-only` or a problem (`state`), each
+  `data-body`, `data-hash` and `data-state`; core body's `Body` draws
+  it in `read` while the server's own reader stands, and `Live` once
+  the session has joined, a `Note` inside it saying what it means.
 - `Select`: the one select, a combobox and its listbox as WAI-ARIA's
   select-only combobox. The button keeps the focus throughout, naming
   the option the keyboard is on as its active descendant, and shows the
@@ -1154,12 +1177,16 @@ document's comments alike, under the record's Activity.
   root, and at its foot the box that replies. A resolved thread folds to
   one quiet line (`Resolved on` its day), which opens it. Its `id` is the
   thread's own, an anchor a notification or Related jumps to, so a slice
-  wraps it in no div of its own to carry it.
+  wraps it in no div of its own to carry it; its other attributes, as a
+  feat's own hook on the thread (`data-thread`, `data-resolved`), pass
+  through the same way.
 - `Message` is one comment: a small avatar, the author's name and a
   quiet relative time on one line, the text under them at body size, and
   under that its `foot`, as its reactions. Its `actions`, small icon
   buttons (`Button`'s `icon`: Reply, Resolve, a smiley), sit at its top
-  right, shown on hover or focus, always where there is no hover.
+  right, shown on hover or focus, always where there is no hover. Its
+  other attributes, as a feat's own `data-comment`, pass through, in
+  place of a slice's own wrapping div.
 - `Reactions` draws a message's reactions only once one is given: a
   small pill chip each, its emoji and count, the reader's own tinted
   with `--accent-soft`, a click toggling theirs. `AddReaction` is the
@@ -1192,7 +1219,9 @@ document's comments alike, under the record's Activity.
 - `Composer` is what starts or answers a conversation: a `Form` posting
   `action`, its other fields named in `hidden`, around one `RichField`;
   a record's own box and a thread's reply box, at its foot, are both
-  one, as `Conversation`'s `reply` holds.
+  one, as `Conversation`'s `reply` holds. `boxed` wraps the whole in
+  the record's own comment box (`data-box`), which a thread's reply
+  box is not, so a page never holds two.
 
 ### Panels
 

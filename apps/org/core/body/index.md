@@ -219,13 +219,23 @@ a motion's page.
 Every kind draws the UI core's own presentational block (`Paragraph`,
 `Heading`, `Quote`, `List`'s `Item`, `Todo`, `Code`, `Divider`, `Embed`,
 each in `@cella/org-ui`'s `blocks`), styled wholly by `Blocks`; the
-editor attaches only the editing behaviour, a kind's `Text` and its
-controls, inside it. `Reader`'s own list draws the same components,
-read-only: a to-do's box the UI core's `Checkbox`, `disabled`. The
-toolbar over a selection and the slash menu at the caret are the UI
-core's own `FormatBar` and `CaretMenu`, the same `Floating` a comment's
-`RichField` floats one over a selection from; core body attaches what
-each chooses (a mark, a link, a block's new kind) and styles neither.
+editor attaches only the editing behaviour, a kind's own `Text`
+component binding the kit's `blocks.Editable`, which draws no content
+of its own, and its controls, inside it. `Block`'s own row, the grip
+and what drags it, is the kit's `blocks.Block`, `Line`, `Body` and
+`Children`, the same chrome `ReadList` draws read-only, its runs the
+kit's own `blocks.Text`; a to-do's box is the UI core's `Checkbox`,
+`disabled` in `ReadList`'s. The toolbar over a selection and the slash
+menu at the caret are the UI core's own `FormatBar` and `CaretMenu`,
+the same `Floating` a comment's `RichField` floats one over a
+selection from, its items the kit's own `Suggested`; core body
+attaches what each chooses (a mark, a link, through the kit's own
+`LinkEditor`, a block's new kind) and styles neither. A record's body
+status, read or edit, its hash and its state, for the hydration
+boundary and the e2e scenarios that wait on it, is the kit's own
+`BodyBanner`, which `Body` and `Live` both draw their `Note` inside;
+the comment box a thread replies in is the kit's own `Composer`, boxed
+only where it starts one.
 
 A slice mounts the editor over its own draft: it hands it the Loro
 document, the write that takes an update, sent by the page's `send`, and

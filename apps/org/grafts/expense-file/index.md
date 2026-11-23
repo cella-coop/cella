@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-11-09
+updated = 2026-11-23
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -57,6 +57,9 @@ erasure leaves them, and attached; a claim without one attaches nothing.
 The expenses' New form, a claim with its receipt as a file; how many
 receipts each expense holds; and on an expense's page, in a Receipts tab, its receipts,
 each opening as its file, with another attached.
+
+Its records are the UI core's own `Table` and `Value` kinds; no raw
+element, no `class=` and no `Intl` of its own.
 
 ## Lanterne
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Button, Empty, Field, icons, Panel, Row } from '@cella/org-ui'
-  import { kinds, sized, type File } from '../../models/file.ts'
+  import { bytes, Button, Empty, Field, icons, Panel, Row } from '@cella/org-ui'
+  import { kinds, type File } from '../../models/file.ts'
 
   // What the coop keeps on file: its name, type and size, read-only, and
   // opening its bytes in its footer, or that they were erased. The
@@ -17,7 +17,7 @@
     <Row spaced>
       <Field readonly label="Name" value={data.name} />
       <Field readonly label="Type" value={data.type} kind="mono" />
-      <Field readonly label="Size" value={sized(data.size)} />
+      <Field readonly label="Size" value={bytes(data.size)} />
     </Row>
   {:else}
     <Empty text="{data.name}: its bytes were erased; the record of it stays." />

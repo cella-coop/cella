@@ -1,6 +1,6 @@
 +++
 title = "employment-file"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 A worker's employment records, such as their signed contract and its
@@ -47,6 +47,9 @@ someone the coop does not employ.
 
 Employment records in a person's Work tab, each opening as its
 file, and another filed.
+
+Its records are the UI core's own `Table` and `Value` kinds; no raw
+element, no `class=` and no `Intl` of its own.
 
 ## Lanterne
 

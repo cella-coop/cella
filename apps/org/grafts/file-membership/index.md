@@ -1,6 +1,6 @@
 +++
 title = "file-membership"
-updated = 2026-11-16
+updated = 2026-11-23
 +++
 
 A member's records on file, such as their signed subscription form: files
@@ -70,6 +70,9 @@ once one has left.
 On a person's Work tab, the records on their file, each opening as its
 file, and another filed; their files are also a jump in Related, by
 whom each concerns.
+
+Its records are the UI core's own `Table` and `Value` kinds; no raw
+element, no `class=` and no `Intl` of its own.
 
 ## Lanterne
 

@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'
@@ -132,6 +132,12 @@ a link that opens it; it opens on a File panel, its name, type and size
 with Open at its right, or that its bytes were erased, then its Notes,
 its body (`panels`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
+
+Its pages and blocks draw only the UI core's own components: its size
+is the kit's own `bytes`, never the feat's own formatter, and its
+columns are the kit's `Table` and `Value` kinds; no raw element, no
+`class=` and no `Intl` of its own. Its class's tone is its own map,
+`classTone` in `models/file.ts`, never a literal in a block's markup.
 
 ## Lanterne
 

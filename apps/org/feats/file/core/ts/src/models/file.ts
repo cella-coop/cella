@@ -1,8 +1,14 @@
+import type { Tone } from '@cella/org-ui'
+
 // The retention class of the personal data a file holds, `none` for the
 // coop's own: receipts, employment records such as contracts, and
 // members' records.
 export const classes = ['none', 'expense-receipt', 'payroll', 'profile'] as const
 export type Class = (typeof classes)[number]
+
+// Each class's tone: the coop's own at rest, a receipt accent, a payslip
+// warning, held longest, and a member's profile positive.
+export const classTone: Record<Class, Tone> = { none: 'neutral', 'expense-receipt': 'accent', payroll: 'warning', profile: 'positive' }
 
 // The part of the file table each class keeps its files in, which names
 // its personal columns in `cella.personal`.
@@ -54,6 +60,3 @@ export interface Stored {
   size: number
   hash: string
 }
-
-// A size in words: bytes, KiB or MiB.
-export const sized = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KiB` : `${(n / 1024 / 1024).toFixed(1)} MiB`)

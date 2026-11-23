@@ -362,6 +362,13 @@ guards say. For a person who is no member, both say what joining would be.
 In the inbox, core's person's, the membership adds their invitation
 while they are invited, to take up on their Membership tab.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its tones are its own maps in `models/member.ts`: a status badge's
+(`statusTone`, drawn on the Membership panel) and a joining step's
+(`stepTone`, drawn by Joining, Circles and Devices alike), never a
+literal in a block's markup.
+
 ## Import
 
 Members from another tool's list, a CSV with the columns `address` (or

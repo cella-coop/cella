@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Button, date, icons, Panel, Prose, type Tone } from '@cella/org-ui'
-  import type { Membership, Status } from '../../models/member.ts'
+  import { Button, date, icons, Panel, Prose } from '@cella/org-ui'
+  import { statusTone, type Membership } from '../../models/member.ts'
 
   // Where the person stands as a member, said in a sentence: invited,
   // a member since a day with the shares they hold, suspended or gone;
@@ -10,7 +10,6 @@
 
   const m = $derived(data.member)
   const shares = (n: number) => `${n} ${n === 1 ? 'share' : 'shares'}`
-  const tones: Record<Status, Tone> = { active: 'positive', invited: 'accent', suspended: 'warning', exited: 'neutral' }
   const said = $derived.by(() => {
     if (!m) {
       return ''
@@ -29,7 +28,7 @@
 </script>
 
 {#if m}
-  <Panel title="Membership" icon={icons.Users} status={{ label: m.status, tone: tones[m.status] }}>
+  <Panel title="Membership" icon={icons.Users} status={{ label: m.status, tone: statusTone[m.status] }}>
     <Prose text={said} />
     {#snippet actions()}
       <Button href="/people/{encodeURIComponent(id)}?tab=membership" lead={icons.ArrowRight}>Open membership</Button>

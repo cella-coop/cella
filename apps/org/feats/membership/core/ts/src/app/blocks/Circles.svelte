@@ -1,12 +1,13 @@
 <script lang="ts">
   import { Section, Table, type Column } from '@cella/org-ui'
   import type { Held, Seat } from '@cella/org-circle/models'
+  import { stepTone, type StepState } from '../../models/member.ts'
 
   // Joining's circles: a seat in the assembly, which the admission gives,
   // and one in a working circle, which that circle's motion gives.
   let { data }: { data: { seats: Seat[]; held: Held[] }; id: string } = $props()
 
-  type Step = { id: string; step: string; state: string; detail: string }
+  type Step = { id: string; step: string; state: StepState; detail: string }
   const now = $derived(data.seats.filter((s) => !s.until))
   const assembly = $derived(now.filter((s) => s.root))
   const working = $derived(now.filter((s) => !s.root))
@@ -28,7 +29,7 @@
   ])
   const columns: Column<Step>[] = [
     { key: 'step', label: 'Step', value: (x) => x.step },
-    { key: 'state', label: 'State', kind: 'badge', value: (x) => x.state, tone: (x) => (x.state === 'done' ? 'positive' : 'accent') },
+    { key: 'state', label: 'State', kind: 'badge', value: (x) => x.state, tone: (x) => stepTone(x.state) },
     { key: 'detail', label: 'What', value: (x) => x.detail },
   ]
 </script>

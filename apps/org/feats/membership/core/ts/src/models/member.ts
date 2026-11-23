@@ -1,3 +1,4 @@
+import type { Tone } from '@cella/org-ui'
 import type { Device } from '@cella/org-person/models'
 import { status } from './status.ts'
 
@@ -6,6 +7,16 @@ export type Status = (typeof status.states)[number]['value']
 // A person's membership as a chip: a member, invited, suspended or a
 // former member, each its state's word.
 export const chips = Object.fromEntries(status.states.map((s) => [s.value, s.label])) as Record<Status, string>
+
+// Where the person stands, as a membership panel's status badge draws
+// it: a member positive, invited drawing the eye, suspended warning, a
+// former member at rest.
+export const statusTone: Record<Status, Tone> = { active: 'positive', invited: 'accent', suspended: 'warning', exited: 'neutral' }
+
+// A joining step, done or still to do: done positive, to do accent, so
+// it draws the eye until it is.
+export type StepState = 'done' | 'to do'
+export const stepTone = (state: StepState): Tone => (state === 'done' ? 'positive' : 'accent')
 
 // A membership as the feat reads it, with the name of the person who holds
 // it; `id` is their address.

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { date, Form, Hidden, Note, Section, Table, type Column } from '@cella/org-ui'
-  import type { Membership } from '../../models/member.ts'
+  import { stepTone, type Membership, type StepState } from '../../models/member.ts'
   import { useLink } from '../../hooks/useLink.ts'
 
   // Joining's device: a key that signs the member's writes, the first one
@@ -8,7 +8,7 @@
   // not, whoever may invite gives them a new link, shown here once.
   let { data }: { data: Membership; id: string } = $props()
 
-  type Step = { id: string; step: string; state: string; detail: string }
+  type Step = { id: string; step: string; state: StepState; detail: string }
   const held = $derived(data.devices.filter((d) => !d.revoked))
   const steps = $derived<Step[]>([
     {
@@ -24,7 +24,7 @@
   ])
   const columns: Column<Step>[] = [
     { key: 'step', label: 'Step', value: (x) => x.step },
-    { key: 'state', label: 'State', kind: 'badge', value: (x) => x.state, tone: (x) => (x.state === 'done' ? 'positive' : 'accent') },
+    { key: 'state', label: 'State', kind: 'badge', value: (x) => x.state, tone: (x) => stepTone(x.state) },
     { key: 'detail', label: 'What', value: (x) => x.detail },
   ]
 

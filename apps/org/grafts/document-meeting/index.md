@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -57,8 +57,10 @@ after that the entry carries no creation, and the fold writes nothing.
   this graft's meeting card and `meeting-motion`'s motion; how many
   versions they have and which is adopted; and a link to write them in
   the editor. Until they are begun, beginning them.
-- The `meeting` embed: a meeting drawn inside a document as a card, its
-  title, circle, day and status, linking to it; offered by every draft's
+- The `meeting` embed: a meeting drawn inside a document as a card,
+  composed of the UI core's own `Card`, `Chip`, `Value` and `Meta`
+  ([the UI](../../core/ui/index.md#components)): its title a `Chip`
+  linking to it, its circle, day and status; offered by every draft's
   slash menu. A document's page names the meeting it minutes.
 
 ## Lanterne

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Value, date } from '@cella/org-ui'
+  import { Card, Chip, Meta, Value, date } from '@cella/org-ui'
   import { status } from '@cella/org-meeting/models'
   import type { Summary } from '../../models/minutes.ts'
 
@@ -9,15 +9,12 @@
   const m = $derived(data.meetings.find((x) => x.id === ref))
 </script>
 
-<div class="card">
-  <div class="kind">Meeting · {ref}</div>
+<Card title="Meeting · {ref}">
   {#if m}
-    <a class="title" href="/meetings/{m.id}">{m.title}</a>
-    <div class="meta">
-      <Value value={m.status} kind="status" states={status} />
-      <span>{m.circle} · {date(m.at)}, {m.at.slice(11, 16)}</span>
-    </div>
+    <Chip label={m.title} href="/meetings/{m.id}" />
+    <Value value={m.status} kind="status" states={status} />
+    <Meta text={[m.circle, `${date(m.at)}, ${m.at.slice(11, 16)}`]} />
   {:else}
-    <div class="title">No such meeting</div>
+    <Value value="No such meeting" />
   {/if}
-</div>
+</Card>

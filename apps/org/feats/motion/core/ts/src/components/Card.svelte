@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Value, date } from '@cella/org-ui'
+  import { Card, Chip, Meta, Value, date } from '@cella/org-ui'
   import type { Summary } from '../models/motion.ts'
 
   // A motion drawn as a card where another slice shows it, inside a
@@ -9,15 +9,12 @@
   const d = $derived(data.motions.find((x) => x.id === ref))
 </script>
 
-<div class="card">
-  <div class="kind">Motion · {ref}</div>
+<Card title="Motion · {ref}">
   {#if d}
-    <a class="title" href="/motions/{d.id}">{d.title}</a>
-    <div class="meta">
-      <Value value={d.closed ? `closed ${date(d.closed)}` : `open until ${date(d.deadline)}`} kind="badge" tone={d.closed ? 'neutral' : 'accent'} />
-      <span>{d.circleName} · put by {d.authorName} · {d.method}</span>
-    </div>
+    <Chip label={d.title} href="/motions/{d.id}" />
+    <Value value={d.closed ? `closed ${date(d.closed)}` : `open until ${date(d.deadline)}`} kind="badge" tone={d.closed ? 'neutral' : 'accent'} />
+    <Meta text={[d.circleName, `put by ${d.authorName}`, d.method]} />
   {:else}
-    <div class="title">No such motion</div>
+    <Value value="No such motion" />
   {/if}
-</div>
+</Card>

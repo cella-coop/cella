@@ -413,7 +413,7 @@ eachBrowser((name, launch) => {
 
     it('moves a chosen block with Alt-Shift-arrows', async () => {
       await fresher()
-      await line(2).locator('.embed .kind').click()
+      await line(2).locator('.embed .title').click()
       await a.keyboard.press('Alt+Shift+ArrowDown')
       const r = await rows()
       assert.equal(r[2].kind, 'heading')

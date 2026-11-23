@@ -233,10 +233,8 @@ const inputs = [
 // exemption, but the streams that make it so land one at a time).
 const shellRoot = /^apps\/[^/]+\/(ts|rs)\//
 const kitBound = new Set([
-  // a mention drawn as its own card, two bindings still draw by hand;
-  // Mention becoming a Chip inline is its own stream too.
-  'apps/org/feats/motion/core/ts/src/components/Card.svelte',
-  'apps/org/grafts/document-meeting/ts/src/app/blocks/Card.svelte',
+  // empty: every slice now draws only the kit's components; a path
+  // is added here only with the stream that clears it named beside it.
 ])
 const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path)
 

@@ -254,8 +254,7 @@ contract; only shells import its app.**
   status's, excepted; no `phosphor-svelte` icon or `Intl` format
   outside `@cella/org-ui`. A slice a stream has not yet moved to the
   kit is named in `ui-check.mjs` and passes until it lands: core
-  body's own editing chrome and the two bindings still drawing their
-  own mention card
+  body's own editing chrome
   ([enforcement](_corpus/doc/enforcement.md)).
 - *accepted*: a slice's api is its calls, each a query or a command,
   framework-free and validated by a Standard Schema. Built for every

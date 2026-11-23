@@ -260,14 +260,16 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Card.svelte', component('', '<div class="card" />'), true), [])
   // a shell's own root composes a slice's app; it is no slice itself
   assert.deepEqual(problems('apps/org/ts/src/routes/specimens/blocks/+page.svelte', component('', '<div class="block" />'), false), [])
-  // a mention's own card, not yet a Chip, is listed and passes until
-  // its own stream lands; core body's own editing chrome has folded
-  // into the kit's own `blocks` and draws only its components now, so
-  // the same markup there is refused like any other slice's
-  assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [])
+  // core body's own editing chrome and a mention's card draw only the
+  // kit's components now: the same markup there is refused like any
+  // other slice's
   assert.deepEqual(problems('apps/org/core/body/ts/src/components/Block.svelte', component('', '<div class="block" />'), false), [
     "apps/org/core/body/ts/src/components/Block.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
-    'apps/org/core/body/ts/src/components/Block.svelte:5: draws a class=; a slice styles nothing, only the kit\'s own components do',
+    "apps/org/core/body/ts/src/components/Block.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
+  ])
+  assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [
+    "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
+    "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
   // a select, an input, a datalist and a slot are the native-component
   // and legacy-form checks' to name; this one never doubles on them

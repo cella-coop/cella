@@ -1,6 +1,6 @@
 +++
 title = "Patronage"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -310,6 +310,12 @@ its Notes, its body, after its panels; a statement keeps no body. Approving is
 employing follow the approval, and adopting terms a rule's adoption, with
 no form. Printed, a page drops the shell and reads as a
 document.
+
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its tones are its own maps in `models/distribution.ts` (a distribution's
+stage) and `models/terms.ts` (terms governing the year, a clause
+adopted or still drafted), never a literal in a block's markup.
 
 ## Lanterne
 

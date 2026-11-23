@@ -1,14 +1,13 @@
-import { icons, type App, type Tone } from '@cella/org-ui'
+import { icons, type App } from '@cella/org-ui'
 import { Body } from '@cella/org-body/app'
-import { stage, type Detail, type Distribution } from '../models/distribution.ts'
-import { divides, type Terms } from '../models/terms.ts'
+import { stage, stageTone, type Detail, type Distribution } from '../models/distribution.ts'
+import { divides, termsTone, type Terms } from '../models/terms.ts'
 import type { Sheet, Statement } from '../models/statement.ts'
 import Shares from './blocks/Shares.svelte'
 import Basis from './blocks/Basis.svelte'
 import Divides from './blocks/Divides.svelte'
 import Draft from './blocks/Draft.svelte'
 
-const tones: Record<ReturnType<typeof stage>, Tone> = { draft: 'neutral', approved: 'accent', distributed: 'positive' }
 // A row as its collection lists it: its state, and how terms divide, as
 // the list shows them.
 type Staged = Distribution & { state: ReturnType<typeof stage> }
@@ -35,7 +34,7 @@ export const app: App = {
           { key: 'development', label: 'Development fund', kind: 'money', role: 'hidden', value: (d: Distribution) => d.development },
           { key: 'interest', label: 'Interest', kind: 'money', role: 'hidden', value: (d: Distribution) => d.interest },
           { key: 'basis', label: 'Work share by', kind: 'badge', role: 'hidden', value: (d: Distribution) => d.basis },
-          { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (d: Staged) => d.state, tone: (d: Staged) => tones[d.state] },
+          { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (d: Staged) => d.state, tone: (d: Staged) => stageTone[d.state] },
         ],
         // One a year: a list, the latest first.
         look: { layout: 'list' },
@@ -45,7 +44,7 @@ export const app: App = {
         title: (d: Detail) => `${d.year} distribution`,
         subtitle: (d: Detail) => d.id,
         properties: (d: Detail) => [
-          { label: 'State', value: stage(d), kind: 'badge', tone: tones[stage(d)] },
+          { label: 'State', value: stage(d), kind: 'badge', tone: stageTone[stage(d)] },
           { label: 'Work share by', value: d.basis, kind: 'badge', lead: 'work share by' },
           { label: 'Approved on', value: d.approved, kind: 'date', lead: 'approved' },
           { label: 'Distributed on', value: d.distributed, kind: 'date', lead: 'distributed' },
@@ -74,7 +73,7 @@ export const app: App = {
           { key: 'capital', label: 'In shares %', kind: 'number', role: 'hidden', value: (t: Terms) => t.capital },
           { key: 'interest', label: 'Interest at most %', kind: 'number', role: 'hidden', value: (t: Terms) => t.interest },
           { key: 'adopted', label: 'Adopted on', kind: 'date', role: 'hidden', value: (t: Terms) => t.adopted },
-          { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (t: Divided) => t.state, tone: (t: Divided) => (t.state === 'governing' ? 'positive' : 'neutral') },
+          { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (t: Divided) => t.state, tone: (t: Divided) => termsTone(t.state) },
         ],
       },
       page: {

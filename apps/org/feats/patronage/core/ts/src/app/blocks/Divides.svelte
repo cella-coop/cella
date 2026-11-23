@@ -1,6 +1,6 @@
 <script lang="ts">
   import { date, icons, Panel, Prose } from '@cella/org-ui'
-  import type { Terms } from '../../models/terms.ts'
+  import { adoptedTone, type Terms } from '../../models/terms.ts'
 
   // How the terms divide the work share, what of a worker's part buys
   // shares, and the most interest capital earns, said as the statutes
@@ -22,7 +22,7 @@
 <Panel
   title="Clauses"
   icon={icons.SealCheck}
-  status={data.adopted ? { label: 'adopted', tone: 'positive' } : { label: 'drafted', tone: 'accent' }}
+  status={{ label: data.adopted ? 'adopted' : 'drafted', tone: adoptedTone(data.adopted) }}
   meta={data.adopted ? date(data.adopted) : null}
 >
   <Prose

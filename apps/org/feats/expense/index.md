@@ -174,6 +174,11 @@ far the claim has come, then the panels its extenders add and its Notes,
 its body; after its first, its Receipts and Postings tabs, which this
 feat chooses and `expense-file` and `expense-transaction` fill.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its status's tone is `models/status.ts`'s lifecycle, read by the kit's
+own `kind: 'status'` column and property, never a literal of its own.
+
 ## Lanterne
 
 Seven October expenses, every circle's own: Sofia's print proofs, 180 €,

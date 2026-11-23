@@ -1,7 +1,16 @@
+import type { Tone } from '@cella/org-ui'
+
 export type Basis = 'salary' | 'hours' | 'equal' | 'mix'
 
 // How each basis divides the work share, as the shell says it.
 export const divides: Record<Basis, string> = { salary: 'by pay', hours: 'by time worked', equal: 'in equal parts', mix: 'by a mix' }
+
+// Terms governing this year stand out, positive; those still to govern
+// or already replaced are at rest.
+export const termsTone = (state: string): Tone => (state === 'governing' ? 'positive' : 'neutral')
+
+// Terms adopted are positive; still drafted, accent, awaiting it.
+export const adoptedTone = (adopted: unknown): Tone => (adopted ? 'positive' : 'accent')
 
 // The statutes' terms for each year's work share: the weights, in
 // percent, by which it divides among the workers by pay, by time worked

@@ -139,6 +139,11 @@ with no tab: it opens on its Pay, the payslip line by line, its net pay
 and its cost ruled off, then what its extenders add and its Notes, its
 body.
 
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its run's tone is its own map, `tones` in `models/payslip.ts`, never a
+literal in a block's markup.
+
 ## Lanterne
 
 Ten members are salaried, from 2 400 € to 3 000 € gross a month, 26 000 €

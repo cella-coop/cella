@@ -1,3 +1,4 @@
+import type { Tone } from '@cella/org-ui'
 import type { Basis } from './terms.ts'
 
 export const kinds = ['work', 'legal', 'development', 'interest'] as const
@@ -32,6 +33,10 @@ export interface Detail extends Distribution {
 // Where a distribution stands in its lifecycle.
 export const stage = (d: Pick<Distribution, 'approved' | 'distributed'>) =>
   d.distributed ? 'distributed' : d.approved ? 'approved' : 'draft'
+
+// Its stage's tone: drafted neutral, approved accent until it is
+// distributed, positive once it is.
+export const stageTone: Record<ReturnType<typeof stage>, Tone> = { draft: 'neutral', approved: 'accent', distributed: 'positive' }
 
 // The assembly's motion approving a year's split, which the motion it
 // cites must have passed.

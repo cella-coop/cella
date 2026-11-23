@@ -157,3 +157,57 @@ note = "First draft"
 
 [[proposal.revision.block]]
 text = "Lanterne rents the second floor of 14 rue des Graviers from June, for the print room."
+
+# Three compete for the year's surplus, which m-2026-030 chose among by
+# the assembly's ranked choice: Chloé's tool library, p-7, adopted;
+# Camille's training fund, p-8, and Yusuf's solidarity fund, p-9, open.
+[[proposal]]
+id = "p-7"
+circle = "ag"
+title = "A tool library"
+state = "adopted"
+created = 2026-09-22
+opened = 2026-09-28
+ended = 2026-10-19
+motion = "m-2026-030"
+adopted = 1
+author = ["chloe@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-09-28
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "The year's surplus buys tools the members lend each other: a second camera kit, a large-format cutter and a sewing machine for the print room."
+
+[[proposal]]
+id = "p-8"
+circle = "ag"
+title = "A training fund"
+state = "open"
+created = 2026-09-23
+opened = 2026-09-28
+author = ["camille@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-09-28
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "The year's surplus pays for courses the members choose, up to 800 € each, booked through Care."
+
+[[proposal]]
+id = "p-9"
+circle = "ag"
+title = "A solidarity fund"
+state = "open"
+created = 2026-09-24
+opened = 2026-09-29
+author = ["yusuf@lanterne.example"]
+
+[[proposal.revision]]
+revised = 2026-09-29
+note = "First draft"
+
+[[proposal.revision.block]]
+text = "The year's surplus goes to coops starting out in the region, as interest-free loans repaid over three years."

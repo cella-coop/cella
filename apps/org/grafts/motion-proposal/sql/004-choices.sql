@@ -1,18 +1,18 @@
 -- A choice policy, a rule its circle adopts by motion, its values named
--- for this graft and copied here as it is adopted: the methods its
--- choices may take, its default, and the voice credits each member
--- spends on a quadratic one. A circle's choices are held to the rule
--- that applies latest there on the day a motion is proposed.
+-- for this graft and copied here as it is adopted: the one voting method
+-- its choices are counted by and that method's settings, the voice
+-- credits each member spends on a quadratic one. A circle's choices are
+-- counted by the rule that applies latest there on the day a motion is
+-- proposed.
 CREATE TABLE motion_proposal.choices (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   -- The rule they copy, `m-2026-013/1`, by its id in the policy register.
   policy text PRIMARY KEY,
   "from" date NOT NULL,
-  methods text[] NOT NULL CHECK (cardinality(methods) > 0),
-  "default" text NOT NULL CHECK ("default" = ANY (methods)),
+  method text NOT NULL REFERENCES motion_proposal.method,
   credits integer CHECK (credits > 0),
   adopted date NOT NULL,
-  CHECK (credits IS NOT NULL OR NOT 'quadratic' = ANY (methods))
+  CHECK ((credits IS NOT NULL) = (method = 'quadratic'))
 );
 
 GRANT SELECT ON motion_proposal.choices TO cella_app, cella_guards;
@@ -29,33 +29,24 @@ CREATE FUNCTION motion_proposal.reads(marked jsonb) RETURNS boolean
 LANGUAGE sql IMMUTABLE
 RETURN EXISTS (SELECT FROM jsonb_object_keys(coalesce(marked, '{}')) k WHERE k LIKE 'choice\_%');
 
--- The methods a rule's `choice_methods` names, separated by commas.
-CREATE FUNCTION motion_proposal.named(literal text) RETURNS text[]
-LANGUAGE sql IMMUTABLE
-RETURN ARRAY(SELECT btrim(m) FROM unnest(string_to_array(literal, ',')) m WHERE btrim(m) <> '');
-
 -- What is wrong with the choices a rule's values would make, or null: it
--- marks the methods, each one a choice takes, and its default among
--- them; and voice credits, a whole number, where it allows quadratic.
+-- marks one method, one a choice takes, by `choice_method`; and voice
+-- credits, a whole number, where that method is quadratic.
 CREATE FUNCTION motion_proposal.choices_flaw(marked jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.other IS NOT NULL THEN 'a choice policy marks choice_methods, choice_default and choice_credits, not ' || x.other
-    WHEN cardinality(x.methods) = 0 THEN 'a choice policy marks choice_methods, the methods its choices may take'
-    WHEN x.unknown IS NOT NULL
-      THEN x.unknown || ' is no voting method: choose among ' || (SELECT string_agg(m.id, ', ' ORDER BY m.n) FROM motion_proposal.method m)
-    WHEN NOT coalesce(marked ->> 'choice_default', '') = ANY (x.methods)
-      THEN 'choice_default is one of the methods it allows, ' || array_to_string(x.methods, ', ') || ', not ' || coalesce(marked ->> 'choice_default', 'none')
-    WHEN 'quadratic' = ANY (x.methods) AND coalesce(marked ->> 'choice_credits', '') !~ '^[1-9][0-9]*$'
-      THEN 'a choice policy allowing quadratic marks choice_credits, the voice credits each member spends, a whole number'
+    WHEN x.other IS NOT NULL THEN 'a choice policy marks choice_method and choice_credits, not ' || x.other
+    WHEN x.method = '' THEN 'a choice policy marks choice_method, the one voting method its choices are counted by'
+    WHEN x.method NOT IN (SELECT id FROM motion_proposal.method)
+      THEN x.method || ' is no voting method: choose one of ' || (SELECT string_agg(m.id, ', ' ORDER BY m.n) FROM motion_proposal.method m)
+    WHEN x.method = 'quadratic' AND coalesce(marked ->> 'choice_credits', '') !~ '^[1-9][0-9]*$'
+      THEN 'a choice policy counting by quadratic marks choice_credits, the voice credits each member spends, a whole number'
   END
   FROM (
-    SELECT motion_proposal.named(coalesce(marked ->> 'choice_methods', '')) AS methods,
+    SELECT btrim(coalesce(marked ->> 'choice_method', '')) AS method,
            (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
-            WHERE k LIKE 'choice\_%' AND k NOT IN ('choice_methods', 'choice_default', 'choice_credits') ORDER BY k LIMIT 1) AS other,
-           (SELECT m FROM unnest(motion_proposal.named(coalesce(marked ->> 'choice_methods', ''))) m
-            WHERE m NOT IN (SELECT id FROM motion_proposal.method) LIMIT 1) AS unknown
+            WHERE k LIKE 'choice\_%' AND k NOT IN ('choice_method', 'choice_credits') ORDER BY k LIMIT 1) AS other
   ) x;
 END;
 
@@ -79,47 +70,35 @@ BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  INSERT INTO motion_proposal.choices (circle, policy, "from", methods, "default", credits, adopted)
-  SELECT p.circle, p.id, p.applies, motion_proposal.named(marked ->> 'choice_methods'), marked ->> 'choice_default',
-         CASE WHEN 'quadratic' = ANY (motion_proposal.named(marked ->> 'choice_methods')) THEN (marked ->> 'choice_credits')::integer END, p.adopted
+  INSERT INTO motion_proposal.choices (circle, policy, "from", method, credits, adopted)
+  SELECT p.circle, p.id, p.applies, btrim(marked ->> 'choice_method'),
+         CASE WHEN btrim(marked ->> 'choice_method') = 'quadratic' THEN (marked ->> 'choice_credits')::integer END, p.adopted
   FROM policy.policy p WHERE p.id = ref;
   RETURN ref;
 END
 $$;
 
--- What a circle's choices may take on a day: the methods, the default
--- and the voice credits of the choice policy applying there latest, on
--- the day or before; plurality alone where none does.
-CREATE FUNCTION motion_proposal.allowed(circle text, day date, OUT methods text[], OUT "default" text, OUT credits integer)
+-- The choice policy applying in a circle latest on a day, on the day or
+-- before; none where none does.
+CREATE FUNCTION motion_proposal.in_force(circle text, day date) RETURNS SETOF motion_proposal.choices
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(c.methods, '{plurality}'), coalesce(c."default", 'plurality'), c.credits
-  FROM (SELECT 1) one
-  LEFT JOIN LATERAL (
-    SELECT * FROM motion_proposal.choices x
-    WHERE x.circle = allowed.circle AND x."from" <= allowed.day
-    ORDER BY x."from" DESC, x.adopted DESC, x.policy DESC LIMIT 1
-  ) c ON true;
+  SELECT * FROM motion_proposal.choices x
+  WHERE x.circle = in_force.circle AND x."from" <= in_force.day
+  ORDER BY x."from" DESC, x.adopted DESC, x.policy DESC LIMIT 1;
 END;
+
+-- The method a circle's choices proposed on a day are counted by: its
+-- choice policy's, or plurality where none applies.
+CREATE OR REPLACE FUNCTION motion_proposal.method_on(circle text, day date) RETURNS text
+LANGUAGE sql STABLE
+RETURN coalesce((SELECT c.method FROM motion_proposal.in_force(circle, day) c), 'plurality');
 
 -- The voice credits each member spends on a quadratic choice: its
 -- circle's policy's on the day it was proposed.
 CREATE OR REPLACE FUNCTION motion_proposal.credits(ref text) RETURNS integer
 LANGUAGE sql STABLE
-RETURN (SELECT a.credits FROM motion.motion d CROSS JOIN LATERAL motion_proposal.allowed(d.circle, d.proposed) a WHERE d.id = ref);
-
--- motion:motion:propose, and every action that puts a motion: a choice's
--- method is one its circle's choice policy allows on the day it is
--- proposed.
-CREATE FUNCTION motion_proposal.allows(payload jsonb) RETURNS text
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT c.method || ' is not a method ' || d.circle || '''s choices take on ' || d.proposed || ': choose one of ' || array_to_string(a.methods, ', ')
-  FROM motion.motion d
-  JOIN motion_proposal.choice c ON c.motion = d.id
-  CROSS JOIN LATERAL motion_proposal.allowed(d.circle, d.proposed) a
-  WHERE d.id = payload ->> 'motion' AND c.mark IS NOT NULL AND NOT c.method = ANY (a.methods);
-END;
+RETURN (SELECT c.credits FROM motion.motion d CROSS JOIN LATERAL motion_proposal.in_force(d.circle, d.proposed) c WHERE d.id = ref);
 
 -- motion-proposal:choices:adopt: the write copied the rule it names into
 -- choices on the verdict date, as the rule marks them.
@@ -129,8 +108,8 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.policy IS NULL THEN 'no choices copy ' || coalesce(x.policy, 'a rule')
     WHEN c.adopted IS DISTINCT FROM cella.verdict_date() OR p.applies IS DISTINCT FROM c."from" OR p.circle IS DISTINCT FROM c.circle
-      OR c.methods IS DISTINCT FROM motion_proposal.named(motion_proposal.marked_by(c.policy) ->> 'choice_methods')
-      OR c."default" IS DISTINCT FROM motion_proposal.marked_by(c.policy) ->> 'choice_default'
+      OR c.method IS DISTINCT FROM btrim(motion_proposal.marked_by(c.policy) ->> 'choice_method')
+      OR c.credits IS DISTINCT FROM CASE WHEN c.method = 'quadratic' THEN (motion_proposal.marked_by(c.policy) ->> 'choice_credits')::integer END
       THEN c.policy || ' is not copied as it marks its choices'
   END
   FROM (SELECT payload ->> 'policy' AS policy) x
@@ -138,7 +117,6 @@ BEGIN ATOMIC
   LEFT JOIN policy.policy p ON p.id = c.policy;
 END;
 
-SELECT motion.register_ask_guard('motion_proposal.allows(jsonb)', 'motion-proposal');
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion-proposal:choices:adopt', 'motion_proposal.copies(jsonb)', 'motion-proposal');
 

@@ -7,6 +7,8 @@
 // their reactions, and time, the files, documents and meetings go
 // on; a body is kept on a record of every other kind that has one;
 // the assembly passes motions whose closes carry their effects, one
+// adopting how its choices are counted, by which it then chooses among
+// three proposals, one
 // forgoing one; the 2025 and 2026 distributions are approved and the
 // year's periods closed; a member erases her data; and a year after his
 // hire, Bastien applies to join. The log then names every op `cella.fold`
@@ -65,7 +67,7 @@ import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as 
 import { saveBody as payslipBody } from '@cella/org-payslip/api'
 import { saveBody as importBody } from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
-import { consider } from '@cella/org-graft-motion-proposal/api'
+import { cast, consider } from '@cella/org-graft-motion-proposal/api'
 import type { Deps } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
 import { folded, tables, unfold } from './fold.ts'
@@ -338,6 +340,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'amend-role', args: { role: 'print-buyer', duty: 'orders Brand\'s print and paper' } },
     { kind: 'policy', args: { kind: 'rule', wording: capitalRule(20), replaces: founding } },
     { kind: 'policy', args: { kind: 'rule', wording: workRule, from: '2027-01-01', replaces: patronage } },
+    { kind: 'policy', args: { kind: 'rule', wording: 'A motion weighing several proposals is counted by {choice_method: approval}' } },
     { kind: 'end', args: { policy: adopts } },
     { kind: 'adopt', args: { version: motions.get('handbook') ?? '' } },
     { kind: 'proposal', args: { revision: `${motions.get('hours')}@1` } },
@@ -374,6 +377,20 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   await closed('finance')
   settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   settled(await payIn({ member: nadia, cents: 1_000_00 }, as(julien)))
+  // The assembly's choices are counted by approval now: a choice weighs
+  // the proposal it did not adopt and the fixture's two open ones, each
+  // member on its roll approving, most of them the training fund.
+  const { motion: choice } = settled(await propose({ circle: 'ag', title: 'What we take up next', procedure: 'consent', deadline: '2026-11-07', body: '', actions: [{ kind: 'choice', args: {} }] }, as(camille))) as { motion: string }
+  for (const p of [motions.get('flexible') ?? '', 'p-8', 'p-9']) {
+    settled(await consider({ motion: choice, proposal: p, revision: 1 }, as(camille)))
+  }
+  for (const [i, { member }] of (await all<{ member: string }>(
+    `SELECT r.member FROM motion.roll r JOIN membership.member m ON m.address = r.member WHERE r.motion = $1 AND m.status = 'active' ORDER BY r.member`,
+    [choice],
+  )).entries()) {
+    settled(await cast({ motion: choice, member, marks: i % 3 ? { 'p-8': 1 } : { 'p-8': 1, 'p-9': 1 } }, as(member)))
+  }
+  motions.set('choice', choice)
   await proposed('unseat', 'coordination', 'Finance leaves Brand', [{ kind: 'unseat-role', args: { circle: 'brand', role: 'finance' } }], '2026-11-07')
   await proposed('suspension', 'ag', 'Suspend Malik and Chloé, and unseat Sofia from Design', [
     { kind: 'suspend', args: { member: malik } },
@@ -440,6 +457,8 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
 
 test('November: Malik is excluded, his capital frozen and withdrawn; the motion suspending him forgoes it, suspends Chloé and unseats Sofia from Design; Amina withdraws with her capital; Paul is repaid', async () => {
   await on('2026-11-07')
+  await closed('choice')
+  assert.deepEqual(await one('SELECT state FROM proposal.proposal WHERE id = $1', ['p-8']), { state: 'adopted' }, 'the choice adopts the training fund, approved by all')
   await closed('exclusion')
   await closed('unseat')
   await on('2026-11-08')

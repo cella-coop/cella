@@ -23,7 +23,8 @@ export async function actions(db, d) {
 // mandate policy's into the mandate it grants and a right policy's into
 // its right, as the motion feat's
 // `adopt` does, and a rule of the capital's or the work share's terms
-// into them, as account-motion and motion-patronage carry them. Returns
+// into them, as account-motion and motion-patronage carry them, and a
+// choice policy into the choices, as motion-proposal copies it. Returns
 // how many.
 export async function adopted(db, d) {
   const closed = new Date(d.closed).toISOString().slice(0, 10)
@@ -42,6 +43,7 @@ export async function adopted(db, d) {
     await db.query('SELECT circle_policy.mandate_from($1)', [rows[0].id])
     await db.query('SELECT account.terms_from($1)', [rows[0].id])
     await db.query('SELECT patronage.terms_from($1)', [rows[0].id])
+    await db.query('SELECT motion_proposal.choices_from($1)', [rows[0].id])
     n++
   }
   return n

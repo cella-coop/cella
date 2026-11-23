@@ -15,8 +15,10 @@
 // one more, Thomas's August closure. Then, in each
 // browser, the proposals' board, a proposal's page and its Revisions,
 // and a motion's considered proposals and its Proposals tab, light and
-// dark, to `SHOTS`. Last, a choice among three proposals put to the
-// assembly, which adopts proposals by consent, is refused. Run by
+// dark, to `SHOTS`. Then, in each browser, a choice among three
+// proposals put to the assembly, which decides by consent, is counted
+// by its ranked choice and its winner adopted; and last, once the
+// assembly adopts quadratic voting, a choice is counted by it. Run by
 // `cella test e2e proposals`.
 // covers: proposal motion-proposal motion membership-motion
 
@@ -26,13 +28,14 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
 import { add, draft, publish, revise, saveBody, withdraw } from '@cella/org-proposal/api'
-import { consider, onMotion, onProposal } from '@cella/org-graft-motion-proposal/api'
+import { cast, consider, onMotion, onProposal } from '@cella/org-graft-motion-proposal/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { vote } from '@cella/org-motion/api'
 import { baseOf, createDoc, edits, outline, type LoroDoc } from '@cella/org-body/models'
 import { done, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, serve, signIn } from './browser.ts'
+import { choose } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-proposals-shots'
@@ -104,25 +107,25 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
   try {
     await on('2026-11-20')
     const saturday = settled(await draft({ title: 'Open the studio on Saturday mornings' }, as(lea))).proposal
-    assert.equal(saturday, 'p-7', 'numbered on from the fixture’s last')
+    assert.equal(saturday, 'p-10', 'numbered on from the fixture’s last')
     settled(await write(saturday, lea, [{ text: 'The studio opens on Saturdays from 9 to 13, for clients who work the week.' }]))
 
     // Thomas is no author yet: his save is refused, saying who may add him.
     const astray = await write(saturday, thomas, [{ text: 'The studio opens on Saturdays from 9 to 13, for clients who work the week.' }, { text: 'Thomas was here.' }])
-    assert.match(reason(astray), /only the authors of p-7 change it: one of them may add you as an author/)
+    assert.match(reason(astray), /only the authors of p-10 change it: one of them may add you as an author/)
     docs.delete(saturday)
 
     // Léa adds him; he writes on it, and it is refused publishing until a revision freezes it.
     settled(await add({ proposal: saturday, person: thomas }, as(lea)))
-    assert.match(reason(await add({ proposal: saturday, person: thomas }, as(lea))), /the person named is an author of p-7 already/)
+    assert.match(reason(await add({ proposal: saturday, person: thomas }, as(lea))), /the person named is an author of p-10 already/)
     settled(await write(saturday, thomas, [
       { text: 'The studio opens on Saturdays from 9 to 13, for clients who work the week.' },
       { type: 'bullet', text: 'Two members a Saturday, by a rota, each taking a weekday off in its place.' },
     ]))
-    assert.match(reason(await publish({ proposal: saturday }, as(lea))), /p-7 has no revision yet: save one of its text/)
+    assert.match(reason(await publish({ proposal: saturday }, as(lea))), /p-10 has no revision yet: save one of its text/)
     const r1 = settled(await revise({ proposal: saturday, note: 'Mornings only, by a rota' }, as(thomas)))
     assert.equal(r1.revision, 1)
-    assert.match(reason(await revise({ proposal: saturday, note: 'Again' }, as(lea))), /p-7@2 holds the text p-7@1 holds: change its text before saving a revision/)
+    assert.match(reason(await revise({ proposal: saturday, note: 'Again' }, as(lea))), /p-10@2 holds the text p-10@1 holds: change its text before saving a revision/)
     const opened = settled(await publish({ proposal: saturday }, as(lea)))
     assert.equal(opened.opened, '2026-11-20')
 
@@ -134,7 +137,7 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
 
     // A motion adopts at most one proposal, and only one published.
     const twice = await propose(
-      { circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-7@1' } }, { kind: 'proposal', args: { revision: 'p-8@1' } }] },
+      { circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-10@1' } }, { kind: 'proposal', args: { revision: 'p-11@1' } }] },
       as(lea),
     )
     assert.match(reason(twice), /adopts 2 proposals, and a motion adopts at most one: adopt one and weigh the others beside it/)
@@ -142,14 +145,15 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
     assert.match(reason(drafted), /p-5 is a draft: its authors publish it before a motion weighs it/)
 
     // The assembly's motion adopts Léa's and weighs Amina's beside it.
-    first = settled(await propose({ circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: 'Saturday mornings, or Sunday afternoons.', actions: [{ kind: 'proposal', args: { revision: 'p-7@1' } }] }, as(lea))).motion
+    first = settled(await propose({ circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: 'Saturday mornings, or Sunday afternoons.', actions: [{ kind: 'proposal', args: { revision: 'p-10@1' } }] }, as(lea))).motion
+    assert.equal(await yes(first), 'consent', 'one proposal alone, the assembly decides it by consent, as any motion')
     settled(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina)))
-    assert.match(reason(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina))), new RegExp(`${first} weighs p-8 already`))
+    assert.match(reason(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina))), new RegExp(`${first} weighs p-11 already`))
     assert.deepEqual(
       (await onMotion(reader(app, lea), first))?.weighed.map((w) => [w.proposal, w.revision, w.adopts, w.outcome]),
-      [['p-7', 1, true, 'weighing'], ['p-8', 1, false, 'weighing']],
+      [['p-10', 1, true, 'weighing'], ['p-11', 1, false, 'weighing']],
     )
-    assert.match(reason(await withdraw({ proposal: sunday }, as(amina))), new RegExp(`p-8 is under consideration by ${first} until 2026-12-04, whose members are deciding on it: withdraw it once that motion closes`))
+    assert.match(reason(await withdraw({ proposal: sunday }, as(amina))), new RegExp(`p-11 is under consideration by ${first} until 2026-12-04, whose members are deciding on it: withdraw it once that motion closes`))
 
     // Once a stance is given, what it weighs is fixed.
     settled(await vote({ motion: first, member: camille, stance: await yes(first) }, as(camille)))
@@ -163,7 +167,7 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
     })
     assert.deepEqual(await one('SELECT state FROM proposal.proposal WHERE id = $1', [sunday]), { state: 'open' })
     assert.deepEqual((await onProposal(reader(app, amina), sunday)).weighed.map((w) => [w.motion, w.outcome]), [[first, 'not adopted']])
-    assert.match(reason(await revise({ proposal: saturday, note: 'Later' }, as(lea))), new RegExp(`p-7 was adopted by ${first} at p-7@1 on 2026-12-04: its text is final`))
+    assert.match(reason(await revise({ proposal: saturday, note: 'Later' }, as(lea))), new RegExp(`p-10 was adopted by ${first} at p-10@1 on 2026-12-04: its text is final`))
 
     // Months later Amina revises hers, and a motion adopts it at its latest revision.
     await on('2027-02-01')
@@ -172,9 +176,9 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
       { type: 'bullet', text: 'From April to September only, when the market runs.' },
     ]))
     assert.equal(settled(await revise({ proposal: sunday, note: 'Market season only' }, as(amina))).revision, 2)
-    const stale = await propose({ circle: 'ag', title: 'Open on Sundays in season', procedure: 'majority', deadline: '2027-02-15', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-8@1' } }] }, as(amina))
-    assert.match(reason(stale), /p-8@1 is not p-8's latest revision: weigh p-8@2/)
-    second = settled(await propose({ circle: 'ag', title: 'Open on Sundays in season', procedure: 'majority', deadline: '2027-02-15', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-8@2' } }] }, as(amina))).motion
+    const stale = await propose({ circle: 'ag', title: 'Open on Sundays in season', procedure: 'majority', deadline: '2027-02-15', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-11@1' } }] }, as(amina))
+    assert.match(reason(stale), /p-11@1 is not p-11's latest revision: weigh p-11@2/)
+    second = settled(await propose({ circle: 'ag', title: 'Open on Sundays in season', procedure: 'majority', deadline: '2027-02-15', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-11@2' } }] }, as(amina))).motion
     const later = await decided(second, '2027-02-15')
     assert.deepEqual(later.then.map((d) => [d.op, d.state]), [['proposal:proposal:adopt', 'settled']])
     assert.deepEqual(await one('SELECT state, motion, adopted FROM proposal.proposal WHERE id = $1', [sunday]), { state: 'adopted', motion: second, adopted: 2 })
@@ -190,7 +194,7 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
     settled(await write(august, thomas, [{ text: 'The studio closes from 1 to 14 August, and everyone takes their leave then.' }]))
     settled(await revise({ proposal: august, note: 'First draft' }, as(thomas)))
     settled(await publish({ proposal: august }, as(thomas)))
-    assert.deepEqual((await onMotion(reader(app, lea), third))?.offered.map((o) => o.value), [`${august}@1`])
+    assert.deepEqual((await onMotion(reader(app, lea), third))?.offered.map((o) => o.value), ['p-8@1', 'p-9@1', `${august}@1`], 'the seeded surplus proposals the choice did not adopt, and the August closure')
   } finally {
     await app.end()
     await su.end()
@@ -231,10 +235,10 @@ eachBrowser((name, launch) => {
         }
         const board = await visit('/proposals', 'Open on Sunday afternoons instead', 'proposals')
         await shows(board, 'considering', `${name}: the board's lane of proposals under consideration`)
-        const page = await visit('/proposals/p-8', 'Market season only', 'proposal')
+        const page = await visit('/proposals/p-11', 'Market season only', 'proposal')
         await page.waitForSelector('[data-body]:not([data-state=opening])', { timeout: 20_000 })
         await page.screenshot({ path: `${shots}/proposal-${name}-${scheme}.png`, fullPage: true })
-        await visit('/proposals/p-8?tab=revisions', 'From April to September only', 'revisions')
+        await visit('/proposals/p-11?tab=revisions', 'From April to September only', 'revisions')
         await visit(`/motions/${first}`, 'Proposals considered', 'motion')
         await visit(`/motions/${third}`, 'Weigh proposal', 'motion-open')
         await visit(`/motions/${first}?tab=proposals`, 'Open on Sunday afternoons instead', 'compare')
@@ -248,30 +252,154 @@ eachBrowser((name, launch) => {
   })
 })
 
-// A choice among three proposals: the assembly adopts proposals by
-// consent, which takes no ballot, so a choice put to it is refused,
-// saying a majority procedure would take it; and one by a method its
-// circle's choice policy does not allow is refused, naming those it does.
-test('a choice among three proposals put to the assembly is refused, its procedure consent', async () => {
+// Three proposals drafted, written, revised and published by Léa, for a
+// choice to weigh.
+async function three(titles: string[]): Promise<string[]> {
+  const ids: string[] = []
+  for (const title of titles) {
+    const p = settled(await draft({ title }, as(lea))).proposal
+    settled(await write(p, lea, [{ text: `${title}: what the year’s surplus pays for.` }]))
+    settled(await revise({ proposal: p, note: 'First draft' }, as(lea)))
+    settled(await publish({ proposal: p }, as(lea)))
+    ids.push(p)
+  }
+  return ids
+}
+
+// Waits until `sql` answers a row.
+async function until(sql: string, values: unknown[], what: string) {
+  for (let i = 0; i < 150; i++) {
+    if ((await su.query(sql, values)).rowCount) {
+      return
+    }
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  assert.fail(`never ${what}`)
+}
+
+// A choice among three proposals, put to the assembly, which decides by
+// consent and counts its choices by ranked choice, instant-runoff, as
+// Lanterne's m-2026-030 did, adopting the tool library by its count. In
+// each browser, a month of its own: Léa puts a choice from the New motion
+// form, which names the assembly's method, read only, its helper saying
+// several proposals are decided by it; three proposals are weighed; she
+// casts her ranking on its ballot, the others theirs, Sofia's keeping
+// things as they are, which leaves it to the count; at its deadline
+// Camille closes it from its page, and the proposal the count chose is
+// adopted.
+let month = 2
+eachBrowser((name, launch) => {
+  test(`${name}: a choice among three proposals under consent is put, voted and closed, and the count's winner adopted`, async () => {
+    su = new pg.Client()
+    await su.connect()
+    const mm = String(++month).padStart(2, '0')
+    const browser = await launch()
+    let served: Awaited<ReturnType<typeof serve>> | undefined
+    try {
+      await on(`2027-${mm}-01`)
+      served = await serve()
+      const seeded = await onMotion(reader(app, lea), 'm-2026-030')
+      assert.deepEqual([seeded?.choice?.method, seeded?.choice?.count?.adopts], ['instant-runoff', 'p-7'], 'the seeded choice adopted the tool library by its count')
+      const [a, b, c] = await three([`Tools to lend (${name})`, `Courses (${name})`, `Loans to new coops (${name})`])
+
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, served.base, lea)
+      const page = await context.newPage()
+      await page.goto(`${served.base}/motions`)
+      await page.waitForLoadState('networkidle')
+      await page.getByRole('button', { name: 'New' }).click()
+      const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Propose' }) })
+      await choose(form.locator('[role=combobox][data-name^="f.circle["]'), 'ag')
+      await choose(form.locator('[role=combobox][data-name^="f.kind["]'), 'choice')
+      await form.locator('[data-who="help"]').waitFor()
+      assert.match((await form.innerText()) ?? '', /Instant-runoff/, 'the form names the assembly’s method')
+      assert.match((await form.locator('[role=tooltip]').first().textContent()) ?? '', /Several proposals are decided by the circle's voting method/)
+      const title = `The surplus (${name})`
+      await form.getByLabel('Title').fill(title)
+      await form.getByLabel('Deadline').fill(`15/${mm}/2027`)
+      await form.getByRole('button', { name: 'Propose' }).click()
+      await until('SELECT FROM motion.motion WHERE title = $1', [title], 'proposed')
+      const motion = (await one<{ id: string; method: string }>('SELECT id, method FROM motion.motion WHERE title = $1', [title]))
+      assert.equal(motion.method, 'consent', 'the assembly decides it by consent')
+      for (const p of [a, b, c]) {
+        settled(await consider({ motion: motion.id, proposal: p, revision: 1 }, as(lea)))
+      }
+
+      // Léa's ranking as drawn, a, b, c, then keeping things as they are.
+      await page.goto(`${served.base}/motions/${motion.id}`)
+      await shows(page, 'Ballot by instant-runoff', `${name}: the choice's ballot`)
+      await page.waitForLoadState('networkidle')
+      await page.getByRole('button', { name: 'Cast ballot' }).click()
+      await until(`SELECT FROM motion.vote WHERE motion = $1 AND member = $2 AND stance = 'consent'`, [motion.id, lea], 'cast Léa’s ballot')
+      await context.close()
+      const rank = (...os: string[]) => Object.fromEntries(os.map((o, i) => [o, i + 1]))
+      const ballots: [string, Record<string, number>][] = [
+        ...['camille', 'yusuf', 'hugo'].map((m) => [m, rank(a, b, c)] as [string, Record<string, number>]),
+        ...['malik', 'julien', 'amina'].map((m) => [m, rank(c, b, a)] as [string, Record<string, number>]),
+        ['thomas', rank(b, a, c)],
+        ['chloe', rank(b, a, c)],
+        ['sofia', { keep: 1 }],
+      ]
+      for (const [m, marks] of ballots) {
+        settled(await cast({ motion: motion.id, member: at(m), marks }, as(at(m))))
+      }
+      assert.deepEqual(await one(`SELECT stance FROM motion.vote WHERE motion = $1 AND member = $2 ORDER BY receipt DESC LIMIT 1`, [motion.id, at('sofia')]), { stance: 'abstain' })
+
+      // At its deadline Camille closes it from its page.
+      await served?.stop()
+      await on(`2027-${mm}-15`)
+      served = await serve()
+      const closing = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(closing, served.base, camille)
+      const shut = await closing.newPage()
+      await shut.goto(`${served.base}/motions/${motion.id}`)
+      await shut.waitForLoadState('networkidle')
+      await shut.getByRole('button', { name: 'Close motion' }).click()
+      await until(`SELECT FROM proposal.proposal WHERE id = $1 AND state = 'adopted'`, [a], 'adopted the count’s winner')
+      await shut.reload()
+      await shows(shut, 'is chosen, and carries against keeping things as they are', `${name}: the count's outcome`)
+      await closing.close()
+      assert.deepEqual(await one('SELECT motion, adopted FROM proposal.proposal WHERE id = $1', [a]), { motion: motion.id, adopted: 1 })
+      assert.deepEqual((await su.query(`SELECT state FROM proposal.proposal WHERE id IN ($1, $2) ORDER BY id`, [b, c])).rows, [{ state: 'open' }, { state: 'open' }])
+    } finally {
+      await browser.close()
+      await served?.stop()
+      await app.end()
+      await su.end()
+    }
+  })
+})
+
+// The assembly configures another method: a rule counting its choices by
+// quadratic votes, sixteen voice credits each, adopted by consent; a
+// choice put after it is counted by it, and one costing more than the
+// credits refused.
+test('a choice put after the assembly adopts quadratic voting is counted by it', async () => {
   su = new pg.Client()
   await su.connect()
   try {
-    await on('2027-03-01')
-    const ids: string[] = []
-    for (const [title, text] of [
-      ['A tool library', 'The year’s surplus buys tools the members lend each other.'],
-      ['A training fund', 'The year’s surplus pays for courses the members choose.'],
-      ['A solidarity fund', 'The year’s surplus goes to coops starting out.'],
-    ]) {
-      const p = settled(await draft({ title }, as(lea))).proposal
-      settled(await write(p, lea, [{ text }]))
-      settled(await revise({ proposal: p, note: 'First draft' }, as(lea)))
-      settled(await publish({ proposal: p }, as(lea)))
-      ids.push(p)
+    await on('2027-09-01')
+    const rule = settled(await propose({
+      circle: 'ag', title: 'Count our choices by quadratic votes', procedure: 'consent', deadline: '2027-09-15', body: '',
+      actions: [{ kind: 'policy', args: { kind: 'rule', wording: 'A motion weighing several proposals is counted by {choice_method: quadratic}, each member spending {choice_credits: 16 | less is stricter}' } }],
+    }, as(camille))).motion
+    await decided(rule, '2027-09-15')
+    const [a, b, c] = await three(['Quadratic tools', 'Quadratic courses', 'Quadratic loans'])
+    const named = await propose({ circle: 'ag', title: 'Named', procedure: 'consent', deadline: '2027-09-30', body: '', actions: [{ kind: 'choice', args: { method: 'schulze' } }] }, as(lea))
+    assert.match(reason(named), /a choice is counted by its circle's voting method, quadratic in ag on 2027-09-15: it names none of its own/)
+    const motion = settled(await propose({ circle: 'ag', title: 'The surplus, by votes', procedure: 'consent', deadline: '2027-09-30', body: '', actions: [{ kind: 'choice', args: {} }] }, as(lea))).motion
+    for (const p of [a, b, c]) {
+      settled(await consider({ motion, proposal: p, revision: 1 }, as(lea)))
     }
-    const put = (method: string) =>
-      propose({ circle: 'ag', title: 'The surplus', procedure: 'majority', deadline: '2027-03-15', body: 'Where the year’s surplus goes.', actions: [{ kind: 'choice', args: { method } }] }, as(lea))
-    assert.match(reason(await put('plurality')), /a choice among proposals is decided by ballot, and consent decides by consent, which takes none: a majority procedure would take it/)
+    assert.match(reason(await cast({ motion, member: lea, marks: { [a]: 4, [b]: 1 } }, as(lea))), /these votes cost 17 voice credits, and each member has 16/)
+    for (const [i, m] of assembly.entries()) {
+      settled(await cast({ motion, member: m, marks: i < 4 ? { [a]: 3, [b]: 2 } : i < 7 ? { [c]: 4 } : { [b]: 4 } }, as(m)))
+    }
+    await on('2027-09-30')
+    const out = await close({ motion }, as(camille))
+    settled(out)
+    assert.deepEqual(done('motion:motion:close', out).then.map((d) => [d.op, d.state]), [['proposal:proposal:adopt', 'settled']])
+    assert.deepEqual(await one('SELECT state, motion FROM proposal.proposal WHERE id = $1', [b]), { state: 'adopted', motion })
   } finally {
     await app.end()
     await su.end()

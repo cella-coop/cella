@@ -4,7 +4,8 @@
 // root: the scope's address, its circles and roles, which every record
 // names one of, people, their memberships, employments and candidacies,
 // their devices, seats, motions with their
-// stances and what they decide, the policies the closed ones adopted, the
+// stances, a choice's ballots each before its stance, and what they
+// decide, the policies the closed ones adopted, the
 // founding motion's among them (the scope's `founding` names it), the
 // mandates among them copied into the
 // circles' mandates, invitations' first devices, documents with their
@@ -234,6 +235,7 @@ export async function seed(db, read0, { from, dir }) {
 
     // The motions, the founding's adopting the coop's particulars last.
     const motions = particulars(scope, read('motion').motion ?? [])
+    const ballots = read('graft.motion-proposal').ballot ?? []
     let votes = 0
     let moved = 0
     let policies = 0
@@ -250,6 +252,15 @@ export async function seed(db, read0, { from, dir }) {
       await db.query('SELECT motion.fix($1)', [d.id])
       moved += await actions(db, d)
       for (const v of d.vote ?? []) {
+        // A choice's ballot, motion-proposal's, under its receipt just
+        // before the stance it gives.
+        const b = ballots.find((x) => x.motion === d.id && x.member === v.member)
+        if (b) {
+          await db.query(
+            `INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at) VALUES ($1, ${receipt}, $2, $3, $4, $5)`,
+            [d.circle, d.id, b.member, JSON.stringify(b.marks), day(b.at)],
+          )
+        }
         await db.query(
           `INSERT INTO motion.vote (receipt, motion, member, stance, at) VALUES (${receipt}, $1, $2, $3, $4)`,
           [d.id, v.member, v.stance, day(v.at)],

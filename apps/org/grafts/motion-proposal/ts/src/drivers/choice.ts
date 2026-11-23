@@ -1,19 +1,17 @@
 import type { Db } from '@cella/org-db'
 import type { Choice, Methods } from '../models/ballot.ts'
 
-// The voting methods each circle's choices may take today, by its
-// choice policy, its default first, as the New motion form offers them.
+// The voting method each circle's choices are counted by today, by its
+// choice policy, as the New motion form names it.
 export async function methods(db: Db): Promise<Methods> {
   const { rows } = await db.query<{ circle: string; value: string; label: string }>(
     `SELECT c.id AS circle, m.id AS value, m.label
-     FROM circle.circle c
-     CROSS JOIN LATERAL motion_proposal.allowed(c.id, cella.verdict_date()) a
-     JOIN motion_proposal.method m ON m.id = ANY (a.methods)
-     ORDER BY c.id, m.id <> a."default", m.n`,
+     FROM circle.circle c JOIN motion_proposal.method m ON m.id = motion_proposal.method_on(c.id, cella.verdict_date())
+     ORDER BY c.id`,
   )
   const out: Methods = {}
   for (const r of rows) {
-    ;(out[r.circle] ??= []).push({ value: r.value, label: r.label })
+    out[r.circle] = [{ value: r.value, label: r.label }]
   }
   return out
 }

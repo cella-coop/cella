@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 # Lanterne
@@ -352,7 +352,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   June 2026, with the internal rules' five rules m-2026-007 adopted and
   coordination's `approve-bill` m-2026-008 granted that day.
   No one edits them; the next adoption by the assembly generates the next.
-- **Proposals (confluent, then ordered).** Six ideas put to the coop
+- **Proposals (confluent, then ordered).** Nine ideas put to the coop
   apart from the motions that decide them (`proposal.toml`): two
   competing on the pay scale, Hugo's one rate for everyone, `p-1`,
   which `m-2026-001` adopted on 13 February, weighing Julien and
@@ -361,8 +361,15 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   `m-2026-002` on 2 March, Yusuf and Malik objecting, revised into a
   six-month trial and adopted at `p-3@2` by `m-2026-003` on 27 April;
   Web's stand-up on Tuesdays, `p-4`, which Web authors jointly, open;
-  Chloé's draft of a shared tool library, `p-5`; and Malik's second
-  studio, `p-6`, withdrawn. The three motions are the assembly's,
+  Chloé's draft of a shared tool library, `p-5`; Malik's second
+  studio, `p-6`, withdrawn; and three for the year's surplus, Chloé's
+  tool library, `p-7`, Camille's training fund, `p-8`, and Yusuf's
+  solidarity fund, `p-9`, among which `m-2026-030` chose on 19 October,
+  put to consent and counted by ranked choice, the one method the
+  assembly configured for its choices by `m-2026-029` on 21 September
+  (`graft.motion-proposal.toml` holds its nine ballots): it adopted
+  `p-7`, and the other two stay open. The first three motions are the
+  assembly's,
   numbered before the summer's, all closed
   ([proposal](../../feats/proposal/index.md)).
 - **Working texts (confluent).** Each working circle keeps one of its

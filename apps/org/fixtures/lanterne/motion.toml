@@ -1789,3 +1789,138 @@ author = "chloe@lanterne.example"
 reply = 1
 at = 2026-10-24
 text = "Only members for now, since the rota itself is a Care decision — but anyone in Care can ask for a check-in."
+
+# The assembly configures how its choices among competing proposals are
+# counted, once: by ranked choice, instant-runoff, a rule whose value is
+# named for motion-proposal and copied into its choices as it is adopted.
+[[motion]]
+id = "m-2026-029"
+circle = "ag"
+proposer = "camille@lanterne.example"
+title = "Count our choices between proposals by ranked choice"
+procedure = "consent"
+proposed = 2026-09-07
+deadline = 2026-09-21
+closed = 2026-09-21
+body = """
+Where a motion weighs several proposals, we rank them, and the one most of \
+us can live with wins, round by round, rather than whichever has the most \
+first preferences.
+"""
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "A motion weighing several proposals is counted by {choice_method: instant-runoff}", friendly = "Several proposals are ranked, and counted by instant-runoff." }
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "hugo@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "julien@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "amina@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+[[motion.vote]]
+member = "chloe@lanterne.example"
+stance = "consent"
+at = 2026-09-14
+
+# The year's surplus: three proposals compete, and the assembly, which
+# decides by consent, chooses among them by its ranked choice. Four rank
+# the tool library first, then the training fund; three the solidarity
+# fund, then the training fund; two the training fund, then the tool
+# library (graft.motion-proposal.toml): the solidarity fund and then the
+# training fund are eliminated, and the tool library, p-7, is adopted.
+[[motion]]
+id = "m-2026-030"
+circle = "ag"
+proposer = "lea@lanterne.example"
+title = "Where this year's surplus goes"
+procedure = "consent"
+proposed = 2026-10-05
+deadline = 2026-10-19
+closed = 2026-10-19
+body = """
+Three proposals for what the year's surplus beyond the reserves and the \
+work share pays for: a tool library, a training fund or a solidarity fund.
+"""
+
+[[motion.action]]
+kind = "choice"
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "hugo@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "julien@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "amina@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "consent"
+at = 2026-10-12
+
+[[motion.vote]]
+member = "chloe@lanterne.example"
+stance = "consent"
+at = 2026-10-12

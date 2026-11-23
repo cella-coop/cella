@@ -2,8 +2,9 @@
 // schema, each with its authors and its revisions, the revisions patched
 // one onto the other into one Loro document from one peer and frozen as
 // each, its body the last revision's text or the text its authors wrote
-// on since; and the proposals each motion weighed beside the one it
-// adopts, into motion-proposal's. What a motion adopts is its action,
+// on since; the proposals each motion weighed beside the one it
+// adopts or chose among, into motion-proposal's, a closed choice's
+// count adopting the one the fixture says. What a motion adopts is its action,
 // which the motions carry in.
 
 import { createDoc, edits, outline } from '../../apps/org/core/body/ts/src/models/index.ts'
@@ -53,6 +54,19 @@ export async function proposals(db, read, day) {
        SELECT m.circle, $1, $2, $3, $4 FROM motion.motion m WHERE m.id = $1`,
       [c.motion, c.proposal, c.revision, day(c.considered)],
     )
+  }
+  // A closed choice's count adopts the proposal the fixture says it
+  // adopted, or none.
+  const { rows: counted } = await db.query(
+    `SELECT d.id, a.proposal, (SELECT p.id FROM proposal.proposal p WHERE p.motion = d.id AND p.state = 'adopted') AS seeded
+     FROM motion_proposal.choice c JOIN motion.motion d ON d.id = c.motion
+     LEFT JOIN LATERAL motion_proposal.adopted(d.id) a ON true
+     WHERE d.closed IS NOT NULL`,
+  )
+  for (const c of counted) {
+    if ((c.proposal ?? null) !== (c.seeded ?? null)) {
+      throw new Error(`${c.id}'s count adopts ${c.proposal ?? 'nothing'}, and the fixture adopts ${c.seeded ?? 'nothing'} by it`)
+    }
   }
   return `${list.length} proposals, ${revisions} revisions, ${weighed.length} considerations`
 }

@@ -36,6 +36,9 @@ export async function propose(form: Form, db: Db): Promise<Propose> {
 export function args(form: Form, fields: Arg[]): Carried['args'] {
   const out: Carried['args'] = {}
   for (const f of fields) {
+    if (f.readonly) {
+      continue
+    }
     const typed = form.get(`arg.${f.name}`).trim()
     if (!typed) {
       continue

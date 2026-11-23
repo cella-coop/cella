@@ -17,11 +17,19 @@ INSERT INTO motion_proposal.method (id, label, mark, n) VALUES
 
 COMMENT ON TABLE motion_proposal.method IS 'registry: the voting methods a choice may take, the same in every scope';
 
--- A choice: a motion carrying an action of the `choice` kind, the method
--- its argument names.
+-- The voting method a circle's choices proposed on a day are counted by:
+-- plurality, until its choice policy says otherwise (`sql/004-choices.sql`).
+CREATE FUNCTION motion_proposal.method_on(circle text, day date) RETURNS text
+LANGUAGE sql STABLE
+RETURN 'plurality';
+
+-- A choice: a motion carrying an action of the `choice` kind, counted by
+-- its circle's method on the day it was proposed.
 CREATE VIEW motion_proposal.choice WITH (security_invoker = true) AS
-SELECT a.motion, a.args ->> 'method' AS method, m.mark
-FROM motion.action a LEFT JOIN motion_proposal.method m ON m.id = a.args ->> 'method'
+SELECT a.motion, m.id AS method, m.mark
+FROM motion.action a
+JOIN motion.motion d ON d.id = a.motion
+JOIN motion_proposal.method m ON m.id = motion_proposal.method_on(d.circle, d.proposed)
 WHERE a.kind = 'choice';
 
 -- The options of a choice: each proposal it weighs, by its id, and
@@ -95,18 +103,31 @@ BEGIN ATOMIC
   CROSS JOIN LATERAL (SELECT count(*)::integer AS n FROM motion_proposal.option x WHERE x.motion = b.motion) n;
 END;
 
--- The stance a ballot gives: For where it puts some proposal strictly
--- above keeping things as they are, Against where it puts none there.
-CREATE FUNCTION motion_proposal.stance(ref text, marks jsonb) RETURNS text
+-- The stance a member's ballot gives: where it puts some proposal
+-- strictly above keeping things as they are, For, or under consent
+-- Consent; where it puts none there, Against, or under consent Abstain,
+-- Object from a veto party, so the count, not each one preferring things
+-- as they are, decides it.
+CREATE FUNCTION motion_proposal.stance(ref text, member text, marks jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE WHEN EXISTS (
-    SELECT FROM motion_proposal.option o
-    WHERE o.motion = ref AND o.option <> 'keep'
-      AND motion_proposal.value(c.mark, n.n, (marks ->> o.option)::integer) > motion_proposal.value(c.mark, n.n, (marks ->> 'keep')::integer)
-  ) THEN 'for' ELSE 'against' END
+  SELECT CASE
+    WHEN x.above AND d.method = 'consent' THEN 'consent'
+    WHEN x.above THEN 'for'
+    WHEN d.method <> 'consent' THEN 'against'
+    WHEN EXISTS (SELECT FROM motion.roll r WHERE r.motion = ref AND r.member = stance.member AND r.veto) THEN 'object'
+    ELSE 'abstain'
+  END
   FROM motion_proposal.choice c
+  JOIN motion.motion d ON d.id = c.motion
   CROSS JOIN LATERAL (SELECT count(*)::integer AS n FROM motion_proposal.option x WHERE x.motion = c.motion) n
+  CROSS JOIN LATERAL (
+    SELECT EXISTS (
+      SELECT FROM motion_proposal.option o
+      WHERE o.motion = ref AND o.option <> 'keep'
+        AND motion_proposal.value(c.mark, n.n, (marks ->> o.option)::integer) > motion_proposal.value(c.mark, n.n, (marks ->> 'keep')::integer)
+    ) AS above
+  ) x
   WHERE c.motion = ref;
 END;
 
@@ -215,10 +236,16 @@ END;
 -- things as they are, the procedure's share of the ballots preferring
 -- one to the other: more for it than against where the procedure names
 -- no share, at least `share_num` in every `share_den` where it does.
+-- Consent names no share: the option the count chose over keeping things
+-- as they are carries.
 CREATE FUNCTION motion_proposal.carries(ref text, choice text) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE WHEN p.share_num IS NULL THEN f.n > a.n ELSE f.n + a.n > 0 AND f.n * p.share_den >= p.share_num * (f.n + a.n) END
+  SELECT CASE
+    WHEN d.method = 'consent' THEN true
+    WHEN p.share_num IS NULL THEN f.n > a.n
+    ELSE f.n + a.n > 0 AND f.n * p.share_den >= p.share_num * (f.n + a.n)
+  END
   FROM motion.motion d
   JOIN motion.procedure p ON p.id = d.procedure
   CROSS JOIN LATERAL (
@@ -246,7 +273,8 @@ END;
 
 -- motion:motion:propose, and every action that puts a motion: a motion
 -- carries a `choice` or a `proposal` action, never both, and one choice
--- at most, by a method a choice takes, put to a majority procedure.
+-- at most, which names no method: its circle's counts it, whatever its
+-- procedure.
 CREATE FUNCTION motion_proposal.chooses(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -254,16 +282,13 @@ BEGIN ATOMIC
     WHEN count(*) > 1 THEN d.id || ' carries ' || count(*) || ' choices, and a motion carries one: weigh every proposal on it'
     WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = d.id AND a.kind = 'proposal')
       THEN d.id || ' adopts a proposal and chooses among proposals: a choice weighs every proposal, the one it would adopt too'
-    WHEN min(c.mark) IS NULL
-      THEN 'no voting method ' || coalesce(min(c.method), 'is named') || ': choose one of '
-        || (SELECT string_agg(m.id, ', ' ORDER BY m.n) FROM motion_proposal.method m)
-    WHEN d.method = 'consent'
-      THEN 'a choice among proposals is decided by ballot, and ' || d.procedure || ' decides by consent, which takes none: a majority procedure would take it'
+    WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = d.id AND a.kind = 'choice' AND a.args <> '{}')
+      THEN 'a choice is counted by its circle''s voting method, ' || min(c.method) || ' in ' || d.circle || ' on ' || d.proposed || ': it names none of its own'
   END
   FROM motion.motion d
   JOIN motion_proposal.choice c ON c.motion = d.id
   WHERE d.id = payload ->> 'motion'
-  GROUP BY d.id, d.method, d.procedure;
+  GROUP BY d.id, d.circle, d.proposed;
 END;
 
 -- motion-proposal:ballot:cast: the motion is an open choice weighing two
@@ -310,7 +335,7 @@ BEGIN ATOMIC
   LEFT JOIN LATERAL (
     SELECT b.marks FROM motion_proposal.ballot b WHERE b.motion = x.motion AND b.member = x.member ORDER BY b.receipt DESC LIMIT 1
   ) b ON true
-  WHERE b.marks IS NULL OR v.stance IS DISTINCT FROM motion_proposal.stance(x.motion, b.marks::jsonb);
+  WHERE b.marks IS NULL OR v.stance IS DISTINCT FROM motion_proposal.stance(x.motion, x.member, b.marks::jsonb);
 END;
 
 -- proposal:proposal:adopt: the cited motion adopts this proposal at this
@@ -341,11 +366,12 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion-proposal:ballot:cast', 'motion_proposal.casts(jsonb)', 'motion-proposal'),
   ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal');
 
--- What a motion may decide among proposals: a choice, by the method its
--- argument names, from the methods this graft adds to the New form
--- (`methods`), carried out by the adoption of the one its count
--- chooses; a ballot's power, a stance's; and its stance, which follows.
-SELECT motion.register_carries('choice', 'Choose among proposals', '[{"name": "method", "label": "Method", "type": "text", "options": "methods"}]', 'proposal:proposal:adopt', 'motion-proposal');
+-- What a motion may decide among proposals: a choice, naming no method,
+-- the New form showing the chosen circle's from what this graft adds to
+-- it (`methods`), read only, carried out by the adoption of the one its
+-- count chooses; a ballot's power, a stance's; and its stance, which
+-- follows.
+SELECT motion.register_carries('choice', 'Choose among proposals', '[{"name": "method", "label": "Voting method", "type": "text", "options": "methods", "readonly": true, "help": "Several proposals are decided by the circle''s voting method, which its choice policy sets; one proposal alone is decided by the motion''s procedure, as any motion is."}]', 'proposal:proposal:adopt', 'motion-proposal');
 SELECT motion.register_stance('motion-proposal:ballot:cast', 'motion-proposal');
 SELECT cella.lets_follow('motion-proposal:ballot:cast', 'motion:motion:vote', 'motion-proposal');
 

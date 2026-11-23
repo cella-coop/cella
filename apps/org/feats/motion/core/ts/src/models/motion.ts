@@ -150,6 +150,12 @@ export interface Arg {
   // kind's graft adds, such as the versions a motion may adopt; the
   // form offers them instead of a text box.
   options?: string
+  // Shown, never asked: the form names the first of its choices, read
+  // only, and posts nothing for it, as a choice's voting method its
+  // circle sets.
+  readonly?: boolean
+  // What the field means, in its helper's tooltip.
+  help?: string
 }
 
 // A motion as a card draws it, inside a document or a meeting's

@@ -20,7 +20,7 @@ export async function cast(input: Ballot, deps: Deps): Promise<Outcome<(typeof a
     state: async (tx) => {
       const { rows } = await tx.query<{ receipt: string; secret: boolean }>(
         `INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at)
-         SELECT d.circle, cella.receipt(), d.id, $2, $3, cella.verdict_date() FROM motion.motion d WHERE d.id = $1
+         SELECT d.circle, cella.receipt(), d.id, $2, $3::jsonb::text, cella.verdict_date() FROM motion.motion d WHERE d.id = $1
          RETURNING receipt, motion.secret(motion) AS secret`,
         [input.motion, input.member, JSON.stringify(input.marks)],
       )
@@ -38,12 +38,13 @@ export async function cast(input: Ballot, deps: Deps): Promise<Outcome<(typeof a
   })
 }
 
-// What follows a ballot: the stance it gives, For where it puts some
-// proposal above keeping things as they are, Against where it puts none
-// there, given by the motion feat's write, so the procedure's quorum,
-// share and vetoes count it as any stance.
+// What follows a ballot: the stance it gives, For, or Consent under
+// consent, where it puts some proposal above keeping things as they are,
+// Against, or Abstain or a veto party's Object under consent, where it
+// puts none there, given by the motion feat's write, so the procedure's
+// quorum, share and vetoes count it as any stance.
 export async function stanced(request: unknown, deps: Deps): Promise<Done[]> {
   const { motion, member, marks } = request as Ballot
-  const { rows } = await deps.db.query<{ stance: Stance }>('SELECT motion_proposal.stance($1, $2) AS stance', [motion, JSON.stringify(marks)])
+  const { rows } = await deps.db.query<{ stance: Stance }>('SELECT motion_proposal.stance($1, $2, $3) AS stance', [motion, member, JSON.stringify(marks)])
   return [done('motion:motion:vote', await vote({ motion, member, stance: rows[0].stance }, deps))]
 }

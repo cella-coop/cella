@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form } from '@cella/org-ui'
+  import { Field, Form, Who } from '@cella/org-ui'
   import type { Motion, Offered } from '../../models/motion.ts'
   import { useNewMotion } from '../../hooks/useNewMotion.ts'
 
@@ -25,7 +25,12 @@
   <Field label="Deadline" name="deadline" type="date" required />
   <Field label="Decides" name="kind" options={kinds} bind:value={state.kind} />
   {#each state.fields as f (f.name)}
-    <Field label={f.label} name="arg.{f.name}" type={f.type} options={state.choices(f)} placeholder={state.choices(f) ? 'Choose…' : undefined} required={!f.optional} />
+    {#if f.readonly}
+      {#snippet help()}<Who who={{ kind: 'help', label: f.label, text: f.help }} />{/snippet}
+      <Field label={f.label} value={state.choices(f)?.[0]?.label ?? ''} readonly hint={f.help ? help : undefined} />
+    {:else}
+      <Field label={f.label} name="arg.{f.name}" type={f.type} options={state.choices(f)} placeholder={state.choices(f) ? 'Choose…' : undefined} required={!f.optional} />
+    {/if}
   {/each}
   <Field label="Body" name="body" rows={4} wide />
 </Form>

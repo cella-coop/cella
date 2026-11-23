@@ -18,8 +18,8 @@ export interface Choosing {
 
 export type Chose = Choosing
 
-// The voting methods a circle's choices may take, by circle, its
-// default first, as the New motion form offers them.
+// The voting method a circle's choices are counted by, by circle, one
+// each, as the New motion form names it.
 export type Methods = Record<string, { value: string; label: string }[]>
 
 // A count's round, an option's value in it, and Schulze's pairwise table.

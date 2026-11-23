@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Blocks, Failed, Frame, blocks } from '@cella/org-ui'
+  import { Blocks, Card, Failed, Frame, Meta, blocks } from '@cella/org-ui'
   import { blocks as specimen } from '#lib/remote/specimen.remote.ts'
 
   // DEV ONLY. Every presentational block kind the kit draws, read-only,
@@ -93,11 +93,9 @@
           <div class="line">
             <div class="body">
               <Embed>
-                <div class="card">
-                  <span class="kind">Motion</span>
-                  <span class="title">Adopt the budget</span>
-                  <div class="meta">Closes 31 Oct 2026</div>
-                </div>
+                <Card title="Motion · Adopt the budget">
+                  <Meta text={['Closes 31 Oct 2026']} />
+                </Card>
               </Embed>
             </div>
           </div>

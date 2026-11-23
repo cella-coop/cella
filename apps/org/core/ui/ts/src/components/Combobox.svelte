@@ -78,6 +78,7 @@
       e.preventDefault()
       sync()
       s.move(matched, e.key === 'ArrowDown' ? 1 : -1)
+      list.querySelector(`#${CSS.escape(`${uid}-opt-${s.active}`)}`)?.scrollIntoView({ block: 'nearest' })
     } else if (e.key === 'Enter' && s.open && s.active >= 0) {
       e.preventDefault()
       pick(matched[s.active].value)

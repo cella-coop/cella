@@ -1,4 +1,4 @@
-import { money, type Tone } from '@cella/org-ui'
+import { money } from '@cella/org-ui'
 import type { Standing } from '../models/circle.ts'
 
 // A mandate's cap in words: a limit a write, a budget a period, or none.
@@ -20,6 +20,3 @@ export function narrows(k: Standing, above: Standing): string[] {
     ...(k.until !== null && (above.until === null || k.until < above.until) ? ['ends sooner'] : []),
   ]
 }
-
-// A mandate's state as its badge shows it.
-export const tones: Record<Standing['state'], Tone> = { stands: 'positive', pending: 'accent', revoked: 'negative', expired: 'neutral' }

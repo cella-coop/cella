@@ -1,3 +1,5 @@
+import type { Tone } from '@cella/org-ui'
+
 // The id of a procedure the motion feat holds: consent, majority, two
 // thirds or one of the coop's own.
 export type Procedure = string
@@ -245,6 +247,9 @@ export interface Standing extends Mandate {
   state: 'stands' | 'pending' | 'revoked' | 'expired'
   since: string
 }
+
+// A mandate's state as its badge shows it.
+export const tones: Record<Standing['state'], Tone> = { stands: 'positive', pending: 'accent', revoked: 'negative', expired: 'neutral' }
 
 // A mandate at a depth: down its chain, the root's 0, or below the
 // mandate it is issued under, its own 0.

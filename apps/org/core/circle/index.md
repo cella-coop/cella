@@ -1382,6 +1382,13 @@ close of a passing motion carries them out. A mandate's page, while it
 stands, changes or revokes it the same way, by the motion feat's
 Change… and Revoke….
 
+Its pages and blocks draw only the UI core's own components: "View as
+this circle" is the UI core's `ViewAs`, posting the shell's own `/lens`
+route, never a raw form of its own. No raw element, no `class=`, no
+`phosphor-svelte` and no `Intl` of its own. A mandate's state's tone is
+its own map, `tones` in `models/circle.ts`, never a literal in a
+block's markup.
+
 ## Who builds on it
 
 Every feat and graft reads core's circles; those that extend them:

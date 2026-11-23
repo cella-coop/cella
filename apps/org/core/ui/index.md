@@ -1264,6 +1264,9 @@ Its inner elements are the UI core's, used inside panels and out:
   received for it yet", which `Table` draws for no rows; never a `Note`
   drawn `quiet`, which the ui check refuses.
 - `Meta`: quiet trailing facts in a header, a footer or a line's end.
+- `ViewAs`: a circle's own "View as this circle" / "Stop viewing as this
+  circle" button, posting the shell's own `/lens` route; a slice draws
+  it rather than the raw form underneath.
 - `Tally`: a whole split in parts as one thin bar in proportion over
   its legend, each part's dot in its tone, its label and its figure
   (`kind` writes them, a sum as money); `of` is the whole where the

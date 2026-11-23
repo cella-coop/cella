@@ -179,7 +179,11 @@ notary.**
   Postgres lets PUBLIC call any function: where it is made, its
   migration revokes `EXECUTE` from `PUBLIC` and grants it to
   `cella_app`, and to whatever else calls it, `cella_guards` where a
-  guard does, a guard's or a view's call checked as its caller.
+  guard does, a guard's or a view's call checked as its caller. `sql-check`
+  holds a `REVOKE` or a `GRANT` to the overload it names, each argument's
+  type read as Postgres resolves it, whatever its spelling; naming no
+  arguments at all, it names the sole function of that name, and
+  Postgres itself refuses it where more than one overload exists.
 - *accepted*: migrations change schemas outside the notary, and are not
   entries; erasure removes a personal value from the vault by the
   person's right, and the entry stays.

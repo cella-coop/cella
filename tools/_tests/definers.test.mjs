@@ -130,8 +130,8 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s
   const revoke = 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\n'
   const grant = 'GRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app, cella_guards;\n'
   const open = await check(totals, [executes])
-  assert.match(open, /ledger.totals runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ledger.totals\(…\) FROM PUBLIC/)
-  assert.match(open, /ledger.totals runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ledger.totals\(…\) TO cella_app/)
+  assert.match(open, /ledger.totals runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ledger.totals\(\) FROM PUBLIC/)
+  assert.match(open, /ledger.totals runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ledger.totals\(\) TO cella_app/)
   assert.doesNotMatch(await check(totals + grant, [executes]), /the app may not call it/)
   assert.match(await check(totals + grant, [executes]), /yet any login may call it/, 'a grant to the app leaves PUBLIC its EXECUTE')
   assert.match(await check(totals + revoke, [executes]), /the app may not call it/, 'a revoke alone leaves the app none')
@@ -165,7 +165,9 @@ const audience = (sig, why = 'audience: shared: why') =>
 test('an overload is held to its own signature: a revoke or a grant on one leaves another open', async () => {
   const both = audience('totals()') + audience('totals(date)')
   const fixedZero = 'REVOKE EXECUTE ON FUNCTION ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals() TO cella_app;\n'
-  assert.match(await check(both + fixedZero, [executes]), /ledger.totals runs as its owner and declares its audience, yet any login may call it/, 'totals(date) is still open though totals() is fixed')
+  const zero = await check(both + fixedZero, [executes])
+  assert.equal(zero.split('\n').length, 2, 'only totals(date), not totals(), is still open')
+  assert.match(zero, /ledger.totals runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ledger\.totals\(date\)/, 'totals(date) is still open though totals() is fixed, and is named by its own signature')
   const fixedOne = 'REVOKE EXECUTE ON FUNCTION ledger.totals(date) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(date) TO cella_app;\n'
   assert.equal(await check(both + fixedZero + fixedOne, [executes]), '', 'each overload is now revoked and granted on its own')
 })
@@ -192,8 +194,40 @@ test('a schema-wide revoke and grant cover a function made before it, never one 
   const wide = 'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger FROM PUBLIC;\nGRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ledger TO cella_app;\n'
   assert.equal(await check(before + wide, [executes]), '', 'made before the schema-wide statements, totals is covered by them')
   const after = audience('counts()')
-  assert.match(await check(before + wide + after, [executes]), /ledger.counts runs as its owner and declares its audience, yet any login may call it/, 'made after them, counts is not')
+  const open = await check(before + wide + after, [executes])
+  assert.equal(open.split('\n').length, 2, 'only counts, not totals, is still open')
+  assert.doesNotMatch(open, /ledger\.totals/, 'totals is covered by the schema-wide statements, before counts is even made')
+  assert.match(open, /ledger.counts runs as its owner and declares its audience, yet any login may call it/, 'made after them, counts is not')
   assert.equal(await check(before + wide + after + 'REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA ledger FROM PUBLIC;\nGRANT EXECUTE ON ALL ROUTINES IN SCHEMA ledger TO cella_app;\n', [executes]), '', 'ALL ROUTINES IN SCHEMA, run again, now covers counts too')
+})
+
+// Every built-in alias Postgres resolves to the same type, an array
+// named by its brackets or by the catalog's own name for it, and a
+// quoted identifier's case, spell one overload: the CREATE and the
+// REVOKE/GRANT that read it unalike still hold it to the same privileges.
+test('a function\'s signature is read as Postgres resolves it, whatever its spelling', async () => {
+  const schema = `${audience('opens(text[])')}REVOKE EXECUTE ON FUNCTION ledger.opens(pg_catalog.text[]) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens(pg_catalog.text[]) TO cella_app;\n`
+  assert.equal(await check(schema, [executes]), '', 'pg_catalog.text[] is text[], the catalog\'s own schema')
+  const internal = `${audience('opens(_text)')}REVOKE EXECUTE ON FUNCTION ledger.opens(text[]) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens(text[]) TO cella_app;\n`
+  assert.equal(await check(internal, [executes]), '', '_text is the catalog\'s own name for the array of text')
+  const aliased = `${audience('opens(int)')}REVOKE EXECUTE ON FUNCTION ledger.opens(int4) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens(int4) TO cella_app;\n`
+  assert.equal(await check(aliased, [executes]), '', 'int, integer and int4 are one type, as bigint/int8, smallint/int2, boolean/bool, double precision/float8, real/float4, varchar/character varying and timestamptz/timestamp with time zone each are')
+  const quoted = await check(`${audience('opens(text)')}${audience('opens("Text")')}REVOKE EXECUTE ON FUNCTION ledger.opens(text) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens(text) TO cella_app;\n`, [executes])
+  assert.doesNotMatch(quoted, /ledger\.opens\(text\)/, 'opens(text) is fixed')
+  assert.match(quoted, /REVOKE EXECUTE ON FUNCTION ledger\.opens\(Text\) FROM PUBLIC/, 'a quoted "Text" keeps its case, never folded as an unquoted one is, and is no text')
+})
+
+// REVOKE/GRANT … ON FUNCTION f, naming no arguments, names the sole
+// function f whatever its arguments; Postgres itself refuses it where
+// f is overloaded.
+test('a revoke or a grant naming no arguments reaches the sole overload, or is ambiguous', async () => {
+  const sole = `${audience('opens(text)')}REVOKE EXECUTE ON FUNCTION ledger.opens FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens TO cella_app;\n`
+  assert.equal(await check(sole, [executes]), '', 'opens, naming no arguments, is opens(text), its one overload')
+  const both = audience('opens(text)') + audience('opens(int)')
+  const ambiguous = await check(`${both}REVOKE EXECUTE ON FUNCTION ledger.opens FROM PUBLIC;\n`, [executes])
+  assert.match(ambiguous, /revokes on ledger\.opens, naming no arguments: ledger\.opens is overloaded, which Postgres refuses as ambiguous/)
+  assert.match(ambiguous, /ledger\.opens\(text\)/, 'the ambiguous revoke reaches neither overload: both are still open')
+  assert.match(ambiguous, /ledger\.opens\(int4\)/)
 })
 
 test('REVOKE/GRANT on ROUTINE or PROCEDURE are read the same as on FUNCTION', async () => {

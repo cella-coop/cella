@@ -618,6 +618,7 @@ function callable(b, name, sig, found) {
   const was = found.callable?.get(sig)
   ;(found.callable ??= new Map()).set(sig, {
     name,
+    sig,
     path: found.at,
     definer: b.options?.find((x) => x.DefElem.defname === 'security')?.DefElem.arg?.Boolean?.boolval === true,
     comment: was?.comment ?? null,
@@ -626,35 +627,54 @@ function callable(b, name, sig, found) {
   })
 }
 
+// Postgres's own name for an argument's type, whatever it is spelled:
+// the catalog's own schema dropped, since every alias the grammar does
+// not already fold to it resolves there too (`int`, `integer` and
+// `int4` all parse to pg_catalog.int4, as `varchar` and `character
+// varying` do to pg_catalog.varchar); an unquoted identifier already
+// lowercased by the grammar itself, a quoted one's case kept as
+// written; and an array kept to one spelling whatever names it or how
+// many dimensions it gives — brackets, the catalog's internal name for
+// it (`_text`), or several bracket pairs — since Postgres takes
+// `text[3]`, `text[]` and `text[][]` alike as one type, the array of
+// text.
+function typeName(t) {
+  const parts = strings(t?.names)
+  const rest = parts[0] === 'pg_catalog' ? parts.slice(1) : parts
+  const internal = rest.length === 1 && rest[0].startsWith('_')
+  const base = internal ? rest[0].slice(1) : rest.join('.')
+  const array = internal || (t?.arrayBounds ?? []).length > 0
+  return array ? `${base}[]` : base
+}
+
 // A function's call signature: its schema-qualified name and the types
-// of the arguments that decide its overload, normalised — whitespace,
-// case, an argument's name and a default's value all stripped. An
-// array argument keeps its brackets, so `f(text)` and `f(text[])` are
-// two overloads, but never its bounds or dimensions: Postgres takes
-// `text[3]`, `text[]` and `text[][]` as one type, the array of text,
-// so each is written `text[]`. Never an output-only parameter, a
-// RETURNS TABLE column neither: GRANT and DROP name a function by its
-// input arguments alone, as Postgres resolves it.
+// of the arguments that decide its overload, each normalised to
+// Postgres's own name for it (`typeName`), so one overload is spelled
+// one way whatever the CREATE and the REVOKE or GRANT each call it —
+// whitespace, an argument's name and a default's value all stripped
+// too. Never an output-only parameter, a RETURNS TABLE column neither:
+// GRANT and DROP name a function by its input arguments alone, as
+// Postgres resolves it.
 function signature(name, params) {
   const args = (params ?? [])
     .map((p) => p.FunctionParameter)
     .filter((p) => p && !['FUNC_PARAM_OUT', 'FUNC_PARAM_TABLE'].includes(p.mode))
-    .map(
-      (p) =>
-        `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${strings(p.argType?.names).join('.').toLowerCase()}${p.argType?.arrayBounds?.length ? '[]' : ''}`,
-    )
+    .map((p) => `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${typeName(p.argType)}`)
   return `${name}(${args.join(',')})`
 }
 
 // A GRANT or a REVOKE of EXECUTE, or of ALL, on one or more functions
-// named by their call signature, or on every function or routine of a
-// schema (ALL FUNCTIONS, ALL ROUTINES): it reaches only what the file
-// has already made, the conservative order Postgres itself keeps, since
-// the statement reaches only what exists when it runs. REVOKE GRANT
-// OPTION FOR EXECUTE takes back only the right to grant EXECUTE on,
-// never EXECUTE itself, so it changes nothing here; a later GRANT … TO
-// PUBLIC undoes an earlier revoke the same way, named or schema-wide.
-function granted(b, found) {
+// named by their call signature, naming no arguments at all, which
+// Postgres resolves to the sole function of that name and refuses as
+// ambiguous where more than one overload exists, or on every function
+// or routine of a schema (ALL FUNCTIONS, ALL ROUTINES): it reaches only
+// what the file has already made, the conservative order Postgres
+// itself keeps, since the statement reaches only what exists when it
+// runs. REVOKE GRANT OPTION FOR EXECUTE takes back only the right to
+// grant EXECUTE on, never EXECUTE itself, so it changes nothing here; a
+// later GRANT … TO PUBLIC undoes an earlier revoke the same way, named
+// or schema-wide.
+function granted(b, found, fail) {
   if (b.privileges && !b.privileges.some((p) => p.AccessPriv?.priv_name === 'execute')) {
     return
   }
@@ -663,7 +683,15 @@ function granted(b, found) {
   }
   const fns = []
   for (const obj of b.objects ?? []) {
-    if (obj.ObjectWithArgs) {
+    if (obj.ObjectWithArgs?.args_unspecified) {
+      const name = strings(obj.ObjectWithArgs.objname).join('.')
+      const named = [...(found.callable?.values() ?? [])].filter((fn) => fn.name === name)
+      if (named.length > 1) {
+        fail(`${b.is_grant ? 'grants' : 'revokes'} on ${name}, naming no arguments: ${name} is overloaded, which Postgres refuses as ambiguous`)
+      } else if (named.length === 1) {
+        fns.push(named[0])
+      }
+    } else if (obj.ObjectWithArgs) {
       const fn = found.callable?.get(signature(strings(obj.ObjectWithArgs.objname).join('.'), obj.ObjectWithArgs.objfuncargs))
       if (fn) {
         fns.push(fn)
@@ -794,6 +822,7 @@ function lineage(stmt, found, ctes = new Map(), outer = new Map(), seen = new Se
 // comment declares with whoever calls it, and Postgres grants EXECUTE on
 // a function to PUBLIC: so it revokes it there and grants it to the app,
 // and to whatever else calls it, the guards' role where a guard does.
+// Named by its signature, `sig`, so the fix names the open overload.
 export function executes(found) {
   const out = []
   for (const f of found.callable?.values() ?? []) {
@@ -801,10 +830,10 @@ export function executes(found) {
       continue
     }
     if (f.public) {
-      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ${f.name}(…) FROM PUBLIC where it is made (AGENTS.md, "Ownership")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, yet any login may call it: REVOKE EXECUTE ON FUNCTION ${f.sig} FROM PUBLIC where it is made (AGENTS.md, "Ownership")`)
     }
     if (!f.roles.has('cella_app')) {
-      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.name}(…) TO cella_app, and to cella_guards where a guard calls it (AGENTS.md, "Ownership")`)
+      out.push(`${f.path}: ${f.name} runs as its owner and declares its audience, and the app may not call it: GRANT EXECUTE ON FUNCTION ${f.sig} TO cella_app, and to cella_guards where a guard calls it (AGENTS.md, "Ownership")`)
     }
   }
   return out
@@ -1312,7 +1341,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         }
       }
       if (['OBJECT_FUNCTION', 'OBJECT_ROUTINE', 'OBJECT_PROCEDURE'].includes(b.objtype) && ['ACL_TARGET_OBJECT', 'ACL_TARGET_ALL_IN_SCHEMA'].includes(b.targtype)) {
-        granted(b, found)
+        granted(b, found, fail)
       }
       break
     case 'VariableSetStmt':

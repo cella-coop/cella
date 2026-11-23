@@ -20,7 +20,7 @@ export class ThreadState {
   // A message answered: the focus in the box at its conversation's foot.
   answer(to: number, root: number) {
     this.#reply = { to, at: this.#messages().length }
-    document.querySelector<HTMLElement>(`[data-thread="${root}"] [data-rich]`)?.focus()
+    document.getElementById(String(root))?.querySelector<HTMLElement>('[data-rich]')?.focus()
   }
 
   drop() {

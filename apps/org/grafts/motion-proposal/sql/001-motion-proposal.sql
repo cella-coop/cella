@@ -1,10 +1,10 @@
 CREATE SCHEMA motion_proposal;
 
--- A proposal a motion weighs beside the one it adopts, if any: a motion
--- considering competing proposals carries the adoption of one and weighs
--- the others, at the revision each held. The motion and the proposal are
--- named by their ids, with no foreign key into either feat; the row is in
--- the motion's circle, which its write names.
+-- A proposal a choice weighs among the others: a choice among competing
+-- proposals weighs each, at the revision it held, and a simple motion
+-- weighs the one it adopts alone. The motion and the proposal are named
+-- by their ids, with no foreign key into either feat; the row is in the
+-- motion's circle, which its write names.
 CREATE TABLE motion_proposal.consideration (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   motion text NOT NULL,
@@ -18,7 +18,7 @@ CREATE INDEX ON motion_proposal.consideration (proposal);
 
 -- Every proposal a motion weighs, at the revision it weighs: the one its
 -- action of the `proposal` kind adopts, `adopts`, and those a
--- consideration adds beside it. The action is the motion feat's row, read
+-- consideration adds to a choice. The action is the motion feat's row, read
 -- here, never copied.
 CREATE VIEW motion_proposal.considered WITH (security_invoker = true) AS
 SELECT a.motion, split_part(a.args ->> 'revision', '@', 1) AS proposal,
@@ -74,7 +74,7 @@ BEGIN ATOMIC
   SELECT r FROM (
     SELECT CASE
       WHEN count(*) OVER () > 1
-        THEN a.motion || ' adopts ' || count(*) OVER () || ' proposals, and a motion adopts at most one: adopt one and weigh the others beside it'
+        THEN a.motion || ' adopts ' || count(*) OVER () || ' proposals, and a motion adopts at most one: adopt one, or weigh them all as a choice among them'
       WHEN a.args ->> 'revision' IS NULL OR a.args ->> 'revision' !~ '^p-[0-9]+@[0-9]+$'
         THEN 'no proposal revision ' || coalesce(a.args ->> 'revision', 'is named') || ' to adopt: name one as p-3@2'
       ELSE motion_proposal.weigh_flaw(a.motion, split_part(a.args ->> 'revision', '@', 1), split_part(a.args ->> 'revision', '@', 2)::integer)
@@ -87,10 +87,11 @@ BEGIN ATOMIC
 END;
 
 -- motion-proposal:proposal:consider: a person seated in the motion's
--- circle has it weigh a proposal beside what it adopts, at its latest
+-- circle has a choice weigh a proposal, at its latest
 -- revision, while it is open and before anyone has given a stance, since
 -- what a motion weighs is fixed once its members vote, as its actions
--- are; the row is as its payload names it.
+-- are; a simple motion weighs the one proposal it adopts alone; the row
+-- is as its payload names it.
 CREATE FUNCTION motion_proposal.considers(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -101,6 +102,9 @@ BEGIN ATOMIC
       THEN m.id || ' has stances given, so what it weighs is fixed: a new motion may weigh ' || coalesce(x.proposal, 'the proposal')
     WHEN NOT circle_person.sits_in(cella.actor(), m.circle, cella.verdict_date())
       THEN 'a proposal is weighed on a motion of ' || m.circle || ' by someone seated there, and the actor holds no seat there on ' || cella.verdict_date()
+    WHEN NOT EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'choice')
+      THEN m.id || CASE WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'proposal') THEN ' adopts one proposal and weighs no other' ELSE ' is no choice' END
+        || ': weigh several proposals as a choice among them'
     WHEN coalesce(x.considered, '') = ''
       OR (SELECT count(*) FROM motion_proposal.considered w WHERE w.motion = m.id AND w.proposal = x.proposal) > 1
       THEN m.id || ' weighs ' || x.proposal || ' already'

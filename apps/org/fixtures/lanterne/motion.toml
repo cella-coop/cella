@@ -465,11 +465,10 @@ stance = "consent"
 at = 2021-03-01
 
 # Proposals the assembly weighed early in 2026, numbered before the
-# summer's motions. m-2026-001 settled the pay scale between two
-# competing proposals: it adopts Hugo's one rate for all, p-1@1, and
-# weighs Julien and Sofia's rates by seniority, p-2@1, beside it
-# (graft.motion-proposal.toml). It passed, so p-1 is adopted and p-2,
-# not adopted, stays open for a later motion.
+# summer's motions. m-2026-001 settled the pay scale, two proposals
+# competing for it: a simple motion, it adopts Hugo's one rate for all,
+# p-1@1. It passed, so p-1 is adopted, and Julien and Sofia's rates by
+# seniority, p-2, stay open for a later motion.
 [[motion]]
 id = "m-2026-001"
 circle = "ag"
@@ -481,8 +480,8 @@ deadline = 2026-02-13
 closed = 2026-02-13
 body = """
 Two proposals for the pay scale are open. This motion adopts one rate for \
-everyone, p-1, and weighs rates by seniority, p-2, beside it: a stance against \
-it keeps both open.
+everyone, p-1; rates by seniority, p-2, stay open for a later motion: a stance \
+against it keeps both open.
 """
 
 [[motion.action]]

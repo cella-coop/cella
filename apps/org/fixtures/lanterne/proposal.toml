@@ -5,12 +5,12 @@
 # one onto the other into one Loro document and freezes as each revision;
 # the body is the last revision's text, or `body` where its authors have
 # written on since. A proposal a motion adopted names the motion and the
-# revision it adopted; which motions weighed the others beside it is
+# revision it adopted; which choices weighed several is
 # graft.motion-proposal.toml's.
 #
 # Two compete on the pay scale: m-2026-001 adopted Hugo's one rate for
-# all, p-1@1, weighing Julien and Sofia's rates by seniority, p-2@1,
-# beside it, which stays open. The four-day week, p-3, was refused as it
+# all, p-1@1, and Julien and Sofia's rates by seniority, p-2, which
+# stays open. The four-day week, p-3, was refused as it
 # stood by m-2026-002, Yusuf and Malik objecting, revised by Léa and
 # Thomas into a six-month trial, and adopted at p-3@2 by m-2026-003.
 

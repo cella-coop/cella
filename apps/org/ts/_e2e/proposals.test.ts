@@ -3,16 +3,17 @@
 // no author, is refused its body until she adds him, and then revises it
 // with her; it is refused publishing before its first revision and
 // published after. Amina drafts a competing one. The assembly's motion
-// adopts Léa's and weighs Amina's beside it, once stances are given no
-// proposal is added to it, and Amina may not withdraw hers while it is
-// weighed; the motion passes, its close adopts Léa's at the revision it
-// weighed as an effect, and Amina's stays open, not adopted. Amina
+// adopting Léa's is a simple motion: it may not weigh Amina's beside it,
+// and once stances are given no proposal is added to it; it passes, its
+// close adopts Léa's at the revision it weighed as an effect, and
+// Amina's stays open, not adopted. Amina
 // revises hers, a later motion naming its old revision is refused for
 // its latest, and the motion naming the latest adopts it. An adopted
-// proposal takes no revision. A third motion, left open, puts the
-// fixture's rates by seniority up again with Web's stand-up beside it,
-// so the board shows a proposal under consideration, and offers to weigh
-// one more, Thomas's August closure. Then, in each
+// proposal takes no revision. A third motion, a choice left open, weighs
+// the fixture's rates by seniority and Web's stand-up, which Julien may
+// not withdraw while it does, so the board shows proposals under
+// consideration, and offers to weigh more, the fixture's open two and
+// Thomas's August closure. Then, in each
 // browser, the proposals' board, a proposal's page and its Revisions,
 // and a motion's considered proposals and its Proposals tab, light and
 // dark, to `SHOTS`. Then, in each browser, a choice among three
@@ -140,20 +141,19 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
       { circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-10@1' } }, { kind: 'proposal', args: { revision: 'p-11@1' } }] },
       as(lea),
     )
-    assert.match(reason(twice), /adopts 2 proposals, and a motion adopts at most one: adopt one and weigh the others beside it/)
+    assert.match(reason(twice), /adopts 2 proposals, and a motion adopts at most one: adopt one, or weigh them all as a choice among them/)
     const drafted = await propose({ circle: 'ag', title: 'Share the tools', procedure: 'majority', deadline: '2026-12-04', body: '', actions: [{ kind: 'proposal', args: { revision: 'p-5@1' } }] }, as(lea))
     assert.match(reason(drafted), /p-5 is a draft: its authors publish it before a motion weighs it/)
 
-    // The assembly's motion adopts Léa's and weighs Amina's beside it.
+    // The assembly's motion adopts Léa's, a simple motion: it weighs no other.
     first = settled(await propose({ circle: 'ag', title: 'Open at the weekend', procedure: 'majority', deadline: '2026-12-04', body: 'Saturday mornings, or Sunday afternoons.', actions: [{ kind: 'proposal', args: { revision: 'p-10@1' } }] }, as(lea))).motion
     assert.equal(await yes(first), 'consent', 'one proposal alone, the assembly decides it by consent, as any motion')
-    settled(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina)))
-    assert.match(reason(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina))), new RegExp(`${first} weighs p-11 already`))
-    assert.deepEqual(
-      (await onMotion(reader(app, lea), first))?.weighed.map((w) => [w.proposal, w.revision, w.adopts, w.outcome]),
-      [['p-10', 1, true, 'weighing'], ['p-11', 1, false, 'weighing']],
+    assert.match(
+      reason(await consider({ motion: first, proposal: sunday, revision: 1 }, as(amina))),
+      new RegExp(`${first} adopts one proposal and weighs no other: weigh several proposals as a choice among them`),
     )
-    assert.match(reason(await withdraw({ proposal: sunday }, as(amina))), new RegExp(`p-11 is under consideration by ${first} until 2026-12-04, whose members are deciding on it: withdraw it once that motion closes`))
+    assert.deepEqual((await onMotion(reader(app, lea), first))?.weighed.map((w) => [w.proposal, w.revision, w.adopts, w.outcome]), [['p-10', 1, true, 'weighing']])
+    assert.deepEqual((await onMotion(reader(app, lea), first))?.offered, [], 'a simple motion offers nothing to weigh')
 
     // Once a stance is given, what it weighs is fixed.
     settled(await vote({ motion: first, member: camille, stance: await yes(first) }, as(camille)))
@@ -166,7 +166,7 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
       state: 'adopted', motion: first, adopted: 1, ended: '2026-12-04',
     })
     assert.deepEqual(await one('SELECT state FROM proposal.proposal WHERE id = $1', [sunday]), { state: 'open' })
-    assert.deepEqual((await onProposal(reader(app, amina), sunday)).weighed.map((w) => [w.motion, w.outcome]), [[first, 'not adopted']])
+    assert.deepEqual((await onProposal(reader(app, amina), sunday)).weighed, [])
     assert.match(reason(await revise({ proposal: saturday, note: 'Later' }, as(lea))), new RegExp(`p-10 was adopted by ${first} at p-10@1 on 2026-12-04: its text is final`))
 
     // Months later Amina revises hers, and a motion adopts it at its latest revision.
@@ -182,12 +182,14 @@ test('a proposal is drafted, co-authored, revised and published; a motion adopts
     const later = await decided(second, '2027-02-15')
     assert.deepEqual(later.then.map((d) => [d.op, d.state]), [['proposal:proposal:adopt', 'settled']])
     assert.deepEqual(await one('SELECT state, motion, adopted FROM proposal.proposal WHERE id = $1', [sunday]), { state: 'adopted', motion: second, adopted: 2 })
-    assert.deepEqual((await onProposal(reader(app, amina), sunday)).weighed.map((w) => [w.motion, w.revision, w.outcome]), [[second, 2, 'adopted'], [first, 1, 'not adopted']])
+    assert.deepEqual((await onProposal(reader(app, amina), sunday)).weighed.map((w) => [w.motion, w.revision, w.outcome]), [[second, 2, 'adopted']])
 
-    // Left open: the fixture's rates by seniority, with Web's stand-up beside it.
-    third = settled(await propose({ circle: 'ag', title: 'Rates by seniority, again', procedure: 'majority', deadline: '2027-02-28', body: 'A year on, Julien and Sofia put their proposal up again.', actions: [{ kind: 'proposal', args: { revision: 'p-2@1' } }] }, as(julien))).motion
+    // Left open: a choice between the fixture's rates by seniority and Web's stand-up.
+    third = settled(await propose({ circle: 'ag', title: 'Rates by seniority, or the stand-up', procedure: 'majority', deadline: '2027-02-28', body: 'A year on, Julien and Sofia put their proposal up again, beside Web’s.', actions: [{ kind: 'choice', args: {} }] }, as(julien))).motion
+    settled(await consider({ motion: third, proposal: 'p-2', revision: 1 }, as(julien)))
     settled(await consider({ motion: third, proposal: 'p-4', revision: 1 }, as(amina)))
-    assert.deepEqual((await onProposal(reader(app, amina), 'p-2')).weighed.map((w) => [w.motion, w.outcome]), [[third, 'weighing'], ['m-2026-001', 'not adopted']])
+    assert.deepEqual((await onProposal(reader(app, amina), 'p-2')).weighed.map((w) => [w.motion, w.adopts, w.outcome]), [[third, false, 'weighing']])
+    assert.match(reason(await withdraw({ proposal: 'p-2' }, as(julien))), new RegExp(`p-2 is under consideration by ${third} until 2027-02-28, whose members are deciding on it: withdraw it once that motion closes`))
 
     // One more, published and weighed by no motion, which the open motion offers to weigh.
     const august = settled(await draft({ title: 'Close the studio for the first two weeks of August' }, as(thomas))).proposal
@@ -241,7 +243,7 @@ eachBrowser((name, launch) => {
         await visit('/proposals/p-11?tab=revisions', 'From April to September only', 'revisions')
         await visit(`/motions/${first}`, 'Proposals considered', 'motion')
         await visit(`/motions/${third}`, 'Weigh proposal', 'motion-open')
-        await visit(`/motions/${first}?tab=proposals`, 'Open on Sunday afternoons instead', 'compare')
+        await visit(`/motions/${third}?tab=proposals`, 'Rates by seniority', 'compare')
         await context.close()
       }
       assert.deepEqual(errors, [], `${name}: the pages threw nothing`)
@@ -384,9 +386,12 @@ test('a choice put after the assembly adopts quadratic voting is counted by it',
       actions: [{ kind: 'policy', args: { kind: 'rule', wording: 'A motion weighing several proposals is counted by {choice_method: quadratic}, each member spending {choice_credits: 16 | less is stricter}' } }],
     }, as(camille))).motion
     await decided(rule, '2027-09-15')
+    const sameDay = settled(await propose({ circle: 'ag', title: 'Same day', procedure: 'consent', deadline: '2027-09-30', body: '', actions: [{ kind: 'choice', args: {} }] }, as(lea))).motion
+    assert.deepEqual(await one('SELECT method FROM motion_proposal.choice WHERE motion = $1', [sameDay]), { method: 'instant-runoff' }, 'a rule adopted on the day a choice is proposed counts the choices proposed from the next')
+    await on('2027-09-16')
     const [a, b, c] = await three(['Quadratic tools', 'Quadratic courses', 'Quadratic loans'])
     const named = await propose({ circle: 'ag', title: 'Named', procedure: 'consent', deadline: '2027-09-30', body: '', actions: [{ kind: 'choice', args: { method: 'schulze' } }] }, as(lea))
-    assert.match(reason(named), /a choice is counted by its circle's voting method, quadratic in ag on 2027-09-15: it names none of its own/)
+    assert.match(reason(named), /a choice is counted by its circle's voting method, quadratic in ag on 2027-09-16: it names none of its own/)
     const motion = settled(await propose({ circle: 'ag', title: 'The surplus, by votes', procedure: 'consent', deadline: '2027-09-30', body: '', actions: [{ kind: 'choice', args: {} }] }, as(lea))).motion
     for (const p of [a, b, c]) {
       settled(await consider({ motion, proposal: p, revision: 1 }, as(lea)))

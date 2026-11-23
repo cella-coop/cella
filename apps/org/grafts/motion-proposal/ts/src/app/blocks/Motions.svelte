@@ -4,7 +4,7 @@
 
   // The motions that weighed a proposal, newest first, a panel of its
   // overview: each by its title, the revision it weighed, whether it was
-  // put to adopt or beside another, and where the proposal stood by it,
+  // put to adopt or to choose among, and where the proposal stood by it,
   // so a proposal not adopted months ago shows what came of it.
   let { data }: { data: OnProposal; id: string } = $props()
 
@@ -13,7 +13,7 @@
     { key: 'motionTitle', label: 'Motion', kind: 'title', value: (w) => w.motionTitle },
     { key: 'motion', label: 'Id', kind: 'mono', value: (w) => w.motion },
     { key: 'revision', label: 'Weighed', kind: 'mono', value: (w) => `@${w.revision}` },
-    { key: 'adopts', label: 'Put', value: (w) => (w.adopts ? 'to adopt' : 'beside another') },
+    { key: 'adopts', label: 'Put', value: (w) => (w.adopts ? 'to adopt' : 'to choose among') },
     { key: 'outcome', label: 'Outcome', kind: 'badge', value: (w) => w.outcome, tone: (w) => tones[w.outcome] },
     { key: 'closed', label: 'Closed', kind: 'date', value: (w) => w.closed },
   ]

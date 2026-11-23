@@ -355,8 +355,8 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
 - **Proposals (confluent, then ordered).** Nine ideas put to the coop
   apart from the motions that decide them (`proposal.toml`): two
   competing on the pay scale, Hugo's one rate for everyone, `p-1`,
-  which `m-2026-001` adopted on 13 February, weighing Julien and
-  Sofia's rates by seniority, `p-2`, beside it, which stays open; the
+  which `m-2026-001` adopted on 13 February, and Julien and
+  Sofia's rates by seniority, `p-2`, which stays open; the
   four-day week, `p-3`, by Léa and Thomas, refused at `p-3@1` by
   `m-2026-002` on 2 March, Yusuf and Malik objecting, revised into a
   six-month trial and adopted at `p-3@2` by `m-2026-003` on 27 April;

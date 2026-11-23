@@ -1,13 +1,5 @@
-# The proposals a motion weighed beside the one it adopts, or chose among,
-# each at the revision it weighed: m-2026-001 adopted one rate for all,
-# p-1@1, and weighed rates by seniority, p-2@1, beside it, which it did
-# not adopt; and the ballots of a choice.
-[[consideration]]
-motion = "m-2026-001"
-proposal = "p-2"
-revision = 1
-considered = 2026-01-30
-
+# The proposals a choice weighed, each at the revision it weighed, and
+# its ballots: a simple motion weighs the one proposal it adopts alone.
 # m-2026-030 chose among three proposals for the year's surplus, each at
 # its first revision, and each member's ballot ranks them from 1, none
 # ranking keeping things as they are.

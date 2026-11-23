@@ -8,7 +8,7 @@ export const outcomes = ['weighing', 'adopted', 'not adopted'] as const
 export type Outcome = (typeof outcomes)[number]
 
 // A proposal a motion weighs, at the revision it weighs: whether the
-// motion adopts it or weighs it beside the one it adopts, and where it
+// motion adopts it or a choice weighs it among others, and where it
 // stands by the motion.
 export interface Weighed {
   id: string
@@ -33,7 +33,7 @@ export interface Weighing extends Weighed {
 
 // The graft's data on a motion's page: the proposals it weighs, the
 // adopted one first, and, while what it weighs is still open, the
-// proposals another may weigh beside them, which the reader may add.
+// proposals a choice may weigh among them, which the reader may add.
 export interface OnMotion {
   weighed: Weighing[]
   offered: { value: string; label: string }[]

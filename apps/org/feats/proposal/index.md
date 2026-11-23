@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -179,16 +179,18 @@ full, newest first. Under its Activity, its threads, as a task's.
 
 ## Lanterne
 
-Six proposals (`fixtures/lanterne/proposal.toml`): two competing on the
+Nine proposals (`fixtures/lanterne/proposal.toml`): two competing on the
 pay scale, Hugo's one rate for everyone, `p-1`, adopted by `m-2026-001`,
-which weighed Julien and Sofia's rates by seniority, `p-2`, beside it,
-which stays open; the four-day week, `p-3`, by Léa and Thomas, refused
-at `p-3@1` by `m-2026-002` with Yusuf and Malik objecting, revised into
-a six-month trial and adopted at `p-3@2` by `m-2026-003`; Web's stand-up
-on Tuesdays, `p-4`, which Web authors jointly; Chloé's draft of a shared
-tool library, `p-5`; and Malik's second studio, `p-6`, withdrawn. The
-founding motion grants the assembly and coordination `adopt-proposal`
-(`m-2021-001/83` and `/84`).
+and Julien and Sofia's rates by seniority, `p-2`, which stays open; the
+four-day week, `p-3`, by Léa and Thomas, refused at `p-3@1` by
+`m-2026-002` with Yusuf and Malik objecting, revised into a six-month
+trial and adopted at `p-3@2` by `m-2026-003`; Web's stand-up on
+Tuesdays, `p-4`, which Web authors jointly; Chloé's draft of a shared
+tool library, `p-5`; Malik's second studio, `p-6`, withdrawn; and three
+for the year's surplus, `p-7`, `p-8` and `p-9`, among which the
+assembly's choice `m-2026-030` adopted `p-7`. The founding motion grants
+the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
+`/84`).
 
 ## Tests
 
@@ -197,18 +199,19 @@ founding motion grants the assembly and coordination `adopt-proposal`
   adds him, and he revises it; it is refused publishing before its first
   revision. Amina drafts a competing one. The assembly's motion adopting
   two proposals, or a draft, is refused at its proposal; one adopting
-  Léa's weighs Amina's beside it, nothing is added once a stance is
-  given, and Amina may not withdraw hers while it is weighed. The motion
+  Léa's is refused weighing Amina's beside it, a simple motion weighing
+  one proposal, and nothing is added once a stance is given. The motion
   passes, its close adopts Léa's at the revision weighed as an effect,
   and Amina's stays open, not adopted; she revises it, a motion naming
   its old revision is refused for its latest, and one naming its latest
-  adopts it. An adopted proposal takes no revision. Then the board, a
-  proposal's page and its revisions, and a motion's considered
-  proposals and its Proposals tab, light and dark. Its log folds row for
-  row.
+  adopts it. An adopted proposal takes no revision. A choice weighing two
+  proposals is left open, and Julien may not withdraw his while it is
+  weighed. Then the board, a proposal's page and its revisions, and a
+  motion's considered proposals and its Proposals tab, light and dark.
+  Its log folds row for row.
 - The year (`ts/_e2e/fold.test.ts`) drafts, co-authors, writes, revises,
-  publishes, discusses and withdraws proposals, and its assembly's
-  motion adopts one and weighs another, so every proposal action folds.
+  publishes, discusses and withdraws proposals, its assembly's motion
+  adopts one, and a choice weighs three, so every proposal action folds.
 
 ## Analytics
 

@@ -230,7 +230,7 @@ export const listing = (read) => {
         'more than one author': (p) => (p.author ?? []).length > 1,
         'a circle that authors it jointly': (p) => !!p.joint,
         'a motion that adopted it': (p) => !!p.motion,
-        'a motion that weighed it beside another': holds(ids('graft.motion-proposal', 'consideration', 'proposal')),
+        'a choice that weighed it among others': holds(ids('graft.motion-proposal', 'consideration', 'proposal')),
       },
     },
     payslips: {

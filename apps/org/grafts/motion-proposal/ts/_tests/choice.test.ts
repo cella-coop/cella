@@ -84,7 +84,7 @@ before(async () => {
   // The assembly's choice policies, one a month, each counting by one
   // method, quadratic's a hundred voice credits each.
   for (const [i, method] of methods.entries()) {
-    await db.query(`INSERT INTO motion_proposal.choices (circle, policy, "from", method, credits, adopted) VALUES ('ag', $1, $2, $3, $4, $2)`, [
+    await db.query(`INSERT INTO motion_proposal.choices (circle, policy, "from", method, credits, adopted) VALUES ('ag', $1, $2, $3, $4, $2::date - 1)`, [
       `m-2026-00${i + 1}/1`,
       day(method),
       method,
@@ -144,7 +144,13 @@ test('STAR runs off the two highest scored, each counting the ballots scoring it
 
   const t = await choice('star')
   await cast(t, [...times(2, { 'p-7': 5, 'p-8': 1, 'p-9': 1 }), { 'p-8': 5, 'p-9': 5 }])
-  assert.deepEqual(await outcome(t), { chosen: null, tied: ['p-7', 'p-8', 'p-9'] }, 'second place tied leaves three for the runoff\'s two places')
+  assert.deepEqual(await outcome(t), { chosen: null, tied: ['p-7', 'p-8', 'p-9'] }, 'second place tied, and tied head to head too, leaves three for the runoff\'s two places')
+
+  // p-8 and p-9 tie for second, and two ballots score p-9 above p-8, one p-8 above p-9: p-9 goes to the runoff.
+  const h = await choice('star')
+  await cast(h, [{ 'p-7': 5, 'p-8': 3 }, { 'p-7': 5, 'p-9': 1 }, { 'p-8': 1, 'p-9': 3 }])
+  assert.deepEqual(await rounds(h), ['1 keep 0', '1 p-7 10', '1 p-8 4', '1 p-9 4', '2 p-7 2', '2 p-9 1'])
+  assert.equal(await adopted(h), 'p-7')
 })
 
 test('a ballot gives For where it puts a proposal above keeping things as they are, and Against where it puts none there', async () => {
@@ -333,13 +339,16 @@ test('a choice policy marks one method, quadratic with its credits, is copied in
     `SELECT policy.adopt('web', 'rule', 'Choices are counted by {choice_method: quadratic}, each member spending {choice_credits: 25 | less is stricter}', NULL, 'm-2026-090', 1, '2026-11-03', NULL, NULL)`,
   )
   assert.equal((await db.query(`SELECT motion_proposal.choices_from('m-2026-090/1') AS r`)).rows[0].r, 'm-2026-090/1')
-  assert.equal(await counted('web', '2026-11-03'), 'quadratic')
-  assert.equal(await counted('web', '2026-11-02'), 'plurality', 'from the day it applies')
+  assert.equal(await counted('web', '2026-11-03'), 'plurality', 'adopted on the day, it counts no choice proposed that day')
+  assert.equal(await counted('web', '2026-11-04'), 'quadratic', 'from the next day')
+  await db.query(`UPDATE policy.policy SET ends = '2026-11-10' WHERE id = 'm-2026-090/1'`)
+  assert.equal(await counted('web', '2026-11-09'), 'quadratic')
+  assert.equal(await counted('web', '2026-11-10'), 'plurality', 'an ended rule counts no choice')
   assert.equal(await guard('motion_proposal.copies', { policy: 'm-2026-090/1' }), null)
 
   // A choice of the circle's takes its method and its credits; it names none of its own.
   await db.query(
-    `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ('m-2026-491', 'web', $1, 'Ranked', 'majority', 'majority', '2026-11-03', '2026-11-16')`,
+    `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ('m-2026-491', 'web', $1, 'Ranked', 'majority', 'majority', '2026-11-04', '2026-11-16')`,
     [at(1)],
   )
   await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-2026-491', 1, 'choice', '{}')`)
@@ -347,6 +356,16 @@ test('a choice policy marks one method, quadratic with its credits, is copied in
   await db.query(`UPDATE motion.action SET args = '{"method": "schulze"}' WHERE motion = 'm-2026-491'`)
   assert.equal(
     await guard('motion_proposal.chooses', { motion: 'm-2026-491' }),
-    'a choice is counted by its circle\'s voting method, quadratic in web on 2026-11-03: it names none of its own',
+    'a choice is counted by its circle\'s voting method, quadratic in web on 2026-11-04: it names none of its own',
   )
+})
+
+test('a choice weighing fewer than two proposals is refused its close, a single proposal being a simple motion', async () => {
+  const one = await choice('plurality', 'consent', ['p-7'])
+  assert.equal(
+    await guard('motion_proposal.closes', { motion: one }),
+    `${one} weighs 1 proposal: a choice weighs two or more, so weigh another before it closes; a single proposal is a simple motion, put to adopt it`,
+  )
+  assert.equal(await guard('motion_proposal.closes', { motion: await choice('plurality', 'consent') }), null)
+  assert.equal(await guard('motion_proposal.closes', { motion: 'm-2026-499' }), null, 'a motion that is no choice')
 })

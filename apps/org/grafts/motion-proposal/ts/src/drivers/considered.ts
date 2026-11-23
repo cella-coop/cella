@@ -28,8 +28,8 @@ export async function weighed(db: Db, motion: string): Promise<Weighing[]> {
 
 // The proposals a motion may weigh, by their latest revision: each open,
 // weighed by no motion still open, as `p-3@2: its title`. A motion's New
-// form offers them to adopt, and an open motion's page to weigh beside
-// what it adopts, but those it weighs already.
+// form offers them to adopt, and an open choice's page to weigh among
+// the others, but those it weighs already.
 export async function offered(db: Db, motion: string | null = null): Promise<{ value: string; label: string }[]> {
   const { rows } = await db.query<{ value: string; label: string }>(
     `SELECT l.id AS value, l.id || ': ' || p.title AS label
@@ -43,12 +43,14 @@ export async function offered(db: Db, motion: string | null = null): Promise<{ v
   return rows
 }
 
-// A motion's page: what it weighs, and while it is open and no stance is
-// given, what the reader, seated in its circle, may have it weigh besides.
+// A motion's page: what it weighs, and while it is an open choice and no
+// stance is given, what the reader, seated in its circle, may have it
+// weigh among the others.
 export async function onMotion(db: Db, motion: string): Promise<OnMotion | null> {
   const { rows } = await db.query<{ open: boolean }>(
     `SELECT m.closed IS NULL AND NOT EXISTS (SELECT FROM motion.vote v WHERE v.motion = m.id)
-            AND circle_person.sits_in(cella.reader(), m.circle, cella.verdict_date()) AS open
+            AND circle_person.sits_in(cella.reader(), m.circle, cella.verdict_date())
+            AND EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'choice') AS open
      FROM motion.motion m WHERE m.id = $1`,
     [motion],
   )

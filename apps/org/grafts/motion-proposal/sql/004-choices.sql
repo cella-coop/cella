@@ -78,15 +78,25 @@ BEGIN
 END
 $$;
 
--- The choice policy applying in a circle latest on a day, on the day or
--- before; none where none does.
+-- The choice policy counting a circle's choices proposed on a day: the
+-- one applying there latest, on the day or before, adopted before the
+-- day, so one adopted later on a day a choice is proposed counts none
+-- proposed that day, and not ended by it, by `motion:policy:end` or a
+-- rule replacing it; none where none does. It runs as its owner, so every
+-- reader of a choice reads the method its guards count it by.
 CREATE FUNCTION motion_proposal.in_force(circle text, day date) RETURNS SETOF motion_proposal.choices
-LANGUAGE sql STABLE
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT * FROM motion_proposal.choices x
-  WHERE x.circle = in_force.circle AND x."from" <= in_force.day
+  SELECT x.* FROM motion_proposal.choices x
+  LEFT JOIN policy.policy p ON p.id = x.policy
+  WHERE x.circle = in_force.circle AND x."from" <= in_force.day AND x.adopted < in_force.day
+    AND (p.ends IS NULL OR p.ends > in_force.day)
   ORDER BY x."from" DESC, x.adopted DESC, x.policy DESC LIMIT 1;
 END;
+
+COMMENT ON FUNCTION motion_proposal.in_force(text, date) IS 'audience: shared by circle, day: the voting method and settings a circle''s choices are counted by, for whoever reads its choices';
+REVOKE EXECUTE ON FUNCTION motion_proposal.in_force(text, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION motion_proposal.in_force(text, date) TO cella_app, cella_guards;
 
 -- The method a circle's choices proposed on a day are counted by: its
 -- choice policy's, or plurality where none applies.

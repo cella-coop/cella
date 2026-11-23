@@ -50,9 +50,9 @@ export function governance(read, fail) {
   }
   // A proposal is its circle's, by authors the coop knows; one adopted
   // names the closed motion that adopts it at the revision it names, or
-  // the closed choice that weighs it at that revision, and
-  // each a motion weighed beside the one it adopts is a revision the
-  // proposal holds, on a motion there is.
+  // the closed choice that weighs it at that revision; and
+  // each a choice weighed is a revision the
+  // proposal holds, on a choice there is.
   const people = new Set((read('person').person ?? []).map((x) => x.address))
   const motions = new Map((read('motion').motion ?? []).map((d) => [d.id, d]))
   const weighed = read('graft.motion-proposal').consideration ?? []
@@ -77,6 +77,9 @@ export function governance(read, fail) {
   for (const c of weighed) {
     if (!motions.has(c.motion) || !revised(`${c.proposal}@${c.revision}`)) {
       fail(`consideration of ${c.proposal}@${c.revision}: no such motion or revision`)
+    }
+    if (!(motions.get(c.motion)?.action ?? []).some((m) => m.kind === 'choice')) {
+      fail(`consideration of ${c.proposal}@${c.revision}: ${c.motion} is no choice, and a simple motion weighs the one proposal it adopts alone`)
     }
   }
   // A ballot is on a choice weighing two proposals or more, its member's

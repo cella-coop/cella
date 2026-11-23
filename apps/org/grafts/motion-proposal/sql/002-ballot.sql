@@ -184,19 +184,35 @@ BEGIN ATOMIC
 END;
 
 -- STAR: the scores totalled, then a runoff of the two highest, each's
--- value the ballots scoring it above the other. Where a tie leaves more
--- than two in the runoff's places, the second round holds them all at 0,
--- tied.
+-- value the ballots scoring it above the other. Where one leads and
+-- several tie for second, the second place is the one of them more
+-- ballots score above each other one, head to head. Where a tie still
+-- leaves more than two in the runoff's places, the second round holds
+-- them all at 0, tied.
 CREATE FUNCTION motion_proposal.star(ref text) RETURNS TABLE (round integer, option text, value numeric)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH t AS (SELECT * FROM motion_proposal.totals(ref)),
-  f AS (SELECT t.option FROM (SELECT t.option, rank() OVER (ORDER BY t.value DESC) AS r FROM t) t WHERE t.r <= 2)
+  r AS (SELECT t.option, rank() OVER (ORDER BY t.value DESC) AS r FROM t),
+  p AS (SELECT * FROM motion_proposal.preferences(ref)),
+  -- Head to head, the ballots scoring `a` above `b`.
+  h AS (SELECT a.option AS a, b.option AS b, count(*) FILTER (WHERE a.value > b.value) AS n
+        FROM p a JOIN p b ON b.member = a.member AND b.option <> a.option GROUP BY a.option, b.option),
+  s AS (
+    SELECT x.option FROM r x
+    WHERE x.r = 2 AND (SELECT count(*) FROM r y WHERE y.r = 2) > 1
+      AND NOT EXISTS (
+        SELECT FROM r y WHERE y.r = 2 AND y.option <> x.option
+          AND coalesce((SELECT h.n FROM h WHERE h.a = x.option AND h.b = y.option), 0)
+            <= coalesce((SELECT h.n FROM h WHERE h.a = y.option AND h.b = x.option), 0)
+      )
+  ),
+  f AS (SELECT r.option FROM r WHERE r.r = 1 OR (r.r = 2 AND (NOT EXISTS (SELECT FROM s) OR r.option IN (SELECT s.option FROM s))))
   SELECT t.round, t.option, t.value FROM t
   UNION ALL
   SELECT 2, f.option, CASE WHEN (SELECT count(*) FROM f) = 2 THEN (
-    SELECT count(*) FROM motion_proposal.preferences(ref) a
-    JOIN motion_proposal.preferences(ref) b ON b.member = a.member AND b.option <> a.option AND b.option IN (SELECT f.option FROM f)
+    SELECT count(*) FROM p a
+    JOIN p b ON b.member = a.member AND b.option <> a.option AND b.option IN (SELECT f.option FROM f)
     WHERE a.option = f.option AND a.value > b.value
   ) ELSE 0 END::numeric
   FROM f;
@@ -361,10 +377,24 @@ BEGIN ATOMIC
   LEFT JOIN motion_proposal.considered c ON c.motion = m.id AND c.proposal = x.proposal AND c.adopts;
 END;
 
+-- motion:motion:close: a choice weighs two proposals or more, since none
+-- fewer takes a ballot and it could never pass; a single proposal is a
+-- simple motion.
+CREATE FUNCTION motion_proposal.closes(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT c.motion || ' weighs ' || w.n || CASE WHEN w.n = 1 THEN ' proposal' ELSE ' proposals' END
+      || ': a choice weighs two or more, so weigh another before it closes; a single proposal is a simple motion, put to adopt it'
+  FROM motion_proposal.choice c
+  CROSS JOIN LATERAL (SELECT count(*) AS n FROM motion_proposal.considered x WHERE x.motion = c.motion) w
+  WHERE c.motion = payload ->> 'motion' AND w.n < 2;
+END;
+
 SELECT motion.register_ask_guard('motion_proposal.chooses(jsonb)', 'motion-proposal');
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion-proposal:ballot:cast', 'motion_proposal.casts(jsonb)', 'motion-proposal'),
-  ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal');
+  ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal'),
+  ('motion:motion:close', 'motion_proposal.closes(jsonb)', 'motion-proposal');
 
 -- What a motion may decide among proposals: a choice, naming no method,
 -- the New form showing the chosen circle's from what this graft adds to

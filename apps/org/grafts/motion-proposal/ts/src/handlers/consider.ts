@@ -6,7 +6,7 @@ import type { Consider, Considered } from '../models/consideration.ts'
 
 type Action = keyof typeof actions
 
-// Has a motion weigh a proposal beside what it adopts, at a revision, on
+// Has a choice weigh a proposal among the others, at a revision, on
 // the verdict date, in the motion's circle, which the payload names for
 // the power's guard. `motion_proposal.considers` refuses it once the
 // motion has a stance or is closed, for a proposal not open, at a

@@ -124,11 +124,8 @@ type Action = { kind: string; args: Record<string, string | number> }
 // A motion of `circle` that every member on its roll consents to, closed
 // on its deadline by Camille, the close carrying what it decides: its id.
 const motions = new Map<string, string>()
-async function proposed(name: string, circle: string, title: string, actions: Action[], deadline: string, weighs: { proposal: string; revision: number }[] = []) {
+async function proposed(name: string, circle: string, title: string, actions: Action[], deadline: string) {
   const { motion } = settled(await propose({ circle, title, procedure: 'consent', deadline, body: '', actions }, as(camille))) as { motion: string }
-  for (const w of weighs) {
-    settled(await consider({ motion, ...w }, as(camille)))
-  }
   for (const { member } of await all<{ member: string }>(
     `SELECT r.member FROM motion.roll r JOIN membership.member m ON m.address = r.member WHERE r.motion = $1 AND m.status = 'active'`,
     [motion],
@@ -344,7 +341,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'end', args: { policy: adopts } },
     { kind: 'adopt', args: { version: motions.get('handbook') ?? '' } },
     { kind: 'proposal', args: { revision: `${motions.get('hours')}@1` } },
-  ], '2026-10-31', [{ proposal: motions.get('flexible') ?? '', revision: 1 }])
+  ], '2026-10-31')
   await proposed('finance', 'coordination', 'Finance sits in Brand', [{ kind: 'seat-role', args: { circle: 'brand', role: 'finance' } }], '2026-10-31')
   await proposed('exclusion', 'ag', 'Exclude Malik', [{ kind: 'exclude', args: { member: malik } }], '2026-11-07')
   settled(await message({ motion: motions.get('assembly') ?? '', member: yusuf, reply: null, body: 'Design needs its own circle.' }, as(yusuf)))
@@ -377,9 +374,20 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   await closed('finance')
   settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   settled(await payIn({ member: nadia, cents: 1_000_00 }, as(julien)))
-  // The assembly's choices are counted by approval now: a choice weighs
-  // the proposal it did not adopt and the fixture's two open ones, each
-  // member on its roll approving, most of them the training fund.
+  await proposed('unseat', 'coordination', 'Finance leaves Brand', [{ kind: 'unseat-role', args: { circle: 'brand', role: 'finance' } }], '2026-11-07')
+  await proposed('suspension', 'ag', 'Suspend Malik and Chloé, and unseat Sofia from Design', [
+    { kind: 'suspend', args: { member: malik } },
+    { kind: 'suspend', args: { member: chloe } },
+    { kind: 'unseat', args: { circle: 'design', member: sofia } },
+  ], '2026-11-08')
+})
+
+test('2 November: the assembly chooses among three proposals by approval; October\'s time is approved and its pay run paid; Thomas draws on his account; the 2025 distribution is approved; Bastien is hired; October closes', async () => {
+  await on('2026-11-02')
+  // The assembly's choices are counted by approval from the day after it
+  // adopted it: a choice weighs Sofia's open proposal and the fixture's
+  // two open ones, each member on its roll approving, all of them the
+  // training fund.
   const { motion: choice } = settled(await propose({ circle: 'ag', title: 'What we take up next', procedure: 'consent', deadline: '2026-11-07', body: '', actions: [{ kind: 'choice', args: {} }] }, as(camille))) as { motion: string }
   for (const p of [motions.get('flexible') ?? '', 'p-8', 'p-9']) {
     settled(await consider({ motion: choice, proposal: p, revision: 1 }, as(camille)))
@@ -391,16 +399,6 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
     settled(await cast({ motion: choice, member, marks: i % 3 ? { 'p-8': 1 } : { 'p-8': 1, 'p-9': 1 } }, as(member)))
   }
   motions.set('choice', choice)
-  await proposed('unseat', 'coordination', 'Finance leaves Brand', [{ kind: 'unseat-role', args: { circle: 'brand', role: 'finance' } }], '2026-11-07')
-  await proposed('suspension', 'ag', 'Suspend Malik and Chloé, and unseat Sofia from Design', [
-    { kind: 'suspend', args: { member: malik } },
-    { kind: 'suspend', args: { member: chloe } },
-    { kind: 'unseat', args: { circle: 'design', member: sofia } },
-  ], '2026-11-08')
-})
-
-test('2 November: October\'s time is approved and its pay run paid; Thomas draws on his account; the 2025 distribution is approved; Bastien is hired; October closes', async () => {
-  await on('2026-11-02')
   for (const { member, circle, submitted } of await all<{ member: string; circle: string; submitted: string | null }>(
     `SELECT p.member, p.circle, p.submitted FROM timesheet.period p WHERE p.month = '2026-10' AND p.member IN (SELECT member FROM payslip.salary WHERE "from" <= '2026-10-01') ORDER BY p.member, p.circle`,
   )) {

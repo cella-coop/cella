@@ -1,6 +1,6 @@
 // The graft's write, its reaction, its reads and its slice, which the
 // shell mounts: on a motion's page, the proposals it weighs and one more
-// to weigh beside them; on the New motion form, the proposals a motion may
+// a choice weighs among them; on the New motion form, the proposals a motion may
 // adopt; on the proposals, each one's stage and the motion weighing it,
 // and on a proposal's page the motions that weighed it; and, once a
 // passing motion closes, the proposal it adopts adopted.

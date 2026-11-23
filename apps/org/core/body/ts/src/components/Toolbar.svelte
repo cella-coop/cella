@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, verb, Field, FormatBar, Popover } from '@cella/org-ui'
+  import { FormatBar, LinkEditor, Popover } from '@cella/org-ui'
   import { useEditor } from '../hooks/useEditor.ts'
 
   // The toolbar over a selection: bold, italic and code, and a link, whose
@@ -16,20 +16,9 @@
 
 {#if bar && !ed.chosen.range}
   <FormatBar x={bar.x} y={bar.y} {tools} onchoose={(key) => ed.input.mark(key as 'bold' | 'italic' | 'code')}>
-    <Popover label="Link (Ctrl-K)" menu={false}>
-      {#snippet trigger()}
-        <span data-link>Link</span>
-      {/snippet}
-      <form
-        data-href
-        onsubmit={(e) => {
-          e.preventDefault()
-          ed.menu.setLink()
-        }}
-      >
-        <Field label="Link to" name="href" bind:value={ed.menu.href} />
-        <Button lead={verb('Link')} type="submit">Link</Button>
-      </form>
+    <Popover label="Link (Ctrl-K)" menu={false} data-link>
+      {#snippet trigger()}Link{/snippet}
+      <LinkEditor bind:href={ed.menu.href} onsubmit={() => ed.menu.setLink()} />
     </Popover>
   </FormatBar>
 {/if}

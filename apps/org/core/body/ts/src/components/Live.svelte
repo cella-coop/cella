@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Note, type Embeds } from '@cella/org-ui'
+  import { BodyBanner, Note, type Embeds } from '@cella/org-ui'
   import Editor from './Editor.svelte'
   import Reader from './Reader.svelte'
   import { useBody } from '../hooks/useBody.ts'
@@ -47,9 +47,9 @@
   const saved = $derived(`Edits ${state}`)
 </script>
 
-<div data-body={body.live?.writable ? 'edit' : 'read'} data-hash={body.live?.hash ?? ''} data-state={state}>
+<BodyBanner writable={!!body.live?.writable} hash={body.live?.hash ?? ''} {state}>
   <Note text={banner ?? ''} />
-</div>
+</BodyBanner>
 {#if body.doc && body.live?.writable}
   <Editor doc={body.doc} name={data.title} {embeds} />
 {:else}

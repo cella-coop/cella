@@ -233,23 +233,6 @@ const inputs = [
 // exemption, but the streams that make it so land one at a time).
 const shellRoot = /^apps\/[^/]+\/(ts|rs)\//
 const kitBound = new Set([
-  // core body's own editing chrome: the kit already owns its
-  // presentational blocks (Paragraph, Heading, Quote, List, Item,
-  // Todo, Code, Divider, Embed, the toolbar and the slash menu, each
-  // already composing it); folding body's 18 copied blocks into one
-  // core Body with useBody(collection) is its own stream, left.
-  'apps/org/core/body/ts/src/components/Block.svelte',
-  'apps/org/core/body/ts/src/components/Body.svelte',
-  'apps/org/core/body/ts/src/components/Live.svelte',
-  'apps/org/core/body/ts/src/components/ReadEmbed.svelte',
-  'apps/org/core/body/ts/src/components/ReadList.svelte',
-  'apps/org/core/body/ts/src/components/Runs.svelte',
-  'apps/org/core/body/ts/src/components/Slash.svelte',
-  'apps/org/core/body/ts/src/components/Text.svelte',
-  'apps/org/core/body/ts/src/components/Thread.svelte',
-  'apps/org/core/body/ts/src/components/Threads.svelte',
-  'apps/org/core/body/ts/src/components/Toolbar.svelte',
-  'apps/org/core/body/ts/src/components/kinds/Embed.svelte',
   // a mention drawn as its own card, two bindings still draw by hand;
   // Mention becoming a Chip inline is its own stream too.
   'apps/org/feats/motion/core/ts/src/components/Card.svelte',

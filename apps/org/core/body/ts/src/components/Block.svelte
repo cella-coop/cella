@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DragHandle } from '@cella/org-ui'
+  import { blocks, DragHandle } from '@cella/org-ui'
   import { useEditor } from '../hooks/useEditor.ts'
   import { atomic, type TreeID } from '../models/blocks.ts'
   import { bodies } from './kinds/index.ts'
@@ -24,19 +24,19 @@
 </script>
 
 {#if view && Body}
-  <div class="block" data-row={id} data-kind={view.kind} data-last={last || undefined} data-selected={ed.chosen.selected.has(id) || undefined}>
-    <div class="line" data-drag-item="blocks" data-drag-index={index} data-drop={drop} data-dragging={ed.drag.dragging('blocks', index) || undefined}>
+  <blocks.Block data-row={id} data-kind={view.kind} data-last={last || undefined} data-selected={ed.chosen.selected.has(id) || undefined}>
+    <blocks.Line data-drag-item="blocks" data-drag-index={index} data-drop={drop} data-dragging={ed.drag.dragging('blocks', index) || undefined}>
       <DragHandle {label} />
-      <div class="body" data-content role={listed ? 'list' : undefined}>
+      <blocks.Body data-content role={listed ? 'list' : undefined}>
         <Body {view} />
-      </div>
-    </div>
+      </blocks.Body>
+    </blocks.Line>
     {#if view.children.length}
-      <div class="children">
+      <blocks.Children>
         {#each view.children as child (child)}
           <Block id={child} />
         {/each}
-      </div>
+      </blocks.Children>
     {/if}
-  </div>
+  </blocks.Block>
 {/if}

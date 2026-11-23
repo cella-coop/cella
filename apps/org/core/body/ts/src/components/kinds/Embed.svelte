@@ -16,8 +16,8 @@
 
 <blocks.Embed data-atomic={view.id} contenteditable="false">
   {#if found && !view.props.ref}
-    <div class="pick">
-      <span class="kind">{found.embed.label}</span>
+    <blocks.Pick>
+      <blocks.Kind>{found.embed.label}</blocks.Kind>
       <Select
         fit
         focus
@@ -26,10 +26,10 @@
         options={choices.map((c) => ({ value: c.ref, label: `${c.label} · ${c.ref}` }))}
         bind:value={() => '', (ref) => ref && ed.menu.pick(view.id, String(view.props.embed), ref)}
       />
-    </div>
+    </blocks.Pick>
   {:else if found}
     <found.embed.block ref={view.props.ref ?? ''} data={found.data} />
   {:else}
-    <div class="unknown">{view.props.embed} {view.props.ref}</div>
+    <blocks.Unknown>{view.props.embed} {view.props.ref}</blocks.Unknown>
   {/if}
 </blocks.Embed>

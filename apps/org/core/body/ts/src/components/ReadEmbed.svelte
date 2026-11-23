@@ -9,6 +9,6 @@
   {#if found}
     <found.embed.block {ref} data={found.data} />
   {:else}
-    <div class="unknown">{kind} {ref}</div>
+    <blocks.Unknown>{kind} {ref}</blocks.Unknown>
   {/if}
 </blocks.Embed>

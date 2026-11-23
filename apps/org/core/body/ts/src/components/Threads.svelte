@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Form, Hidden, RichField } from '@cella/org-ui'
+  import { Composer } from '@cella/org-ui'
   import { threads, type Comment, type Named } from '../models/thread.ts'
   import { useThreads } from '../hooks/useThreads.ts'
   import Thread from './Thread.svelte'
@@ -47,10 +47,5 @@
   <Thread thread={t} {post} {resolve} {react} {reactions} {discuss} suggest={box.suggest} onreply={() => box.answer(t.root.id)} />
 {/each}
 {#if discuss}
-  <div data-box>
-    <Form action={post} bare>
-      <Hidden name="parent" value="" />
-      <RichField label="Comment" name="text" placeholder="Leave a comment…" send="Comment" suggest={box.suggest} />
-    </Form>
-  </div>
+  <Composer boxed={true} action={post} hidden={{ parent: '' }} label="Comment" placeholder="Leave a comment…" send="Comment" suggest={box.suggest} />
 {/if}

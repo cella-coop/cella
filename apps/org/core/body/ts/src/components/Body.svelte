@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Note, type Embeds } from '@cella/org-ui'
+  import { BodyBanner, Note, type Embeds } from '@cella/org-ui'
   import Reader from './Reader.svelte'
   import { LazyState } from '../hooks/LazyState.svelte.ts'
   import type { Bodied } from '../models/body.ts'
@@ -36,8 +36,8 @@
 {:else}
   <!-- The server's own output, and the browser's until `Live` attaches:
        same markup, so nothing shifts when it does. -->
-  <div data-body="read" data-hash="" data-state="opening">
+  <BodyBanner writable={false} state="opening">
     <Note text="Opening the body" />
-  </div>
+  </BodyBanner>
   <Reader {canon} label={props.data.title} embeds={props.embeds ?? {}} readonly={false} />
 {/if}

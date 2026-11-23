@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CaretMenu } from '@cella/org-ui'
+  import { CaretMenu, Suggested } from '@cella/org-ui'
   import { useEditor } from '../hooks/useEditor.ts'
   import type { Item } from '../hooks/MenuState.svelte.ts'
 
@@ -15,8 +15,7 @@
          is its record's own ref; the menu keys its items itself. -->
     {#snippet item(it)}
       {const i = $derived(it as Item)}
-      <span>{i.label}</span>
-      <span class="hint">{i.hint}</span>
+      <Suggested hint={i.hint}>{i.label}</Suggested>
     {/snippet}
   </CaretMenu>
 {/if}

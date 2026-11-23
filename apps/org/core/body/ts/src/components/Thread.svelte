@@ -56,18 +56,17 @@
       </Form>
     {/if}
   {/snippet}
-  <div data-comment={c.id}>
-    <Message
-      author={c.author}
-      name={c.name === 'redacted' ? 'erased' : c.name}
-      at={c.posted}
-      {depth}
-      actions={discuss || (reactions && react) ? actions : undefined}
-      foot={reactions && c.reactions.some((r) => r.count > 0) ? chips : undefined}
-    >
-      <Rich text={c.text} {words} />
-    </Message>
-  </div>
+  <Message
+    data-comment={c.id}
+    author={c.author}
+    name={c.name === 'redacted' ? 'erased' : c.name}
+    at={c.posted}
+    {depth}
+    actions={discuss || (reactions && react) ? actions : undefined}
+    foot={reactions && c.reactions.some((r) => r.count > 0) ? chips : undefined}
+  >
+    <Rich text={c.text} {words} />
+  </Message>
 {/snippet}
 
 {#snippet replying()}
@@ -77,11 +76,9 @@
   </Form>
 {/snippet}
 
-<div data-thread={root.id} data-resolved={root.resolved ?? ''}>
-  <Conversation resolved={root.resolved ? `Resolved on ${date(root.resolved)}` : null} reply={discuss && !root.resolved ? replying : undefined}>
-    {@render said(root, 0)}
-    {#each thread.replies as r (r.id)}
-      {@render said(r, 1)}
-    {/each}
-  </Conversation>
-</div>
+<Conversation data-thread={root.id} data-resolved={root.resolved ?? ''} resolved={root.resolved ? `Resolved on ${date(root.resolved)}` : null} reply={discuss && !root.resolved ? replying : undefined}>
+  {@render said(root, 0)}
+  {#each thread.replies as r (r.id)}
+    {@render said(r, 1)}
+  {/each}
+</Conversation>

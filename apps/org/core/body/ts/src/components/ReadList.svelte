@@ -3,7 +3,6 @@
   import type { Block } from '../models/canonical.ts'
   import ReadList from './ReadList.svelte'
   import ReadEmbed from './ReadEmbed.svelte'
-  import Runs from './Runs.svelte'
 
   // Sibling blocks as a reader shows them, drawing the kit's own block
   // components, the editor's without its editing: numbers counted among
@@ -18,29 +17,29 @@
 </script>
 
 {#each list as b, i (i)}
-  <div class="block" data-kind={b.type}>
-    <div class="line">
-      <div class="body" role={b.type === 'bullet' || b.type === 'numbered' ? 'list' : undefined}>
+  <blocks.Block data-kind={b.type}>
+    <blocks.Line>
+      <blocks.Body role={b.type === 'bullet' || b.type === 'numbered' ? 'list' : undefined}>
         {#if b.type === 'heading'}
           <blocks.Heading level={level(b)}>
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Heading>
         {:else if b.type === 'todo'}
           <blocks.Todo checked={b.checked === true} disabled>
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Todo>
         {:else if b.type === 'bullet' || b.type === 'numbered'}
           <blocks.Item numbered={b.type === 'numbered'} number={numbers[i]} {depth}>
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Item>
         {:else if b.type === 'quote'}
           <blocks.Quote>
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Quote>
         {:else if b.type === 'code'}
           <blocks.Code>
             {#snippet language()}{b.language ?? 'text'}{/snippet}
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Code>
         {:else if b.type === 'divider'}
           <blocks.Divider />
@@ -48,15 +47,15 @@
           <ReadEmbed kind={String(b.embed ?? '')} ref={String(b.ref ?? '')} {embeds} />
         {:else}
           <blocks.Paragraph>
-            <div class="text"><Runs runs={b.runs ?? []} /></div>
+            <blocks.Text runs={b.runs ?? []} />
           </blocks.Paragraph>
         {/if}
-      </div>
-    </div>
+      </blocks.Body>
+    </blocks.Line>
     {#if b.children?.length}
-      <div class="children">
+      <blocks.Children>
         <ReadList blocks={b.children} depth={depth + 1} {embeds} />
-      </div>
+      </blocks.Children>
     {/if}
-  </div>
+  </blocks.Block>
 {/each}

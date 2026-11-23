@@ -8,11 +8,12 @@ ALTER EXTENSION cella UPDATE;
 -- actors: when the record was created and last updated, and by whom, as
 -- the core read gives every collection's rows them. A forgone effect
 -- changed nothing and counts for neither; an id no entry names has no
--- row. A thousand ids or fewer, as a page's, are found through the log's
--- index; more, as a view keeping every row by them asks, by one read of
--- the log, since the index looks many ids up at once at a cost that grows
--- with the square of their number. What it gives, an entry's date and
--- actor and the ids `cella.records` names, is every reader's already.
+-- row. Each id asked, once however often it is asked, is looked up in the
+-- log's index by itself, so the cost grows with the ids and the entries
+-- about them, never with the log; its first and latest, the lowest and
+-- highest numbered settled entries the index finds, are then read by
+-- their numbers. What it gives, an entry's date and actor and the ids
+-- `cella.records` names, is every reader's already.
 --
 -- A record the log's first entry carried, as a founding carries the
 -- state a scope held before its log, was made before the log, so no

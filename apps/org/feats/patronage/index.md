@@ -16,7 +16,7 @@ anyone can replay from the log.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| terms | `id`, `policy`, `from`, `salary`, `hours`, `equal`, `capital`, `interest`, `adopted` | the statutes' terms for the work share, copied from the rule (`policy`) a motion adopted, from the fiscal year it applies in: the weights, in percent, by which it divides by pay, by time worked and in equal parts, adding up to 100, the percent of an associate's part that buys shares, and the highest rate of interest, in percent, the capital earns; terms with no rate pay none |
+| terms | `id`, `policy`, `from`, `salary`, `hours`, `equal`, `capital`, `interest`, `adopted` | the statutes' terms for the work share, copied from the rule (`policy`) a motion adopted, from the fiscal year it applies in: the weights, in percent, by which it divides by pay, by time worked and in equal parts, adding up to 100, the percent of an associate's part that buys shares, and the highest rate of interest, in percent, the capital earns where the rule marks one, 0 where it does not: the capital's terms (`account`) hold the rate, and this one governs a year only until they set one |
 | distribution | `id`, `year`, `surplus`, `basis`, `approved?`, `distributed?` | one per financial year's surplus; `basis` is how the work share divides, as its year's terms say: by `salary`, `hours`, `equal` or a `mix` |
 | share | `kind`, `percent`, `amount` | `work`, `legal` (the legal reserve), `development` (the development fund) or `interest` (on capital); a share of nothing has no row |
 | part | `distribution`, `worker`, `basis`, `quantity`, `amount` | a worker's part of a distribution's work share on one basis: what they were paid (cents), the minutes they worked, or one equal part, and the cents it gave them |
@@ -31,7 +31,9 @@ by revenue, which the law does not offer. Employing a part in shares is
 reserved to the associates employed in the coop (art. R3323-11), and
 what is employed so is blocked five years from the first day of the
 sixth month after the year (art. L3324-10). The interest on capital is
-at most the rate the statutes set, which the law caps at the average of
+at most the rate the statutes set, a clause of the capital's terms, the
+account feat's, which this feat reads through `account-patronage`; the
+law caps it at the average of
 the rates of return on private companies' bonds (the TMO) the minister
 published in the three calendar years before the assembly, plus two
 points (loi n° 47-1775 du 10 septembre 1947, art. 14): 5,36 % for an
@@ -72,7 +74,8 @@ distribution is approved.
   floors are judged at its approval. Percents are sent in hundredths.
 - **terms.adopt** follows the adoption of a rule whose values are named
   for this feat (`patronage_salary`, `patronage_hours`, `patronage_equal`,
-  `patronage_capital`, `patronage_interest`, each a share in percent),
+  `patronage_capital`, each a share in percent, and `patronage_interest`,
+  which a rule may leave out since the capital's terms hold the rate),
   which `motion-patronage` carries once the adoption settles
   ([policies](../../../../_corpus/doc/architecture.md#policies)); it
   cites the motion that adopted the rule, settles only if that motion
@@ -144,10 +147,15 @@ What it does not own:
   parts, `patronage-timesheet`'s by time worked, each the graft that knows
   the basis;
 - that 15 % goes to the legal reserve until it reaches the highest amount
-  the capital ever reached (art. 33, 1°), that the interest on capital is
-  at most its terms' rate of the capital (loi n° 47-1775, art. 14), and
-  the split's entry: `patronage-transaction`'s, since the reserve and the
-  capital are balances of the journal;
+  the capital ever reached (art. 33, 1°), and the split's entry:
+  `patronage-transaction`'s, since the reserve and the capital are
+  balances of the journal;
+- the rate of interest the capital earns in a year: `account-patronage`'s,
+  read from the capital's terms, or from this feat's terms for a year
+  no capital terms set one; and that the interest on capital is at most
+  that rate of the capital (loi n° 47-1775, art. 14):
+  `account-membership-patronage-transaction`'s, the graft that sees the
+  rate and the journal's capital both;
 - what of a part buys shares and what is paid: `account-membership-patronage`'s,
   and the shares credited to the associates' capital accounts and the
   return to the federation: `account-membership-patronage-transaction`'s.
@@ -171,11 +179,16 @@ shown, never refused.
 
 `patronage` (`core/sql/`):
 
-- `patronage.terms`: the statutes' terms for the work share and the
-  interest on capital (`interest`, added by `005-interest.sql`),
-  each copied from its rule, `stays_adopted` keeping them as they were;
+- `patronage.terms`: the statutes' terms for the work share, each
+  copied from its rule, `stays_adopted` keeping them as they were;
   `terms_for(year)` names the terms governing a year and
-  `basis_of(terms)` what they divide by.
+  `basis_of(terms)` what they divide by. Their `interest`, added by
+  `005-interest.sql`, is the rate of interest on capital that terms
+  adopted before the capital's terms held it carry: the rate is the
+  capital's clause, the account feat's terms', and
+  `account-patronage` reads it from here only for a year no capital
+  terms set one; since `012-interest.sql` a rule need not mark it, and
+  terms whose rule marks none carry 0.
 - `patronage.ceiling`: art. 14's ceiling on the interest on capital by
   the year of the assembly, its rate in hundredths and the six TMO rates
   it averages, plus two points, each with the Trésor's publication it is
@@ -185,7 +198,8 @@ shown, never refused.
 - `007-rule.sql`: `patronage.work(marked)`, `patronage.reads(marked)` and
   `patronage.terms_flaw(marked)`, a rule's values by name, typed, whether
   it marks a value of this feat's, and what is wrong with the terms they
-  would make, or null: all five marked, each a share of at most all, the
+  would make, or null: the four shares of the work share marked, and
+  `patronage_interest` where it is, each a share of at most all, the
   weights adding up to 100; `patronage.terms_from(ref)` copies a rule's
   values into terms, or refuses them (SQLSTATE `09000`).
 - `patronage.distribution` and `patronage.share`: a year's surplus, the
@@ -286,8 +300,9 @@ distributed. `core/ts/_tests/terms.test.ts`: the terms governing a
 year and what they divide by; each basis's portion, adding up to the
 work share; parts that add up pass, one missing or a basis the terms do
 not name is refused; parts are made only in the write that approves and
-never change; a work share rule marks the five shares and divides the
-whole of it; terms are copied from it, those that would govern an
+never change; a work share rule marks the four shares of the work
+share, its rate of interest optional, a rule marking none making terms
+of 0 %, and divides the whole of it; terms are copied from it, those that would govern an
 approved year are refused, and adopted terms never change.
 `core/ts/_tests/drafts.test.ts`: a split drafted under adopted
 terms whose shares make its surplus passes, a year with no terms,
@@ -321,7 +336,8 @@ on its figures: the work share's split by basis, the weight of pay, of
 time worked and of equal parts each a part of one bar of the whole; the
 percent of an associate's part employed in shares and its lock, five
 years from the first day of the sixth month after the year, said as the
-date it gives the terms' first year; and the interest cap against
+date it gives the terms' first year; and the interest cap, the rate
+`account-patronage` reads for the terms' first year, against
 art. 14's ceiling for the assembly of that year, the cap marked where it
 is over it and the ceiling said not recorded for a year
 `patronage.ceiling` does not hold. Below the figures, as their

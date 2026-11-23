@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-11-22
+updated = 2026-11-23
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -20,7 +20,7 @@ posted to it, which the `account-transaction` graft reads from the
 |---|---|---|
 | account | `code`, `label`, `kind`, `cash`, `parent?`, `holder?`, `frozen` | `code` is unique in the scope and follows the national chart (the French PCG for a SCOP), its `label` in English |
 | period | `month`, `closed?` | one per month of the fiscal year; open until closed, never reopened |
-| terms | `id`, `policy`, `from`, `share`, `minimum`, `instalments`, `delay`, `repayments`, `adopted` | the statutes' capital clauses, copied from the rule (`policy`) a motion adopted, from the day it applies: the value of a share, the fewest shares an associate subscribes, the most monthly instalments they pay them in, the months after an exit before the first repayment and the number of yearly repayments |
+| terms | `id`, `policy`, `from`, `share`, `minimum`, `instalments`, `delay`, `repayments`, `interest`, `adopted` | the statutes' capital clauses, copied from the rule (`policy`) a motion adopted, from the day it applies: the value of a share, the fewest shares an associate subscribes, the most monthly instalments they pay them in, the months after an exit before the first repayment, the number of yearly repayments, and the highest rate of interest, in percent, the capital earns, or none where the rule sets none |
 | rubric | `id`, `sheet`, `n`, `kind`, `label`, `side?`, `prefixes`, `adds`, `subtracts` | a rubric of the balance sheet or the income statement, in the order the PCG's models list them for a small company: a `heading`; a `line`, gathering the accounts whose code its longest matching prefix names, debit positive on the `debit` side (assets, expenses) and credit positive on the `credit` side (liabilities, income); or a `total`, adding and subtracting other rubrics of its sheet |
 | report | `id`, `kind`, `since`, `until`, `before`, `closed` | a span the statements are drawn for, derived from the periods: each month (`2026-10`), quarter (`2026-Q4`) and year (`2026`) holding one, against the span of the same length before it, closed once every period of it is |
 
@@ -94,8 +94,9 @@ day their rule applies.
   `account-membership-transaction` graft's.
 - **terms.adopt** follows the adoption of a rule whose values are named
   for this feat (`account_share`, `account_minimum`,
-  `account_instalments`, `account_delay`, `account_repayments`), which
-  `account-motion` carries once the adoption settles
+  `account_instalments`, `account_delay`, `account_repayments`, and
+  `account_interest`, a share in percent, which a rule may leave out),
+  which `account-motion` carries once the adoption settles
   ([policies](../../../../_corpus/doc/architecture.md#policies)); it
   cites the motion that adopted the rule, and settles only if that motion
   closed and passed.
@@ -165,8 +166,8 @@ The account feat owns the guards about its own collection:
 
 - every account of classes 1 to 7 has a rubric on the balance sheet, and
   a total adds and subtracts only rubrics of its own sheet;
-- terms are what their rule marks, copied once, and repay a departing
-  associate within five
+- terms are what their rule marks, copied once, pay interest on the
+  capital of at most all of it, and repay a departing associate within five
   years of the exit (loi n° 47-1775, art. 18, the nominal value; the five
   years as Avise's guide to the SCOP gives them, its article not
   verified);
@@ -178,8 +179,10 @@ The account feat owns the guards about its own collection:
 What it does not own:
 
 - a year's surplus, its split and each worker's part: the `patronage`
-  feat's, and that a year is closed before its split is approved,
-  `account-patronage`'s;
+  feat's; that a year is closed before its split is approved, and the
+  rate of interest the capital earns that year, `account-patronage`'s;
+  and that the interest share is at most that rate of the capital,
+  `account-membership-patronage-transaction`'s;
 - that nothing posts into a closed period: `account-transaction`'s;
 - who holds a capital account, and freezing it on exit:
   `account-membership`'s, through this feat's `freeze`; what a member subscribes, pays in and draws, and
@@ -215,12 +218,20 @@ its balance, as a bank overdraft is among the debts.
 - `account.terms`: the statutes' capital clauses, each copied from its
   rule, `stays_adopted` keeping them as they were; `capital_for(day)`
   names those that govern a day and `repayments(terms, exited)` the day
-  each repayment of an exit falls due.
+  each repayment of an exit falls due. The interest on capital is a
+  capital clause (`interest`, added by `015-interest.sql`): the highest
+  rate the statutes pay, in percent, the cap the interest share comes
+  to; `interest_for(day)` reads the rate of the latest terms on or before
+  the day that set one, or null where none has. Terms adopted before it
+  set none, so `account-patronage` reads the rate from the work share's
+  terms until a capital rule marking `account_interest` is adopted.
 - `account.capital(marked)`, `account.reads(marked)` and
   `account.terms_flaw(marked)`: a rule's values by name, typed; whether
   it marks a value of this feat's; and what is wrong with the terms they
   would make, or null: all five marked, the share an amount, the others
-  whole numbers, repaid within five years. `account.terms_from(ref)`
+  whole numbers, repaid within five years, and `account_interest`,
+  where it is marked, a share of at most all, which
+  `account.interest(marked)` reads. `account.terms_from(ref)`
   copies a rule's values into terms, or refuses them (SQLSTATE `09000`).
 - `account.subscribe_flaw(shares, day)`: what is wrong with subscribing
   that many shares on that day, or null: no terms govern it, saying the
@@ -272,7 +283,8 @@ A period, capital terms and an account each keep a body, its free-form discussio
   before it.
 - `account.adopts`, on `account:terms:adopt`: the write copied the rule it
   names into terms on the verdict date, from the day the rule applies,
-  as its values say, and their clauses repay an exit within five years.
+  as its values say, its rate of interest with them, and their clauses
+  repay an exit within five years.
 - `account.freezes`, on `account:account:freeze`: the accounts the
   payload names are exactly those the holder holds, each frozen. That
   the holder left is `account-membership`'s guard. It runs on
@@ -323,7 +335,9 @@ account-membership-payslip-transaction's.
 `core/ts/_tests/terms.test.ts` (`cella test slice account`): the
 capital's clauses are copied from a rule marking all five, govern from
 the day it applies until later terms do, fall due a year apart after the
-delay, and repay within five years; adopted terms never change. `core/ts/_tests/report.test.ts`: each
+delay, and repay within five years; a rule marking `account_interest`
+copies its rate and one marking none copies none, `interest_for(day)`
+reading the latest set; adopted terms never change. `core/ts/_tests/report.test.ts`: each
 account is placed by the longest prefix of its code on each sheet, every
 code of classes 1 to 7 has a place on the balance sheet, a total names
 only rubrics of its own sheet and a line its side, and the spans are each
@@ -371,7 +385,10 @@ motion that adopted a terms' rule, `account-motion`'s.
 - The statutes' capital terms, the founding assembly's rule
   `m-2021-001/43`, copied into `m-2021-001-43`: a share is worth 50 €; an associate subscribes at least 20 and pays them in at most
   10 monthly instalments; one who leaves is repaid a year after the exit,
-  in three yearly repayments.
+  in three yearly repayments. It marks no rate of interest, and an
+  adopted wording is not rewritten, so the 3,5 % the capital earns is
+  read from the work share's terms (`patronage`) until the members adopt
+  a capital rule that marks one.
 - Each member may draw up to 500 € on their account.
 
 ## Analytics

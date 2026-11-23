@@ -96,11 +96,13 @@ const rule = (w: { salary: string; hours: string }) =>
 const flaw = async (legal: string) =>
   (await one<{ f: string | null }>('SELECT patronage.terms_flaw((SELECT jsonb_object_agg(m.name, m.literal) FROM policy.marks($1) m)) AS f', [legal])).f
 
-test('a work share rule marks the five shares, and divides the whole of it', async () => {
+test('a work share rule marks the four shares of the work share, its rate of interest if it will, and divides the whole of it', async () => {
   assert.equal(await flaw(rule(work('60 %', '40 %'))), null)
   assert.equal(await flaw(rule(work('60 %', '30 %'))), 'the work share\'s terms divide 90 % of the work share, not 100 %')
   assert.match((await flaw(rule(work('60', '40 %')))) ?? '', /patronage_salary is a share of at most all, as 50 %, not 60/)
   assert.equal(await flaw('Remote work is at most {remote_days: 3 | less is stricter} days a week'), 'the work share\'s terms mark patronage_salary too')
+  // The rate is the capital's terms' now: a rule need not mark it.
+  assert.equal(await flaw(rule(work('60 %', '40 %')).replace(/, and capital earns .*$/, '')), null)
 })
 
 test('terms are copied from the rule, never over a year already approved, and never change after', async () => {
@@ -124,6 +126,9 @@ test('terms are copied from the rule, never over a year already approved, and ne
     await db.query('SAVEPOINT s')
     await assert.rejects(adopt(rule(work('60 %', '30 %')), 4, '2028-01-01'), /divide 90 % of the work share, not 100 %/)
     await db.query('ROLLBACK TO SAVEPOINT s')
+    assert.equal(await adopt(rule(work('60 %', '40 %')).replace(/, and capital earns .*$/, ''), 5, '2029-01-01'), 'm-2026-020-5')
+    assert.equal((await one<{ i: number }>(`SELECT interest::float8 AS i FROM patronage.terms WHERE id = 'm-2026-020-5'`)).i, 0, 'a rule that marks no rate makes terms of 0 %')
+    assert.equal(await guard('patronage.copies', { policy: 'm-2026-020/5' }), null)
     await assert.rejects(db.query(`UPDATE patronage.terms SET capital = 10 WHERE id = 'm-2026-020-2'`), /m-2026-020-2 were adopted on 2026-10-24/)
   } finally {
     await db.query('ROLLBACK')

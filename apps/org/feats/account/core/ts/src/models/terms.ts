@@ -13,6 +13,9 @@ export interface Terms {
   instalments: number
   delay: number
   repayments: number
+  // The highest rate of interest the capital earns, in percent, or null
+  // where the rule set none.
+  interest: number | null
   adopted: string
 }
 

@@ -15,6 +15,7 @@
     { label: 'Paid in', value: `≤ ${shares(data.instalments, 'instalment', 'instalments')}` },
     { label: 'Repaid after leaving', value: `${shares(data.delay, 'month', 'months')}` },
     { label: 'Repaid in', value: `≤ ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}` },
+    ...(data.interest === null ? [] : [{ label: 'Interest on capital', value: `≤ ${data.interest} %` }]),
   ])
 </script>
 
@@ -26,6 +27,6 @@
 >
   <Stats items={figures} />
   <Prose
-    text={`A share is worth ${money(data.share)}. An associate subscribes at least ${shares(data.minimum, 'share', 'shares')}, paid in at most ${shares(data.instalments, 'instalment', 'instalments')}. One who leaves is repaid ${data.delay} months after, in at most ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}.`}
+    text={`A share is worth ${money(data.share)}. An associate subscribes at least ${shares(data.minimum, 'share', 'shares')}, paid in at most ${shares(data.instalments, 'instalment', 'instalments')}. One who leaves is repaid ${data.delay} months after, in at most ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}.${data.interest === null ? '' : ` The capital earns at most ${data.interest} % interest a year.`}`}
   />
 </Panel>

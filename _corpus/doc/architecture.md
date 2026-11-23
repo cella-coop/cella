@@ -3100,11 +3100,14 @@ such total beyond its readers' own rights.
 A rule whose values are named for a feat, as `account_minimum`, is that
 feat's to read, and marks every value the feat reads of it. The capital's
 terms are the account feat's rule (`account_share`, `account_minimum`,
-`account_instalments`, `account_delay`, `account_repayments`), copied
-into `account.terms`; the work share's terms the patronage feat's
-(`patronage_salary`, `patronage_hours`, `patronage_equal`,
-`patronage_capital`, `patronage_interest`), copied into
-`patronage.terms`. The adoption's own write reaches only the grafts of
+`account_instalments`, `account_delay`, `account_repayments`, and the
+highest rate of interest on capital, `account_interest`, which a rule
+may leave out), copied into `account.terms`; the work share's terms the
+patronage feat's (`patronage_salary`, `patronage_hours`,
+`patronage_equal`, `patronage_capital`, and `patronage_interest`, the
+rate terms adopted before the capital's held it carry, read through
+`account-patronage` only for a year no capital terms set one), copied
+into `patronage.terms`. The adoption's own write reaches only the grafts of
 the feats that carry it out, so these are copied by a reaction: once the
 adoption settles, the graft joining the feat to `motion`
 (`account-motion`, `motion-patronage`) carries the feat's own write,

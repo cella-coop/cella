@@ -2,8 +2,9 @@
 // and this feat: they are copied from a capital rule's values, refused
 // where those make no terms; they govern from the day their rule applies
 // until later terms do, fall due a year apart after the delay, and repay
-// within five years; adopted terms never change. Run by `cella test slice
-// account`.
+// within five years; a rule may mark the highest rate of interest on
+// capital, which they copy; adopted terms never change. Run by `cella test
+// slice account`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -70,6 +71,28 @@ test('the capital\'s clauses are copied from the rule, and govern from the day i
     await assert.rejects(adopt(capital('50 €', 1, 48, 3), 4, '2033-01-01'), /a SCOP repays within five years/)
     await db.query('ROLLBACK TO SAVEPOINT s')
     await assert.rejects(db.query(`UPDATE account.terms SET minimum = 5 WHERE id = 'm-2026-020-2'`), /m-2026-020-2 were adopted on 2026-10-24/)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a capital rule may mark the highest rate of interest on capital, which the terms copy', async () => {
+  const rate = (r: string) => `${capital('50 €', 20, 12, 3)}; the capital earns interest of at most {account_interest: ${r} | less is stricter} a year`
+  assert.equal(await flaw(rate('3.5 %')), null)
+  assert.match((await flaw(rate('120 %'))) ?? '', /account_interest is the highest rate of interest on capital, a share of at most all/)
+  await db.query('BEGIN')
+  try {
+    assert.equal(await adopt(capital('50 €', 20, 12, 3), 5, '2030-01-01'), 'm-2026-020-5')
+    assert.equal(await adopt(rate('3.5 %'), 6, '2031-01-01'), 'm-2026-020-6')
+    assert.equal(await adopt(capital('50 €', 20, 12, 3), 7, '2032-01-01'), 'm-2026-020-7')
+    const interest = async (id: string) => (await one<{ i: string | null }>('SELECT interest AS i FROM account.terms WHERE id = $1', [id])).i
+    assert.equal(await interest('m-2026-020-5'), null, 'a rule that marks no rate sets none')
+    assert.equal(await interest('m-2026-020-6'), '3.50')
+    assert.equal(await guard('account.adopts', { policy: 'm-2026-020/6', terms: 'm-2026-020-6' }), null)
+    const on = async (day: string) => (await one<{ r: string | null }>('SELECT account.interest_for($1::date) AS r', [day])).r
+    assert.equal(await on('2030-06-01'), null, 'no terms before it set one')
+    assert.equal(await on('2031-06-01'), '3.50')
+    assert.equal(await on('2032-06-01'), '3.50', 'later terms that set none keep the latest set')
   } finally {
     await db.query('ROLLBACK')
   }

@@ -1,12 +1,11 @@
 +++
 title = "patronage-transaction"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 A year's distribution in the books: distributing an approved split posts
 it from the year's result to where each share goes, in one entry, and the
-legal reserve takes its 15 % until it reaches the highest capital, and
-the interest on capital comes to no more than its terms' rate of it.
+legal reserve takes its 15 % until it reaches the highest capital.
 Declared by `patronage`.
 
 ## Schema
@@ -21,7 +20,8 @@ Declared by `patronage`.
   reserve, to `1068`, and the interest on capital to `457`.
 - `capital(day)`, the members' capital, every account of class `101`, on
   a day, and `highest()`, the most it ever reached on a day the journal
-  moved it.
+  moved it; `account-membership-patronage-transaction` caps the
+  interest share by the capital on the day of the approval.
 
 The app role may select and insert a distribution's entry; the guards
 role may select.
@@ -42,14 +42,12 @@ assembly's, unless the write that makes it names another.
   at least 15 % of the surplus goes to the legal reserve until the
   reserve, read from the journal, reaches the highest amount the capital
   ever reached (loi n° 78-763, art. 33, 1°).
-- `patronage_transaction.interest`, on `patronage:distribution:approve`
-  (`sql/002-interest.sql`): the interest share is at most the rate its
-  year's terms pay of the members' capital, to the cent below (loi n°
-  47-1775, art. 14). The capital is what the journal holds on the day
-  the split is approved, before the shares the work share buys; a year no
-  terms govern, or terms with no rate, pay no interest. That the rate is
-  within art. 14's ceiling, the TMO plus two points, is not checked: the
-  TMO is not known here.
+
+The cap on the interest on capital was this graft's guard,
+`patronage_transaction.interest` (`sql/002-interest.sql`), until its rate
+moved to the capital's terms, which this graft does not see:
+`sql/005-interest.sql` makes it refuse nothing, and
+`account-membership-patronage-transaction` holds it.
 
 ## Folds
 
@@ -79,9 +77,7 @@ approved the split, and `motion-patronage`'s guards check it.
 patronage-transaction`): a distribution's lines; its entry posts the
 split, and is refused when it misses a line or posts any beside it; the
 legal reserve's 15 % is owed while it is under the highest capital, and
-no longer once it reaches it;
-interest under its terms' rate of the capital passes, and interest over
-it, or in a year no terms govern, is refused.
+no longer once it reaches it.
 
 ## Shell
 
@@ -92,8 +88,7 @@ motion that approved the split.
 
 ## Lanterne
 
-Approving 2025 finds 13 000 € of capital, so its terms' 3,5 % allows
-455 € of interest, and the split pays 448,22 €. The distribution that
+The distribution that
 follows, signed by Camille, who approved it, posts 61 400 € out of
 `120`: 27 630 € to `424`, 9 210 € to the legal reserve, 24 111,78 € to
 the development fund and 448,22 € to `457`.

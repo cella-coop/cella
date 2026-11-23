@@ -2,9 +2,8 @@
 // patronage and transaction feats and this graft: its split posts from the
 // year's result to where each share goes, its entry posts exactly that
 // and nothing beside it, and the legal reserve takes its 15 % until
-// it reaches the highest capital (loi n° 78-763, art. 33, 1°), and the
-// interest on capital is at most its terms' rate of the capital (loi n°
-// 47-1775, art. 14). Run by `cella test slice patronage-transaction`.
+// it reaches the highest capital (loi n° 78-763, art. 33, 1°). Run by
+// `cella test slice patronage-transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -64,16 +63,6 @@ test('a distribution\'s split posts from the year\'s result to where each share 
     { account: '457', side: 'credit', cents: '44822' },
   ])
   assert.equal(await guard('reserves', '2025'), null)
-})
-
-test('interest on capital is at most its terms\' rate of the capital (loi 47-1775, art. 14)', async () => {
-  // 448,22 € on 13 000 €, under the 455 € that 3.5 % allows.
-  assert.equal(await guard('interest', '2025'), null)
-  await draft('2023', 2023, 100_000_00, { work: [50, 50_000_00], legal: [15, 15_000_00], development: [34.5, 34_500_00], interest: [0.5, 500_00] })
-  assert.equal(await guard('interest', '2023'), '2023\'s interest on capital of 50000 cents exceeds the 3.50 % its terms pay on 1300000 cents of capital, 45500 cents (loi 47-1775, art. 14)')
-  // A year no terms govern pays no interest at all.
-  await draft('2020', 2020, 10_000_00, { work: [50, 5_000_00], legal: [15, 1_500_00], development: [34, 3_400_00], interest: [1, 100_00] })
-  assert.equal(await guard('interest', '2020'), '2020\'s interest on capital of 10000 cents exceeds the 0 % its terms pay on 1300000 cents of capital, 0 cents (loi 47-1775, art. 14)')
 })
 
 test('under 15 % to the legal reserve is refused while it is under the highest capital', async () => {

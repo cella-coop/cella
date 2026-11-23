@@ -74,6 +74,17 @@ that approved the split, which `motion-patronage` checks.
   credited by it, and no other line, so it touches no cash account. That
   the shares were added to what the member holds is not checked: the
   membership feat keeps no history of a member's shares to read it from.
+- `account_membership_patronage_transaction.interest`, on
+  `patronage:distribution:approve` (`sql/007-interest.sql`): the
+  interest share is at most the rate of the members' capital
+  `account_patronage.rate` gives the year, the capital's terms' or,
+  where they set none, the work share's, to the cent below (loi n°
+  47-1775, art. 14). The capital is what the journal holds on the day the
+  split is approved (`patronage_transaction.capital`), before the shares
+  the work share buys; a year no terms govern pays no interest. It is
+  this graft's as the lowest that sees the capital's terms and the
+  journal both. That the rate is within art. 14's ceiling, the TMO plus
+  two points, is not checked: the TMO is not known here.
 
 ## Folds
 
@@ -99,6 +110,10 @@ of an associate's part in whole shares, in an entry of its own, adds
 them to what they hold, and names no worker who is no associate, who is
 owed all of theirs; a credit posting anything beside `424` and the
 capital account, or a second one for the same part, is refused.
+`ts/_tests/interest.test.ts`: interest under the capital terms' rate of
+the capital passes and over it is refused; a year no capital terms set a
+rate for is capped by the work share's terms', and one no terms govern
+pays none.
 
 ## Reads
 
@@ -137,7 +152,10 @@ a figure's, never a literal in a block's markup.
 
 The ten credits that follow the 2025 distribution, each signed by
 Camille, who approved it, buy the ten members 270 shares, 13 500 €,
-blocked until 1 June 2031, and leave 14 130 € to pay in cash.
+blocked until 1 June 2031, and leave 14 130 € to pay in cash. Approving
+2025 finds 13 000 € of capital, so the 3,5 % `account-patronage` reads
+from the work share's terms allows 455 € of interest, and the split pays
+448,22 €.
 
 ## Analytics
 

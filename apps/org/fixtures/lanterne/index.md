@@ -406,7 +406,9 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   years; the rest is paid. Their capital terms, a rule too, value a share at 50 €, ask
   at least 20 of an associate, paid in at most
   10 monthly instalments, and repay one who leaves a year after the exit,
-  in three yearly repayments. Paul Garnier, an art director, left on 30
+  in three yearly repayments; they mark no rate of interest, so the 3,5 %
+  is the patronage terms' until a capital rule marks one. Paul Garnier,
+  an art director, left on 30
   November 2025: his 30 shares, 1 500 €, are owed him, the first 500 €
   due on 30 November 2026.
 - **Pay and expenses.** Ten members are salaried, 26 000 € gross a month

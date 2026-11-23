@@ -251,7 +251,7 @@ test('the 2025 surplus is approved by m-2026-006, then distributed, and posts th
   const judged = await one<{ guards: { owner: string }[] }>('SELECT guards FROM cella.log WHERE n = $1', [approved.state === 'settled' && approved.entry])
   assert.deepEqual(
     [...new Set(judged.guards.map((r) => r.owner))].sort(),
-    ['account-patronage', 'motion', 'motion-patronage', 'patronage', 'patronage-payslip', 'patronage-timesheet', 'patronage-transaction'],
+    ['account-membership-patronage-transaction', 'account-patronage', 'motion', 'motion-patronage', 'patronage', 'patronage-payslip', 'patronage-timesheet', 'patronage-transaction'],
   )
 
   // The distribution follows the approval as an effect in its transaction,

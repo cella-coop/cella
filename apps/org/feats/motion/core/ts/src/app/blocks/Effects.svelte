@@ -1,7 +1,7 @@
 <script lang="ts">
   import { words } from '@cella/org-actions'
   import { Note, Section, Table, type Column } from '@cella/org-ui'
-  import type { Detail, Effect } from '../../models/motion.ts'
+  import { effectTone, type Detail, type Effect } from '../../models/motion.ts'
 
   // What the close carried, in its Effects tab: each effect its transaction wrote,
   // in the order logged, whether it settled or was forgone and the entry
@@ -23,7 +23,7 @@
 
   const columns: Column<Effect>[] = [
     { key: 'effect', label: 'Effect', value: named },
-    { key: 'state', label: 'State', kind: 'badge', value: (e) => (e.settled ? 'settled' : 'forgone'), tone: (e) => (e.settled ? 'positive' : 'negative') },
+    { key: 'state', label: 'State', kind: 'badge', value: (e) => (e.settled ? 'settled' : 'forgone'), tone: (e) => effectTone(e.settled) },
     { key: 'follows', label: 'Follows', value: follows },
     { key: 'entry', label: 'Entry', kind: 'mono', value: (e) => e.entry },
   ]

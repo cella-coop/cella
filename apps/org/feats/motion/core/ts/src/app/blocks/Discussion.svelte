@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Chip, Conversation, date, Empty, Form, Hidden, Icon, icons, Message, Note, plain, Remark, Rich, RichField, type Embeds } from '@cella/org-ui'
+  import { Button, Chip, Composer, Conversation, date, Empty, Icon, icons, Message, Note, plain, Remark, Rich, type Embeds } from '@cella/org-ui'
   import type { Detail } from '../../models/motion.ts'
   import { conversations, parts } from '../../models/thread.ts'
   import { useThread } from '../../hooks/useThread.ts'
@@ -34,34 +34,24 @@
     {/if}
   {/snippet}
   {#snippet replying()}
-    <Form action="post" bare>
-      <Hidden name="reply" value={answering?.receipt ?? card.root.receipt} />
-      <RichField label="Reply to {local(card.root.member)}" name="body" rows={1} placeholder="Leave a reply…" send="Reply" head={answering ? answered : undefined} />
-    </Form>
+    <Composer action="post" hidden={{ reply: answering?.receipt ?? card.root.receipt }} label="Reply to {local(card.root.member)}" rows={1} placeholder="Leave a reply…" send="Reply" head={answering ? answered : undefined} />
   {/snippet}
-  <div data-thread={card.root.receipt}>
-    <Conversation reply={data.closed ? undefined : replying}>
-      {#each card.messages as m (m.receipt)}
-        {#snippet who()}{@render person(m.member, local(m.member))}{/snippet}
-        {#snippet actions()}
-          <Button icon title="Reply" aria-label="Reply" onclick={() => thread.answer(m.receipt, card.root.receipt)}><Icon icon={icons.ArrowBendUpLeft} /></Button>
-        {/snippet}
-        <Message author={m.member} at={m.at} depth={m.depth} marked={thread.reply === m.receipt} {who} actions={data.closed ? undefined : actions}>
-          <Rich text={m.body} {words} />
-        </Message>
-      {/each}
-    </Conversation>
-  </div>
+  <Conversation id={String(card.root.receipt)} reply={data.closed ? undefined : replying}>
+    {#each card.messages as m (m.receipt)}
+      {#snippet who()}{@render person(m.member, local(m.member))}{/snippet}
+      {#snippet actions()}
+        <Button icon title="Reply" aria-label="Reply" onclick={() => thread.answer(m.receipt, card.root.receipt)}><Icon icon={icons.ArrowBendUpLeft} /></Button>
+      {/snippet}
+      <Message author={m.member} at={m.at} depth={m.depth} marked={thread.reply === m.receipt} {who} actions={data.closed ? undefined : actions}>
+        <Rich text={m.body} {words} />
+      </Message>
+    {/each}
+  </Conversation>
 {:else}
   <Empty text="No comments yet" />
 {/each}
 {#if !data.closed}
-  <div data-box>
-    <Form action="post" bare>
-      <Hidden name="reply" value="" />
-      <RichField label="Message" name="body" placeholder="Say why; @name mentions a member, [[document]] links one" send="Post" />
-    </Form>
-  </div>
+  <Composer action="post" hidden={{ reply: '' }} label="Message" placeholder="Say why; @name mentions a member, [[document]] links one" send="Post" />
 {:else}
   <Note text="Closed on {date(data.closed)}: the discussion is over." />
 {/if}

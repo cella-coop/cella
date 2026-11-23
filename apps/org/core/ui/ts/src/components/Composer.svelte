@@ -22,8 +22,9 @@
     head,
   }: {
     action: string
-    // Its other fields, by name, as a reply's parent or a quote's version.
-    hidden?: Record<string, string>
+    // Its other fields, by name, as a reply's parent or a quote's
+    // version, a receipt among them.
+    hidden?: Record<string, string | number>
     label: string
     name?: string
     placeholder?: string

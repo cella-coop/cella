@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Tone, type Viewer } from '@cella/org-ui'
-  import { stances, type Detail, type Labelled, type Stance } from '../../models/motion.ts'
+  import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
+  import { stanceTone, stances, stateTone, type Detail, type Labelled, type Stance } from '../../models/motion.ts'
 
   // The motion's vote, one panel after the proposal: its state and
   // deadline at its head, the tally so far, where it stands by its
@@ -38,24 +38,24 @@
     }
     return tally
   })
-  const tones = { consent: 'positive', for: 'positive', object: 'negative', against: 'negative' } as const
-  const bars = $derived(options.map((s) => ({ label: s, value: counts.get(s) ?? 0, tone: tones[s as keyof typeof tones] ?? 'neutral' })))
+  const bars = $derived(options.map((s) => ({ label: s, value: counts.get(s) ?? 0, tone: stanceTone[s] })))
 
-  // Each stance's button: an affirmative one positive with a check, an
-  // objection a refusal's tone with a raised hand, an abstention quiet;
-  // once the reader has given one, the others step back to quiet.
-  const looks: Record<string, { tone: 'positive' | 'danger' | 'quiet'; lead: Component<any> }> = {
-    consent: { tone: 'positive', lead: icons.Check },
-    for: { tone: 'positive', lead: icons.Check },
-    object: { tone: 'danger', lead: icons.Hand },
-    against: { tone: 'danger', lead: icons.Hand },
-    abstain: { tone: 'quiet', lead: icons.Minus },
+  // Each stance's own lead icon: an affirmative one a check, an
+  // objection a raised hand, an abstention a dash.
+  const leads: Record<Stance, Component<any>> = {
+    consent: icons.Check,
+    for: icons.Check,
+    object: icons.Hand,
+    against: icons.Hand,
+    abstain: icons.Minus,
   }
-  const tone = (s: Stance) => (mine && mine.stance !== s ? 'quiet' : (looks[s]?.tone ?? 'quiet'))
+  // A stance's tone, narrowed to a button's own palette: once the
+  // reader has given one, the others step back to quiet.
+  const buttonTone = (s: Stance): 'positive' | 'danger' | 'quiet' => (stanceTone[s] === 'positive' ? 'positive' : stanceTone[s] === 'negative' ? 'danger' : 'quiet')
+  const tone = (s: Stance) => (mine && mine.stance !== s ? 'quiet' : buttonTone(s))
   const word = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
   const state = $derived(closed ? (data.tally.passes ? 'passed' : 'rejected') : 'open')
-  const stateTone: Tone = $derived(state === 'passed' ? 'positive' : state === 'rejected' ? 'negative' : 'accent')
   const by = $derived(data.terms.label.toLowerCase())
   // Where it stands, as the database computes it: passing or not while
   // open, passed or rejected once closed, short of its quorum if it is.
@@ -111,7 +111,7 @@
 
 {#snippet cast()}
   {#each options as s (s)}
-    <Form action="vote" button submit={word(s)} tone={tone(s)} lead={looks[s]?.lead}>
+    <Form action="vote" button submit={word(s)} tone={tone(s)} lead={leads[s]}>
       <Hidden name="stance" value={s} />
     </Form>
   {/each}
@@ -120,7 +120,7 @@
 <Panel
   title="Vote"
   icon={icons.Scales}
-  status={{ label: state, tone: stateTone }}
+  status={{ label: state, tone: stateTone(state) }}
   meta="{closed ? 'Closed' : 'Closes'} {date(closed ? data.closed : data.deadline)}"
   help={why}
   actions={votes ? cast : undefined}
@@ -136,11 +136,7 @@
     <Row>
       <Note text="Decides: {m.label.toLowerCase()}." subtle />
       {#each args(m) as a (a.key)}
-        {#if a.href}
-          <a href={a.href}><Cell value={a.value} kind={a.kind} record={a.record} /></a>
-        {:else}
-          <Cell value={a.value} kind={a.kind} />
-        {/if}
+        <Cell value={a.value} kind={a.kind} record={a.record} href={a.href} />
       {/each}
     </Row>
     {#each worded(m) as f (f.name)}

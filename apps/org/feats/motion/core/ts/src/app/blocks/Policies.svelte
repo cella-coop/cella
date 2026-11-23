@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Section, Table, type Column } from '@cella/org-ui'
   import type { Policy, Standing } from '@cella/org-policy'
-  import type { Proposing } from '../../models/circles.ts'
+  import { defaultTone, departedTone, type Proposing } from '../../models/circles.ts'
 
   // The policies the circle adopted that are in force: each sentence as
   // its legal wording reads, its kind, the default of its legal form it
@@ -18,7 +18,7 @@
       label: 'Default',
       kind: 'badge',
       value: (p) => (p.takes ? (p.outdated ? 'Default, since updated' : 'Default') : 'Its own'),
-      tone: (p) => (p.takes ? (p.outdated ? 'warning' : 'neutral') : 'accent'),
+      tone: defaultTone,
     },
     { key: 'motion', label: 'Adopted by', kind: 'mono', value: (p) => p.motion },
     { key: 'applies', label: 'Applies from', kind: 'date', value: (p) => p.applies },
@@ -28,7 +28,7 @@
   const left: Column<Standing>[] = [
     { key: 'sentence', label: 'Default', value: (s) => s.sentence },
     { key: 'form', label: 'Of', value: (s) => s.form },
-    { key: 'standing', label: 'Standing', kind: 'badge', value: (s) => (s.standing === 'left' ? 'Left' : 'Never taken'), tone: () => 'warning' },
+    { key: 'standing', label: 'Standing', kind: 'badge', value: (s) => (s.standing === 'left' ? 'Left' : 'Never taken'), tone: departedTone },
     { key: 'leftBy', label: 'Left by', kind: 'mono', value: (s) => s.leftBy },
     { key: 'leftOn', label: 'On', kind: 'date', value: (s) => s.leftOn },
   ]

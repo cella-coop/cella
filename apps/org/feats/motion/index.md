@@ -659,6 +659,15 @@ its title, the circle it is put in and who put it, each by name (the circle's na
 the motions `summaries` (`./api`) reads, including each motion's author and its readable name. `document-motion` embeds
 it in documents, `meeting-motion` in a meeting's minutes.
 
+Its pages and blocks draw only the UI core's own components: Discussion's
+thread is the UI core's `Conversation`, by its own `id`, and its reply
+and comment boxes are the UI core's `Composer`; its mandate links are
+`Cell`'s own `href`, never a wrapping `<a>`. No raw element, no `class=`,
+no `phosphor-svelte` and no `Intl` of its own. Its tones are its own
+maps in `models/motion.ts` (a stance's, the vote's state's, an effect's)
+and `models/circles.ts` (a policy's default, a departed one), never a
+literal in a block's markup.
+
 ## Domain
 
 Ported from seedling's `specs/feat/06-motions.md` under this repo's labels and grafts: proposals with the actions they carry, stances and the close. Amendments, delegates, which a procedure would configure, a second call without a quorum and closing early once everyone has spoken are not built.

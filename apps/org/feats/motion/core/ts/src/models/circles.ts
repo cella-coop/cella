@@ -1,5 +1,19 @@
+import type { Tone } from '@cella/org-ui'
 import type { Policy, Standing } from '@cella/org-policy'
 import type { Disclosure } from './disclosure.ts'
+
+// A policy in force's own default badge: the circle's own is accent,
+// a legal form's default still current is neutral, one outdated by a
+// change since wants attention.
+export function defaultTone(p: Pick<Policy, 'takes' | 'outdated'>): Tone {
+  return !p.takes ? 'accent' : p.outdated ? 'warning' : 'neutral'
+}
+
+// A default a circle left, whether never taken or since departed: both
+// want attention, so both warn alike.
+export function departedTone(_s: Pick<Standing, 'standing'>): Tone {
+  return 'warning'
+}
 
 // What a circle's page proposes about it: a mandate granted to one of its
 // roles or to the circle itself by adopting its policy, a mandate changed

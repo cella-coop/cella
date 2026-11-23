@@ -1,3 +1,4 @@
+import type { Tone } from '@cella/org-ui'
 import type { Left } from '@cella/org-policy'
 import type { Message } from './thread.ts'
 
@@ -13,6 +14,27 @@ export type Ballot = 'open' | 'secret'
 export const stances: Record<Method, Stance[]> = {
   consent: ['object', 'abstain', 'consent'],
   majority: ['against', 'abstain', 'for'],
+}
+
+// A stance's tone: an affirmative positive, an objection negative, an
+// abstention neutral.
+export const stanceTone: Record<Stance, Tone> = {
+  consent: 'positive',
+  for: 'positive',
+  object: 'negative',
+  against: 'negative',
+  abstain: 'neutral',
+}
+
+// The vote's own state, passed or rejected once closed, open while not:
+// positive, negative, else accent while it stands undecided.
+export function stateTone(state: 'passed' | 'rejected' | 'open'): Tone {
+  return state === 'passed' ? 'positive' : state === 'rejected' ? 'negative' : 'accent'
+}
+
+// An effect of the close: settled positive, forgone negative.
+export function effectTone(settled: boolean): Tone {
+  return settled ? 'positive' : 'negative'
 }
 
 // How a motion is taken: its method; for a majority, the share of the

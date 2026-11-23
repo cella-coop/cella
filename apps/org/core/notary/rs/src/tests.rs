@@ -1898,7 +1898,7 @@ SET cella.unbound = off;
                 Spi::run("SELECT pg_stat_clear_snapshot()").expect("a fresh snapshot");
                 let mut found = Spi::get_one::<Vec<i32>>(
                     "SELECT coalesce(array_agg(pid), '{}') FROM pg_stat_activity
-                     WHERE datname = 'cella_race'",
+                     WHERE datname = 'cella_race' AND backend_type = 'client backend'",
                 )
                 .expect("the sessions")
                 .unwrap_or_default();
@@ -1992,7 +1992,7 @@ SET cella.unbound = off;
     fn the_race_is_cleaned_up_after_an_spi_error() {
         alone();
         let failure = race_failing(|| {
-            let _ = Spi::run("SELECT 1 / 0");
+            Spi::run("SELECT 1 / 0").expect("unreachable: the raise unwinds");
         });
         assert!(
             failure.contains("division by zero"),

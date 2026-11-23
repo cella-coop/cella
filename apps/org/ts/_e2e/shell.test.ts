@@ -249,7 +249,7 @@ test('the stance form starts at the acting member\'s latest stance, and is not o
   assert.match(hugos, /aria-selected="true" data-value="consent"/, 'Hugo\'s select holds his latest stance, consent')
 
   assert.ok(hugos.includes('Change stance'), 'and offers to change it')
-  assert.ok(hugos.includes('Now: consent · receipt 63'), 'saying which receipt it is')
+  assert.ok(hugos.includes('Now: consent · receipt 88'), 'saying which receipt it is')
   assert.ok((await as('/motions/m-2026-012?tab=stances', ines)).includes("Not on this motion's roll."), 'Inès, invited, reads the assembly\'s motion as every seat does, and is on no roll')
 })
 

@@ -1,8 +1,8 @@
 // A generated document never goes back, end to end on a seeded Lanterne,
 // through the handlers: the assembly adopts a rule to apply on 1 January,
-// and the statutes are generated anew as statutes@3, reading that day.
+// and the statutes are generated anew as statutes@4, reading that day.
 // The founding motion and its day, cited again, are refused, naming the
-// version that cites it; the statutes stay at statutes@3. A rule then
+// version that cites it; the statutes stay at statutes@4. A rule then
 // adopted to apply on 20 December generates a version that reads 1
 // January, and so both rules, never the 20th, which would drop the
 // January one; the January motion, cited again once that version is
@@ -104,13 +104,13 @@ after(async () => {
   await su.end()
 })
 
-test('a rule adopted to apply on 1 January generates statutes@3, which cites its motion and reads that day', async () => {
-  assert.equal(await adopted(), 'statutes@2')
+test('a rule adopted to apply on 1 January generates statutes@4, which cites its motion and reads that day', async () => {
+  assert.equal(await adopted(), 'statutes@3')
   january = await decided('Coordination meets on the first Monday of each month', '2027-01-01', '2026-12-15')
   await carried(january)
-  assert.equal(await adopted(), 'statutes@3')
-  assert.deepEqual(await cites('statutes@3'), [{ motion: january, day: '2027-01-01' }])
-  assert.ok((await linesOf('statutes@3')).includes(await says(`${january}/1`)))
+  assert.equal(await adopted(), 'statutes@4')
+  assert.deepEqual(await cites('statutes@4'), [{ motion: january, day: '2027-01-01' }])
+  assert.ok((await linesOf('statutes@4')).includes(await says(`${january}/1`)))
 })
 
 test('the founding motion and its day, cited again, are refused naming the version that cites it', async () => {
@@ -120,36 +120,36 @@ test('the founding motion and its day, cited again, are refused naming the versi
   const citing = (await one<{ version: string }>(`SELECT version FROM document.generation WHERE document = 'statutes' AND motion = $1`, [founding.motion])).version
   assert.equal(citing, 'statutes@1')
   const replayed = await generate({ document: 'statutes', motion: founding.motion, day: founding.day }, as(camille))
-  assert.match(reason(replayed), new RegExp(`${citing} cites ${founding.motion}, and statutes@3 is adopted since: a generation cites a motion that changed the policies after it`))
-  assert.equal(await adopted(), 'statutes@3')
-  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '3')
+  assert.match(reason(replayed), new RegExp(`${citing} cites ${founding.motion}, and statutes@4 is adopted since: a generation cites a motion that changed the policies after it`))
+  assert.equal(await adopted(), 'statutes@4')
+  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '4')
 })
 
 test('a rule adopted after it to apply on 20 December generates a version reading 1 January, and so both rules; the January motion is cited no more', async () => {
   const december = await decided('Each circle keeps the minutes of its meetings for ten years', '2026-12-20', '2026-12-18')
   await carried(december)
-  assert.equal(await adopted(), 'statutes@4')
-  assert.deepEqual(await cites('statutes@4'), [{ motion: december, day: '2027-01-01' }])
-  const lines = await linesOf('statutes@4')
-  assert.ok(lines.includes(await says(`${january}/1`)), 'statutes@4 still reads the January rule')
+  assert.equal(await adopted(), 'statutes@5')
+  assert.deepEqual(await cites('statutes@5'), [{ motion: december, day: '2027-01-01' }])
+  const lines = await linesOf('statutes@5')
+  assert.ok(lines.includes(await says(`${january}/1`)), 'statutes@5 still reads the January rule')
   assert.ok(lines.includes(await says(`${december}/1`)), 'and reads the December one')
-  const logged = await one<{ day: string }>(`SELECT form ->> 'day' AS day FROM cella.log WHERE op = 'document:document:generate' AND form ->> 'version' = 'statutes@4'`)
+  const logged = await one<{ day: string }>(`SELECT form ->> 'day' AS day FROM cella.log WHERE op = 'document:document:generate' AND form ->> 'version' = 'statutes@5'`)
   assert.equal(logged.day, '2026-12-20', 'the entry cites the day the motion\'s change applies')
   const again = await generate({ document: 'statutes', motion: january, day: '2027-01-01' }, as(camille))
-  assert.match(reason(again), new RegExp(`statutes@3 cites ${january}, and statutes@4 is adopted since`))
-  assert.equal(await adopted(), 'statutes@4')
+  assert.match(reason(again), new RegExp(`statutes@4 cites ${january}, and statutes@5 is adopted since`))
+  assert.equal(await adopted(), 'statutes@5')
 })
 
 test('a motion whose generation never ran, cited later by hand, reads the adopted version\'s day', async () => {
   later = await decided('The manager reports to the assembly each quarter', '2026-12-22', '2026-12-21', false)
   settled(await adopt({ motion: later, n: 1 }, as(camille)))
-  assert.equal(await adopted(), 'statutes@4')
-  settled(await generate({ document: 'statutes', motion: later, day: '2026-12-22' }, as(camille)))
   assert.equal(await adopted(), 'statutes@5')
-  assert.deepEqual(await cites('statutes@5'), [{ motion: later, day: '2027-01-01' }])
-  const lines = await linesOf('statutes@5')
+  settled(await generate({ document: 'statutes', motion: later, day: '2026-12-22' }, as(camille)))
+  assert.equal(await adopted(), 'statutes@6')
+  assert.deepEqual(await cites('statutes@6'), [{ motion: later, day: '2027-01-01' }])
+  const lines = await linesOf('statutes@6')
   for (const p of [`${january}/1`, `${later}/1`]) {
-    assert.ok(lines.includes(await says(p)), `statutes@5 reads ${p}`)
+    assert.ok(lines.includes(await says(p)), `statutes@6 reads ${p}`)
   }
 })
 
@@ -173,14 +173,14 @@ test('a motion that ends a rule and adopts another generates a version for each 
       ['motion:policy:adopt', 'settled', [['document:document:generate', 'settled', '']]],
     ],
   )
-  assert.equal(await adopted(), 'statutes@7')
-  assert.deepEqual(await cites('statutes@6'), [{ motion: both, day: '2027-01-01' }])
+  assert.equal(await adopted(), 'statutes@8')
   assert.deepEqual(await cites('statutes@7'), [{ motion: both, day: '2027-01-01' }])
+  assert.deepEqual(await cites('statutes@8'), [{ motion: both, day: '2027-01-01' }])
   // The close's changes both settle before either generation runs, so the
   // second version is generated from the first, and reads both changes.
-  assert.equal((await one<{ base: string }>(`SELECT base FROM document.adoption WHERE version = 'statutes@7'`)).base, 'statutes@6')
-  const second = await linesOf('statutes@7')
-  assert.ok(!second.includes(await says(`${later}/1`)), 'statutes@7 reads the end')
+  assert.equal((await one<{ base: string }>(`SELECT base FROM document.adoption WHERE version = 'statutes@8'`)).base, 'statutes@7')
+  const second = await linesOf('statutes@8')
+  assert.ok(!second.includes(await says(`${later}/1`)), 'statutes@8 reads the end')
   assert.ok(second.includes(await says(`${both}/2`)), 'and the adoption')
   assert.ok(second.includes(await says(`${january}/1`)), 'and the January rule still')
 })
@@ -197,15 +197,15 @@ test('a motion\'s second change, cited once another motion\'s version is adopted
   )
   settled(await adopt({ motion: two, n: 1 }, as(camille)))
   settled(await generate({ document: 'statutes', motion: two, day: await applies(`${two}/1`) }, as(camille)))
-  assert.equal(await adopted(), 'statutes@8')
-  assert.deepEqual(await cites('statutes@8'), [{ motion: two, day: '2027-01-04' }])
-  await carried(await decided('The assembly meets at least twice a year', '2027-01-06', '2027-01-06'))
   assert.equal(await adopted(), 'statutes@9')
+  assert.deepEqual(await cites('statutes@9'), [{ motion: two, day: '2027-01-04' }])
+  await carried(await decided('The assembly meets at least twice a year', '2027-01-06', '2027-01-06'))
+  assert.equal(await adopted(), 'statutes@10')
   settled(await adopt({ motion: two, n: 2 }, as(camille)))
   const late = await generate({ document: 'statutes', motion: two, day: await applies(`${two}/2`) }, as(camille))
-  assert.match(reason(late), new RegExp(`statutes@8 cites ${two}, and statutes@9 is adopted since: a generation cites a motion that changed the policies after it`))
-  assert.equal(await adopted(), 'statutes@9')
-  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '9')
+  assert.match(reason(late), new RegExp(`statutes@9 cites ${two}, and statutes@10 is adopted since: a generation cites a motion that changed the policies after it`))
+  assert.equal(await adopted(), 'statutes@10')
+  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '10')
 })
 
 test('a motion\'s three policy changes generate three versions in a row, each citing it, the third reading all three', async () => {
@@ -224,16 +224,16 @@ test('a motion\'s three policy changes generate three versions in a row, each ci
     then.map((d) => [d.op, d.state, d.then.map((t) => [t.op, t.state, t.reason ?? ''])]),
     rules.map(() => ['motion:policy:adopt', 'settled', [['document:document:generate', 'settled', '']]]),
   )
-  assert.equal(await adopted(), 'statutes@12')
+  assert.equal(await adopted(), 'statutes@13')
   const day = await applies(`${three}/1`)
-  for (const v of ['statutes@10', 'statutes@11', 'statutes@12']) {
+  for (const v of ['statutes@11', 'statutes@12', 'statutes@13']) {
     assert.deepEqual(await cites(v), [{ motion: three, day }], `${v} cites ${three}`)
   }
-  for (const [version, base] of [['statutes@11', 'statutes@10'], ['statutes@12', 'statutes@11']]) {
+  for (const [version, base] of [['statutes@12', 'statutes@11'], ['statutes@13', 'statutes@12']]) {
     assert.equal((await one<{ base: string }>('SELECT base FROM document.adoption WHERE version = $1', [version])).base, base)
   }
-  const third = await linesOf('statutes@12')
+  const third = await linesOf('statutes@13')
   for (const n of [1, 2, 3]) {
-    assert.ok(third.includes(await says(`${three}/${n}`)), `statutes@12 reads ${three}/${n}`)
+    assert.ok(third.includes(await says(`${three}/${n}`)), `statutes@13 reads ${three}/${n}`)
   }
 })

@@ -295,9 +295,9 @@ test('Inès marks the internal rules and the statutes read, her own reading and 
   const read = await shell.act(`/people/${ines}`, 'read', { version: 'internal-rules@3' }, ines)
   assert.deepEqual([read.op, read.state], ['document-membership:version:read', 'settled'])
   assert.ok((await tab(ines, 'membership', ines)).includes('internal-rules@3, read 24 Oct 2026'))
-  const statutes = await shell.act(`/people/${ines}`, 'read', { version: 'statutes@2' }, ines)
+  const statutes = await shell.act(`/people/${ines}`, 'read', { version: 'statutes@3' }, ines)
   assert.deepEqual([statutes.op, statutes.state], ['document-membership:version:read', 'settled'])
-  assert.ok((await tab(ines, 'membership', ines)).includes('statutes@2, read 24 Oct 2026'))
+  assert.ok((await tab(ines, 'membership', ines)).includes('statutes@3, read 24 Oct 2026'))
 })
 
 test('once m-2026-012 admits her, every step of joining is done, Web her working circle since her hire, and her page reads back her shares, her seats and her powers', async () => {

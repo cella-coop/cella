@@ -427,11 +427,11 @@ const linesOf = async (v: string) => (await one<{ plain: string }>('SELECT plain
 test('the statutes are generated anew with the new terms where the founding ones read, adopted under the same motion, and the version before still reads', async () => {
   const founding = (await one<{ s: string }>(`SELECT circle_policy.says('m-2021-001/43') AS s`)).s
   const adopted = (await one<{ s: string }>('SELECT circle_policy.says($1) AS s', [newTerms])).s
-  assert.equal((await one<{ version: string }>(`SELECT version FROM document.adopted WHERE document = 'statutes'`)).version, 'statutes@3')
-  const before = await linesOf('statutes@2')
-  const after = await linesOf('statutes@3')
-  assert.ok(before.includes(founding), 'statutes@2 reads the founding terms')
-  assert.ok(!after.includes(founding), 'statutes@3 no longer does')
+  assert.equal((await one<{ version: string }>(`SELECT version FROM document.adopted WHERE document = 'statutes'`)).version, 'statutes@4')
+  const before = await linesOf('statutes@3')
+  const after = await linesOf('statutes@4')
+  assert.ok(before.includes(founding), 'statutes@3 reads the founding terms')
+  assert.ok(!after.includes(founding), 'statutes@4 no longer does')
   assert.equal(after.indexOf(adopted), before.indexOf(founding), 'the new terms read where the founding ones did')
   assert.equal(after.length, before.length)
 
@@ -439,9 +439,9 @@ test('the statutes are generated anew with the new terms where the founding ones
   // again, in the database and out of it.
   const logged = await one<{ op: string; form: Record<string, unknown> }>('SELECT op, form FROM cella.log WHERE n = $1', [generatedAt])
   assert.equal(logged.op, 'document:document:generate')
-  assert.deepEqual([logged.form.version, logged.form.base, logged.form.motion, logged.form.day], ['statutes@3', 'statutes@2', termsMotion, '2026-12-15'])
+  assert.deepEqual([logged.form.version, logged.form.base, logged.form.motion, logged.form.day], ['statutes@4', 'statutes@3', termsMotion, '2026-12-15'])
   const v = await one<{ hash: string; again: string; snapshot: Buffer }>(
-    `SELECT encode(hash, 'hex') AS hash, encode(cella.document_hash(snapshot), 'hex') AS again, snapshot FROM document.version WHERE id = 'statutes@3'`,
+    `SELECT encode(hash, 'hex') AS hash, encode(cella.document_hash(snapshot), 'hex') AS again, snapshot FROM document.version WHERE id = 'statutes@4'`,
   )
   assert.equal(logged.form.hash, v.hash)
   assert.equal(v.again, v.hash)
@@ -452,9 +452,9 @@ test('the statutes are generated anew with the new terms where the founding ones
   assert.deepEqual(guards.owners, ['document', 'document', 'motion', 'motion'])
 
   const earlier = await one<{ hash: string; again: string }>(
-    `SELECT encode(hash, 'hex') AS hash, encode(cella.document_hash(snapshot), 'hex') AS again FROM document.version WHERE id = 'statutes@2'`,
+    `SELECT encode(hash, 'hex') AS hash, encode(cella.document_hash(snapshot), 'hex') AS again FROM document.version WHERE id = 'statutes@3'`,
   )
-  assert.equal(earlier.again, earlier.hash, 'statutes@2 still reads as it was adopted')
+  assert.equal(earlier.again, earlier.hash, 'statutes@3 still reads as it was adopted')
 })
 
 test('no hand edits the statutes, saves a version of them or adopts one', async () => {
@@ -467,9 +467,9 @@ test('no hand edits the statutes, saves a version of them or adopts one', async 
   const generated = /statutes is generated from the policies of ag: it changes only as they do/
   assert.match(reason(await edit({ document: 'statutes', update: draft.export({ mode: 'update', from }) }, as(camille))), generated)
   assert.match(reason(await version({ document: 'statutes' }, as(camille))), generated)
-  const adopting = await adopt({ document: 'statutes', version: 'statutes@2', base: 'statutes@3', motion: termsMotion }, as(camille))
+  const adopting = await adopt({ document: 'statutes', version: 'statutes@3', base: 'statutes@4', motion: termsMotion }, as(camille))
   assert.equal(adopting.state, 'refused')
-  assert.equal((await one<{ version: string }>(`SELECT version FROM document.adopted WHERE document = 'statutes'`)).version, 'statutes@3')
+  assert.equal((await one<{ version: string }>(`SELECT version FROM document.adopted WHERE document = 'statutes'`)).version, 'statutes@4')
 })
 
 test('Nadia\'s admission with 8 shares is refused when it is proposed, its reason the statutes\' minimum, the rule that sets it and the shares asked, naming no one, and nothing is written', async () => {

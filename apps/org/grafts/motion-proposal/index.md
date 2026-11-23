@@ -34,18 +34,19 @@ one action adopting whichever proposal the count chooses: at the close,
 the chosen one is adopted at the revision weighed, by the proposal
 feat's `adopt`, as a `proposal` action's is. A motion carries a
 `choice` or a `proposal` action, never both, and one at most. A choice
-weighing fewer than two proposals is not closed (`m-2027-004 weighs 1
-proposal: a choice weighs two or more, so weigh another before it
-closes; a single proposal is a simple motion, put to adopt it`), since
-no ballot is cast on it and it could never pass.
+weighing fewer than two proposals takes no ballot (`motion_proposal.casts`
+refuses one), so it gives no stance, closes failed and adopts nothing:
+a single proposal is a simple motion, put to adopt it.
 
 A choice names no method of its own: it is counted by its circle's
 voting method, the one the choice policy in force there on the day it
 is proposed configures, with that method's settings ([the
-policy](#the-choice-policy)): a policy adopted before that day, applying
-on it and not ended by it. So the method is fixed as the motion is
-proposed, as its ballot is, and a policy adopted on the day a choice is
-proposed counts the choices proposed from the next. A choice naming a
+policy](#the-choice-policy)): the policy as it stood before that day,
+one adopted before it, applying on it and not ended by it by an end
+decided before it. So the method is fixed as the motion is proposed, as
+its ballot is: a policy adopted, ended or replaced on the day a choice
+is proposed changes the choices proposed from the next, and the one it
+ends or replaces still counts that day's. A choice naming a
 method is refused (`a choice is counted by its circle's voting method,
 instant-runoff in ag on 2027-03-01: it names none of its own`).
 
@@ -194,9 +195,10 @@ values are copied into this graft's own typed rows,
 `motion_proposal.choices`, by `motion-proposal:choices:adopt`, an
 effect citing the motion, never parsed from its wording. The rule
 counting a choice is the one applying in its circle latest on the day
-it is proposed, adopted before that day and not ended by it, by
-`motion:policy:end` or a rule replacing it (`motion_proposal.in_force`);
-where none is, a circle's choices are counted by plurality. A later
+it is proposed, adopted before that day and not ended by it by an end
+decided before it, by `motion:policy:end`, decided as its motion
+closes, or by a rule replacing it, decided as that rule is adopted
+(`motion_proposal.in_force`); where none is, a circle's choices are counted by plurality. A later
 rule changes the method for the choices proposed from the day after it
 is adopted, once it applies. Every reader reads a choice's method so,
 the rule's row read as its owner, so a ballot is drawn by the method
@@ -301,8 +303,6 @@ as a stance does.
   cast; and its marks are ones its method takes (`ballot_flaw`).
 - `motion_proposal.stands`, on `motion:motion:vote`: a stance on a choice
   is the stance of its member's latest ballot.
-- `motion_proposal.closes`, on `motion:motion:close`: a choice weighs two
-  proposals or more, a single proposal being a simple motion.
 - `motion_proposal.adopts`, on `proposal:proposal:adopt`: the cited
   motion adopts this proposal at this revision; for a choice, the count
   chose it, alone, and, under a majority, it carries the procedure's

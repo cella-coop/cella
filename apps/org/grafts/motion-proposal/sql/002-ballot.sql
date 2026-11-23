@@ -377,24 +377,10 @@ BEGIN ATOMIC
   LEFT JOIN motion_proposal.considered c ON c.motion = m.id AND c.proposal = x.proposal AND c.adopts;
 END;
 
--- motion:motion:close: a choice weighs two proposals or more, since none
--- fewer takes a ballot and it could never pass; a single proposal is a
--- simple motion.
-CREATE FUNCTION motion_proposal.closes(payload jsonb) RETURNS text
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT c.motion || ' weighs ' || w.n || CASE WHEN w.n = 1 THEN ' proposal' ELSE ' proposals' END
-      || ': a choice weighs two or more, so weigh another before it closes; a single proposal is a simple motion, put to adopt it'
-  FROM motion_proposal.choice c
-  CROSS JOIN LATERAL (SELECT count(*) AS n FROM motion_proposal.considered x WHERE x.motion = c.motion) w
-  WHERE c.motion = payload ->> 'motion' AND w.n < 2;
-END;
-
 SELECT motion.register_ask_guard('motion_proposal.chooses(jsonb)', 'motion-proposal');
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion-proposal:ballot:cast', 'motion_proposal.casts(jsonb)', 'motion-proposal'),
-  ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal'),
-  ('motion:motion:close', 'motion_proposal.closes(jsonb)', 'motion-proposal');
+  ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal');
 
 -- What a motion may decide among proposals: a choice, naming no method,
 -- the New form showing the chosen circle's from what this graft adds to

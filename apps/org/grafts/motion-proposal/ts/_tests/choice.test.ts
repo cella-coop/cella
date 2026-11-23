@@ -146,6 +146,16 @@ test('STAR runs off the two highest scored, each counting the ballots scoring it
   await cast(t, [...times(2, { 'p-7': 5, 'p-8': 1, 'p-9': 1 }), { 'p-8': 5, 'p-9': 5 }])
   assert.deepEqual(await outcome(t), { chosen: null, tied: ['p-7', 'p-8', 'p-9'] }, 'second place tied, and tied head to head too, leaves three for the runoff\'s two places')
 
+  // Three tie for second, p-8, p-9 and keeping things as they are: p-8
+  // beats each head to head and goes to the runoff; where none beats
+  // each other, all four are tied.
+  const three = await choice('star')
+  await cast(three, [{ 'p-7': 5, 'p-8': 2, 'p-9': 1, keep: 1 }, { 'p-7': 5, 'p-8': 1, keep: 3 }, { 'p-8': 1, 'p-9': 3 }])
+  assert.deepEqual(await rounds(three), ['1 keep 4', '1 p-7 10', '1 p-8 4', '1 p-9 4', '2 p-7 2', '2 p-8 1'])
+  const ring = await choice('star')
+  await cast(ring, [{ 'p-7': 5, 'p-8': 3 }, { 'p-7': 5, 'p-9': 3 }, { 'p-7': 0, keep: 3 }])
+  assert.deepEqual(await outcome(ring), { chosen: null, tied: ['keep', 'p-7', 'p-8', 'p-9'] })
+
   // p-8 and p-9 tie for second, and two ballots score p-9 above p-8, one p-8 above p-9: p-9 goes to the runoff.
   const h = await choice('star')
   await cast(h, [{ 'p-7': 5, 'p-8': 3 }, { 'p-7': 5, 'p-9': 1 }, { 'p-8': 1, 'p-9': 3 }])
@@ -360,12 +370,33 @@ test('a choice policy marks one method, quadratic with its credits, is copied in
   )
 })
 
-test('a choice weighing fewer than two proposals is refused its close, a single proposal being a simple motion', async () => {
+test('a choice weighing fewer than two proposals takes no ballot, closes failed and adopts nothing', async () => {
   const one = await choice('plurality', 'consent', ['p-7'])
-  assert.equal(
-    await guard('motion_proposal.closes', { motion: one }),
-    `${one} weighs 1 proposal: a choice weighs two or more, so weigh another before it closes; a single proposal is a simple motion, put to adopt it`,
-  )
-  assert.equal(await guard('motion_proposal.closes', { motion: await choice('plurality', 'consent') }), null)
-  assert.equal(await guard('motion_proposal.closes', { motion: 'm-2026-499' }), null, 'a motion that is no choice')
+  assert.equal((await db.query<{ p: boolean }>('SELECT motion.passes($1) AS p', [one])).rows[0].p, false)
+  assert.equal(await adopted(one), null)
+})
+
+test('a rule replaced or ended on the day a choice is proposed still counts that day\'s choices', async () => {
+  await db.query(`INSERT INTO circle.circle (id, name, purpose) VALUES ('tools', 'Tools', 'The tools') ON CONFLICT DO NOTHING`)
+  const counted = async (day: string) => (await db.query<{ m: string }>(`SELECT motion_proposal.method_on('tools', $1) AS m`, [day])).rows[0].m
+  try {
+    await db.query(`SELECT policy.adopt('tools', 'rule', 'Choices are counted by {choice_method: schulze}', NULL, 'm-2026-092', 1, '2026-11-03', NULL, NULL)`)
+    await db.query(`SELECT motion_proposal.choices_from('m-2026-092/1')`)
+    await db.query(`SET cella.clock = '2026-11-12'`)
+    await db.query(`SELECT policy.adopt('tools', 'rule', 'Choices are counted by {choice_method: approval}', NULL, 'm-2026-093', 1, '2026-11-12', NULL, 'm-2026-092/1')`)
+    await db.query(`SELECT motion_proposal.choices_from('m-2026-093/1')`)
+    assert.equal(await counted('2026-11-12'), 'schulze', 'replaced on the day, the rule replaced counts that day\'s choices')
+    assert.equal(await counted('2026-11-13'), 'approval')
+
+    await db.query(`SET cella.clock = '2026-11-20'`)
+    await db.query(
+      `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline, closed, cutoff) VALUES ('m-2026-094', 'tools', $1, 'End it', 'consent', 'consent', '2026-11-06', '2026-11-20', '2026-11-20', 1)`,
+      [at(1)],
+    )
+    await db.query(`SELECT policy.end('m-2026-093/1', 'm-2026-094', 1)`)
+    assert.equal(await counted('2026-11-20'), 'approval', 'ended on the day, the rule counts that day\'s choices')
+    assert.equal(await counted('2026-11-21'), 'plurality')
+  } finally {
+    await db.query(`SET cella.clock = '2026-11-03'`)
+  }
 })

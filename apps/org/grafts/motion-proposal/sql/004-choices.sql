@@ -79,18 +79,22 @@ END
 $$;
 
 -- The choice policy counting a circle's choices proposed on a day: the
--- one applying there latest, on the day or before, adopted before the
--- day, so one adopted later on a day a choice is proposed counts none
--- proposed that day, and not ended by it, by `motion:policy:end` or a
--- rule replacing it; none where none does. It runs as its owner, so every
--- reader of a choice reads the method its guards count it by.
+-- one applying there latest, on the day or before, as it stood before
+-- the day: adopted before it, and not ended by it by an end decided
+-- before it, a rule replacing it adopted, or the motion ending it
+-- closed, so a rule adopted, ended or replaced on a day a choice is
+-- proposed changes none proposed that day; none where none does. It runs
+-- as its owner, so every reader of a choice reads the method its guards
+-- count it by.
 CREATE FUNCTION motion_proposal.in_force(circle text, day date) RETURNS SETOF motion_proposal.choices
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT x.* FROM motion_proposal.choices x
   LEFT JOIN policy.policy p ON p.id = x.policy
+  LEFT JOIN policy.policy r ON r.replaces = p.id
+  LEFT JOIN motion.motion e ON e.id = split_part(p.ended_by, '/', 1)
   WHERE x.circle = in_force.circle AND x."from" <= in_force.day AND x.adopted < in_force.day
-    AND (p.ends IS NULL OR p.ends > in_force.day)
+    AND (p.ends IS NULL OR p.ends > in_force.day OR coalesce(r.adopted, e.closed, p.adopted) >= in_force.day)
   ORDER BY x."from" DESC, x.adopted DESC, x.policy DESC LIMIT 1;
 END;
 

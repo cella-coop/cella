@@ -1047,8 +1047,7 @@ draws.
   into view, "No match" with none; a press calls `onchoose` and reads no
   key itself. The body's slash menu and `RichField`'s `@` and `[[`
   suggestions are both its items, each an item's label and, pushed to
-  its end, its hint (`Floating`'s own `.hint`); the slash menu draws
-  each with `Suggested`.
+  its end, its hint (`Suggested`, `Floating`'s own `.hint`).
 - `Blocks`: a document of blocks, the block editor's surface and its
   read-only reader's, and the look of every kind of block (headings, list
   items with their markers, to-dos, quotes, code, dividers, embeds' cards,

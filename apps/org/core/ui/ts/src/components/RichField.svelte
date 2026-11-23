@@ -9,6 +9,7 @@
   import Floating from './Floating.svelte'
   import FormatBar from './FormatBar.svelte'
   import Hidden from './Hidden.svelte'
+  import Suggested from './Suggested.svelte'
   import Icon from './Icon.svelte'
 
   // A comment box: its text written rich, set as a document's text is, with
@@ -125,7 +126,7 @@
     <CaretMenu x={rich.asking.x} y={rich.asking.y} above={rich.asking.above} label={heads[rich.asking.trigger]} items={rich.offered} active={rich.active} onchoose={(i) => rich.pick(rich.offered[i])}>
       {#snippet item(it)}
         {const s = $derived(it as (typeof rich.offered)[number])}
-        <span>{s.label}</span>{#if s.sub}<span class="hint">{s.sub}</span>{/if}
+        <Suggested hint={s.sub}>{s.label}</Suggested>
       {/snippet}
     </CaretMenu>
   </div>

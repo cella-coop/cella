@@ -5,7 +5,8 @@
   // in the content, the space either side split evenly; it spaces what it
   // holds as the content spaces its blocks, and sets the inset its
   // content starts at. A record's page and a settings page alike; one
-  // listing a collection takes the content's width (`wide`).
+  // listing a collection takes the content's width (`wide`). What lies over
+  // it, as the others' pointers on a record (`Pointers`), is placed in it.
   let { wide = false, children }: { wide?: boolean; children: Snippet } = $props()
 </script>
 
@@ -13,6 +14,7 @@
 
 <style>
   .column {
+    position: relative;
     --inset: var(--space-4);
     display: grid;
     align-content: start;

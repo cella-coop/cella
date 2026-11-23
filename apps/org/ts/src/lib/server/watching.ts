@@ -2,7 +2,7 @@ import type { Cookies } from '@sveltejs/kit'
 import { reads } from './calls.ts'
 import { reading, using } from './db.ts'
 import { holds } from './leases.ts'
-import { page, present, unwatch, watch } from './presence.ts'
+import { page, pointers, present, unwatch, watch, type Pointer } from './presence.ts'
 import { read, type Session } from './session.ts'
 import { owner } from './write.ts'
 
@@ -10,26 +10,36 @@ import { owner } from './write.ts'
 // (`reads`): what presence on its page is shown to and announced by.
 export const readable = (actor: string, name: string, id: string) => using(actor, (db) => reads.run(db, { name, id }))
 
+// How often a stream answers at most, and how often it judges its reader
+// again at most while only pointers move, in milliseconds.
+const gap = 100
+const judging = 2_000
+
 const encoder = new TextEncoder()
 const event = (name: string, data: unknown) => encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`)
 
-// What a record's page hears: who else is on it, by address, and how
-// many writes about the record settled since its stream opened.
+// What a record's page hears: who else is on it, by address, where they
+// point and what they select, and how many writes about the record
+// settled since its stream opened.
 export interface Heard {
   people: string[]
   changes: number
+  pointing: Pointer[]
 }
 
 // A record's page, as server-sent events, for a reader of it, which the
-// caller judged: `heard` at once, and again whenever someone comes or
-// goes or a write settles about it. Each time after the
-// first it judges the reader again, their session, their room's lease
-// and their read of the record: one who no longer reads it hears no one
-// and `ended`, and the stream closes, as one ended for its session
-// holding too many streams does. It answers at least every 20 seconds,
-// so a reader signed out or no longer reading is judged within them and
-// proxies never close a quiet stream; the page's session leaves it when
-// its last stream on it closes (`unwatch`).
+// caller judged: `heard` at once, and again whenever someone comes,
+// goes or points elsewhere or a write settles about it, at most every
+// `gap` milliseconds, so a moving pointer's wakes answer together. After
+// the first it judges the reader again, their session, their room's
+// lease and their read of the record, on every answer once a write
+// settled and otherwise at most every `judging` milliseconds, so a moving
+// pointer costs no reads: one who no longer reads it
+// hears no one and `ended`, and the stream closes, as one ended for its
+// session holding too many streams does. It answers at least every 20
+// seconds, so a reader signed out or no longer reading is judged within
+// them and proxies never close a quiet stream; the page's session leaves
+// it when its last stream on it closes (`unwatch`).
 export function watching(s: Session, name: string, id: string, request: Request, cookies: Cookies): Response {
   const browser = request.headers.get('x-cella-browser')
   const still = async () => {
@@ -51,15 +61,24 @@ export function watching(s: Session, name: string, id: string, request: Request,
       request.signal.addEventListener('abort', leave, { once: true })
       try {
         let first = true
+        let judged = performance.now()
+        let settled = w.changes
+        let lost = false
+        const due = () => w.changes !== settled || performance.now() - judged >= judging
         while (!request.signal.aborted) {
-          if (w.ended || (!first && !(await still()))) {
-            c.enqueue(event('heard', { people: [], changes: w.changes } satisfies Heard))
+          if (!first && !w.ended && due()) {
+            judged = performance.now()
+            settled = w.changes
+            lost = !(await still())
+          }
+          if (w.ended || lost) {
+            c.enqueue(event('heard', { people: [], changes: w.changes, pointing: [] } satisfies Heard))
             c.enqueue(event('ended', {}))
             break
           }
           first = false
-          c.enqueue(event('heard', { people: present(key, s.actor), changes: w.changes } satisfies Heard))
-          await w.wait(request.signal)
+          c.enqueue(event('heard', { people: present(key, s.actor), changes: w.changes, pointing: pointers(key, s.actor) } satisfies Heard))
+          await w.wait(request.signal, performance.now() + gap)
         }
       } catch {
         // the browser closed the stream as it was written to

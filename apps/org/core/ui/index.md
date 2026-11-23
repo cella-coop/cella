@@ -1608,6 +1608,18 @@ in `PageFrame`'s header, before the page's writes, as `Detail`'s
 as its tooltip (`attachments/tip.ts`) and its label, at most four and
 then how many more; nothing while no one else is there.
 
+Its `pointing` are where the others point and what they select.
+`Pointers`, the last of `Detail`'s column (`Centred`, which places
+what lies over it), draws them over the column for a reader of the
+record alone, as `usePresent` hands the route's state: each one's
+`Cursor` in their ink with their name beside it, their selection's
+boxes washed in it, each placed by fractions of the column; it lets
+every pointer and click through. It says where this page's pointer is
+in the column, none once it leaves it, and the boxes of a selection
+inside it, by the state's `point`, which sends the latest alone at
+most every tenth of a second while the stream is open, and again as
+the page says it is there.
+
 ## Dragging
 
 Every list that reorders, reorders by dragging; the ui check refuses up

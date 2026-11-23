@@ -1761,7 +1761,7 @@ page asks for one row per thing it lists or shows what changes while
 it is open, so none is served by `query.batch` or `query.live`: what
 changes while a page is open comes as server-sent events from a
 `+server.ts` endpoint, as a record's presence does ([presence](#presence)),
-and its one command, `here`, in `presence.remote.ts`, writes nothing. Each
+and its two commands, `here` and `point`, in `presence.remote.ts`, write nothing. Each
 remote function validates its argument
 by its call's schema, and a query runs as the session's person through
 `using`, as every read does (`served` in `#lib/remote/serve.ts`), what
@@ -2237,7 +2237,8 @@ deciding (`reads` in `#lib/server/calls.ts`). The stream is refused, a
 404, to one who does not read the record, as its page is. It judges the
 reader again, their session, their room's lease as every request
 judges it (`holds`, under the generation the session opened) and their
-read of the record, each time it answers after the first, and it
+read of the record, each time it answers after a write settled and
+at most every two seconds otherwise, and it
 answers at least every 20 seconds, so one who stops reading the record,
 or whose lease was released or taken, hears no one and `ended`, and
 the stream closes. `here` is refused, a 404, to one who does not read
@@ -2249,6 +2250,28 @@ frees its member as an idle one does. The stream answers with who else
 is on the page, by address, each person once and never the reader, and
 how many writes about the record have settled since it opened
 (`heard`).
+
+**Where the others point.** A record's page shows where the others on
+it point and what they select, each in their ink, as a shared cursor:
+their pointer and their name beside it, their selection washed in it,
+over the page's column (`Pointers` in `@cella/org-ui`). The page says
+where its own pointer is in the column and the boxes of its selection
+there, as fractions of the column, its pointer none once it leaves
+the column (`point`, a remote command that writes nothing), at most
+every tenth of a second while its stream is open, the latest alone.
+`point` is refused a 429 past twenty a second from one session,
+counted before anything is read for it, and a 404 to one who does not
+read the record, judged only for a session not on the page, since
+`here` judged the others, so a moving pointer reads nothing; a
+session's point is kept only while it is on
+the page, where it moved last, at most eight boxes of selection: so
+what the server holds is one point per session on a page, dropped
+once it has not moved for 45 seconds and gone with the session. Who
+sees it is who sees who is on the page: the stream answers with each
+other person's point once, where their device that moved last points,
+judged as every answer is, and answers at most every tenth of a second,
+so a moving pointer's wakes answer together. A point keeps no demo
+member alive, as `here` does not.
 
 A write's own answer brings back the queries its page reads ([remote
 functions](#remote-functions)); every other page hears of it from the

@@ -5,12 +5,15 @@
 // ex-0004, in Firefox, Chloé's workshop coffee, ex-0003, in WebKit, and
 // each sees the other's disc in the page's header, their name as its
 // tooltip; Chloé moves away and Hugo's header drops her at once, and
-// comes back; Hugo approves the expense, signed by his device, and
+// comes back; Hugo points at the expense's title and selects it, and
+// Chloé's page shows his pointer there, named, and his selection, until
+// his pointer leaves the page's column; Hugo approves the expense, signed by his device, and
 // Chloé's open page shows it approved without a reload; Chloé closes her
 // browser and Hugo's header drops her. Only readers see presence: Inès,
 // who does not read Marketing's ex-0003, is refused its stream, a 404,
 // though Hugo is on it, and her announcing herself on it is refused, so
-// no one there sees her. And a reader who stops reading a record mid-
+// no one there sees her, and her pointing on it is refused as well, as
+// is Hugo's past twenty times a second. And a reader who stops reading a record mid-
 // stream, Inès as Coordination ends her seat in Web, hears it ended and
 // is refused it again. A record's page still settles to the network's
 // idle, as the other scenarios wait for it: its stream is server-sent
@@ -61,17 +64,30 @@ async function shows(page: Page, who: string[], what: string, ms = 10_000) {
   assert.fail(`${what}: the header showed ${JSON.stringify(seen)}, never ${JSON.stringify(who)}`)
 }
 
-// The announcements a page makes of presence, by the record each names,
-// as the page sent them.
-function listening(page: Page) {
+// The announcements a page makes of presence, `here` or `point`, by the
+// record each names, as the page sent them.
+function listening(page: Page, verb = 'here') {
   const sent: Request[] = []
   page.on('request', (r) => {
-    if (/\/_app\/remote\/[^/]+\/here\b/.test(r.url())) {
+    if (new RegExp(`/_app/remote/[^/]+/${verb}\\b`).test(r.url())) {
       sent.push(r)
     }
   })
   return (id: string) => sent.find((r) => argument(r).includes(id))
 }
+
+// Where a page draws someone's pointer, its tip, by their address.
+const pointer = (page: Page, who: string) => page.locator(`[data-pointers] [data-pointer="${who}"]`)
+
+// The middle of a record page's title, in the window.
+const titled = async (page: Page) => {
+  const b = (await page.locator('h1.record').boundingBox())!
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+
+// A remote command's refusal, as its answer's status: the request itself
+// is served.
+const refusal = async (r: { text: () => Promise<string> }) => (JSON.parse(await r.text()) as { error?: { status?: number } }).error?.status
 
 // A remote command's argument as devalue writes it, in URL-friendly
 // base64, in its body.
@@ -114,6 +130,7 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
       const h = await open(hugo)
       const c = await open(chloe, 'dark')
       const sent = listening(h.page)
+      const pointed = listening(h.page, 'point')
       const before = await entries()
 
       // Each sees the other, and never themselves.
@@ -129,6 +146,34 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
       assert.match((await tip.textContent()) ?? '', /^Chloé /, 'its tooltip names her')
       await h.page.screenshot({ path: `${shots}/${engine}-presence-hugo-light.png` })
       await c.page.screenshot({ path: `${shots}/${engine}-presence-chloe-dark.png` })
+
+      // Hugo points at the title: Chloé's page draws his pointer where it
+      // is on his, named, over her own column; he never sees his own.
+      const middle = await titled(h.page)
+      await h.page.mouse.move(middle.x - 40, middle.y)
+      await h.page.mouse.move(middle.x, middle.y, { steps: 4 })
+      await pointer(c.page, hugo).waitFor({ timeout: 10_000 })
+      assert.match((await pointer(c.page, hugo).textContent()) ?? '', /^\s*Hugo /, 'his pointer is named')
+      const hers = await titled(c.page)
+      let rests = { x: 0, y: 0 }
+      for (let i = 0; i < 50; i++) {
+        rests = (await pointer(c.page, hugo).boundingBox())!
+        if (Math.abs(rests.x - hers.x) <= 8 && Math.abs(rests.y - hers.y) <= 8) {
+          break
+        }
+        await c.page.waitForTimeout(100)
+      }
+      assert.ok(Math.abs(rests.x - hers.x) <= 8 && Math.abs(rests.y - hers.y) <= 8, `his pointer rests on her title's middle, ${JSON.stringify(hers)}: ${JSON.stringify(rests)}`)
+      assert.equal(await h.page.locator('[data-pointer]').count(), 0, 'Hugo sees no pointer of his own')
+      // He selects the title: she sees it washed in his ink.
+      await h.page.locator('h1.record').click({ clickCount: 3 })
+      await c.page.locator(`[data-pointers] [data-selection="${hugo}"]`).first().waitFor({ timeout: 10_000 })
+      await c.page.screenshot({ path: `${shots}/${engine}-presence-chloe-pointing-dark.png` })
+      // His pointer leaves the column, and her page with it.
+      await h.page.mouse.move(4, 4, { steps: 4 })
+      await pointer(c.page, hugo).waitFor({ state: 'detached', timeout: 10_000 })
+      await h.page.evaluate(() => document.getSelection()?.removeAllRanges())
+      await c.page.locator('[data-pointers] [data-selection]').first().waitFor({ state: 'detached', timeout: 10_000 })
 
       // Chloé moves away: Hugo's header drops her as the page says it left,
       // long before the silence that drops a browser that says nothing.
@@ -169,6 +214,11 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
       await shows(h.page, [chloe], 'and Hugo her')
       const announced = sent(marketing)
       assert.ok(announced, 'Hugo’s page announced itself on ex-0003')
+      const there = await titled(h.page)
+      await h.page.mouse.move(there.x, there.y, { steps: 4 })
+      await pointer(c2.page, hugo).waitFor({ timeout: 10_000 })
+      const pointing = pointed(marketing)
+      assert.ok(pointing, 'Hugo’s page said where it points on ex-0003')
 
       const i = await open(ines)
       const response = await i.page.goto(`${dev.base}/expenses/${marketing}`)
@@ -182,9 +232,17 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
       const answer = await refused.text()
       // A remote command's refusal is its answer's, the request itself served.
       assert.equal((JSON.parse(answer) as { error?: { status?: number } }).error?.status, 404, `her announcing herself on ex-0003 is none to her: ${refused.status()} ${answer}`)
+      const replay = (context: BrowserContext) => context.request.post(pointing!.url(), { data: pointing!.postData() ?? '', headers: { 'content-type': 'application/json', origin: dev.base } })
+      assert.equal(await refusal(await replay(i.context)), 404, 'her pointing on ex-0003 is none to her')
+      // Past twenty a second, a session's pointing is refused before
+      // anything is read for it.
+      const flood = await Promise.all(Array.from({ length: 60 }, () => replay(h.context).then(refusal)))
+      assert.ok(flood.includes(429), `Hugo’s sixty points at once are refused past twenty: ${JSON.stringify(flood)}`)
+      assert.ok(flood.every((s) => s === undefined || s === 429), `and the rest taken: ${JSON.stringify(flood)}`)
       await h.page.waitForTimeout(1_000)
       await shows(h.page, [chloe], 'Hugo’s header never shows Inès')
       await shows(c2.page, [hugo], 'nor Chloé’s')
+      assert.equal(await c2.page.locator(`[data-pointer="${ines}"]`).count(), 0, 'nor her pointer')
       await h.page.screenshot({ path: `${shots}/${engine}-presence-hugo-marketing-light.png` })
 
       assert.equal(await entries(), before + 1, 'still the approval alone')

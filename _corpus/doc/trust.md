@@ -662,10 +662,11 @@ erased until their legal clock runs out.
   erasure brings no one erased back
   ([operations](operations.md#backups)).
 - **Who is on a page is never kept.** A record page's presence, who else
-  has it open, lives in the server process's memory alone: it is no
-  command, writes no entry and no row, and is gone when the person
-  leaves or the process ends. Only a reader of the record sees who is on
-  it, judged as the page's own read is, and only a reader can be on it
+  has it open and where they point on it, lives in the server process's
+  memory alone: it is no command, writes no entry and no row, and is
+  gone when the person leaves or the process ends. Only a reader of the
+  record sees who is on it or where they point, judged as the page's own
+  read is, and only a reader can be on it
   ([presence](architecture.md#presence)).
 
 ## The analytics role

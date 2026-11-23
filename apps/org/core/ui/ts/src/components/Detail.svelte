@@ -15,6 +15,7 @@
   import Heading from './Heading.svelte'
   import Notes from './Notes.svelte'
   import Panel from './Panel.svelte'
+  import Pointers from './Pointers.svelte'
   import Pill from './Pill.svelte'
   import Stats from './Stats.svelte'
   import Properties from './Properties.svelte'
@@ -204,6 +205,8 @@
         {@render comment?.()}
       </section>
     {/if}
+    <!-- Where the others on the record point, over the column. -->
+    <Pointers />
   </Centred>
 </Frame>
 

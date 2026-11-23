@@ -1,10 +1,24 @@
 import { untrack } from 'svelte'
 
-// What a record's page hears: who else is on it, by address, and how
-// many writes about the record settled since its stream opened.
+// Where someone points on a record's page and what they select there:
+// the pointer as fractions of the page's column across and down, none
+// once it left the column, and the selection's boxes, each across, down,
+// wide and high as fractions of it.
+export interface Point {
+  at: [number, number] | null
+  marks: [number, number, number, number][]
+}
+
+// Another reader's point, by their address.
+export type Pointer = Point & { who: string }
+
+// What a record's page hears: who else is on it, by address, where they
+// point, and how many writes about the record settled since its stream
+// opened.
 export interface Heard {
   people: string[]
   changes: number
+  pointing: Pointer[]
 }
 
 // A record, by its collection and id.
@@ -15,18 +29,22 @@ export interface At {
 
 // How a record's page is present on it, which its route names: the record
 // it shows, the address of its stream (server-sent events of `Heard`),
-// how its browser says it is on the page, and how the page reads the
-// record again.
+// how its browser says it is on the page and where it points there, and
+// how the page reads the record again.
 export interface Presence {
   at: () => At
   stream: (at: At) => string
   here: (at: At) => Promise<unknown>
+  point: (at: At, point: Point) => Promise<unknown>
   again: () => unknown
 }
 
 // How often a page in view says it is still there, in seconds: the
 // server drops one silent for 45 (`#lib/server/presence.ts`).
 const beat = 20
+// How often it says where it points at most, in milliseconds: the server
+// refuses a session more than 20 times a second.
+const pace = 100
 
 // Who else is on a record's page, by address, and the record read again
 // whenever a write by someone else settles about it. In the browser
@@ -35,10 +53,12 @@ const beat = 20
 // to another record or away, it closes the stream, which is how the page
 // leaves. A stream opened again, coming back into view or after the
 // network dropped it, reads the record again once, as it may have changed
-// meanwhile.
+// meanwhile. While its stream is open it says where the page points, the
+// latest alone, at most every `pace` milliseconds.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
+  #point: ((point: Point) => void) | null = null
 
   constructor(source: () => Presence) {
     this.#p = source
@@ -53,6 +73,16 @@ export class PresenceState {
     return this.#heard?.people ?? []
   }
 
+  // Where the others on the page point and what they select.
+  get pointing(): Pointer[] {
+    return this.#heard?.pointing ?? []
+  }
+
+  // Where this page points and what it selects, which the others hear.
+  point(point: Point) {
+    this.#point?.(point)
+  }
+
   #follow(at: At) {
     const p = this.#p()
     this.#heard = null
@@ -63,8 +93,30 @@ export class PresenceState {
     let seen: number | null = null
     let before = false
     const quiet = () => {}
+    // Where the page points as it said it last, and as it is to say next,
+    // and the wait its pace asks before it says it again.
+    let said = ''
+    let saying = ''
+    let pacing: ReturnType<typeof setTimeout> | undefined
+    const say = () => {
+      pacing = undefined
+      if (!source || saying === said) {
+        return
+      }
+      said = saying
+      p.point(at, JSON.parse(said) as Point).catch(quiet)
+      pacing = setTimeout(say, pace)
+    }
+    this.#point = (point) => {
+      saying = JSON.stringify(point)
+      if (!pacing) {
+        say()
+      }
+    }
     const close = () => {
       clearInterval(timer)
+      clearTimeout(pacing)
+      pacing = undefined
       source?.close()
       source = null
     }
@@ -93,7 +145,10 @@ export class PresenceState {
       source.addEventListener('open', () => {
         seen = null
       })
-      p.here(at).catch(quiet)
+      // Once there, it says where it points, as a page come back into
+      // view points where it did.
+      said = ''
+      p.here(at).then(say, quiet)
       timer = setInterval(() => p.here(at).catch(quiet), beat * 1000)
     }
     const turned = () => {
@@ -111,6 +166,7 @@ export class PresenceState {
     return () => {
       document.removeEventListener('visibilitychange', turned)
       close()
+      this.#point = null
     }
   }
 }

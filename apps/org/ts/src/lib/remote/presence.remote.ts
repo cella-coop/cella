@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit'
 import { command, getRequestEvent } from '$app/server'
-import { texts } from '@cella/org-db'
-import { arrive, page } from '#lib/server/presence.ts'
+import { texts, type Schema } from '@cella/org-db'
+import { arrive, marks, on, page, paced, point as pointAt, type Point } from '#lib/server/presence.ts'
 import { readable } from '#lib/server/watching.ts'
 import { owner } from '#lib/server/write.ts'
 
@@ -19,4 +19,53 @@ export const here = command(texts(['name', 'id']), async ({ name, id }) => {
     error(404, `${name} has no ${id}`)
   }
   arrive(page(name, id), id, owner(s), s.actor)
+})
+
+const named = texts(['name', 'id'])
+const fraction = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 1
+const fractions = (v: unknown, n: number) => Array.isArray(v) && v.length === n && v.every(fraction)
+
+// A point's argument: the record, by its collection and id, the pointer
+// as two fractions or none, and at most `marks` boxes of four.
+const pointed: Schema<{ name: string; id: string } & Point> = {
+  '~standard': {
+    version: 1,
+    vendor: 'cella',
+    validate(value) {
+      const { at, marks: boxes, ...rest } = ((typeof value === 'object' && value) || {}) as Record<string, unknown>
+      const record = named['~standard'].validate(rest)
+      if ('issues' in record) {
+        return record
+      }
+      if (!(at === null || fractions(at, 2))) {
+        return { issues: [{ message: 'a pointer is two fractions, or none', path: ['at'] }] }
+      }
+      if (!Array.isArray(boxes) || boxes.length > marks || !boxes.every((b) => fractions(b, 4))) {
+        return { issues: [{ message: `a selection is at most ${marks} boxes of four fractions`, path: ['marks'] }] }
+      }
+      return { value: { ...record.value, at, marks: boxes } as { name: string; id: string } & Point }
+    },
+  },
+}
+
+// Where the reader's browser points on a record's page and what it
+// selects there, shown to the others on it by the page's stream. Said at
+// most 20 times a second by a session, a 429 past that before anything
+// is read for it; refused, a 404, to one who does not read the record,
+// judged only for a session not on its page, since `here` judged the
+// others as they arrived and beat, so a moving pointer reads nothing;
+// kept only while the session is on the page. It writes nothing:
+// presence is never the log's.
+export const point = command(pointed, async ({ name, id, at, marks }) => {
+  const s = getRequestEvent().locals.session
+  if (!s) {
+    error(401, 'Sign in first')
+  }
+  if (!paced(owner(s))) {
+    error(429, 'Too many pointer moves at once')
+  }
+  if (!on(page(name, id), owner(s)) && !(await readable(s.actor, name, id))) {
+    error(404, `${name} has no ${id}`)
+  }
+  pointAt(page(name, id), owner(s), { at, marks })
 })

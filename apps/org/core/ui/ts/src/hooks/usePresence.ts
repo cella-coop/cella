@@ -12,3 +12,6 @@ export function usePresence(source: () => Presence): PresenceState {
   }
   return set(new PresenceState(source))
 }
+
+// The record's page's presence, where its route made one; none elsewhere.
+export const usePresent = (): PresenceState | null => (has() ? get() : null)

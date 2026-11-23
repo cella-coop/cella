@@ -9,7 +9,10 @@
 // A session is on a record's page while its browser says so: on arriving,
 // then every `beat` seconds while the page is in view. It is dropped once
 // silent for `silent` seconds, on saying it left, or when the last of its
-// pages' streams of the record closes, as a closed tab's does.
+// pages' streams of the record closes, as a closed tab's does. While on
+// it, it may say where it points and what it selects there: the latest
+// alone is kept, dropped once it has not moved for `silent` seconds, and
+// gone with the session.
 
 // How often a browser says it is still there, and how long one may stay
 // silent before it is dropped: two beats and some.
@@ -22,9 +25,26 @@ const sweeping = 5_000
 // the one it opened longest ago is ended.
 const most = 8
 const streams = most * 2
+// How many times a second one session may say where it points, across
+// all its pages, and how many boxes its selection is drawn in at most.
+const pace = 20
+export const marks = 8
 
-// A session on a record's page: who, and when it last said so.
-type Here = { actor: string; at: number }
+// Where a session points on a record's page and what it selects there:
+// its pointer as fractions of the page's column across and down, none
+// once it left the column, and its selection's boxes, each across, down,
+// wide and high as fractions of it.
+export interface Point {
+  at: [number, number] | null
+  marks: [number, number, number, number][]
+}
+
+// Another reader's point, by their address.
+export type Pointer = Point & { who: string }
+
+// A session on a record's page: who, when it last said so, and where it
+// points and when that last moved, while it points.
+type Here = { actor: string; at: number; point?: Point; moved?: number }
 
 // One record's page as the sessions on it share it: its id, which a write
 // names it by, and who is on it, by session.
@@ -57,8 +77,10 @@ export class Watch {
     this.#wake?.()
   }
 
-  // Until it is woken, or its request ends.
-  async wait(signal: AbortSignal): Promise<void> {
+  // Until it is woken, and not before `until` (by `performance.now()`), so
+  // the wakes of a moving pointer answer together; or until its request
+  // ends.
+  async wait(signal: AbortSignal, until = 0): Promise<void> {
     if (!this.#woken && !signal.aborted) {
       await new Promise<void>((resolve) => {
         const done = () => {
@@ -67,6 +89,18 @@ export class Watch {
           resolve()
         }
         this.#wake = done
+        signal.addEventListener('abort', done, { once: true })
+      })
+    }
+    const rest = until - performance.now()
+    if (rest > 0 && !signal.aborted) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', done)
+          resolve()
+        }
+        const timer = setTimeout(done, rest)
         signal.addEventListener('abort', done, { once: true })
       })
     }
@@ -80,10 +114,15 @@ export class Watch {
 type Hub = {
   rooms: Map<string, Room>
   watches: Map<string, Set<Watch>>
+  // How often each session said where it points in the second it began
+  // counting at.
+  paced: Map<string, { from: number; n: number }>
   sweep: ReturnType<typeof setInterval> | null
 }
 const process$ = globalThis as typeof globalThis & { cellaPresence?: Hub }
-const hub: Hub = (process$.cellaPresence ??= { rooms: new Map(), watches: new Map(), sweep: null })
+const hub: Hub = (process$.cellaPresence ??= { rooms: new Map(), watches: new Map(), paced: new Map(), sweep: null })
+// A hub kept from before pointing was counted, across a hot reload.
+hub.paced ??= new Map()
 
 // A record's page, by its collection and id.
 export const page = (name: string, id: string) => `${name}/${id}`
@@ -105,6 +144,9 @@ function sweep() {
       if (now - h.at > silent * 1000) {
         room.here.delete(session)
         gone = true
+      } else if (h.point && now - h.moved! > silent * 1000) {
+        h.point = undefined
+        gone = true
       }
     }
     if (!room.here.size) {
@@ -114,7 +156,12 @@ function sweep() {
       tell(room.id)
     }
   }
-  if (!hub.rooms.size && hub.sweep) {
+  for (const [session, p] of hub.paced) {
+    if (now - p.from >= 1000) {
+      hub.paced.delete(session)
+    }
+  }
+  if (!hub.rooms.size && !hub.paced.size && hub.sweep) {
     clearInterval(hub.sweep)
     hub.sweep = null
   }
@@ -127,9 +174,9 @@ function sweep() {
 export function arrive(key: string, id: string, session: string, actor: string) {
   const room = hub.rooms.get(key) ?? { id, here: new Map() }
   hub.rooms.set(key, room)
-  const fresh = !room.here.has(session)
-  room.here.set(session, { actor, at: Date.now() })
-  if (fresh) {
+  const was = room.here.get(session)
+  room.here.set(session, { ...was, actor, at: Date.now() })
+  if (!was) {
     const mine = [...hub.rooms].filter(([, r]) => r.here.has(session))
     if (mine.length > most) {
       const [oldest] = mine.sort(([, a], [, b]) => a.here.get(session)!.at - b.here.get(session)!.at)
@@ -137,8 +184,49 @@ export function arrive(key: string, id: string, session: string, actor: string) 
     }
     tell(id)
   }
+  swept()
+}
+
+// Looks for the silent until no one is anywhere.
+function swept() {
   hub.sweep ??= setInterval(sweep, sweeping)
   hub.sweep.unref?.()
+}
+
+// Whether `session` may say where it points once more: at most `pace`
+// times a second across its pages, counted before anything is read for
+// it, so a browser flooding the server costs it no more than a refusal.
+export function paced(session: string): boolean {
+  const now = Date.now()
+  const p = hub.paced.get(session)
+  if (!p || now - p.from >= 1000) {
+    hub.paced.set(session, { from: now, n: 1 })
+    swept()
+    return true
+  }
+  p.n = Math.min(p.n + 1, pace + 1)
+  return p.n <= pace
+}
+
+// Whether `session` is on the record's page, its arrival or its last
+// beat, within `silent` seconds, having judged it a reader.
+export function on(key: string, session: string): boolean {
+  const h = hub.rooms.get(key)?.here.get(session)
+  return !!h && Date.now() - h.at <= silent * 1000
+}
+
+// `session` points at `point` on the record's page, a reader of it as
+// the caller judged: the latest alone is kept, and only while the
+// session is on the page; the others are told.
+export function point(key: string, session: string, point: Point) {
+  const room = hub.rooms.get(key)
+  const h = room?.here.get(session)
+  if (!room || !h) {
+    return
+  }
+  h.point = point.at || point.marks.length ? point : undefined
+  h.moved = Date.now()
+  tell(room.id)
 }
 
 // `session` left the record's page.
@@ -160,19 +248,29 @@ const open = (key: string, id: string, session: string) => [...(hub.watches.get(
 // Who else is on the record's page: each person once, however many of
 // their devices are, but never `actor`, who is reading it; a session
 // counts while it beats and its page's stream is open.
-export function present(key: string, actor: string): string[] {
+export const present = (key: string, actor: string): string[] => [...new Set(others(key, actor).map((h) => h.actor))].sort()
+
+// Where the others on the record's page point, as `present` counts them:
+// each person once, where the device of theirs that moved last points.
+export function pointers(key: string, actor: string): Pointer[] {
+  const out = new Map<string, Here>()
+  for (const h of others(key, actor)) {
+    if (h.point && h.moved! > (out.get(h.actor)?.moved ?? 0)) {
+      out.set(h.actor, h)
+    }
+  }
+  return [...out.values()].map((h) => ({ who: h.actor, ...h.point! }))
+}
+
+// The sessions on the record's page but `actor`'s, while they beat and
+// their page's stream is open.
+function others(key: string, actor: string): Here[] {
   const room = hub.rooms.get(key)
   if (!room) {
     return []
   }
   const now = Date.now()
-  const out = new Set<string>()
-  for (const [session, h] of room.here) {
-    if (h.actor !== actor && now - h.at <= silent * 1000 && open(key, room.id, session)) {
-      out.add(h.actor)
-    }
-  }
-  return [...out].sort()
+  return [...room.here].filter(([session, h]) => h.actor !== actor && now - h.at <= silent * 1000 && open(key, room.id, session)).map(([, h]) => h)
 }
 
 // Whether any page has a stream open, so a settled write need not ask the

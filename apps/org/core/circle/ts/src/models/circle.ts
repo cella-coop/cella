@@ -172,6 +172,23 @@ export interface Icon {
 
 export type Iconed = Icon
 
+// A view a circle keeps of a collection, saved at once by a holder of
+// `arrange-features` over it: its name and its spec, what a viewer's own
+// view holds of its address, and whether the circle publishes it to the
+// coop, a dashboard or a report among the assembly's published views.
+export interface Saving {
+  circle: string
+  collection: string
+  name: string
+  spec: Record<string, unknown>
+  published: boolean
+}
+
+// A view saved, by its id.
+export interface Kept extends Saving {
+  view: string
+}
+
 // What a role may be changed in, by the motion that amends it: its name,
 // its duty and its cap, each left as it is where none is given; a cap
 // given as null is none, which lifts the role's.

@@ -622,7 +622,18 @@ draws.
   every part against the fields. A viewer's own views are a preference,
   never a record: `ViewsState` keeps them in the browser's storage as a
   versioned object (`Saved`), ready to move into a member's preferences,
-  and renames, updates and deletes them; presets are not editable. The
+  and renames, updates and deletes them; presets are not editable. One
+  of the viewer's own views is saved to the circle the member is in
+  from its chip's menu, Save to the circle or Publish to the coop, the
+  circle's write `circle:view:save` under its `arrange-features`
+  ([views](../circle/index.md#views)): every member in that circle
+  finds it as a tab after the presets, and one published, a dashboard
+  or a report, is a tab in the assembly too, where every member finds
+  it and may pin it. Such a tab reads its own circle's rows wherever it
+  opens, by a condition on the circle and across circles, through the
+  collection's one query, so row-level security and the disclosure
+  policies bound what each reader sees of it, and nothing counts what it
+  leaves out; its count is of the rows the reader reads. The
   ui check keeps browser storage to a hook's state class. Writes stay in
   the header, with the
   count and any status badge the view and its extensions declare over
@@ -1716,8 +1727,9 @@ and a view as a plain object the server checks against them: its
 conditions (a field among some of its values, a date in the month or
 year of the scope's day), its grouping, its order and its fields. A
 view's layout is a list, a table, a gallery, a board or a calendar; the
-dashboard and its widgets are retired, and a view saved in it opens in
-its collection's own layout. `Bars` draws a bar chart, each value a row
+dashboard layout and its widgets are retired, and a view saved in it opens in
+its collection's own layout; a dashboard is a view a circle
+publishes ([views](../circle/index.md#views)). `Bars` draws a bar chart, each value a row
 with its label, its bar beside the largest and its figure as text, so it
 reads without the bars, as a custom report's chart does; the panel that
 holds it gives its heading.

@@ -1,5 +1,5 @@
 import type { Db, Read } from '@cella/org-db'
-import type { Circle, Depth, Detail, Lens, Standing, Provenance, Role, Sat } from '../models/circle.ts'
+import type { Circle, Depth, Detail, Kept, Lens, Standing, Provenance, Role, Sat } from '../models/circle.ts'
 
 // Circles never nest, so they list the assembly first and the others by
 // name.
@@ -154,4 +154,17 @@ export async function mandate(db: Db, id: string): Promise<Provenance | null> {
 export async function assembly(db: Db): Promise<string | null> {
   const { rows } = await db.query<{ id: string | null }>('SELECT circle.assembly() AS id')
   return rows[0]?.id ?? null
+}
+
+// The views circles keep of `collection` that a reader in `inside` is
+// offered: that circle's own, then those the other circles publish,
+// each in the order it was saved, as row-level security lets them read.
+export async function kept(db: Db, collection: string, inside: string | null): Promise<Kept[]> {
+  const { rows } = await db.query<Kept>(
+    `SELECT v.id AS view, v.circle, v.collection, v.name, v.spec, v.published FROM circle.view v
+     WHERE v.collection = $1 AND (v.circle = $2 OR v.published)
+     ORDER BY v.circle = $2 DESC, v.circle, v.name, v.id`,
+    [collection, inside],
+  )
+  return rows
 }

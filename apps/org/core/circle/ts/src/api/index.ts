@@ -4,14 +4,14 @@
 // revocation, which the motion feat's writes extend, are core's graft
 // joining the circles to the register's, circle-policy's.
 import { action, type Slice } from '@cella/org-db'
-import { icon } from '../handlers/circle.ts'
+import { icon, view } from '../handlers/circle.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/circle.ts'
 import * as forms from './forms.ts'
 
-export { amend, arrange, create, hide, hold, icon, show } from '../handlers/circle.ts'
+export { amend, arrange, create, hide, hold, icon, show, view } from '../handlers/circle.ts'
 export { make, remake } from '../handlers/role.ts'
 export { add, remove, seatRole, seating, unseatRole } from '../handlers/seat.ts'
-export { assembly, circle, circles, lenses, mandate, sitting } from '../drivers/circle.ts'
+export { assembly, circle, circles, kept, lenses, mandate, sitting } from '../drivers/circle.ts'
 
 // Core's slice: every feat builds on core, so any slice may extend its
 // collections, the circles and the mandates that link them.
@@ -28,6 +28,9 @@ export const slice: Slice = {
         // procedure and features: at once by a holder of
         // `arrange-features` over it, no motion's fallback drawn.
         icon: action('circle:circle:icon', (form, id) => forms.icon(form, id ?? ''), icon),
+        // A view of a collection the circle keeps, or publishes to the
+        // coop, at once by a holder of `arrange-features` over it.
+        view: action('circle:view:save', (form, id) => forms.view(form, id ?? ''), view),
       },
     },
     mandates: {

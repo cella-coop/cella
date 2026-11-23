@@ -700,6 +700,35 @@ not show is missing, never moved. Its api's `lenses` reads each circle
 the member reads with its features spelt as one listing, so the shell
 reads them with the selector's circles.
 
+## Views
+
+A circle keeps views of its own of a collection: what a viewer's own
+view holds, its address's parameters as one spec, its layout, its
+conditions, its grouping, its order and its fields, saved to the circle
+by `circle:view:save` (`sql/015-view.sql`) at once by whoever holds
+`arrange-features` over it by a seat, the power its features and its
+icon are arranged under, which Lanterne's default bundle grants every
+circle's lead. Its handler adds a view of its own id, never changing
+another, so the write is confluent; its entry carries the circle, the
+collection, the name, the spec and whether it is published, which its
+fold, `circle.fold_view`, inserts as the entry says, and its guard,
+`circle.viewed`, refuses a circle there is not, a view of no collection,
+one with no name and one with no spec. A circle's views are a tab of
+the collection after its presets for every member in that circle
+([views](../ui/index.md#components)). One the circle publishes, a
+dashboard or a report, is the coop's too: in the assembly it is a tab of
+its collection for every member, who may pin it to the sidebar, and its
+address opens it from any circle. A view is a read's shape and never its
+rows: it reads its own circle's rows wherever it opens, by a condition
+on the collection's circle and across circles, through the collection's
+one query and the reads that exist, no aggregate, analytical contract
+or report kind of its own, so row-level security and the disclosure
+policies bound what each reader sees of it, and nothing says how many
+rows it leaves out. The views are the structure's, read as a circle's
+rows of its features are ([who reads it](#who-reads-the-structure)). A
+view is not proposed by motion, renamed or removed yet; a save makes a
+new one.
+
 ## Settings
 
 `circle.setting` is the registry of settings

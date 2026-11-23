@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Db, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
-import type { Amend, Amended, Arrange, Arranged, Create, Created, Hidden, Hide, Icon, Iconed, Show, Shown, Terms } from '../models/circle.ts'
+import type { Amend, Amended, Arrange, Arranged, Create, Created, Hidden, Hide, Icon, Iconed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -158,4 +159,22 @@ export async function icon(input: Icon, deps: Deps): Out<'circle:circle:icon', I
 // No key lock: a row referring to a circle is still written meanwhile.
 export async function hold(db: Db, circles: string[]): Promise<void> {
   await db.query(`SELECT id FROM circle.circle WHERE id = ANY ($1) ORDER BY id FOR NO KEY UPDATE`, [circles])
+}
+
+// Saves a view of a collection to a circle, at once by a holder of
+// `arrange-features` over it, published to the coop or not: a new view
+// of its own id each time, never another changed.
+export async function view(input: Saving, deps: Deps): Out<'circle:view:save', Kept> {
+  return write(deps, {
+    op: 'circle:view:save' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        'INSERT INTO circle.view (id, circle, collection, name, spec, published) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
+        [randomBytes(8).toString('hex'), input.circle, input.collection, input.name, input.spec, input.published],
+      )
+      return { view: rows[0].id, ...input }
+    },
+    payload: (v) => ({ ...v }),
+  })
 }

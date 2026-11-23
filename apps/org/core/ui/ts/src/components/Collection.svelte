@@ -314,6 +314,12 @@
     },
     pinning(customPin(c)),
     { label: 'Duplicate', onselect: () => opened(saved.duplicate(c)) },
+    ...(shell.lens
+      ? [
+          { label: `Save to ${shell.lens.name}`, onselect: () => keep(c, false) },
+          { label: 'Publish to the coop', onselect: () => keep(c, true) },
+        ]
+      : []),
     rule,
     { label: 'Delete', danger: true, onselect: () => remove(c.id) },
   ]
@@ -445,6 +451,16 @@
   // member, with the column it entered as `to`, for a write that takes a
   // card into any of several. The outcome shows as any write's; the rows
   // come back with it, so a refused move leaves the card where it was.
+  // One of the viewer's own views saved to the circle they are in, as a
+  // tab every member in it sees beside All, or published to the coop
+  // too: the circle's write, signed as the acting member, which its
+  // power refuses for anyone it does not grant.
+  async function keep(c: Custom, published: boolean) {
+    if (shell.lens) {
+      await writes.shown(writes.send('view', [['collection', name], ['name', c.name], ['spec', JSON.stringify(c.spec)], ['published', String(published)]], shell.lens.id, 'circles'))
+    }
+  }
+
   async function move(id: string, write: string, to: string) {
     await writes.shown(writes.send(write, [['to', to]], id))
   }

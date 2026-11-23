@@ -56,4 +56,8 @@ export const actions = {
   // a cosmetic setting, apart from what it arranges; at once by a holder
   // of `arrange-features` over the circle, the last writer wins
   'circle:circle:icon': confluent({ power: 'arrange-features' }),
+  // a view of a collection the circle keeps, or publishes to the coop, at
+  // once by a holder of `arrange-features` over it; confluent, since a
+  // save adds a view of its own id and never changes another
+  'circle:view:save': confluent({ power: 'arrange-features' }),
 } satisfies Actions

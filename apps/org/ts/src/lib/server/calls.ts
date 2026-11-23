@@ -4,7 +4,7 @@ import { anchor, declared, fields, grouping, LANE, limits, logged, offer, period
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'
 import { people, person } from '@cella/org-person/api'
-import { lensed, lensing } from '#lib/server/lens.ts'
+import { circled, lensed, lensing } from '#lib/server/lens.ts'
 import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
@@ -71,16 +71,17 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
   }
   const url = new URLSearchParams(search)
   const fs = fields(columns(name))
-  const tabs = views(name)
+  const inside = await lensed(db, who.cookies, who.actor)
+  const tabs = [...views(name), ...(await circled(db, name, inside, url.get('v'), fs))]
   const looks = look(name)
   const { id, spec, errors } = resolve(url, tabs, fs, looks)
   const keeps = keeping(spec, fs, looks.then)
-  const seen = source(name, spec.across ? null : await lensed(db, who.cookies, who.actor)) ?? named
+  const seen = source(name, spec.across ? null : inside) ?? named
   const from = scope.length ? { ...seen, scope } : seen
   const by = grouping(spec, fs, looks)
   const lane = swimlane(spec, fs)
   const full = (f: Field) => f.type === 'enum' || ((f === by || f === lane) && f.type !== 'date')
-  return { m, url, fs, tabs, looks, id, spec, errors, keeps, from, by, full }
+  return { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: scope.length ? { ...named, scope } : named, by, full }
 }
 
 // A collection: the rows the view in the address keeps, its owner's and
@@ -103,7 +104,7 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
 export const collection = {
   schema: texts(['name', 'search']),
   async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
-    const { m, url, fs, tabs, looks, id, spec, errors, keeps, from, by, full } = await opening(db, name, search, who, scope)
+    const { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: every, by, full } = await opening(db, name, search, who, scope)
     const limit = drawn(url)
     const day = await today(db)
     const paged = spec.layout === 'list' || spec.layout === 'table' || spec.layout === 'gallery'
@@ -122,20 +123,25 @@ export const collection = {
     // many as the address asks of it, with how many each lane holds.
     const lanes = spec.layout === 'board' && by ? { by: [...(lane ? [lane.key] : []), by.key], limit: LANE, more: widening(url, lane ? 2 : 1) } : undefined
     const keep = placing(spec, fs, url, day, looks.then) ?? { ...keeps, ...(group ? { group } : {}) }
-    const tallying = [{ where: spec.where }, keeps, ...tabs.map((p) => ({ where: wheres(p.where, fs) }))]
+    const tallying = [{ where: spec.where }, keeps, ...tabs.filter((p) => !p.across).map((p) => ({ where: wheres(p.where, fs) }))]
     const vs = fs.filter(full).map((f) => f.key)
     // Only the extensions a field the page keeps, orders or counts by
     // comes from join every row; the rest join the rows it draws.
     const need = needing(name, [...fielded(keep), ...tallying.flatMap(fielded), ...vs, ...(lanes?.by ?? []), ...scope.map((c) => c.field)])
     const lean = source(name, from.lens ?? null, need) ?? from
-    const { rows, counts, values, groups, cells, whole } = await read(db, scope.length ? { ...lean, scope } : lean, {
+    const { rows, counts: numbers, values, groups, cells, whole } = await read(db, scope.length ? { ...lean, scope } : lean, {
       keep,
       ...(paged ? { limit } : {}),
       ...(lanes ? { lanes } : {}),
       counts: tallying,
       values: vs,
     })
-    const [kept = 0, matched = 0, ...tallies] = counts
+    const [kept = 0, matched = 0, ...near] = numbers
+    // A tab reading across circles, as a circle's own view does, counts
+    // every circle's rows the reader may read, as it reads them.
+    const wide = tabs.filter((p) => p.across)
+    const far = wide.length ? await counts(db, every, wide.map((p) => ({ where: wheres(p.where, fs) }))) : []
+    const tallies = tabs.map((p) => (p.across ? far[wide.indexOf(p)] : near[tabs.filter((q) => !q.across).indexOf(p)]))
     const abouts = (await Promise.all(m.extensions.map((e) => e.extension.about?.(db, who.actor)))).filter((a) => a !== undefined)
     const own = (await m.collection.about?.(db, who.actor)) ?? null
     return {

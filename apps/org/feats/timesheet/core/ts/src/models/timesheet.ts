@@ -1,5 +1,11 @@
+import type { Tone } from '@cella/org-ui'
+
 export const states = ['open', 'submitted', 'approved'] as const
 export type State = (typeof states)[number]
+
+// A period's tone: open neutral, submitted wanting a look, approved
+// positive.
+export const stateTone: Record<State, Tone> = { open: 'neutral', submitted: 'accent', approved: 'positive' }
 
 // An entry, with where its period stands.
 export interface Entry {

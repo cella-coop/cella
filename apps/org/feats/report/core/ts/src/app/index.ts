@@ -1,5 +1,5 @@
 import { icons, type App } from '@cella/org-ui'
-import type { Drawn, Report } from '../models/report.ts'
+import { kindTone, type Drawn, type Report } from '../models/report.ts'
 import type { Statement as Sheet } from '../models/statement.ts'
 import type { Federation as Figures } from '../models/federation.ts'
 import Save from './blocks/Save.svelte'
@@ -47,7 +47,7 @@ export const app: App = {
         columns: [
           { key: 'title', label: 'Report', kind: 'title', role: 'title', value: (r: Report) => r.title },
           { key: 'caption', label: 'About', role: 'sub', value: (r: Report) => r.caption },
-          { key: 'kind', label: 'Kind', kind: 'badge', role: 'meta', value: (r: Report) => r.kind, tone: (r: Report) => (r.kind === 'custom' ? 'accent' : 'neutral') },
+          { key: 'kind', label: 'Kind', kind: 'badge', role: 'meta', value: (r: Report) => r.kind, tone: (r: Report) => kindTone(r.kind) },
           { key: 'owner', label: 'Saved by', role: 'hidden', value: (r: Report) => r.owner },
           { key: 'saved', label: 'Saved on', kind: 'date', role: 'hidden', value: (r: Report) => r.saved },
         ],

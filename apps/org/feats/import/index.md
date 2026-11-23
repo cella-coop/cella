@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-11-19
+updated = 2026-11-23
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -111,6 +111,12 @@ reason, then its Notes, its body (`panels`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)). `cella import <kind> <file>
 --as <address> [--dry-run]` runs the same from the command line
 ([the CLI](../../rs/index.md)).
+
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its tones are its own, in `models/run.ts`: `lineTone`, a line's own
+outcome; `dryTone`, whether the run took effect; `refusedTone`, whether
+any line was; never a literal in a block's markup.
 
 ## Lanterne
 

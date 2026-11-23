@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -159,6 +159,11 @@ header, it lets its worker correct the entry's hours down while the month is not
 and submits the entry's month, its circle's, while open or approves it
 once submitted; a person's page lists their months, a row for each
 circle's, with the same writes (`employment-timesheet`).
+
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+A period's tone is its own map, `stateTone` in `models/timesheet.ts`,
+never a literal in a block's markup.
 
 ## Lanterne
 

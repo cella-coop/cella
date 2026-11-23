@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, Stats } from '@cella/org-ui'
-  import type { Detail } from '../../models/timesheet.ts'
+  import { stateTone, type Detail } from '../../models/timesheet.ts'
 
   // The month this entry belongs to, its member's timesheet in its
   // circle: its hours and where it stands. The overview's panel.
@@ -12,7 +12,7 @@
 <Panel
   title="Timesheet {s.month}"
   icon={icons.Clock}
-  status={{ label: s.state, tone: s.state === 'approved' ? 'positive' : s.state === 'submitted' ? 'accent' : 'neutral' }}
+  status={{ label: s.state, tone: stateTone[s.state] }}
   meta={s.circle}
 >
   <Stats

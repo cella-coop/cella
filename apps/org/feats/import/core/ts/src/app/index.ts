@@ -1,5 +1,5 @@
 import { icons, type App } from '@cella/org-ui'
-import type { Listed, Run } from '../models/run.ts'
+import { dryTone, refusedTone, type Listed, type Run } from '../models/run.ts'
 import Create from './blocks/Create.svelte'
 import Lines from './blocks/Lines.svelte'
 import { Body } from '@cella/org-body/app'
@@ -22,9 +22,9 @@ export const app: App = {
           { key: 'name', label: 'File', kind: 'title', role: 'title', value: (r: Listed) => r.name },
           { key: 'id', label: 'Id', kind: 'mono', role: 'hidden', value: (r: Listed) => r.id },
           { key: 'kind', label: 'Kind', kind: 'badge', role: 'meta', value: (r: Listed) => r.kind },
-          { key: 'dry', label: 'Run', kind: 'badge', role: 'meta', value: (r: Listed) => r.dry, tone: (r: Listed) => (r.dry === 'dry run' ? 'neutral' : 'positive') },
+          { key: 'dry', label: 'Run', kind: 'badge', role: 'meta', value: (r: Listed) => r.dry, tone: (r: Listed) => dryTone(r.dry) },
           { key: 'settled', label: 'Settled', kind: 'number', role: 'meta', value: (r: Listed) => r.settled },
-          { key: 'refused', label: 'Refused', kind: 'number', role: 'meta', value: (r: Listed) => r.refused, tone: (r: Listed) => (r.refused ? 'negative' : 'neutral') },
+          { key: 'refused', label: 'Refused', kind: 'number', role: 'meta', value: (r: Listed) => r.refused, tone: (r: Listed) => refusedTone(r.refused) },
           { key: 'day', label: 'On', kind: 'date', role: 'meta', value: (r: Listed) => r.day },
           { key: 'actor', label: 'By', kind: 'person', role: 'hidden', value: (r: Listed) => r.actor },
         ],
@@ -38,7 +38,7 @@ export const app: App = {
         subtitle: (r: Run) => `${r.id}, ${r.kind}, ${r.dry ? 'a dry run' : 'imported'}`,
         // What it imported is its reference's.
         properties: (r: Run) => [
-          { label: 'Run', value: r.dry ? 'dry run, undone' : 'imported', kind: 'badge', tone: r.dry ? 'neutral' : 'positive' },
+          { label: 'Run', value: r.dry ? 'dry run, undone' : 'imported', kind: 'badge', tone: dryTone(r.dry) },
           { label: 'On', value: r.day, kind: 'date', lead: r.dry ? 'tried' : 'imported' },
           { label: 'By', value: r.actor, kind: 'person', lead: 'by' },
         ],

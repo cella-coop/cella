@@ -1,8 +1,12 @@
+import type { Tone } from '@cella/org-ui'
 import type { Head, Report as Definition, Result } from '@cella/org-analytics'
 
 // How a saved report is drawn: the statements, the margins and the
 // federation figures by the feat itself, a custom one from its definition.
 export type Kind = 'income' | 'balance' | 'margins' | 'federation' | 'custom'
+
+// A custom report stands out, accent; the feat's own kinds are at rest.
+export const kindTone = (kind: Kind): Tone => (kind === 'custom' ? 'accent' : 'neutral')
 
 // How a custom report is charted: bars over a field it shows, each the
 // value of a measure or a numeric field.

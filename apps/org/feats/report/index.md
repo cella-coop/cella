@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-11-20
+updated = 2026-11-23
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -211,6 +211,13 @@ margin, the time cost and how many are watched; the federation figures
 as a panel each, the split, what it posted, the capital credited and the
 work share by basis; a custom report as its chart and its rows; then its
 Notes, its body. The New form saves a custom report from its title and its definition.
+
+Its pages and blocks draw only the UI core's own components: no raw
+element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
+Its tones are its own: `kindTone` in `models/report.ts`, a custom
+report's; `watchTone`, `marginTone` and `watchedTone` in
+`models/margin.ts`, a project's watch; never a literal in a block's
+markup.
 
 ## Lanterne
 

@@ -1,11 +1,10 @@
-import { date, icons, type App, type Tone } from '@cella/org-ui'
-import type { Detail, Entry, Listed, State } from '../models/timesheet.ts'
+import { date, icons, type App } from '@cella/org-ui'
+import { stateTone, type Detail, type Entry, type Listed } from '../models/timesheet.ts'
 import Log from './blocks/Log.svelte'
 import Period from './blocks/Period.svelte'
 import Sheet from './blocks/Sheet.svelte'
 import { Body } from '@cella/org-body/app'
 
-const tones: Record<State, Tone> = { open: 'neutral', submitted: 'accent', approved: 'positive' }
 const kind = (e: Entry) => (e.billable ? 'billable' : 'internal')
 
 // The feat's client side: every entry in a table; logging time as the acting member; and an entry's page, titled
@@ -26,7 +25,7 @@ export const app: App = {
           { key: 'hours', label: 'Hours', kind: 'number', role: 'meta', value: (e: Listed) => e.hours },
           { key: 'billable', label: 'Kind', kind: 'badge', role: 'hidden', value: (e: Listed) => e.billable },
           { key: 'month', label: 'Month', kind: 'badge', role: 'hidden', value: (e: Listed) => e.month },
-          { key: 'state', label: 'Timesheet', kind: 'badge', role: 'meta', value: (e: Listed) => e.state, tone: (e: Listed) => tones[e.state] },
+          { key: 'state', label: 'Timesheet', kind: 'badge', role: 'meta', value: (e: Listed) => e.state, tone: (e: Listed) => stateTone[e.state] },
           { key: 'member', label: 'Worker', kind: 'person', role: 'sub', value: (e: Listed) => e.member },
           { key: 'circle', label: 'Circle', kind: 'circle', role: 'hidden', value: (e: Listed) => e.circle },
         ],
@@ -39,7 +38,7 @@ export const app: App = {
         title: (e: Detail) => e.note || `${e.hours} h on ${date(e.day)}`,
         subtitle: (e: Detail) => e.id,
         properties: (e: Detail) => [
-          { label: 'Timesheet', value: e.state, kind: 'badge', tone: tones[e.state], lead: 'timesheet' },
+          { label: 'Timesheet', value: e.state, kind: 'badge', tone: stateTone[e.state], lead: 'timesheet' },
           { label: 'Kind', value: kind(e), kind: 'badge' },
           { label: 'Day', value: e.day, kind: 'date', lead: 'worked' },
           { label: 'Member', value: e.member, kind: 'person', href: `/people/${e.member}` },

@@ -26,7 +26,7 @@ async function host(kind, broken = null) {
       return send(200, broken === 'robots' ? 'User-agent: *\n' : 'User-agent: *\nDisallow: /\n')
     }
     if (req.url === '/_demo/health') {
-      return send(200, `${made.length} of 4\n`)
+      return send(200, `${broken === 'full' ? 4 : made.length} of 4\n`)
     }
     if (req.url === '/_demo/start') {
       if (req.method !== 'POST' || (req.headers.origin !== `http://${req.headers.host}` && broken !== 'cross-site')) {
@@ -62,6 +62,14 @@ test('a sound front passes every check and makes one copy', async () => {
   assert.equal(failed, undefined)
   assert.deepEqual(said, ['root', 'robots', 'health', 'cross-site', 'start', 'sign-in', 'no cookie'])
   assert.equal(stub.made.length, 1)
+})
+
+test('a front at its cap fails before a start, naming the count, and posts none', async () => {
+  const stub = await host('front', 'full')
+  const { said, failed } = await run(stub)
+  assert.equal(failed, 'health: the front already holds 4 of 4, no room for one more; no start posted')
+  assert.deepEqual(said, ['root', 'robots'])
+  assert.equal(stub.made.length, 0)
 })
 
 test('a demo shell and a scope pass as what they are', async () => {

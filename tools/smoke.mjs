@@ -11,6 +11,9 @@
 //
 // It makes at most one visitor copy per run, by one start, never one per
 // try, so it never fills the front's cap and ends a real visitor's copy.
+// Before that start it reads /_demo/health; a front already at its cap
+// fails there naming the count, and no start is posted, so a real
+// visitor's copy is never the one the cap's room() picks to end.
 // Each check prints one line; the first that fails stops the run, named,
 // and the exit is 1.
 
@@ -84,7 +87,11 @@ export async function smoke(base, { scope = false, site = null, timeout = 60_000
     await check('health', async () => {
       const { res, body } = await get('/_demo/health')
       must(res.ok, `/_demo/health answered ${res.status}`)
-      return `${body.trim()} copies`
+      const held = body.trim()
+      const [, busy, cap] = held.match(/^(\d+) of (\d+)$/) ?? []
+      must(busy, `/_demo/health answered "${held}", not "N of CAP"`)
+      must(Number(busy) < Number(cap), `the front already holds ${held}, no room for one more; no start posted`)
+      return `${held} copies`
     })
     await check('cross-site', async () => {
       const res = await post('/_demo/start', 'https://smoke.invalid')

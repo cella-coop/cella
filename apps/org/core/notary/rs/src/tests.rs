@@ -1663,12 +1663,18 @@ END $$"#
     /// writing a database of their own, all of it undone after however
     /// the test ends.
     fn race(seeded: bool) {
-        Spi::run("CREATE EXTENSION IF NOT EXISTS dblink").expect("dblink");
-        race_cleanup();
-        cleaned(|| raced(seeded));
+        race_injecting(seeded, || ());
     }
 
-    fn raced(seeded: bool) {
+    /// `race`, calling `inject` once B waits on A: a no-op for the race
+    /// itself, a panic or a raise for the tests of its cleanup.
+    fn race_injecting(seeded: bool, inject: impl FnOnce()) {
+        Spi::run("CREATE EXTENSION IF NOT EXISTS dblink").expect("dblink");
+        race_cleanup();
+        cleaned(|| raced(seeded, inject));
+    }
+
+    fn raced(seeded: bool, inject: impl FnOnce()) {
         let conn = Spi::get_one::<String>(
             "SELECT format('host=localhost port=%s user=%s dbname=', current_setting('port'), current_user)",
         )
@@ -1801,6 +1807,7 @@ SET cella.unbound = off;
             Some(true),
             "B's submit has not returned"
         );
+        inject();
         // What B waits on: A's transaction, inside the head lock's
         // `INSERT … ON CONFLICT DO NOTHING`, holding the head's table for
         // it. A head row already standing does not change it: A's lock
@@ -1876,5 +1883,120 @@ SET cella.unbound = off;
     fn a_guard_judges_the_state_after_an_existing_head_lock() {
         alone();
         race(true);
+    }
+
+    /// Runs the race with `fault` injected once B waits on A, the
+    /// database, its sessions and the guards role standing; returns the
+    /// failure the race raised, having checked that each was undone.
+    fn race_failing(fault: impl FnOnce()) -> String {
+        let pids = std::cell::RefCell::new(Vec::new());
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            race_injecting(false, || {
+                // B is busy with its submit, so the sessions on the race
+                // database are found from here, not asked.
+                let admin = ask("admin", "SELECT pg_backend_pid()::text").expect("a pid");
+                Spi::run("SELECT pg_stat_clear_snapshot()").expect("a fresh snapshot");
+                let mut found = Spi::get_one::<Vec<i32>>(
+                    "SELECT coalesce(array_agg(pid), '{}') FROM pg_stat_activity
+                     WHERE datname = 'cella_race'",
+                )
+                .expect("the sessions")
+                .unwrap_or_default();
+                assert_eq!(found.len(), 3, "setup, A and B are on the race database");
+                found.push(admin.parse::<i32>().expect("a pid"));
+                *pids.borrow_mut() = found;
+                assert_eq!(
+                    Spi::get_one_with_args::<bool>(
+                        "SELECT EXISTS (SELECT FROM pg_database WHERE datname = 'cella_race')
+                           AND EXISTS (SELECT FROM pg_roles r WHERE r.rolname = 'cella_guards'
+                             AND shobj_description(r.oid, 'pg_authid') = $1)",
+                        &[RACE_ROLE.into()],
+                    )
+                    .expect("the race's state"),
+                    Some(true),
+                    "the database and the guards role stand when the fault strikes"
+                );
+                fault();
+            });
+        }));
+        let failure = match ran {
+            Ok(()) => panic!("the race passed with a fault injected"),
+            Err(e) => e
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| e.downcast_ref::<&str>().map(|m| (*m).to_owned()))
+                .unwrap_or_default(),
+        };
+        assert_eq!(
+            Spi::get_one::<bool>(
+                "SELECT EXISTS (SELECT FROM pg_database WHERE datname = 'cella_race')"
+            )
+            .expect("the databases"),
+            Some(false),
+            "the race database is dropped"
+        );
+        assert_eq!(
+            Spi::get_one::<bool>("SELECT dblink_get_connections() IS NULL").expect("the sessions"),
+            Some(true),
+            "no dblink session stays open"
+        );
+        assert_eq!(
+            Spi::get_one_with_args::<bool>(
+                "SELECT EXISTS (SELECT FROM pg_roles r WHERE r.rolname = 'cella_guards'
+                   AND shobj_description(r.oid, 'pg_authid') = $1)",
+                &[RACE_ROLE.into()],
+            )
+            .expect("the roles"),
+            Some(false),
+            "the guards role the race made is dropped"
+        );
+        // A closed session's backend exits after its connection does, so
+        // it is looked for again, on a fresh snapshot each time, up to 10s.
+        let pids = pids.into_inner();
+        let mut left = Vec::new();
+        for _ in 0..1000 {
+            Spi::run("SELECT pg_stat_clear_snapshot()").expect("a fresh snapshot");
+            left = Spi::get_one_with_args::<Vec<i32>>(
+                "SELECT coalesce(array_agg(pid), '{}') FROM pg_stat_activity WHERE pid = ANY ($1)",
+                &[pids.clone().into()],
+            )
+            .expect("the backends")
+            .unwrap_or_default();
+            if left.is_empty() {
+                break;
+            }
+            Spi::run("SELECT pg_sleep(0.01)").expect("a wait");
+        }
+        assert!(
+            left.is_empty(),
+            "the sessions' backends are gone: {left:?} of {pids:?}"
+        );
+        failure
+    }
+
+    /// A Rust panic in the race fails it, and its cleanup still undoes
+    /// the database, the sessions and the guards role.
+    #[pg_test]
+    fn the_race_is_cleaned_up_after_a_panic() {
+        alone();
+        let failure = race_failing(|| panic!("an injected panic"));
+        assert!(
+            failure.contains("an injected panic"),
+            "the panic is raised again: {failure}"
+        );
+    }
+
+    /// An error Postgres raises through SPI in the race fails it, and its
+    /// cleanup still undoes the database, the sessions and the guards role.
+    #[pg_test]
+    fn the_race_is_cleaned_up_after_an_spi_error() {
+        alone();
+        let failure = race_failing(|| {
+            let _ = Spi::run("SELECT 1 / 0");
+        });
+        assert!(
+            failure.contains("division by zero"),
+            "the raise is raised again: {failure}"
+        );
     }
 }

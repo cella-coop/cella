@@ -255,8 +255,7 @@ contract; only shells import its app.**
   outside `@cella/org-ui`. A slice a stream has not yet moved to the
   kit is named in `ui-check.mjs` and passes until it lands: core
   body's own editing chrome and the two bindings still drawing their
-  own mention card, and the kit's own `Field`, which still draws a
-  datalist until its combobox replaces it
+  own mention card
   ([enforcement](_corpus/doc/enforcement.md)).
 - *accepted*: a slice's api is its calls, each a query or a command,
   framework-free and validated by a Standard Schema. Built for every

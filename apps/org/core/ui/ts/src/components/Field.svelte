@@ -2,6 +2,7 @@
   import type { Component, Snippet } from 'svelte'
   import type { Kind, Tone } from '../models/view.ts'
   import { committing } from '../attachments/committing.ts'
+  import Combobox from './Combobox.svelte'
   import DateField from './DateField.svelte'
   import FilePicker from './FilePicker.svelte'
   import Icon from './Icon.svelte'
@@ -73,6 +74,8 @@
     required?: boolean
     placeholder?: string
     step?: string
+    // A free-text choice: its suggestions, narrowed as it is typed, drawn
+    // by the kit's own `Combobox`, never the browser's `<datalist>`.
     list?: string[]
     wide?: boolean
     // Quiet after the value or the input, as a number's kilograms, hours
@@ -177,15 +180,10 @@
         <FilePicker {id} labelledby="{id}-label" name={posted} {required} {accept} />
       {:else if rows}
         <textarea {id} name={posted} {rows} {required} {placeholder} bind:value></textarea>
+      {:else if list}
+        <Combobox {id} name={posted} options={list} {required} {placeholder} bind:value={() => String(value ?? ''), (v) => (value = v)} />
       {:else}
-        <input {id} name={posted} {type} {required} {placeholder} {step} bind:value list={list ? `${id}-list` : undefined} />
-        {#if list}
-          <datalist id="{id}-list">
-            {#each list as l (l)}
-              <option value={l}></option>
-            {/each}
-          </datalist>
-        {/if}
+        <input {id} name={posted} {type} {required} {placeholder} {step} bind:value />
       {/if}
       {#if unit}<span class="unit">{unit}</span>{/if}
     </span>

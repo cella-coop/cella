@@ -1113,6 +1113,20 @@ draws.
   state `SelectState`. A choice is handed to `onchange` and fired as a
   `change` from the button, so a setting commits as it is made; `fit`
   sizes it to what it shows, up to 11rem, as in the View panel.
+- `Combobox`: a free-text choice, never the browser's own `<datalist>`:
+  a text field whose suggestions, narrowed as it is typed, open under it
+  in the top layer, placed as `Select`'s is; the field itself is the
+  WAI-ARIA combobox, `role="combobox"` and `aria-autocomplete="list"`,
+  naming the suggestion the keyboard is on as its active descendant
+  rather than moving the focus from it. Typing or an arrow opens it,
+  never focus alone, so landing on it and leaving leaves Escape to
+  whatever holds it; the arrows move among the suggestions, Enter takes
+  the one the keyboard is on, and Escape closes it, the browser's own
+  light dismiss on its auto popover, which an outside click closes too.
+  What is typed past every suggestion still posts: its value is its own,
+  never held to the list. Its suggestions are plain strings, its state
+  `ComboboxState`. `Field`'s
+  `list` draws one in the field's place.
 - `Checkbox`: the one checkbox and the one switch, one button that says
   whether it is on (`aria-checked`), its box and the text naming it
   inside it, or named by its `label` where it has no text; Space or a
@@ -1318,6 +1332,10 @@ Its inner elements are the UI core's, used inside panels and out:
   is made and a typed value on leaving it or on Enter, Escape taking a
   typed edit back (`committing`); `Setting` draws its field so.
 
+With a `list`, a free text choice offers suggestions as it is typed,
+never the browser's own datalist: the kit's own `Combobox` in the
+input's place, what is typed past every suggestion still posting.
+
 `bare` draws it compactly: its icon and its
 value alone, its label only its tooltip and its accessible name. The
 icon is the value's own lead where it has one, else the field's
@@ -1366,13 +1384,15 @@ it is in the schema or the notary.
 
 **Never native components.** Every control is the UI core's own,
 on-brand and accessible by keyboard and assistive technology alike in
-every browser, never the browser's: a choice is a `Select`, a day a
-date `Field` with its own calendar, a time of day a time `Field` with
-its own list of times, a file to upload a file `Field`, the UI core's
-picker, a box to tick or a toggle a `Checkbox`, a choice among a few a
-group of buttons (`role="radio"`, as the icons a saved view may wear).
-The ui check refuses, by name, a `<select>` and an `<input>` of type
-date, datetime-local, month, week, time, checkbox, radio or file in any
+every browser, never the browser's: a choice is a `Select`, a free-text
+choice with suggestions a `Field` with `list`, its own `Combobox` over
+the browser's `<datalist>`, a day a date `Field` with its own calendar,
+a time of day a time `Field` with its own list of times, a file to
+upload a file `Field`, the UI core's picker, a box to tick or a toggle a
+`Checkbox`, a choice among a few a group of buttons (`role="radio"`, as
+the icons a saved view may wear). The ui check refuses, by name, a
+`<select>`, a `<datalist>` and an `<input>` of type date,
+datetime-local, month, week, time, checkbox, radio or file in any
 `.svelte` file of the org app, its UI core's among them; a file input
 carrying `hidden` passes, as the picker's own, which it keeps unseen
 for the form to post

@@ -274,14 +274,16 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
 })
 
-test('a native datalist is refused anywhere in the tree, by file and line; the kit\'s own Field, until the combobox replaces it, passes', () => {
+test("a native datalist is refused anywhere in the tree, by file and line, the kit's own Field among it, since its combobox replaced it", () => {
   assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Other.svelte', component('', '<datalist id="x"></datalist>'), true), [
     "apps/org/core/ui/ts/src/components/Other.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
   ])
   assert.deepEqual(problems(block, component('', '<datalist id="x"></datalist>'), false), [
     `${block}:5: draws a native <datalist>; never native components: compose the kit's combobox`,
   ])
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<datalist id="x"></datalist>'), true), [])
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<datalist id="x"></datalist>'), true), [
+    "apps/org/core/ui/ts/src/components/Field.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
+  ])
 })
 
 test("a slice's tone is read from its feat's models/ map, never written as a literal, refused by file and line; Form's and Button's own tone, a design choice and not a status's, and a tone read from a map, pass", () => {

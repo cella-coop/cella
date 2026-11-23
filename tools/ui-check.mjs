@@ -254,10 +254,11 @@ const lineAt = (text, at) => text.slice(0, at).split('\n').length
 const blank = (s) => s.replace(/[^\n]/g, ' ')
 const linedMarkup = (text) => text.replace(/<script[\s\S]*?<\/script>/g, blank).replace(/<style[\s\S]*?<\/style>/g, blank).replace(/<!--[\s\S]*?-->/g, blank)
 
-// A native <datalist>, anywhere in the tree: the UI core's own Field
-// still draws one for a free-text choice, until the combobox the
-// library plan names replaces it and takes this exemption with it.
-const datalistKept = new Set(['apps/org/core/ui/ts/src/components/Field.svelte'])
+// A native <datalist>, anywhere in the tree: the UI core's own Field drew
+// one for a free-text choice until its own combobox replaced it (the
+// library plan, 19 Nov); nothing is kept now, the set empty but in place
+// for the next one the rule would otherwise need to grow back.
+const datalistKept = new Set()
 
 // Each `<input>` tag drawn, read whole past a `>` in a `{…}` expression or
 // a quoted value, as an arrow's, its expressions emptied to `{}`.

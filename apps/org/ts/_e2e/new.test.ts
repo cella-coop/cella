@@ -15,8 +15,8 @@
 import { after, before, it } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -41,14 +41,23 @@ const context = (browser: Browser, scheme: 'light' | 'dark') =>
 
 const visit = async (page: Page, base: string, path: string) => {
   await page.goto(`${base}${path}`)
-  // Not `networkidle` alone: no browser promises a quiet network within
-  // the window a test can wait, and Firefox, on a cold profile's first
-  // navigation, can stay busy past it. The Main navigation is what every
-  // visit here leads to, New's button among its collections' pages; the
-  // short, best-effort wait after it just gives whatever is still
-  // loading a chance to settle before the next step.
+  // The Main navigation is what every visit here leads to, New's button
+  // among its collections' pages; `hydrated` is what a click on it, or
+  // New's own shortcut, needs next, never the network's own idea of
+  // settled.
   await page.getByRole('navigation', { name: 'Main' }).waitFor()
-  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await hydrated(page)
+}
+
+// Presses or clicks until `open` (New's dialog) is visible: a press
+// before the page hydrates, or late on a busy box, opens nothing.
+// Bounded, as body's own jump to a dialog is.
+async function opens(open: Locator, press: () => Promise<void>) {
+  for (let i = 0; i < 10 && !(await open.isVisible()); i++) {
+    await press()
+    await open.waitFor({ timeout: 2_000 }).catch(() => {})
+  }
+  await open.waitFor()
 }
 
 // Every collection the sidebar mounts for Camille, in each circle she
@@ -124,18 +133,18 @@ eachBrowser((name, launch) => {
           assert.ok((await named.count()) > 0, `${path}: New is named "New", never with its shortcut's letter`)
           assert.equal(await named.first().getAttribute('aria-keyshortcuts'), 'c', `${path}: New says its shortcut, c`)
           const before = await count(page)
-          await create.first().click()
+          await opens(dialog(page), () => create.first().click())
           await opened(page, path, 'New')
           await dialog(page).getByRole('button', { name: 'Cancel' }).first().click()
           await closed(page, 'Cancel', path)
 
           // The focus is back on New, which takes no key of its own.
-          await page.keyboard.press('c')
+          await opens(dialog(page), () => page.keyboard.press('c'))
           await opened(page, path, 'C')
           await page.keyboard.press('Escape')
           await closed(page, 'Escape', path)
 
-          await create.first().click()
+          await opens(dialog(page), () => create.first().click())
           await opened(page, path, 'New')
           await page.mouse.click(4, 4)
           await closed(page, 'a click outside', path)
@@ -167,7 +176,7 @@ eachBrowser((name, launch) => {
         // narrows to it by its title, whatever page it would otherwise
         // fall on.
         await visit(page, dev.base, '/tasks?view=list')
-        await page.getByRole('button', { name: /^New/ }).click()
+        await opens(dialog(page), () => page.getByRole('button', { name: /^New/ }).click())
         const form = dialog(page).locator('form')
         const title = `From New's dialog in ${name}, ${scheme}`
         await form.getByLabel('Title').fill(title)
@@ -185,7 +194,7 @@ eachBrowser((name, launch) => {
         const bills = await refused.newPage()
         await visit(bills, dev.base, '/bills')
         const before = await count(bills)
-        await bills.keyboard.press('c')
+        await opens(dialog(bills), () => bills.keyboard.press('c'))
         const bill = dialog(bills).locator('form')
         await bill.getByLabel('Supplier').fill('Imprimerie du Parc')
         await bill.getByLabel('Their reference').fill(`FA-NEW-${name}-${scheme}`)

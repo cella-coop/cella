@@ -88,10 +88,18 @@ export async function pickTime(button: Locator, time: string) {
 // filter by.
 export const filterButton = (page: Page) => page.locator('.bar .adder button.trigger')
 
-// Adds a condition on a field, by its label, through the Filter menu.
+// Adds a condition on a field, by its label, through the Filter menu. A
+// click before the page hydrates opens nothing, late on a busy box:
+// click again if the menu does not open within a couple of seconds,
+// bounded, as body's own jump to a dialog does.
 export async function addFilter(page: Page, label: string) {
-  await filterButton(page).click()
-  await page.getByRole('menuitem', { name: label, exact: true }).click()
+  const item = page.getByRole('menuitem', { name: label, exact: true })
+  const button = filterButton(page)
+  for (let i = 0; i < 10 && !(await item.isVisible()); i++) {
+    await button.click()
+    await item.waitFor({ timeout: 2_000 }).catch(() => {})
+  }
+  await item.click()
 }
 
 // The labels of the fields the Filter menu offers, opened and closed,

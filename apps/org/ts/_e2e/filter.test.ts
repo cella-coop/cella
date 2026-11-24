@@ -28,7 +28,7 @@ import { page as read, type Condition, type Source } from '@cella/org-db'
 import { people } from '@cella/org-person/api'
 import { limits } from '@cella/org-ui/models'
 import { source } from '#lib/server/slices.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { addFilter, filterButton, filterFields } from './controls.ts'
 
 const julien = 'julien@lanterne.example'
@@ -125,11 +125,11 @@ eachBrowser((browserName, launch) => {
         await settled()
         // Across circles, as the rows it is held to are read whole.
         await page.goto(`${base}${path}${path.includes('?') ? '&' : '?'}across=1`)
-        // Not `networkidle` alone: no browser promises a quiet network
-        // within the window a test can wait. The View panel is what
+        // A click before the page hydrates opens nothing (`addFilter`),
+        // so wait for the root layout's own mark; the View panel is what
         // every caller reads next.
         await panel(page).waitFor()
-        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
       }
       const condition = () => JSON.parse(new URL(page.url()).searchParams.get('where') ?? '[]')
 
@@ -275,11 +275,11 @@ eachBrowser((browserName, launch) => {
       // Expenses' own look is a board; bare, it draws its own default
       // form, nothing changed from it.
       await page.goto(`${base}/expenses?across=1`)
-      // Not `networkidle` alone: no browser promises a quiet network
-      // within the window a test can wait. The filter bar is what this
-      // visit needs next.
+      // A click before the page hydrates opens nothing: wait for the
+      // root layout's own mark. The filter bar is what this visit needs
+      // next.
       await filterButton(page).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
 
       // Nothing is filtered, the view its own default form: no bar above
       // the rows, empty, and the View panel itself offers no Filter and no
@@ -313,13 +313,11 @@ eachBrowser((browserName, launch) => {
       // Grouped by nothing and in the collection's own order, for a
       // deterministic check that typing filters live.
       await page.goto(`${base}/expenses?across=1&view=list&by=&sort=`)
-      // Not `networkidle` alone, as above; the filter bar is what this
-      // visit needs before the next key is pressed. "/" is a shortcut,
-      // not a click on a found element, so it has no retry of its own if
-      // pressed before the bar's script attaches it: given more room
-      // than the usual best-effort catch.
+      // "/" is a shortcut, not a click on a found element, so it has no
+      // retry of its own if pressed before the bar's script attaches
+      // it: wait for the root layout's own mark that it has.
       await filterButton(page).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {})
+      await hydrated(page)
       await page.keyboard.press('/')
       await search.waitFor()
       await search.fill(a)
@@ -412,10 +410,9 @@ eachBrowser((browserName, launch) => {
 
       // Save and Reset, at the bar's end, once the view differs from All.
       await page.goto(`${base}/expenses?across=1`)
-      // Not `networkidle` alone, as above; the filter bar is what
-      // `addFilter` needs next.
+      // The filter bar is what `addFilter` needs next, hydrated.
       await filterButton(page).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await addFilter(page, 'Status')
       await statusMenu.locator(`[role="menuitemcheckbox"][data-value="${a}"]`).waitFor()
       await statusMenu.locator(`[role="menuitemcheckbox"][data-value="${a}"]`).click()
@@ -431,9 +428,9 @@ eachBrowser((browserName, launch) => {
       await filtering.first().waitFor({ state: 'detached' })
       assert.equal(await filtering.count(), 0, `${browserName}: Reset returns to All's own form, no condition but the circle's`)
       await page.goto(`${base}/expenses?across=1`)
-      // The filter bar is what `addFilter` needs next.
+      // The filter bar is what `addFilter` needs next, hydrated.
       await filterButton(page).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
 
       // Save, through the View panel's own naming form, since All is no
       // viewer's own.

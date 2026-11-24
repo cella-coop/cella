@@ -85,7 +85,8 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 -- the order its text gives them. A reply answers a root: a reply to a
 -- reply is refused, naming the root to reply to, as is a mention of no
 -- one the coop knows. That the actor may discuss in the proposal's circle is
--- the power's guard's, over the circle the payload names.
+-- the power's guard's, over the proposal's own circle
+-- (`proposal.owning_comment`).
 CREATE FUNCTION proposal.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -151,6 +152,19 @@ BEGIN ATOMIC
   LEFT JOIN proposal.comment c ON c.id::text = p.comment
   LEFT JOIN LATERAL (SELECT x.policy, x.set_by FROM circle.settings(c.circle) x WHERE x.name = 'reactions') s ON true;
 END;
+
+-- proposal:comment:post, resolve and react: the owning circle of the
+-- proposal the comment is on, read from the comment's proposal itself,
+-- never from the payload: circle-person's guard judges the actor's
+-- `discuss` over it.
+CREATE FUNCTION proposal.owning_comment(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT t.circle FROM proposal.comment c JOIN proposal.proposal t ON t.id = c.proposal WHERE c.id::text = (owning_comment.payload ->> 'comment');
+END;
+
+SELECT circle_person.register_owning(op, 'proposal.owning_comment(jsonb)', 'proposal')
+FROM unnest(ARRAY['proposal:comment:post', 'proposal:comment:resolve', 'proposal:comment:react']) AS op;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('proposal:comment:post', 'proposal.posts(jsonb)', 'proposal'),

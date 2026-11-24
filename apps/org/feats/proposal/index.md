@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -113,6 +113,11 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
   the saver and every contributor it names are authors. That the save
   merged the body it replaces and that each contributor may discuss it
   are the body's own guards, `proposal.based` and `proposal.contributed`.
+- `proposal.owning` and `proposal.owning_comment`, registered with
+  circle-person: a body's save and a comment's post, resolve and react
+  read the proposal's circle from the proposal itself, by its id or its
+  comment's, never from the payload, so circle-person's guard judges the
+  actor's `discuss` and the contributors' over the proposal's own circle.
 - `proposal.revises`, on revise: an author; a proposal with no text yet
   has none to revise (`p-3 has no text yet: write it in its body before
   saving a revision`), and a revision holding the last one's text is

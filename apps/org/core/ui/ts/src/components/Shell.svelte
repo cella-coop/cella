@@ -136,11 +136,15 @@
   const root = $derived(circles.find((c) => c.assembly) ?? null)
   const inside = $derived(lens ?? root)
   const working = $derived(inside && inside.id !== root?.id ? inside : null)
-  // Its features in the layout's order, as runs: a group's features
-  // together under its name, what the circle does not show left out,
-  // never moved (`circle.features`); each drawn as the collections its
-  // feat owns that the sidebar lists.
-  const owned = (feature: string) => (nav.find((g) => g.group === 'feature')?.items ?? []).filter((i) => i.feature === feature && i.listed !== false)
+  // The menu items it shows in the layout's order, as runs: a group's
+  // items together under its name, what the circle does not show left
+  // out, never moved (`circle.features`); each menu item,
+  // `feature.collection`, one entry, that collection of its feat, where
+  // the sidebar lists it, whichever feat provides it.
+  const owned = (entry: string) => {
+    const [feature, collection] = entry.split('.')
+    return (nav.find((g) => g.group === 'feature')?.items ?? []).filter((i) => i.feature === feature && i.href === `/${collection}` && i.listed !== false)
+  }
   const features = $derived(
     runs(listed(inside?.features ?? ''))
       .map((r) => ({ group: r.group, items: r.items.flatMap((i) => owned(i.placed.value)) }))

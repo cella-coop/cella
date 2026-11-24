@@ -2,6 +2,7 @@ import type { Component, Snippet } from 'svelte'
 import type { Look, Preset, Shift } from './query.ts'
 import type { Option } from './select.ts'
 import type { Lifecycle } from './status.ts'
+import { listed, spell } from './arrange.ts'
 
 // The client side of a slice: what a feat's collections look like, and
 // what a graft adds to the collections of the feats it joins. Views and
@@ -384,6 +385,25 @@ export type Nav = {
   group: string
   items: { href: string; title: string; icon: Component<any>; count?: number; waiting?: number; subgroup?: string; listed?: boolean; feature?: string }[]
 }[]
+
+// The menu items the navigation knows, as `feature.collection`: each
+// collection a feat owns among the features', not the Inbox's or
+// Settings', in the navigation's order.
+export const items = (nav: Nav): string[] =>
+  nav.filter((g) => g.group === 'feature').flatMap((g) => g.items.flatMap((i) => (i.feature ? [`${i.feature}.${i.href.slice(1)}`] : [])))
+
+// A listing spelt as menu items: a menu item as it stands, a
+// feature listed whole as the menu items of its feat, in their order, in
+// its place under its group, of the menu items `known` (`items`); a
+// feature that owns none stands as it is, for the layout to place.
+export function itemised(listing: string, known: string[]): string {
+  return spell(
+    listed(listing).flatMap((p) => {
+      const own = p.value.includes('.') ? [] : known.filter((k) => k.startsWith(`${p.value}.`))
+      return own.length ? own.map((value) => ({ value, group: p.group })) : [p]
+    }),
+  )
+}
 
 // A member the dev server may act as.
 export interface Person {

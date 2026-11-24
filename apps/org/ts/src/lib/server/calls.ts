@@ -1,6 +1,6 @@
 import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Condition, type Db, type Source } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
-import { anchor, declared, fields, grouping, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
+import { anchor, declared, fields, grouping, itemised, items as known, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'
 import { people, person } from '@cella/org-person/api'
@@ -9,7 +9,7 @@ import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
 import { mounted, queried, refusals, slices, source } from '#lib/server/slices.ts'
-import { collection as owned, columns, counted, extending, look, providing, views } from '#lib/slices.ts'
+import { collection as owned, columns, counted, extending, look, nav, providing, views } from '#lib/slices.ts'
 
 // Which extensions a collection's read needs over every row, for the
 // fields it keeps, orders or counts by: a count's, a tally's or a
@@ -368,8 +368,8 @@ export const index = {
 
 // What the shell around every page reads: the scope, who is signed in,
 // everyone the coop knows by address, so a person shows by name wherever
-// a page names them, the circles the coop selector offers, each with its
-// features, which the sidebar draws for the circle the member is in, and
+// a page names them, the circles the coop selector offers, each with the
+// menu items it shows, which the sidebar draws for the circle the member is in, and
 // the one the member lensed the coop on, and how many rows the counted collections
 // hold for them, as what waits on them, the owner's and its extensions',
 // counted in SQL. `waiting` is every one of them, whole whatever the lens,
@@ -393,14 +393,18 @@ export const shell = {
       waiting[`/${name}`] = whole ? ((await counts(db, whole, [{ where: [] }]))[0] ?? 0) : 0
       held[`/${name}`] = through?.lens ? ((await counts(db, through, [{ where: [] }]))[0] ?? 0) : waiting[`/${name}`]
     }
+    // Each circle's features spelt as the menu items it shows, a feature
+    // listed whole as its feat's, so the sidebar draws one entry an item.
+    const menu = known(nav())
+    const circles = chosen.circles.map((c) => ({ ...c, features: itemised(c.features ?? '', menu) }))
     return {
       scope: { address: s.address ?? 'no scope', name: s.name ?? s.address ?? 'No scope', legal: s.legal, logo: s.logo },
       actor: someone && { address: someone.address, name: someone.name },
       people: someone ? Object.fromEntries((await people(db)).map((p) => [p.address, p.name])) : ({} as Record<string, string>),
       counts: held,
       waiting,
-      circles: chosen.circles,
-      lens: chosen.lens,
+      circles,
+      lens: circles.find((c) => c.id === chosen.lens?.id) ?? null,
     }
   },
 }

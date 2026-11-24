@@ -1,6 +1,6 @@
 import type { Component } from 'svelte'
 import type { Outcome } from '../models/outcome.ts'
-import type { Nav } from '../models/view.ts'
+import { items, type Nav } from '../models/view.ts'
 import { recordIcon } from '../record-icons.ts'
 
 // The circle a member lenses the coop on, from the coop selector, or one
@@ -11,7 +11,8 @@ export interface Lens {
   // Its own icon, a slug of the curated set, which a cell, a chip or a
   // group's bar wears in place of the collection's.
   icon?: string | null
-  // Its features spelt as one listing (`circle.features`), read where
+  // The menu items it shows spelt as one listing (`circle.features`), a
+  // feature listed whole as its feat's items, read where
   // the circle the member is in is the lens itself.
   features?: string
 }
@@ -123,6 +124,12 @@ export class ShellState {
   // by it.
   circle(id: string): string | undefined {
     return this.#circles().find((c) => c.id === id)?.name
+  }
+
+  // The menu items the sidebar's navigation knows, as `feature.collection`,
+  // in its order: what the coop's layout may list.
+  get menu(): string[] {
+    return items(this.#nav())
   }
 
   // The circle every collection reads through, or none.

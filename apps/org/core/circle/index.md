@@ -715,8 +715,10 @@ assembly's where their cookie names none, in the layout's order and under its
 groups, and nothing else of the coop's collections but the Inbox and
 Activity ([the shell](../ui/index.md#components)): what a circle does
 not show is missing, never moved. Its api's `lenses` reads each circle
-the member reads with its features spelt as one listing, so the shell
-reads them with the selector's circles.
+the member reads with its features spelt as one listing, and the
+shell's read spells each as the menu items it shows, a feature listed
+whole as the collections its feat owns (`itemised`), so the sidebar
+draws one entry an item, whichever feat provides it.
 
 ## Views
 

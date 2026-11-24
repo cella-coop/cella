@@ -181,21 +181,26 @@ draws.
   kept in the browser beside the viewer's own views (`PinnedState`,
   `Saved`'s `pins`), and follows the view it pins: renamed or changed,
   so is the pin, and deleted, it goes. With none pinned, Pinned says
-  where a view is pinned from. The middle holds the features
-  the circle the member is in enabled, in its order
-  ([features](../circle/index.md#features)), each drawn as its
-  collections: those its feat owns that the sidebar lists, outside
-  Settings, so a feature that owns none, as membership, which adds to
-  the people, or one whose only collection is Settings' or unlisted, as
-  imports and files, shows nothing of its own. A run of features under
+  where a view is pinned from. The middle holds the menu items the
+  circle the member is in shows, in the layout's order
+  ([features](../circle/index.md#features)): the shell's read spells
+  the circle's listing as menu items, `feature.collection`, a feature
+  listed whole as the items its feat owns (`itemised`), and the middle
+  draws one entry an item, that collection of its feat, whichever feat
+  provides it, so circle's Circles and Mandates stand apart where the
+  layout parts them; an item whose collection is Settings' or unlisted,
+  as imports and files, draws nothing, nor does a feature that owns
+  none, as membership, which adds to the people. What it shows is
+  display alone: what a circle may write is what it enables, apart. A
+  run of items under
   an accordion the circle named sits under it, its
   name and a caret, flat, never nested, a dot on a shut one whose
   collections hold rows waiting on the acting member, whole whatever
   the lens as the Inbox is; open, its collections hang from a guide
   line, each collection's icon in the run's own ink, the turn's, as the
-  ink specimen's nav proposes (`nth`). The features under none are
+  ink specimen's nav proposes (`nth`). The items under none are
   listed flat in their place, in the turn too. Nothing
-  the circle has not enabled is shown, nor a count of what another
+  the circle does not show is drawn, nor a count of what another
   circle holds; the command menu still reaches every collection. Last
   in the middle, More…, quiet and right-aligned with a + before it,
   opens the circle's features page in Settings

@@ -76,8 +76,9 @@ const pace = 100
 // leave the page (`beforeunload`) it says nothing more, neither a beat
 // nor a point nor a caret, so no call is left under way as the browser
 // cancels the page's loads, which WebKit reports as an error of the
-// page's own; the next answer on its stream, heard only by a page that
-// stayed, as one whose leaving was cancelled, has it say them again.
+// page's own; the next answer on its stream waits a turn before it says
+// them again, so a page whose leaving was cancelled, evidently still
+// here once that turn passes, says them again.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
@@ -129,6 +130,11 @@ export class PresenceState {
     // Whether the browser started to leave the page, which says nothing
     // more until its stream answers again.
     let leaving = false
+    // A heard answer that arrives while leaving: it waits a turn before
+    // it un-gates say and sayCaret, so a real unload, which stops this
+    // code before the turn passes, never re-opens the calls leaving was
+    // keeping out of its window.
+    let unleaving: ReturnType<typeof setTimeout> | undefined
     const quiet = () => {}
     // Where the page points as it said it last, and as it is to say next,
     // and the wait its pace asks before it says it again.
@@ -174,8 +180,10 @@ export class PresenceState {
       clearInterval(timer)
       clearTimeout(pacing)
       clearTimeout(caretPacing)
+      clearTimeout(unleaving)
       pacing = undefined
       caretPacing = undefined
+      unleaving = undefined
       source?.close()
       source = null
     }
@@ -192,14 +200,20 @@ export class PresenceState {
         seen = heard.changes
         before = true
         this.#heard = heard
-        if (leaving) {
-          leaving = false
-          if (!pacing) {
-            say()
-          }
-          if (!caretPacing) {
-            sayCaret()
-          }
+        if (leaving && !unleaving) {
+          unleaving = setTimeout(() => {
+            unleaving = undefined
+            if (!leaving) {
+              return
+            }
+            leaving = false
+            if (!pacing) {
+              say()
+            }
+            if (!caretPacing) {
+              sayCaret()
+            }
+          }, 0)
         }
       })
       source.addEventListener('ended', close)

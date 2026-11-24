@@ -31,6 +31,7 @@ const camille = 'camille@lanterne.example'
 const collections: Record<string, string[]> = {
   motion: ['/motions'],
   policy: [],
+  proposal: ['/proposals'],
   document: ['/documents'],
   meeting: ['/meetings'],
   membership: [],

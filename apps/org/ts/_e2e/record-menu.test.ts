@@ -105,7 +105,9 @@ async function opened(browser: Browser, base: string, actor: string, scheme: 'li
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
   await page.goto(`${base}${path}`)
-  await page.waitForLoadState('networkidle')
+  // Each path is a board; its first card is what the test needs next.
+  await page.locator('a[data-drag-id]').first().waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   return { context, page, errors }
 }
 
@@ -151,8 +153,9 @@ eachBrowser((engine, launch) => {
 
           // Listed: the row's ⋯ on hover, and Shift+F10 on the focused row.
           await page.goto(`${base}/expenses?view=list`)
-          await page.waitForLoadState('networkidle')
           const row = page.locator('ul.list > li', { hasText: label })
+          await row.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           await row.hover()
           const more = row.getByRole('button', { name: `Actions for ${label}`, exact: true })
           await more.waitFor()
@@ -177,8 +180,10 @@ eachBrowser((engine, launch) => {
 
           // Tabled: a right click on the row.
           await page.goto(`${base}/expenses?view=table`)
-          await page.waitForLoadState('networkidle')
-          await page.locator('tbody tr', { hasText: label }).click({ button: 'right' })
+          const tabled = page.locator('tbody tr', { hasText: label })
+          await tabled.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await tabled.click({ button: 'right' })
           await menu.waitFor()
           assert.equal((await items(menu)).length, 5, `${at}: a table's row opens the same menu`)
           await page.keyboard.press('Escape')
@@ -238,7 +243,8 @@ eachBrowser((engine, launch) => {
           // Once the menu has shut, handing the focus back, and the rows are
           // read again.
           await menu.waitFor({ state: 'detached' })
-          await page.waitForLoadState('networkidle')
+          await next.first().waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
           // By the keyboard alone, on the next card in Next.
           const other = await next.first().getAttribute('data-drag-id')
@@ -275,8 +281,10 @@ eachBrowser((engine, launch) => {
           // Listed, searched for: the first task, now Active, moves to Review from its
           // row's menu as from its card's.
           await page.goto(`${base}/tasks?view=list&q=${encodeURIComponent(title)}`)
-          await page.waitForLoadState('networkidle')
-          await page.locator('ul.list > li', { hasText: title }).first().click({ button: 'right' })
+          const listedRow = page.locator('ul.list > li', { hasText: title }).first()
+          await listedRow.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await listedRow.click({ button: 'right' })
           const listed = page.getByRole('menu', { name: title, exact: true })
           await listed.waitFor()
           await listed.getByRole('menuitem', { name: 'Move to', exact: true }).hover()

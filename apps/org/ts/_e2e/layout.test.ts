@@ -20,7 +20,7 @@ import { hide } from '@cella/org-circle/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 let app: pg.Client | undefined
@@ -75,6 +75,7 @@ async function drawn(page: Page, base: string, circle: string): Promise<Record<s
   const middle = page.getByRole('navigation', { name: 'Main' }).locator('.middle')
   await middle.waitFor()
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await hydrated(page)
   const shut = middle.locator('button.head[aria-expanded="false"]')
   for (let left = 20; left > 0 && (await shut.count()) > 0; left--) {
     await shut.first().click()

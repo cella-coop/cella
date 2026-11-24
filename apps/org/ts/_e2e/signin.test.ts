@@ -13,7 +13,7 @@ import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { open, random, sha256, signer } from '@cella/org-sign'
-import { eachBrowser } from './browser.ts'
+import { eachBrowser, hydrated } from './browser.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -63,6 +63,7 @@ eachBrowser((name, launch) => {
       const visit = async (path: string) => {
         const res = await page.goto(`${base}${path}`)
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         return res
       }
 
@@ -129,6 +130,7 @@ eachBrowser((name, launch) => {
       const as = page.getByRole('combobox', { name: 'Sign in as' })
       await as.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       assert.match((await as.textContent()) ?? '', /Sam Petit-Roux/, 'the select shows the name')
       assert.equal(await page.getByText('laptop').count(), 0, 'no device is shown')
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()

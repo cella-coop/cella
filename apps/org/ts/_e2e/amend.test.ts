@@ -53,7 +53,7 @@ import { link } from '@cella/org-graft-contact-project/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
@@ -559,6 +559,7 @@ eachBrowser((name, launch) => {
           const tabs = page.getByRole('navigation', { name: 'Circle tabs' })
           await tabs.getByRole('link', { name: 'Settings' }).waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           await tabs.getByRole('link', { name: 'Settings' }).click()
           await page.waitForURL(`${dev.base}/circles/web?tab=settings`)
           const form = page.locator('form.settings').first()
@@ -603,6 +604,7 @@ eachBrowser((name, launch) => {
           const heading = page.locator('h1.record')
           await heading.filter({ hasText: renamed }).waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           assert.equal(await heading.textContent().then((t) => t?.trim()), renamed, `${at}: the circle's page names it so`)
           // Seen through it, the selector names the circle as it is now.
           // The native form's POST redirects before it draws the lensed

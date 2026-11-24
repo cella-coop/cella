@@ -1100,6 +1100,10 @@ eachBrowser((name, launch) => {
       const rows = page.locator('.rows li')
       await rows.first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      // "j"/"k" are shortcuts, not a click on a found element, so they
+      // have no retry of their own if pressed before the page's script
+      // attaches them: wait for the root layout's own mark that it has.
+      await hydrated(page)
       const focused = () => page.evaluate(() => [...document.querySelectorAll('.rows li')].indexOf(document.activeElement as Element))
       // Before the keyboard is on a row, the first is the one in the tab
       // order, and its link is in none.
@@ -1146,6 +1150,7 @@ eachBrowser((name, launch) => {
       // as above; a row is what the keyboard needs first.
       await page.locator('tbody tr').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await page.keyboard.press('j')
       await page.keyboard.press('j')
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('tbody tr')].indexOf(document.activeElement as Element)), 1, 'two j focus the second row of the table')

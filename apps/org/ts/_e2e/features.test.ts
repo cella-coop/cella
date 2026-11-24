@@ -32,7 +32,7 @@ import { hide } from '@cella/org-circle/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, chosen, review } from './controls.ts'
 
 const su = new pg.Client()
@@ -126,6 +126,7 @@ eachBrowser((name, launch) => {
             const chooseFeatures = page.getByRole('link', { name: 'Choose its features' })
             await chooseFeatures.waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+            await hydrated(page)
             await chooseFeatures.click()
             await page.waitForURL(`${dev.base}/settings/features/web`)
             const form = page.locator('form.settings')
@@ -191,6 +192,7 @@ eachBrowser((name, launch) => {
             const form = page.locator('form.settings')
             await form.getByRole('switch').first().waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+            await hydrated(page)
             assert.equal(await form.getByRole('button', { name: /changes this by motion/ }).count(), 0, `${at}: Web's lead changes them himself, and no switch wears the icon`)
             const motions = (await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.motion`)).n
             const until = async (f: string) => {
@@ -228,6 +230,7 @@ eachBrowser((name, launch) => {
             const form = page.locator('form.settings')
             await form.getByLabel('Name of the Books group').waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+            await hydrated(page)
             assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Patronage, Employment', `${at}: the layout, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
             assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not enabled.*Every feature is enabled/s, `${at}: what it leaves out is enabled nowhere`)

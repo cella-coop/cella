@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { parse, stringify } from 'devalue'
 import type { Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-settings-shots'
@@ -67,6 +67,7 @@ eachBrowser((name, launch) => {
         const form = page.locator('form.settings')
         await form.waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         assert.equal(await form.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 1, `${at}: a setting only a motion changes says so by an icon beside its label`)
         assert.equal(await form.getByRole('button', { name: /Save/ }).count(), 0, `${at}: the form has no Save`)
         const own = form.getByLabel('Your name')

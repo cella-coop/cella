@@ -15,7 +15,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-record-shots'
 const camille = 'camille@lanterne.example'
@@ -72,6 +72,7 @@ eachBrowser((name, launch) => {
         // so it cannot be waited for yet).
         await page.locator('h1.record').waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         // A record laid out on its panels keeps its body in its Notes,
         // which offer only "Add a note" while it holds nothing.
         const body = page.locator('[data-body]')

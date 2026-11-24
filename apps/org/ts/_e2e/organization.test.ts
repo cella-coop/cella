@@ -20,7 +20,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, chosen, review } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-organization-shots'
@@ -53,6 +53,7 @@ eachBrowser((name, launch) => {
           const trigger = page.locator('.coop button.trigger')
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
 
           await trigger.click()
           await page.getByRole('menuitem', { name: 'Settings' }).click()

@@ -16,7 +16,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const camille = 'camille@lanterne.example'
 const thomas = 'thomas@lanterne.example'
@@ -49,6 +49,7 @@ eachBrowser((browserName, launch) => {
       const lane = (name: string) => page.locator(`[data-drop-list="${name}"]`)
       await lane('next').locator('a[data-drag-item]').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
 
       // The board splits into a swimlane per project, each with the whole
       // set of columns under the one header row; a card moves within its
@@ -90,6 +91,7 @@ eachBrowser((browserName, launch) => {
       await page.reload()
       await held().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       assert.equal(await held().count(), 1, 'drawn again, it is still in Active')
 
       // A click is not a drag: it opens the task.
@@ -114,6 +116,7 @@ eachBrowser((browserName, launch) => {
       await page.goto(`${base}/tasks?view=list`)
       await page.getByRole('button', { name: /^New/ }).waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       const title = `Unfiled, ${browserName} ${Date.now()}`
       await page.getByRole('button', { name: /^New/ }).click()
       const dialog = page.locator('dialog[open]')
@@ -166,6 +169,7 @@ eachBrowser((browserName, launch) => {
       await page.goto(`${base}/expenses?across=1`)
       await page.locator('a[data-drag-item]').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
 
       // ex-0008 is a draft, never submitted; `expense.moves` leaves a
       // draft only for `submitted`, so the board's Approved column takes

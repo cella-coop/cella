@@ -25,7 +25,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser } from 'playwright-core'
 import { signer } from '@cella/org-sign'
-import { eachBrowser, signIn } from './browser.ts'
+import { eachBrowser, hydrated, signIn } from './browser.ts'
 import { Shell, type Ask, type Done } from './serve.ts'
 
 const su = new pg.Client()
@@ -85,6 +85,7 @@ async function own(browser: Browser, actor: string) {
   // signed in to use.
   await form.waitFor()
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await hydrated(page)
   return {
     errors,
     async rename(name: string) {

@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 
@@ -90,6 +90,7 @@ eachBrowser((engine, launch) => {
       // circle instead.
       const chip = page.locator('.bar .chip', { hasText: 'Circle is' })
       await chip.waitFor()
+      await hydrated(page)
       await chip.getByRole('button', { name: "Read every circle's rows" }).click()
 
       await page.waitForURL(/[?&]across=1/)
@@ -144,6 +145,7 @@ eachBrowser((engine, launch) => {
         await nav.locator('.pinned').first().waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(await pins(page), pinned, `${engine}: in ${lens || 'the assembly'}, after a reload, the same Pinned`)
+        await hydrated(page)
         await nav.locator('.pinned').getByRole('link', { name, exact: true }).click()
         await page.waitForURL(/[?&]v=c-/)
         await page.locator('main a[href^="/tasks/"]').first().waitFor()

@@ -28,7 +28,7 @@ import pg from 'pg'
 import { parse } from 'devalue'
 import { chromium } from 'playwright-core'
 import { fixture, open as opening, random, sha256 } from '@cella/org-sign'
-import { signIn } from './browser.ts'
+import { hydrated, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -316,6 +316,7 @@ describe("a room's lease that lapsed while its browser was away", () => {
       const people = page.locator('nav a[href="/people"]').first()
       await people.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await lapse()
       assert.equal(typeof (await open('e2e-lapse-page-taker', camille)), 'string', 'another browser takes camille, freed')
       await people.click()

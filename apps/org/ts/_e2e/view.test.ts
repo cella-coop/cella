@@ -19,7 +19,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-view-shots'
@@ -62,6 +62,7 @@ eachBrowser((name, launch) => {
           // best-effort wait for what is still loading to settle.
           await page.getByRole('navigation', { name: 'Main' }).waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
         }
         const at = `${name}, ${scheme}`
 
@@ -207,6 +208,7 @@ eachBrowser((name, launch) => {
       const tab = page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Old dashboard' })
       await tab.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       const href = (await tab.getAttribute('href')) ?? ''
       assert.ok(!href.includes('view='), `the saved view's address names no layout of its own, the timesheets' table: ${href}`)
       assert.ok(!href.includes('w='), 'nor any widgets')

@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 
@@ -153,6 +153,7 @@ eachBrowser((name, launch) => {
           await page.goto(`${dev.base}/inbox`)
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           await trigger.click()
           const menu = page.getByRole('group', { name: 'Coop' })
           const rows = await menu.getByRole('menuitemradio').evaluateAll((bs) => bs.map((b) => `${b.textContent?.replace(/\s+/g, ' ').trim()}${b.getAttribute('aria-checked') === 'true' ? ' ✓' : ''}`))
@@ -188,6 +189,7 @@ eachBrowser((name, launch) => {
           await page.goto(`${dev.base}/tasks`)
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           await trigger.click()
           await page.getByRole('menuitemradio', { name: 'Brand' }).click()
           await page.waitForFunction(() => document.querySelector('.coop .name')?.textContent?.includes('Brand'))
@@ -197,6 +199,7 @@ eachBrowser((name, launch) => {
           await page.goto(`${dev.base}/tasks`)
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           assert.equal(await named(), 'Lanterne / Web', `${at}: choosing Web puts her in Web`)
           const web = circles.find((c) => c.id === 'web')!
           assert.deepEqual((await drawn(page)).middle, expected(web.features), `${at}: Web's features, in its order, under Work`)

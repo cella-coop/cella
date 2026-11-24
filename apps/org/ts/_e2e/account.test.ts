@@ -16,7 +16,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose, chosen } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-account-shots'
@@ -46,6 +46,7 @@ eachBrowser((name, launch) => {
         const nav = page.getByRole('navigation', { name: 'Main' })
         await nav.waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
 
         const account = nav.locator('.account')
         await account.getByRole('button').first().click()

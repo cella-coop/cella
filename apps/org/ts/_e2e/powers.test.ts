@@ -20,7 +20,7 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { seats } from '@cella/org-membership/api'
-import { inBrowsers, serve, signIn } from './browser.ts'
+import { hydrated, inBrowsers, serve, signIn } from './browser.ts'
 import { reader } from './lanterne.ts'
 import { Shell } from './serve.ts'
 
@@ -156,6 +156,7 @@ unseeded('in every browser, light and dark, Camille\'s Powers tab opens and its 
         const line = page.locator(`a[href="/mandates/${commit}"]`).first()
         await line.waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         await line.scrollIntoViewIfNeeded()
         const chain = page.getByRole('complementary', { name: 'Chain', exact: true })
         await Promise.all([page.waitForURL(`${dev.base}/mandates/${commit}`), line.click()])

@@ -37,7 +37,7 @@ import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 let app: pg.Client | undefined
@@ -271,6 +271,7 @@ eachBrowser((name, launch) => {
           const editor = page.locator('section.section', { has: page.getByRole('heading', { name: 'Editor', exact: true }) })
           await editor.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           assert.equal(await editor.getByLabel('Cap').inputValue(), '2', `${at}: the Editor role's cap in force`)
           assert.equal(await editor.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 3, `${at}: each term wears the assembly's motion icon`)
           await page.getByRole('button', { name: 'Add a role…' }).click()
@@ -316,6 +317,7 @@ eachBrowser((name, launch) => {
           const member = page.locator('section.section', { has: page.getByRole('heading', { name: 'Member', exact: true }) })
           await member.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           await member.getByLabel('Cap').fill('2')
           await member.getByLabel('Cap').press('Enter')
           await dialog.waitFor()

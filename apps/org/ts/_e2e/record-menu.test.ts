@@ -27,7 +27,7 @@ import pg from 'pg'
 import type { Browser, Page } from 'playwright-core'
 import { capture, submit } from '@cella/org-expense/api'
 import type { Deps } from '@cella/org-db'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-record-menu-shots'
@@ -105,6 +105,7 @@ async function opened(browser: Browser, base: string, actor: string, scheme: 'li
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
   await page.goto(`${base}${path}`)
+  await hydrated(page)
   // Each path is a board; its first card is what the test needs next.
   await page.locator('a[data-drag-id]').first().waitFor()
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})

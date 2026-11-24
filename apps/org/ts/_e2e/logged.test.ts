@@ -19,7 +19,7 @@ import pg from 'pg'
 import type { Page } from 'playwright-core'
 import { add, update } from '@cella/org-contact/api'
 import type { Deps } from '@cella/org-db'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { addFilter, choose, chosen, offered } from './controls.ts'
 import { reader, sign } from './lanterne.ts'
 
@@ -92,6 +92,7 @@ eachBrowser((browserName, launch) => {
           await page.goto(`${base}${path}`)
           await ready.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
         }
         const layout = async (name: string) => {
           await panel(page).getByRole('button', { name, exact: true }).click()

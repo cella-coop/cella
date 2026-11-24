@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Locator } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-record-icon-shots'
 const yusuf = 'yusuf@lanterne.example'
@@ -48,6 +48,7 @@ eachBrowser((name, launch) => {
       const h1 = page.getByRole('heading', { level: 1 }).filter({ hasText: title })
       await h1.locator('.mark').waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       const briefcase = await markOf(h1)
 
       await page.getByRole('tab', { name: 'Details' }).click()
@@ -87,6 +88,7 @@ eachBrowser((name, launch) => {
       const detailsTab = page.getByRole('tab', { name: 'Details' })
       await detailsTab.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await detailsTab.click()
       await drawer.getByRole('button', { name: /^Icon/ }).click()
       await grid.waitFor()

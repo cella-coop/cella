@@ -15,7 +15,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, choose, chosen, review } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-basket-shots'
@@ -46,6 +46,7 @@ eachBrowser((name, launch) => {
         const form = page.locator('form.settings')
         await form.getByLabel('Seat').waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         const sidebar = page.getByRole('complementary', { name: 'Changes to propose' })
         assert.equal(await sidebar.count(), 0, `${name}: nothing waits yet`)
 
@@ -59,6 +60,7 @@ eachBrowser((name, launch) => {
         // seat change is what this visit needs.
         await basket(page, 'Assembly').waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         assert.match((await basket(page, 'Assembly').textContent()) ?? '', /1 change to propose to Assembly/, `${name}: the change waits on another page`)
         await choose(page.locator('form.settings').getByLabel(/Reactions on comments/), 'off')
         await basket(page, 'Assembly').getByRole('heading', { name: '2 changes to propose to Assembly' }).waitFor()
@@ -68,6 +70,7 @@ eachBrowser((name, launch) => {
         await page.reload()
         await basket(page, 'Assembly').getByRole('heading', { name: '2 changes to propose to Assembly' }).waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         assert.equal(await chosen(page.locator('form.settings').getByLabel(/Reactions on comments/)), 'off', `${name}: after a reload the field shows the change waiting`)
         await page.screenshot({ path: `${shots}/basket-${name}.png`, fullPage: true })
 

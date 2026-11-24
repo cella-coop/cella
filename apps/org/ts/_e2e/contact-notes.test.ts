@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-contact-notes-shots'
 const camille = 'camille@lanterne.example'
@@ -62,6 +62,7 @@ eachBrowser((name, launch) => {
       // visit needs next.
       await notes(page).locator('[data-body=edit]').waitFor({ timeout: 20_000 })
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       assert.equal(await page.getByRole('complementary', { name: 'Note', exact: true }).count(), 0, `${name}: the page has no Note field of its own`)
       assert.equal(await page.getByRole('button', { name: /^Save/ }).count(), 0, `${name}: the page has no Save button`)
       await shows(page, [before], `${name}: the Notes`)

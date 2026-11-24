@@ -447,10 +447,20 @@ eachBrowser((browserName, launch) => {
       await page.getByLabel('Rename view Untitled view').fill('Status a')
       await page.getByLabel('Rename view Untitled view').press('Enter')
       await page.waitForURL((u) => u.searchParams.get('v')?.startsWith('c-') ?? false)
-      // Not `networkidle` alone, as above; Save's own detaching is what
-      // settling here means.
-      await page.getByRole('button', { name: 'Save', exact: true }).waitFor({ state: 'detached' })
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      // Saving names the view in the address, `v=c-…`; the page re-reads
+      // its collection for it (the `[collection]` route's `rows`, under
+      // its `svelte:boundary`), which unmounts `Collection`, Save and the
+      // chips with it, for the skeleton, `[data-pending]`. Save's own
+      // detaching, right after the address changes, is that skeleton's,
+      // not the saved view's own settling: wait for the skeleton to give
+      // way, the real signal the re-read has answered, never a longer
+      // timeout on the chip alone, which under load can still be on its
+      // way once the chip's own wait would otherwise give up. The
+      // skeleton can come and go within this call's own round trip, so a
+      // short, best-effort catch of it showing, then an unbounded wait
+      // for it to be gone, catches it whichever is first.
+      await page.locator('[data-pending]').waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {})
+      await page.locator('[data-pending]').waitFor({ state: 'detached' })
       assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${browserName}: Save is gone once the view is saved`)
       const savedChip = page.locator('.bar .chip', { hasText: `Status is ${a}` })
       await savedChip.waitFor()

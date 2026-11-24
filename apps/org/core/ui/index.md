@@ -1033,7 +1033,8 @@ draws.
   so does a scroll that moves its target, but not one that leaves the
   target where it was, as the browser tells late of the scroll that
   brought the target into view as it took the focus (`moved`). Its
-  state is `MenuState`, one for each target (`useMenu`). A collection's view chips wear it. It is three parts, each of its own:
+  state is `MenuState`, one for each target (`useMenu`). A collection's
+  view chips wear it. It is three parts, each of its own:
   the target's handlers, an attachment (`menued` in
   `attachments/menu.ts`), which marks the target `data-menu`; its ⋯
   (`More`), small over a chip's end, a control's square at a row's end or

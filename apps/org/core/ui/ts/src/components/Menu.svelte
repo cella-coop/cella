@@ -16,11 +16,11 @@
   // Home and End and the first letters of an item, opens a submenu with
   // the right arrow, Enter or Space and leaves it with the left arrow or
   // Escape, chooses with Enter or Space; Escape on the menu shuts it, the
-  // focus back on its target. A press outside, a scroll, a resize or
-  // leaving the window shuts it too. An item without an icon wears its
-  // verb's (`verb`), or, naming a state, its glyph or its dot. What
-  // opens it is its targets' (`menued`, `More`): one `ContextMenu`'s, or a
-  // collection's records, which share one.
+  // focus back on its target. A press outside, a resize, leaving the
+  // window or a scroll that moves its target shuts it too. An item
+  // without an icon wears its verb's (`verb`), or, naming a state, its
+  // glyph or its dot. What opens it is its targets' (`menued`, `More`):
+  // one `ContextMenu`'s, or a collection's records, which share one.
   let {
     menu,
     label,

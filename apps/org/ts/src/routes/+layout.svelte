@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { Gate, Shell, useWrites } from '@cella/org-ui'
@@ -8,6 +9,17 @@
 
   let { children } = $props()
   const sign = $derived(page.route.id === '/sign-in')
+
+  // The one mark that the browser has run the page's script: every
+  // component below mounts, and so attaches its listeners, before this
+  // root's own does, so `html[data-hydrated]` is set once every click
+  // this page draws does something. The e2e scenarios wait on it after
+  // each `goto` (`hydrated` in `_e2e/browser.ts`), never on the
+  // server-rendered markup alone, which a click can reach before its
+  // script does.
+  onMount(() => {
+    document.documentElement.dataset.hydrated = ''
+  })
 
   // The last write's outcome, from whichever write the page posted, until
   // the next page; its context is set before the script awaits.

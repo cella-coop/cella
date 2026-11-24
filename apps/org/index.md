@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -142,6 +142,12 @@ guard's reason:
 At rung 1 an ordered write settles or is refused at once, so Pending is
 never shown, though the shell handles it. How slices mount is in
 [architecture](../../_corpus/doc/architecture.md#the-shell).
+
+The root layout, which every page mounts under, marks
+`html[data-hydrated]` in its own `onMount`, once every page below it
+has mounted and attached its listeners: the one signal the browser e2e
+waits on after a `goto`, so a click never lands on server-rendered
+markup whose script has not run yet.
 
 ## Feats
 

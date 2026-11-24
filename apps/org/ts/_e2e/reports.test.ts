@@ -13,7 +13,6 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { hide } from '@cella/org-circle/api'
 import { approve } from '@cella/org-graft-expense-transaction/api'
 import { custom, draw, margins, save, spans, statement } from '@cella/org-report/api'
 import type { Rubric, Statement } from '@cella/org-report/models'
@@ -198,10 +197,6 @@ test('Hugo approves the print proofs billed on to Ferrand: its margin loses them
   const october = (await spans(port())).find((s) => s.id === '2026-10')!
   const was = await ferrand()
   const before = (await statement(port(), 'income', october)).rubrics
-  // The proofs are Brand's, which hides expenses: Hugo, its lead, shows
-  // them there first.
-  const shown = await hide({ circle: 'brand', feature: 'expense', hidden: false }, as(hugo))
-  assert.equal(shown.state, 'settled', shown.state === 'refused' ? shown.reason : '')
   const approved = await approve({ expense: 'ex-0001' }, as(hugo))
   assert.equal(approved.state, 'settled')
   const now = await ferrand()

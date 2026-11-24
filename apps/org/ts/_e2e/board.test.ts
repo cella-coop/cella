@@ -162,7 +162,8 @@ eachBrowser((browserName, launch) => {
       const page = await context.newPage()
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
-      await page.goto(`${base}/expenses`)
+      // Across circles: ex-0008 is Clients', not the assembly's.
+      await page.goto(`${base}/expenses?across=1`)
       await page.locator('a[data-drag-item]').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 

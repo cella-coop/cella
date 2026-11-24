@@ -110,9 +110,9 @@ rows: coordination its organization, projects, timesheets and documents;
 Operations, where finance sits, the books and the payments, with
 timesheets, documents, contacts and employment; Web its projects, tasks,
 timesheets, documents, files, contacts and expenses; Brand its projects, tasks,
-timesheets, documents, files and the print and paper bills Sofia
-approves; Marketing its projects, tasks, timesheets, documents and
-contacts; Clients its organization, and its contacts, projects, tasks,
+timesheets, documents, files, expenses and the print and paper bills
+Sofia approves; Marketing its projects, tasks, timesheets, documents,
+contacts and expenses; Clients its organization, and its contacts, projects, tasks,
 timesheets and documents; Hiring its organization, tasks, timesheets,
 documents and employment; Care its organization, tasks, timesheets and
 documents; Tools its projects, tasks, timesheets, documents,

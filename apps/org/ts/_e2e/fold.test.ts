@@ -381,11 +381,9 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
     return { snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [camille] }
   }
   const by = as(camille)
-  // The first expense and the first invoice are Brand's, which hides
-  // both: Hugo, its lead, shows them there first.
-  for (const feature of ['expense', 'invoice']) {
-    settled(await hide({ circle: 'brand', feature, hidden: false }, as(hugo)))
-  }
+  // The first invoice is Brand's, which hides invoices: Hugo, its lead,
+  // shows them there first.
+  settled(await hide({ circle: 'brand', feature: 'invoice', hidden: false }, as(hugo)))
   settled(await saveBodyAccount({ account: await first(`SELECT code AS id FROM account.account WHERE code = '512'`), ...note('The current account at the Crédit Coopératif') }, by))
   settled(await saveBodyPeriod({ period: '2026-10', ...note('October closed with the pay run paid') }, by))
   settled(await accountTermsBody({ terms: await first('SELECT id FROM account.terms ORDER BY id LIMIT 1'), ...note('Why the accounts bear no interest') }, by))

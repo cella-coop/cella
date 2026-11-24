@@ -90,12 +90,12 @@ groups = "work"
 [[show]]
 circle = "brand"
 groups = "work, payments"
-hides = "contact, invoice, expense, payslip"
+hides = "contact, invoice, payslip"
 
 [[show]]
 circle = "marketing"
-groups = "work"
-hides = "file"
+groups = "work, payments"
+hides = "file, invoice, bill, payslip"
 
 [[show]]
 circle = "operations"

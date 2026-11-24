@@ -128,7 +128,7 @@ eachBrowser((engine, launch) => {
 
         // Chloé, on the board: the card's menu, its writes unavailable.
         {
-          const { context, page, errors } = await opened(browser, base, chloe, scheme, '/expenses')
+          const { context, page, errors } = await opened(browser, base, chloe, scheme, '/expenses?across=1')
           const card = page.locator(`a[data-drag-id="${id}"]`)
           await card.click({ button: 'right' })
           const menu = page.getByRole('menu', { name: label, exact: true })
@@ -152,7 +152,7 @@ eachBrowser((engine, launch) => {
           assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [id])).status, 'submitted', `${at}: nothing was written`)
 
           // Listed: the row's ⋯ on hover, and Shift+F10 on the focused row.
-          await page.goto(`${base}/expenses?view=list`)
+          await page.goto(`${base}/expenses?across=1&view=list`)
           const row = page.locator('ul.list > li', { hasText: label })
           await row.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -179,7 +179,7 @@ eachBrowser((engine, launch) => {
           assert.ok(await row.evaluate((el) => el === document.activeElement), `${at}: Escape puts the focus back on the row`)
 
           // Tabled: a right click on the row.
-          await page.goto(`${base}/expenses?view=table`)
+          await page.goto(`${base}/expenses?across=1&view=table`)
           const tabled = page.locator('tbody tr', { hasText: label })
           await tabled.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -193,7 +193,7 @@ eachBrowser((engine, launch) => {
 
         // Hugo, Brand's lead, approves it from the card's menu.
         {
-          const { context, page, errors } = await opened(browser, base, hugo, scheme, '/expenses')
+          const { context, page, errors } = await opened(browser, base, hugo, scheme, '/expenses?across=1')
           await page.locator(`a[data-drag-id="${id}"]`).click({ button: 'right' })
           const menu = page.getByRole('menu', { name: label, exact: true })
           await menu.waitFor()
@@ -210,7 +210,7 @@ eachBrowser((engine, launch) => {
 
         // Camille, on the tasks' board: Move to from a card's ⋯.
         {
-          const { context, page, errors } = await opened(browser, base, camille, scheme, '/tasks')
+          const { context, page, errors } = await opened(browser, base, camille, scheme, '/tasks?across=1')
           const next = page.locator('[data-drop-list="next"] a[data-drag-item]')
           const task = await next.first().getAttribute('data-drag-id')
           assert.ok(task, `${at}: Next holds a card`)
@@ -280,7 +280,7 @@ eachBrowser((engine, launch) => {
 
           // Listed, searched for: the first task, now Active, moves to Review from its
           // row's menu as from its card's.
-          await page.goto(`${base}/tasks?view=list&q=${encodeURIComponent(title)}`)
+          await page.goto(`${base}/tasks?across=1&view=list&q=${encodeURIComponent(title)}`)
           const listedRow = page.locator('ul.list > li', { hasText: title }).first()
           await listedRow.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})

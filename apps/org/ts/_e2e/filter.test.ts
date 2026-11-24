@@ -443,6 +443,9 @@ eachBrowser((browserName, launch) => {
       await page.waitForURL((u) => u.searchParams.has('where'))
       await page.keyboard.press('Escape')
       await page.locator('h1').first().hover()
+      // Saved once the page holds the condition, not only its address:
+      // read across circles, its rows come back after the address moves.
+      await page.locator('.bar .chip', { hasText: `Status is ${a}` }).waitFor()
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await page.getByLabel('Rename view Untitled view').fill('Status a')
       await page.getByLabel('Rename view Untitled view').press('Enter')

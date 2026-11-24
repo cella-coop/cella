@@ -11,7 +11,6 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { hide } from '@cella/org-circle/api'
 import { capture, submit as claim } from '@cella/org-expense/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
@@ -57,10 +56,6 @@ before(async () => {
   // The host stands in for an exit around the notary, as only a superuser may.
   await su.query('SET cella.unbound = on')
   await on('2026-10-24')
-  // Brand enables its expenses, which Lanterne hides there, by its lead's own
-  // write: an expense of a circle that has not enabled them is refused.
-  const shown = await hide({ circle: 'brand', feature: 'expense', hidden: false }, as(hugo))
-  assert.equal(shown.state, 'settled', reason(shown))
 })
 
 after(async () => {

@@ -116,7 +116,11 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             assert.equal(await form.evaluate((el) => (el as HTMLFormElement).checkValidity()), true, 'the form is valid')
             await form.screenshot({ path: `${shots}/${engine}-${author || 'circle'}-${scheme}-form.png` })
             await form.getByRole('button', { name: 'Propose' }).click()
-            await page.getByText(title, { exact: true }).waitFor({ timeout: 10000 })
+            // The write's proof comes back with the motions and the shell's
+            // counts read again, the Assembly's beside every circle's: with
+            // the three browsers proposing at once it can take past 10 s, so
+            // the row is given the usual 30.
+            await page.getByText(title, { exact: true }).waitFor()
             // The row comes back with the write; the shell's counts are read
             // after it, and the outcome shows once they are, so the page is
             // left only then.

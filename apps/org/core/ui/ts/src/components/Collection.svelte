@@ -458,7 +458,7 @@
     goto(`${page.url.pathname}?${q}`, { replace: true, reset: false }).catch(abandon)
   }
 
-  // A record's menu, as Linear's, one the rows of every layout share:
+  // A record's menu, one the rows of every layout share:
   // what opens it, where it is, and its link; then the writes a drag
   // makes from where it stands, each by its verb, or, where it may move
   // into any of several states, those under Move to, each running the
@@ -516,7 +516,7 @@
       return [{ label: offered.moves.length > 1 ? `Move ${c.label.toLowerCase()} to` : 'Move to', icon: Kanban, items: steps, disabled: none ? steps.find((s) => s.disabled)?.disabled : undefined }]
     })
     const verbs: MenuItem[] = offered.verbs.map((v) => ({ label: word(v.write), danger: ends(v.write), disabled: why[v.write], onselect: run(v.write, v.to) }))
-    // The writes that end the record last, as Linear's.
+    // The writes that end the record last, after those that keep it.
     const doing = [...moves, ...verbs.filter((v) => !v.danger), ...verbs.filter((v) => v.danger)]
     return [...links, ...(links.length && doing.length ? [rule] : []), ...doing]
   }

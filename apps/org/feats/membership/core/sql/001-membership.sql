@@ -27,8 +27,8 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NEW.status = OLD.status THEN
-    RAISE EXCEPTION 'the member is % already, since %', OLD.status,
-      CASE OLD.status WHEN 'suspended' THEN OLD.suspended WHEN 'exited' THEN OLD.exited WHEN 'active' THEN OLD.since ELSE OLD.invited END
+    RAISE EXCEPTION 'the member is % already%', OLD.status,
+      coalesce(', since ' || CASE OLD.status WHEN 'suspended' THEN OLD.suspended WHEN 'exited' THEN OLD.exited WHEN 'active' THEN OLD.since ELSE OLD.invited END, '')
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

@@ -191,8 +191,9 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
         [input.member, status, exit],
       )
       // Someone who is no member withdrawing is refused before the notary;
-      // a carried write naming no one is left to its guards, which refuse
-      // it and let the motion's next action go.
+      // a carried write naming no one is left to its guards, and one
+      // repeating a move to the lifecycle's trigger, which refuse it and
+      // let the motion's next action go.
       if (!rows[0] && op === 'membership:member:withdraw') {
         throw new Error(`${input.member} is no member`)
       }

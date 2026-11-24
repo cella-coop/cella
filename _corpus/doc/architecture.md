@@ -1941,7 +1941,8 @@ combobox replaces. A slice, every `.svelte` file outside the UI core and
 outside a shell's own root (`apps/<app>/ts/` or `apps/<app>/rs/`), draws
 only the kit's components: no raw HTML element in its markup, past those
 the rules above already name, and no `class=` or `class:`; and no tone
-written as a literal attribute on a tag of its markup, `Form`'s and
+written as a literal on a tag of its markup, quoted directly or inside
+an expression, `Form`'s and
 `Button`'s own excepted, its feat's `models/` map giving it instead. No
 module outside the UI core imports `phosphor-svelte` or uses `Intl`: an
 icon is the kit's `Icon`, a format its `models/format.ts`. No route of the shell has a

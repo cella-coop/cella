@@ -236,8 +236,8 @@ test('never native components: a native select, date or time input, checkbox, ra
   // The UI core is held to it as any slice.
   assert.match(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<select {id}></select>'), true)[0], /draws a native <select>/)
   const composed = component(
-    "  import { Select, Checkbox, Field } from '@cella/org-ui'",
-    '<Select label="Kind" options={kinds} bind:value />\n<Checkbox label="Done" bind:checked />\n<Field label="Due" name="due" type="date" />\n<input type="hidden" name="a" />\n<!-- <select> in a comment -->',
+    "  import { Select, Checkbox, Field, Hidden } from '@cella/org-ui'",
+    '<Select label="Kind" options={kinds} bind:value />\n<Checkbox label="Done" bind:checked />\n<Field label="Due" name="due" type="date" />\n<Hidden name="a" value="x" />\n<!-- <select> in a comment -->',
   )
   assert.deepEqual(problems(block, composed, false), [])
   // The file picker's own input, kept hidden for the form to post, passes.
@@ -271,29 +271,74 @@ test("a slice draws only the kit's components: a raw element and a class= are re
     "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
     "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
-  // a select, a datalist and a slot are the native-component and
-  // legacy-form checks' to name; this one never doubles on them
+  // a select, a datalist and a slot are the native-component, the
+  // datalist and the legacy-form checks' to name; this one never
+  // doubles on them
   assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
+})
+
+test("an <input> of a type the native-component check does not name, and a bare <option>, are raw elements too, refused by file and line; the types it does name, and an <option> inside a native <select>, are not doubled on", () => {
+  // email, search, password, url, tel, color and range are none of the
+  // native check's named types; nor is a bare input with no type at
+  // all, which defaults to text
+  for (const markup of [
+    '<input type="email" name="a" />',
+    '<input type="search" name="a" />',
+    '<input type="password" name="a" />',
+    '<input type="url" name="a" />',
+    '<input type="tel" name="a" />',
+    '<input type="color" name="a" />',
+    '<input type="range" name="a" />',
+    '<input type="text" name="a" />',
+    '<input name="a" />',
+  ]) {
+    assert.deepEqual(problems(block, component('', markup), false), [
+      `${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field, or its Hidden for a hidden value`,
+    ])
+  }
+  // a bare <option>, drawn with no enclosing <select>, is a raw element
+  assert.deepEqual(problems(block, component('', '<option value="a">A</option>'), false), [
+    `${block}:5: draws <option>, a raw element; a slice draws only the kit's components: compose the UI core's Select, which takes its options as data, never an <option>`,
+  ])
+  // the types the native-component check names are still only its to
+  // refuse, never doubled by the general rule
+  for (const markup of ['<input type="date" name="a" />', '<input type="checkbox" name="a" />', '<input type="file" name="a" />']) {
+    assert.equal(problems(block, component('', markup), false).length, 1, markup)
+  }
+  // a hidden file input is the native check's own exemption, so it
+  // names neither; a slice drawing one of its own, not through the
+  // kit's FilePicker, is the general rule's to refuse like any other
+  // raw <input>
+  assert.deepEqual(problems(block, component('', '<input type="file" name="a" hidden />'), false), [
+    `${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field, or its Hidden for a hidden value`,
+  ])
+  // an <option> inside a native <select> is that <select>'s to name
+  assert.deepEqual(problems(block, component('', '<select><option value="a">A</option></select>'), false), [
+    `${block}: draws a native <select>; never native components: compose the UI core's Select`,
+  ])
 })
 
 test('a plain text or number <input>, and a bare <option>, are refused too, by file and line: neither is any other rule\'s', () => {
   for (const markup of ['<input name="who" />', '<input type="text" name="who" />', '<input type="number" name="age" />']) {
-    assert.deepEqual(problems(block, component('', markup), false), [`${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field`], markup)
+    assert.deepEqual(problems(block, component('', markup), false), [`${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field, or its Hidden for a hidden value`], markup)
   }
   assert.deepEqual(problems(block, component('', '<option value="a">a</option>'), false), [
     `${block}:5: draws <option>, a raw element; a slice draws only the kit's components: compose the UI core's Select, which takes its options as data, never an <option>`,
   ])
-  // A select with a plain option in it draws both: the select by name,
-  // the option by this rule.
+  // A select with a plain option in it is named once, by the select:
+  // the option inside it is the select's, never doubled.
   assert.deepEqual(problems(block, component('', '<select name="kind"><option>a</option></select>'), false), [
     `${block}: draws a native <select>; never native components: compose the UI core's Select`,
-    `${block}:5: draws <option>, a raw element; a slice draws only the kit's components: compose the UI core's Select, which takes its options as data, never an <option>`,
   ])
-  // An input of a type the native-input check already names, or a
-  // hidden one, which carries no control of its own, pass this rule:
-  // the first is the other check's, the second no rule's at all.
-  for (const markup of ['<input type="date" name="due" />', '<input type="hidden" name="a" />', '<input type="file" hidden />']) {
+  // An input of a type the native-input check already names passes
+  // this rule, the other check's to refuse; a hidden value, and a
+  // hidden file input not drawn through the kit's FilePicker, are this
+  // rule's: the kit's Hidden draws the one, FilePicker the other.
+  for (const markup of ['<input type="date" name="due" />']) {
     assert.deepEqual(problems(block, component('', markup), false).filter((p) => /raw element/.test(p)), [], markup)
+  }
+  for (const markup of ['<input type="hidden" name="a" />', '<input type="file" hidden />']) {
+    assert.deepEqual(problems(block, component('', markup), false), [`${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field, or its Hidden for a hidden value`], markup)
   }
 })
 
@@ -315,6 +360,21 @@ test("a slice's tone is read from its feat's models/ map, never written as a lit
   ])
   assert.deepEqual(problems(block, component('', '<Form action="x" submit="Go" tone="quiet" />\n<Button tone="primary">Go</Button>'), false), [])
   assert.deepEqual(problems(block, component('', '<Value value={x} tone={standingTone[x]} />'), false), [])
+})
+
+test('a literal tone inside an expression is refused too, by file and line, as a ternary\'s branch or the bare expression itself; a literal used only to compare or to key a map, and Form\'s and Button\'s own, pass', () => {
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={cond ? 'accent' : undefined} />"), false), [
+    `${block}:5: draws tone={cond ? 'accent' : undefined} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={'accent'} />"), false), [
+    `${block}:5: draws tone={'accent'} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  // Form's and Button's own tone is excepted even inside an expression
+  assert.deepEqual(problems(block, component('', "<Form action=\"x\" submit=\"Go\" tone={pick ? 'quiet' : 'primary'} />"), false), [])
+  // a literal compared against, or keying a map, still reads the tone
+  // from the map it names
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={x === 'done' ? standingTone[x] : undefined} />"), false), [])
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={standingTone['done']} />"), false), [])
 })
 
 test('phosphor-svelte and Intl are the kit\'s; an import or a use outside it is refused by file and line, and the kit\'s own passes', () => {

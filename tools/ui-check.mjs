@@ -238,32 +238,39 @@ const kitBound = new Set([
 ])
 const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path)
 
-// The tag names the native-component check above already names by
-// itself, so the general rule below never refuses the same element
-// twice: a native `<select>`, a native `<datalist>` (refused below,
-// anywhere in the tree) and Svelte's own `<slot>`. An `<input>` is
-// read on its own, by `isPlainInput` below, since only some of its
-// types are this rule's; a bare `<option>` is no rule's but this
-// one's: Select takes its options as data, never `<option>` elements,
-// so it is never exempt.
+// The tag names the native-component, the datalist and the legacy-form
+// checks above already name for every occurrence, so the general rule
+// below never refuses the same element twice: a `<select>` is always
+// one of the native check's (`natives`), a `<datalist>` always the
+// datalist check's, and a `<slot>` always the legacy-form check's. An
+// `<input>` and an `<option>` are not in this set: the native check
+// names only some of an input's types (`nativeInput`, below), and
+// nothing names a bare `<option>` at all, so the general rule below
+// judges each occurrence of those two instead.
 const alreadyNative = new Set(['select', 'datalist', 'slot'])
 
-// Whether this exact `<input>` tag is a plain one, text or number,
-// Field's own default type where none is given. The native-input check
-// above refuses its own types, and `hidden` carries no control; email,
-// search, password, url, tel, color and range are no rule's yet, a gap
-// this rule leaves open.
-const isPlainInput = (tag) => {
-  const type = tag.match(/\stype\s*=\s*["']?([\w-]+)/)?.[1]?.toLowerCase() ?? 'text'
-  return type === 'text' || type === 'number'
+// Whether a `<input …>` tag, read whole, is one the native-component
+// check above already names (one of `inputs`'): every type in it but a
+// hidden file input, which the check itself leaves unnamed, since the
+// file picker keeps one inside, unseen, for the form to post; a slice
+// drawing one of its own, not through the kit's FilePicker, is the
+// general rule's to refuse like any other type. Every other type is the
+// general rule's too: a plain text or number (Field's own default where
+// none is given), an email, search, password, url, tel, color or range,
+// and a `type="hidden"` value, which the kit's own Hidden draws, same as
+// every other value a slice posts with its form.
+function nativeInput(tag) {
+  const type = tag.match(/\stype\s*=\s*["']?([\w-]+)/)?.[1]?.toLowerCase() ?? ''
+  const hidden = /\shidden(?=[\s/>=])/.test(tag)
+  return inputs.some((rule) => rule[0].test(type) && !(rule[3] === 'hidden' && hidden))
 }
 
 // What covers a raw element the generic message does not already name:
-// a plain `<input>`, the kit's own Field, text or number by default; a
+// an `<input>`, the kit's own Field, or its Hidden for a hidden value; a
 // bare `<option>`, Select's own, which takes its options as data, never
 // an element.
 const covers = {
-  input: "the UI core's Field",
+  input: "the UI core's Field, or its Hidden for a hidden value",
   option: "the UI core's Select, which takes its options as data, never an <option>",
 }
 
@@ -320,6 +327,20 @@ const markupOf = (text) => text.replace(/<script[\s\S]*?<\/script>/g, '').replac
 // A route's server load or actions, and a universal load.
 const routed = /(^|\/)src\/routes\/(.*\/)?\+(page|layout)(\.server)?\.ts$/
 const loads = /^\s*export\s+(const|let|var|(async\s+)?function)\s+load\b|^\s*export\s*\{[^}]*\bload\b[^}]*\}/m
+
+// Whether a `tone={…}` expression still holds a string literal once a
+// literal used only to compare (`x === 'a'`) or to key a map
+// (`tones['a']`) is read out of it first, since either still reads the
+// tone from elsewhere, a map's or a comparison's; what is left, as a
+// ternary's own branch (`cond ? 'accent' : undefined`) or the bare
+// expression itself, is the literal the quoted form already refuses.
+const literalTone = (expr) =>
+  /(["'])[^"']*\1/.test(
+    expr
+      .replace(/[=!]==?\s*(["'])[^"']*\1/g, '')
+      .replace(/(["'])[^"']*\1\s*[=!]==?/g, '')
+      .replace(/\[\s*(["'])[^"']*\1\s*\]/g, ''),
+  )
 
 // The problems of one source file. `path` is relative to the repository;
 // `ui` says whether it sits in the UI core.
@@ -421,15 +442,24 @@ export function problems(path, text, ui) {
     const inputsAt = new Map(inputTags(lined).map(({ tag, index }) => [index, tag]))
     for (const m of lined.matchAll(/<([A-Za-z][\w.:-]*)/g)) {
       const name = m[1]
-      if (name === 'input' && !isPlainInput(inputsAt.get(m.index) ?? '')) {
-        // Its type is the native-input check's to refuse, or, as
-        // hidden, draws no control this rule reaches.
+      if (!/^[a-z]/.test(name) || name.includes('.') || name.startsWith('svelte') || alreadyNative.has(name) || named.has(name)) {
         continue
       }
-      if (/^[a-z]/.test(name) && !name.includes('.') && !name.startsWith('svelte') && !alreadyNative.has(name) && !named.has(name)) {
-        named.add(name)
-        out.push(`${path}:${lineAt(lined, m.index)}: draws <${name}>, a raw element; a slice draws only the kit's components${covers[name] ? `: compose ${covers[name]}` : ', composed from @cella/org-ui'}`)
+      // An `<input>` whose type the native check already names
+      // (`nativeInput`, above) is its to refuse, not this rule's;
+      // every other type (email, a hidden value, a bare text or
+      // number, …) is a raw element here.
+      if (name === 'input' && nativeInput(inputsAt.get(m.index) ?? '')) {
+        continue
       }
+      // An `<option>` nested in a native `<select>` is that `<select>`'s
+      // to refuse, already named once; a bare `<option>` drawn on its
+      // own, with no enclosing `<select>`, is a raw element here.
+      if (name === 'option' && enclosedIn(lined, m.index, 'select')) {
+        continue
+      }
+      named.add(name)
+      out.push(`${path}:${lineAt(lined, m.index)}: draws <${name}>, a raw element; a slice draws only the kit's components${covers[name] ? `: compose ${covers[name]}` : ', composed from @cella/org-ui'}`)
     }
     const classed = lined.match(/\sclass\s*=\s*["{]|\sclass:[\w$-]+/)
     if (classed) {
@@ -445,15 +475,31 @@ export function problems(path, text, ui) {
     }
   }
   // A tone is read from its feat's models/ map, never written as a
-  // literal in a slice's markup; Form's and Button's own tone, a
-  // design choice and not a status's, is excepted.
+  // literal in a slice's markup, quoted on the tag itself or inside an
+  // expression (a ternary's branch, as `tone={cond ? 'accent' : x}`);
+  // Form's and Button's own tone, a design choice and not a status's,
+  // is excepted.
   if (svelte && isSlice(path, ui)) {
     const lined = linedMarkup(text)
     for (const m of lined.matchAll(/<([A-Za-z][\w.:-]*)/g)) {
-      const tag = lined.slice(m.index, ending(lined, m.index, '>') + 1)
-      const tone = tag.match(/\stone\s*=\s*(["'])([^"']*)\1/)
-      if (tone && m[1] !== 'Form' && m[1] !== 'Button') {
-        out.push(`${path}:${lineAt(lined, m.index)}: draws tone="${tone[2]}" on <${m[1]}>; a tone comes from its feat's models/ map, never a literal`)
+      if (m[1] === 'Form' || m[1] === 'Button') {
+        continue
+      }
+      const end = ending(lined, m.index, '>')
+      const tag = lined.slice(m.index, end + 1)
+      const quoted = tag.match(/\stone\s*=\s*(["'])([^"']*)\1/)
+      if (quoted) {
+        out.push(`${path}:${lineAt(lined, m.index)}: draws tone="${quoted[2]}" on <${m[1]}>; a tone comes from its feat's models/ map, never a literal`)
+        continue
+      }
+      const expr = tag.match(/\stone\s*=\s*\{/)
+      if (expr) {
+        const open = m.index + expr.index + expr[0].length - 1
+        const close = ending(lined, open, '}')
+        const inner = lined.slice(open + 1, close)
+        if (literalTone(inner)) {
+          out.push(`${path}:${lineAt(lined, m.index)}: draws tone={${inner.trim()}} on <${m[1]}>; a tone comes from its feat's models/ map, never a literal`)
+        }
       }
     }
   }

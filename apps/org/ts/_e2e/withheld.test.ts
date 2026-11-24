@@ -79,8 +79,13 @@ test('in every browser, light and dark, Inès opens the print buyer\'s mandate a
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${dev.base}/mandates/${deep}`)
-        await page.waitForLoadState('networkidle')
-        const chain = (await page.getByRole('complementary', { name: 'Chain', exact: true }).textContent()) ?? ''
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The Chain panel is what
+        // this visit needs next.
+        const chainPanel = page.getByRole('complementary', { name: 'Chain', exact: true })
+        await chainPanel.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        const chain = (await chainPanel.textContent()) ?? ''
         assert.ok(chain.includes(withheld), `${engine}, ${scheme}: the chain says the links above are withheld`)
         assert.ok(!chain.includes(root), `${engine}, ${scheme}: and calls no link the root`)
         await page.screenshot({ path: `${shots}/withheld-${engine}-${scheme}.png`, fullPage: true })

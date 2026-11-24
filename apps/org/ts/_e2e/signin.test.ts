@@ -55,10 +55,14 @@ eachBrowser((name, launch) => {
       page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
       const base = shell.base
       // Firefox reports a module whose load a navigation cut off as the
-      // page's error, so each page settles before the next.
+      // page's error, so each page settles before the next. Not
+      // `networkidle` alone, bare: no browser promises a quiet network
+      // within the window a test can wait, so it is bounded and
+      // best-effort here; each call site waits for its own content
+      // right after.
       const visit = async (path: string) => {
         const res = await page.goto(`${base}${path}`)
-        await page.waitForLoadState('networkidle')
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         return res
       }
 
@@ -73,7 +77,11 @@ eachBrowser((name, launch) => {
       await page.getByLabel('This device').fill('laptop')
       await page.getByRole('button', { name: 'Take up the invitation' }).click()
       await page.waitForURL(`${base}/people/${encodeURIComponent(sam)}?tab=membership`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The account button naming
+      // Sam is what confirms the acceptance rendered.
+      await page.getByRole('button', { name: /^Sam Petit/ }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       const device = await one<{ key: string; label: string; enrolled_by: string | null }>(
         `SELECT encode(key, 'hex') AS key, label, enrolled_by FROM person.device WHERE address = $1`,
@@ -115,16 +123,20 @@ eachBrowser((name, launch) => {
       await page.getByRole('button', { name: /^Sam Petit-Roux/ }).click()
       await page.getByRole('button', { name: 'Sign out' }).click()
       await page.waitForURL(`${base}/sign-in`)
-      await page.waitForLoadState('networkidle')
-      // The recent sign-in is chosen in the card's select by the member's
-      // name; never the address or the device.
+      // Not `networkidle` alone, as above; the sign-in card's own select
+      // is what this navigation needs next. The recent sign-in is chosen
+      // in it by the member's name; never the address or the device.
       const as = page.getByRole('combobox', { name: 'Sign in as' })
+      await as.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.match((await as.textContent()) ?? '', /Sam Petit-Roux/, 'the select shows the name')
       assert.equal(await page.getByText('laptop').count(), 0, 'no device is shown')
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()
       await page.waitForURL(`${base}/inbox`)
-      await page.waitForLoadState('networkidle')
-      assert.ok(await page.getByText('Sam Petit-Roux').first().isVisible(), 'signed in again, on the same device')
+      const signedIn = page.getByText('Sam Petit-Roux').first()
+      await signedIn.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      assert.ok(await signedIn.isVisible(), 'signed in again, on the same device')
 
       await su.query(`DELETE FROM circle.member WHERE circle = 'web' AND person = $1`, [sam])
       await su.query(`UPDATE person.device SET revoked = '2026-10-24' WHERE key = decode($1, 'hex')`, [device.key])

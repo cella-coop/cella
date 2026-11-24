@@ -22,8 +22,13 @@ eachBrowser((browserName, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/timesheets`)
-      await page.waitForLoadState('networkidle')
-      await page.getByRole('button', { name: /^New(?! (accordion|group))/ }).click()
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. New is what this visit needs
+      // next.
+      const newButton = page.getByRole('button', { name: /^New(?! (accordion|group))/ })
+      await newButton.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await newButton.click()
       const dialog = page.locator('dialog[open]')
       const grid = dialog.locator('table.grid')
       await grid.waitFor()

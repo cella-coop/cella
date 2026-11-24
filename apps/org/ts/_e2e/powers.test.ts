@@ -140,19 +140,27 @@ unseeded('in every browser, light and dark, Camille\'s Powers tab opens and its 
         page.on('pageerror', (e) => errors.push(e.message))
         for (const [who, name] of [[camille, 'camille'], [hugo, 'hugo'], [ines, 'ines']]) {
           await page.goto(`${dev.base}/people/${encodeURIComponent(who)}?tab=authority`)
-          await page.waitForLoadState('networkidle')
-          // Powers, its count after it, not Powers held, which shares the tab.
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. Powers is what this visit
+          // needs next, its count after it, not Powers held, which
+          // shares the tab.
           const section = page.locator('section', { has: page.getByRole('heading', { name: /^Powers\s*\d*$/ }) })
+          await section.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.match((await section.textContent()) ?? '', /every person's right/, `${engine}, ${scheme}: ${name}'s tab lists their rights`)
           await page.screenshot({ path: `${shots}/powers-${name}-${engine}-${scheme}.png`, fullPage: true })
         }
         await page.goto(`${dev.base}/people/${encodeURIComponent(camille)}?tab=authority`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; the mandate link is what
+        // this visit needs next.
         const line = page.locator(`a[href="/mandates/${commit}"]`).first()
+        await line.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await line.scrollIntoViewIfNeeded()
-        await Promise.all([page.waitForURL(`${dev.base}/mandates/${commit}`), line.click()])
-        await page.waitForLoadState('networkidle')
         const chain = page.getByRole('complementary', { name: 'Chain', exact: true })
+        await Promise.all([page.waitForURL(`${dev.base}/mandates/${commit}`), line.click()])
+        await chain.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.match((await chain.textContent()) ?? '', /this one/, `${engine}, ${scheme}: the commit's page draws its chain`)
         assert.deepEqual(errors, [], 'the page threw nothing')
         await context.close()

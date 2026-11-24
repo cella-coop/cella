@@ -47,13 +47,19 @@ eachBrowser((name, launch) => {
           const errors: string[] = []
           page.on('pageerror', (e) => errors.push(e.message))
           await page.goto(`${base}/inbox`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The coop trigger is what
+          // this visit needs next.
+          const trigger = page.locator('.coop button.trigger')
+          await trigger.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
-          await page.locator('.coop button.trigger').click()
+          await trigger.click()
           await page.getByRole('menuitem', { name: 'Settings' }).click()
           await page.waitForURL(`${base}/settings/organization`)
-          await page.waitForLoadState('networkidle')
           const nav = page.getByRole('navigation', { name: 'Main' })
+          await nav.locator('a[aria-current="page"]').waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await nav.locator('a[aria-current="page"]').textContent().then((t) => t?.trim()), 'Organization', `${at}: the sidebar marks it`)
           assert.equal(await nav.locator('p.heading').textContent().then((t) => t?.trim()), 'Settings', `${at}: Settings stands apart as the sidebar's own heading`)
           assert.deepEqual(

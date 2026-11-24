@@ -41,9 +41,14 @@ eachBrowser((name, launch) => {
       await signIn(context, base, 'camille@lanterne.example')
       const page = await context.newPage()
 
-      // A meeting's time.
-      await page.goto(`${base}/meetings`, { waitUntil: 'networkidle' })
-      await page.getByRole('button', { name: 'New' }).click()
+      // A meeting's time. Not `networkidle` alone: no browser promises a
+      // quiet network within the window a test can wait. New is what
+      // this visit needs next.
+      await page.goto(`${base}/meetings`)
+      const newMeeting = page.getByRole('button', { name: 'New' })
+      await newMeeting.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await newMeeting.click()
       const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Schedule meeting' }) })
       await catching(form, 'time')
       const posted = () => form.getAttribute('data-posted')
@@ -120,9 +125,12 @@ eachBrowser((name, launch) => {
       assert.equal(await posted(), '16:45', 'a time picked by a press posts')
       await page.keyboard.press('Escape')
 
-      // A file of the coop's own.
-      await page.goto(`${base}/files`, { waitUntil: 'networkidle' })
-      await page.getByRole('button', { name: 'New' }).click()
+      // A file of the coop's own. Not `networkidle` alone, as above.
+      await page.goto(`${base}/files`)
+      const newFile = page.getByRole('button', { name: 'New' })
+      await newFile.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await newFile.click()
       const upload = page.locator('form').filter({ has: page.getByRole('button', { name: 'Upload' }) })
       await catching(upload, 'file')
       const sent = () => upload.getAttribute('data-posted')

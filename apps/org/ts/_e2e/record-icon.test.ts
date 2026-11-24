@@ -40,9 +40,12 @@ eachBrowser((name, launch) => {
       page.on('pageerror', (e) => errors.push(e.message))
 
       await page.goto(`${base}/projects/halles-shop`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The header's own mark is
+      // what this visit needs next.
       const h1 = page.getByRole('heading', { level: 1 }).filter({ hasText: title })
       await h1.locator('.mark').waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const briefcase = await markOf(h1)
 
       await page.getByRole('tab', { name: 'Details' }).click()
@@ -66,17 +69,23 @@ eachBrowser((name, launch) => {
       await page.screenshot({ path: `${shots}/record-icon-${name}-set.png`, fullPage: true })
 
       await page.goto(`${base}/projects`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the project's own tile is
+      // what this visit needs next.
       const item = page.locator('.tile').filter({ has: page.getByText(title, { exact: true }) }).first()
       await item.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(await markOf(item.locator('.title')), rocket, `${name}: the board's card wears the same icon as the header`)
       await page.screenshot({ path: `${shots}/record-icon-${name}-list.png`, fullPage: true })
 
       // Clearing it: the grid's None takes it away
       // from the header and the card, back to the collection's Briefcase.
       await page.goto(`${base}/projects/halles-shop`)
-      await page.waitForLoadState('networkidle')
-      await page.getByRole('tab', { name: 'Details' }).click()
+      // Not `networkidle` alone, as above; the Details tab is what this
+      // visit needs next.
+      const detailsTab = page.getByRole('tab', { name: 'Details' })
+      await detailsTab.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await detailsTab.click()
       await drawer.getByRole('button', { name: /^Icon/ }).click()
       await grid.waitFor()
       await grid.getByRole('menuitemradio', { name: 'None', exact: true }).click()
@@ -87,9 +96,11 @@ eachBrowser((name, launch) => {
       assert.equal(await markOf(h1), briefcase, `${name}: the header wears the collection's icon again`)
 
       await page.goto(`${base}/projects`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the project's own tile is
+      // what this visit needs next.
       const again = page.locator('.tile').filter({ has: page.getByText(title, { exact: true }) }).first()
       await again.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(await markOf(again.locator('.title')), briefcase, `${name}: the board's card wears the collection's icon again too`)
 
       assert.deepEqual(errors, [], `${name}: the page threw nothing`)

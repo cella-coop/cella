@@ -69,8 +69,12 @@ async function laid(features: string) {
 async function drawn(page: Page, base: string, circle: string): Promise<Record<string, string[]>> {
   await page.context().addCookies([{ name: 'cella-lens', value: circle, url: base }])
   await page.goto(`${base}/inbox`)
-  await page.waitForLoadState('networkidle')
+  // Not `networkidle` alone: no browser promises a quiet network within
+  // the window a test can wait. The Main navigation's middle is what
+  // this visit needs next.
   const middle = page.getByRole('navigation', { name: 'Main' }).locator('.middle')
+  await middle.waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   const shut = middle.locator('button.head[aria-expanded="false"]')
   for (let left = 20; left > 0 && (await shut.count()) > 0; left--) {
     await shut.first().click()

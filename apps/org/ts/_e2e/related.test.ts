@@ -88,7 +88,11 @@ eachBrowser((browserName, launch) => {
         page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
         const visit = async (path: string) => {
           await page.goto(`${base}${path}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The Main navigation is
+          // what every page this visits mounts.
+          await page.getByRole('navigation', { name: 'Main' }).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
 
         // A person's tabs, each opening on its own.
@@ -99,7 +103,10 @@ eachBrowser((browserName, launch) => {
         for (const [label, id] of [['Membership', 'membership'], ['Work', 'work'], ['Authority', 'authority'], ['Overview', '']] as const) {
           await nav.getByRole('link', { name: label, exact: true }).click()
           await page.waitForURL((u) => u.pathname === home && (u.searchParams.get('tab') ?? '') === id)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone, as above; the tab marking itself
+          // current is what this click needs.
+          await nav.locator(`[aria-current="page"]`, { hasText: label }).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal((await nav.locator('[aria-current="page"]').textContent())?.trim(), label, `${at}: ${label} is the open tab`)
         }
 
@@ -119,9 +126,11 @@ eachBrowser((browserName, launch) => {
           await link.click()
           if (tab) {
             await page.waitForURL((u) => u.pathname === path && u.searchParams.get('tab') === tab)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above; the tab marking itself
+            // current is what this jump needs.
             const tabs = page.locator('nav.tabs')
             await tabs.locator('[aria-current="page"]', { hasText: want }).waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal((await tabs.locator('[aria-current="page"]').textContent())?.trim(), want, `${at}: ${want} opens the record's ${want} tab`)
             const noun = want.toLowerCase()
             const listed = await page.locator(`a[href^="/${noun}/"]`).evaluateAll((as, n) => as.map((a) => decodeURIComponent((a.getAttribute('href') ?? '').slice(n.length + 2))), noun)
@@ -129,9 +138,13 @@ eachBrowser((browserName, launch) => {
             return
           }
           await page.waitForURL((u) => u.pathname === `/${want.toLowerCase()}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone, as above; the collection's own
+          // count is what this jump needs.
+          const header = page.locator('header.top .name .count')
+          await header.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get('where') ?? '[]'), where, `${at}: ${want} filtered to ${id}`)
-          assert.equal((await page.locator('header.top .name .count').textContent())?.trim(), String(count), `${at}: ${want} counts ${count} rows`)
+          assert.equal((await header.textContent())?.trim(), String(count), `${at}: ${want} counts ${count} rows`)
         }
         await jumps(home, 'Tasks', 'assigned', person)
         await jumps(`/circles/${encodeURIComponent(circle)}`, 'Projects', 'circle', circle)

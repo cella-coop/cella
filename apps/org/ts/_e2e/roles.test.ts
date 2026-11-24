@@ -265,9 +265,12 @@ eachBrowser((name, launch) => {
           const errors: string[] = []
           page.on('pageerror', (e) => errors.push(e.message))
           await page.goto(`${dev.base}/circles/web?tab=settings`)
-          await page.waitForLoadState('networkidle')
-
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The Editor role's own
+          // section is what this visit needs next.
           const editor = page.locator('section.section', { has: page.getByRole('heading', { name: 'Editor', exact: true }) })
+          await editor.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await editor.getByLabel('Cap').inputValue(), '2', `${at}: the Editor role's cap in force`)
           assert.equal(await editor.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 3, `${at}: each term wears the assembly's motion icon`)
           await page.getByRole('button', { name: 'Add a role…' }).click()
@@ -308,8 +311,11 @@ eachBrowser((name, launch) => {
           )
 
           await page.goto(`${dev.base}/circles/ag?tab=settings`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone, as above; the Member role's own
+          // section is what this visit needs next.
           const member = page.locator('section.section', { has: page.getByRole('heading', { name: 'Member', exact: true }) })
+          await member.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           await member.getByLabel('Cap').fill('2')
           await member.getByLabel('Cap').press('Enter')
           await dialog.waitFor()

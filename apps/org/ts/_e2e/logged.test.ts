@@ -86,15 +86,20 @@ eachBrowser((browserName, launch) => {
         page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
         const visit = async (path: string) => {
           await page.goto(`${base}${path}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The View panel is what
+          // `layout` reads next.
+          await panel(page).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
         const layout = async (name: string) => {
           await panel(page).getByRole('button', { name, exact: true }).click()
           await page.waitForURL((u) => u.searchParams.get('view') === name.toLowerCase())
-          await page.waitForLoadState('networkidle')
-          // The panel says the layout once the page has drawn it, so what is
-          // changed next is changed from it.
+          // Not `networkidle` alone, as above; the panel says the layout
+          // once the page has drawn it, so what is changed next is
+          // changed from it.
           await until(() => panel(page).getByRole('button', { name, exact: true }).getAttribute('aria-pressed'), (p) => p === 'true', `${name} is drawn`)
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
         const date = () => panel(page).getByRole('combobox', { name: 'Date' })
 
@@ -114,8 +119,9 @@ eachBrowser((browserName, launch) => {
         // collection's own layout, so choosing it leaves `view` out of
         // the address; `layout`'s wait for it would never resolve.
         await panel(page).getByRole('button', { name: 'List', exact: true }).click()
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above.
         await until(() => panel(page).getByRole('button', { name: 'List', exact: true }).getAttribute('aria-pressed'), (p) => p === 'true', `${at}: List is drawn`)
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         // the fields drawn are Fields' chips, each with its ×; the + lists
         // the rest
         const drawn = () => panel(page).getByRole('button', { name: /^Hide / }).count()

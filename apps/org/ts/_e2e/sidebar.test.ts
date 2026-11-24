@@ -113,9 +113,13 @@ eachBrowser((name, launch) => {
           const errors: string[] = []
           page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
           await page.goto(`${dev.base}/inbox`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The coop trigger is what
+          // `named` reads next.
           const nav = page.getByRole('navigation', { name: 'Main' })
           const trigger = nav.locator('.coop .trigger')
+          await trigger.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           // The trigger's name: the coop's alone, or through a circle the
           // coop as its eyebrow over the circle's, read as "coop / circle".
           const named = async () =>
@@ -148,7 +152,9 @@ eachBrowser((name, launch) => {
           for (const c of circles.filter((c) => !c.assembly)) {
             await context.addCookies([{ name: 'cella-lens', value: c.id, url: dev.base }])
             await page.goto(`${dev.base}/inbox`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above.
+            await trigger.waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await named(), `Lanterne / ${c.name}`, `${at}: the trigger names ${c.name}`)
             const shown = await drawn(page)
             assert.deepEqual(shown.middle, expected(c.features), `${at}: ${c.name}'s features, in its order, under its accordions`)
@@ -158,19 +164,24 @@ eachBrowser((name, launch) => {
           // Back to the assembly by the selector, then Web.
           await trigger.click()
           await page.getByRole('menuitemradio', { name: /^L?\s*Lanterne/ }).click()
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait, so each wait below is
+          // bounded and best-effort, after the state each step needs.
           await page.waitForFunction(() => !document.querySelector('.coop .trigger .names'))
-          await page.waitForLoadState('networkidle')
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await named(), 'Lanterne', `${at}: the assembly's row clears the lens`)
           await page.goto(`${dev.base}/tasks`)
-          await page.waitForLoadState('networkidle')
+          await trigger.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           await trigger.click()
           await page.getByRole('menuitemradio', { name: 'Brand' }).click()
           await page.waitForFunction(() => document.querySelector('.coop .name')?.textContent?.includes('Brand'))
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(new URL(page.url()).pathname, '/tasks', `${at}: the selector returns to the page she chose on`)
-          await page.waitForLoadState('networkidle')
           await context.addCookies([{ name: 'cella-lens', value: 'web', url: dev.base }])
           await page.goto(`${dev.base}/tasks`)
-          await page.waitForLoadState('networkidle')
+          await trigger.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await named(), 'Lanterne / Web', `${at}: choosing Web puts her in Web`)
           const web = circles.find((c) => c.id === 'web')!
           assert.deepEqual((await drawn(page)).middle, expected(web.features), `${at}: Web's features, in its order, under Work`)
@@ -183,8 +194,12 @@ eachBrowser((name, launch) => {
 
           await nav.getByRole('link', { name: 'More…' }).click()
           await page.waitForURL(`${dev.base}/settings/features/web`)
-          await page.waitForLoadState('networkidle')
-          assert.equal(await page.getByRole('link', { name: 'Back to app' }).count(), 1, `${at}: More… opens Web's features page in Settings`)
+          // Not `networkidle` alone, as above; Back to app is what this
+          // visit needs.
+          const backToApp = page.getByRole('link', { name: 'Back to app' })
+          await backToApp.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          assert.equal(await backToApp.count(), 1, `${at}: More… opens Web's features page in Settings`)
           assert.deepEqual(errors, [], `${at}: the pages threw nothing`)
         } finally {
           await context.close()

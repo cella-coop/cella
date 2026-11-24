@@ -193,8 +193,13 @@ unseeded('in every browser, light and dark, Operations\' page refuses a grant wi
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${dev.base}/circles/operations`)
-        await page.waitForLoadState('networkidle')
-        await page.getByRole('button', { name: 'Propose…' }).click()
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. Propose… is what this visit
+        // needs next.
+        const proposeButton = page.getByRole('button', { name: 'Propose…' })
+        await proposeButton.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await proposeButton.click()
         const form = page.locator('form', { has: page.locator('[role=option][data-value="change"]') })
         await choose(form.getByLabel('Proposes to'), 'grant')
         await choose(form.getByLabel('Grantee'), 'role:finance')
@@ -213,8 +218,11 @@ unseeded('in every browser, light and dark, Operations\' page refuses a grant wi
         await page.screenshot({ path: `${shots}/refused-${engine}-${scheme}.png`, fullPage: true })
 
         await page.goto(`${dev.base}/motions/${revoking}?tab=effects`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; the Mandates section is
+        // what this visit needs next.
         const section = page.locator('section', { has: page.getByRole('heading', { name: 'Mandates' }) })
+        await section.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.match((await section.textContent()) ?? '', /Action 1 revoked 2 mandates the same day, the one it ends and every one issued under it\./)
         assert.match((await section.textContent()) ?? '', /Revoked with it/)
         await section.scrollIntoViewIfNeeded()

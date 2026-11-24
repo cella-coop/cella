@@ -315,7 +315,7 @@ BEGIN ATOMIC
   ) w ON true
   LEFT JOIN LATERAL (
     SELECT l.feat FROM circle.listed(listing_flaw.listing) l
-    WHERE l.feat !~ '^[a-z]+\.[a-z]+$' OR circle.feature_of(l.feat) NOT IN (SELECT circle.installed())
+    WHERE l.feat !~ '^[a-z][a-z0-9]*\.[a-z][a-z0-9-]{0,39}$' OR circle.feature_of(l.feat) NOT IN (SELECT circle.installed())
     ORDER BY l.position
     LIMIT 1
   ) u ON true

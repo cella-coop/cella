@@ -51,7 +51,7 @@
 // Through states.mjs, that each status a slice's models/status.ts
 // declares lists the values its column's CHECK does.
 // `--no-sql` skips the SQL, which needs the npm install; the flake's check
-// runs without one.
+// runs with it, on the install the built app holds.
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'

@@ -406,11 +406,12 @@
           echo "cella $version loads, and updates from ${notaryPrevious}" > $out
         '';
 
-        # The feat check's tree, without its SQL boundaries, which need the
-        # npm install: `cella check feats --no-sql`, the one part of `cella
-        # check` that runs in the sandbox. Per-feat checks, each built from
-        # its own directory and its ancestors' cores (lib.fileset), join
-        # this once feats hold code.
+        # The feat check whole, its SQL boundaries and the lifecycles held
+        # equal to their CHECKs with it, on the npm install the built app
+        # holds: `cella check feats`, the one part of `cella check` that runs
+        # in the sandbox. Per-feat checks, each built from its own directory
+        # and its ancestors' cores (lib.fileset), join this once feats hold
+        # code.
         feat-check = pkgs.runCommand "feat-check" {
           nativeBuildInputs = [ pkgs.nodejs pkgs.cargo ];
         } ''
@@ -419,7 +420,13 @@
           # The tabs check parses TypeScript: its parser comes from the npm
           # install the built app already holds.
           ln -s ${cellaOrg pkgs}/share/cella/node_modules src/node_modules
-          node src/tools/feat-check.mjs --no-sql src
+          # The SQL boundaries import each slice's actions and lifecycles,
+          # which import its workspace dependencies: each package's own
+          # node_modules comes from the same install.
+          (cd ${cellaOrg pkgs}/share/cella && find apps packages -name node_modules -prune) | while read -r d; do
+            if [ -d "src/$(dirname "$d")" ]; then ln -s "${cellaOrg pkgs}/share/cella/$d" "src/$d"; fi
+          done
+          node src/tools/feat-check.mjs src
           touch $out
         '';
 

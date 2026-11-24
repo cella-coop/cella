@@ -21,6 +21,8 @@
 // by its ranked choice and its winner adopted; and last, once the
 // assembly adopts quadratic voting, a choice is counted by it. Run by
 // `cella test e2e proposals`.
+
+// browsers: one at a time: each browser drafts and votes through the file's one pair of clients and moves the scope's clock to its own month, which the others read
 // covers: proposal motion-proposal motion membership-motion
 
 import { test } from 'node:test'

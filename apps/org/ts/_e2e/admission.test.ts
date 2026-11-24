@@ -169,10 +169,8 @@ test('m-2026-011, which Malik blocks, closes admitting no one, and admitting und
   const since = (await status(ines)).since
   const refused = await admit({ member: ines, shares: 40, motion: 'm-2026-011' }, as(camille))
   assert.equal(refused.state, 'refused')
-  // Two guards refuse it and the first by owner speaks: the membership
-  // feat's, since Inès is a member already, before membership-motion's,
-  // that m-2026-011 does not pass by consent.
-  assert.match(refused.state === 'refused' ? refused.reason : '', /ines@lanterne.example was not admitted by this write/)
+  // The lifecycle refuses it before any guard: Inès is a member already.
+  assert.match(refused.state === 'refused' ? refused.reason : '', /active/)
   assert.deepEqual(await status(ines), { status: 'active', since, shares: 20 })
 
   const log = await one<{ count: string; max: string }>('SELECT count(*), max(n) FROM cella.log')

@@ -157,14 +157,15 @@ eachBrowser((name, launch) => {
         await signIn(made, dev.base, thomas)
         const page = await made.newPage()
         // The board's swimlanes are by project (the board rework, 20
-        // Nov): a task made here holds none yet, so it draws on no
-        // swimlane at all, by the board's own rule (`e2e group`, "the
-        // rows with none being in none"); the list, which never drops a
-        // row for a group it lacks, is where New's settled row is
-        // checked for. The list still groups by project (the graft's
-        // look), so the unfiled row sorts last under none, past the
-        // fixture's hundreds filed in projects; Search narrows to it by
-        // its title, whatever page it would otherwise fall on.
+        // Nov): a task made here holds none yet, so it gathers under
+        // the board's own None swimlane (`e2e board`); the list, simpler
+        // to check and never dropping a row for a group it lacks, is
+        // where New's settled row is checked for instead. The list still
+        // groups by project (the graft's look), so the unfiled row sorts
+        // last under none, past the fixture's hundreds filed in
+        // projects, by design, as any grouping's none does; Search
+        // narrows to it by its title, whatever page it would otherwise
+        // fall on.
         await visit(page, dev.base, '/tasks?view=list')
         await page.getByRole('button', { name: /^New/ }).click()
         const form = dialog(page).locator('form')

@@ -8,7 +8,9 @@
 // its own lifecycle never allows, finds the column never aims to take
 // it: the pointer lifts and carries, but lets go over a column that
 // stays shut, so no write is attempted and the card falls back to
-// Draft, with no page error. Run by `cella test e2e board`.
+// Draft, with no page error. A task made with no project is not lost:
+// it gathers under its own None swimlane on the board, as the list
+// finds it too. Run by `cella test e2e board`.
 // covers: task expense
 
 import { after, before, test } from 'node:test'
@@ -17,6 +19,7 @@ import pg from 'pg'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
 const camille = 'camille@lanterne.example'
+const thomas = 'thomas@lanterne.example'
 const su = new pg.Client()
 
 before(async () => {
@@ -97,6 +100,52 @@ eachBrowser((browserName, launch) => {
       await stop()
     }
   })
+
+  test(`${browserName}: a task made with no project gathers under the board's None swimlane, and the list finds it too`, async () => {
+    const { base, stop } = await serve()
+    const browser = await launch()
+    try {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, base, thomas)
+      const page = await context.newPage()
+      await page.goto(`${base}/tasks?view=list`)
+      await page.getByRole('button', { name: /^New/ }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      const title = `Unfiled, ${browserName} ${Date.now()}`
+      await page.getByRole('button', { name: /^New/ }).click()
+      const dialog = page.locator('dialog[open]')
+      await dialog.waitFor()
+      await dialog.getByLabel('Title').fill(title)
+      await dialog.getByRole('button', { name: 'Create task' }).click()
+      await dialog.waitFor({ state: 'detached' })
+
+      // The list still groups by project (the graft's look), so the
+      // unfiled row sorts last under none, past the fixture's hundreds
+      // filed in projects; Search finds it by its title regardless.
+      await page.keyboard.press('/')
+      const search = page.getByRole('textbox', { name: 'Search' })
+      await search.fill(title)
+      await page.waitForURL((u) => u.searchParams.get('q') === title)
+      const row = page.locator('main .rows a[href^="/tasks/"]', { hasText: title })
+      await row.waitFor()
+      const id = (await row.getAttribute('href'))?.split('/').pop()
+      assert.ok(id, 'the unfiled task is found in the list, by Search')
+
+      // The board, by status, swimlanes by project: the task holds none,
+      // so it gathers under its own swimlane, labelled None, never
+      // dropped for lacking one.
+      await page.goto(`${base}/tasks`)
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      const card = page.locator(`a[data-drag-id="${id}"]`)
+      await card.waitFor({ timeout: 10000 })
+      const swim = page.locator('section.swimlane', { has: card })
+      await swim.waitFor()
+      assert.match(await swim.locator('.lanebar').innerText(), /None/, 'the card sits under the None swimlane')
+    } finally {
+      await browser.close()
+      await stop()
+    }
+  })
 })
 
 eachBrowser((browserName, launch) => {
@@ -110,7 +159,8 @@ eachBrowser((browserName, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/expenses`)
-      await page.waitForLoadState('networkidle')
+      await page.locator('a[data-drag-item]').first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       // ex-0008 is a draft, never submitted; `expense.moves` leaves a
       // draft only for `submitted`, so the board's Approved column takes

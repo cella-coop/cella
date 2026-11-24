@@ -84,12 +84,13 @@ eachBrowser((browserName, launch) => {
         const page = await context.newPage()
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
-        const visit = async (path: string) => {
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. A collection's own View
+        // panel is what most callers read next; a record's page, which
+        // has no View panel, waits for its own `ready` locator instead.
+        const visit = async (path: string, ready = panel(page)) => {
           await page.goto(`${base}${path}`)
-          // Not `networkidle` alone: no browser promises a quiet network
-          // within the window a test can wait. The View panel is what
-          // `layout` reads next.
-          await panel(page).waitFor()
+          await ready.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
         const layout = async (name: string) => {
@@ -176,8 +177,8 @@ eachBrowser((browserName, launch) => {
 
         // The first's page: its Dates section ends with Created and
         // Updated, each its day and who, as Properties now draws them.
-        await visit('/contacts/logged-estampe')
         const dates = page.locator('section.sect', { has: page.getByRole('heading', { name: 'Dates', exact: true }) })
+        await visit('/contacts/logged-estampe', dates)
         const stamp = (label: string) => dates.locator(`[title="${label}"]`)
         const createdWhen = (await stamp('Created').locator('.text').innerText()).trim()
         const updatedWhen = (await stamp('Updated').locator('.text').innerText()).trim()

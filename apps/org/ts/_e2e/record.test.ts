@@ -66,13 +66,15 @@ eachBrowser((name, launch) => {
 
         await page.goto(`${base}/${path}/${encodeURIComponent(row.id)}`)
         // Not `networkidle` alone: no browser promises a quiet network
-        // within the window a test can wait. The record's body is what
-        // this visit needs next.
-        const body = page.locator('[data-body]')
-        await body.waitFor()
+        // within the window a test can wait. The record's own heading is
+        // what every one of these pages draws first; its body, below,
+        // only once a note exists (`[data-body]` is absent until then,
+        // so it cannot be waited for yet).
+        await page.locator('h1.record').waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         // A record laid out on its panels keeps its body in its Notes,
         // which offer only "Add a note" while it holds nothing.
+        const body = page.locator('[data-body]')
         const add = page.getByRole('button', { name: 'Add a note' })
         if (await add.isVisible()) {
           await add.click()

@@ -219,7 +219,7 @@ test('a route\'s server load or actions, or a universal load, is refused; an end
 
 test('never native components: a native select, date or time input, checkbox, radio or visible file input in the org app is refused by name; the UI core\'s pass', () => {
   for (const [markup, what] of [
-    ['<select name="kind"><option>a</option></select>', /draws a native <select>; never native components: compose the UI core's Select/],
+    ['<select name="kind"></select>', /draws a native <select>; never native components: compose the UI core's Select/],
     ['<input name="due" type="date" required />', /draws a native date input; never native components/],
     ['<input type=datetime-local name="at">', /draws a native date input/],
     ['<input type="checkbox" checked aria-label="Done" />', /draws a native checkbox or radio; never native components: compose the UI core's Checkbox/],
@@ -271,9 +271,30 @@ test("a slice draws only the kit's components: a raw element and a class= are re
     "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
     "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
-  // a select, an input, a datalist and a slot are the native-component
-  // and legacy-form checks' to name; this one never doubles on them
+  // a select, a datalist and a slot are the native-component and
+  // legacy-form checks' to name; this one never doubles on them
   assert.deepEqual(problems(block, component('', '<select></select>'), false), [`${block}: draws a native <select>; never native components: compose the UI core's Select`])
+})
+
+test('a plain text or number <input>, and a bare <option>, are refused too, by file and line: neither is any other rule\'s', () => {
+  for (const markup of ['<input name="who" />', '<input type="text" name="who" />', '<input type="number" name="age" />']) {
+    assert.deepEqual(problems(block, component('', markup), false), [`${block}:5: draws <input>, a raw element; a slice draws only the kit's components: compose the UI core's Field`], markup)
+  }
+  assert.deepEqual(problems(block, component('', '<option value="a">a</option>'), false), [
+    `${block}:5: draws <option>, a raw element; a slice draws only the kit's components: compose the UI core's Select, which takes its options as data, never an <option>`,
+  ])
+  // A select with a plain option in it draws both: the select by name,
+  // the option by this rule.
+  assert.deepEqual(problems(block, component('', '<select name="kind"><option>a</option></select>'), false), [
+    `${block}: draws a native <select>; never native components: compose the UI core's Select`,
+    `${block}:5: draws <option>, a raw element; a slice draws only the kit's components: compose the UI core's Select, which takes its options as data, never an <option>`,
+  ])
+  // An input of a type the native-input check already names, or a
+  // hidden one, which carries no control of its own, pass this rule:
+  // the first is the other check's, the second no rule's at all.
+  for (const markup of ['<input type="date" name="due" />', '<input type="hidden" name="a" />', '<input type="file" hidden />']) {
+    assert.deepEqual(problems(block, component('', markup), false).filter((p) => /raw element/.test(p)), [], markup)
+  }
 })
 
 test("a native datalist is refused anywhere in the tree, by file and line, the kit's own Field among it, since its combobox replaced it", () => {

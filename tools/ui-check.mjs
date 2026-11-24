@@ -238,10 +238,33 @@ const kitBound = new Set([
 ])
 const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path)
 
-// The tag names the native-component and the legacy-form checks above
-// already name by themselves, so the general rule below never refuses
-// the same element twice.
-const alreadyNative = new Set(['select', 'option', 'input', 'datalist', 'slot'])
+// The tag names the native-component check above already names by
+// itself, so the general rule below never refuses the same element
+// twice: a native `<select>`, a native `<datalist>` (refused below,
+// anywhere in the tree) and Svelte's own `<slot>`. An `<input>` is
+// read on its own, by `isPlainInput` below, since only some of its
+// types are this rule's; a bare `<option>` is no rule's but this
+// one's: Select takes its options as data, never `<option>` elements,
+// so it is never exempt.
+const alreadyNative = new Set(['select', 'datalist', 'slot'])
+
+// Whether this exact `<input>` tag is a plain one, text or number,
+// Field's own default type where none is given: every other type is
+// either the native-input check above's to refuse, or, as `hidden`,
+// carries no control for a rule on raw markup to reach at all.
+const isPlainInput = (tag) => {
+  const type = tag.match(/\stype\s*=\s*["']?([\w-]+)/)?.[1]?.toLowerCase() ?? 'text'
+  return type === 'text' || type === 'number'
+}
+
+// What covers a raw element the generic message does not already name:
+// a plain `<input>`, the kit's own Field, text or number by default; a
+// bare `<option>`, Select's own, which takes its options as data, never
+// an element.
+const covers = {
+  input: "the UI core's Field",
+  option: "the UI core's Select, which takes its options as data, never an <option>",
+}
 
 // The 1-based line a position in `text` falls on.
 const lineAt = (text, at) => text.slice(0, at).split('\n').length
@@ -259,7 +282,9 @@ const linedMarkup = (text) => text.replace(/<script[\s\S]*?<\/script>/g, blank).
 const datalistKept = new Set()
 
 // Each `<input>` tag drawn, read whole past a `>` in a `{…}` expression or
-// a quoted value, as an arrow's, its expressions emptied to `{}`.
+// a quoted value, as an arrow's, its expressions emptied to `{}`, with the
+// index it starts at in `drawn`, to find the same tag again in another
+// reading of the same markup.
 function inputTags(drawn) {
   const out = []
   for (const m of drawn.matchAll(/<input\b/g)) {
@@ -285,7 +310,7 @@ function inputTags(drawn) {
         break
       }
     }
-    out.push(tag)
+    out.push({ tag, index: m.index })
   }
   return out
 }
@@ -326,7 +351,7 @@ export function problems(path, text, ui) {
   if (svelte && org.test(path)) {
     const drawn = markupOf(text)
     const found = new Set(natives.filter(([re]) => re.test(drawn)))
-    for (const tag of inputTags(drawn)) {
+    for (const { tag } of inputTags(drawn)) {
       const type = tag.match(/\stype\s*=\s*["']?([\w-]+)/)?.[1]?.toLowerCase() ?? ''
       const hidden = /\shidden(?=[\s/>=])/.test(tag)
       for (const rule of inputs) {
@@ -392,11 +417,17 @@ export function problems(path, text, ui) {
   if (svelte && isSlice(path, ui)) {
     const lined = linedMarkup(text)
     const named = new Set()
+    const inputsAt = new Map(inputTags(lined).map(({ tag, index }) => [index, tag]))
     for (const m of lined.matchAll(/<([A-Za-z][\w.:-]*)/g)) {
       const name = m[1]
+      if (name === 'input' && !isPlainInput(inputsAt.get(m.index) ?? '')) {
+        // Its type is the native-input check's to refuse, or, as
+        // hidden, draws no control this rule reaches.
+        continue
+      }
       if (/^[a-z]/.test(name) && !name.includes('.') && !name.startsWith('svelte') && !alreadyNative.has(name) && !named.has(name)) {
         named.add(name)
-        out.push(`${path}:${lineAt(lined, m.index)}: draws <${name}>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui`)
+        out.push(`${path}:${lineAt(lined, m.index)}: draws <${name}>, a raw element; a slice draws only the kit's components${covers[name] ? `: compose ${covers[name]}` : ', composed from @cella/org-ui'}`)
       }
     }
     const classed = lined.match(/\sclass\s*=\s*["{]|\sclass:[\w$-]+/)

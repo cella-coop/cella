@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-11-19
+updated = 2026-11-24
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -60,6 +60,12 @@ each posted, its date, label and lines as its payload keeps them,
 posted again by the transaction feat's `transaction.fold_record`, and
 linked as the event it is, a payment's with its payment. A payment that
 merged posted nothing, and folds nothing.
+
+## Tests
+
+`ts/_tests/folds.test.ts` (`cella test slice invoice-transaction`):
+an issue, a payment and a void fold the entries their payloads keep,
+each linked as its event, and a merged payment posts nothing.
 
 ## Handlers
 

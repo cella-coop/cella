@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -170,6 +170,11 @@ numbered and adds up line by line with its VAT by rate, merges by its
 supplier's reference, moves only along its lifecycle, keeps its figures
 and lines, and the guards refuse a write that did not do what it says,
 an approval by its recorder among them.
+
+`core/ts/_tests/folds.test.ts` (`cella test slice bill`): a recorded
+bill folds under its id with its lines and amounts as its entry keeps
+them, a merged one adding nothing; an approval and a payment move it on
+their entries' days, and a move repeated or out of order is refused.
 
 ## Shell
 

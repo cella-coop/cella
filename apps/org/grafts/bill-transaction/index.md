@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-11-13
+updated = 2026-11-24
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -48,6 +48,12 @@ bill feat's fold has moved the bill: the entry each posted, its date,
 label and lines as its payload keeps them, posted again by the
 transaction feat's `transaction.fold_record`, and linked as the charge
 or the payment.
+
+## Tests
+
+`ts/_tests/folds.test.ts` (`cella test slice bill-transaction`): a
+bill's approval and its payment fold the entries their payloads keep,
+each linked as its event.
 
 ## Handlers
 

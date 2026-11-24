@@ -55,6 +55,24 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('proposal:body:save', 'proposal.based(jsonb)', 'proposal');
 
+-- proposal:body:save: the saver reads the proposal, by the terms its
+-- row-level policy reads it by, but for the whole state a write's
+-- transaction sees, so that `discuss` in its circle alone saves no body
+-- its holder cannot read: a mandate covering its circle for `read`, or
+-- for a power that reads the feat. A write's transaction reads as its
+-- actor. Refused, it names the circle and what would let them.
+CREATE FUNCTION proposal.legible(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT 'a body''s save is by someone who does not read this proposal of ' || r.circle
+      || '; a mandate there that reads it would allow it'
+  FROM proposal.proposal r
+  WHERE r.id = (legible.payload ->> 'proposal')
+    AND (r.circle = ANY (circle.reads('{proposal}'))) IS NOT TRUE;
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES ('proposal:body:save', 'proposal.legible(jsonb)', 'proposal');
+
 -- proposal:body:save: the body set to the snapshot its entry carries, in hex.
 CREATE FUNCTION proposal.fold_body_save(entry jsonb) RETURNS void
 LANGUAGE sql

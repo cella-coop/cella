@@ -113,6 +113,11 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
   the saver and every contributor it names are authors. That the save
   merged the body it replaces and that each contributor may discuss it
   are the body's own guards, `proposal.based` and `proposal.contributed`.
+- `proposal.legible`, on the body's save: the saver reads the proposal,
+  by the terms of its row-level policy rather than the whole state a
+  write's transaction sees, so `discuss` in its circle alone saves no
+  body its holder cannot read; refused, it names the circle and that a
+  mandate there that reads it would allow it.
 - `proposal.owning` and `proposal.owning_comment`, registered with
   circle-person: a body's save and a comment's post, resolve and react
   read the proposal's circle from the proposal itself, by its id or its

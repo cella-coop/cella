@@ -249,9 +249,10 @@ const isSlice = (path, ui) => !ui && !shellRoot.test(path) && !kitBound.has(path
 const alreadyNative = new Set(['select', 'datalist', 'slot'])
 
 // Whether this exact `<input>` tag is a plain one, text or number,
-// Field's own default type where none is given: every other type is
-// either the native-input check above's to refuse, or, as `hidden`,
-// carries no control for a rule on raw markup to reach at all.
+// Field's own default type where none is given. The native-input check
+// above refuses its own types, and `hidden` carries no control; email,
+// search, password, url, tel, color and range are no rule's yet, a gap
+// this rule leaves open.
 const isPlainInput = (tag) => {
   const type = tag.match(/\stype\s*=\s*["']?([\w-]+)/)?.[1]?.toLowerCase() ?? 'text'
   return type === 'text' || type === 'number'

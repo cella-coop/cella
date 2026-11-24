@@ -37,6 +37,12 @@ export function effectTone(settled: boolean): Tone {
   return settled ? 'positive' : 'negative'
 }
 
+// A motion where another slice shows it: neutral once closed, accent
+// while it is open.
+export function closedTone(closed: string | null): Tone {
+  return closed ? 'neutral' : 'accent'
+}
+
 // How a motion is taken: its method; for a majority, the share of the
 // votes cast it needs, at least `[num, den]` of those for and against, or
 // none for more for than against; and its quorum, at least `[num, den]`

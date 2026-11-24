@@ -665,7 +665,8 @@ thread is the UI core's `Conversation`, by its own `id`, and its reply
 and comment boxes are the UI core's `Composer`; its mandate links are
 `Cell`'s own `href`, never a wrapping `<a>`. No raw element, no `class=`,
 no `phosphor-svelte` and no `Intl` of its own. Its tones are its own
-maps in `models/motion.ts` (a stance's, the vote's state's, an effect's)
+maps in `models/motion.ts` (a stance's, the vote's state's, an effect's,
+a motion's card's, closed or open)
 and `models/circles.ts` (a policy's default, a departed one), never a
 literal in a block's markup.
 

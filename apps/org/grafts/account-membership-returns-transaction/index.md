@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -129,11 +129,9 @@ blocked until when, and the capital account's movements with the
 balance after each. Adds to a person's Membership tab, for the member alone, their
 work share statements: each year's part, what it buys in shares and
 what it pays, as credited once distributed. Finance reads every
-statement in the `statements` collection, and a member their own. Adds
-to a distribution's postings panel, on its overview once it is
-distributed, each associate's credit in shares, the shares it bought
-and the cents left owed in `424`, each as its reader may read it; and
-to its page, under a Return tab once it is distributed,
+statement in the `statements` collection, and a member their own, its
+related links naming the entry that employed the part in shares. Adds
+to a distribution's page, under a Return tab once it is distributed,
 the year's return to the federation, each figure labelled in
 English: the surplus and its split (loi n° 78-763, art. 33), the workers sharing the work share and
 the associates among them, what it employed in shares and owed in cash

@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -169,11 +169,9 @@ year's end and seniority (art. 33, 3°), and a fiscal year other than the
 calendar year are not built. The surplus a draft divides is typed by
 finance, from the books the accountant keeps: the journal here does not
 yet hold every entry it is drawn from.
-The TMO is held only as the ceilings `returns.ceiling` records, which
-a terms page shows the cap against: that the terms' rate is within
-art. 14's ceiling at each assembly that applies them is the members' to
-adopt, and an assembly whose ceiling falls under the terms' rate is
-shown, never refused.
+The TMO is not known here, and art. 14's ceiling is neither held nor
+shown: that the terms' rate is within it at each assembly that applies
+them is the members' to adopt, and no write is refused over it.
 
 ## Schema
 
@@ -189,12 +187,6 @@ shown, never refused.
   `account-returns` reads it from here only for a year no capital
   terms set one; since `012-interest.sql` a rule need not mark it, and
   terms whose rule marks none carry 0.
-- `returns.ceiling`: art. 14's ceiling on the interest on capital by
-  the year of the assembly, its rate in hundredths and the six TMO rates
-  it averages, plus two points, each with the Trésor's publication it is
-  from: the law's figures, held in the feat's SQL as its floors are, a
-  year at a time; 2026's is 5,36 %. `ceiling_for(year)` reads one, or
-  null for a year it does not hold.
 - `007-rule.sql`: `returns.work(marked)`, `returns.reads(marked)` and
   `returns.terms_flaw(marked)`, a rule's values by name, typed, whether
   it marks a value of this feat's, and what is wrong with the terms they
@@ -316,33 +308,29 @@ A worker's parts of a work share, and so their statement, read for the worker an
 
 ## Shell
 
-The `distributions` collection, each year's surplus in a table, the
+The `distributions` collection, each year's surplus in a list, the
 latest first, a distribution's page, its header's crumb its id, showing its
-state, draft, approved or distributed, opening on its year in three
-panels: the surplus and where it goes, to the legal reserve, the
-development fund, the work share and interest on capital, each its
-amount and its percent of the whole, as one bar of the surplus; each
-worker's part of the work share, by basis and in all, each as its
-reader may read it ([Reads](#reads)), once it is approved, and before
-that how it would divide, as the basis grafts
-draw it; and the postings it made once it is distributed, its entry
-(`returns-transaction`) and each associate's credit in shares
-(`account-membership-returns-transaction`); how each basis divides,
-portion against parts, in its By basis tab, and
-its New form drafting
-a year's split; `bases`, the returns terms by year, governing,
-to govern or replaced, each copied from its rule, a terms page opening
-on its figures: the work share's split by basis, the weight of pay, of
-time worked and of equal parts each a part of one bar of the whole; the
-percent of an associate's part employed in shares and its lock, five
-years from the first day of the sixth month after the year, said as the
-date it gives the terms' first year; and the interest cap, the rate
-`account-returns` reads for the terms' first year, against
-art. 14's ceiling for the assembly of that year, the cap marked where it
-is over it and the ceiling said not recorded for a year
-`returns.ceiling` does not hold. Below the figures, as their
-citation, is the sentence the members adopted, read from core's policy
-register, and the motion that adopted it (`motion-returns`); and
+state, draft, approved or distributed, the basis its work share divides
+by and the days it was approved and distributed, opening on its Split
+panel: each share of the surplus, the work share, the legal reserve,
+the development fund and interest on capital, its percent and its
+amount, in a table ruled off under the surplus. Its By basis tab shows
+how the work share would divide, member by member, as the basis grafts
+draw it (`payslip-returns` by pay, `returns-timesheet` by time worked);
+once approved, each worker's part is their statement's. Its Return tab,
+once it is distributed, is the year's return to the federation
+(`account-membership-returns-transaction`). Its related
+links name the motion approving it (`motion-returns`), the entry that
+posted it once it is distributed (`returns-transaction`) and, once it is
+approved, the year's statements; its New form drafts a year's split.
+`bases`, the returns terms by year, governing, to govern or replaced,
+each copied from its rule, a terms page naming the rule as a property and
+opening on its Clauses panel, adopted or still drafted and the day it
+was adopted: in a sentence, how the work share divides, by pay, by time
+worked and in equal parts, each its percent; the percent of a worker's
+part employed in shares; and the most interest capital earns under
+them. Its related links name the motion that adopted the rule
+(`motion-returns`); and
 `statements`, each
 worker's part of each year's work share, a statement's page opening on
 its part basis by basis against each basis's portion and weight. Each
@@ -351,7 +339,8 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
 its Notes, its body, after its panels; a statement keeps no body. Approving is
 `motion-returns`'s form over this feat's write; distributing and
 employing follow the approval, and adopting terms a rule's adoption, with
-no form. Printed, a page drops the shell and reads as a
+no form, but `returns-transaction`'s Distribute button where the
+posting that follows the approval was refused. Printed, a page drops the shell and reads as a
 document.
 
 Its pages and blocks draw only the UI core's own components: no raw
@@ -365,9 +354,8 @@ adopted or still drafted), never a literal in a block's markup.
 - The statutes' returns terms, the founding assembly's rule
   `m-2021-001/44`, copied into `m-2021-001-44`, divide the work
   share by pay, employ half of each associate's part in shares, and pay
-  at most 3,5 % on the capital. Their page shows 100 % by pay, 50 % in
-  shares, blocked until 1 June 2031 for 2025's parts, and 3,5 % against
-  2026's ceiling of 5,36 %, above the founding assembly's sentence.
+  at most 3,5 % on the capital. Their page's clauses say 100 % by pay,
+  50 % in shares and at most 3,5 % interest.
 - The 2025 surplus of 61 400 € is a draft distribution: m-2026-006
   approved its split in June, 27 630 € (45 %) to the members for their
   work, divided by pay, 9 210 € (15 %) to the legal reserve, which is

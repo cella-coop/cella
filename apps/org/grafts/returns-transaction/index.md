@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -81,10 +81,10 @@ no longer once it reaches it.
 
 ## Shell
 
-Adds to a distribution's postings panel, on its overview once it is
-distributed, the entry it posted, each line's account and amount, and, where the posting
-that follows the approval was refused, the Distribute button, citing the
-motion that approved the split.
+Adds to a distribution's page, among its related links once it is
+distributed, the entry that posted it, linking to the transaction; and,
+where the posting that follows the approval was refused, the Distribute
+button, citing the motion that approved the split.
 
 ## Lanterne
 

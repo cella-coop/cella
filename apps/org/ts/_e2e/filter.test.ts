@@ -431,7 +431,9 @@ eachBrowser((browserName, launch) => {
       await filtering.first().waitFor({ state: 'detached' })
       assert.equal(await filtering.count(), 0, `${browserName}: Reset returns to All's own form, no condition but the circle's`)
       await page.goto(`${base}/expenses?across=1`)
-      await page.waitForLoadState('networkidle')
+      // The filter bar is what `addFilter` needs next.
+      await filterButton(page).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       // Save, through the View panel's own naming form, since All is no
       // viewer's own.

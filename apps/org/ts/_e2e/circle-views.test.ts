@@ -56,7 +56,8 @@ async function saving(page: Page, name: string) {
   await page.getByLabel('Rename view Untitled view').fill(name)
   await page.getByLabel('Rename view Untitled view').press('Enter')
   await page.waitForURL(/[?&]v=c-/)
-  await page.waitForLoadState('networkidle')
+  await views(page).getByRole('link', { name, exact: true }).first().waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }
 
 // A member, signed in in `circle`, on `path`.
@@ -65,7 +66,10 @@ async function opened(context: BrowserContext, base: string, actor: string, circ
   await context.addCookies([{ name: 'cella-lens', value: circle, url: base }])
   const page = await context.newPage()
   await page.goto(`${base}${path}`)
-  await page.waitForLoadState('networkidle')
+  // Not `networkidle` alone: no browser promises a quiet network within
+  // the window a test can wait. The view bar is what every caller reads.
+  await views(page).waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   return page
 }
 
@@ -119,7 +123,8 @@ eachBrowser((engine, launch) => {
         assert.deepEqual(kept.rows, [{ circle: 'web', collection: 'tasks', published: false, layout: 'board' }], `${engine}: Web keeps the board, unpublished`)
 
         await page.goto(`${dev.base}/timesheets?view=list`)
-        await page.waitForLoadState('networkidle')
+        await page.getByRole('button', { name: 'Save', exact: true }).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await saving(page, dashboard)
         await chosen(page, dashboard, 'Publish to the coop')
         await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].filter((a) => a.textContent?.trim() === n).length === 2, dashboard)
@@ -156,8 +161,8 @@ eachBrowser((engine, launch) => {
         assert.equal(await tab.count(), 1, `${engine}: Léa finds Web's board as a tab of the tasks`)
         await tab.click()
         await page.waitForURL(new RegExp(`[?&]v=w-${id}`))
-        await page.waitForLoadState('networkidle')
         await page.locator('main a[href^="/tasks/"]').first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         const ids = await listed(page, 'tasks')
         assert.ok(ids.length > 0 && ids.every((t) => webs.has(t)), `${engine}: the board reads Web's tasks alone, ${ids.length} of them`)
         await page.screenshot({ path: `${shots}/circle-views-member-${engine}.png` })
@@ -180,7 +185,7 @@ eachBrowser((engine, launch) => {
         await page.waitForFunction((n) => [...document.querySelectorAll('.pinned a')].some((a) => a.textContent?.includes(n)), dashboard)
         await tab.click()
         await page.waitForURL(new RegExp(`[?&]v=w-${hours}`))
-        await page.waitForLoadState('networkidle')
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         const may = new Set(await reads(sofia, 'timesheets', 'web'))
         if (may.size) {
           await page.locator('main a[href^="/timesheets/"]').first().waitFor()

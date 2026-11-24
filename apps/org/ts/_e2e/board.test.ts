@@ -108,6 +108,8 @@ eachBrowser((browserName, launch) => {
       const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, thomas)
       const page = await context.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/tasks?view=list`)
       await page.getByRole('button', { name: /^New/ }).waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -141,6 +143,7 @@ eachBrowser((browserName, launch) => {
       const swim = page.locator('section.swimlane', { has: card })
       await swim.waitFor()
       assert.match(await swim.locator('.lanebar').innerText(), /None/, 'the card sits under the None swimlane')
+      assert.deepEqual(errors, [])
     } finally {
       await browser.close()
       await stop()

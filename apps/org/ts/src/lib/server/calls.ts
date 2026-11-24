@@ -4,6 +4,7 @@ import { anchor, declared, fields, grouping, itemised, items as known, LANE, lim
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'
 import { people, person } from '@cella/org-person/api'
+import { assembly } from '@cella/org-circle/api'
 import { circled, lensed, lensing } from '#lib/server/lens.ts'
 import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
@@ -375,23 +376,33 @@ export const index = {
 // counted in SQL. `waiting` is every one of them, whole whatever the lens,
 // as a shut accordion's dot reads it; `counts` those in the lensed circle,
 // the count the collection's page heads with, as its pill reads it. Signed
-// out, it is the scope alone.
+// out, it is the scope alone. The circle the member is in is resolved
+// once (`chosen`, by `lensing`), never asked of `lensed` again past it,
+// which would look it up a second time; and each counted collection's
+// whole tally and its tally in that circle are read together, as the one
+// statement `counts` takes more than one keep in, never a second
+// round trip for rows `counts` above has already read once.
 export const shell = {
   async run(db: Db, who: Reader) {
     const s = await named(db)
     const someone = who.actor ? await person(db, who.actor) : null
     const chosen = someone ? await lensing(db, who.cookies, someone.address) : { circles: [], lens: null }
-    const inside = someone ? await lensed(db, who.cookies, someone.address) : null
+    const inside = someone ? (chosen.lens?.id ?? (await assembly(db))) : null
     const waiting: Record<string, number> = {}
     const held: Record<string, number> = {}
     for (const name of someone ? counted() : []) {
       // A plain count over every row, no field asked after: no extension
-      // is needed to read it.
+      // is needed to read it. `through`'s lens is null for a collection
+      // (the inbox) that keeps it whole whatever the lens, so the second
+      // keep, the rows the circle the member is in owns or that name
+      // none, is added only where it would narrow anything.
       const none = new Set<string>()
       const whole = source(name, null, none)
       const through = source(name, inside, none)
-      waiting[`/${name}`] = whole ? ((await counts(db, whole, [{ where: [] }]))[0] ?? 0) : 0
-      held[`/${name}`] = through?.lens ? ((await counts(db, through, [{ where: [] }]))[0] ?? 0) : waiting[`/${name}`]
+      const keeps = [{ where: [] }, ...(through?.lens ? [{ where: [{ field: 'circle', is: [through.lens, ''] }] }] : [])]
+      const [total, scoped] = whole ? await counts(db, whole, keeps) : [0]
+      waiting[`/${name}`] = total ?? 0
+      held[`/${name}`] = through?.lens ? (scoped ?? 0) : waiting[`/${name}`]
     }
     // Each circle's features spelt as the menu items it shows, a feature
     // listed whole as its feat's, so the sidebar draws one entry an item.

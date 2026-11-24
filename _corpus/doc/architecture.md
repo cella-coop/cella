@@ -322,6 +322,15 @@ contract; only shells import its app.**
 - *enforced* (`ui-check`, `ui.test.mjs`; the shell's registry): a
   slice's UI is its own, mounted through `./api` and `./app`; client
   code imports no server layer.
+- *enforced* (`ui-check`, `ui.test.mjs`): **a slice draws only the
+  kit's components.** No raw HTML element and no `class=` in a slice's
+  markup, past what a more specific rule already names; no native
+  `<datalist>` anywhere in the tree; no tone written as a literal in a
+  slice's markup, which its feat's `models/` map gives instead, `Form`'s
+  and `Button`'s own tone, a design choice and not a status's,
+  excepted; no `phosphor-svelte` icon or `Intl` format outside
+  `@cella/org-ui`. No slice is exempted
+  ([enforcement](enforcement.md)).
 - *accepted*: a slice's api is its calls. A call is a query or a
   command, framework-free and validated by a Standard Schema. Built for
   every read the web shell makes, which `ui-check` holds by refusing a
@@ -1925,7 +1934,16 @@ rule of a stylesheet or a `<style>` sets `outline: none` without drawing
 `--focus` as its box-shadow; and, never native components, no `.svelte`
 file of the org app draws the browser's own `<select>`, nor an `<input>`
 of type date, datetime-local, month, week, checkbox or radio, which the
-UI core's `Select`, date field and `Checkbox` replace. No route of the shell has a
+UI core's `Select`, date field and `Checkbox` replace, and no `.svelte`
+file of the tree draws a native `<datalist>`, which the UI core's
+combobox replaces. A slice, every `.svelte` file outside the UI core and
+outside a shell's own root (`apps/<app>/ts/` or `apps/<app>/rs/`), draws
+only the kit's components: no raw HTML element in its markup, past those
+the rules above already name, and no `class=` or `class:`; and no tone
+written as a literal attribute on a tag of its markup, `Form`'s and
+`Button`'s own excepted, its feat's `models/` map giving it instead. No
+module outside the UI core imports `phosphor-svelte` or uses `Intl`: an
+icon is the kit's `Icon`, a format its `models/format.ts`. No route of the shell has a
 `+page.server.ts` or a `+layout.server.ts`, nor a `load` in a
 `+page.ts` or `+layout.ts`: a page reads through queries and writes
 through forms, a redirect is the server hook's, and what stays on the

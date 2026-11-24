@@ -27,9 +27,9 @@
 </script>
 
 {#if props.data.erased}
-  <div data-body="read" data-hash="" data-state="erased">
+  <BodyBanner writable={false} state="erased">
     <Note text="Erased, by the right of the person it was about" />
-  </div>
+  </BodyBanner>
 {:else if live.component}
   {const Live = $derived(live.component)}
   <Live {...props} />

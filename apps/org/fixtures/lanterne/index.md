@@ -100,9 +100,9 @@ The coop lays its features out once
 ([features](../../core/circle/index.md#features)), the founding's
 `[layout]` in `circle.toml`, the root's listing, every installed feature
 under one of five groups: Organization, core's circles and mandates,
-core's people, motions, meetings and policies; Work, projects, tasks,
-timesheets, documents, files and contacts; Books, accounts,
-transactions, reports and imports; Payments, invoices, bills, expenses
+core's people, motions, meetings, policies and proposals; Work,
+projects, tasks, timesheets, documents, files and contacts; Books,
+accounts, transactions, reports and imports; Payments, invoices, bills, expenses
 and payslips; and Membership, membership, patronage and employment. The
 assembly, the root, shows it all. Each other circle shows the groups
 its work uses and hides what it does not, the founding's `[[show]]`

@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -30,7 +30,10 @@ which `cella check feats` holds equal to `expense.expense`'s CHECK and
 the UI kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): draft unstarted,
 submitted and approved started, reimbursed completed, refused cancelled
-and negative; the board's columns follow that order.
+and negative; the board's columns follow that order. Its board's
+shifts each name the one `from` status `expense.moves` leaves for that
+write, so a card drags only into a column its own move allows; every
+other column takes no drop.
 
 ## Actions
 

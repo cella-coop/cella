@@ -70,8 +70,9 @@ test('a scheduled meeting\'s agenda moves freely', async () => {
   await db.query('ROLLBACK')
 })
 
-test('a meeting held or cancelled stays so, though its minutes may still be begun', async () => {
+test('a meeting held or cancelled stays so, and is not held again even on its day, though its minutes may still be begun', async () => {
   await refused(`UPDATE meeting.meeting SET status = 'cancelled' WHERE id = 'coordination-2026-10-19'`, [], /was held on 2026-10-19/)
+  await refused(`UPDATE meeting.meeting SET status = 'held', settled = '2026-10-19' WHERE id = 'coordination-2026-10-19'`, [], /coordination-2026-10-19/)
   await refused(`UPDATE meeting.meeting SET at = '2026-10-20 10:00' WHERE id = 'coordination-2026-10-19'`, [], /was held on 2026-10-19/)
   await db.query('BEGIN')
   await db.query(`UPDATE meeting.meeting SET minuted = '2026-10-20' WHERE id = 'coordination-2026-10-19'`)

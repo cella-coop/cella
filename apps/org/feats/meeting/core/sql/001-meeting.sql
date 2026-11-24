@@ -59,6 +59,23 @@ $$;
 CREATE TRIGGER stays_settled BEFORE UPDATE ON meeting.meeting
   FOR EACH ROW EXECUTE FUNCTION meeting.stays_settled();
 
+-- A meeting is settled once: a hold or a cancel of one settled already is
+-- refused. It fires by the columns an update sets, not by the values it
+-- changes, so a second hold on the day of the first, setting the status
+-- and day the meeting holds already, is refused too.
+CREATE FUNCTION meeting.settled_once() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.status <> 'scheduled' THEN
+    RAISE EXCEPTION '% was % on %', OLD.id, OLD.status, OLD.settled
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER settled_once BEFORE UPDATE OF status, settled ON meeting.meeting
+  FOR EACH ROW EXECUTE FUNCTION meeting.settled_once();
+
 -- The agenda changes only while the meeting is scheduled: holding it
 -- fixes what was on it. The meeting's row is read FOR SHARE and hold
 -- updates it, so an edit and a concurrent hold are serialised, as a time

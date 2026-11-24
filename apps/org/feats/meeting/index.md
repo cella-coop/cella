@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -89,6 +89,8 @@ who came (`meeting-membership`), what motion an item tables
 
 `meeting` (`core/sql/`): `meeting.meeting` and `meeting.item`, as in the
 entities above. `meeting.stays_settled` keeps a settled meeting settled;
+`meeting.settled_once` refuses holding or cancelling it again, even on
+the day it was settled;
 `meeting.open_agenda` reads the meeting `FOR SHARE` on every change to
 its items and refuses one once it is held, so an edit and a concurrent
 hold are serialised, as a time entry and its month's approval are. The

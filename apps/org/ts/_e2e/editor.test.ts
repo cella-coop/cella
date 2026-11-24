@@ -18,7 +18,7 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { createDoc, edits, type Fragment, type Run } from '@cella/org-body/models'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-editor-shots'
@@ -1041,11 +1041,10 @@ eachBrowser((name, launch) => {
     it('draws the focus ring on a text field, a select and a textarea the keyboard reaches, light and dark', async () => {
       const page = await context.newPage()
       await page.goto(`${base}/motions`)
-      // Not `networkidle` alone: no browser promises a quiet network
-      // within the window a test can wait. The Main navigation is what
-      // this page mounts before the shortcut is pressed.
-      await page.getByRole('navigation', { name: 'Main' }).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      // "c" is a shortcut, not a click on a found element, so it has no
+      // retry of its own if pressed before the page's script attaches
+      // it: wait for the root layout's own mark that it has.
+      await hydrated(page)
       await page.keyboard.press('c')
       const form = page.locator('form[data-write="propose"]')
       await form.waitFor()

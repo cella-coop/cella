@@ -4,7 +4,7 @@
 // covers: project
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { pick } from './controls.ts'
 
 eachBrowser((name, launch) => {
@@ -16,13 +16,12 @@ eachBrowser((name, launch) => {
       const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, 'camille@lanterne.example')
       const page = await context.newPage()
-      // A click before the page hydrates opens nothing. Not `networkidle`
-      // alone: no browser promises a quiet network within the window a
-      // test can wait. New is what this visit needs next.
+      // A click before the page hydrates opens nothing: wait for the
+      // root layout's own mark instead of guessing from the network.
       await page.goto(`${base}/projects`)
+      await hydrated(page)
       const newButton = page.getByRole('button', { name: 'New', exact: true })
       await newButton.waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newButton.click()
       const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Start project' }) })
       const day = form.getByLabel('Due')

@@ -7,7 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const thomas = 'thomas@lanterne.example'
 
@@ -22,12 +22,11 @@ eachBrowser((browserName, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/timesheets`)
-      // Not `networkidle` alone: no browser promises a quiet network
-      // within the window a test can wait. New is what this visit needs
-      // next.
+      // A click before the page hydrates opens nothing: wait for the
+      // root layout's own mark instead of guessing from the network.
+      await hydrated(page)
       const newButton = page.getByRole('button', { name: /^New(?! (accordion|group))/ })
       await newButton.waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newButton.click()
       const dialog = page.locator('dialog[open]')
       const grid = dialog.locator('table.grid')

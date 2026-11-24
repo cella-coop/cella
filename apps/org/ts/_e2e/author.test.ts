@@ -17,7 +17,7 @@ import { propose } from '@cella/org-graft-membership-motion/api'
 import type { Propose } from '@cella/org-motion/models'
 import type { Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { inBrowsers, serve, signIn } from './browser.ts'
+import { hydrated, inBrowsers, serve, signIn } from './browser.ts'
 import { choose, chosen, said } from './controls.ts'
 
 const su = new pg.Client()
@@ -95,12 +95,11 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             const page = await context.newPage()
             await page.goto(`${dev.base}/motions`)
             // A click before the page hydrates opens nothing, as on a box
-            // whose cores run other scenarios at once. Not `networkidle`
-            // alone: no browser promises a quiet network within the
-            // window a test can wait.
+            // whose cores run other scenarios at once: wait for the root
+            // layout's own mark instead of guessing from the network.
+            await hydrated(page)
             const newButton = page.getByRole('button', { name: 'New', exact: true })
             await newButton.waitFor()
-            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             await newButton.click()
             const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Propose' }) })
             await choose(form.locator('[role=combobox][data-name^="f.circle["]'), 'ag')

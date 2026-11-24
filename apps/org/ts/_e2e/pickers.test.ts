@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Locator, Page } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { pickTime } from './controls.ts'
 
 // Catches the form's valid submits, keeping what it would post under the
@@ -41,13 +41,13 @@ eachBrowser((name, launch) => {
       await signIn(context, base, 'camille@lanterne.example')
       const page = await context.newPage()
 
-      // A meeting's time. Not `networkidle` alone: no browser promises a
-      // quiet network within the window a test can wait. New is what
-      // this visit needs next.
+      // A meeting's time. A click before the page hydrates opens
+      // nothing: wait for the root layout's own mark instead of
+      // guessing from the network.
       await page.goto(`${base}/meetings`)
+      await hydrated(page)
       const newMeeting = page.getByRole('button', { name: 'New', exact: true })
       await newMeeting.waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newMeeting.click()
       const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Schedule meeting' }) })
       await catching(form, 'time')
@@ -125,11 +125,11 @@ eachBrowser((name, launch) => {
       assert.equal(await posted(), '16:45', 'a time picked by a press posts')
       await page.keyboard.press('Escape')
 
-      // A file of the coop's own. Not `networkidle` alone, as above.
+      // A file of the coop's own, as above.
       await page.goto(`${base}/files`)
+      await hydrated(page)
       const newFile = page.getByRole('button', { name: 'New', exact: true })
       await newFile.waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await newFile.click()
       const upload = page.locator('form').filter({ has: page.getByRole('button', { name: 'Upload' }) })
       await catching(upload, 'file')

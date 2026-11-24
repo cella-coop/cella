@@ -1618,7 +1618,12 @@ every pointer and click through. It says where this page's pointer is
 in the column, none once it leaves it, and the boxes of a selection
 inside it, by the state's `point`, which sends the latest alone at
 most every tenth of a second while the stream is open, and again as
-the page says it is there.
+the page says it is there. As the browser starts to leave the page
+(`beforeunload`) the state says nothing more, no beat, no point and no
+caret, so no call of its own is under way as the browser cancels the
+page's loads, which WebKit reports as an error of the page's; the next
+answer on its stream, which only a page that stayed hears, has it say
+them again.
 
 `Carets` draws named carets at given screen positions, each in its
 person's ink, with its selection, if it has one, washed in it, fixed

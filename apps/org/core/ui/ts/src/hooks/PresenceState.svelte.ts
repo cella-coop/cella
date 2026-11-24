@@ -72,7 +72,12 @@ const pace = 100
 // network dropped it, reads the record again once, as it may have changed
 // meanwhile. While its stream is open it says where the page points and
 // where its editor, if it has one open, has its caret, each the latest
-// alone, at most every `pace` milliseconds.
+// alone, at most every `pace` milliseconds. As the browser starts to
+// leave the page (`beforeunload`) it says nothing more, neither a beat
+// nor a point nor a caret, so no call is left under way as the browser
+// cancels the page's loads, which WebKit reports as an error of the
+// page's own; the next answer on its stream, heard only by a page that
+// stayed, as one whose leaving was cancelled, has it say them again.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
@@ -121,6 +126,9 @@ export class PresenceState {
     // first answer; and whether a stream opened before on this record.
     let seen: number | null = null
     let before = false
+    // Whether the browser started to leave the page, which says nothing
+    // more until its stream answers again.
+    let leaving = false
     const quiet = () => {}
     // Where the page points as it said it last, and as it is to say next,
     // and the wait its pace asks before it says it again.
@@ -129,7 +137,7 @@ export class PresenceState {
     let pacing: ReturnType<typeof setTimeout> | undefined
     const say = () => {
       pacing = undefined
-      if (!source || saying === said) {
+      if (!source || leaving || saying === said) {
         return
       }
       said = saying
@@ -149,7 +157,7 @@ export class PresenceState {
     let caretPacing: ReturnType<typeof setTimeout> | undefined
     const sayCaret = () => {
       caretPacing = undefined
-      if (!source || caring === cared) {
+      if (!source || leaving || caring === cared) {
         return
       }
       cared = caring
@@ -173,6 +181,7 @@ export class PresenceState {
     }
     const open = () => {
       close()
+      leaving = false
       seen = null
       source = new EventSource(p.stream(at))
       source.addEventListener('heard', (e) => {
@@ -183,6 +192,15 @@ export class PresenceState {
         seen = heard.changes
         before = true
         this.#heard = heard
+        if (leaving) {
+          leaving = false
+          if (!pacing) {
+            say()
+          }
+          if (!caretPacing) {
+            sayCaret()
+          }
+        }
       })
       source.addEventListener('ended', close)
       // Refused, as to one who no longer reads the record or is signed
@@ -204,7 +222,7 @@ export class PresenceState {
         say()
         sayCaret()
       }, quiet)
-      timer = setInterval(() => p.here(at).catch(quiet), beat * 1000)
+      timer = setInterval(() => leaving || p.here(at).catch(quiet), beat * 1000)
     }
     const turned = () => {
       if (document.visibilityState === 'visible') {
@@ -214,12 +232,21 @@ export class PresenceState {
         this.#heard = null
       }
     }
+    const leave = () => {
+      leaving = true
+      clearTimeout(pacing)
+      clearTimeout(caretPacing)
+      pacing = undefined
+      caretPacing = undefined
+    }
     if (document.visibilityState === 'visible') {
       open()
     }
     document.addEventListener('visibilitychange', turned)
+    window.addEventListener('beforeunload', leave)
     return () => {
       document.removeEventListener('visibilitychange', turned)
+      window.removeEventListener('beforeunload', leave)
       close()
       this.#point = null
       this.#caret = null

@@ -1,14 +1,14 @@
 // The coop's layout scenario, in every browser, on a seeded Lanterne
-// through the dev server: the coop lays its features out once, at its
+// through the dev server: the coop lays its menu items out once, at its
 // root, and each circle only drops what it does not show. Camille looks
-// through Web and through Tools: both show Project, Task, Timesheet and
-// Document, in Work, in the same order. Yusuf, Web's lead, hides Timesheet in Web
-// at once: Web's sidebar drops it, and Tools' keeps it. The assembly
+// through Web and through Tools: both show Projects, Tasks, Timesheets and
+// Documents, in Work, in the same order. Yusuf, Web's lead, hides
+// Timesheets in Web at once: Web's sidebar drops it, and Tools' keeps it. The assembly
 // renames Work to Studio by motion: Web and Tools still show the group,
-// now Studio, Web still without Timesheet. Each browser then puts the
+// now Studio, Web still without Timesheets. Each browser then puts the
 // layout and Web back. Run by `cella test e2e layout`.
 
-// browsers: one at a time: each browser hides a feature in Web and renames a group of the coop's layout by the assembly's motion, which the others read
+// browsers: one at a time: each browser hides a menu item in Web and renames a group of the coop's layout by the assembly's motion, which the others read
 // covers: membership-motion motion core
 
 import { after, before, test } from 'node:test'
@@ -110,7 +110,7 @@ after(async () => {
 })
 
 eachBrowser((name, launch) => {
-  test(`${name}: two circles show a feature in the same group and order; one hiding it drops it there only; a group renamed keeps each circle's choice`, async () => {
+  test(`${name}: two circles show a menu item in the same group and order; one hiding it drops it there only; a group renamed keeps each circle's choice`, async () => {
     const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
     const browser = await launch()
     const dev = await serve()
@@ -128,8 +128,8 @@ eachBrowser((name, launch) => {
       assert.deepEqual(shared(web.Work!, tools.Work!), shared(tools.Work!, web.Work!), `${name}: what both show sits in the same order`)
       assert.deepEqual(Object.keys(tools), ['Work', 'Payments'], `${name}: Tools' groups in the layout's order`)
 
-      // Yusuf hides Timesheet in Web, at once: Web drops it, Tools keeps it.
-      settled(await hide({ circle: 'web', feature: 'timesheet', hidden: true }, as(yusuf)))
+      // Yusuf hides Timesheets in Web, at once: Web drops it, Tools keeps it.
+      settled(await hide({ circle: 'web', item: 'timesheet.timesheets', hidden: true }, as(yusuf)))
       assert.deepEqual((await drawn(page, dev.base, 'web')).Work, ['/projects', '/tasks', '/documents', '/contacts'], `${name}: Web no longer shows Timesheet`)
       assert.deepEqual((await drawn(page, dev.base, 'tools')).Work, ['/projects', '/tasks', '/timesheets', '/documents'], `${name}: Tools still does`)
 
@@ -143,7 +143,7 @@ eachBrowser((name, launch) => {
 
       // Put back for the next browser.
       await laid(layout)
-      settled(await hide({ circle: 'web', feature: 'timesheet', hidden: false }, as(yusuf)))
+      settled(await hide({ circle: 'web', item: 'timesheet.timesheets', hidden: false }, as(yusuf)))
       assert.equal((await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f, layout)
     } finally {
       await context.close()

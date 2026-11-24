@@ -185,7 +185,7 @@ function waiting(raw: string): Waiting[] {
 // page proposes, never the action a client names: the coop's
 // particulars, all of them changed, as one rule of the assembly; the
 // coop's features as an `arrange-features` of its root, a circle's group
-// shown as a `show-group`, its feature shown as a `hide-feature` and
+// shown as a `show-group`, its menu item shown as a `hide-item` and
 // one it enables as an `enable-feature`; a
 // circle's settings, those of one circle, as a rule each. The guards judge each
 // action as the page's own proposal is judged.
@@ -209,9 +209,9 @@ export async function basket(form: Form, db: Db): Promise<Propose> {
       actions.push({ kind: 'arrange-features', args: { circle: id, features: group.at(-1)!.value } })
     } else if (page === 'features' && group[0]!.field.startsWith('group:')) {
       actions.push({ kind: 'show-group', args: { circle: id, group: group[0]!.field.slice('group:'.length), shown: yes(group.at(-1)!.value) } })
-    } else if (page === 'features' && group[0]!.field.startsWith('feature:')) {
-      // A feature's switch is on where the circle shows it.
-      actions.push({ kind: 'hide-feature', args: { circle: id, feature: group[0]!.field.slice('feature:'.length), hidden: yes(group.at(-1)!.value) === 'yes' ? 'no' : 'yes' } })
+    } else if (page === 'features' && group[0]!.field.startsWith('item:')) {
+      // A menu item's switch is on where the circle shows it.
+      actions.push({ kind: 'hide-item', args: { circle: id, item: group[0]!.field.slice('item:'.length), hidden: yes(group.at(-1)!.value) === 'yes' ? 'no' : 'yes' } })
     } else if (page === 'features' && group[0]!.field.startsWith('enabled:')) {
       actions.push({ kind: 'enable-feature', args: { circle: id, feature: group[0]!.field.slice('enabled:'.length), enabled: yes(group.at(-1)!.value) } })
     } else if (page === 'rules') {

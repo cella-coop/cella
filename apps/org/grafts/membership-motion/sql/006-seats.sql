@@ -355,22 +355,22 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- The coop's features a motion arranges, carried out by core's
 -- circle:circle:arrange under the collective mandate `arrange-features`
 -- over the root: the root's id and its layout, one listing in its order,
--- every feature under a group. And what a circle shows of it, one row an
+-- every menu item under a group. And what a circle shows of it, one row an
 -- action, each carried out by core's write of that row under the same
 -- mandate over the circle: a group shown or not (`show-group`,
--- circle:circle:show), a feature hidden or not (`hide-feature`,
--- circle:circle:hide), each `yes` or `no`; and what a circle enables,
+-- circle:circle:show), a menu item hidden or not (`hide-item`,
+-- circle:circle:hide-item), each `yes` or `no`; and what a circle enables,
 -- its own setting apart from what it shows, one feature an action,
 -- carried out by core's circle:circle:enable under the same mandate
 -- (`enable-feature`, `yes` or `no`). Apart from `amend-circle`, so a
 -- circle holding it over itself chooses what it shows and enables.
 SELECT motion.register_cite('circle:circle:arrange', 'arrange-features', 'membership-motion');
 SELECT motion.register_cite('circle:circle:show', 'arrange-features', 'membership-motion');
-SELECT motion.register_cite('circle:circle:hide', 'arrange-features', 'membership-motion');
+SELECT motion.register_cite('circle:circle:hide-item', 'arrange-features', 'membership-motion');
 SELECT motion.register_cite('circle:circle:enable', 'arrange-features', 'membership-motion');
-SELECT motion.register_carries('arrange-features', 'Arrange the coop''s features', '[{"name": "circle", "label": "Root circle", "type": "text"}, {"name": "features", "label": "Features, in order, each under its group (Group: a, b; Other: c)", "type": "text"}]', 'circle:circle:arrange', 'membership-motion');
+SELECT motion.register_carries('arrange-features', 'Arrange the coop''s features', '[{"name": "circle", "label": "Root circle", "type": "text"}, {"name": "features", "label": "Menu items, in order, each under its group (Group: feature.collection, b.c; Other: d.e)", "type": "text"}]', 'circle:circle:arrange', 'membership-motion');
 SELECT motion.register_carries('show-group', 'Show a group of features in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "group", "label": "Group", "type": "text"}, {"name": "shown", "label": "Shown (yes or no)", "type": "text"}]', 'circle:circle:show', 'membership-motion');
-SELECT motion.register_carries('hide-feature', 'Hide a feature in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "feature", "label": "Feature", "type": "text"}, {"name": "hidden", "label": "Hidden (yes or no)", "type": "text"}]', 'circle:circle:hide', 'membership-motion');
+SELECT motion.register_carries('hide-item', 'Hide a menu item in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "item", "label": "Menu item (feature.collection)", "type": "text"}, {"name": "hidden", "label": "Hidden (yes or no)", "type": "text"}]', 'circle:circle:hide-item', 'membership-motion');
 SELECT motion.register_carries('enable-feature', 'Enable a feature in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "feature", "label": "Feature", "type": "text"}, {"name": "enabled", "label": "Enabled (yes or no)", "type": "text"}]', 'circle:circle:enable', 'membership-motion');
 
 -- Why a motion of `decider` may not arrange `subject`'s features, or
@@ -415,22 +415,22 @@ BEGIN ATOMIC
         WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind
           AND CASE m.kind
             WHEN 'show-group' THEN (o.args ->> 'circle', o.args ->> 'group') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'group')
-            WHEN 'hide-feature' THEN (o.args ->> 'circle', o.args ->> 'feature') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'feature')
+            WHEN 'hide-item' THEN (o.args ->> 'circle', o.args ->> 'item') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'item')
             WHEN 'enable-feature' THEN (o.args ->> 'circle', o.args ->> 'feature') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'feature')
             ELSE true
           END
       ) THEN 'the motion ' || CASE m.kind WHEN 'arrange-features' THEN 'arranges the coop''s features'
           WHEN 'show-group' THEN 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' shows ' || coalesce(m.args ->> 'group', 'a group')
           WHEN 'enable-feature' THEN 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' enables ' || coalesce(m.args ->> 'feature', 'a feature')
-          ELSE 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' hides ' || coalesce(m.args ->> 'feature', 'a feature') END
+          ELSE 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' hides ' || coalesce(m.args ->> 'item', 'a menu item') END
         || ' twice: carry it once' END,
       CASE m.kind
       WHEN 'arrange-features' THEN coalesce(
         CASE WHEN NOT (m.args ? 'features') THEN 'the arrangement of ' || coalesce(m.args ->> 'circle', 'the coop') || ' gives no features: list them, or none' END,
-        circle.listing_flaw(m.args ->> 'circle', m.args ->> 'features', circle.features(m.args ->> 'circle')),
+        circle.listing_flaw(m.args ->> 'circle', m.args ->> 'features', circle.layout()),
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
       WHEN 'show-group' THEN coalesce(
-        circle.row_flaw(m.args ->> 'circle', m.args ->> 'group', NULL),
+        circle.row_flaw(m.args ->> 'circle', m.args ->> 'group'),
         CASE WHEN membership_motion.yes(m.args ->> 'shown') IS NULL
           THEN 'say whether ' || (m.args ->> 'circle') || ' shows ' || (m.args ->> 'group') || ': shown yes or no' END,
         CASE WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = m.args ->> 'circle' AND s."group" = m.args ->> 'group') = membership_motion.yes(m.args ->> 'shown')
@@ -446,17 +446,17 @@ BEGIN ATOMIC
             || (m.args ->> 'feature') || ' already: enable or disable another feature' END,
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
       ELSE coalesce(
-        circle.row_flaw(m.args ->> 'circle', NULL, coalesce(m.args ->> 'feature', '')),
+        circle.item_flaw(m.args ->> 'circle', coalesce(m.args ->> 'item', '')),
         CASE WHEN membership_motion.yes(m.args ->> 'hidden') IS NULL
-          THEN 'say whether ' || (m.args ->> 'circle') || ' hides ' || (m.args ->> 'feature') || ': hidden yes or no' END,
-        CASE WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = m.args ->> 'circle' AND h.feat = m.args ->> 'feature') = membership_motion.yes(m.args ->> 'hidden')
+          THEN 'say whether ' || (m.args ->> 'circle') || ' hides ' || (m.args ->> 'item') || ': hidden yes or no' END,
+        CASE WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = m.args ->> 'circle' AND h.feat = m.args ->> 'item') = membership_motion.yes(m.args ->> 'hidden')
           THEN (m.args ->> 'circle') || CASE WHEN membership_motion.yes(m.args ->> 'hidden') THEN ' hides ' ELSE ' does not hide ' END
-            || (m.args ->> 'feature') || ' already: hide or show another feature' END,
+            || (m.args ->> 'item') || ' already: hide or show another menu item' END,
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
     END) AS r
     FROM motion.action m
     JOIN motion.motion d ON d.id = m.motion
-    WHERE m.motion = payload ->> 'motion' AND m.kind IN ('arrange-features', 'show-group', 'hide-feature', 'enable-feature')
+    WHERE m.motion = payload ->> 'motion' AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature')
     ORDER BY m.n
   ) x
   WHERE r IS NOT NULL
@@ -485,7 +485,7 @@ BEGIN ATOMIC
   LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
 END;
 
--- circle:circle:show, circle:circle:hide and circle:circle:enable — the
+-- circle:circle:show, circle:circle:hide-item and circle:circle:enable — the
 -- row the write set is
 -- one the cited motion sets so, and the motion's circle holds
 -- `arrange-features` over the circle still (`arrange_flaw`). That the row
@@ -515,10 +515,10 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
       SELECT FROM motion.action m
-      WHERE m.motion = d.id AND m.kind = 'hide-feature' AND m.args ->> 'circle' = payload ->> 'circle'
-        AND m.args ->> 'feature' = payload ->> 'feature' AND membership_motion.yes(m.args ->> 'hidden') = (payload ->> 'hidden')::boolean
+      WHERE m.motion = d.id AND m.kind = 'hide-item' AND m.args ->> 'circle' = payload ->> 'circle'
+        AND m.args ->> 'item' = payload ->> 'item' AND membership_motion.yes(m.args ->> 'hidden') = (payload ->> 'hidden')::boolean
     )
-      THEN d.id || ' does not set whether ' || coalesce(payload ->> 'circle', 'a circle') || ' hides ' || coalesce(payload ->> 'feature', 'a feature') || ' so'
+      THEN d.id || ' does not set whether ' || coalesce(payload ->> 'circle', 'a circle') || ' hides ' || coalesce(payload ->> 'item', 'a menu item') || ' so'
     ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
   END
   FROM (SELECT) one
@@ -546,7 +546,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'membership_motion.arrange_asks(jsonb)', 'membership-motion'),
   ('circle:circle:arrange', 'membership_motion.arranges(jsonb)', 'membership-motion'),
   ('circle:circle:show', 'membership_motion.shows(jsonb)', 'membership-motion'),
-  ('circle:circle:hide', 'membership_motion.hides(jsonb)', 'membership-motion'),
+  ('circle:circle:hide-item', 'membership_motion.hides(jsonb)', 'membership-motion'),
   ('circle:circle:enable', 'membership_motion.enables(jsonb)', 'membership-motion');
 
 -- A role a motion makes, carried out by core's circle:role:make, and one

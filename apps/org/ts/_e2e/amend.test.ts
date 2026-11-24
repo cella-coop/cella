@@ -8,12 +8,12 @@
 // arranges the coop's layout at the root by motion, its close replacing
 // it in order, under its groups, a group renamed keeping its id and every
 // circle's choice of it, and its entry saying what it was; Web shows a
-// group and hides a feature by its own motion, one row an action, and
+// group and hides a menu item by its own motion, one row an action, and
 // coordination shows one for Hiring, which holds no power over its own; an
 // arrangement of a circle that is no root, Web's motion arranging the
 // layout, Brand's showing Web's, a row of the root, of no group or
-// feature or that changes nothing, and layouts naming no installed
-// feature, a feature twice, a group blank or listed apart, a feature
+// menu item or that changes nothing, and layouts naming a feature for
+// its menu items, an item twice, a group blank or listed apart, an item
 // under none or what the coop has already are refused at the proposal.
 // Yusuf, Web's lead, shows and hides Web's at once by his own write, and
 // neither Léa, a member of Web, nor Yusuf over Brand's or over the
@@ -67,7 +67,7 @@ const camille = 'camille@lanterne.example'
 const lea = 'lea@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
 const hugo = 'hugo@lanterne.example'
-const web = 'Work: project, task, timesheet, document, file, contact'
+const web = 'Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts'
 let today = '2026-11-09'
 
 async function on(date: string) {
@@ -158,37 +158,38 @@ test('the assembly changes Web\'s procedure and purpose by motion, its close ame
 test('an arrangement is refused at its proposal where it is no root\'s, its circle holds arrange-features over no circle it arranges, or the listing or row is unsound', async () => {
   const refused = async (kind: string, args: Record<string, string>, circle = 'ag', by = camille) => reason(await arranging(args, circle, by, kind))
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
-  const moved = layout.replace('Work: project, ', 'Work: ').replace('Organization: ', 'Organization: project, ')
-  assert.match(await refused('arrange-features', { circle: 'web', features: 'Work: project' }, 'web', lea), /web is no root: the coop's features are arranged at ag, and web shows groups of them and hides features in them/)
+  const moved = layout.replace('Work: project.projects, ', 'Work: ').replace('Organization: ', 'Organization: project.projects, ')
+  assert.match(await refused('arrange-features', { circle: 'web', features: 'Work: project' }, 'web', lea), /web is no root: the coop's features are arranged at ag, and web shows groups of them and hides menu items in them/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: moved }, 'web', lea), /web holds arrange-features by no mandate covering ag: put the arrangement to ag, which holds it over ag/)
-  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('project', 'tasks') }), /tasks is no feature the coop has installed: give ag features of account, bill, circle, .*, task, timesheet, transaction/)
-  assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout}, project` }), /the features of ag name project twice: list each once/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('project.projects', 'tasks') }), /tasks is no menu item of a feature the coop has installed: name one as feature.collection, of account, bill, circle, .*, task, timesheet, transaction/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('account.accounts, account.periods, account.terms', 'account') }), /account is a feature, no menu item: list the menu items that place it, as account.collection, as the layout does: account.accounts, account.periods, account.terms/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout}, project.projects` }), /the features of ag name project.projects twice: list each once/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('Work:', ' :') }), /a group of ag's features has a blank name: name it/)
-  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('Work: ', '') }), /the features of ag put project under no group: list it under one/)
-  assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout.replace('Work: project, ', 'Work: ')}; Work: project` }), /the features of ag list the Work group's apart: list them together/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('Work: ', '') }), /the features of ag put project.projects under no group: list it under one/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout.replace('Work: project.projects, ', 'Work: ')}; Work: project.projects` }), /the features of ag list the Work group's apart: list them together/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replaceAll(', ', ',') }), /the arrangement of ag changes nothing/)
   assert.match(await refused('show-group', { circle: 'web', group: 'payments', shown: 'yes' }, 'brand'), /brand holds arrange-features by no mandate covering web: put the arrangement to web/)
   assert.match(await refused('show-group', { circle: 'ag', group: 'work', shown: 'no' }), /ag is the root, which shows every feature of the coop's layout: arrange the layout instead/)
   assert.match(await refused('show-group', { circle: 'web', group: 'money', shown: 'yes' }), /no group money in the coop's layout: show one of organization, work, books, payments, membership/)
   assert.match(await refused('show-group', { circle: 'web', group: 'payments', shown: 'maybe' }), /say whether web shows payments: shown yes or no/)
   assert.match(await refused('show-group', { circle: 'web', group: 'work', shown: 'yes' }), /web shows work already: show or hide another group/)
-  assert.match(await refused('hide-feature', { circle: 'web', feature: 'tasks', hidden: 'yes' }), /tasks is no feature of the coop's layout: hide one of circle, person, motion, meeting/)
-  assert.match(await refused('hide-feature', { circle: 'web', feature: 'project', hidden: 'no' }), /web does not hide project already: hide or show another feature/)
+  assert.match(await refused('hide-item', { circle: 'web', item: 'task', hidden: 'yes' }), /task is no menu item: name one as feature.collection/)
+  assert.match(await refused('hide-item', { circle: 'web', item: 'project.projects', hidden: 'no' }), /web does not hide project.projects already: hide or show another menu item/)
   const twice = async (actions: { kind: string; args: Record<string, string> }[], circle = 'web', by = lea) =>
     reason(await propose({ circle, title: 'Twice', deadline: fortnight(), body: '', actions }, as(by)))
   const payments = { kind: 'show-group', args: { circle: 'web', group: 'payments', shown: 'yes' } }
   assert.match(await twice([payments, payments]), /the motion sets whether web shows payments twice: carry it once/)
   assert.match(await twice([payments, { ...payments, args: { ...payments.args, shown: 'no' } }]), /sets whether web shows payments twice/, 'even each way')
-  const project = { kind: 'hide-feature', args: { circle: 'web', feature: 'project', hidden: 'yes' } }
-  assert.match(await twice([project, project]), /the motion sets whether web hides project twice/)
+  const project = { kind: 'hide-item', args: { circle: 'web', item: 'project.projects', hidden: 'yes' } }
+  assert.match(await twice([project, project]), /the motion sets whether web hides project.projects twice/)
   const arranged = { kind: 'arrange-features', args: { circle: 'ag', features: moved } }
   assert.match(await twice([arranged, arranged], 'ag', camille), /the motion arranges the coop's features twice: carry it once/)
-  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind IN ('arrange-features', 'show-group', 'hide-feature')`)).n, 0, 'nothing was proposed')
+  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature')`)).n, 0, 'nothing was proposed')
 })
 
 test('the assembly arranges the coop\'s layout by motion, a group renamed keeping its id and every circle\'s choice of it, and its entry carrying the ids and the layout it replaced', async () => {
   const was = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
-  const features = was.replace('Work:', 'Studio:').replace(', contact;', ';').replace('Membership: ', 'Membership: contact, ')
+  const features = was.replace('Work:', 'Studio:').replace(', contact.contacts;', ';').replace('Membership: ', 'Membership: contact.contacts, ')
   const { motion } = settled(await arranging({ circle: 'ag', features }, 'ag', camille)) as { motion: string }
   const out = await decided(motion)
   assert.deepEqual(states(out), [['circle:circle:arrange', 'settled', '']])
@@ -204,60 +205,60 @@ test('the assembly arranges the coop\'s layout by motion, a group renamed keepin
   assert.equal(entry.p.features, features)
   assert.deepEqual(entry.p.groups, ['organization', 'work', 'books', 'payments', 'membership'])
   assert.equal(entry.p.was, was, 'its entry says what the layout was')
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, 'Studio: project, task, timesheet, document, file', 'Web still shows the renamed group, and Contact moved to Membership, which it does not show')
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f.startsWith('Studio: timesheet, document; Books:'), true, 'Operations keeps Timesheet and Document in the renamed group and shows Contact in Membership now, where it shows Membership')
-  assert.match((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f, /Membership: contact, employment$/)
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, 'Studio: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files', 'Web still shows the renamed group, and Contact moved to Membership, which it does not show')
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f.startsWith('Studio: timesheet.timesheets, document.documents; Books:'), true, 'Operations keeps Timesheet and Document in the renamed group and shows Contact in Membership now, where it shows Membership')
+  assert.match((await one<{ f: string }>(`SELECT circle.features('operations') AS f`)).f, /Membership: contact.contacts$/)
   const back = settled(await arranging({ circle: 'ag', features: was }, 'ag', camille)) as { motion: string }
   assert.deepEqual(states(await decided(back.motion)), [['circle:circle:arrange', 'settled', '']])
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
 })
 
-test('Web shows a group and hides a feature by its own motion, one row an action; coordination does so for Hiring, which holds no power over its own', async () => {
+test('Web shows a group and hides a menu item by its own motion, one row an action; coordination does so for Hiring, which holds no power over its own', async () => {
   assert.equal((await one<{ d: string }>(`SELECT circle.arranger('hiring', cella.verdict_date()) AS d`)).d, 'coordination')
   assert.equal((await one<{ d: string }>(`SELECT circle.arranger('web', cella.verdict_date()) AS d`)).d, 'web', 'a circle holding it over itself arranges its own')
   const rows: { kind: string; args: Record<string, string> }[] = [
     { kind: 'show-group', args: { circle: 'web', group: 'payments', shown: 'yes' } },
-    { kind: 'hide-feature', args: { circle: 'web', feature: 'payslip', hidden: 'yes' } },
+    { kind: 'hide-item', args: { circle: 'web', item: 'payslip.payslips', hidden: 'yes' } },
   ]
   const { motion } = settled(await propose({ circle: 'web', title: 'Show Payments in Web', deadline: fortnight(), body: '', actions: rows }, as(lea))) as { motion: string }
   const out = await decided(motion, lea)
-  assert.deepEqual(states(out), [['circle:circle:show', 'settled', ''], ['circle:circle:hide', 'settled', '']])
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `Work: ${web.slice('Work: '.length)}; Payments: invoice, bill, expense`)
+  assert.deepEqual(states(out), [['circle:circle:show', 'settled', ''], ['circle:circle:hide-item', 'settled', '']])
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `Work: ${web.slice('Work: '.length)}; Payments: invoice.invoices, bill.bills, expense.expenses`)
   const entry = await one<{ p: Record<string, unknown> }>(`SELECT cella.opened($1) AS p`, [out[0].entry])
   assert.deepEqual({ ...entry.p, motion: undefined }, { circle: 'web', group: 'payments', shown: true, was: false, motion: undefined }, 'its entry carries the row and what it was')
   const back = settled(
     await propose({ circle: 'web', title: 'Hide Payments in Web', deadline: fortnight(), body: '', actions: [
       { kind: 'show-group', args: { circle: 'web', group: 'payments', shown: 'no' } },
-      { kind: 'hide-feature', args: { circle: 'web', feature: 'payslip', hidden: 'no' } },
+      { kind: 'hide-item', args: { circle: 'web', item: 'payslip.payslips', hidden: 'no' } },
     ] }, as(lea)),
   ) as { motion: string }
-  assert.deepEqual(states(await decided(back.motion, lea)), [['circle:circle:show', 'settled', ''], ['circle:circle:hide', 'settled', '']])
+  assert.deepEqual(states(await decided(back.motion, lea)), [['circle:circle:show', 'settled', ''], ['circle:circle:hide-item', 'settled', '']])
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
 
   const was = (await one<{ f: string }>(`SELECT circle.features('hiring') AS f`)).f
   const hiring = settled(await arranging({ circle: 'hiring', group: 'books', shown: 'yes' }, 'coordination', camille, 'show-group')) as { motion: string }
   assert.deepEqual(states(await decided(hiring.motion)), [['circle:circle:show', 'settled', '']])
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('hiring') AS f`)).f.replace('Books: account, transaction, report, import; ', ''), was)
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('hiring') AS f`)).f, `${was}; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports`, 'Hiring shows Books after Work, as it hides every item of Membership')
   const unshown = settled(await arranging({ circle: 'hiring', group: 'books', shown: 'no' }, 'coordination', camille, 'show-group')) as { motion: string }
   assert.deepEqual(states(await decided(unshown.motion)), [['circle:circle:show', 'settled', '']])
 })
 
 test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa, a member, Yusuf over Brand\'s and over the coop\'s layout, Hugo, Brand\'s lead, over Web\'s may not', async () => {
   settled(await show({ circle: 'web', group: 'books', shown: true }, as(yusuf)))
-  settled(await hide({ circle: 'web', feature: 'import', hidden: true }, as(yusuf)))
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Books: account, transaction, report`)
+  settled(await hide({ circle: 'web', item: 'import.imports', hidden: true }, as(yusuf)))
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports`)
   const { op } = await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)
-  assert.equal(op, 'circle:feature:hide', 'no motion: his own write')
+  assert.equal(op, 'circle:item:hide', 'no motion: his own write')
   assert.match(reason(await show({ circle: 'web', group: 'books', shown: false }, as(lea))), /the actor holds no mandate for arrange-features/)
   assert.match(reason(await show({ circle: 'brand', group: 'books', shown: true }, as(yusuf))), /arrange-features/)
   assert.match(
-    reason(await hide({ circle: 'web', feature: 'task', hidden: true }, as(hugo))),
+    reason(await hide({ circle: 'web', item: 'task.tasks', hidden: true }, as(hugo))),
     /^the actor holds arrange-features by no mandate covering web's records: mandate \S+ grants it to lead in brand over brand's records, issued by ag; a tenure of a role holding it there, lead in web \(mandate \S+, issued by ag\), or a motion of ag granting it over web's records would allow it$/,
   )
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   assert.match(reason(await arrange({ circle: 'ag', features: layout.replace('Work:', 'Studio:') }, as(yusuf))), /arrange-features/)
   assert.match(reason(await arrange({ circle: 'web', features: web }, as(yusuf))), /web is no root/)
-  settled(await hide({ circle: 'web', feature: 'import', hidden: false }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'import.imports', hidden: false }, as(yusuf)))
   settled(await show({ circle: 'web', group: 'books', shown: false }, as(yusuf)))
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
 })
@@ -274,9 +275,9 @@ test('a feature\'s write in a circle that has not enabled it is refused, naming 
   settled(await enable({ circle: 'web', feature: 'project', enabled: true }, as(yusuf)))
   const { op } = await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)
   assert.equal(op, 'circle:feature:enable', 'no motion: his own write')
-  settled(await hide({ circle: 'web', feature: 'project', hidden: true }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'project.projects', hidden: true }, as(yusuf)))
   const { project } = settled(await start({ id: 'web-unenabled', title: 'Unenabled', circle: 'web' }, as(yusuf)))
-  settled(await hide({ circle: 'web', feature: 'project', hidden: false }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'project.projects', hidden: false }, as(yusuf)))
   const { contact } = await one<{ contact: string }>(`SELECT id AS contact FROM contact.contact ORDER BY id LIMIT 1`)
   settled(await enable({ circle: 'web', feature: 'contact', enabled: false }, as(yusuf)))
   assert.match(reason(await link({ project, contact }, as(yusuf))), refusal('contact', enables.replace('contact, ', '')))
@@ -371,8 +372,8 @@ test('the manager, granted arrange-features over the root, arranges the layout a
   ) as { motion: string }
   assert.deepEqual(states(await decided(grant.motion)).map((s) => s[1]), ['settled'])
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
-  assert.match(reason(await arrange({ circle: 'ag', features: `${layout}, project` }, as(camille))), /the features of ag name project twice: list each once/)
-  assert.match(reason(await arrange({ circle: 'ag', features: layout.replace('Work: ', '') }, as(camille))), /the features of ag put project under no group: list it under one/)
+  assert.match(reason(await arrange({ circle: 'ag', features: `${layout}, project.projects` }, as(camille))), /the features of ag name project.projects twice: list each once/)
+  assert.match(reason(await arrange({ circle: 'ag', features: layout.replace('Work: ', '') }, as(camille))), /the features of ag put project.projects under no group: list it under one/)
   assert.equal((await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f, layout, 'nothing was laid')
 
   // The root held, two arrangements start, each on its worker, and wait;
@@ -394,7 +395,20 @@ test('the manager, granted arrange-features over the root, arranges the layout a
   assert.equal(earlier!.was, layout, 'the first replaced the layout as it was')
   assert.equal(later!.was, earlier!.features, 'the second replaced the layout the first left, not the one it read before the lock')
   assert.equal((await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f, later!.features)
+
+  // A listing naming a feature is refused, saying which items place it; a
+  // circle's item is hidden only under `arrange-features` over the
+  // circle: Yusuf, Web's lead, hides one of Web's at once, and Léa, a
+  // member, and Yusuf over Brand's may not.
+  const whole = layout.replace('circle.circles, ', 'circle, ').replace(', circle.mandates', '')
+  assert.match(reason(await arrange({ circle: 'ag', features: whole }, as(camille))), /circle is a feature, no menu item: list the menu items that place it, as circle\.collection, as the layout does: circle\.circles, circle\.mandates/)
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f, later!.features, 'nothing was laid')
   settled(await arrange({ circle: 'ag', features: layout }, as(camille)))
+  assert.match(reason(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(lea))), /the actor holds no mandate for arrange-features/, 'a member may not hide a menu item')
+  assert.match(reason(await hide({ circle: 'brand', item: 'circle.mandates', hidden: true }, as(yusuf))), /arrange-features/, 'a lead may not hide one in a circle not their own')
+  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
+  assert.doesNotMatch((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, /circle\.mandates/)
+  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: false }, as(yusuf)))
   assert.deepEqual(await all(`SELECT id FROM circle.feature_group ORDER BY position`), ['organization', 'work', 'books', 'payments', 'membership'].map((id) => ({ id })))
 })
 
@@ -409,14 +423,14 @@ test('a close carrying a circle\'s row and a write of that circle at once, both 
     const release = await gated('SELECT n FROM cella.head FOR UPDATE')
     const closing = close({ motion: shows.motion }, on_(a, lea))
     await waiting(a)
-    const hiding = hide({ circle: 'web', feature: 'contact', hidden: true }, on_(b, yusuf))
+    const hiding = hide({ circle: 'web', item: 'contact.contacts', hidden: true }, on_(b, yusuf))
     await waiting(b)
     await release()
     const [closed, hid] = await Promise.all([closing, hiding])
     settled(closed)
     settled(hid)
   })
-  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web.replace(', contact', '')}; Payments: invoice, bill, expense, payslip`)
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web.replace(', contact.contacts', '')}; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips`)
 
   // The same for the root: a close carrying an arrangement, then the
   // manager's own, on workers reading the clock moved to its deadline.
@@ -436,7 +450,7 @@ test('a close carrying a circle\'s row and a write of that circle at once, both 
     assert.equal((settled(mine) as { was: string }).was, layout.replace('Books:', 'Ledger:'), 'the manager\'s replaced the layout the close left')
   })
   settled(await arrange({ circle: 'ag', features: layout }, as(camille)))
-  settled(await hide({ circle: 'web', feature: 'contact', hidden: false }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'contact.contacts', hidden: false }, as(yusuf)))
   settled(await show({ circle: 'web', group: 'payments', shown: false }, as(yusuf)))
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
 })
@@ -501,7 +515,6 @@ test('a motion carrying a row that is so by its close still passes, its action f
   )
   settled(await show({ circle: 'web', group: 'payments', shown: false }, as(yusuf)))
 })
-
 
 test('a close whose effect fails for a serialization failure after its verdict runs again whole: signed once, logged once, and its connection left writing nothing', async () => {
   const { motion } = settled(

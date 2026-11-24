@@ -26,15 +26,15 @@ export const actions = {
   // opposite writes of one row do not commute, nor does a row set before
   // an arrangement drops its group and after; never over the whole listing
   'circle:circle:show': ordered({ power: 'arrange-features' }),
-  // a feature a circle hides or not, by the motion it cites; ordered on its
-  // one row, as a group's is
-  'circle:circle:hide': ordered({ power: 'arrange-features' }),
+  // a menu item a circle hides or not, by the motion it cites; ordered on
+  // its one row, as a group's is
+  'circle:circle:hide-item': ordered({ power: 'arrange-features' }),
   // a group a circle shows or not, at once by whoever holds
   // `arrange-features` over it by a seat; ordered on its one row
   'circle:group:show': ordered({ power: 'arrange-features' }),
-  // a feature a circle hides or not, at once by whoever holds
+  // a menu item a circle hides or not, at once by whoever holds
   // `arrange-features` over it by a seat; ordered on its one row
-  'circle:feature:hide': ordered({ power: 'arrange-features' }),
+  'circle:item:hide': ordered({ power: 'arrange-features' }),
   // a feature a circle enables or not, its own setting apart from what it
   // shows, by the motion it cites; ordered on its one row, as a group's is
   'circle:circle:enable': ordered({ power: 'arrange-features' }),

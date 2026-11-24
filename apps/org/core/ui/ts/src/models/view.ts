@@ -392,15 +392,15 @@ export type Nav = {
 export const items = (nav: Nav): string[] =>
   nav.filter((g) => g.group === 'feature').flatMap((g) => g.items.flatMap((i) => (i.feature ? [`${i.feature}.${i.href.slice(1)}`] : [])))
 
-// A listing spelt as menu items: a menu item as it stands, a
-// feature listed whole as the menu items of its feat, in their order, in
-// its place under its group, of the menu items `known` (`items`); a
-// feature that owns none stands as it is, for the layout to place.
+// A listing spelt as menu items alone: a menu item as it stands, a
+// feature listed whole, as one waiting in the default group is, as the
+// menu items of its feat, in their order, in its place under its group,
+// of the menu items `known` (`items`); a feature that owns none is left
+// out, as no menu lists it.
 export function itemised(listing: string, known: string[]): string {
   return spell(
     listed(listing).flatMap((p) => {
-      const own = p.value.includes('.') ? [] : known.filter((k) => k.startsWith(`${p.value}.`))
-      return own.length ? own.map((value) => ({ value, group: p.group })) : [p]
+      return p.value.includes('.') ? [p] : known.filter((k) => k.startsWith(`${p.value}.`)).map((value) => ({ value, group: p.group }))
     }),
   )
 }

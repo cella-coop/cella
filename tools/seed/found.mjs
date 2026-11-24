@@ -140,36 +140,35 @@ export async function seed(db, read0, { from, dir }) {
         r.holders ?? null,
       ])
     }
-    // The coop's layout, the root's listing, each group's id minted from
-    // its name; then what each other circle shows of it, the groups it
-    // shows and the features it hides inside them; then what each circle
-    // enables, its own setting apart from what it shows.
-    if (structure.layout?.features) {
-      await db.query('SELECT circle.lay($1, circle.grouped($1))', [structure.layout.features])
-    }
-    const each = (list) => (list ?? '').split(',').map((v) => v.trim()).filter(Boolean)
-    const sound = async (circle, group, feature) => {
-      const { rows } = await db.query('SELECT circle.row_flaw($1, $2, $3) AS flaw', [circle, group, feature])
+    // The coop's layout, the root's listing of menu items, judged as an
+    // arrangement judges it, each group's id minted from its name; then
+    // what each other circle shows of it, the groups it shows and the menu
+    // items it hides inside them; then what each circle enables, its own
+    // setting apart from its menu.
+    const sound = async (query, args) => {
+      const { rows } = await db.query(query, args)
       if (rows[0].flaw) {
         throw new Error(`${from}: ${rows[0].flaw}`)
       }
     }
+    if (structure.layout?.features) {
+      await sound(`SELECT circle.listing_flaw(circle.assembly(), $1, '') AS flaw`, [structure.layout.features])
+      await db.query('SELECT circle.lay($1, circle.grouped($1), ARRAY(SELECT circle.installed()))', [structure.layout.features])
+    }
+    const each = (list) => (list ?? '').split(',').map((v) => v.trim()).filter(Boolean)
     for (const s of structure.show ?? []) {
       for (const g of each(s.groups)) {
-        await sound(s.circle, g, null)
+        await sound('SELECT circle.row_flaw($1, $2) AS flaw', [s.circle, g])
         await db.query('SELECT circle.show($1, $2, true)', [s.circle, g])
       }
       for (const f of each(s.hides)) {
-        await sound(s.circle, null, f)
+        await sound('SELECT circle.item_flaw($1, $2) AS flaw', [s.circle, f])
         await db.query('SELECT circle.hide($1, $2, true)', [s.circle, f])
       }
     }
     for (const e of structure.enable ?? []) {
       for (const f of each(e.features)) {
-        const { rows } = await db.query('SELECT circle.enable_flaw($1, $2) AS flaw', [e.circle, f])
-        if (rows[0].flaw) {
-          throw new Error(`${from}: ${rows[0].flaw}`)
-        }
+        await sound('SELECT circle.enable_flaw($1, $2) AS flaw', [e.circle, f])
         await db.query('SELECT circle.enable($1, $2, true)', [e.circle, f])
       }
     }

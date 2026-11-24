@@ -22,7 +22,7 @@ export async function close(input: Close, deps: Deps): Promise<Settled<Closed> |
     request: w.request,
     state: async (tx, proof) => {
       const { rows } = await tx.query<{ circle: string }>(
-        `SELECT DISTINCT m.args ->> 'circle' AS circle FROM motion.action m WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-feature', 'enable-feature', 'amend-circle') AND m.args ? 'circle'`,
+        `SELECT DISTINCT m.args ->> 'circle' AS circle FROM motion.action m WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature', 'amend-circle') AND m.args ? 'circle'`,
         [input.motion],
       )
       await hold(tx, rows.map((r) => r.circle))

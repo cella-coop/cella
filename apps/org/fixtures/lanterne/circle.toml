@@ -66,22 +66,24 @@ name = "Tools"
 icon = "wrench"
 purpose = "the studio's own stack: hosting, accounts, licences and internal tooling"
 
-# The coop's layout, the root's listing: every feature it enables, in
-# its order, each under a group, a group's run after its name and a
-# colon; a feature it leaves out is enabled nowhere. Each group's id is
-# minted from its name (`apps/org/core/circle/index.md#features`).
+# The coop's layout, the root's listing: every menu item of its sidebar,
+# `feature.collection`, in its order, each under a group, a group's run
+# after its name and a colon, placed apart from the feature that provides
+# it. Each group's id is minted from its name
+# (`apps/org/core/circle/index.md#features`). It is the menu alone: what
+# a circle may write is what it enables, below.
 
 [layout]
-features = "Organization: circle, person, motion, meeting, policy, proposal; Work: project, task, timesheet, document, file, contact; Books: account, transaction, report, import; Payments: invoice, bill, expense, payslip; Membership: membership, returns, employment"
+features = "Organization: circle.circles, person.people, circle.mandates, motion.motions, meeting.meetings, proposal.proposals; Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips; Membership: returns.distributions, returns.bases, returns.statements"
 
 # What each other circle shows of it: the groups it shows, by id, and the
-# features it hides inside them. A circle drops a feature, never moves
-# or renames one.
+# menu items it hides inside them. A circle drops an item, never moves or
+# renames one.
 
 [[show]]
 circle = "coordination"
 groups = "organization, work"
-hides = "policy, task, file, contact"
+hides = "task.tasks, file.files, contact.contacts"
 
 [[show]]
 circle = "web"
@@ -90,37 +92,37 @@ groups = "work"
 [[show]]
 circle = "brand"
 groups = "work, payments"
-hides = "contact, invoice, payslip"
+hides = "contact.contacts, invoice.invoices, payslip.payslips"
 
 [[show]]
 circle = "marketing"
 groups = "work, payments"
-hides = "file, invoice, bill, payslip"
+hides = "file.files, invoice.invoices, bill.bills, payslip.payslips"
 
 [[show]]
 circle = "operations"
 groups = "work, books, payments, membership"
-hides = "project, task, file, membership, returns"
+hides = "project.projects, task.tasks, file.files, returns.distributions, returns.bases, returns.statements"
 
 [[show]]
 circle = "clients"
 groups = "organization, work"
-hides = "policy, file"
+hides = "file.files"
 
 [[show]]
 circle = "hiring"
 groups = "organization, work, membership"
-hides = "policy, project, file, contact, membership, returns"
+hides = "project.projects, file.files, contact.contacts, returns.distributions, returns.bases, returns.statements"
 
 [[show]]
 circle = "care"
 groups = "organization, work"
-hides = "policy, project, file, contact"
+hides = "project.projects, file.files, contact.contacts"
 
 [[show]]
 circle = "tools"
 groups = "work, payments"
-hides = "contact, invoice, bill, payslip"
+hides = "contact.contacts, invoice.invoices, bill.bills, payslip.payslips"
 
 # What each circle enables, the root among them: its own setting, apart
 # from what it shows. A feature's write in a circle that has not enabled

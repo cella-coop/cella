@@ -15,7 +15,7 @@ import type { Shown } from '../models/changes.ts'
 export async function changes(db: Db, motion: string): Promise<Shown[]> {
   const { rows } = await db.query<{
     n: number
-    kind: 'arrange-features' | 'show-group' | 'hide-feature' | 'enable-feature' | 'amend-circle' | 'amend-role'
+    kind: 'arrange-features' | 'show-group' | 'hide-item' | 'enable-feature' | 'amend-circle' | 'amend-role'
     args: Record<string, string | number | null>
     open: boolean
     was: unknown
@@ -28,24 +28,24 @@ export async function changes(db: Db, motion: string): Promise<Shown[]> {
               SELECT CASE WHEN jsonb_typeof(o -> 'was') = 'boolean' THEN to_jsonb(CASE WHEN (o ->> 'was')::boolean THEN 'yes' ELSE 'no' END) ELSE o -> 'was' END
               FROM cella.log l, LATERAL (SELECT cella.disclosed(l.n) AS o) x
               WHERE l.n > coalesce((SELECT c.n FROM cella.log c WHERE c.receipt = d.cutoff AND c.op = 'motion:motion:close'), 0)
-                AND l.op = CASE m.kind WHEN 'arrange-features' THEN 'circle:circle:arrange' WHEN 'show-group' THEN 'circle:circle:show' WHEN 'hide-feature' THEN 'circle:circle:hide' WHEN 'enable-feature' THEN 'circle:circle:enable' WHEN 'amend-circle' THEN 'circle:circle:amend' ELSE 'circle:role:amend' END
+                AND l.op = CASE m.kind WHEN 'arrange-features' THEN 'circle:circle:arrange' WHEN 'show-group' THEN 'circle:circle:show' WHEN 'hide-item' THEN 'circle:circle:hide-item' WHEN 'enable-feature' THEN 'circle:circle:enable' WHEN 'amend-circle' THEN 'circle:circle:amend' ELSE 'circle:role:amend' END
                 AND o ->> 'motion' = d.id
                 AND coalesce(o ->> 'role', o ->> 'circle') = coalesce(m.args ->> 'role', m.args ->> 'circle')
-                AND coalesce(o ->> 'group', o ->> 'feature', '') = coalesce(m.args ->> 'group', m.args ->> 'feature', '')
+                AND coalesce(o ->> 'group', o ->> 'item', o ->> 'feature', '') = coalesce(m.args ->> 'group', m.args ->> 'item', m.args ->> 'feature', '')
               ORDER BY l.n LIMIT 1) END AS was,
             CASE m.kind
-              WHEN 'arrange-features' THEN (SELECT json_build_object('features', circle.features(c.id)) FROM circle.circle c WHERE c.id = m.args ->> 'circle')
+              WHEN 'arrange-features' THEN (SELECT json_build_object('features', circle.layout()) FROM circle.circle c WHERE c.id = m.args ->> 'circle')
               WHEN 'show-group' THEN json_build_object('shown', CASE WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = m.args ->> 'circle' AND s."group" = m.args ->> 'group') THEN 'yes' ELSE 'no' END)
-              WHEN 'hide-feature' THEN json_build_object('hidden', CASE WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = m.args ->> 'circle' AND h.feat = m.args ->> 'feature') THEN 'yes' ELSE 'no' END)
+              WHEN 'hide-item' THEN json_build_object('hidden', CASE WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = m.args ->> 'circle' AND h.feat = m.args ->> 'item') THEN 'yes' ELSE 'no' END)
               WHEN 'enable-feature' THEN json_build_object('enabled', CASE WHEN circle.enabled(m.args ->> 'circle', m.args ->> 'feature') THEN 'yes' ELSE 'no' END)
               WHEN 'amend-circle' THEN (SELECT json_build_object('name', c.name, 'purpose', c.purpose, 'procedure', c.procedure) FROM circle.circle c WHERE c.id = m.args ->> 'circle')
               ELSE (SELECT json_build_object('name', r.name, 'duty', r.duty, 'holders', r.holders::text) FROM circle.role r WHERE r.id = m.args ->> 'role')
             END AS now,
             CASE WHEN m.kind = 'amend-role' THEN (SELECT r.name FROM circle.role r WHERE r.id = m.args ->> 'role')
                  ELSE (SELECT c.name FROM circle.circle c WHERE c.id = m.args ->> 'circle') END AS name,
-            coalesce((SELECT g.name FROM circle.feature_group g WHERE g.id = m.args ->> 'group'), m.args ->> 'group', m.args ->> 'feature') AS what
+            coalesce((SELECT g.name FROM circle.feature_group g WHERE g.id = m.args ->> 'group'), m.args ->> 'group', m.args ->> 'item', m.args ->> 'feature') AS what
      FROM motion.action m JOIN motion.motion d ON d.id = m.motion
-     WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-feature', 'enable-feature', 'amend-circle', 'amend-role')
+     WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature', 'amend-circle', 'amend-role')
      ORDER BY m.n`,
     [motion],
   )
@@ -68,7 +68,7 @@ export async function changes(db: Db, motion: string): Promise<Shown[]> {
     if (r.kind === 'show-group') {
       return [{ key: `${r.n}`, shape: 'value', label: `${r.what} shown in ${who}`, was: before('shown'), value: text(r.args.shown) }]
     }
-    if (r.kind === 'hide-feature') {
+    if (r.kind === 'hide-item') {
       return [{ key: `${r.n}`, shape: 'value', label: `${r.what} hidden in ${who}`, was: before('hidden'), value: text(r.args.hidden) }]
     }
     if (r.kind === 'enable-feature') {

@@ -148,7 +148,7 @@
   </ul>
   <button type="button" class="make" onclick={() => state.make(groups, noun)}><Icon icon={Plus} /> New {noun}</button>
   <div class="off" class:on={drag.aiming(list, offAt)} data-drop-zone={lifted ? offAt : undefined}>
-    <p class="caption" id="{id}-off">{grouped ? 'Not enabled' : 'Not shown'}</p>
+    <p class="caption" id="{id}-off">{grouped ? 'Not in the menu' : 'Not shown'}</p>
     {#if off.length}
       <ul aria-labelledby="{id}-off">
         {#each off as c (c.value)}
@@ -159,7 +159,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="none">{grouped ? 'Every feature is enabled.' : 'Every feature is on show.'}</p>
+      <p class="none">{grouped ? 'Every menu item is in the menu.' : 'Every feature is on show.'}</p>
     {/if}
   </div>
 </fieldset>

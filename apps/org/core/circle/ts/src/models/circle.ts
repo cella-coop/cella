@@ -127,12 +127,13 @@ export interface Arrange {
   motion?: string
 }
 
-// The root arranged, the ids its groups keep, in its order, and the
-// listing the layout replaced.
+// The root arranged, the ids its groups keep, in its order, the listing
+// the layout replaced, and the features installed as it was arranged.
 export interface Arranged {
   circle: string
   groups: string[]
   was: string
+  installed: string[]
 }
 
 // A group of the layout a circle other than the root shows or not, by
@@ -145,11 +146,11 @@ export interface Show {
   motion?: string
 }
 
-// A feature of the layout a circle other than the root hides or not, as
-// a group is shown.
+// A menu item of the layout, `feature.collection`, a circle other than
+// the root hides or not, as a group is shown: display alone.
 export interface Hide {
   circle: string
-  feature: string
+  item: string
   hidden: boolean
   motion?: string
 }
@@ -175,7 +176,7 @@ export interface Shown extends Show {
   was: boolean
 }
 
-// A feature hidden or not, and whether the circle hid it before.
+// A menu item hidden or not, and whether the circle hid it before.
 export interface Hidden extends Hide {
   was: boolean
 }

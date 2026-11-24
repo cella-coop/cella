@@ -98,15 +98,19 @@ motion on a password manager.
 
 The coop lays its features out once
 ([features](../../core/circle/index.md#features)), the founding's
-`[layout]` in `circle.toml`, the root's listing, every installed feature
-under one of five groups: Organization, core's circles and mandates,
-core's people, motions, meetings, policies and proposals; Work,
-projects, tasks, timesheets, documents, files and contacts; Books,
-accounts, transactions, reports and imports; Payments, invoices, bills, expenses
-and payslips; and Membership, membership, returns and employment. The
-assembly, the root, shows it all. Each other circle shows the groups
-its work uses and hides what it does not, the founding's `[[show]]`
-rows: coordination its organization, projects, timesheets and documents;
+`[layout]` in `circle.toml`, the root's listing of menu items, each a
+collection of a feature, `feature.collection`, placed as the coop
+arranges it apart from the feature that provides it, under one of five
+groups: Organization, circles, people, mandates, motions, meetings and
+proposals, in that order, though circles and mandates are both core's circle's;
+Work, projects, tasks, timesheets, documents, files and contacts;
+Books, accounts, periods, terms, transactions, reports and imports;
+Payments, invoices, bills, expenses and payslips; and Membership, the
+returns' distributions, bases and statements. Policy, membership and
+employment own no collection of their own, so the menu lists nothing of
+them. The assembly, the root, shows it all. Each other circle shows the groups
+its work uses and hides the menu items it does not, the founding's
+`[[show]]` rows: coordination its organization, projects, timesheets and documents;
 Operations, where finance sits, the books and the payments, with
 timesheets, documents, contacts and employment; Web its projects, tasks,
 timesheets, documents, files, contacts and expenses; Brand its projects, tasks,
@@ -121,14 +125,15 @@ Expense, so its sidebar tells what its records are. Apart from what it
 shows, each circle enables the features its work writes, the founding's
 `[[enable]]` rows: the root every feature installed but core's,
 motions and membership, which need none, proposals among them; each
-other circle the same features its `[[show]]` rows show it, so Brand
-and Marketing their expenses, and coordination, Clients, Hiring and
-Care their proposals. A scenario that writes anything
+other circle the features whose menu items its `[[show]]` rows show it,
+and employment where it hires, so Brand and Marketing their expenses,
+and coordination, Clients, Hiring and Care their proposals. A scenario that writes anything
 else in a circle that does not enable it, an invoice or a bill in Web
 or a meeting in Brand, first enables it there by the lead's write or a
-motion, as a coop would. Membership shows at the root alone, the
-coop's register, which every circle uses without enabling it. Every
-circle's sidebar draws the layout in its order, so Project sits in Work, first, wherever it shows. How
+motion, as a coop would. Membership is enabled nowhere, the coop's
+register, which every circle uses without enabling it. Every circle's
+sidebar draws the layout in its order, so Projects sits in Work, first,
+wherever it shows. How
 the coop lays them out and what a circle shows is `arrange-features`'s:
 the assembly holds it over every circle from the founding, the root
 among them, and grants it to every circle but Hiring over itself by

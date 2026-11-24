@@ -60,8 +60,10 @@ export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend'
 // waited. A listing `circle.listing_flaw` refuses lays nothing, for the
 // guard to refuse it in its words. Each group keeps its id where the
 // listing keeps or renames it (`circle.grouped`). Its entry carries the
-// listing, the ids of its groups in order and the layout it replaced, as
-// `circle.features` spells it, so a motion's and a holder's fold alike.
+// listing, the ids of its groups in order, the layout it replaced, as
+// `circle.layout` spells it, and the features installed as it is
+// arranged, which the layout then knows, so none waits in the default
+// group; so a motion's and a holder's fold alike.
 export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:arrange' | 'circle:feature:arrange', Arranged> {
   return write(deps, {
     op: (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Action,
@@ -69,22 +71,23 @@ export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:ar
     state: async (tx) => {
       const locked = await tx.query(`SELECT id FROM circle.circle WHERE id = $1 AND assembly FOR NO KEY UPDATE`, [input.circle])
       if (!locked.rowCount) {
-        return { circle: input.circle, groups: [], was: '' }
+        return { circle: input.circle, groups: [], was: '', installed: [] }
       }
-      const { rows } = await tx.query<{ was: string; flaw: string | null }>(
-        `SELECT w.was, circle.listing_flaw($1, $2, w.was) AS flaw FROM (SELECT circle.features($1) AS was) w`,
+      const { rows } = await tx.query<{ was: string; flaw: string | null; installed: string[] }>(
+        `SELECT w.was, circle.listing_flaw($1, $2, w.was) AS flaw, ARRAY(SELECT circle.installed()) AS installed FROM (SELECT circle.layout() AS was) w`,
         [input.circle, input.features],
       )
       const was = rows[0]?.was ?? ''
+      const installed = rows[0]?.installed ?? []
       if (rows[0]?.flaw) {
-        return { circle: input.circle, groups: [], was }
+        return { circle: input.circle, groups: [], was, installed }
       }
       const grouped = await tx.query<{ groups: string[] }>(`SELECT circle.grouped($1) AS groups`, [input.features])
       const groups = grouped.rows[0]?.groups ?? []
-      await tx.query(`SELECT circle.lay($1, $2)`, [input.features, groups])
-      return { circle: input.circle, groups, was }
+      await tx.query(`SELECT circle.lay($1, $2, $3)`, [input.features, groups, installed])
+      return { circle: input.circle, groups, was, installed }
     },
-    payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, ...(input.motion ? { motion: input.motion } : {}) }),
+    payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, ...(input.motion ? { motion: input.motion } : {}) }),
   })
 }
 
@@ -112,24 +115,24 @@ export async function show(input: Show, deps: Deps): Out<'circle:circle:show' | 
   })
 }
 
-// Hides a feature of the layout in a circle, or stops: citing the motion
-// that does, `circle:circle:hide`, or, citing none, at once,
-// `circle:feature:hide`, its row and what it was ordered as a group's
-// is.
-export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide' | 'circle:feature:hide', Hidden> {
+// Hides a menu item of the layout in a circle, or stops, display alone:
+// citing the motion that does, `circle:circle:hide-item`, or, citing
+// none, at once, `circle:item:hide`, its row and what it was ordered as
+// a group's is.
+export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide-item' | 'circle:item:hide', Hidden> {
   return write(deps, {
-    op: (input.motion ? 'circle:circle:hide' : 'circle:feature:hide') satisfies Action,
+    op: (input.motion ? 'circle:circle:hide-item' : 'circle:item:hide') satisfies Action,
     request: input,
     state: async (tx) => {
       await tx.query(`SELECT id FROM circle.circle WHERE id = $1 FOR NO KEY UPDATE`, [input.circle])
       const { rows } = await tx.query<{ was: boolean }>(
         `SELECT EXISTS (SELECT FROM circle.hidden h WHERE h.circle = $1 AND h.feat = $2) AS was`,
-        [input.circle, input.feature],
+        [input.circle, input.item],
       )
-      await tx.query(`SELECT circle.hide($1, $2, $3)`, [input.circle, input.feature, input.hidden])
+      await tx.query(`SELECT circle.hide($1, $2, $3)`, [input.circle, input.item, input.hidden])
       return { ...input, was: rows[0]?.was ?? false }
     },
-    payload: (v) => ({ circle: v.circle, feature: v.feature, hidden: v.hidden, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+    payload: (v) => ({ circle: v.circle, item: v.item, hidden: v.hidden, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
   })
 }
 

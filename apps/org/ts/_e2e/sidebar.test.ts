@@ -4,7 +4,8 @@
 // where the motions are the assembly's own and none of Web's,
 // the circles she sits in below it, the coop's whole layout in the
 // sidebar under its groups, above it only the Inbox and Activity. Each
-// of Lanterne's circles, chosen, shows what it shows of the layout, in
+// of Lanterne's circles, chosen, shows the menu items it shows of the
+// layout, one entry an item whichever feat provides it, in
 // the layout's order and under its groups. She chooses Brand from the
 // selector and stays on the page she chose on; through Web, its one
 // group, Work, and its rows; More… opens Web's features page. `SHOTS`
@@ -24,38 +25,13 @@ const su = new pg.Client()
 const shots = process.env.SHOTS ?? '/tmp/cella-sidebar-shots'
 const camille = 'camille@lanterne.example'
 
-// Where each feature Lanterne's circles enable shows in the sidebar: the
-// collections its feat owns that the sidebar lists, in its order; none
-// for a feature that owns none, as membership, or whose only one is
-// Settings' or unlisted, as imports and files.
-const collections: Record<string, string[]> = {
-  motion: ['/motions'],
-  policy: [],
-  proposal: ['/proposals'],
-  document: ['/documents'],
-  meeting: ['/meetings'],
-  membership: [],
-  returns: ['/distributions', '/bases', '/statements'],
-  person: ['/people'],
-  circle: ['/circles', '/mandates'],
-  project: ['/projects'],
-  task: ['/tasks'],
-  timesheet: ['/timesheets'],
-  file: [],
-  contact: ['/contacts'],
-  bill: ['/bills'],
-  invoice: ['/invoices'],
-  expense: ['/expenses'],
-  payslip: ['/payslips'],
-  account: ['/accounts', '/periods', '/terms'],
-  transaction: ['/transactions'],
-  report: ['/reports'],
-  import: [],
-  employment: [],
-}
+// The menu items the sidebar keeps out, their collections Settings' or
+// unlisted.
+const unlisted = new Set(['file.files', 'import.imports'])
 
-// A circle's features as the sidebar should draw them, from its listing:
-// each run an accordion's name, or none, and its collections.
+// A circle's menu items as the sidebar should draw them, from its
+// listing: each run an accordion's name, or none, and one entry an item,
+// that collection of its feat, whichever feat provides it.
 function expected(listing: string): string[] {
   return listing
     .split(';')
@@ -63,9 +39,9 @@ function expected(listing: string): string[] {
     .flatMap((run) => {
       const colon = run.indexOf(':')
       const hrefs = (colon >= 0 ? run.slice(colon + 1) : run).split(',').flatMap((f) => {
-        const known = collections[f.trim()]
-        assert.ok(known, `the scenario knows where ${f.trim()} shows`)
-        return known
+        const [feature, collection] = f.trim().split('.')
+        assert.ok(feature && collection, `${f.trim()} is a menu item`)
+        return collection && !unlisted.has(f.trim()) ? [`/${collection}`] : []
       })
       return colon >= 0 && hrefs.length ? [`[${run.slice(0, colon).trim()}]`, ...hrefs] : hrefs
     })
@@ -135,8 +111,8 @@ eachBrowser((name, launch) => {
           const top = await nav.locator('.top > ul a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
           assert.deepEqual(top, ['/inbox', '/log'], `${at}: the Inbox and Activity always stand above the features`)
           const { middle, more } = await drawn(page)
-          assert.deepEqual(middle, expected(assembly.features), `${at}: the assembly's features, in its order, under its accordions`)
-          assert.deepEqual(middle.slice(0, 1), ['[Organization]'], `${at}: its first accordion is Organization`)
+          assert.deepEqual(middle, expected(assembly.features), `${at}: the assembly's menu items, in its order, under its accordions`)
+          assert.deepEqual(middle.slice(0, 4), ['[Organization]', '/circles', '/people', '/mandates'], `${at}: its first accordion is Organization, circle's two menu items apart, People between them`)
           assert.ok(middle.includes('/tasks') && middle.includes('/accounts'), `${at}: the assembly, the root, shows the coop's whole layout`)
           assert.equal(more, `/settings/features/${assembly.id}`, `${at}: More… opens the assembly's features page`)
           await page.screenshot({ path: `${shots}/sidebar-assembly-${name}-${scheme}.png` })
@@ -174,7 +150,7 @@ eachBrowser((name, launch) => {
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await named(), `Lanterne / ${c.name}`, `${at}: the trigger names ${c.name}`)
             const shown = await drawn(page)
-            assert.deepEqual(shown.middle, expected(c.features), `${at}: ${c.name}'s features, in its order, under its accordions`)
+            assert.deepEqual(shown.middle, expected(c.features), `${at}: ${c.name}'s menu items, in its order, under its accordions`)
             assert.equal(shown.more, `/settings/features/${c.id}`, `${at}: More… opens ${c.name}'s features page`)
           }
 
@@ -203,7 +179,7 @@ eachBrowser((name, launch) => {
           await hydrated(page)
           assert.equal(await named(), 'Lanterne / Web', `${at}: choosing Web puts her in Web`)
           const web = circles.find((c) => c.id === 'web')!
-          assert.deepEqual((await drawn(page)).middle, expected(web.features), `${at}: Web's features, in its order, under Work`)
+          assert.deepEqual((await drawn(page)).middle, expected(web.features), `${at}: Web's menu items, in its order, under Work`)
           assert.equal(await nav.locator('button.head').count(), 1, `${at}: Web shows one group of the layout`)
           assert.equal(await nav.locator('a[aria-current="page"]').getAttribute('href'), '/tasks', `${at}: the sidebar marks Tasks`)
           const owned = new Set((await su.query<{ id: string }>(`SELECT id::text FROM task.task WHERE circle = 'web'`)).rows.map((r) => r.id))

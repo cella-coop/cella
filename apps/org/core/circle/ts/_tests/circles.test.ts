@@ -57,7 +57,7 @@ test('circles never nest, and one circle only is the assembly', async () => {
   assert.deepEqual(guards.rows, [
     { op: 'circle:circle:arrange', fn: 'circle.arranged(jsonb)' },
     { op: 'circle:circle:enable', fn: 'circle.enabled_as(jsonb)' },
-    { op: 'circle:circle:hide', fn: 'circle.hid(jsonb)' },
+    { op: 'circle:circle:hide-item', fn: 'circle.hid(jsonb)' },
     { op: 'circle:circle:icon', fn: 'circle_person.empowered(jsonb)' },
     { op: 'circle:circle:show', fn: 'circle.showed(jsonb)' },
   ])
@@ -244,59 +244,68 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
   try {
     const features = async (circle = 'ag') => (await db.query<{ f: string }>(`SELECT circle.features($1) AS f`, [circle])).rows[0].f
     const ids = async () => (await db.query<{ g: string[] }>(`SELECT circle.groups() AS g`)).rows[0].g
-    assert.equal(await features(), '', 'the coop enables nothing until it says so')
+    const all = (await db.query<{ i: string }>('SELECT i FROM circle.installed() i')).rows.map((r) => r.i)
+    assert.equal(await features(), `New: ${all.join(', ')}`, 'a coop never arranged has every feature waiting in the default group')
     const flaw = async (listing: string, was = '', circle = 'ag') =>
       (await db.query<{ f: string | null }>(`SELECT circle.listing_flaw($3, $1, $2) AS f`, [listing, was, circle])).rows[0].f
-    assert.equal(await flaw('Work: circle, person; Rules: policy'), null, 'a sound listing of installed features')
-    assert.match((await flaw('W: circle, people')) ?? '', /people is no feature the coop has installed: give ag features of .*circle/)
-    assert.match((await flaw('W: circle, person, circle')) ?? '', /the features of ag name circle twice: list each once/)
-    assert.match((await flaw(' : circle; W: person')) ?? '', /a group of ag's features has a blank name/)
-    assert.match((await flaw('W: circle; person')) ?? '', /the features of ag put person under no group: list it under one/)
-    assert.match((await flaw('W: circle; V: person; W: policy')) ?? '', /the features of ag list the W group's apart: list them together/)
-    assert.match((await flaw('W: circle ,person', 'W: circle, person')) ?? '', /the arrangement of ag changes nothing: its features are W: circle, person already/)
-    assert.match((await flaw('W: circle', '', 'brand')) ?? '', /brand is no root: the coop's features are arranged at ag/)
-    assert.match((await flaw('W: circle', '', 'nowhere')) ?? '', /no circle nowhere/)
+    const layout = 'Work: circle.circles, person.people; Rules: circle.mandates'
+    assert.equal(await flaw(layout), null, 'a sound listing of menu items of installed features, circle\'s apart')
+    assert.match((await flaw('W: circle.circles, people.people')) ?? '', /people\.people is no menu item of a feature the coop has installed: name one as feature\.collection, of .*circle/)
+    assert.match((await flaw('W: circle.circles, person')) ?? '', /person is a feature, no menu item: list the menu items that place it, as person\.collection$/)
+    assert.match((await flaw('W: circle', layout)) ?? '', /circle is a feature, no menu item: list the menu items that place it, as circle\.collection, as the layout does: circle\.circles, circle\.mandates/)
+    assert.match((await flaw('W: circle.circles, person.people, circle.circles')) ?? '', /the features of ag name circle\.circles twice: list each once/)
+    assert.match((await flaw(' : circle.circles; W: person.people')) ?? '', /a group of ag's features has a blank name/)
+    assert.match((await flaw('W: circle.circles; person.people')) ?? '', /the features of ag put person\.people under no group: list it under one/)
+    assert.match((await flaw('W: circle.circles; V: person.people; W: circle.mandates')) ?? '', /the features of ag list the W group's apart: list them together/)
+    assert.match((await flaw('W: circle.circles ,person.people', 'W: circle.circles, person.people')) ?? '', /the arrangement of ag changes nothing: its features are W: circle\.circles, person\.people already/)
+    assert.match((await flaw('W: circle.circles', '', 'brand')) ?? '', /brand is no root: the coop's features are arranged at ag, and brand shows groups of them and hides menu items in them \(show-group, hide-item\)/)
+    assert.match((await flaw('W: circle.circles', '', 'nowhere')) ?? '', /no circle nowhere/)
     const fold = (payload: object) => db.query('SELECT circle.fold_arrange($1)', [{ n: 7, date: '2026-11-14', payload: { circle: 'ag', motion: 'm-1', ...payload } }])
-    await fold({ features: 'Work: circle, person; Rules: policy', groups: ['work', 'rules'], was: '' })
-    assert.equal(await features(), 'Work: circle, person; Rules: policy')
+    await fold({ features: layout, groups: ['work', 'rules'], was: '', installed: all })
+    assert.equal(await features(), layout, 'arranged, it knows every feature installed, and none waits')
     assert.deepEqual(await ids(), ['work', 'rules'])
     await db.query('SAVEPOINT stale')
-    await assert.rejects(fold({ features: 'W: person', groups: ['w'], was: 'W: person' }), /entry 7 says the features of ag were W: person, where the fold has Work: circle, person; Rules: policy/)
+    await assert.rejects(fold({ features: 'W: person.people', groups: ['w'], was: 'W: person.people', installed: all }), /entry 7 says the features of ag were W: person\.people, where the fold has Work: circle\.circles, person\.people; Rules: circle\.mandates/)
     await db.query('ROLLBACK TO SAVEPOINT stale')
 
-    // A circle shows a group and hides a feature in it, row by row; the
+    // A circle shows a group and hides a menu item in it, row by row; the
     // root shows the whole layout, and a circle never moves what it shows.
     const row = (fn: string, payload: object) => db.query(`SELECT circle.${fn}($1)`, [{ n: 8, date: '2026-11-14', payload: { circle: 'brand', ...payload } }])
     assert.equal(await features('brand'), '', 'a circle shows no group until it says so')
     await row('fold_show', { group: 'work', shown: true, was: false })
     await row('fold_show', { group: 'rules', shown: true, was: false })
-    await row('fold_hide', { feature: 'circle', hidden: true, was: false })
+    await row('fold_hide', { item: 'circle.circles', hidden: true, was: false })
     await db.query('SAVEPOINT row')
     await assert.rejects(row('fold_show', { group: 'work', shown: false, was: false }), /entry 8 says that before it brand showing work was false, where the fold has the opposite/)
     await db.query('ROLLBACK TO SAVEPOINT row')
     const guard = async (fn: string, payload: object) => (await db.query<{ r: string | null }>(`SELECT circle.${fn}($1) AS r`, [{ circle: 'brand', ...payload }])).rows[0].r
     assert.match((await guard('showed', { group: 'work', shown: true, was: true })) ?? '', /brand shows work already: show or hide another group/, 'a stale was, as one changing nothing, is refused')
-    assert.match((await guard('hid', { feature: 'circle', hidden: true })) ?? '', /says whether it was hidden before/)
-    assert.equal(await guard('hid', { feature: 'circle', hidden: true, was: false }), null)
-    assert.equal(await features('brand'), 'Work: person; Rules: policy')
-    const flawed = async (circle: string, group: string | null, feature: string | null) =>
-      (await db.query<{ f: string | null }>(`SELECT circle.row_flaw($1, $2, $3) AS f`, [circle, group, feature])).rows[0].f
-    assert.match((await flawed('ag', 'work', null)) ?? '', /ag is the root, which shows every feature/)
-    assert.match((await flawed('brand', 'nope', null)) ?? '', /no group nope in the coop's layout: show one of work, rules/)
-    assert.match((await flawed('brand', null, 'task')) ?? '', /task is no feature of the coop's layout/)
+    assert.match((await guard('hid', { item: 'circle.circles', hidden: true })) ?? '', /says whether it was hidden before/)
+    assert.equal(await guard('hid', { item: 'circle.circles', hidden: true, was: false }), null)
+    assert.match((await guard('hid', { item: 'circle.circles', hidden: true, was: true })) ?? '', /brand hides circle\.circles already: hide or show another menu item/)
+    assert.equal(await features('brand'), 'Work: person.people; Rules: circle.mandates')
+    const flawed = async (circle: string, group: string | null) =>
+      (await db.query<{ f: string | null }>(`SELECT circle.row_flaw($1, $2) AS f`, [circle, group])).rows[0].f
+    assert.match((await flawed('ag', 'work')) ?? '', /ag is the root, which shows every feature/)
+    assert.match((await flawed('brand', 'nope')) ?? '', /no group nope in the coop's layout: show one of work, rules/)
+    const itemFlaw = async (item: string) => (await db.query<{ f: string | null }>(`SELECT circle.item_flaw('brand', $1) AS f`, [item])).rows[0].f
+    assert.match((await itemFlaw('task.tasks')) ?? '', /task\.tasks is no menu item of the coop's layout: hide one of circle\.circles, person\.people, circle\.mandates/)
 
-    // Renamed, a group keeps its id and every circle's choice of it; a
-    // feature moved shows where its new group is shown, still hidden where
-    // it was; a group dropped drops every circle's row of it.
+    // A circle hides a menu item, never a feature.
+    assert.match((await itemFlaw('circle')) ?? '', /circle is no menu item: name one as feature\.collection$/)
+
+    // Renamed, a group keeps its id and every circle's choice of it; an
+    // item moved shows where its new group is shown, still hidden where it
+    // was; a group dropped drops every circle's row of it.
     const grouped = async (listing: string) => (await db.query<{ g: string[] }>(`SELECT circle.grouped($1) AS g`, [listing])).rows[0].g
-    assert.deepEqual(await grouped('Rules: policy; People: circle, person'), ['rules', 'work'], 'Work renamed People keeps its id')
-    assert.deepEqual(await grouped('Rules: policy; Work Two: circle; Work: person'), ['rules', 'work-two', 'work'], 'a new group is minted from its name')
-    await fold({ features: 'Rules: policy; People: circle, person', groups: ['rules', 'work'], was: 'Work: circle, person; Rules: policy' })
-    assert.equal(await features('brand'), 'Rules: policy; People: person', 'brand still shows the renamed group, in the layout\'s order')
-    await fold({ features: 'Rules: policy, circle, person', groups: ['rules'], was: 'Rules: policy; People: circle, person' })
-    assert.equal(await features('brand'), 'Rules: policy, person', 'circle moved into Rules stays hidden in brand; People dropped')
+    assert.deepEqual(await grouped('Rules: circle.mandates; People: circle.circles, person.people'), ['rules', 'work'], 'Work renamed People keeps its id')
+    assert.deepEqual(await grouped('Rules: circle.mandates; Work Two: circle.circles; Work: person.people'), ['rules', 'work-two', 'work'], 'a new group is minted from its name')
+    await fold({ features: 'Rules: circle.mandates; People: circle.circles, person.people', groups: ['rules', 'work'], was: layout, installed: all })
+    assert.equal(await features('brand'), 'Rules: circle.mandates; People: person.people', 'brand still shows the renamed group, in the layout\'s order')
+    await fold({ features: 'Rules: circle.mandates, circle.circles, person.people', groups: ['rules'], was: 'Rules: circle.mandates; People: circle.circles, person.people', installed: all })
+    assert.equal(await features('brand'), 'Rules: circle.mandates, person.people', 'circle.circles moved into Rules stays hidden in brand; People dropped')
     assert.deepEqual((await db.query(`SELECT "group" FROM circle.shown WHERE circle = 'brand'`)).rows, [{ group: 'rules' }])
-    await row('fold_hide', { feature: 'circle', hidden: false, was: true })
+    await row('fold_hide', { item: 'circle.circles', hidden: false, was: true })
     await row('fold_show', { group: 'rules', shown: false, was: true })
     assert.equal(await features('brand'), '')
   } finally {

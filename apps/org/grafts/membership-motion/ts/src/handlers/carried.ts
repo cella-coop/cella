@@ -74,9 +74,9 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
     op: 'circle:circle:show',
     run: (a, motion, deps) => show({ circle: String(a.circle), group: String(a.group), shown: yes(a.shown), motion }, deps),
   },
-  'hide-feature': {
-    op: 'circle:circle:hide',
-    run: (a, motion, deps) => hide({ circle: String(a.circle), feature: String(a.feature), hidden: yes(a.hidden), motion }, deps),
+  'hide-item': {
+    op: 'circle:circle:hide-item',
+    run: (a, motion, deps) => hide({ circle: String(a.circle), item: String(a.item), hidden: yes(a.hidden), motion }, deps),
   },
   'enable-feature': {
     op: 'circle:circle:enable',

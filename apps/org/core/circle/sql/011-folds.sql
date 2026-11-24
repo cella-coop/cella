@@ -46,22 +46,26 @@ $$;
 -- circle:circle:arrange and circle:feature:arrange: the coop's layout,
 -- arranged at the root its entry names, made the listing it carries, its
 -- groups by the ids it gives, from what the entry says it was, as
--- `circle.features` spells it (`012-features.sql`): a motion's
--- arrangement and a holder's own fold the same.
+-- `circle.layout` spells it (`012-features.sql`), knowing the features it
+-- says were installed: a motion's arrangement and a holder's own fold the
+-- same.
 CREATE FUNCTION circle.fold_arrange(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
   was text;
 BEGIN
-  SELECT circle.features(c.id) INTO was FROM circle.circle c WHERE c.id = p ->> 'circle';
+  SELECT circle.layout() INTO was FROM circle.circle c WHERE c.id = p ->> 'circle';
   IF was IS NULL THEN
     RAISE EXCEPTION 'circle: entry % arranges %, which the fold has no circle of', entry ->> 'n', p ->> 'circle';
   END IF;
   IF was IS DISTINCT FROM p ->> 'was' THEN
     RAISE EXCEPTION 'circle: entry % says the features of % were %, where the fold has %', entry ->> 'n', p ->> 'circle', p ->> 'was', was;
   END IF;
-  PERFORM circle.lay(p ->> 'features', ARRAY(SELECT jsonb_array_elements_text(p -> 'groups')));
+  IF jsonb_typeof(p -> 'installed') IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'circle: entry % arranges % and gives no features installed', entry ->> 'n', p ->> 'circle';
+  END IF;
+  PERFORM circle.lay(p ->> 'features', ARRAY(SELECT jsonb_array_elements_text(p -> 'groups')), ARRAY(SELECT jsonb_array_elements_text(p -> 'installed')));
 END
 $$;
 

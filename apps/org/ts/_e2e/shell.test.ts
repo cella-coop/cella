@@ -86,6 +86,16 @@ test('the sidebar names the coop as the database does, and its menus open in the
   assert.equal((sidebar.match(/popover="auto"/g) ?? []).length, 2, 'the coop menu and the account menu are popovers')
 })
 
+test("the sidebar draws one entry a menu item, in the coop's order, whichever feat provides it", async () => {
+  // Organization holds the page, so it is open: circle's Circles and
+  // Mandates, two items of one feat, stand apart, People between them.
+  const { text } = await page('/circles')
+  const middle = text.slice(text.indexOf('class="middle'), text.indexOf('class="more"'))
+  const hrefs = [...middle.matchAll(/<a [^>]*href="(\/[a-z]+)"/g)].map((m) => m[1])
+  assert.deepEqual(hrefs.slice(0, 5), ['/circles', '/people', '/mandates', '/motions', '/meetings'], 'Organization draws its menu items in the layout’s order')
+  assert.equal(hrefs.filter((h) => h === '/circles').length, 1, 'each item once')
+})
+
 test('the coop selector lists the circles the member sits in, and the one chosen is the circle its trigger names, the coop row the assembly', async () => {
   const session = await shell.signIn(camille)
   const logged = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n

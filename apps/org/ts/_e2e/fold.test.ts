@@ -320,7 +320,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
   const returns = (await one<{ policy: string }>(`SELECT policy FROM returns.terms ORDER BY id LIMIT 1`)).policy
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   settled(await show({ circle: 'web', group: 'organization', shown: true }, as(yusuf)))
-  settled(await hide({ circle: 'web', feature: 'expense', hidden: true }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'meeting.meetings', hidden: true }, as(yusuf)))
   settled(await circleIcon({ circle: 'web', icon: 'rocket' }, as(yusuf)))
   settled(await saveView({ circle: 'web', collection: 'tasks', name: 'Web board', spec: { layout: 'board', by: 'priority' }, published: false }, as(yusuf)))
   await proposed('assembly', 'ag', 'Admit Nadia, create Design, amend Web and its roles, adopt the handbook and the new terms', [
@@ -330,7 +330,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'amend-circle', args: { circle: 'web', purpose: 'the studio\'s websites' } },
     { kind: 'arrange-features', args: { circle: 'ag', features: layout.replace('Membership:', 'Members:') } },
     { kind: 'show-group', args: { circle: 'web', group: 'books', shown: 'yes' } },
-    { kind: 'hide-feature', args: { circle: 'web', feature: 'import', hidden: 'yes' } },
+    { kind: 'hide-item', args: { circle: 'web', item: 'report.reports', hidden: 'yes' } },
     { kind: 'enable-feature', args: { circle: 'web', feature: 'meeting', enabled: 'yes' } },
     { kind: 'policy', args: { kind: 'mandate', wording: 'The {role: manager} role holds {power: arrange-features}, to arrange the features of the {scope: ag} circle' } },
     { kind: 'role', args: { circle: 'web', name: 'Editor', duty: 'edits the studio\'s copy', holders: 1 } },
@@ -367,19 +367,22 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   settled(await close({ motion: 'm-2026-012' }, as(camille)))
   await closed('assembly')
   // Membership renamed Members keeps its id; the manager, granted the
-  // power over the root, moves Contact into it at once.
+  // power over the root, moves Contacts into it at once, and Yusuf hides
+  // Web's Mandates at once.
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
-  assert.match(layout, /Members: membership/)
-  settled(await arrange({ circle: 'ag', features: layout.replace(', contact;', ';').replace('Members: ', 'Members: contact, ') }, as(camille)))
+  assert.match(layout, /Members: returns.distributions/)
+  settled(await arrange({ circle: 'ag', features: layout.replace(', contact.contacts;', ';').replace('Members: ', 'Members: contact.contacts, ') }, as(camille)))
+  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
   settled(await adoptVersion({ document: (motions.get('handbook') ?? '').split('@')[0], version: motions.get('handbook') ?? '', base: null, motion: motions.get('assembly') ?? '' }, as(camille)))
   await closed('finance')
   settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   settled(await payIn({ member: nadia, cents: 1_000_00 }, as(julien)))
   await proposed('unseat', 'coordination', 'Finance leaves Brand', [{ kind: 'unseat-role', args: { circle: 'brand', role: 'finance' } }], '2026-11-07')
-  await proposed('suspension', 'ag', 'Suspend Malik and Chloé, and unseat Sofia from Design', [
+  await proposed('suspension', 'ag', 'Suspend Malik and Chloé, unseat Sofia from Design, and hide Circles in Web', [
     { kind: 'suspend', args: { member: malik } },
     { kind: 'suspend', args: { member: chloe } },
     { kind: 'unseat', args: { circle: 'design', member: sofia } },
+    { kind: 'hide-item', args: { circle: 'web', item: 'circle.circles', hidden: 'yes' } },
   ], '2026-11-08')
 })
 
@@ -469,6 +472,7 @@ test('November: Malik is excluded, his capital frozen and withdrawn; the motion 
     ['membership:member:suspend', false],
     ['membership:member:suspend', true],
     ['circle:seat:remove', true],
+    ['circle:circle:hide-item', true],
   ], 'the close stands, forgoing the suspension of a member excluded since')
   await on('2026-11-09')
   settled(await withdraw({ member: amina }, as(amina)))

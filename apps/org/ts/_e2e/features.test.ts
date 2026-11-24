@@ -2,7 +2,7 @@
 // Lanterne through the dev server. Léa, a member of Web, opens Web's
 // Settings tab and follows it to Web's features page,
 // `/settings/features/web`: the coop's groups in the layout's order,
-// each with a switch, Work's on, and under each its features, a feature
+// each with a switch, Work's on, and under each its menu items, an item
 // of a group Web does not show waiting on it; no arrangement, no Save
 // button, how to use it an icon's tooltip, and beside each the motion
 // icon naming Web. She switches Payments on: no dialog opens, and the
@@ -11,9 +11,9 @@
 // motion showing Payments; every member of Web consents, and on its
 // deadline she closes it, and the page reads Payments shown with its
 // features. Then Yusuf, Web's lead, who holds `arrange-features` over
-// Web by his seat, switches Invoice off and Payments off, each saved at
+// Web by his seat, switches Invoices off and Payments off, each saved at
 // once, with no motion. Then Camille opens the root's page, the coop's
-// layout: every feature under a group, none left out, the assembly's
+// layout: every menu item under a group, none left out, the assembly's
 // motion arranging it; she renames Work Studio, proposes it to the
 // assembly, which consents, and Web's page shows Studio switched on.
 // `SHOTS` names where its screenshots go. Run by `cella test e2e
@@ -42,7 +42,7 @@ const shots = process.env.SHOTS ?? '/tmp/cella-features-shots'
 const lea = 'lea@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
 const camille = 'camille@lanterne.example'
-const web = 'Work: project, task, timesheet, document, file, contact'
+const web = 'Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts'
 let today = '2026-11-09'
 // The motions proposed from the page, so each run finds its own.
 const seen: string[] = []
@@ -79,7 +79,8 @@ async function decided(motion: string, closer = camille) {
 }
 
 // The groups the page lists, in order, by their switches.
-const groups = (page: Page) => page.locator('form.settings .setting.toggle:not(.inner) [role=switch] .text').allTextContents()
+const groups = async (page: Page) =>
+  (await page.locator('form.settings .setting.toggle:not(.inner) [role=switch] .text').allTextContents()).filter((t) => !t.endsWith(' enabled'))
 
 // Whether the switch of that name is on.
 const on_ = async (page: Page, label: string) =>
@@ -103,7 +104,7 @@ after(async () => {
 })
 
 eachBrowser((name, launch) => {
-  test(`${name}: Léa shows Payments in Web from Web's features page by Web's own motion, Yusuf, its lead, hides Invoice and Payments at once, and the assembly renames Work, light and dark`, async () => {
+  test(`${name}: Léa shows Payments in Web from Web's features page by Web's own motion, Yusuf, its lead, hides Invoices and Payments at once, and the assembly renames Work, light and dark`, async () => {
     mkdirSync(shots, { recursive: true })
     const browser = await launch()
     try {
@@ -136,8 +137,8 @@ eachBrowser((name, launch) => {
             assert.deepEqual(await groups(page), ['Organization', 'Work', 'Books', 'Payments', 'Membership'], `${at}: the layout's groups, in its order`)
             assert.equal(await on_(page, 'Work'), true, `${at}: Web shows Work`)
             assert.equal(await on_(page, 'Payments'), false, `${at}: and not Payments`)
-            assert.equal(await on_(page, 'Project'), true, `${at}: nor hides a feature of Work`)
-            assert.equal(await form.getByRole('switch', { name: 'Invoice', exact: true }).isDisabled(), true, `${at}: a feature of a group Web does not show waits for it`)
+            assert.equal(await on_(page, 'Projects'), true, `${at}: nor hides a menu item of Work`)
+            assert.equal(await form.getByRole('switch', { name: 'Invoices', exact: true }).isDisabled(), true, `${at}: a menu item of a group Web does not show waits for it`)
             assert.equal(await form.locator('fieldset.arrange').count(), 0, `${at}: no arrangement: a circle never moves a feature`)
             assert.ok((await form.getByRole('button', { name: 'Web changes this by motion' }).count()) > 0, `${at}: Web's own motion changes them, says the icon`)
             assert.equal(await form.getByRole('button', { name: /^How to change/ }).count(), 1, `${at}: how to use it is an icon's tooltip`)
@@ -173,8 +174,8 @@ eachBrowser((name, launch) => {
             await form.getByRole('switch').first().waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await on_(page, 'Payments'), true, `${at}: the page reads Payments shown after a reload`)
-            assert.equal(await on_(page, 'Invoice'), true, `${at}: and its features with it`)
-            assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Payments: invoice, bill, expense, payslip`)
+            assert.equal(await on_(page, 'Invoices'), true, `${at}: and its features with it`)
+            assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips`)
             assert.deepEqual(errors, [], `${at}: the page threw nothing`)
           } finally {
             await context.close()
@@ -199,23 +200,23 @@ eachBrowser((name, launch) => {
               }
               return (await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f
             }
-            await form.getByRole('switch', { name: 'Invoice', exact: true }).click()
-            assert.equal(await until(`${web}; Payments: bill, expense, payslip`), `${web}; Payments: bill, expense, payslip`, `${at}: his turn hides Invoice in Web at once`)
-            assert.equal((await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)).op, 'circle:feature:hide')
+            await form.getByRole('switch', { name: 'Invoices', exact: true }).click()
+            assert.equal(await until(`${web}; Payments: bill.bills, expense.expenses, payslip.payslips`), `${web}; Payments: bill.bills, expense.expenses, payslip.payslips`, `${at}: his turn hides Invoices in Web at once`)
+            assert.equal((await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)).op, 'circle:item:hide')
             await form.getByRole('switch', { name: 'Payments', exact: true }).click()
             assert.equal(await until(web), web, `${at}: and Payments`)
             assert.equal((await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)).op, 'circle:group:show')
-            await form.getByRole('switch', { name: 'Invoice', exact: true }).waitFor()
+            await form.getByRole('switch', { name: 'Invoices', exact: true }).waitFor()
             assert.equal(await page.getByRole('dialog').count(), 0, `${at}: no dialog asks for a motion`)
             assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.motion`)).n, motions, `${at}: and no motion is proposed`)
             await page.screenshot({ path: `${shots}/features-lead-${name}-${scheme}.png`, fullPage: true })
-            // Invoice shown again, while Payments is hidden.
-            settled(await hide({ circle: 'web', feature: 'invoice', hidden: false }, as(yusuf)))
+            // Invoices shown again, while Payments is hidden.
+            settled(await hide({ circle: 'web', item: 'invoice.invoices', hidden: false }, as(yusuf)))
           } finally {
             await lead.close()
           }
 
-          // Camille, on the root's page, the coop's layout: every feature
+          // Camille, on the root's page, the coop's layout: every menu item
           // under a group, renamed by the assembly's motion; Web still shows
           // the group it showed, under its new name.
           const member = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
@@ -228,9 +229,9 @@ eachBrowser((name, launch) => {
             const form = page.locator('form.settings')
             await form.getByLabel('Name of the Books group').waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-            assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Proposal, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Returns, Employment', `${at}: the layout, in its order`)
+            assert.equal(await shown(page), 'Circles, People, Mandates, Motions, Meetings, Proposals, Projects, Tasks, Timesheets, Documents, Files, Contacts, Accounts, Periods, Terms, Transactions, Reports, Imports, Invoices, Bills, Expenses, Payslips, Distributions, Bases, Statements', `${at}: the layout's menu items, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
-            assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not enabled.*Every feature is enabled/s, `${at}: what it leaves out is enabled nowhere`)
+            assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not in the menu.*Every menu item is in the menu/s, `${at}: the layout leaves out no menu item, Proposals among them`)
             assert.ok((await form.getByRole('button', { name: 'Assembly changes this by motion' }).count()) > 0, `${at}: the assembly's motion arranges it, and enables the root's features`)
             await page.screenshot({ path: `${shots}/features-layout-${name}-${scheme}.png`, fullPage: true })
             const name_ = form.getByLabel('Name of the Work group')

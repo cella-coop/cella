@@ -36,13 +36,15 @@ export const app: App = {
           { key: 'circle', label: 'Circle', kind: 'circle', role: 'hidden', value: (e: Expense & { circle?: string | null }) => e.circle },
         ],
         // A board by status, whose moves are the writes; the latest spent
-        // first, each card naming who spent it, how much and when.
+        // first, each card naming who spent it, how much and when. Each
+        // shift's `from` is the one status `expense.moves` leaves for that
+        // write, so the board offers no drop its own lifecycle refuses.
         look: { layout: 'board', by: 'status', sort: { field: 'day', dir: 'desc' }, cards: ['member', 'total', 'day'] },
         shifts: [
-          { by: 'status', to: ['submitted'], action: 'submit' },
-          { by: 'status', to: ['approved'], action: 'approve' },
-          { by: 'status', to: ['refused'], action: 'refuse' },
-          { by: 'status', to: ['reimbursed'], action: 'reimburse' },
+          { by: 'status', from: ['draft'], to: ['submitted'], action: 'submit' },
+          { by: 'status', from: ['submitted'], to: ['approved'], action: 'approve' },
+          { by: 'status', from: ['submitted'], to: ['refused'], action: 'refuse' },
+          { by: 'status', from: ['approved'], to: ['reimbursed'], action: 'reimburse' },
         ],
       },
       page: {

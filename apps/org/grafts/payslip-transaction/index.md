@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 A pay run's approval and its payment post balanced entries, in the same

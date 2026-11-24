@@ -67,7 +67,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM expense.expense r
   WHERE r.id = (legible.payload ->> 'expense')
-    AND (r.circle = ANY (circle.reads('{expense}')) OR r.member = cella.reader()) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{expense}'))::text[]) OR r.member = cella.reader()) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:body:save', 'expense.legible(jsonb)', 'expense');

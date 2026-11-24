@@ -441,13 +441,12 @@ struct Registered {
 
 fn guards(c: &SpiClient<'_>, op: &str) -> Vec<Registered> {
     let rows = spi(c.select(
-        "SELECT r.owner, r.fn::text, quote_ident(n.nspname) || '.' || quote_ident(p.proname),
+        "SELECT r.owner, r.fn::text, quote_ident(p.nspname) || '.' || quote_ident(p.proname),
                 pg_get_functiondef(r.fn), p.provolatile = 'v',
                 p.prorettype = 'text'::regtype AND p.proargtypes = '3802'::oidvector,
                 p.prosecdef
          FROM cella.guard r
-         JOIN pg_proc p ON p.oid = r.fn
-         JOIN pg_namespace n ON n.oid = p.pronamespace
+         CROSS JOIN LATERAL (SELECT p.proname, p.provolatile, p.prorettype, p.proargtypes, p.prosecdef, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = r.fn OFFSET 0) p
          WHERE r.op = $1
          ORDER BY r.owner, r.fn::text",
         None,
@@ -486,11 +485,10 @@ fn guards(c: &SpiClient<'_>, op: &str) -> Vec<Registered> {
 /// not. One feat registers it in `cella.keyring`; it runs as the guards do.
 fn keyring(c: &SpiClient<'_>) -> String {
     let rows = spi(c.select(
-        "SELECT k.fn::text, quote_ident(n.nspname) || '.' || quote_ident(p.proname), p.provolatile = 'v',
+        "SELECT k.fn::text, quote_ident(p.nspname) || '.' || quote_ident(p.proname), p.provolatile = 'v',
                 p.prorettype = 'text'::regtype AND p.proargtypes = '25 17'::oidvector, p.prosecdef
          FROM cella.keyring k
-         JOIN pg_proc p ON p.oid = k.fn
-         JOIN pg_namespace n ON n.oid = p.pronamespace",
+         CROSS JOIN LATERAL (SELECT p.proname, p.provolatile, p.prorettype, p.proargtypes, p.prosecdef, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = k.fn OFFSET 0) p",
         Some(1),
         &[],
     ));

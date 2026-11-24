@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-11-22
+updated = 2026-11-24
 +++
 
 The organisations and people the coop deals with: its CRM. Companies

@@ -78,10 +78,9 @@ DECLARE
   call text;
 BEGIN
   FOR call IN
-    SELECT format('SELECT x.account, x.side, x.cents, x.person FROM %I.%I($1::%s) x', n.nspname, f.proname, f.proargtypes[0]::regtype)
+    SELECT format('SELECT x.account, x.side, x.cents, x.person FROM %I.%I($1::%s) x', f.nspname, f.proname, f.proargtypes[0]::regtype)
     FROM payslip_transaction.payment_lines p
-    JOIN pg_catalog.pg_proc f ON f.oid = p.lines
-    JOIN pg_catalog.pg_namespace n ON n.oid = f.pronamespace
+    CROSS JOIN LATERAL (SELECT f.proname, f.proargtypes, n.nspname FROM pg_catalog.pg_proc f JOIN pg_catalog.pg_namespace n ON n.oid = f.pronamespace WHERE f.oid = p.lines OFFSET 0) f
     ORDER BY p.owner, p.lines::text
   LOOP
     RETURN QUERY EXECUTE call USING month;
@@ -99,10 +98,9 @@ DECLARE
   call text;
 BEGIN
   FOR call IN
-    SELECT format('SELECT x.field, x.subject, x.cents FROM %I.%I($1::%s, $2::%s) x', n.nspname, f.proname, f.proargtypes[0]::regtype, f.proargtypes[1]::regtype)
+    SELECT format('SELECT x.field, x.subject, x.cents FROM %I.%I($1::%s, $2::%s) x', f.nspname, f.proname, f.proargtypes[0]::regtype, f.proargtypes[1]::regtype)
     FROM payslip_transaction.payment_lines p
-    JOIN pg_catalog.pg_proc f ON f.oid = p.keeps
-    JOIN pg_catalog.pg_namespace n ON n.oid = f.pronamespace
+    CROSS JOIN LATERAL (SELECT f.proname, f.proargtypes, n.nspname FROM pg_catalog.pg_proc f JOIN pg_catalog.pg_namespace n ON n.oid = f.pronamespace WHERE f.oid = p.keeps OFFSET 0) f
     ORDER BY p.owner, p.lines::text
   LOOP
     RETURN QUERY EXECUTE call USING month, entry;

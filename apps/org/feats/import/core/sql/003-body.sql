@@ -66,7 +66,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM import.run r
   WHERE r.id = (legible.payload ->> 'import')
-    AND (r.circle = ANY (circle.reads('{import}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{import}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('import:body:save', 'import.legible(jsonb)', 'import');

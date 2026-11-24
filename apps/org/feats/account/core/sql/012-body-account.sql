@@ -68,7 +68,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM account.account r
   WHERE r.code = (legible_account.payload ->> 'account')
-    AND ((r.holder IS NULL AND r.circle = ANY (circle.reads('{account}'))) OR r.circle = ANY (cella.circles('account')) OR r.holder = cella.reader() OR cella.reaches('account', r.holder)) IS NOT TRUE;
+    AND ((r.holder IS NULL AND r.circle = ANY ((SELECT circle.reads('{account}'))::text[])) OR r.circle = ANY ((SELECT cella.circles('account'))::text[]) OR r.holder = cella.reader() OR cella.reaches('account', r.holder)) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:body:save-account', 'account.legible_account(jsonb)', 'account');

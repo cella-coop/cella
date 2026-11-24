@@ -33,13 +33,12 @@ DECLARE
   f text;
 BEGIN
   FOR b, f IN
-    SELECT w.basis, CASE WHEN p.oid IS NOT NULL THEN format('%I.%I($1::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype) END
+    SELECT w.basis, CASE WHEN p.oid IS NOT NULL THEN format('%I.%I($1::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype) END
     FROM returns.distribution d
     JOIN returns.terms t ON t.id = returns.terms_for(d.year)
     CROSS JOIN LATERAL (VALUES ('salary', t.salary, 1), ('hours', t.hours, 2), ('equal', t.equal, 3)) AS w (basis, weight, n)
     LEFT JOIN returns.division v ON v.basis = w.basis
-    LEFT JOIN pg_catalog.pg_proc p ON p.oid = v.fn
-    LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    LEFT JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = v.fn OFFSET 0) p ON true
     WHERE d.id = ref AND w.weight > 0
     ORDER BY w.n
   LOOP

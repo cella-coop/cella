@@ -338,7 +338,7 @@ DECLARE
 BEGIN
   SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) INTO call
   FROM circle_person.owning o
-  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
+  CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
   WHERE o.op = cella.action();
   IF call IS NULL THEN
     RETURN coalesce(payload ->> 'circle', circle.assembly());

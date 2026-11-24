@@ -67,7 +67,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM timesheet.entry r
   WHERE r.id::text = (legible.payload ->> 'timesheet')
-    AND (r.circle = ANY (cella.circles('timesheet')) OR r.member = cella.reader() OR cella.reaches('timesheet', r.member)) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT cella.circles('timesheet'))::text[]) OR r.member = cella.reader() OR cella.reaches('timesheet', r.member)) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('timesheet:body:save', 'timesheet.legible(jsonb)', 'timesheet');

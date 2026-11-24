@@ -73,7 +73,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM file.file r
   WHERE r.id = (legible.payload ->> 'file')
-    AND ((r.class = 'none' AND r.circle = ANY (circle.reads('{file}'))) OR cella.reader() = r.subject OR cella.reader() = r.uploader OR cella.reaches('file', r.class)) IS NOT TRUE;
+    AND ((r.class = 'none' AND r.circle = ANY ((SELECT circle.reads('{file}'))::text[])) OR cella.reader() = r.subject OR cella.reader() = r.uploader OR cella.reaches('file', r.class)) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('file:body:save', 'file.legible(jsonb)', 'file');

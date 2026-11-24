@@ -67,7 +67,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM returns.distribution r
   WHERE r.id = (legible_distribution.payload ->> 'distribution')
-    AND (r.circle = ANY (circle.reads('{returns}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{returns}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:body:save-distribution', 'returns.legible_distribution(jsonb)', 'returns');

@@ -67,7 +67,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM account.terms r
   WHERE r.id = (legible_terms.payload ->> 'terms')
-    AND (r.circle = ANY (circle.reads('{account}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{account}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:body:save-terms', 'account.legible_terms(jsonb)', 'account');

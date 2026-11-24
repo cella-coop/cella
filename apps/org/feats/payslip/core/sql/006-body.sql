@@ -72,7 +72,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM payslip.payslip r
   WHERE r.id = (legible.payload ->> 'payslip')
-    AND (r.circle = ANY (cella.circles('payslip')) OR r.member = cella.reader() OR cella.reaches('payslip', r.member)) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT cella.circles('payslip'))::text[]) OR r.member = cella.reader() OR cella.reaches('payslip', r.member)) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('payslip:body:save', 'payslip.legible(jsonb)', 'payslip');

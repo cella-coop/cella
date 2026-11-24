@@ -50,10 +50,9 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT f.owner, f.version, f.schema, f.name
   FROM (
-    SELECT DISTINCT ON (x.owner) x.owner, x.version, s.nspname::text AS schema, p.proname::text AS name
+    SELECT DISTINCT ON (x.owner) x.owner, x.version, p.nspname::text AS schema, p.proname::text AS name
     FROM cella.fold x
-    JOIN pg_proc p ON p.oid = x.fn
-    JOIN pg_namespace s ON s.oid = p.pronamespace
+    CROSS JOIN LATERAL (SELECT p.proname, s.nspname FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace WHERE p.oid = x.fn OFFSET 0) p
     WHERE x.op = folds_of.op AND x.since <= folds_of.n
     ORDER BY x.owner, x.since DESC, x.version DESC
   ) f

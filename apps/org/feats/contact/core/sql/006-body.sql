@@ -74,7 +74,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM contact.contact r
   WHERE r.id = (legible.payload ->> 'contact')
-    AND (r.circle = ANY (circle.reads('{contact}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{contact}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('contact:body:save', 'contact.legible(jsonb)', 'contact');

@@ -28,10 +28,9 @@ DECLARE
   call text;
 BEGIN
   FOR call IN
-    SELECT format('SELECT %I.%I($1::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype)
+    SELECT format('SELECT %I.%I($1::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype)
     FROM transaction.line_check c
-    JOIN pg_catalog.pg_proc p ON p.oid = c.fn
-    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    CROSS JOIN LATERAL (SELECT p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = c.fn OFFSET 0) p
     ORDER BY c.owner, c.fn::text
   LOOP
     EXECUTE call USING NEW;

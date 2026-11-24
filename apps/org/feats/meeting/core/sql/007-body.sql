@@ -66,7 +66,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM meeting.meeting r
   WHERE r.id = (legible.payload ->> 'meeting')
-    AND (r.circle = ANY (circle.reads('{meeting}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{meeting}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('meeting:body:save', 'meeting.legible(jsonb)', 'meeting');

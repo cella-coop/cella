@@ -66,7 +66,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM bill.bill r
   WHERE r.id = (legible.payload ->> 'bill')
-    AND (r.circle = ANY (circle.reads('{bill}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{bill}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('bill:body:save', 'bill.legible(jsonb)', 'bill');

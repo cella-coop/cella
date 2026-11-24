@@ -121,10 +121,11 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
     // A record's page, settled; one still to decide, its approval drawn.
     const record = async (page: Page, id: string, deciding = true) => {
       await page.goto(`${dev.base}/expenses/${id}`)
-      await page.waitForLoadState('networkidle', { timeout: 10_000 })
-      if (deciding) {
-        await page.locator('form[data-write="approve"] button').waitFor()
-      }
+      // Not `networkidle` alone: the page holds its record's stream open,
+      // and no browser promises a quiet network within the window a test
+      // can wait. Its approval, or its title, is what the test needs.
+      await (deciding ? page.locator('form[data-write="approve"] button') : page.locator('h1.record')).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     }
     try {
       const h = await open(hugo)

@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-11-21
+updated = 2026-11-24
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -524,7 +524,9 @@ draws.
   swimlane per value, each a thin bar across every column (`Group`,
   collapsible as a list's group, a group with its chevron's
   `aria-expanded`), its cards under it in the header's columns, every
-  lane's columns on one width so each stands under its header; a lane's
+  lane's columns on one width so each stands under its header; a row
+  with no value for the field gathers under its own swimlane, None, as
+  a list's grouped rows do, never dropped for lacking one; a lane's
   column with no card is its faint band alone. A column's or a lane's
   chip takes its tone from a row holding its value anywhere on the
   board, else from one holding the value alone, so "done" is green

@@ -252,10 +252,8 @@ contract; only shells import its app.**
   literal in a slice's markup, which a feat's `models/` map gives
   instead, `Form`'s and `Button`'s own tone, a design choice and not a
   status's, excepted; no `phosphor-svelte` icon or `Intl` format
-  outside `@cella/org-ui`. A slice a stream has not yet moved to the
-  kit is named in `ui-check.mjs` and passes until it lands: core
-  body's own editing chrome
-  ([enforcement](_corpus/doc/enforcement.md)).
+  outside `@cella/org-ui`. Every slice draws only the kit's components; none is
+  exempted ([enforcement](_corpus/doc/enforcement.md)).
 - *accepted*: a slice's api is its calls, each a query or a command,
   framework-free and validated by a Standard Schema. Built for every
   read the web shell makes, which `ui-check` holds by refusing a route's

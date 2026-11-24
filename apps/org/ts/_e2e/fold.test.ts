@@ -22,7 +22,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { enrol, forget, profile, revoke } from '@cella/org-person/api'
-import { arrange, hide, icon as circleIcon, show, view as saveView } from '@cella/org-circle/api'
+import { arrange, enable, hide, icon as circleIcon, show, view as saveView } from '@cella/org-circle/api'
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
@@ -187,9 +187,9 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await archiveContact({ id: 'velo' }, as(camille)))
   settled(await eraseContact({ id: 'halles-roux' }, as(camille)))
   const { project } = settled(await createProject({ title: 'Terres d\'Oc, label refresh', circle: 'brand', summary: 'A new label range' }, as(hugo))) as { project: string }
-  // Brand hides contacts: its client is shown there first, by Hugo, its
-  // lead, who arranges its features.
-  settled(await hide({ circle: 'brand', feature: 'contact', hidden: false }, as(hugo)))
+  // Brand does not enable contacts: its client's are enabled there first,
+  // by Hugo, its lead, who arranges its features.
+  settled(await enable({ circle: 'brand', feature: 'contact', enabled: true }, as(hugo)))
   settled(await clientOf({ project, contact: 'terres' }, as(hugo)))
   settled(await budget({ project, amount: 8_000_00 }, as(hugo)))
   settled(await share({ project, member: sofia, amount: 2_000_00 }, as(hugo)))
@@ -331,6 +331,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'arrange-features', args: { circle: 'ag', features: layout.replace('Membership:', 'Members:') } },
     { kind: 'show-group', args: { circle: 'web', group: 'books', shown: 'yes' } },
     { kind: 'hide-feature', args: { circle: 'web', feature: 'import', hidden: 'yes' } },
+    { kind: 'enable-feature', args: { circle: 'web', feature: 'meeting', enabled: 'yes' } },
     { kind: 'policy', args: { kind: 'mandate', wording: 'The {role: manager} role holds {power: arrange-features}, to arrange the features of the {scope: ag} circle' } },
     { kind: 'role', args: { circle: 'web', name: 'Editor', duty: 'edits the studio\'s copy', holders: 1 } },
     { kind: 'seat', args: { circle: 'web', member: sofia, role: 'editor' } },
@@ -426,9 +427,9 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
     return { snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [camille] }
   }
   const by = as(camille)
-  // The first invoice is Brand's, which hides invoices: Hugo, its lead,
-  // shows them there first.
-  settled(await hide({ circle: 'brand', feature: 'invoice', hidden: false }, as(hugo)))
+  // The first invoice is Brand's, which does not enable invoices: Hugo,
+  // its lead, enables them there first.
+  settled(await enable({ circle: 'brand', feature: 'invoice', enabled: true }, as(hugo)))
   settled(await saveBodyAccount({ account: await first(`SELECT code AS id FROM account.account WHERE code = '512'`), ...note('The current account at the Crédit Coopératif') }, by))
   settled(await saveBodyPeriod({ period: '2026-10', ...note('October closed with the pay run paid') }, by))
   settled(await accountTermsBody({ terms: await first('SELECT id FROM account.terms ORDER BY id LIMIT 1'), ...note('Why the accounts bear no interest') }, by))

@@ -285,7 +285,8 @@ spans slices is a graft's.
   which judges each feat the op concerns, a graft's every one it joins,
   in the circle its payload names. Core's writes and the motion feat's
   own are never refused by it, since a circle decides by motion
-  whatever it shows; no slice checks it again
+  whatever it enables, by its own setting apart from what it shows; no
+  slice checks it again
   ([features](../../apps/org/core/circle/index.md#features)).
 - *convention*: the handler checks the permission; the guard is never
   repeated in TypeScript.

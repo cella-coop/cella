@@ -185,7 +185,8 @@ function waiting(raw: string): Waiting[] {
 // page proposes, never the action a client names: the coop's
 // particulars, all of them changed, as one rule of the assembly; the
 // coop's features as an `arrange-features` of its root, a circle's group
-// shown as a `show-group` and its feature shown as a `hide-feature`; a
+// shown as a `show-group`, its feature shown as a `hide-feature` and
+// one it enables as an `enable-feature`; a
 // circle's settings, those of one circle, as a rule each. The guards judge each
 // action as the page's own proposal is judged.
 export async function basket(form: Form, db: Db): Promise<Propose> {
@@ -211,6 +212,8 @@ export async function basket(form: Form, db: Db): Promise<Propose> {
     } else if (page === 'features' && group[0]!.field.startsWith('feature:')) {
       // A feature's switch is on where the circle shows it.
       actions.push({ kind: 'hide-feature', args: { circle: id, feature: group[0]!.field.slice('feature:'.length), hidden: yes(group.at(-1)!.value) === 'yes' ? 'no' : 'yes' } })
+    } else if (page === 'features' && group[0]!.field.startsWith('enabled:')) {
+      actions.push({ kind: 'enable-feature', args: { circle: id, feature: group[0]!.field.slice('enabled:'.length), enabled: yes(group.at(-1)!.value) } })
     } else if (page === 'rules') {
       // A circle's settings are ruled by the circle that decides them, so
       // a motion of any other circle would word the rule as its own and

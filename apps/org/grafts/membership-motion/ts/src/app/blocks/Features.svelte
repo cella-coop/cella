@@ -14,7 +14,11 @@
   // changes to propose to the circle that holds the power over it, the
   // circle itself where it does: the layout as an `arrange-features`
   // action, a group's switch as a `show-group`, a feature's as a
-  // `hide-feature`.
+  // `hide-feature`. Every circle's page, the root's among them, lists
+  // under them each feature a circle enables or not, with a switch
+  // enabling it in the circle, its own setting apart from what it shows:
+  // a feature's write in a circle that has not enabled it is refused, and
+  // a switch's turn joins the changes as an `enable-feature`.
   let { data }: { data: Featuring } = $props()
 
   // A feature by its name, as its schema is named.
@@ -24,6 +28,10 @@
   const toggle = [
     { value: 'yes', label: 'Shown' },
     { value: 'no', label: 'Hidden' },
+  ]
+  const enabling = [
+    { value: 'yes', label: 'Enabled' },
+    { value: 'no', label: 'Disabled' },
   ]
   const write = (name: string) => (data.may ? { write: name } : { refused: data.refused })
 
@@ -93,8 +101,30 @@
       ]
     }),
   )
+
+  const enables: Declared[] = $derived(
+    data.judged.map(
+      (f, i): Declared => ({
+        name: `enabled:${f}`,
+        label: `${named(f)} enabled`,
+        type: 'toggle',
+        value: data.enabled.includes(f) ? 'yes' : 'no',
+        options: enabling,
+        ...(i === 0
+          ? { help: `A feature's records are written in ${data.name} only where it enables the feature, whatever its sidebar shows; disabling one keeps its records, read as before.` }
+          : {}),
+        ...write('enable'),
+        post: (v) => ({ feature: f, enabled: v }),
+        motion: {
+          kind: 'enable-feature',
+          args: (v) => ({ circle: data.circle, feature: f, enabled: v }),
+          says: (v) => `${v === 'yes' ? 'Enable' : 'Disable'} ${named(f)} in ${data.name}`,
+        },
+      }),
+    ),
+  )
 </script>
 
 <Section title={data.name}>
-  <Settings settings={data.root ? layout : rows} decider={data.decider} where={data.name} />
+  <Settings settings={[...(data.root ? layout : rows), ...enables]} decider={data.decider} where={data.name} />
 </Section>

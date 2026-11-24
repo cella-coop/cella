@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Db, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
-import type { Amend, Amended, Arrange, Arranged, Create, Created, Hidden, Hide, Icon, Iconed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
+import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -133,6 +133,25 @@ export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide' | 
   })
 }
 
+// Enables a feature in a circle, or stops: its own setting, apart from
+// what it shows, which the guard of enabling reads; citing the motion
+// that does, `circle:circle:enable`, or, citing none, at once,
+// `circle:feature:enable`, its row and what it was ordered as a group's
+// is.
+export async function enable(input: Enable, deps: Deps): Out<'circle:circle:enable' | 'circle:feature:enable', Enabled> {
+  return write(deps, {
+    op: (input.motion ? 'circle:circle:enable' : 'circle:feature:enable') satisfies Action,
+    request: input,
+    state: async (tx) => {
+      await tx.query(`SELECT id FROM circle.circle WHERE id = $1 FOR NO KEY UPDATE`, [input.circle])
+      const { rows } = await tx.query<{ was: boolean }>(`SELECT circle.enabled($1, $2) AS was`, [input.circle, input.feature])
+      await tx.query(`SELECT circle.enable($1, $2, $3)`, [input.circle, input.feature, input.enabled])
+      return { ...input, was: rows[0]?.was ?? false }
+    },
+    payload: (v) => ({ circle: v.circle, feature: v.feature, enabled: v.enabled, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+  })
+}
+
 // Sets or clears a circle's own icon, a cosmetic setting apart from its
 // name, purpose, procedure and features, at once by a holder of
 // `arrange-features` over it: the last write wins.
@@ -155,7 +174,7 @@ export async function icon(input: Icon, deps: Deps): Out<'circle:circle:icon', I
 // them takes them: before its submit takes the log's head, so every write
 // takes the circles first and the head after. A close calls it for the
 // circles its motion's actions name, since its effects write them after
-// its own submit (`show`, `hide`, `arrange` take one circle the same way).
+// its own submit (`show`, `hide`, `enable`, `arrange` take one circle the same way).
 // No key lock: a row referring to a circle is still written meanwhile.
 export async function hold(db: Db, circles: string[]): Promise<void> {
   await db.query(`SELECT id FROM circle.circle WHERE id = ANY ($1) ORDER BY id FOR NO KEY UPDATE`, [circles])

@@ -1,7 +1,7 @@
 // The graft's writes and reactions, its reads, and its slice, which the
 // shell mounts.
 import { action, type Slice } from '@cella/org-db'
-import { arrange, hide, show } from '@cella/org-circle/api'
+import { arrange, enable, hide, show } from '@cella/org-circle/api'
 import { circles, forms as motionForms } from '@cella/org-motion/api'
 import { apply } from '../handlers/apply.ts'
 import { carried } from '../handlers/carried.ts'
@@ -86,7 +86,9 @@ export const slice: Slice = {
   // assembly's motion replaces, and the scope's address and timezone; and
   // each circle's features page, a page of the circle, the root's laying
   // out the coop's features and another's choosing the groups it shows
-  // and the features it hides, which a holder of `arrange-features` over
+  // and the features it hides, and every circle's choosing the features it
+  // enables, its own setting apart from what it shows, which a holder of
+  // `arrange-features` over
   // it changes at once, and anyone else proposes to the circle whose
   // motion changes them; and on each,
   // the changes to propose gathered across them, proposed as one motion
@@ -105,6 +107,7 @@ export const slice: Slice = {
         arrange: action('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrange),
         show: action('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), show),
         hide: action('circle:feature:hide', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), hidden: form.get('hidden') === 'yes' }), hide),
+        enable: action('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enable),
         propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
         basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
       },

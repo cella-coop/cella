@@ -1,6 +1,6 @@
 // The finance scenario, end to end on a seeded Lanterne: expenses claimed,
 // approved within a lead's budget and a manager's limit and refused beyond
-// them, charged and reimbursed, in Brand once its lead enables them; October's pay run prepared from every
+// them, charged and reimbursed, in Brand, which enables them; October's pay run prepared from every
 // worker's approved time, Inès's though she is no member, approved and
 // paid; draws within a member's limit and refused
 // beyond it and once they left; and the 2025 surplus

@@ -116,7 +116,9 @@ export interface Organization {
 // listing (`circle.features`), the root's the whole layout; every feature
 // the coop installed, by its schema; the layout's groups, each by its id
 // and name with its features in order, and the ids of those the circle
-// shows and the features it hides; whether the reader changes them at
+// shows and the features it hides; every feature a circle enables or
+// not (`circle.judged`), and those this one enables, its own setting
+// apart from what it shows; whether the reader changes them at
 // once, the circle whose motion changes them otherwise, and why no write
 // of the reader's changes them.
 export interface Featuring {
@@ -128,6 +130,8 @@ export interface Featuring {
   groups: { id: string; name: string; features: string[] }[]
   shown: string[]
   hidden: string[]
+  judged: string[]
+  enabled: string[]
   may: boolean
   decider: { circle: string; name: string; deadline: string }
   refused: string

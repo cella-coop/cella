@@ -154,6 +154,22 @@ export interface Hide {
   motion?: string
 }
 
+// A feature a circle enables or not, the root among them, by its
+// schema: its own setting, apart from what its sidebar shows, which the
+// guard of enabling reads; by the motion it cites or, with none, at once
+// by a holder of `arrange-features` over the circle.
+export interface Enable {
+  circle: string
+  feature: string
+  enabled: boolean
+  motion?: string
+}
+
+// A feature enabled or not, and whether the circle enabled it before.
+export interface Enabled extends Enable {
+  was: boolean
+}
+
 // A group shown or not, and whether the circle showed it before.
 export interface Shown extends Show {
   was: boolean

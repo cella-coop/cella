@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import { show } from '@cella/org-circle/api'
+import { enable } from '@cella/org-circle/api'
 import { create } from '@cella/org-project/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -133,9 +133,9 @@ test('the assembly creates Design by motion and seats Inès and its lead in it, 
 
 test('with no further motion, Design\'s lead runs its projects, and Inès, seated there, reads them', async () => {
   await on('2026-11-09')
-  // A circle is created enabling no feature: its lead shows Work in it
-  // by her own write, `arrange-features` over her own circle.
-  settled(await show({ circle: 'design', group: 'work', shown: true }, as(chloe)))
+  // A circle is created enabling no feature: its lead enables projects in
+  // it by her own write, `arrange-features` over her own circle.
+  settled(await enable({ circle: 'design', feature: 'project', enabled: true }, as(chloe)))
   const made = settled(await create({ id: 'design-first', title: 'Design system', circle: 'design' }, as(chloe)))
   assert.equal(made.circle, 'design')
   const astray = await create({ id: 'design-astray', title: 'Not Hugo\'s to start', circle: 'design' }, as(hugo))
@@ -173,9 +173,13 @@ test('a coop that changes the template issues the changed bundle to the next cir
   ])
   const changed = await named(out)
   assert.deepEqual(changed, [...first, added].sort((a, b) => a - b), 'the changed bundle: the first, and the secretary\'s new mandate')
-  // Events has no lead, so the assembly shows Work in it by motion.
-  const shown = await decided('Events shows its work', [{ kind: 'show-group', args: { circle: 'events', group: 'work', shown: 'yes' } }], '2026-12-07', '2026-12-21')
-  assert.deepEqual(states(shown), [['circle:circle:show', 'settled', '']])
+  // Events has no lead, so the assembly enables its projects there by
+  // motion, and shows Work in its menu.
+  const shown = await decided('Events runs its projects', [
+    { kind: 'enable-feature', args: { circle: 'events', feature: 'project', enabled: 'yes' } },
+    { kind: 'show-group', args: { circle: 'events', group: 'work', shown: 'yes' } },
+  ], '2026-12-07', '2026-12-21')
+  assert.deepEqual(states(shown), [['circle:circle:enable', 'settled', ''], ['circle:circle:show', 'settled', '']])
   settled(await create({ id: 'events-season', title: 'The autumn season', circle: 'events' }, as(thomas)))
 })
 

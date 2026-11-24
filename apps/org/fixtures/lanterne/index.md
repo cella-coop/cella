@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 # Lanterne
@@ -117,11 +117,17 @@ timesheets and documents; Hiring its organization, tasks, timesheets,
 documents and employment; Care its organization, tasks, timesheets and
 documents; Tools its projects, tasks, timesheets, documents,
 files and expenses. A circle that logs time shows Timesheet and one that spends shows
-Expense, so its sidebar tells what its records are; a scenario that
-writes anything else in a circle that hides it, an invoice or a bill in
-Web or a meeting in Brand, first shows it there by the lead's write or
-a motion, as a coop would. Membership shows at the root alone, the
-coop's register, which every circle uses without showing it. Every
+Expense, so its sidebar tells what its records are. Apart from what it
+shows, each circle enables the features its work writes, the founding's
+`[[enable]]` rows: the root every feature installed but core's,
+motions and membership, which need none, proposals among them; each
+other circle the same features its `[[show]]` rows show it, so Brand
+and Marketing their expenses, and coordination, Clients, Hiring and
+Care their proposals. A scenario that writes anything
+else in a circle that does not enable it, an invoice or a bill in Web
+or a meeting in Brand, first enables it there by the lead's write or a
+motion, as a coop would. Membership shows at the root alone, the
+coop's register, which every circle uses without enabling it. Every
 circle's sidebar draws the layout in its order, so Project sits in Work, first, wherever it shows. How
 the coop lays them out and what a circle shows is `arrange-features`'s:
 the assembly holds it over every circle from the founding, the root

@@ -122,6 +122,51 @@ circle = "tools"
 groups = "work, payments"
 hides = "contact, invoice, bill, payslip"
 
+# What each circle enables, the root among them: its own setting, apart
+# from what it shows. A feature's write in a circle that has not enabled
+# it is refused; core's collections, motions and membership need none.
+# A circle is made enabling none.
+
+[[enable]]
+circle = "ag"
+features = "meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment, proposal"
+
+[[enable]]
+circle = "coordination"
+features = "meeting, proposal, project, timesheet, document"
+
+[[enable]]
+circle = "web"
+features = "project, task, timesheet, document, file, contact"
+
+[[enable]]
+circle = "brand"
+features = "project, task, timesheet, document, file, bill, expense"
+
+[[enable]]
+circle = "marketing"
+features = "project, task, timesheet, document, contact, expense"
+
+[[enable]]
+circle = "operations"
+features = "timesheet, document, contact, account, transaction, report, import, invoice, bill, expense, payslip, employment"
+
+[[enable]]
+circle = "clients"
+features = "meeting, proposal, project, task, timesheet, document, contact"
+
+[[enable]]
+circle = "hiring"
+features = "meeting, proposal, task, timesheet, document, employment"
+
+[[enable]]
+circle = "care"
+features = "meeting, proposal, task, timesheet, document"
+
+[[enable]]
+circle = "tools"
+features = "project, task, timesheet, document, file, expense"
+
 [[role]]
 id = "member"
 circle = "ag"

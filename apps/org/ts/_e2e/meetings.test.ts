@@ -101,7 +101,7 @@ test('Camille schedules coordination for 2 November; Yusuf, whose power reaches 
   assert.match(yusufs.reason ?? '', /the actor holds schedule-meeting by no mandate covering coordination's records/)
   const web = await shell.act('/meetings', 'schedule', { ...fields, circle: 'web', title: 'Web' }, yusuf)
   assert.equal(web.state, 'refused')
-  assert.match(web.reason ?? '', /^meeting is not enabled in web, which shows Work: project, task, timesheet, document, file, contact: showing meeting in web's features/, 'and his own circle holds no meetings: Web has not enabled them')
+  assert.match(web.reason ?? '', /^meeting is not enabled in web, which enables contact, document, file, project, task, timesheet: enabling meeting in web \(enable-feature/, 'and his own circle holds no meetings: Web has not enabled them')
   // A meeting's circle is its owning circle, a key into core's circles:
   // one the coop does not have is never written.
   const nowhere = await shell.act('/meetings', 'schedule', { ...fields, circle: 'dreams' }, camille)

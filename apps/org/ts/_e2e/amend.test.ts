@@ -20,10 +20,12 @@
 // layout may, nor Hugo, Brand's lead, over Web's, refused naming the
 // power, Web and a lead's seat in Web as what would allow it. A feature's
 // write in a circle that has not enabled it is refused: with project
-// hidden in Web, Yusuf's project of Web, a feat's write, and with contact
-// hidden, his linking a contact to one, a graft's, each naming the
-// feature, Web, what it shows and that showing it would allow it, and
-// each let once Web shows it again. The manager, granted the power over the root, has a
+// disabled in Web by Yusuf's own write, which Léa may not make, his
+// project of Web, a feat's write, and with contact disabled, his linking
+// a contact to one, a graft's, each naming the feature, Web, what it
+// enables and that enabling it would allow it, and each let once Web
+// enables it again; disabling one leaves what Web shows as it was, and
+// hiding one changes no write. The manager, granted the power over the root, has a
 // malformed layout refused in the guard's words, and two arrangements at
 // once each log the layout the other left. A close whose effect fails for
 // a serialization failure after its verdict runs again whole, signed once
@@ -47,7 +49,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
-import { arrange, hide, show } from '@cella/org-circle/api'
+import { arrange, enable, hide, show } from '@cella/org-circle/api'
 import { create as start } from '@cella/org-project/api'
 import { link } from '@cella/org-graft-contact-project/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
@@ -260,20 +262,30 @@ test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa,
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
 })
 
-test('a feature\'s write in a circle that has not enabled it is refused, naming the feature, the circle and the fix, and let once it is enabled', async () => {
-  const refusal = (feature: string, shows: string) =>
-    new RegExp(`^${feature} is not enabled in web, which shows ${shows}: showing ${feature} in web's features \\(arrange-features\\) would allow it$`)
+test('a feature\'s write in a circle that has not enabled it is refused, naming the feature, the circle and the fix, and let once it is enabled; what the circle shows changes none', async () => {
+  const refusal = (feature: string, enables: string) =>
+    new RegExp(`^${feature} is not enabled in web, which enables ${enables}: enabling ${feature} in web \\(enable-feature, arrange-features\\) would allow it$`)
+  const enables = 'contact, document, file, project, task, timesheet'
+  assert.equal((await one<{ e: string }>(`SELECT circle.enables('web') AS e`)).e, enables)
+  settled(await enable({ circle: 'web', feature: 'project', enabled: false }, as(yusuf)))
+  assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web, 'disabling it leaves what Web shows as it was')
+  assert.match(reason(await start({ id: 'web-unenabled', title: 'Unenabled', circle: 'web' }, as(yusuf))), refusal('project', enables.replace('project, ', '')))
+  assert.match(reason(await enable({ circle: 'web', feature: 'project', enabled: true }, as(lea))), /the actor holds no mandate for arrange-features/, 'Léa, a member, may not enable it')
+  settled(await enable({ circle: 'web', feature: 'project', enabled: true }, as(yusuf)))
+  const { op } = await one<{ op: string }>(`SELECT op FROM cella.log ORDER BY n DESC LIMIT 1`)
+  assert.equal(op, 'circle:feature:enable', 'no motion: his own write')
   settled(await hide({ circle: 'web', feature: 'project', hidden: true }, as(yusuf)))
-  assert.match(reason(await start({ id: 'web-unenabled', title: 'Unenabled', circle: 'web' }, as(yusuf))), refusal('project', web.replace('project, ', '')))
-  settled(await hide({ circle: 'web', feature: 'project', hidden: false }, as(yusuf)))
   const { project } = settled(await start({ id: 'web-unenabled', title: 'Unenabled', circle: 'web' }, as(yusuf)))
+  settled(await hide({ circle: 'web', feature: 'project', hidden: false }, as(yusuf)))
   const { contact } = await one<{ contact: string }>(`SELECT id AS contact FROM contact.contact ORDER BY id LIMIT 1`)
-  settled(await hide({ circle: 'web', feature: 'contact', hidden: true }, as(yusuf)))
-  assert.match(reason(await link({ project, contact }, as(yusuf))), refusal('contact', web.replace(', contact', '')))
+  settled(await enable({ circle: 'web', feature: 'contact', enabled: false }, as(yusuf)))
+  assert.match(reason(await link({ project, contact }, as(yusuf))), refusal('contact', enables.replace('contact, ', '')))
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM contact_project.commission WHERE project = $1`, [project])).n, 0, 'nothing was linked')
-  settled(await hide({ circle: 'web', feature: 'contact', hidden: false }, as(yusuf)))
+  settled(await enable({ circle: 'web', feature: 'contact', enabled: true }, as(yusuf)))
   settled(await link({ project, contact }, as(yusuf)))
+  assert.match(reason(await enable({ circle: 'web', feature: 'motion', enabled: true }, as(yusuf))), /^motion is no feature a circle enables: enable one of /)
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
+  assert.equal((await one<{ e: string }>(`SELECT circle.enables('web') AS e`)).e, enables)
 })
 
 // A worker: a connection of its own as `cella_app` and its backend's pid,

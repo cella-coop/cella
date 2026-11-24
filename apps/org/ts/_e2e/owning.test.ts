@@ -143,7 +143,7 @@ test('Lanterne\'s records are owned as its fixtures place them', async () => {
 test('a write names the circle it names, the root where it names none, and never one that does not exist nor one that has not enabled its feature', async () => {
   // Web enables no expense, so one spent for it is refused; Tools enables it.
   const astray = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'web' }, as(thomas))
-  assert.match(astray.state === 'refused' ? (astray.reason ?? '') : astray.state, /^expense is not enabled in web, which shows /)
+  assert.match(astray.state === 'refused' ? (astray.reason ?? '') : astray.state, /^expense is not enabled in web, which enables /)
   const train = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'tools' }, as(thomas))
   assert.equal(train.state, 'settled')
   const taxi = await capture({ member: thomas, day: '2026-10-23', label: 'Taxi home', category: '6251', net: 20_00, vat: 2_00, receipt: null }, as(thomas))

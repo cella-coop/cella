@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -166,7 +166,7 @@ as entry 1.
 - `membership_motion.seating`: the seats motions give and end: an
   admission's, in the motion's circle as `member`, and those the
   `seat` and `unseat` actions name, kinds this graft registers by
-  `motion.register_carries` (`circle`, `member`, `role`, none for a plain seat), carried out by `circle:seat:add` and `:remove`, which it registers by `motion.register_cite` with their power, `seat-member`. The `seat-role` and `unseat-role` actions, which it registers too (`circle`, `role`), seat a role in another circle, so whoever holds it sits there, and end that seat, carried out by core's `circle:role:seat` and `:unseat` with the same power; they are no row of `seating`, which is people's seats. The `circle` action, which this graft registers too (`id`, `name`, `purpose`), creates a circle, carried out by core's `circle:circle:create` with its power, `create-circle`; a later `seat` of the same motion may name it. The `amend-circle` action, which it registers too (`circle`, and any of `name`, `purpose` and `procedure`), changes a circle, carried out by core's `circle:circle:amend` with its power, `amend-circle`, its guard judging it at the proposal and again as it is written ([circle](../../core/circle/index.md#powers)); one giving `features` is refused, naming `arrange-features`. The `arrange-features` action, which it registers too (`circle`, the root, and `features`, a listing of the coop's layout, every feature under a group), arranges the coop's layout, carried out by core's `circle:circle:arrange` with its power, `arrange-features`; the `show-group` action (`circle`, `group`, by its id, and `shown`, `yes` or `no`) shows a group of the layout in a circle or stops, carried out by core's `circle:circle:show`, and the `hide-feature` action (`circle`, `feature`, and `hidden`, `yes` or `no`) hides a feature in a circle or stops, carried out by core's `circle:circle:hide`, each with the same power, one row an action. `membership_motion.arrange_asks` judges all three at the proposal: that the motion's circle holds the power over the circle (`circle.arranges`), itself among them, naming the circle that does (`circle.arranger`) where it does not; that the layout is sound (`circle.listing_flaw`) or the row is (`circle.row_flaw`), `yes` or `no`, and changes what the circle shows. A motion carries each once: one arranging the coop's features twice, or setting one row twice, is refused, since its second action could only be forgone. Its close holds every circle its actions name (core's `hold`) before its submit takes the log's head, as a write of one of them at once holds it, so the two never deadlock; a row that is so by the close is forgone, the motion passing. `membership_motion.arranges`, `.shows` and `.hides` judge each again as it is written, that the cited motion carries it so and its circle holds the power still, and core's `circle.arranged`, `circle.showed` and `circle.hid` that it is sound and stands as its entry says ([features](../../core/circle/index.md#features)). The `role` and `amend-role` actions, which it registers too (`circle`, `id`, `name`, `duty`, `holders`; and `role` with any of `name`, `duty` and `holders`), make and change a role, carried out by core's `circle:role:make` and `:amend` with the same power, an `amend-role` giving `holders` as none lifting the role's cap and one leaving it out keeping it; a later `seat` of the same motion may name a role an earlier `role` action makes.
+  `motion.register_carries` (`circle`, `member`, `role`, none for a plain seat), carried out by `circle:seat:add` and `:remove`, which it registers by `motion.register_cite` with their power, `seat-member`. The `seat-role` and `unseat-role` actions, which it registers too (`circle`, `role`), seat a role in another circle, so whoever holds it sits there, and end that seat, carried out by core's `circle:role:seat` and `:unseat` with the same power; they are no row of `seating`, which is people's seats. The `circle` action, which this graft registers too (`id`, `name`, `purpose`), creates a circle, carried out by core's `circle:circle:create` with its power, `create-circle`; a later `seat` of the same motion may name it. The `amend-circle` action, which it registers too (`circle`, and any of `name`, `purpose` and `procedure`), changes a circle, carried out by core's `circle:circle:amend` with its power, `amend-circle`, its guard judging it at the proposal and again as it is written ([circle](../../core/circle/index.md#powers)); one giving `features` is refused, naming `arrange-features`. The `arrange-features` action, which it registers too (`circle`, the root, and `features`, a listing of the coop's layout, every feature under a group), arranges the coop's layout, carried out by core's `circle:circle:arrange` with its power, `arrange-features`; the `show-group` action (`circle`, `group`, by its id, and `shown`, `yes` or `no`) shows a group of the layout in a circle or stops, carried out by core's `circle:circle:show`, and the `hide-feature` action (`circle`, `feature`, and `hidden`, `yes` or `no`) hides a feature in a circle or stops, carried out by core's `circle:circle:hide`, and the `enable-feature` action (`circle`, `feature`, and `enabled`, `yes` or `no`) enables a feature in a circle or stops, its own setting apart from what it shows, carried out by core's `circle:circle:enable`, each with the same power, one row an action. `membership_motion.arrange_asks` judges all four at the proposal: that the motion's circle holds the power over the circle (`circle.arranges`), itself among them, naming the circle that does (`circle.arranger`) where it does not; that the layout is sound (`circle.listing_flaw`) or the row is (`circle.row_flaw`, `circle.enable_flaw`), `yes` or `no`, and changes what the circle shows or enables. A motion carries each once: one arranging the coop's features twice, or setting one row twice, is refused, since its second action could only be forgone. Its close holds every circle its actions name (core's `hold`) before its submit takes the log's head, as a write of one of them at once holds it, so the two never deadlock; a row that is so by the close is forgone, the motion passing. `membership_motion.arranges`, `.shows`, `.hides` and `.enables` judge each again as it is written, that the cited motion carries it so and its circle holds the power still, and core's `circle.arranged`, `circle.showed`, `circle.hid` and `circle.enabled_as` that it is sound and stands as its entry says ([features](../../core/circle/index.md#features)). The `role` and `amend-role` actions, which it registers too (`circle`, `id`, `name`, `duty`, `holders`; and `role` with any of `name`, `duty` and `holders`), make and change a role, carried out by core's `circle:role:make` and `:amend` with the same power, an `amend-role` giving `holders` as none lifting the role's cap and one leaving it out keeping it; a later `seat` of the same motion may name a role an earlier `role` action makes.
 
 A roll fixed at the proposal is closer to a ballot list than one read at
 the close, and a member seated or admitted later does not vote on it.
@@ -339,8 +339,8 @@ Under the outcome on its Overview, a panel, and again on its Effects, it fills
 the motion's diff slot for the kinds it carries out whose change reads
 as one (`changes`, read with the roll): an `arrange-features` as the
 coop's layout drawn as its tree, marked added, moved or reordered and
-those dropped struck through; a `show-group` or a `hide-feature` as the
-row it sets, from `yes` or `no` to the other; an `amend-circle` or an `amend-role`
+those dropped struck through; a `show-group`, a `hide-feature` or an
+`enable-feature` as the row it sets, from `yes` or `no` to the other; an `amend-circle` or an `amend-role`
 as each term it changes, from the value it replaces to the new. While
 the motion is open it compares with the values in force; once closed,
 with what its effect's entry says it replaced (`was`), and where no
@@ -412,10 +412,16 @@ page lists the layout's groups, each with a switch showing it, and
 under each its features, each with a switch on where the circle shows
 it, waiting while the group is not shown; a holder's turn saves at once,
 posted to the page's `show`, core's `circle:group:show`, or `hide`,
-core's `circle:feature:hide`. How to use either is an icon's tooltip,
+core's `circle:feature:hide`. Every circle's page, the root's among
+them, lists below each feature a circle may enable (`circle.judged`)
+with a switch on where the circle enables it (`circle.enabled_feature`),
+its own setting apart from what it shows; a holder's turn saves at
+once, posted to the page's `enable`, core's `circle:feature:enable`.
+How to use either is an icon's tooltip,
 and no page has a Save button. Anyone else's change joins the changes
 to propose to the circle that changes it, proposed as an
-`arrange-features`, a `show-group` or a `hide-feature` action, so the
+`arrange-features`, a `show-group`, a `hide-feature` or an
+`enable-feature` action, so the
 guard judges it there before anything is proposed. The e2e scenario
 `features` has Léa show a group in Web by Web's own motion, Yusuf, its
 lead, hide a feature and the group at once, and Camille rename a group
@@ -448,8 +454,8 @@ its setting, with its value (`forms.basket`). It turns each into the
 action its page proposes and never takes an action the client names:
 the coop's particulars, all those changed, as one `rule` replacing
 them; the coop's layout as one `arrange-features` of the root, a
-circle's group switched as a `show-group` and its feature as a
-`hide-feature`; a circle's settings as a `rule` each. Its command is
+circle's group switched as a `show-group`, its feature shown as a
+`hide-feature` and one enabled as an `enable-feature`; a circle's settings as a `rule` each. Its command is
 `motion:motion:propose`, judged by the same guards as any proposal, a
 change of one kind refused as that page's own proposal is. The e2e
 scenario `basket` gathers changes to the particulars and to a circle's

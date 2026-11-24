@@ -1,7 +1,7 @@
 import { done, write, type Deps, type Done } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
 import { admitting, exclude, suspend } from '@cella/org-membership/api'
-import { add, amend, arrange, create, hide, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
+import { add, amend, arrange, create, enable, hide, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
 import { circles } from '@cella/org-motion/api'
 
 type Args = Record<string, string | number | null | undefined>
@@ -77,6 +77,10 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   'hide-feature': {
     op: 'circle:circle:hide',
     run: (a, motion, deps) => hide({ circle: String(a.circle), feature: String(a.feature), hidden: yes(a.hidden), motion }, deps),
+  },
+  'enable-feature': {
+    op: 'circle:circle:enable',
+    run: (a, motion, deps) => enable({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }, deps),
   },
   role: {
     op: 'circle:role:make',

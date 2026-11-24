@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-11-23
+updated = 2026-11-24
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -182,7 +182,7 @@ each action is carried out ([motion](../../feats/motion/index.md#circles)).
 | `seat-member` | giving and ending a seat (`circle:seat:add`, `:remove`) |
 | `create-circle` | creating a circle (`circle:circle:create`) |
 | `amend-circle` | changing a circle's name, purpose or procedure (`circle:circle:amend`), and making and changing its roles (`circle:role:make`, `:amend`) |
-| `arrange-features` | arranging the coop's layout over the root, and a circle's groups shown and features hidden over the circle, by motion (`circle:circle:arrange`, `.show`, `.hide`), or at once by a holder on a seat (`circle:feature:arrange`, `circle:group:show`, `circle:feature:hide`), where the mandate's scope covers the circle, its own for `{scope: own}`, so unlike every power above a circle may hold it over itself ([features](#features)) |
+| `arrange-features` | arranging the coop's layout over the root, and a circle's groups shown, features hidden and features enabled over the circle, by motion (`circle:circle:arrange`, `.show`, `.hide`, `.enable`), or at once by a holder on a seat (`circle:feature:arrange`, `circle:group:show`, `circle:feature:hide`, `circle:feature:enable`), where the mandate's scope covers the circle, its own for `{scope: own}`, so unlike every power above a circle may hold it over itself ([features](#features)) |
 
 Whom a circle's motion decides about is `motion.decides`, and
 never where a circle sits, since none nests: the assembly decides about
@@ -556,11 +556,13 @@ feat: `circle`, its circles and mandates, `person`, its people, and
 `policy`, its register. Which are installed `circle.installed()` reads:
 core's three, and every feat that owns a power in `cella.power`, which
 every feat the composition root lists does; a graft is never one. So
-there are three levels: the coop installs a feat; the coop's
-**layout** enables it, in its place under one of the layout's groups;
-and a circle shows the groups it uses and hides the features of them it
-does not. A feature installed that the layout leaves out is enabled
-nowhere.
+there are two things a circle says of a feature, apart: what its
+sidebar shows, and what it enables. The coop's **layout** places each
+feature in its menu, under one of the layout's groups, and a circle
+shows the groups it uses and hides the features of them it does not;
+that is display alone, and changes no write. Apart from it, a circle
+**enables** features by its own setting, which the guard of enabling
+reads (below).
 
 The layout is the root's listing, the form its arrangement carries and
 its entry keeps: the features in order, separated by commas, each
@@ -609,7 +611,8 @@ chooses what it shows.
 - **At once**, by whoever holds `arrange-features` over the circle by a
   mandate on a seat, such as a lead's on their own circle (`{scope:
   own}`): the layout by `circle:feature:arrange`, a circle's group by
-  `circle:group:show` and its feature by `circle:feature:hide`. Core's
+  `circle:group:show`, its feature hidden by `circle:feature:hide`
+  and one enabled by `circle:feature:enable`. Core's
   guard on every op with a power checks the power, by the circle the
   payload names: a lead of Brand switching a feature of Web is refused,
   the refusal naming `arrange-features`, Web, the mandate Brand's lead
@@ -618,14 +621,15 @@ chooses what it shows.
 - **By motion**, citing a passed motion of a circle holding
   `arrange-features` over the circle as a collective mandate
   (`circle.arranges(decider, subject, day)`): the layout by
-  `circle:circle:arrange`, a group by `circle:circle:show`, a feature by
-  `circle:circle:hide`. The deciding circle is the circle itself where
+  `circle:circle:arrange`, a group by `circle:circle:show`, a feature
+  hidden by `circle:circle:hide` and one enabled by
+  `circle:circle:enable`. The deciding circle is the circle itself where
   it holds it over itself, as `{scope: own}`, another where its mandate
   names the circle, or any where it names none, as the assembly's, which
   arranges the root's layout in Lanterne. `circle.arranger(subject,
   day)` names the one a proposal goes to: the circle itself first, then
   the others by id, the assembly last. Membership-motion registers the
-  `arrange-features`, `show-group` and `hide-feature` actions and judges
+  `arrange-features`, `show-group`, `hide-feature` and `enable-feature` actions and judges
   them at the proposal and again as they are written
   ([membership-motion](../../grafts/membership-motion/index.md)).
 
@@ -661,8 +665,23 @@ folds by `circle.fold_arrange`, from the layout the entry says it was,
 its groups by the ids it gives; a row by `circle.fold_show` and
 `circle.fold_hide`.
 
-A circle **enables** what it shows, `circle.enabled(circle, feat)`, and
-a feature's write in a circle that has not enabled it is refused: one
+A circle **enables** a feature by its own setting, one row of
+`circle.enabled_feature` a feature, apart from what it shows: the root
+too enables only what its rows say, and a circle is made enabling none.
+The features a circle may enable are those the guard judges,
+`circle.judged()`: every one installed but core's three, the motion
+feat and membership. `circle.enabled(circle, feat)` reads the row,
+`circle.enables(circle)` spells a circle's as one list in the order of
+their names. A row changes under `arrange-features` over the circle,
+as a group's does: at once by `circle:feature:enable`, or by motion by
+`circle:circle:enable`, one row a write, its entry carrying the row and
+what it was (`was`), ordered on that row as a group's is;
+`circle.enable_flaw(circle, feature)` judges the row and
+`circle.enabled_as` the write, and it folds by `circle.fold_enable`.
+Hiding a feature, or not showing its group, never changes what a
+circle's writes may do, nor does enabling one change what it shows.
+
+A feature's write in a circle that has not enabled it is refused: one
 guard, `circle.enabling`, on every op a feat or a graft registers a
 power for, attached as each registers it, as the power's guard is
 ([guards](#guards)). A feat's write needs its feat enabled in the
@@ -675,18 +694,17 @@ it enabled, and Lanterne enables it at the root alone: crewing a
 project, assigning a task, recording attendance, reading a document, attaching a member's file or opening a
 candidacy in Web needs what it joins of Web's, never membership there.
 Core's own writes are never refused by it, nor the motion feat's own,
-since a circle decides by motion whatever it shows, its features among
-them: the motion stays open to every circle, and what a motion does is
+since a circle decides by motion whatever it enables, its features
+among them: the motion stays open to every circle, and what a motion does is
 refused as its effect, by the effect's own feat. A write naming no
 circle, or one there is not, is not refused by it. Disabling a feature
 keeps its rows: they read as before, and only a new write in that
 circle is refused. Refused, it names the feature, the circle and what
-the circle shows, and that showing the feature there would allow it,
-or, for one the layout leaves out, arranging it into the layout too:
-with project hidden in Web, a project of Web's is refused as
-`project is not enabled in web, which shows Work: task, timesheet,
-document, file, contact: showing project in web's features
-(arrange-features) would allow it`.
+the circle enables, and that enabling the feature there would allow it:
+with project disabled in Web, a project of Web's is refused as
+`project is not enabled in web, which enables contact, document, file,
+task, timesheet: enabling project in web (enable-feature,
+arrange-features) would allow it`.
 
 The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads
@@ -1171,7 +1189,7 @@ The circles' own:
   own, every feat a graft joins, but core's, the motion feat's and
   membership's, the coop's register, is
   enabled in the circle its payload names (`circle.enabled`), else the
-  first that is not, the circle and what it shows, as a reason
+  first that is not, the circle and what it enables, as a reason
   ([features](#features)).
 - `circle.narrows`, which the motion feat attaches to both: after the
   write, every mandate standing on the verdict date, in force or yet to
@@ -1226,6 +1244,10 @@ the state before it (`sql/011-folds.sql`,
   (`circle.fold_arrange`) replace the circle's features by the listing
   its entry carries; each refuses where the features its entry says
   they were, as spelt, are not the circle's.
+- `circle:feature:enable` and `circle:circle:enable`
+  (`circle.fold_enable`) set whether the circle enables the feature
+  its entry names; each refuses where what its entry says the row was
+  is not the circle's.
 - `circle:seat:add` (`circle.fold_seat_add`) inserts the seat by the id
   its entry carries, from the entry's day: a tenure of the role it
   names, or a membership of the circle where it names none, so a seat

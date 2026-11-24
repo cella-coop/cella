@@ -231,7 +231,7 @@ eachBrowser((name, launch) => {
             assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Proposal, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Returns, Employment', `${at}: the layout, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
             assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not enabled.*Every feature is enabled/s, `${at}: what it leaves out is enabled nowhere`)
-            assert.equal(await form.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 1, `${at}: the assembly's motion arranges it`)
+            assert.ok((await form.getByRole('button', { name: 'Assembly changes this by motion' }).count()) > 0, `${at}: the assembly's motion arranges it, and enables the root's features`)
             await page.screenshot({ path: `${shots}/features-layout-${name}-${scheme}.png`, fullPage: true })
             const name_ = form.getByLabel('Name of the Work group')
             await name_.fill('Studio')

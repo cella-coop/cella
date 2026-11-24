@@ -56,6 +56,7 @@ test('circles never nest, and one circle only is the assembly', async () => {
   const guards = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text FROM cella.guard WHERE op LIKE 'circle:circle:%' ORDER BY op, fn`)
   assert.deepEqual(guards.rows, [
     { op: 'circle:circle:arrange', fn: 'circle.arranged(jsonb)' },
+    { op: 'circle:circle:enable', fn: 'circle.enabled_as(jsonb)' },
     { op: 'circle:circle:hide', fn: 'circle.hid(jsonb)' },
     { op: 'circle:circle:icon', fn: 'circle_person.empowered(jsonb)' },
     { op: 'circle:circle:show', fn: 'circle.showed(jsonb)' },

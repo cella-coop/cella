@@ -35,6 +35,12 @@ export const actions = {
   // a feature a circle hides or not, at once by whoever holds
   // `arrange-features` over it by a seat; ordered on its one row
   'circle:feature:hide': ordered({ power: 'arrange-features' }),
+  // a feature a circle enables or not, its own setting apart from what it
+  // shows, by the motion it cites; ordered on its one row, as a group's is
+  'circle:circle:enable': ordered({ power: 'arrange-features' }),
+  // a feature a circle enables or not, at once by whoever holds
+  // `arrange-features` over it by a seat; ordered on its one row
+  'circle:feature:enable': ordered({ power: 'arrange-features' }),
   // a new role in a circle, or a `*` role every working circle has, by the
   // motion it cites; ordered, since the same motion's later actions seat
   // people in it

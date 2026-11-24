@@ -121,7 +121,9 @@ export async function organization(db: Db): Promise<Organization> {
 
 // A circle's features page: whether it is the root, its features in
 // force, every feature the coop installed, the layout's groups, those
-// the circle shows and the features it hides; whether the reader changes
+// the circle shows and the features it hides; the features the guard of
+// enabling judges (`circle.judged`) and those the circle enables, its
+// own setting apart from what it shows; whether the reader changes
 // them at once, holding `arrange-features` over the circle by a seat, and
 // otherwise the circle whose motion does, the circle itself where it
 // holds the power over itself (`circle.arranger`), and why no write of
@@ -137,6 +139,8 @@ export async function featuring(db: Db, circle: string): Promise<Featuring | nul
              FROM circle.feature_group g) AS groups,
             (SELECT coalesce(json_agg(s."group" ORDER BY s."group"), '[]') FROM circle.shown s WHERE s.circle = c.id) AS shown,
             (SELECT coalesce(json_agg(h.feat ORDER BY h.feat), '[]') FROM circle.hidden h WHERE h.circle = c.id) AS hidden,
+            (SELECT coalesce(json_agg(j.f ORDER BY j.f), '[]') FROM circle.judged() j(f)) AS judged,
+            (SELECT coalesce(json_agg(e.feat ORDER BY e.feat), '[]') FROM circle.enabled_feature e WHERE e.circle = c.id) AS enabled,
             circle_person.may(cella.reader(), 'arrange-features', NULL, c.id, cella.verdict_date()) AS may,
             json_build_object('circle', d.id, 'name', d.name, 'deadline', to_char(cella.verdict_date() + 14, 'YYYY-MM-DD')) AS decider,
             c.name || '''s features change only by a motion of ' || d.name || ', which holds arrange-features over '

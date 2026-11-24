@@ -142,7 +142,8 @@ export async function seed(db, read0, { from, dir }) {
     }
     // The coop's layout, the root's listing, each group's id minted from
     // its name; then what each other circle shows of it, the groups it
-    // shows and the features it hides inside them.
+    // shows and the features it hides inside them; then what each circle
+    // enables, its own setting apart from what it shows.
     if (structure.layout?.features) {
       await db.query('SELECT circle.lay($1, circle.grouped($1))', [structure.layout.features])
     }
@@ -161,6 +162,15 @@ export async function seed(db, read0, { from, dir }) {
       for (const f of each(s.hides)) {
         await sound(s.circle, null, f)
         await db.query('SELECT circle.hide($1, $2, true)', [s.circle, f])
+      }
+    }
+    for (const e of structure.enable ?? []) {
+      for (const f of each(e.features)) {
+        const { rows } = await db.query('SELECT circle.enable_flaw($1, $2) AS flaw', [e.circle, f])
+        if (rows[0].flaw) {
+          throw new Error(`${from}: ${rows[0].flaw}`)
+        }
+        await db.query('SELECT circle.enable($1, $2, true)', [e.circle, f])
       }
     }
 

@@ -138,11 +138,15 @@ eachBrowser((browserName, launch) => {
         // The meetings open coloured by their circle; asked for nothing,
         // the calendar has no legend.
         await page.goto(`${base}/meetings?at=2026-10-01&by=`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The View panel is what this
+        // visit needs next.
+        const view = panel(page)
+        await view.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.equal(await page.locator('ul[aria-label^="By"]').count(), 0, `${at}: grouped by nothing, no legend`)
 
         // Colour by the circle in the View panel: the address takes it.
-        const view = panel(page)
         const by = view.getByRole('combobox', { name: 'Colour by' })
         assert.equal(await chosen(by), '', `${at}: the calendar is coloured by nothing at first`)
         await choose(by, { label: 'Circle' })
@@ -173,7 +177,8 @@ eachBrowser((browserName, launch) => {
 
         // A reload of the address, the meetings' default, draws the same.
         await page.reload()
-        await page.waitForLoadState('networkidle')
+        await view.getByRole('combobox', { name: 'Colour by' }).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.equal(await chosen(panel(page).getByRole('combobox', { name: 'Colour by' })), 'circle', `${at}: the reload keeps the grouping`)
         await check('reloaded')
 

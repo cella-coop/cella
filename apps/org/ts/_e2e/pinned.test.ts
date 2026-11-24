@@ -75,7 +75,11 @@ eachBrowser((engine, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
       await page.goto(`${dev.base}/tasks`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. A task row is what `listed`
+      // reads next.
+      await page.locator('main a[href^="/tasks/"]').first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const nav = page.getByRole('navigation', { name: 'Main' })
       assert.deepEqual(await listed(page, owner), ['web'], `${engine}: in Web the tasks are Web's own`)
       assert.deepEqual(await pins(page), [], `${engine}: nothing is pinned yet`)
@@ -89,18 +93,21 @@ eachBrowser((engine, launch) => {
       await chip.getByRole('button', { name: "Read every circle's rows" }).click()
 
       await page.waitForURL(/[?&]across=1/)
-      await page.waitForLoadState('networkidle')
-      // The chip itself is gone once it reads across: nothing left to
-      // narrow it back to the lens's circle but the Filter menu.
+      // Not `networkidle` alone, as above; the chip's own detaching is
+      // what this click needs. Nothing left to narrow it back to the
+      // lens's circle but the Filter menu.
       await chip.waitFor({ state: 'detached' })
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.deepEqual(await listed(page, owner), reads, `${engine}: across circles, the tasks of both circles she reads and none of another's`)
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await page.getByLabel('Rename view Untitled view').fill(name)
       await page.getByLabel('Rename view Untitled view').press('Enter')
       await page.waitForURL(/[?&]v=c-/)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the saved tab's own count is
+      // what this save needs to have settled.
       const tab = page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name })
       await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].some((a) => a.textContent?.trim() === n && /\d/.test(a.getAttribute('title') ?? '')), name)
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const across = [...owner.values()].filter((c) => reads.includes(c)).length
       assert.equal(await tab.getAttribute('title'), `View ${name} tasks ${across}`, `${engine}: its tab counts the tasks of both circles`)
       assert.deepEqual(await listed(page, owner), reads, `${engine}: the saved view reads across circles`)
@@ -109,7 +116,10 @@ eachBrowser((engine, launch) => {
       await chosen(page, name, 'Pin to sidebar')
       await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'All' }).click()
       await page.waitForURL((u) => !u.searchParams.has('v'))
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; a task row is what `listed`
+      // reads next.
+      await page.locator('main a[href^="/tasks/"]').first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.deepEqual(await listed(page, owner), ['web'], `${engine}: All reads Web's tasks`)
       await chosen(page, 'All', 'Pin to sidebar')
       await page.waitForFunction(() => document.querySelectorAll('.pinned a').length === 2)
@@ -125,19 +135,25 @@ eachBrowser((engine, launch) => {
       for (const lens of ['', 'web']) {
         await context.addCookies([{ name: 'cella-lens', value: lens, url: dev.base }])
         await page.goto(`${dev.base}/inbox`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; Pinned itself is what `pins`
+        // reads next.
+        await nav.locator('.pinned').first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(await pins(page), pinned, `${engine}: in ${lens || 'the assembly'}, the same Pinned`)
         await page.reload()
-        await page.waitForLoadState('networkidle')
+        await nav.locator('.pinned').first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(await pins(page), pinned, `${engine}: in ${lens || 'the assembly'}, after a reload, the same Pinned`)
         await nav.locator('.pinned').getByRole('link', { name, exact: true }).click()
         await page.waitForURL(/[?&]v=c-/)
-        await page.waitForLoadState('networkidle')
+        await page.locator('main a[href^="/tasks/"]').first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(await listed(page, owner), reads, `${engine}: from ${lens || 'the assembly'}, the view across circles reads both circles' tasks`)
         assert.equal(await nav.locator('.pinned a[aria-current="page"]').textContent().then((t) => t?.trim()), name, `${engine}: Pinned marks the view open`)
         await nav.locator('.pinned').getByRole('link', { name: 'Tasks', exact: true }).click()
         await page.waitForURL((u) => u.pathname === '/tasks' && !u.searchParams.has('v'))
-        await page.waitForLoadState('networkidle')
+        await page.locator('main a[href^="/tasks/"]').first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(await listed(page, owner), lens ? ['web'] : reads, `${engine}: from ${lens || 'the assembly'}, All reads the circle she is in`)
       }
       await page.screenshot({ path: `${shots}/pinned-assembly-${engine}.png` })
@@ -145,7 +161,10 @@ eachBrowser((engine, launch) => {
       // Renamed, its pin follows; deleted, it goes.
       await nav.locator('.pinned').getByRole('link', { name, exact: true }).click()
       await page.waitForURL(/[?&]v=c-/)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the view's own chip is what
+      // `chosen` needs to right-click.
+      await viewChip(page, name).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await chosen(page, name, 'Rename')
       const naming = page.getByRole('textbox', { name: `Rename view ${name}` })
       await naming.fill('Our tasks')

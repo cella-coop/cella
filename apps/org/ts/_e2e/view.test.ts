@@ -201,8 +201,12 @@ eachBrowser((name, launch) => {
       }, JSON.stringify(old))
       const page = await context.newPage()
       await page.goto(`${base}/timesheets`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The Old dashboard tab is what
+      // this visit needs next.
       const tab = page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: 'Old dashboard' })
+      await tab.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const href = (await tab.getAttribute('href')) ?? ''
       assert.ok(!href.includes('view='), `the saved view's address names no layout of its own, the timesheets' table: ${href}`)
       assert.ok(!href.includes('w='), 'nor any widgets')

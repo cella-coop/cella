@@ -124,7 +124,11 @@ eachBrowser((browserName, launch) => {
       const visit = async (path: string) => {
         await settled()
         await page.goto(`${base}${path}`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The View panel is what
+        // every caller reads next.
+        await panel(page).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       }
       const condition = () => JSON.parse(new URL(page.url()).searchParams.get('where') ?? '[]')
 
@@ -270,7 +274,11 @@ eachBrowser((browserName, launch) => {
       // Expenses' own look is a board; bare, it draws its own default
       // form, nothing changed from it.
       await page.goto(`${base}/expenses`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The filter bar is what this
+      // visit needs next.
+      await filterButton(page).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       // Nothing is filtered, the view its own default form: no bar above
       // the rows, empty, and the View panel itself offers no Filter and no
@@ -304,7 +312,10 @@ eachBrowser((browserName, launch) => {
       // Grouped by nothing and in the collection's own order, for a
       // deterministic check that typing filters live.
       await page.goto(`${base}/expenses?view=list&by=&sort=`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the filter bar is what this
+      // visit needs before the next key is pressed.
+      await filterButton(page).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.keyboard.press('/')
       await search.waitFor()
       await search.fill(a)
@@ -363,12 +374,15 @@ eachBrowser((browserName, launch) => {
       // A filter in the address is shareable and survives a reload.
       const direct = `${base}/expenses?view=list&by=&sort=&where=${encodeURIComponent(JSON.stringify([{ field: 'status', is: [a] }]))}`
       await page.goto(direct)
-      await page.waitForLoadState('networkidle')
-      await page.locator('.bar .chip', { hasText: `Status is ${a}` }).waitFor()
+      // Not `networkidle` alone, as above; the status chip is what this
+      // visit and the reload after it need.
+      const directChip = page.locator('.bar .chip', { hasText: `Status is ${a}` })
+      await directChip.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.reload()
-      await page.waitForLoadState('networkidle')
+      await directChip.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(new URL(page.url()).searchParams.get('where'), JSON.stringify([{ field: 'status', is: [a] }]), `${browserName}: the filter survives a reload, in the address`)
-      await page.locator('.bar .chip', { hasText: `Status is ${a}` }).waitFor()
       mkdirSync(shots, { recursive: true })
       await page.screenshot({ path: `${shots}/bar-1280-${browserName}.png` })
 
@@ -381,8 +395,10 @@ eachBrowser((browserName, launch) => {
       await phone.addCookies([{ name: 'cella-drawer', value: 'closed', url: base }])
       const phonePage = await phone.newPage()
       await phonePage.goto(direct)
-      await phonePage.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the status chip is what this
+      // visit needs.
       await phonePage.locator('.bar .chip', { hasText: `Status is ${a}` }).waitFor()
+      await phonePage.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await phonePage.screenshot({ path: `${shots}/bar-390-${browserName}.png` })
       const widths = await phonePage.evaluate(() => ({ doc: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }))
       assert.ok(widths.doc <= widths.view + 1, `${browserName}: at 390px the page itself does not scroll wider (${widths.doc} vs ${widths.view})`)
@@ -392,7 +408,10 @@ eachBrowser((browserName, launch) => {
 
       // Save and Reset, at the bar's end, once the view differs from All.
       await page.goto(`${base}/expenses`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; the filter bar is what
+      // `addFilter` needs next.
+      await filterButton(page).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await addFilter(page, 'Status')
       await statusMenu.locator(`[role="menuitemcheckbox"][data-value="${a}"]`).waitFor()
       await statusMenu.locator(`[role="menuitemcheckbox"][data-value="${a}"]`).click()
@@ -417,8 +436,10 @@ eachBrowser((browserName, launch) => {
       await page.getByLabel('Rename view Untitled view').fill('Status a')
       await page.getByLabel('Rename view Untitled view').press('Enter')
       await page.waitForURL((u) => u.searchParams.get('v')?.startsWith('c-') ?? false)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; Save's own detaching is what
+      // settling here means.
       await page.getByRole('button', { name: 'Save', exact: true }).waitFor({ state: 'detached' })
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${browserName}: Save is gone once the view is saved`)
       const savedChip = page.locator('.bar .chip', { hasText: `Status is ${a}` })
       await savedChip.waitFor()

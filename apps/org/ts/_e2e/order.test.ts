@@ -105,7 +105,11 @@ eachBrowser((browserName, launch) => {
       page.on('pageerror', (e) => errors.push(e.message))
       const visit = async (path: string) => {
         await page.goto(`${base}${path}`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The View panel is what
+        // every caller reads next.
+        await panel(page).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       }
       const sort = () => new URL(page.url()).searchParams.get('sort')
       const sorted = async (want: string) => {

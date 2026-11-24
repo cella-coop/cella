@@ -65,14 +65,18 @@ eachBrowser((name, launch) => {
         assert.ok(row, `${name}: the fixture seeds no ${table} to open`)
 
         await page.goto(`${base}/${path}/${encodeURIComponent(row.id)}`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The record's body is what
+        // this visit needs next.
+        const body = page.locator('[data-body]')
+        await body.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         // A record laid out on its panels keeps its body in its Notes,
         // which offer only "Add a note" while it holds nothing.
         const add = page.getByRole('button', { name: 'Add a note' })
         if (await add.isVisible()) {
           await add.click()
         }
-        const body = page.locator('[data-body]')
         await body.waitFor({ timeout: 20_000 })
         assert.equal(await body.count(), 1, `${name}: ${path}/${row.id} shows one body`)
         await page.waitForSelector('[data-body]:not([data-state=opening])', { timeout: 20_000 })

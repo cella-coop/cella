@@ -309,9 +309,13 @@ describe("a room's lease that lapsed while its browser was away", () => {
       const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http', 'x-cella-browser': 'e2e-lapse-page' } })
       await signIn(context, shell.base, camille)
       const page = await context.newPage()
-      await page.goto(`${shell.base}/inbox`, { waitUntil: 'networkidle' })
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. People's own link is what
+      // this visit needs next.
+      await page.goto(`${shell.base}/inbox`)
       const people = page.locator('nav a[href="/people"]').first()
       await people.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await lapse()
       assert.equal(typeof (await open('e2e-lapse-page-taker', camille)), 'string', 'another browser takes camille, freed')
       await people.click()

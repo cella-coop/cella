@@ -453,8 +453,12 @@ for (const [name, launch] of browsers().filter(([n]) => n in signOutTasks)) {
       await page.waitForURL(`${base}/inbox`)
       // Firefox: a module import right after this many navigations in
       // one page can race its own module cache; settling here first,
-      // unrelated to anything this scenario checks, avoids it.
-      await page.waitForLoadState('networkidle')
+      // unrelated to anything this scenario checks, avoids it. Not
+      // `networkidle` alone: no browser promises a quiet network within
+      // the window a test can wait, so the Main navigation, which this
+      // hydrated page always mounts, is waited for first.
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.goto(`${base}/tasks/${task}`)
       await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
       const shown = (await page.locator('main [role=document]').first().textContent()) ?? ''

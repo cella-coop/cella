@@ -1031,7 +1031,11 @@ eachBrowser((name, launch) => {
     it('draws the focus ring on a text field, a select and a textarea the keyboard reaches, light and dark', async () => {
       const page = await context.newPage()
       await page.goto(`${base}/motions`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The Main navigation is what
+      // this page mounts before the shortcut is pressed.
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.keyboard.press('c')
       const form = page.locator('form[data-write="propose"]')
       await form.waitFor()
@@ -1081,8 +1085,11 @@ eachBrowser((name, launch) => {
       const page = await context.newPage()
       // Grouped by nothing, so every line is a row.
       await page.goto(`${base}/people?by=`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone, as above; a row is what the keyboard
+      // needs before it can move the focus across them.
       const rows = page.locator('.rows li')
+      await rows.first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const focused = () => page.evaluate(() => [...document.querySelectorAll('.rows li')].indexOf(document.activeElement as Element))
       // Before the keyboard is on a row, the first is the one in the tab
       // order, and its link is in none.
@@ -1125,8 +1132,10 @@ eachBrowser((name, launch) => {
         const sorted = await page.locator('th[aria-sort]').evaluateAll((hs) => hs.map((h) => [h.textContent?.trim(), h.getAttribute('aria-sort')]))
         assert.deepEqual(sorted, [[label, dir]], `${at} marks ${label} alone`)
       }
-      // A table's rows rove as the list's do.
-      await page.waitForLoadState('networkidle')
+      // A table's rows rove as the list's do. Not `networkidle` alone,
+      // as above; a row is what the keyboard needs first.
+      await page.locator('tbody tr').first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.keyboard.press('j')
       await page.keyboard.press('j')
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('tbody tr')].indexOf(document.activeElement as Element)), 1, 'two j focus the second row of the table')

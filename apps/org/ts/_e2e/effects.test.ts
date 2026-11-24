@@ -237,8 +237,12 @@ test('Yara\'s motion\'s page shows under its close her admission forgone with it
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${dev.base}/motions/${motions.yara}?tab=effects`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The Effects section is what
+        // this visit needs next.
         const section = page.locator('section', { has: page.getByRole('heading', { name: /^Effects of the close/ }) })
+        await section.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         const rows = await section.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim() ?? '')))
         assert.deepEqual(rows, shown, `${engine}, ${who}, ${scheme}: each effect under the close, forgone, with the entry it follows`)
         assert.deepEqual(await section.locator('p.note').allTextContents(), notes, `${engine}, ${who}, ${scheme}: each forgone effect's reason, in full`)

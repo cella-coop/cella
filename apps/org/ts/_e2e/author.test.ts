@@ -95,9 +95,13 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             const page = await context.newPage()
             await page.goto(`${dev.base}/motions`)
             // A click before the page hydrates opens nothing, as on a box
-            // whose cores run other scenarios at once.
-            await page.waitForLoadState('networkidle')
-            await page.getByRole('button', { name: 'New' }).click()
+            // whose cores run other scenarios at once. Not `networkidle`
+            // alone: no browser promises a quiet network within the
+            // window a test can wait.
+            const newButton = page.getByRole('button', { name: 'New' })
+            await newButton.waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+            await newButton.click()
             const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Propose' }) })
             await choose(form.locator('[role=combobox][data-name^="f.circle["]'), 'ag')
             const putBy = form.locator('[role=combobox][data-name^="f.author["]')
@@ -122,7 +126,10 @@ unseeded('the New form puts a motion as a held role or as its circle, and the pa
             assert.equal(made.author, author || 'ag')
             assert.equal(made.authorName, name)
             await page.goto(`${dev.base}/motions/${made.id}`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above; the record's own heading
+            // is what this visit needs.
+            await page.locator('h1.record').waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             // Properties now draws a text row as its label and its value in
             // one span ("Put by Camille Martin"), so no element's own text
             // is the bare name any more; read the page's text instead.

@@ -81,7 +81,12 @@ test('in every browser, a page opened draws its skeleton while its query is held
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${dev.base}/motions`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The Main navigation is what
+      // this page mounts, and what `follow`'s appended link needs a
+      // document ready for.
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       // Holds every remote query until `release`, so the pending state
       // can be seen.

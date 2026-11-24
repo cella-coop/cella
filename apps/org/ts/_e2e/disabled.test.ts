@@ -42,8 +42,11 @@ async function opened(context: BrowserContext, base: string, actor: string): Pro
   await signIn(context, base, actor)
   const page = await context.newPage()
   await page.goto(`${base}/expenses/${expense}`)
-  await page.waitForLoadState('networkidle')
+  // Not `networkidle` alone: no browser promises a quiet network within
+  // the window a test can wait. The approve form is what every caller
+  // needs next.
   await page.locator('form[data-write="approve"] button').waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   return page
 }
 

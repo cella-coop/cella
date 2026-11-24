@@ -205,7 +205,11 @@ async function walk(stage: string, steps: (w: Walker) => Promise<void>) {
           },
           open: async (path) => {
             await (page as Page).goto(`${dev.base}${path}`)
-            await (page as Page).waitForLoadState('networkidle')
+            // Not `networkidle` alone: no browser promises a quiet
+            // network within the window a test can wait. The Main
+            // navigation is what every page this walk opens mounts.
+            await (page as Page).getByRole('navigation', { name: 'Main' }).waitFor()
+            await (page as Page).waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           },
           shot: async (name) => {
             await (page as Page).screenshot({ path: `${shots}/${name}-${at}.png`, fullPage: true })
@@ -279,9 +283,10 @@ unseeded('before any close: the chain, Sofia\'s powers and refusals, Brand\'s Pr
     await w.as(sofia)
     await w.open('/circles/brand?tab=roles')
     await Promise.all([w.page().waitForURL(`${w.base}/mandates/${chain}`), w.page().locator(`a[href="/mandates/${chain}"]`).first().click()])
-    await w.page().waitForLoadState('networkidle')
-    // A page is drawn once its query answers, after the address.
+    // Not `networkidle` alone, as above; a page is drawn once its query
+    // answers, after the address.
     await panel(w.page(), 'Chain').getByText('this one').first().waitFor()
+    await w.page().waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     assert.match((await panel(w.page(), 'Chain').textContent()) ?? '', /this one/, `${w.at}: the chain is drawn`)
     await w.shot('1-chain')
 

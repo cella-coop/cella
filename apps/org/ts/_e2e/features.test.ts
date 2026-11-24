@@ -120,14 +120,19 @@ eachBrowser((name, launch) => {
             const errors: string[] = []
             page.on('pageerror', (e) => errors.push(e.message))
             await page.goto(`${dev.base}/circles/web?tab=settings`)
-            await page.waitForLoadState('networkidle')
-            await page.getByRole('link', { name: 'Choose its features' }).click()
+            // Not `networkidle` alone: no browser promises a quiet
+            // network within the window a test can wait. Choose its
+            // features is what this visit needs next.
+            const chooseFeatures = page.getByRole('link', { name: 'Choose its features' })
+            await chooseFeatures.waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+            await chooseFeatures.click()
             await page.waitForURL(`${dev.base}/settings/features/web`)
-            await page.waitForLoadState('networkidle')
-
-            assert.equal(await page.getByRole('link', { name: 'Back to app' }).count(), 1, `${at}: Settings' sidebar stands`)
             const form = page.locator('form.settings')
             await form.getByRole('switch').first().waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+
+            assert.equal(await page.getByRole('link', { name: 'Back to app' }).count(), 1, `${at}: Settings' sidebar stands`)
             assert.deepEqual(await groups(page), ['Organization', 'Work', 'Books', 'Payments', 'Membership'], `${at}: the layout's groups, in its order`)
             assert.equal(await on_(page, 'Work'), true, `${at}: Web shows Work`)
             assert.equal(await on_(page, 'Payments'), false, `${at}: and not Payments`)
@@ -164,8 +169,9 @@ eachBrowser((name, launch) => {
             assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web, `${at}: nothing changes until the motion carries`)
             assert.deepEqual(states(await decided(motion, lea)), [['circle:circle:show', 'settled', '']], `${at}: its close shows Payments in Web`)
             await page.goto(`${dev.base}/settings/features/web`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above.
             await form.getByRole('switch').first().waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await on_(page, 'Payments'), true, `${at}: the page reads Payments shown after a reload`)
             assert.equal(await on_(page, 'Invoice'), true, `${at}: and its features with it`)
             assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `${web}; Payments: invoice, bill, expense, payslip`)
@@ -181,9 +187,10 @@ eachBrowser((name, launch) => {
             await signIn(lead, dev.base, yusuf)
             const page = await lead.newPage()
             await page.goto(`${dev.base}/settings/features/web`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above.
             const form = page.locator('form.settings')
             await form.getByRole('switch').first().waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await form.getByRole('button', { name: /changes this by motion/ }).count(), 0, `${at}: Web's lead changes them himself, and no switch wears the icon`)
             const motions = (await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.motion`)).n
             const until = async (f: string) => {
@@ -216,8 +223,11 @@ eachBrowser((name, launch) => {
             await signIn(member, dev.base, camille)
             const page = await member.newPage()
             await page.goto(`${dev.base}/settings/features/ag`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above; the Books group's own
+            // field is what this visit needs next.
             const form = page.locator('form.settings')
+            await form.getByLabel('Name of the Books group').waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await shown(page), 'Circle, Person, Motion, Meeting, Policy, Project, Task, Timesheet, Document, File, Contact, Account, Transaction, Report, Import, Invoice, Bill, Expense, Payslip, Membership, Patronage, Employment', `${at}: the layout, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
             assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not enabled.*Every feature is enabled/s, `${at}: what it leaves out is enabled nowhere`)
@@ -239,8 +249,9 @@ eachBrowser((name, launch) => {
             assert.deepEqual(states(await decided(motion)), [['circle:circle:arrange', 'settled', '']], `${at}: its close renames Work`)
             assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web.replace('Work:', 'Studio:'), `${at}: Web still shows it, as Studio`)
             await page.goto(`${dev.base}/settings/features/web`)
-            await page.waitForLoadState('networkidle')
+            // Not `networkidle` alone, as above.
             await form.getByRole('switch').first().waitFor()
+            await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             assert.equal(await on_(page, 'Studio'), true, `${at}: Web's page shows Studio switched on`)
             // The layout as it was, for the next run.
             const back = settled(

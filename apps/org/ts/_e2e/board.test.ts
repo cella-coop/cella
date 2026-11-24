@@ -4,8 +4,12 @@
 // and lets go; the card is a link, yet the browser starts no drag of its
 // own, the drop is a move signed as her, and the card stays in Active
 // once the page is drawn again. A plain click on a card still opens the
-// task. Run by `cella test e2e board`.
-// covers: task
+// task. On the expense board, a draft dragged toward Approved, a move
+// its own lifecycle never allows, finds the column never aims to take
+// it: the pointer lifts and carries, but lets go over a column that
+// stays shut, so no write is attempted and the card falls back to
+// Draft, with no page error. Run by `cella test e2e board`.
+// covers: task expense
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -87,6 +91,49 @@ eachBrowser((browserName, launch) => {
       // A click is not a drag: it opens the task.
       await held().click()
       await page.waitForURL(`${base}/tasks/${id}`)
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser.close()
+      await stop()
+    }
+  })
+})
+
+eachBrowser((browserName, launch) => {
+  test(`${browserName}: a draft expense dragged toward Approved finds the column shut, and settles back in Draft`, async () => {
+    const { base, stop } = await serve()
+    const browser = await launch()
+    try {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, base, camille)
+      const page = await context.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(`${base}/expenses`)
+      await page.waitForLoadState('networkidle')
+
+      // ex-0008 is a draft, never submitted; `expense.moves` leaves a
+      // draft only for `submitted`, so the board's Approved column takes
+      // no drop of it.
+      const id = 'ex-0008'
+      const card = page.locator(`a[data-drag-id="${id}"]`)
+      await card.waitFor()
+      const approved = page.locator('[data-drop-list="approved"]')
+      const draft = page.locator('[data-drop-list="draft"]')
+
+      const from = (await card.boundingBox())!
+      const to = (await approved.boundingBox())!
+      await page.mouse.move(from.x + 30, from.y + 10)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
+      assert.equal(await approved.evaluate((el) => el.classList.contains('aimed')), false, 'hovering Approved never aims it: the lifecycle leaves no draft there')
+      await page.mouse.up()
+
+      await page.waitForTimeout(200)
+      assert.equal(await page.locator(`[data-drop-list="approved"] a[data-drag-id="${id}"]`).count(), 0, 'the drop never reached Approved')
+      assert.equal(await draft.locator(`a[data-drag-id="${id}"]`).count(), 1, 'the card settles back in Draft')
+      const { rows } = await su.query(`SELECT status FROM expense.expense WHERE id = $1`, [id])
+      assert.equal(rows[0]?.status, 'draft', 'the database never saw a write')
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()

@@ -668,9 +668,10 @@ function signature(name, params) {
 // Postgres resolves to the sole function of that name and refuses as
 // ambiguous where more than one overload exists, or on every function
 // or routine of a schema (ALL FUNCTIONS, ALL ROUTINES): it reaches only
-// what the file has already made, the conservative order Postgres
-// itself keeps, since the statement reaches only what exists when it
-// runs. REVOKE GRANT OPTION FOR EXECUTE takes back only the right to
+// what the migrations before it have already made, since found.callable
+// spans every owner's files read so far, the conservative order
+// Postgres itself keeps, as the statement reaches only what exists when
+// it runs. REVOKE GRANT OPTION FOR EXECUTE takes back only the right to
 // grant EXECUTE on, never EXECUTE itself, so it changes nothing here; a
 // later GRANT … TO PUBLIC undoes an earlier revoke the same way, named
 // or schema-wide.
@@ -1321,8 +1322,18 @@ function statement(type, b, o, s, fail, owned, named, found) {
         }
         owned(parts.length > 1 ? parts[0] : parts[0] ?? null, `drops ${parts.join('.')}`)
         if (b.removeType === 'OBJECT_FUNCTION') {
-          found.functions?.delete(parts.join('.'))
-          found.callable?.delete(signature(parts.join('.'), obj.ObjectWithArgs?.objfuncargs))
+          const name = parts.join('.')
+          found.functions?.delete(name)
+          if (obj.ObjectWithArgs?.args_unspecified) {
+            const named = [...(found.callable?.values() ?? [])].filter((fn) => fn.name === name)
+            if (named.length > 1) {
+              fail(`drops ${name}, naming no arguments: ${name} is overloaded, which Postgres refuses as ambiguous`)
+            } else if (named.length === 1) {
+              found.callable.delete(named[0].sig)
+            }
+          } else {
+            found.callable?.delete(signature(name, obj.ObjectWithArgs?.objfuncargs))
+          }
         }
         if (b.removeType === 'OBJECT_POLICY' && o.kind !== 'core') {
           const table = parts.slice(0, 2).join('.')

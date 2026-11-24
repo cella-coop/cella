@@ -144,6 +144,26 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account: the coop''s
   assert.match(await check(`${totals + revoke + grant}DROP FUNCTION ledger.totals();\n${totals}`, [executes]), /yet any login may call it/, 'a drop takes its privileges')
 })
 
+test('a drop naming no arguments takes the sole overload with arguments\' privileges, or is ambiguous', async () => {
+  const withArg = `${fn('totals(since date) RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
+COMMENT ON FUNCTION ledger.totals(date) IS 'audience: shared by account: the coop''s totals by account';
+`
+  const revoke = 'REVOKE EXECUTE ON FUNCTION ledger.totals(date) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(date) TO cella_app;\n'
+  assert.equal(await check(withArg + revoke, [executes]), '', 'totals(date) is revoked from PUBLIC and granted to the app')
+  const recreated = await check(`${withArg + revoke}DROP FUNCTION ledger.totals;\n${withArg}`, [executes])
+  assert.match(
+    recreated,
+    /ledger.totals runs as its owner and declares its audience, yet any login may call it/,
+    'an argument-less drop takes totals(date)\'s privileges, its sole overload with arguments; Postgres resets the recreated function to PUBLIC, so it is open again',
+  )
+  const second = `${fn('totals(scalar int) RETURNS TABLE (account text, total bigint)', 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')}
+COMMENT ON FUNCTION ledger.totals(int) IS 'audience: shared by account: the coop''s totals by account';
+`
+  const ambiguous = await check(`${withArg + revoke}${second}DROP FUNCTION ledger.totals;\n`, [executes])
+  assert.match(ambiguous, /drops ledger\.totals, naming no arguments: ledger\.totals is overloaded, which Postgres refuses as ambiguous/)
+  assert.doesNotMatch(ambiguous, /ledger\.totals\(date\)/, 'the ambiguous drop reaches neither overload: totals(date) keeps its privileges')
+})
+
 test('a declared function made definer by ALTER is held too; an invoker or an undeclared one is not', async () => {
   const altered = `CREATE FUNCTION ledger.totals() RETURNS TABLE (account text, total bigint) LANGUAGE sql STABLE BEGIN ATOMIC SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account; END;
 ALTER FUNCTION ledger.totals() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;

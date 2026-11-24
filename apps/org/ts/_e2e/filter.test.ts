@@ -313,9 +313,12 @@ eachBrowser((browserName, launch) => {
       // deterministic check that typing filters live.
       await page.goto(`${base}/expenses?view=list&by=&sort=`)
       // Not `networkidle` alone, as above; the filter bar is what this
-      // visit needs before the next key is pressed.
+      // visit needs before the next key is pressed. "/" is a shortcut,
+      // not a click on a found element, so it has no retry of its own if
+      // pressed before the bar's script attaches it: given more room
+      // than the usual best-effort catch.
       await filterButton(page).waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {})
       await page.keyboard.press('/')
       await search.waitFor()
       await search.fill(a)

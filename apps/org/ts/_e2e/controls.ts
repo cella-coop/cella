@@ -91,13 +91,19 @@ export const filterButton = (page: Page) => page.locator('.bar .adder button.tri
 // Adds a condition on a field, by its label, through the Filter menu. A
 // click before the page hydrates opens nothing, late on a busy box:
 // click again if the menu does not open within a couple of seconds,
-// bounded, as body's own jump to a dialog does.
+// bounded, as body's own jump to a dialog does. The retry watches the
+// menu itself, never the labelled item: the trigger's native
+// `popovertarget` toggles it, so a second click while it is open but
+// still "Reading fields" would close it again; once the menu is open
+// the item is only ever waited for, through `click`'s own retry, never
+// clicked into closing by a stray re-click of the trigger.
 export async function addFilter(page: Page, label: string) {
   const item = page.getByRole('menuitem', { name: label, exact: true })
   const button = filterButton(page)
-  for (let i = 0; i < 10 && !(await item.isVisible()); i++) {
+  const menu = page.getByRole('menu', { name: 'Filter by a field' })
+  for (let i = 0; i < 10 && !(await menu.isVisible()); i++) {
     await button.click()
-    await item.waitFor({ timeout: 2_000 }).catch(() => {})
+    await menu.waitFor({ timeout: 2_000 }).catch(() => {})
   }
   await item.click()
 }

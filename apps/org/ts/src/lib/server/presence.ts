@@ -214,6 +214,7 @@ function swept() {
 // Whether `session` may say where it points once more: at most `pace`
 // times a second across its pages, counted before anything is read for
 // it, so a browser flooding the server costs it no more than a refusal.
+// A session's beats are counted apart, under its key prefixed `here `.
 export function paced(session: string): boolean {
   const now = Date.now()
   const p = hub.paced.get(session)

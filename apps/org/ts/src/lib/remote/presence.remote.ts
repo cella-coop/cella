@@ -9,11 +9,16 @@ import { owner } from '#lib/server/write.ts'
 // again every 20 seconds while it is in view, which keeps it among those
 // the page's stream shows (`/<collection>/<id>/presence`). Refused, a
 // 404, to one who does not read the record, so only readers are ever on
-// it. It writes nothing: presence is never the log's.
+// it. Said at most 20 times a second by a session, on a budget apart
+// from `point`'s and `caret`'s, a 429 past that before anything is read
+// for it. It writes nothing: presence is never the log's.
 export const here = command(texts(['name', 'id']), async ({ name, id }) => {
   const s = getRequestEvent().locals.session
   if (!s) {
     error(401, 'Sign in first')
+  }
+  if (!paced(`here ${owner(s)}`)) {
+    error(429, 'Too many beats at once')
   }
   if (!(await readable(s.actor, name, id))) {
     error(404, `${name} has no ${id}`)

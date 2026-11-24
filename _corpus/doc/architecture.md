@@ -1761,7 +1761,7 @@ page asks for one row per thing it lists or shows what changes while
 it is open, so none is served by `query.batch` or `query.live`: what
 changes while a page is open comes as server-sent events from a
 `+server.ts` endpoint, as a record's presence does ([presence](#presence)),
-and its two commands, `here` and `point`, in `presence.remote.ts`, write nothing. Each
+and its three commands, `here`, `point` and `caret`, in `presence.remote.ts`, write nothing. Each
 remote function validates its argument
 by its call's schema, and a query runs as the session's person through
 `using`, as every read does (`served` in `#lib/remote/serve.ts`), what
@@ -2243,7 +2243,9 @@ answers at least every 20 seconds, so one who stops reading the record,
 or whose lease was released or taken, hears no one and `ended`, and
 the stream closes. `here` is refused, a 404, to one who does not read
 the record, so only readers are ever on it; a page whose stream is
-refused stops saying it is there. In a demo's room `here` keeps no one
+refused stops saying it is there. `here` is paced as `point` is, on a
+budget of its own: past twenty a second from one session it is refused
+a 429, before anything is read for it. In a demo's room `here` keeps no one
 alive: neither the room's front nor the server counts it as the browser
 seen, and it never renews a lapsed lease, so a tab left open on a record
 frees its member as an idle one does. The stream answers with who else
@@ -2262,8 +2264,11 @@ every tenth of a second while its stream is open, the latest alone.
 `point` is refused a 429 past twenty a second from one session,
 counted before anything is read for it, and a 404 to one who does not
 read the record, judged only for a session not on the page, since
-`here` judged the others, so a moving pointer reads nothing; a
-session's point is kept only while it is on
+`here` judged the others, so a moving pointer reads nothing: a reader
+whose read is withdrawn may still point until their own stream, judging
+them again within two seconds of a move and twenty at most, ends and
+drops them, or 45 seconds after
+their last beat; a session's point is kept only while it is on
 the page, where it moved last, at most eight boxes of selection: so
 what the server holds is one point per session on a page, dropped
 once it has not moved for 45 seconds and gone with the session. Who

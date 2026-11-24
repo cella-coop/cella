@@ -33,6 +33,8 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_standing(regprocedure, text) F
 -- counts: the person is no one the coop knows, or the first reason a
 -- registered standing gives, by its owner's name. A scope where no kind
 -- of person registers one bars no seat of a person it knows.
+-- Each is found by its oid alone, as `cella.covered` finds the authority:
+-- `holds` asks it of every seat a reader has, on every read.
 CREATE FUNCTION circle_person.unseated(person text, circle text, day date) RETURNS text
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
@@ -43,11 +45,10 @@ BEGIN
     RETURN 'no person the coop knows';
   END IF;
   FOR call IN
-    SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', n.nspname, p.proname,
+    SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', p.nspname, p.proname,
              p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype)
     FROM circle_person.standing s
-    JOIN pg_catalog.pg_proc p ON p.oid = s.fn
-    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = s.fn OFFSET 0) p
     ORDER BY s.owner, s.fn::text
   LOOP
     EXECUTE call INTO why USING unseated.person, unseated.circle, unseated.day;
@@ -335,10 +336,9 @@ DECLARE
   call text;
   found text;
 BEGIN
-  SELECT format('SELECT %I.%I($1)', n.nspname, p.proname) INTO call
+  SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) INTO call
   FROM circle_person.owning o
-  JOIN pg_catalog.pg_proc p ON p.oid = o.fn
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
   WHERE o.op = cella.action();
   IF call IS NULL THEN
     RETURN coalesce(payload ->> 'circle', circle.assembly());

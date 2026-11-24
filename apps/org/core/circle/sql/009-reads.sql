@@ -8,12 +8,14 @@
 -- in: those their mandates for `read` cover, and those a power the feats
 -- name covers. It does not depend on the row, so a policy asks it once
 -- per query, as `circle = ANY ((SELECT circle.reads(what))::text[])`.
+-- It asks `covered` in a subquery, so the planner, guessing how many
+-- circles it unnests, does not run it once more to count them.
 CREATE FUNCTION circle.reads(what text[]) RETURNS text[]
 LANGUAGE sql STABLE
 RETURN ARRAY(
   SELECT DISTINCT c
   FROM (
-    SELECT unnest(cella.covered('read'))
+    SELECT unnest((SELECT cella.covered('read')))
     UNION ALL
     SELECT unnest(cella.circles(w)) FROM unnest(reads.what) w
   ) x(c)

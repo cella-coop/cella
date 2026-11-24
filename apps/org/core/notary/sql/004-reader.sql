@@ -53,6 +53,12 @@ CREATE TABLE cella.reach (
 
 GRANT SELECT ON cella.authority, cella.reading, cella.reach TO PUBLIC;
 
+-- Each registered function is called by the name its oid has, looked up
+-- in the catalog by that oid alone (`LATERAL ... WHERE p.oid = ... OFFSET
+-- 0`): a registry is never analyzed, so joined plainly to `pg_proc` the
+-- planner guesses it holds a thousand rows and scans the whole catalog to
+-- hash it, on every read every policy asks it of.
+
 -- Whether the reader holds a power on the verdict date, as the authority
 -- says; no one does where none is registered. It runs as its owner, so
 -- the authority reads the seats and the members past the row-level
@@ -64,12 +70,11 @@ DECLARE
   call text;
   ok boolean;
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, NULL::%s, $3::%s)', n.nspname, p.proname,
+  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, NULL::%s, $3::%s)', p.nspname, p.proname,
            p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype, p.proargtypes[3]::regtype, p.proargtypes[4]::regtype)
   INTO call
   FROM cella.authority a
-  JOIN pg_catalog.pg_proc p ON p.oid = a.fn
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace;
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = a.fn OFFSET 0) p;
   IF call IS NULL OR power IS NULL OR cella.reader() IS NULL THEN
     RETURN false;
   END IF;
@@ -88,12 +93,11 @@ DECLARE
   call text;
   got text[];
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', n.nspname, p.proname,
+  SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', p.nspname, p.proname,
            p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype)
   INTO call
   FROM cella.authority a
-  JOIN pg_catalog.pg_proc p ON p.oid = a.covered
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace;
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = a.covered OFFSET 0) p;
   IF call IS NULL OR power IS NULL OR cella.reader() IS NULL THEN
     RETURN '{}';
   END IF;
@@ -144,10 +148,9 @@ BEGIN
     RETURN true;
   END IF;
   FOR call IN
-    SELECT format('SELECT %I.%I($1::%s, $2::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
+    SELECT format('SELECT %I.%I($1::%s, $2::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
     FROM cella.reach x
-    JOIN pg_catalog.pg_proc p ON p.oid = x.fn
-    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = x.fn OFFSET 0) p
     WHERE x.what = reaches.what
     ORDER BY x.owner
   LOOP
@@ -180,10 +183,9 @@ BEGIN
   END IF;
   out := ARRAY(SELECT g.key FROM cella.reading g WHERE g.what = reached.what AND g.key IS NOT NULL AND cella.may(g.power));
   FOR r IN
-    SELECT x.fn, CASE WHEN p.oid IS NOT NULL THEN format('SELECT %I.%I($1::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype) END AS call
+    SELECT x.fn, CASE WHEN p.oid IS NOT NULL THEN format('SELECT %I.%I($1::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype) END AS call
     FROM cella.reach x
-    LEFT JOIN pg_catalog.pg_proc p ON p.oid = x.keys
-    LEFT JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    LEFT JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = x.keys OFFSET 0) p ON true
     WHERE x.what = reached.what
     ORDER BY x.owner
   LOOP

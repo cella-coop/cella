@@ -40,11 +40,10 @@ DECLARE
   call text;
   ok boolean;
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s)', n.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
+  SELECT format('SELECT %I.%I($1::%s, $2::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
   INTO call
   FROM person.rights r
-  JOIN pg_catalog.pg_proc p ON p.oid = r.fn
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = r.fn OFFSET 0) p
   WHERE r.name = holds."right";
   IF call IS NULL OR actor IS NULL OR NOT person.known(actor, day) THEN
     RETURN false;

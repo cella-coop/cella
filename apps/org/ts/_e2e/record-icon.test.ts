@@ -6,6 +6,8 @@
 // change to it, in the project's own ink; clearing it, with the grid's
 // None, takes it away from both, back to Briefcase, as before. `SHOTS`
 // names where its screenshots go. Run by `cella test e2e record-icon`.
+
+// browsers: one at a time: each browser sets and clears the Shop's icon, which the others read, and their pages, on the same record, read it again as it changes
 // covers: project
 
 import { test } from 'node:test'

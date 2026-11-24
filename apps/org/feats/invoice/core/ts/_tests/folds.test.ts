@@ -3,8 +3,8 @@
 // issue spends the series' next number and refuses an entry naming
 // another, its name and address billed as their commitments; a send
 // keeps its first day; a payment folds under its id with its receipt,
-// and a merged one adds nothing; and a void keeps its reason as its
-// commitment. Run by `cella test slice invoice`.
+// and a merged one adds nothing; a void keeps its reason as its
+// commitment, and one made again is refused. Run by `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -72,4 +72,17 @@ test('a void folds on its day, its reason as its commitment', async () => {
   await fold('fold_void', 8, 'invoice:invoice:void', '2041-02-04', { invoice: 'T-2041-0002', voided: '2041-02-04', reason: commitment })
   assert.deepEqual(await one(`SELECT to_char(voided, 'YYYY-MM-DD') AS voided, reason FROM invoice.invoice WHERE id = 'T-2041-0002'`), { voided: '2041-02-04', reason: 'redacted' })
   assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM cella.commitment WHERE field = 'invoice.invoice.reason' AND subject = 'T-2041-0002'`)).n, '1')
+})
+
+test('a void made again is refused, even on its day with the same reason', async () => {
+  await db.query('SAVEPOINT again')
+  await assert.rejects(
+    fold('fold_void', 9, 'invoice:invoice:void', '2041-02-04', { invoice: 'T-2041-0002', voided: '2041-02-04', reason: commitment }),
+    (e: Error & { code?: string }) => {
+      assert.equal(e.code, '09000', e.message)
+      assert.match(e.message, /T-2041-0002/)
+      return true
+    },
+  )
+  await db.query('ROLLBACK TO SAVEPOINT again')
 })

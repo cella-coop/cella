@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -144,7 +144,8 @@ arrives at rung 3.
 
 Triggers raise SQLSTATE `09000`: a deferred one checks that the lines add
 up to the net; another keeps an issued invoice and its lines unchanged,
-sent once, voided once and not sent once voided. The app role may select,
+sent once, voided once and not sent once voided; a third refuses voiding
+one voided already, even on its day for the same reason. The app role may select,
 insert, set `sent`, `voided` and `reason`, and spend a series; the guards
 role, `cella_guards`, may select.
 

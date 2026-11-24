@@ -157,6 +157,22 @@ CREATE TRIGGER stays_issued BEFORE UPDATE ON invoice.invoice
 CREATE TRIGGER stays_issued BEFORE UPDATE OR DELETE ON invoice.line
   FOR EACH ROW EXECUTE FUNCTION invoice.stays_issued();
 
+-- An invoice is voided once. It fires by the columns an update sets, not
+-- by the values it changes, so voiding it again on the day of the first,
+-- for the same reason, is refused too; the reason's redaction sets no
+-- `voided`.
+CREATE FUNCTION invoice.voided_once() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.voided IS NOT NULL THEN
+    RAISE EXCEPTION '% was voided on %', OLD.id, OLD.voided USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER voided_once BEFORE UPDATE OF voided ON invoice.invoice
+  FOR EACH ROW EXECUTE FUNCTION invoice.voided_once();
+
 -- Where each invoice stands, read from its payments, in cents. A payment
 -- beyond the total is not refused: the excess is a credit owed to the
 -- client. On a voided invoice everything paid is owed back.

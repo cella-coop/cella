@@ -2228,7 +2228,12 @@ streams and a body's live session are, rather than a `query.live`: the
 browser closes it the moment its page leaves, where a live query's
 fetch is closed only once its cache entry is collected, and an
 `EventSource` is left out of the network's idle that the browser e2e
-waits for, where a streamed fetch keeps it from ever settling.
+waits for, where a streamed fetch keeps it from ever settling. A
+record's page in view so holds two of its browser's connections to the
+server, this stream and its body's live session, and a browser opens
+six at most to one server over HTTP/1.1: three such pages in view at
+once hold them all, and the next page asked of the server waits until
+one closes.
 
 **Only readers see it.** Someone's presence on a record is shown only
 to those who read the record, judged as the record's page's own read

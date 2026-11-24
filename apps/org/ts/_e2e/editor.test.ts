@@ -1015,6 +1015,16 @@ eachBrowser((name, launch) => {
   })
 
   describe('pages', () => {
+    // Each of these opens a page of its own, so the documents left open
+    // above are closed first: a document's page in view holds two of the
+    // browser's six connections to the server, its body's live session
+    // and its presence, and three such pages left open hold all six, so
+    // a fourth page never loads.
+    before(async () => {
+      await a?.close()
+      await bo?.close()
+    })
+
     it('shows the rate card, and the version a motion adopts', async () => {
       const page = await context.newPage()
       await page.goto(`${base}/documents/rate-card-2027`)

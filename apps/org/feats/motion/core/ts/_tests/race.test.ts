@@ -51,8 +51,12 @@ test('the second of two proposals at once waits on the first, and takes the year
   await b.query('BEGIN')
   const first = await propose(a, 'the first')
   const waiting = propose(b, 'the second')
+  // A fast failure, as a unique violation would be, names itself rather than timing out the wait below.
+  let failed: unknown
+  waiting.catch((e) => { failed = e })
   for (let i = 0; ; i++) {
     const { rows } = await watch.query<{ on: number[] }>('SELECT pg_blocking_pids($1) AS on', [pb])
+    if (failed) throw failed
     if (rows[0].on.includes(pa)) break
     assert.ok(i < 500, 'the second proposal waits on the first')
     await new Promise((r) => setTimeout(r, 10))

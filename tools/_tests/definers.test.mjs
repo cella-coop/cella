@@ -250,6 +250,24 @@ test('a revoke or a grant naming no arguments reaches the sole overload, or is a
   assert.match(ambiguous, /ledger\.opens\(int4\)/)
 })
 
+// DROP FUNCTION f, naming no arguments, is read the same way: it drops
+// the sole overload of f whatever its arguments, and so takes its
+// privileges, as a real drop does; Postgres itself refuses it, taking
+// neither, where f is overloaded.
+test('a DROP naming no arguments drops the sole overload, or is ambiguous, and takes its privileges', async () => {
+  const opens = audience('opens(text)')
+  const fixed = 'REVOKE EXECUTE ON FUNCTION ledger.opens(text) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.opens(text) TO cella_app;\n'
+  assert.equal(await check(opens + fixed, [executes]), '', 'revoked from PUBLIC and granted to the app, opens(text) is compliant')
+  const redone = await check(`${opens + fixed}DROP FUNCTION ledger.opens;\n${opens}`, [executes])
+  assert.match(redone, /yet any login may call it/, 'DROP FUNCTION opens, naming no arguments, drops the sole overload opens(text) and takes its privileges, which a recreate does not restore')
+
+  const both = audience('opens(text)') + audience('opens(int)')
+  const ambiguous = await check(`${both}DROP FUNCTION ledger.opens;\n`, [executes])
+  assert.match(ambiguous, /drops ledger\.opens, naming no arguments: ledger\.opens is overloaded, which Postgres refuses as ambiguous/)
+  assert.match(ambiguous, /ledger\.opens\(text\)/, 'the ambiguous drop reaches neither overload: both are still open')
+  assert.match(ambiguous, /ledger\.opens\(int4\)/)
+})
+
 test('REVOKE/GRANT on ROUTINE or PROCEDURE are read the same as on FUNCTION', async () => {
   const both = audience('totals()') + 'REVOKE EXECUTE ON ROUTINE ledger.totals() FROM PUBLIC;\nGRANT EXECUTE ON PROCEDURE ledger.totals() TO cella_app;\n'
   assert.equal(await check(both, [executes]), '')

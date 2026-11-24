@@ -23,9 +23,11 @@ eachBrowser((name, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/specimens/blocks`)
-      await page.waitForLoadState('networkidle')
-
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. Heading 1 is the first block
+      // this scenario reads.
       await page.getByRole('heading', { level: 2, name: 'Heading 1' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.getByRole('heading', { level: 3, name: 'Heading 2' }).waitFor()
       await page.getByRole('heading', { level: 4, name: 'Heading 3' }).waitFor()
       assert.ok(await page.getByText('A paragraph: plain text, nothing else to its shape.').isVisible())

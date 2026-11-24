@@ -70,12 +70,18 @@ eachBrowser((name, launch) => {
         // The sign-in page as a scope's server serves it, then the rest
         // signed in through the dev server's.
         let base = shell.base
-        const visit = async (path: string) => {
+        // The sidebar's Main navigation is what every signed-in page
+        // mounts; the sign-in page, before any sidebar exists, mounts
+        // its own card instead. Not `networkidle` alone: no browser
+        // promises a quiet network within the window a test can wait.
+        const nav = page.getByRole('navigation', { name: 'Main' })
+        const visit = async (path: string, ready = nav) => {
           await page.goto(`${base}${path}`)
-          await page.waitForLoadState('networkidle')
+          await ready.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
 
-        await visit('/sign-in')
+        await visit('/sign-in', page.locator('section.card'))
         found.push(...(await scan(page, scheme)))
 
         base = dev.base
@@ -85,7 +91,6 @@ eachBrowser((name, launch) => {
         // every one and gather what they list; then enter Settings, its
         // own sidebar, by the account menu's link, and gather its
         // collections too.
-        const nav = page.getByRole('navigation', { name: 'Main' })
         const shut = nav.locator('button.head[aria-expanded="false"]')
         const links = () => nav.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))
         const hrefs: string[] = []

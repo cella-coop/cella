@@ -59,10 +59,14 @@ eachBrowser((name, launch) => {
         const posts = answer(page)
         await posts.ready
         await page.goto(`${base}/specimens/settings`)
-        await page.waitForLoadState('networkidle')
         const at = `${name}, ${scheme}`
 
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The settings form is what
+        // this visit needs next.
         const form = page.locator('form.settings')
+        await form.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.equal(await form.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 1, `${at}: a setting only a motion changes says so by an icon beside its label`)
         assert.equal(await form.getByRole('button', { name: /Save/ }).count(), 0, `${at}: the form has no Save`)
         const own = form.getByLabel('Your name')

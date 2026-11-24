@@ -27,8 +27,13 @@ eachBrowser((name, launch) => {
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${base}/specimens/ink`)
-        await page.waitForLoadState('networkidle')
         const at = `${name}, ${scheme}`
+
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The Light theme region is
+        // what this visit needs next.
+        await page.getByRole('region', { name: 'Light theme' }).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
         for (const theme of ['Light', 'Dark']) {
           const region = page.getByRole('region', { name: `${theme} theme` })

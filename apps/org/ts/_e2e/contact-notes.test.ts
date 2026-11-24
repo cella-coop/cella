@@ -57,9 +57,11 @@ eachBrowser((name, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/contacts/${id}`)
-      await page.waitForLoadState('networkidle')
-
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The notes editor is what this
+      // visit needs next.
       await notes(page).locator('[data-body=edit]').waitFor({ timeout: 20_000 })
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(await page.getByRole('complementary', { name: 'Note', exact: true }).count(), 0, `${name}: the page has no Note field of its own`)
       assert.equal(await page.getByRole('button', { name: /^Save/ }).count(), 0, `${name}: the page has no Save button`)
       await shows(page, [before], `${name}: the Notes`)

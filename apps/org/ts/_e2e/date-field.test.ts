@@ -16,9 +16,14 @@ eachBrowser((name, launch) => {
       const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, 'camille@lanterne.example')
       const page = await context.newPage()
-      // A click before the page hydrates opens nothing.
-      await page.goto(`${base}/projects`, { waitUntil: 'networkidle' })
-      await page.getByRole('button', { name: 'New' }).click()
+      // A click before the page hydrates opens nothing. Not `networkidle`
+      // alone: no browser promises a quiet network within the window a
+      // test can wait. New is what this visit needs next.
+      await page.goto(`${base}/projects`)
+      const newButton = page.getByRole('button', { name: 'New' })
+      await newButton.waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await newButton.click()
       const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Start project' }) })
       const day = form.getByLabel('Due')
       const calendar = form.getByRole('button', { name: 'Choose a day' })

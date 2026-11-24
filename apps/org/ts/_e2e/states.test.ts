@@ -25,12 +25,16 @@ eachBrowser((name, launch) => {
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${base}/specimens/states`)
-        await page.waitForLoadState('networkidle')
         const at = `${name}, ${scheme}`
 
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. Legend's heading is what
+        // this visit needs next.
         const panel = page.getByRole('heading', { name: /^Import/ })
         const section = page.getByRole('heading', { name: /^Rows/ })
         const card = page.getByRole('heading', { name: /^Legend/ })
+        await card.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await panel.waitFor()
         await section.waitFor()
         await card.waitFor()

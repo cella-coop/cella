@@ -79,11 +79,15 @@ async function own(browser: Browser, actor: string) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
   await page.goto(`${shell.base}${profile(actor)}`)
-  await page.waitForLoadState('networkidle')
+  const form = page.locator('form[data-write="profile"]')
+  // Not `networkidle` alone: no browser promises a quiet network within
+  // the window a test can wait. The rename form is what this page is
+  // signed in to use.
+  await form.waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   return {
     errors,
     async rename(name: string) {
-      const form = page.locator('form[data-write="profile"]')
       await form.getByLabel('Name').fill(name)
       await form.getByRole('button', { name: 'Rename' }).click()
       const shown = page.locator('.outcome')

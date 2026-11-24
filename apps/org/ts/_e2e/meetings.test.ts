@@ -236,7 +236,11 @@ test('Malik writes them in the block editor, the meeting card drawn among the bl
       ['assembly-minutes', '/meetings/ag-2026-06-20'],
     ]) {
       await page.goto(`${base}${path}`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The Main navigation is what
+      // every one of these pages mounts.
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true })
     }
     assert.deepEqual(errors, [], 'the pages threw nothing')

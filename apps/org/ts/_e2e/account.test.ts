@@ -40,14 +40,20 @@ eachBrowser((name, launch) => {
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${base}/inbox`)
-        await page.waitForLoadState('networkidle')
-
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The Main navigation is what
+        // every visit here leads to.
         const nav = page.getByRole('navigation', { name: 'Main' })
+        await nav.waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+
         const account = nav.locator('.account')
         await account.getByRole('button').first().click()
         await account.getByRole('menuitem', { name: 'Settings' }).click()
         await page.waitForURL(`${base}/settings/account`)
-        await page.waitForLoadState('networkidle')
+        const form = page.locator('form.settings')
+        await form.getByLabel('Name').waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.deepEqual(
           (await nav.locator('ul').first().locator('a').allTextContents()).map((t) => t.trim()),
           ['Account', 'Devices'],
@@ -55,7 +61,6 @@ eachBrowser((name, launch) => {
         )
         assert.equal(await nav.locator('a[aria-current="page"]').textContent().then((t) => t?.trim()), 'Account', `${at}: the sidebar marks it`)
 
-        const form = page.locator('form.settings')
         const was = await form.getByLabel('Name').inputValue()
         assert.match(was, /^Camille/, `${at}: her name in force`)
         assert.equal(await chosen(form.getByLabel('Theme')), 'system', `${at}: the system's theme, as no cookie says otherwise`)
@@ -79,7 +84,11 @@ eachBrowser((name, launch) => {
         await page.screenshot({ path: `${shots}/account-saved-${name}-${scheme}.png`, fullPage: true })
 
         await page.reload()
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; the name field carrying the
+        // saved value is what the reload needs to have settled.
+        await form.getByLabel('Name').waitFor()
+        await page.waitForFunction((v) => (document.querySelector('form.settings input[name="name"]') as HTMLInputElement | null)?.value === v, renamed)
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.equal(await page.locator('html').getAttribute('data-theme'), other, `${at}: the theme stands after a reload`)
         assert.equal(await chosen(form.getByLabel('Theme')), other)
         assert.equal(await form.getByLabel('Name').inputValue(), renamed, `${at}: the name stands after a reload`)

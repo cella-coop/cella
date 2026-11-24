@@ -265,7 +265,10 @@ test('a motion suspending Chloé, suspended since, and Sofia forgoes Chloé\'s s
   assert.equal(closed.state, 'settled', closed.reason)
   assert.equal(shell.signed, 1)
   const [chloes, sofias] = closed.then
-  const why = 'this write suspended no one: the member is suspended since 2026-10-31, and only an active member is suspended'
+  // The lifecycle refuses her suspended already, naming no one in the log.
+  const why = chloes.reason ?? ''
+  assert.match(why, /suspended/)
+  assert.doesNotMatch(why, /@/)
   assert.deepEqual([closed.then.length, chloes.op, chloes.state, chloes.forgone, chloes.reason], [2, 'membership:member:suspend', 'refused', true, why])
   assert.deepEqual([sofias.op, sofias.state], ['membership:member:suspend', 'settled'])
   const close = String(before + 1)

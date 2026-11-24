@@ -163,9 +163,10 @@ export async function accept(input: Accept, deps: Deps): Out<'membership:member:
 
 // A suspension or an exclusion, each citing the motion that asks it, or a
 // withdrawal, the member's own, citing none. The status moves only along
-// its lifecycle (`membership.moves`); `membership.ends` checks the write
-// moved it, the membership-motion graft's guard that the cited motion
-// asks it, membership-motion's that it carried; and
+// its lifecycle, and once (`membership.moves`): a member suspended or
+// exited already is refused by it, even that day. `membership.ends`
+// checks the write moved it, the membership-motion graft's guard that
+// the cited motion asks it, membership-motion's that it carried; and
 // `membership.withdraws` that a withdrawal is the actor's own.
 // An exit is the hook the books hang on: once it settles, a graft joining
 // the books reacts to `membership:member:exclude` with a write of its own,
@@ -185,15 +186,15 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
     state: async (tx) => {
       const { rows } = await tx.query<{ on: string }>(
         `UPDATE membership.member SET status = $2, ${status} = cella.verdict_date(), exit = $3
-         WHERE address = $1 AND status <> $2
+         WHERE address = $1
          RETURNING to_char(${status}, 'YYYY-MM-DD') AS on`,
         [input.member, status, exit],
       )
-      // A member who left withdrawing again is refused before the notary
-      // rather than logged twice; a carried write moving no one is left to
-      // its guards, which refuse it and let the motion's next action go.
+      // Someone who is no member withdrawing is refused before the notary;
+      // a carried write naming no one is left to its guards, which refuse
+      // it and let the motion's next action go.
       if (!rows[0] && op === 'membership:member:withdraw') {
-        throw new Error(`${input.member} is no member, or is ${status} already`)
+        throw new Error(`${input.member} is no member`)
       }
       return { member: input.member, on: rows[0]?.on ?? '' }
     },

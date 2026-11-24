@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -54,8 +54,10 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   days it was `invited`, `applied`, `suspended` and `exited`, and for an
   exited member how they left, `exit`: `withdrew` by their own right or
   `excluded` by a motion, set by the write that made them exited and
-  none before. A trigger lets a status
-  move only along that lifecycle, raising SQLSTATE `09000` otherwise. The
+  none before. A trigger lets a status move only along that lifecycle,
+  and once: a write setting the status it holds already is refused, even
+  on the day of the move, its reason naming no one as the guards' do;
+  it raises SQLSTATE `09000` for every move it refuses. The
   app role may select, insert and update; the guards role, `cella_guards`,
   may select.
   Its statuses are its lifecycle in the models too (`models/status.ts`),
@@ -168,8 +170,8 @@ commitment.
   invitation taken up already or a device enrolled already is refused
   before the notary.
 - `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: makes an invited member active since `cella.verdict_date()` with their shares; a member not invited is left as they are, for the guards to refuse. Submits `{ member, shares, motion }`.
-- `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, and a member who left withdrawing again before the notary.
-- `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. `membership-motion` carries them out when the motion that asks them passes.
+- `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again by the lifecycle's trigger, and someone who is no member before the notary.
+- `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused by the lifecycle's trigger. `membership-motion` carries them out when the motion that asks them passes.
 - `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-patronage-transaction`'s `employ` adds the shares an associate's part of the work share buys.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 

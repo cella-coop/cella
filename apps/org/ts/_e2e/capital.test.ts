@@ -344,8 +344,8 @@ test('Amina withdraws by her own right, followed by her own freeze and withdrawa
     ],
   })
   assert.equal((await one<{ exit: string }>('SELECT exit FROM membership.member WHERE address = $1', [amina])).exit, 'withdrew')
-  // Gone, she withdraws no more.
-  await assert.rejects(withdraw({ member: amina }, as(amina)), /amina@lanterne\.example is no member, or is exited already/)
+  // Gone, she withdraws no more: the lifecycle refuses her exited already.
+  assert.match(reason(await withdraw({ member: amina }, as(amina))), /exited/)
   // Hugo withdraws the same day, alone; his own freeze and withdrawal
   // follow only once later terms are adopted.
   settled(await withdraw({ member: hugo }, alone(hugo)))

@@ -11,8 +11,12 @@ CREATE TABLE membership.member (
   shares integer NOT NULL DEFAULT 0 CHECK (shares >= 0)
 );
 
--- A membership moves only along its lifecycle; anything else is refused
--- whatever wrote it.
+-- A membership moves only along its lifecycle, each move once; anything
+-- else is refused whatever wrote it. It fires by the columns an update
+-- sets, not by the values it changes, so a status set to the one it holds
+-- is refused as made already, even on the day of the move, its reason
+-- naming no one, as the guards' do, since a carried one is forgone in
+-- the log with it.
 CREATE FUNCTION membership.moves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.status <> OLD.status AND (OLD.status, NEW.status) NOT IN (
@@ -20,6 +24,11 @@ BEGIN
     ('active', 'exited'), ('suspended', 'exited')
   ) THEN
     RAISE EXCEPTION '% is %, and cannot become %', OLD.address, OLD.status, NEW.status
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF NEW.status = OLD.status THEN
+    RAISE EXCEPTION 'the member is % already, since %', OLD.status,
+      CASE OLD.status WHEN 'suspended' THEN OLD.suspended WHEN 'exited' THEN OLD.exited WHEN 'active' THEN OLD.since ELSE OLD.invited END
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

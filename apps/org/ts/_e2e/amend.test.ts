@@ -524,12 +524,17 @@ eachBrowser((name, launch) => {
           const errors: string[] = []
           page.on('pageerror', (e) => errors.push(e.message))
           await page.goto(`${dev.base}/circles/web`)
-          await page.waitForLoadState('networkidle')
-          await page.getByRole('navigation', { name: 'Circle tabs' }).getByRole('link', { name: 'Settings' }).click()
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The Settings tab is what
+          // this visit needs next.
+          const tabs = page.getByRole('navigation', { name: 'Circle tabs' })
+          await tabs.getByRole('link', { name: 'Settings' }).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await tabs.getByRole('link', { name: 'Settings' }).click()
           await page.waitForURL(`${dev.base}/circles/web?tab=settings`)
-          await page.waitForLoadState('networkidle')
-
           const form = page.locator('form.settings').first()
+          await form.getByLabel('Name').waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await form.getByLabel('Name').inputValue(), was, `${at}: its name in force`)
           assert.equal(await chosen(form.getByLabel('Decides by')), 'consent', `${at}: its procedure in force`)
           assert.equal(await form.getByRole('button', { name: 'Assembly changes this by motion' }).count(), 3, `${at}: each term wears the assembly's motion icon`)
@@ -564,14 +569,18 @@ eachBrowser((name, launch) => {
           assert.deepEqual(states(await decided(motion)), [['circle:circle:amend', 'settled', '']], `${at}: its close renames Web`)
 
           await page.goto(`${dev.base}/circles/web`)
-          await page.waitForLoadState('networkidle')
-          assert.equal(await page.locator('h1.record').textContent().then((t) => t?.trim()), renamed, `${at}: the circle's page names it so`)
+          // Not `networkidle` alone, as above; the record's own heading,
+          // carrying the renamed value, is what this visit needs.
+          const heading = page.locator('h1.record')
+          await heading.filter({ hasText: renamed }).waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          assert.equal(await heading.textContent().then((t) => t?.trim()), renamed, `${at}: the circle's page names it so`)
           // Seen through it, the selector names the circle as it is now.
           // The native form's POST redirects before it draws the lensed
           // page, so its name arrives after `networkidle` settles: wait
           // for the selector's own text, not a fixed pause.
           await page.getByRole('button', { name: 'View as this circle' }).click()
-          await page.waitForLoadState('networkidle')
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           const coopName = page.locator('.coop .name')
           await coopName.filter({ hasText: renamed }).waitFor()
           assert.equal(await coopName.textContent().then((t) => t?.trim()), renamed, `${at}: the coop selector names it so`)

@@ -34,12 +34,17 @@ eachBrowser((browserName, launch) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${base}/tasks`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: Firefox, on a cold profile's first
+      // navigation, can stay busy past the test's window. A card in Next
+      // is what the drag needs; the short, best-effort wait after it lets
+      // what is still loading settle.
+      const lane = (name: string) => page.locator(`[data-drop-list="${name}"]`)
+      await lane('next').locator('a[data-drag-item]').first().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
       // The board splits into a swimlane per project, each with the whole
       // set of columns under the one header row; a card moves within its
       // own lane, so Active is its lane's.
-      const lane = (name: string) => page.locator(`[data-drop-list="${name}"]`)
       const first = lane('next').locator('a[data-drag-item]').first()
       const id = await first.getAttribute('data-drag-id')
       assert.ok(id, 'Next holds a card')
@@ -75,7 +80,8 @@ eachBrowser((browserName, launch) => {
       const { rows: entries } = await su.query(`SELECT count(*)::int AS n FROM cella.log WHERE op = 'task:task:move' AND actor = $1`, [camille])
       assert.ok(entries[0].n >= 1, 'the move is in the log, as hers')
       await page.reload()
-      await page.waitForLoadState('networkidle')
+      await held().waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       assert.equal(await held().count(), 1, 'drawn again, it is still in Active')
 
       // A click is not a drag: it opens the task.

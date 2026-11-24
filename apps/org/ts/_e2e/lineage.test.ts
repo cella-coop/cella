@@ -84,15 +84,21 @@ test('in every browser, light and dark, the walk is clicked through from Brand\'
         const page = await context.newPage()
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
+        const chain = page.getByRole('complementary', { name: 'Chain', exact: true })
         const open = async (to: string) => {
           await page.locator(`a[href="/mandates/${to}"]`).first().click()
           await page.waitForURL(`${dev.base}/mandates/${to}`)
-          await page.waitForLoadState('networkidle')
+          // Not `networkidle` alone: no browser promises a quiet network
+          // within the window a test can wait. The Chain panel is what
+          // every mandate page draws and what each caller reads next.
+          await chain.waitFor()
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
         await page.goto(`${dev.base}/circles/brand?tab=roles`)
-        await page.waitForLoadState('networkidle')
+        // The roles tab's link to the deep mandate is what open() needs next.
+        await page.locator(`a[href="/mandates/${deep}"]`).first().waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await open(deep)
-        const chain = page.getByRole('complementary', { name: 'Chain', exact: true })
         // A page is drawn once its query answers, after the address.
         await chain.getByText('this one').first().waitFor()
         assert.match((await chain.textContent()) ?? '', /this one/, `${engine}, ${scheme}: the chain marks its mandate`)

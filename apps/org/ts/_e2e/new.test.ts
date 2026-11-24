@@ -41,7 +41,14 @@ const context = (browser: Browser, scheme: 'light' | 'dark') =>
 
 const visit = async (page: Page, base: string, path: string) => {
   await page.goto(`${base}${path}`)
-  await page.waitForLoadState('networkidle')
+  // Not `networkidle` alone: no browser promises a quiet network within
+  // the window a test can wait, and Firefox, on a cold profile's first
+  // navigation, can stay busy past it. The Main navigation is what every
+  // visit here leads to, New's button among its collections' pages; the
+  // short, best-effort wait after it just gives whatever is still
+  // loading a chance to settle before the next step.
+  await page.getByRole('navigation', { name: 'Main' }).waitFor()
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }
 
 // Every collection the sidebar mounts for Camille, in each circle she

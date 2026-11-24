@@ -40,18 +40,25 @@ eachBrowser((name, launch) => {
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${base}/settings/organization`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone: no browser promises a quiet network
+        // within the window a test can wait. The settings form is what
+        // this visit needs next.
+        const form = page.locator('form.settings')
+        await form.getByLabel('Seat').waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         const sidebar = page.getByRole('complementary', { name: 'Changes to propose' })
         assert.equal(await sidebar.count(), 0, `${name}: nothing waits yet`)
 
-        const form = page.locator('form.settings')
         await form.getByLabel('Seat').fill(seat)
         await form.getByLabel('Seat').press('Tab')
         await basket(page, 'Assembly').waitFor()
         assert.equal(await page.getByRole('dialog').count(), 0, `${name}: the seat opens no dialog`)
 
         await page.goto(`${base}/settings/rules/web`)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; the basket carrying over the
+        // seat change is what this visit needs.
+        await basket(page, 'Assembly').waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.match((await basket(page, 'Assembly').textContent()) ?? '', /1 change to propose to Assembly/, `${name}: the change waits on another page`)
         await choose(page.locator('form.settings').getByLabel(/Reactions on comments/), 'off')
         await basket(page, 'Assembly').getByRole('heading', { name: '2 changes to propose to Assembly' }).waitFor()
@@ -59,8 +66,8 @@ eachBrowser((name, launch) => {
         assert.equal(await page.locator('form.settings').getByRole('button', { name: 'Proposed to Assembly' }).count(), 1, `${name}: the field wears the proposed icon`)
 
         await page.reload()
-        await page.waitForLoadState('networkidle')
         await basket(page, 'Assembly').getByRole('heading', { name: '2 changes to propose to Assembly' }).waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         assert.equal(await chosen(page.locator('form.settings').getByLabel(/Reactions on comments/)), 'off', `${name}: after a reload the field shows the change waiting`)
         await page.screenshot({ path: `${shots}/basket-${name}.png`, fullPage: true })
 

@@ -121,8 +121,10 @@ eachBrowser((engine, launch) => {
         await page.getByLabel('Rename view Untitled view').fill('Mine')
         await page.getByLabel('Rename view Untitled view').press('Enter')
         await page.waitForURL(/[?&]v=c-/)
-        await page.waitForLoadState('networkidle')
+        // Not `networkidle` alone, as above; the Mine chip is what this
+        // save needs to have drawn.
         await chip('Mine').waitFor()
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 
         // Shift+F10 on the focused chip: the menu on its first item.
         await chip('Mine').focus()

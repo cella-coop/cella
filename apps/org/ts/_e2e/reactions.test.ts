@@ -108,7 +108,11 @@ eachBrowser((name, launch) => {
       const page = await context.newPage()
       page.on('pageerror', (e) => errors.push(`${actor}: ${e.message}`))
       await page.goto(`${dev.base}${path}`)
-      await page.waitForLoadState('networkidle')
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. The Main navigation is what
+      // every page `open` visits mounts.
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       return page
     }
     const task = async (scheme: 'light' | 'dark' = 'light') => {
@@ -122,8 +126,9 @@ eachBrowser((name, launch) => {
       const page = await open(camille, '/circles/web?tab=settings')
       await page.getByRole('link', { name: 'See its rules' }).click()
       await page.waitForURL(`${dev.base}/settings/rules/web`)
-      await page.waitForLoadState('networkidle')
       const form = page.locator('form.settings')
+      await form.getByLabel(/Reactions on comments/).waitFor()
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await choose(form.getByLabel(/Reactions on comments/), value)
       await page.screenshot({ path: `${shots}/rules-${value}-${name}.png`, fullPage: true })
       const dialog = await review(page, 'Assembly')

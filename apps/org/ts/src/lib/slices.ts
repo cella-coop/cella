@@ -65,8 +65,9 @@ const order = ['home', 'feature', 'platform']
 
 // The sidebar's navigation: what waits on the acting member; every
 // feature's collections, each naming the feat that owns it, of which the
-// sidebar shows those the circle the member is in enabled; and Settings'
-// pages, each first in its group, before its collections. `counts` are
+// sidebar shows those its circle shows, the menu items it does not hide,
+// enabling apart; and Settings' pages, each first in its group, before
+// its collections. `counts` are
 // the counted collections' rows for the acting member, by address, in the
 // lensed circle where there is a lens; `waiting`, all of them whatever
 // the lens.

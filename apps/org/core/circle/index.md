@@ -30,9 +30,11 @@ so no action of it is declared.
 | mandate | `id`, `grantee`, `issuer`, `parent?`, `power`, `policy`, `limit?`, `budget?`, `per?`, `procedure?`, `scope?`, `from`, `until?`, `revoked?` | the values of the mandate policy `policy` that grants it: its `grantee` is a role, an individual mandate, or a circle, a collective one; `issuer` is the circle whose motion adopted it, and `parent` the mandate it is issued under, none for one the assembly issues; `power` is an id; `limit` caps a single write, in cents, `budget` caps a cumulative total over its `per` ("month" or "year"); `procedure` names the procedure a motion acting under it is decided by, which passes down to every mandate issued under it, by name, since the motion feat holds procedures; `scope` is the condition on what it covers, a circle's id or `own`, the circle its holder holds the role in, none for the whole coop; `from` and `until` are the days its policy applies |
 | right | `id`, `right`, `power`, `policy`, `limit?`, `from`, `until?`, `revoked?` | the values of the right policy `policy`: a power the legal form gives every `person`, `member` or `employee` as such; no mandate, so no grantee |
 | feature group | `id`, `name`, `position` | a group of the coop's layout ([features](#features)): `id` it keeps whatever it is renamed; `position` its place among the groups, from 0 |
-| feature | `feat`, `group`, `position` | a feature the coop's layout enables: `feat` a feature the coop installed, by its schema; `group` the group it sits under, by id; `position` its place in the layout, from 0 |
+| feature | `feat`, `group`, `position` | a menu item the coop's layout lists, one collection of a feature (`feature.collection`); `group` the group it sits under, by id; `position` its place in the layout, from 0 |
 | shown | `circle`, `group` | a group of the layout a circle other than the root shows |
-| hidden | `circle`, `feat` | a feature of the layout a circle other than the root hides |
+| hidden | `circle`, `feat` | a menu item of the layout a circle other than the root hides |
+| known | `feat` | a feature the coop had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
+| enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
 
 A **power** is the id of something a write needs, such as `issue-invoice`

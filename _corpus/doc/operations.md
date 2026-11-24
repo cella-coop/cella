@@ -248,7 +248,7 @@ main, where a red is fixed first, and again on the release's commit
 before it deploys, with cella's module, demo and visitors VM tests and
 the host's own VM test. A release that fails any of them never deploys
 and is never tried again. Exposure is the graft architecture's: a feat a
-scope has not installed, or a circle's layout hides, is in the release
+scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone.
 
 Lanterne's demo at app.cella.coop is released this way from the

@@ -37,7 +37,7 @@ import { vote } from '@cella/org-motion/api'
 import { baseOf, createDoc, edits, outline, type LoroDoc } from '@cella/org-body/models'
 import { done, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
@@ -315,6 +315,7 @@ eachBrowser((name, launch) => {
       const newButton = page.getByRole('button', { name: 'New', exact: true })
       await newButton.waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await newButton.click()
       const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Propose' }) })
       await choose(form.locator('[role=combobox][data-name^="f.circle["]'), 'ag')
@@ -338,6 +339,7 @@ eachBrowser((name, launch) => {
       await shows(page, 'Ballot by instant-runoff', `${name}: the choice's ballot`)
       await page.getByRole('button', { name: 'Cast ballot' }).waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(page)
       await page.getByRole('button', { name: 'Cast ballot' }).click()
       await until(`SELECT FROM motion.vote WHERE motion = $1 AND member = $2 AND stance = 'consent'`, [motion.id, lea], 'cast Léa’s ballot')
       await context.close()
@@ -364,6 +366,7 @@ eachBrowser((name, launch) => {
       await shut.goto(`${served.base}/motions/${motion.id}`)
       await shut.getByRole('button', { name: 'Close motion' }).waitFor()
       await shut.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await hydrated(shut)
       await shut.getByRole('button', { name: 'Close motion' }).click()
       await until(`SELECT FROM proposal.proposal WHERE id = $1 AND state = 'adopted'`, [a], 'adopted the count’s winner')
       await shut.reload()

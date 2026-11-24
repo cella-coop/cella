@@ -114,6 +114,22 @@ $$;
 CREATE TRIGGER stays BEFORE UPDATE ON payslip.run
   FOR EACH ROW EXECUTE FUNCTION payslip.stays();
 
+-- A run is approved once. It fires by the columns an update sets, not by
+-- the values it changes, so approving it again on the day of the first,
+-- by the same approver, is refused too.
+CREATE FUNCTION payslip.approved_once() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.approved IS NOT NULL THEN
+    RAISE EXCEPTION 'the % run was approved on %', OLD.month, OLD.approved
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER approved_once BEFORE UPDATE OF approved ON payslip.run
+  FOR EACH ROW EXECUTE FUNCTION payslip.approved_once();
+
 -- A month has one run: a second is refused, whatever wrote it.
 CREATE FUNCTION payslip.once() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

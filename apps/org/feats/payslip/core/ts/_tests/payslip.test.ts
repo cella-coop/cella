@@ -106,13 +106,17 @@ test('a payslip\'s net is its gross less the employee\'s contributions', async (
   await db.query('ROLLBACK')
 })
 
-test('a run is paid only once approved; once approved its payslips never change, and once paid, nothing does', async () => {
+test('a run is approved once, even again on its day, and paid only once approved; once approved its payslips never change, and once paid, nothing does', async () => {
   await refused(() => db.query(`UPDATE payslip.run SET paid = '2026-11-02' WHERE month = '2026-10'`), /the 2026-10 run is not approved|run_check/)
   await db.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = 'camille@lanterne.example' WHERE month = '2026-10'`)
   await refused(() => db.query(`UPDATE payslip.payslip SET minutes = 1 WHERE month = '2026-10'`), /the 2026-10 run is approved: its payslips never change/)
   await refused(
     () => db.query(`UPDATE payslip.run SET approved = '2026-11-03', approver = 'julien@lanterne.example' WHERE month = '2026-10'`),
     /the 2026-10 run was approved on 2026-11-02/,
+  )
+  await refused(
+    () => db.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = 'camille@lanterne.example' WHERE month = '2026-10'`),
+    /2026-10/,
   )
   await db.query(`UPDATE payslip.run SET paid = '2026-11-02' WHERE month = '2026-10'`)
   await refused(() => db.query(`UPDATE payslip.run SET paid = '2026-11-03' WHERE month = '2026-10'`), /the 2026-10 run was paid on 2026-11-02/)

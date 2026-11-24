@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-11-20
+updated = 2026-11-24
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -67,8 +67,10 @@ Wages are owed whatever their size, so no power has a limit.
 ## Schema
 
 `payslip` (`core/sql/`): `terms`, `salary`, `run`, `payslip`; `due(month)`;
-`spread(month)`, why a run's pay is wider than the ratio; `stays` and
-`once`, triggers raising SQLSTATE `09000`. The app role may select,
+`spread(month)`, why a run's pay is wider than the ratio; `stays`,
+`once` and `approved_once`, which refuses approving a run again, even on
+the day and by the approver of the first, triggers raising SQLSTATE
+`09000`. The app role may select,
 insert runs and payslips, and set a run's approval and payment and a
 payslip's minutes; the guards role may select.
 

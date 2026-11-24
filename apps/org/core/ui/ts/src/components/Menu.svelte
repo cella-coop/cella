@@ -121,7 +121,7 @@
     }
   }}
   onscrollcapture={(e) => {
-    if (menu.open && !ours(e.target)) {
+    if (menu.open && !ours(e.target) && menu.moved()) {
       menu.close(false)
     }
   }}

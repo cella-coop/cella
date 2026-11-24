@@ -53,6 +53,9 @@ export class MenuState {
   said = $state('')
   readonly #own: () => Entry[]
   #target: HTMLElement | null = null
+  // Where the target stood as the menu opened, so a scroll that moved it
+  // is told from one that did not (`moved`).
+  #at: { x: number; y: number } | null = null
   #typed = ''
   #quiet: ReturnType<typeof setTimeout> | undefined
   #pressing: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null
@@ -93,6 +96,8 @@ export class MenuState {
   // target opens it with, where it serves many.
   show(at: Point, target: HTMLElement | null, keyed: boolean, opening: Opening | null = null) {
     this.#target = target
+    const r = target?.getBoundingClientRect()
+    this.#at = r ? { x: r.left, y: r.top } : null
     this.keyed = keyed
     this.opening = opening
     this.levels = [{ at, active: keyed ? end(this.entries(0), 'first') : -1 }]
@@ -110,6 +115,21 @@ export class MenuState {
     if (restore) {
       this.#target?.focus()
     }
+  }
+
+  // Whether the target moved since the menu opened, as a scroll moves it,
+  // or left the page: a menu under it would no longer be by it. A scroll
+  // that did not move it, of something beside it, or one the browser
+  // tells of late, as the focus scrolled the target into view just before
+  // it opened, leaves the menu where it is. With no target, any scroll
+  // counts.
+  moved(): boolean {
+    const t = this.#target
+    if (!t || !this.#at || !t.isConnected) {
+      return true
+    }
+    const r = t.getBoundingClientRect()
+    return r.left !== this.#at.x || r.top !== this.#at.y
   }
 
   // The level the keyboard moves in: the deepest one on an item, so a

@@ -334,6 +334,11 @@
   // A board's swimlanes: the field its rows group by, each lane holding
   // the whole set of columns; none for a single lane.
   const laning = $derived(columns.find((c) => c.key === swimlane(spec, typed)?.key))
+  // Its values, declared then held, a row naming none gathering under
+  // '', held back from `values`, the editors' choices, which never offer
+  // it; `cells` counts it as any other lane's, so its swimlane draws
+  // whenever a row holds none, never only while one is on the page.
+  const swimlanes = $derived(laning ? lanes(look, laning.key, [...(values[laning.key] ?? []), ...('' in cells ? [''] : [])], laning.states) : [])
   // The field a list, a table or a gallery groups its rows by,
   // where the view names one: a header over each group's rows, with its
   // value and how many rows it holds across every page, a chevron that
@@ -713,7 +718,7 @@
         by={grouped}
         lanes={lanes(look, grouped.key, values[grouped.key] ?? [], grouped.states)}
         swimlane={laning}
-        swimlanes={laning ? lanes(look, laning.key, values[laning.key] ?? [], laning.states) : []}
+        {swimlanes}
         collapsed={state.collapsed}
         oncollapse={(v) => state.toggleGroup(v)}
         {titled}

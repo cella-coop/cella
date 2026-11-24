@@ -17,6 +17,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, firefox, webkit, type Browser, type BrowserContext } from 'playwright-core'
+import type { Page } from 'playwright-core'
 
 const entry = new URL('../build/index.js', import.meta.url).pathname
 
@@ -166,4 +167,14 @@ export async function signIn(context: BrowserContext, base: string, actor: strin
   } finally {
     await page.close()
   }
+}
+
+// Waits for the root layout's own mark that the page has hydrated
+// (`html[data-hydrated]`, set in its `onMount`): every scenario's `goto`
+// calls this once, right after, so a click never lands on
+// server-rendered markup before its listener attaches, which opens
+// nothing and leaves the next wait (a `dialog[open]`, a `menuitem`) to
+// time out instead of saying why.
+export async function hydrated(page: Page) {
+  await page.locator('html[data-hydrated]').waitFor({ timeout: 20_000 })
 }

@@ -7,7 +7,7 @@ const op = 'contact-invoice:billing:link' satisfies keyof typeof actions
 // Links an invoice to the contact it bills; linking again moves it. The
 // graft's trigger refuses an invoice or a contact that does not exist. The
 // payload names the invoice's circle, which the guards read.
-export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Link & { circle: string }>> {
+export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Link & { circle?: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -18,7 +18,7 @@ export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof act
         [input.invoice, input.contact],
       )
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM invoice.invoice WHERE id = $1', [input.invoice])
-      return { ...input, circle: rows[0]?.circle ?? '' }
+      return { ...input, ...rows[0] }
     },
     payload: (v) => ({ ...v }),
   })

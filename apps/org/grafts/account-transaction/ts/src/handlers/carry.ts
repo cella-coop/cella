@@ -15,7 +15,7 @@ const op = 'account-transaction:entry:carry' satisfies keyof typeof actions
 // accounts it asked to open, with their labels, and those it opened;
 // `account_transaction.carries` checks both. It names the entry's circle,
 // which the guards read.
-export async function carry(entry: Entry, accounts: Open[], deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Posted & { opened: string[]; circle: string }>> {
+export async function carry(entry: Entry, accounts: Open[], deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Posted & { opened: string[]; circle?: string }>> {
   return write(deps, {
     op,
     request: { ...entry, accounts },
@@ -23,8 +23,8 @@ export async function carry(entry: Entry, accounts: Open[], deps: Deps): Promise
       const opened = await opening(tx, accounts)
       const posted = await record(tx, entry)
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM transaction.entry WHERE id = $1', [posted.entry])
-      return { ...posted, opened, circle: rows[0]?.circle ?? '' }
+      return { ...posted, opened, ...rows[0] }
     },
-    payload: (v) => ({ entry: v.entry, ...logged(entry), accounts, opened: v.opened, circle: v.circle }),
+    payload: (v) => ({ entry: v.entry, ...logged(entry), accounts, opened: v.opened, ...(v.circle === undefined ? {} : { circle: v.circle }) }),
   })
 }

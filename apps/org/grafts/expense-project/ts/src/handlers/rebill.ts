@@ -9,7 +9,7 @@ const op = 'expense-project:expense:rebill' satisfies keyof typeof actions
 // project it was under. `expense_project.files` checks it is the actor's
 // own, still open, and the project live. The payload names the expense's
 // circle, which the guards read.
-export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Rebill & { circle: string }>> {
+export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Rebill & { circle?: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -20,7 +20,7 @@ export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof
         [input.expense, input.project],
       )
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM expense.expense WHERE id = $1', [input.expense])
-      return { ...input, circle: rows[0]?.circle ?? '' }
+      return { ...input, ...rows[0] }
     },
     payload: (v) => ({ ...v }),
   })

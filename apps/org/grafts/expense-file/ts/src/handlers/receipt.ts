@@ -38,7 +38,7 @@ const op = 'expense-file:expense:attach' satisfies keyof typeof actions
 
 // Attaches a receipt to an expense already claimed, its member's own,
 // naming the expense's circle, which the guards read.
-export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle: string }>> {
+export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle?: string }>> {
   let stored: Stored | null = null
   return write(deps, {
     op,
@@ -46,8 +46,8 @@ export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof
     state: async (tx) => {
       stored = await attaching(tx, input.expense, input.file, deps.actor)
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM expense.expense WHERE id = $1', [input.expense])
-      return { expense: input.expense, file: stored.file, circle: rows[0]?.circle ?? '' }
+      return { expense: input.expense, file: stored.file, ...rows[0] }
     },
-    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), expense: v.expense, circle: v.circle }),
+    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), expense: v.expense, ...(v.circle === undefined ? {} : { circle: v.circle }) }),
   })
 }

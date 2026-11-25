@@ -9,7 +9,7 @@ const op = 'document-membership:version:read' satisfies keyof typeof actions
 // again keeps the first day. `document_membership.reads` refuses anyone's but
 // the actor's own. The payload names the version's circle, which the
 // guards read.
-export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Marked & { circle: string }>> {
+export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Marked & { circle?: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -21,7 +21,7 @@ export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof act
         [input.version, input.member],
       )
       const at = await tx.query<{ circle: string }>('SELECT circle FROM document.version WHERE id = $1', [input.version])
-      return { ...input, read: rows[0].read, circle: at.rows[0]?.circle ?? '' }
+      return { ...input, read: rows[0].read, ...at.rows[0] }
     },
     payload: (v) => ({ ...v }),
   })

@@ -11,7 +11,7 @@ const op = 'file-membership:member:attach' satisfies keyof typeof actions
 // class profile, and kept on their file. The log commits to its name and
 // BLAKE3; `file_membership.files` checks the rest. It names the member's
 // circle, which the guards read.
-export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle: string }>> {
+export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle?: string }>> {
   let stored: Stored | null = null
   return write(deps, {
     op,
@@ -20,8 +20,8 @@ export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof
       stored = await storing(tx, { ...input.file, class: 'profile', subject: input.member }, deps.actor)
       await tx.query('INSERT INTO file_membership.record (member, file) VALUES ($1, $2)', [input.member, stored.file])
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM membership.member WHERE address = $1', [input.member])
-      return { member: input.member, file: stored.file, circle: rows[0]?.circle ?? '' }
+      return { member: input.member, file: stored.file, ...rows[0] }
     },
-    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), member: v.member, circle: v.circle }),
+    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), member: v.member, ...(v.circle === undefined ? {} : { circle: v.circle }) }),
   })
 }

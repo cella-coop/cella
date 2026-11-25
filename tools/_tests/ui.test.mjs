@@ -375,6 +375,16 @@ test('a literal tone inside an expression is refused too, by file and line, as a
   // from the map it names
   assert.deepEqual(problems(block, component('', "<Value value={x} tone={x === 'done' ? standingTone[x] : undefined} />"), false), [])
   assert.deepEqual(problems(block, component('', "<Value value={x} tone={standingTone['done']} />"), false), [])
+  // a literal inside a call's arguments, or indexing a map by an
+  // expression that merely falls back to one, still reads the tone from
+  // the call or the map, not from the literal itself
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={toneOf(x, 'strict')} />"), false), [])
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={standingTone[x.kind ?? 'none']} />"), false), [])
+  // a template literal with no interpolation of its own is the bare
+  // literal the quoted form already refuses
+  assert.deepEqual(problems(block, component('', '<Value value={x} tone={`accent`} />'), false), [
+    `${block}:5: draws tone={\`accent\`} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
 })
 
 test('phosphor-svelte and Intl are the kit\'s; an import or a use outside it is refused by file and line, and the kit\'s own passes', () => {

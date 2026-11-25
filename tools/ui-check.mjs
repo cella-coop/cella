@@ -329,18 +329,33 @@ const routed = /(^|\/)src\/routes\/(.*\/)?\+(page|layout)(\.server)?\.ts$/
 const loads = /^\s*export\s+(const|let|var|(async\s+)?function)\s+load\b|^\s*export\s*\{[^}]*\bload\b[^}]*\}/m
 
 // Whether a `tone={…}` expression still holds a string literal once a
-// literal used only to compare (`x === 'a'`) or to key a map
-// (`tones['a']`) is read out of it first, since either still reads the
-// tone from elsewhere, a map's or a comparison's; what is left, as a
-// ternary's own branch (`cond ? 'accent' : undefined`) or the bare
-// expression itself, is the literal the quoted form already refuses.
-const literalTone = (expr) =>
-  /(["'])[^"']*\1/.test(
-    expr
-      .replace(/[=!]==?\s*(["'])[^"']*\1/g, '')
-      .replace(/(["'])[^"']*\1\s*[=!]==?/g, '')
-      .replace(/\[\s*(["'])[^"']*\1\s*\]/g, ''),
+// literal used only to compare (`x === 'a'`), to key a map or index a
+// call's arguments (`tones['a']`, `toneOf(x, 'a')`) is read out of it
+// first, since either still reads the tone from elsewhere, a map's, a
+// call's or a comparison's; what is left, as a ternary's own branch
+// (`cond ? 'accent' : undefined`) or the bare expression itself, quoted
+// or a backtick template with no `${…}` of its own, is the literal the
+// quoted form already refuses.
+const stripNested = (text, pattern) => {
+  let prev
+  do {
+    prev = text
+    text = text.replace(pattern, '')
+  } while (text !== prev)
+  return text
+}
+const literalTone = (expr) => {
+  const stripped = stripNested(
+    stripNested(
+      expr
+        .replace(/[=!]==?\s*(["'])[^"']*\1/g, '')
+        .replace(/(["'])[^"']*\1\s*[=!]==?/g, ''),
+      /\[[^[\]]*\]/g,
+    ),
+    /\([^()]*\)/g,
   )
+  return /(["'])[^"']*\1/.test(stripped) || (/`[^`]*`/.test(stripped) && !stripped.includes('${'))
+}
 
 // The problems of one source file. `path` is relative to the repository;
 // `ui` says whether it sits in the UI core.

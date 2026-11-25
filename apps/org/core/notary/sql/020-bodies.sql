@@ -6,11 +6,11 @@
 -- under whom the record is about, and any other as written.
 
 -- The registered personal body of a table, if any: its field and the
--- column naming its subject.
-CREATE FUNCTION cella.body_personal(record regclass) RETURNS TABLE (field text, subject text)
+-- column naming its subject, and the retention class it is kept under.
+CREATE FUNCTION cella.body_personal(record regclass) RETURNS TABLE (field text, subject text, class text)
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT p.schema || '.' || p.tab || '.' || p.col, p.subject
+  SELECT p.schema || '.' || p.tab || '.' || p.col, p.subject, p.class
   FROM cella.personal p
   JOIN pg_class c ON c.relname = p.tab
   JOIN pg_namespace s ON s.oid = c.relnamespace AND s.nspname = p.schema
@@ -97,11 +97,7 @@ DECLARE
   p record;
   who text;
 BEGIN
-  SELECT x.subject, x.class INTO p
-  FROM cella.personal x
-  JOIN pg_class c ON c.relname = x.tab
-  JOIN pg_namespace s ON s.oid = c.relnamespace AND s.nspname = x.schema
-  WHERE c.oid = body_erased.record AND x.col = 'body';
+  SELECT * INTO p FROM cella.body_personal(record);
   IF NOT FOUND THEN
     RETURN false;
   END IF;

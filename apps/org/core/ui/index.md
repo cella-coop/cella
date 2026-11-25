@@ -1694,13 +1694,14 @@ most every tenth of a second while the stream is open, and again as
 the page says it is there. As the browser starts to leave the page
 (`beforeunload`) the state says nothing more, no beat, no point and no
 caret, so no call of its own is under way as the browser cancels the
-page's loads, which WebKit reports as an error of the page's. A real
-unload ends the page before anything can say them again, so it says
-them again only once there is evidence the page stayed: a pointer or
-key pressed in the window, the page shown again or the document
-turning visible, or a heard answer that arrives at least five seconds
-after it started to leave, a navigation still uncommitted by then
-being no longer a concern.
+page's loads, which WebKit reports as an error of the page's. It says
+them again once there is evidence the page stayed: a pointer or key
+pressed in the window, the page shown again or the document turning
+visible, a heard answer that arrives at least five seconds after it
+started to leave, or those five seconds passing with no such sign at
+all. This is best-effort, not a guarantee: a navigation still
+uncommitted after five seconds, or a key pressed during a slow one,
+may still let a call run into the window WebKit would cancel loads in.
 
 `Carets` draws named carets at given screen positions, each in its
 person's ink, with its selection, if it has one, washed in it, fixed

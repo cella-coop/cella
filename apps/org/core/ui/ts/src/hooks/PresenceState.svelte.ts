@@ -62,10 +62,12 @@ const beat = 20
 // most, in milliseconds: the server refuses a session more than 20
 // times a second, across both.
 const pace = 100
-// How long, in milliseconds, a heard answer alone must follow
-// `beforeunload` before it counts as evidence the page stayed: well
-// past the window a real unload's cancellation falls in, so a
-// navigation still uncommitted after this is not a concern.
+// How long, in milliseconds, after `beforeunload` a page is still held
+// gated with no other evidence it stayed: a heard answer this long
+// after counts on its own, and leaving un-gates by itself once this
+// much time passes with no evidence at all, so a page that stayed
+// quiet, with no input, no pageshow and nothing heard, still says
+// where it is again rather than sitting gated until its next beat.
 const stayed = 5000
 
 // Who else is on a record's page, by address, and the record read again
@@ -81,16 +83,17 @@ const stayed = 5000
 // leave the page (`beforeunload`) it says nothing more, neither a beat
 // nor a point nor a caret, so no call is left under way as the browser
 // cancels the page's loads, which WebKit reports as an error of the
-// page's own. A real unload ends this code before anything runs again,
-// so staying gated costs nothing; what it must never do is take a
-// stream event in the old page's still-running loop as proof the page
-// stayed, since that loop keeps going for tens to hundreds of
-// milliseconds while the next page's response is still in flight. It
-// says them again only once it has evidence the page stayed: a pointer
-// or key pressed in the window, the page shown again or the document
-// turning visible, or a heard answer that arrives once `stayed`
-// milliseconds have passed since it started to leave, long past any
-// unload WebKit would still cancel for.
+// page's own; what it must never do is take a stream event in the old
+// page's still-running loop as proof the page stayed, since that loop
+// keeps going for tens to hundreds of milliseconds while the next
+// page's response is still in flight. It says them again once it has
+// evidence the page stayed: a pointer or key pressed in the window, the
+// page shown again or the document turning visible, a heard answer
+// that arrives once `stayed` milliseconds have passed since it started
+// to leave, or `stayed` itself passing with no such sign at all. This
+// is best-effort, not a guarantee: a navigation still uncommitted after
+// `stayed`, or a key pressed during a slow one, can let a call run
+// into the window WebKit would still cancel loads in.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
@@ -145,6 +148,7 @@ export class PresenceState {
     // too soon to trust.
     let leaving = false
     let leftAt = 0
+    let unleaveTimer: ReturnType<typeof setTimeout> | undefined
     const quiet = () => {}
     // Where the page points as it said it last, and as it is to say next,
     // and the wait its pace asks before it says it again.
@@ -190,10 +194,12 @@ export class PresenceState {
       clearInterval(timer)
       clearTimeout(pacing)
       clearTimeout(caretPacing)
+      clearTimeout(unleaveTimer)
       pacing = undefined
       caretPacing = undefined
-      window.removeEventListener('pointerdown', unleave)
-      window.removeEventListener('keydown', unleave)
+      unleaveTimer = undefined
+      window.removeEventListener('pointerdown', unleave, { capture: true })
+      window.removeEventListener('keydown', unleave, { capture: true })
       window.removeEventListener('pageshow', unleave)
       source?.close()
       source = null
@@ -211,7 +217,7 @@ export class PresenceState {
         seen = heard.changes
         before = true
         this.#heard = heard
-        if (leaving && Date.now() - leftAt >= stayed) {
+        if (leaving && performance.now() - leftAt >= stayed) {
           unleave()
         }
       })
@@ -250,26 +256,35 @@ export class PresenceState {
         return
       }
       leaving = true
-      leftAt = Date.now()
+      leftAt = performance.now()
       clearTimeout(pacing)
       clearTimeout(caretPacing)
       pacing = undefined
       caretPacing = undefined
-      window.addEventListener('pointerdown', unleave)
-      window.addEventListener('keydown', unleave)
+      window.addEventListener('pointerdown', unleave, { capture: true })
+      window.addEventListener('keydown', unleave, { capture: true })
       window.addEventListener('pageshow', unleave)
+      // A quiet room, with no input, no pageshow and no heard answer at
+      // all, still un-gates once `stayed` has passed: best-effort past
+      // that mark, since a page that stayed with no such sign would
+      // otherwise sit gated, and drop out of others' view, until its
+      // next beat.
+      unleaveTimer = setTimeout(unleave, stayed)
     }
-    // Evidence the page stayed past its leaving: a pointer or key, the
-    // page shown again, or (above) a heard answer old enough to trust.
-    // Also what `turned` reaches through `open` on a document that
-    // turns visible.
+    // Evidence the page stayed past its leaving: a pointer or key
+    // (captured, so a handler that stops propagation can't hide it),
+    // the page shown again, a heard answer old enough to trust (above),
+    // or `stayed` itself having passed with no answer at all. Also what
+    // `turned` reaches through `open` on a document that turns visible.
     const unleave = () => {
       if (!leaving) {
         return
       }
       leaving = false
-      window.removeEventListener('pointerdown', unleave)
-      window.removeEventListener('keydown', unleave)
+      clearTimeout(unleaveTimer)
+      unleaveTimer = undefined
+      window.removeEventListener('pointerdown', unleave, { capture: true })
+      window.removeEventListener('keydown', unleave, { capture: true })
       window.removeEventListener('pageshow', unleave)
       if (!pacing) {
         say()

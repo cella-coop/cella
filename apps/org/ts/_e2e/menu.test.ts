@@ -21,7 +21,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright-core'
 import { menu } from '@cella/org-ui/models'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-menu-shots'
 
@@ -112,6 +112,7 @@ eachBrowser((engine, launch) => {
         const save = page.getByRole('button', { name: 'Save this as a view' })
         await save.waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         const bar = page.getByRole('navigation', { name: 'Views' })
         const chip = (name: string) => bar.getByRole('link', { name, exact: true })
         const opened = (name: string) => page.getByRole('menu', { name, exact: true })

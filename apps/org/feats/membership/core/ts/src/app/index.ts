@@ -38,6 +38,7 @@ export const app: App = {
                 { label: 'Invited', value: m.invited, kind: 'date' as const },
                 { label: 'Member since', value: m.since, kind: 'date' as const },
                 ...(m.suspended ? [{ label: 'Suspended', value: m.suspended, kind: 'date' as const }] : []),
+                ...(m.reinstated ? [{ label: 'Reinstated', value: m.reinstated, kind: 'date' as const }] : []),
                 ...(m.exited ? [{ label: 'Exited', value: m.exited, kind: 'date' as const }] : []),
               ]
             : []),

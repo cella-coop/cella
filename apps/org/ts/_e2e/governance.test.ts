@@ -417,8 +417,8 @@ test('Chloé reinstated by the assembly\'s motion: carried out in the close\'s t
   const then = await closing(proposed.motion)
   assert.deepEqual(then.map((d) => [d.op, d.state]), [['membership:member:reinstate', 'settled']])
   assert.deepEqual(
-    await one(`SELECT status, to_char(suspended, 'YYYY-MM-DD') AS suspended FROM membership.member WHERE address = $1`, [chloe]),
-    { status: 'active', suspended: '2026-11-14' },
+    await one(`SELECT status, to_char(suspended, 'YYYY-MM-DD') AS suspended, to_char(reinstated, 'YYYY-MM-DD') AS reinstated FROM membership.member WHERE address = $1`, [chloe]),
+    { status: 'active', suspended: '2026-11-14', reinstated: '2027-01-29' },
   )
   settled(await log({ member: chloe, day: '2027-01-29', minutes: 60, billable: false }, as(chloe)))
   assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /chloe@lanterne\.example is active, not suspended/)

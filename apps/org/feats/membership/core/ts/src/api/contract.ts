@@ -9,7 +9,7 @@ export const contract: Record<string, Query> = {
     view: 'membership.members',
     published: true,
     by: [],
-    columns: ['address', 'status', 'since', 'shares', 'invited', 'suspended', 'exited', 'circle'],
+    columns: ['address', 'status', 'since', 'shares', 'invited', 'suspended', 'reinstated', 'exited', 'circle'],
     order: [],
   },
 }

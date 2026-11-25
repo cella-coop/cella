@@ -71,8 +71,9 @@ END
 $$;
 
 -- membership:member:suspend, reinstate, exclude and withdraw: the member
--- suspended, active again with their suspension's day kept, or exited as
--- excluded or withdrawn, on the entry's day, unless they stand so already.
+-- suspended, the last reinstatement's day cleared; active again, their
+-- reinstatement's day set and their suspension's kept; or exited as
+-- excluded or withdrawn; on the entry's day, unless they stand so already.
 CREATE FUNCTION membership.fold_ending(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -80,10 +81,10 @@ DECLARE
   on_day date := (entry ->> 'date')::date;
 BEGIN
   IF entry ->> 'op' = 'membership:member:suspend' THEN
-    UPDATE membership.member SET status = 'suspended', suspended = on_day, exit = NULL
+    UPDATE membership.member SET status = 'suspended', suspended = on_day, reinstated = NULL, exit = NULL
     WHERE address = p ->> 'member' AND status <> 'suspended';
   ELSIF entry ->> 'op' = 'membership:member:reinstate' THEN
-    UPDATE membership.member SET status = 'active'
+    UPDATE membership.member SET status = 'active', reinstated = on_day
     WHERE address = p ->> 'member' AND status = 'suspended';
   ELSE
     UPDATE membership.member SET status = 'exited', exited = on_day,

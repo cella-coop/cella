@@ -53,8 +53,11 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
 
 - `membership.member`, one row per address, with status (`invited`,
   `active`, `suspended`, `exited`), `since` (admitted) and shares, and the
-  days it was `invited`, `applied`, `suspended` and `exited`, and for an
-  exited member how they left, `exit`: `withdrew` by their own right or
+  days it was `invited`, `applied`, `suspended`, `reinstated` and
+  `exited`, `suspended` and `reinstated` bounding the latest suspension:
+  a suspension sets its day and clears `reinstated`, a reinstatement sets
+  `reinstated` and keeps `suspended`. For an exited member, how they
+  left, `exit`: `withdrew` by their own right or
   `excluded` by a motion, set by the write that made them exited and
   none before. A trigger lets a status move only along that lifecycle,
   and once: a write setting the status it holds already is refused, even
@@ -86,10 +89,13 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   admitted unable to sign, and nothing it wrote stays; a worker invited to
   join signs with the device their hire enrolled.
 - `membership.active(person, day)`, whether the person held an active
-  membership that day: admitted on or before it, and not yet suspended
-  nor gone. It is what a graft asks of an active member, rather than
-  reading the status; the record keeps one day per move, so a day inside
-  a suspension since lifted reads as active. It is who holds every
+  membership that day: admitted on or before it, not yet gone, and not
+  inside a suspension, from its day until the day it was lifted, or for
+  good if it never was. It is what a graft asks of an active member,
+  rather than reading the status, so a past day reads the same whatever
+  moves after it, an exit after a reinstatement among them; the record
+  keeps the latest suspension alone, so a day inside an earlier one, since
+  lifted, reads as active. It is who holds every
   member's right: `009-active.sql` registers it with core's person as
   `member`, by `person.register_right`
   ([rights](../../core/circle/index.md#rights)).
@@ -119,7 +125,7 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
-- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date, active again from a suspension, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
+- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
 Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
@@ -135,8 +141,9 @@ invited and applied that day, or applied where invited already; a link,
 its digest; an acceptance, the invitation by its key and its label's
 commitment; an admission, the member active with the shares it names; a
 suspension, an exclusion or a withdrawal, the member's status and day,
-unless they stand so already; a reinstatement, the member active again
-where suspended, their suspension's day kept; and an erasure nothing of its own, its
+a suspension clearing `reinstated`, unless they stand so already; a
+reinstatement, the member active again where suspended, `reinstated`
+its day and their suspension's day kept; and an erasure nothing of its own, its
 erasure folding as the notary carried it out. What `crediting`
 writes for an extender that credits shares folds by
 `membership.fold_credit`, which its fold calls: what the member holds

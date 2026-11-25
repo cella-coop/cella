@@ -2,7 +2,8 @@ import { literal, type Db } from '@cella/org-db'
 import { chips, type First, type Member } from '../models/member.ts'
 
 const columns = `m.address AS id, m.address, p.name, m.status, to_char(m.since, 'YYYY-MM-DD') AS since, m.shares,
-  to_char(m.invited, 'YYYY-MM-DD') AS invited, to_char(m.suspended, 'YYYY-MM-DD') AS suspended, to_char(m.exited, 'YYYY-MM-DD') AS exited`
+  to_char(m.invited, 'YYYY-MM-DD') AS invited, to_char(m.suspended, 'YYYY-MM-DD') AS suspended,
+  to_char(m.reinstated, 'YYYY-MM-DD') AS reinstated, to_char(m.exited, 'YYYY-MM-DD') AS exited`
 const from = 'membership.member m JOIN person.person p ON p.address = m.address'
 
 // Each person's membership, by their address, as its chip shows it under

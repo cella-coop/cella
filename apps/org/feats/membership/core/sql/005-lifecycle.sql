@@ -1,13 +1,16 @@
--- The days a membership moved: invited, applied, suspended and exited, beside
--- `since`, the day it was admitted; `applied` is the day an employee
--- asked to join by their right. A suspension lifted keeps its day
--- until the next. An exited member's `exit` says how they left: `withdrew`
+-- The days a membership moved: invited, applied, suspended, reinstated
+-- and exited, beside `since`, the day it was admitted; `applied` is the
+-- day an employee asked to join by their right. A suspension lifted keeps
+-- its day, and `reinstated` the day it was lifted, until the next
+-- suspension, which sets its own day and clears `reinstated`: the two
+-- bound the latest suspension. An exited member's `exit` says how they left: `withdrew`
 -- by their own right or `excluded` by a motion, set by the write that
 -- made them exited and none before.
 ALTER TABLE membership.member
   ADD COLUMN invited date,
   ADD COLUMN applied date,
   ADD COLUMN suspended date,
+  ADD COLUMN reinstated date,
   ADD COLUMN exited date,
   ADD COLUMN exit text CHECK (exit IN ('withdrew', 'excluded')),
   ADD CONSTRAINT exits CHECK (exit IS NULL OR status = 'exited');
@@ -28,8 +31,8 @@ END;
 
 -- membership:member:suspend, membership:member:reinstate,
 -- membership:member:exclude — the write left the member suspended on the
--- verdict date, active again from a suspension, or exited by exclusion on
--- the verdict date. The lifecycle lets an invited member become active
+-- verdict date, active again from a suspension on the verdict date, or
+-- exited by exclusion on the verdict date. The lifecycle lets an invited member become active
 -- too, which only admit does, so one never suspended is reinstated by no
 -- write. That the cited
 -- motion asks it is the membership-motion graft's guard on the same ops.
@@ -47,7 +50,8 @@ BEGIN ATOMIC
         || ', and only an active member is suspended'
     WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.suspended IS NULL
       THEN 'this write reinstated no one: the member was never suspended, and only a suspended member is reinstated'
-    WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.status <> 'active'
+    WHEN split_part(cella.action(), ':', 3) = 'reinstate'
+      AND (m.status <> 'active' OR m.reinstated IS DISTINCT FROM cella.verdict_date())
       THEN 'this write reinstated no one: the member is ' || m.status
         || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
         || ', and only a suspended member is reinstated'

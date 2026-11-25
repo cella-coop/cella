@@ -30,6 +30,7 @@ export interface Member {
   // The days the membership moved, where the records hold them.
   invited: string | null
   suspended: string | null
+  reinstated: string | null
   exited: string | null
 }
 

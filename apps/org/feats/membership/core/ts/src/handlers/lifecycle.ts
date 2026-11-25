@@ -180,12 +180,15 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
   const status = op === 'membership:member:suspend' ? 'suspended' : 'exited'
   // How an exited member left; a suspension leaves it none.
   const exit = { 'membership:member:suspend': null, 'membership:member:exclude': 'excluded', 'membership:member:withdraw': 'withdrew' }[op]
+  // A suspension clears the day the last one was lifted, so `suspended`
+  // and `reinstated` bound the latest.
+  const lifted = op === 'membership:member:suspend' ? ', reinstated = NULL' : ''
   return {
     op,
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ on: string }>(
-        `UPDATE membership.member SET status = $2, ${status} = cella.verdict_date(), exit = $3
+        `UPDATE membership.member SET status = $2, ${status} = cella.verdict_date(), exit = $3${lifted}
          WHERE address = $1
          RETURNING to_char(${status}, 'YYYY-MM-DD') AS on`,
         [input.member, status, exit],
@@ -208,7 +211,8 @@ export async function suspend(input: End, deps: Deps): Out<'membership:member:su
 }
 
 // A suspension lifted, citing the motion that asks it: the member active
-// again, the day of their suspension kept. One active, or exited, is
+// again from the verdict date, which `reinstated` keeps, the day of their
+// suspension kept too. One active, or exited, is
 // refused by the lifecycle's trigger, even that day; one invited, by
 // `membership.ends`, since only admit makes them active. The
 // membership-motion graft's guard checks the cited motion asks it.
@@ -218,8 +222,8 @@ export async function reinstate(input: End, deps: Deps): Out<'membership:member:
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ on: string }>(
-        `UPDATE membership.member SET status = 'active' WHERE address = $1
-         RETURNING to_char(cella.verdict_date(), 'YYYY-MM-DD') AS on`,
+        `UPDATE membership.member SET status = 'active', reinstated = cella.verdict_date() WHERE address = $1
+         RETURNING to_char(reinstated, 'YYYY-MM-DD') AS on`,
         [input.member],
       )
       return { member: input.member, on: rows[0]?.on ?? '' }

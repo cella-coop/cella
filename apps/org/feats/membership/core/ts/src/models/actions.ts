@@ -14,6 +14,8 @@ export const actions = {
   'membership:member:admit': ordered({ decide: 'consent', power: 'admit-member' }),
   // changes who votes; the cited motion suspends
   'membership:member:suspend': ordered({ power: 'suspend-member' }),
+  // changes who votes; the cited motion lifts a suspension, by the power that suspends
+  'membership:member:reinstate': ordered({ power: 'suspend-member' }),
   // a member leaves by their own right; the freeze of their capital follows it
   'membership:member:withdraw': ordered({ power: 'withdraw-membership' }),
   // freezes the capital account; the cited motion excludes the member

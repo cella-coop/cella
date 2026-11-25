@@ -26,8 +26,12 @@ BEGIN ATOMIC
   LEFT JOIN membership.member m ON m.address = p.address;
 END;
 
--- membership:member:suspend, membership:member:exclude — the write left
--- the member suspended, or exited by exclusion, on the verdict date. That the cited
+-- membership:member:suspend, membership:member:reinstate,
+-- membership:member:exclude — the write left the member suspended on the
+-- verdict date, active again from a suspension, or exited by exclusion on
+-- the verdict date. The lifecycle lets an invited member become active
+-- too, which only admit does, so one never suspended is reinstated by no
+-- write. That the cited
 -- motion asks it is the membership-motion graft's guard on the same ops.
 -- A carried one refused is forgone in the log with its reason, so the
 -- reason names no one: the member's status and its day.
@@ -41,6 +45,12 @@ BEGIN ATOMIC
       THEN 'this write suspended no one: the member is ' || m.status
         || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
         || ', and only an active member is suspended'
+    WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.suspended IS NULL
+      THEN 'this write reinstated no one: the member was never suspended, and only a suspended member is reinstated'
+    WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.status <> 'active'
+      THEN 'this write reinstated no one: the member is ' || m.status
+        || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
+        || ', and only a suspended member is reinstated'
     WHEN split_part(cella.action(), ':', 3) = 'exclude'
       AND (m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'excluded')
       THEN 'this write excluded no one: the member is ' || m.status
@@ -93,5 +103,6 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('membership:member:invite', 'membership.invites(jsonb)', 'membership'),
   ('membership:member:apply', 'membership.applies(jsonb)', 'membership'),
   ('membership:member:suspend', 'membership.ends(jsonb)', 'membership'),
+  ('membership:member:reinstate', 'membership.ends(jsonb)', 'membership'),
   ('membership:member:exclude', 'membership.ends(jsonb)', 'membership'),
   ('membership:member:withdraw', 'membership.withdraws(jsonb)', 'membership');

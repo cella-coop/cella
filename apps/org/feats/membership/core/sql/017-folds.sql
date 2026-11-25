@@ -70,9 +70,9 @@ BEGIN
 END
 $$;
 
--- membership:member:suspend, exclude and withdraw: the member suspended,
--- or exited as excluded or withdrawn, on the entry's day, unless they
--- stand so already.
+-- membership:member:suspend, reinstate, exclude and withdraw: the member
+-- suspended, active again with their suspension's day kept, or exited as
+-- excluded or withdrawn, on the entry's day, unless they stand so already.
 CREATE FUNCTION membership.fold_ending(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -82,6 +82,9 @@ BEGIN
   IF entry ->> 'op' = 'membership:member:suspend' THEN
     UPDATE membership.member SET status = 'suspended', suspended = on_day, exit = NULL
     WHERE address = p ->> 'member' AND status <> 'suspended';
+  ELSIF entry ->> 'op' = 'membership:member:reinstate' THEN
+    UPDATE membership.member SET status = 'active'
+    WHERE address = p ->> 'member' AND status = 'suspended';
   ELSE
     UPDATE membership.member SET status = 'exited', exited = on_day,
       exit = CASE entry ->> 'op' WHEN 'membership:member:exclude' THEN 'excluded' ELSE 'withdrew' END
@@ -118,6 +121,7 @@ SELECT cella.lets_fold('membership:member:link', 1, 'membership.fold_link(jsonb)
 SELECT cella.lets_fold('membership:member:accept', 1, 'membership.fold_accept(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:admit', 1, 'membership.fold_admit(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:suspend', 1, 'membership.fold_ending(jsonb)', 'membership');
+SELECT cella.lets_fold('membership:member:reinstate', 1, 'membership.fold_ending(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:exclude', 1, 'membership.fold_ending(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:withdraw', 1, 'membership.fold_ending(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:erase', 1, 'membership.fold_erase(jsonb)', 'membership');

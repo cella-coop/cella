@@ -5,7 +5,8 @@
 
   // Proposing what becomes of a membership, as it stands: admitting
   // someone invited, with the shares they subscribe; suspending an active
-  // member; excluding a member. The assembly decides, by its procedure;
+  // member; reinstating a suspended one; excluding a member. The
+  // assembly decides, by its procedure;
   // the close carries it out. A member's withdrawal, and the erasure of
   // their data once they have left, are their own, on their page, no
   // motion's. On an employee's own page, with no membership or only
@@ -18,7 +19,7 @@
     !data ? []
     : data.status === 'invited' ? [{ value: 'admit', label: 'Admit as a member' }]
     : data.status === 'active' ? [{ value: 'suspend', label: 'Suspend' }, { value: 'exclude', label: 'Exclude' }]
-    : data.status === 'suspended' ? [{ value: 'exclude', label: 'Exclude' }]
+    : data.status === 'suspended' ? [{ value: 'reinstate', label: 'Reinstate' }, { value: 'exclude', label: 'Exclude' }]
     : [],
   )
   const applies = $derived(

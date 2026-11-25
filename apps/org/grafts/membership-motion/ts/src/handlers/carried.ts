@@ -1,6 +1,6 @@
 import { done, write, type Deps, type Done } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
-import { admitting, exclude, suspend } from '@cella/org-membership/api'
+import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
 import { add, amend, arrange, create, enable, hide, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
 import { circles } from '@cella/org-motion/api'
 
@@ -52,6 +52,7 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
     run: (a, motion, deps, _, circle) => admit({ member: String(a.member), shares: Number(a.shares), motion, circle }, deps),
   },
   suspend: { op: 'membership:member:suspend', run: (a, motion, deps) => suspend({ member: String(a.member), motion }, deps) },
+  reinstate: { op: 'membership:member:reinstate', run: (a, motion, deps) => reinstate({ member: String(a.member), motion }, deps) },
   exclude: { op: 'membership:member:exclude', run: (a, motion, deps) => exclude({ member: String(a.member), motion }, deps) },
   policy: { op: 'motion:policy:adopt', run: (_, motion, deps, n) => circles.adopt({ motion, n }, deps) },
   end: { op: 'motion:policy:end', run: (_, motion, deps, n) => circles.end({ motion, n }, deps) },

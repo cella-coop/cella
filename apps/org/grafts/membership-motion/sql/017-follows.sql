@@ -2,6 +2,7 @@
 -- transaction: the actions a motion may decide, admissions among them.
 SELECT cella.lets_follow('motion:motion:close', 'membership:member:admit', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'membership:member:suspend', 'membership-motion');
+SELECT cella.lets_follow('motion:motion:close', 'membership:member:reinstate', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'membership:member:exclude', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'motion:policy:adopt', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'motion:policy:end', 'membership-motion');

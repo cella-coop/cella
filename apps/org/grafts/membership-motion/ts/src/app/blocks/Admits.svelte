@@ -3,7 +3,7 @@
   import { verbs, type Asked, type OnMotion } from '../../models/admission.ts'
 
   // What the motion asks of members: whom it admits, with the shares
-  // each subscribes, whom it suspends or lets go.
+  // each subscribes, whom it suspends, reinstates or lets go.
   let { data }: { data: OnMotion; id: string } = $props()
 
   const columns: Column<Asked>[] = [

@@ -11,7 +11,7 @@ const when = (form: Form) => {
 }
 
 // A proposal from a member's page: to admit them with their shares, to
-// suspend them or to exclude them.
+// suspend them, to reinstate them or to exclude them.
 export function standing(form: Form, member: string): Asking {
   const kind = form.get('kind')
   if (kind === 'admit') {
@@ -21,7 +21,7 @@ export function standing(form: Form, member: string): Asking {
     }
     return { kind, args: { member, shares }, ...when(form) }
   }
-  if (kind === 'suspend' || kind === 'exclude') {
+  if (kind === 'suspend' || kind === 'reinstate' || kind === 'exclude') {
     return { kind, args: { member }, ...when(form) }
   }
   throw new Error('choose what to propose')

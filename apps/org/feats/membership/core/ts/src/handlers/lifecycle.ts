@@ -207,6 +207,27 @@ export async function suspend(input: End, deps: Deps): Out<'membership:member:su
   return write(deps, ending('membership:member:suspend', input))
 }
 
+// A suspension lifted, citing the motion that asks it: the member active
+// again, the day of their suspension kept. One active, or exited, is
+// refused by the lifecycle's trigger, even that day; one invited, by
+// `membership.ends`, since only admit makes them active. The
+// membership-motion graft's guard checks the cited motion asks it.
+export async function reinstate(input: End, deps: Deps): Out<'membership:member:reinstate', Ended> {
+  return write(deps, {
+    op: 'membership:member:reinstate',
+    request: input,
+    state: async (tx) => {
+      const { rows } = await tx.query<{ on: string }>(
+        `UPDATE membership.member SET status = 'active' WHERE address = $1
+         RETURNING to_char(cella.verdict_date(), 'YYYY-MM-DD') AS on`,
+        [input.member],
+      )
+      return { member: input.member, on: rows[0]?.on ?? '' }
+    },
+    payload: (v) => ({ member: v.member, motion: input.motion }),
+  })
+}
+
 export async function exclude(input: End, deps: Deps): Out<'membership:member:exclude', Ended> {
   return write(deps, ending('membership:member:exclude', input))
 }

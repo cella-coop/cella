@@ -8,8 +8,8 @@ import type { Asking } from '../models/asking.ts'
 // decides it, by the procedure its requirements fix: a membership to
 // the assembly; a seat to another circle holding `seat-member`, or to the
 // assembly (`motion.decider`). The title says what is decided; the guards on the proposal check
-// the action and that circle's say over it. Admitting, suspending or
-// ending a membership, and giving or ending a seat, elect or remove a
+// the action and that circle's say over it. Admitting, suspending,
+// reinstating or ending a membership, and giving or ending a seat, elect or remove a
 // person, so they go to a secret ballot, as coops commonly do.
 export async function put(input: Asking, deps: Deps): Promise<Settled<Proposed> | Refused> {
   const circle = input.kind === 'seat' || input.kind === 'unseat' ? String(input.args.circle) : null
@@ -31,6 +31,7 @@ export async function put(input: Asking, deps: Deps): Promise<Settled<Proposed> 
   const titles: Record<Asking['kind'], string> = {
     admit: `Admit ${who} as a member`,
     suspend: `Suspend ${who}`,
+    reinstate: `Reinstate ${who}`,
     exclude: `Exclude ${who}`,
     seat: `Seat ${who} in ${found.circle}${as}`,
     unseat: `End ${who}'s seat in ${found.circle}${as}`,

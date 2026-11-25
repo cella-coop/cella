@@ -85,7 +85,7 @@ export interface Accepted {
   accepted: string
 }
 
-// A suspension or an exclusion, citing the motion that asks it.
+// A suspension, a reinstatement or an exclusion, citing the motion that asks it.
 export interface End {
   member: string
   motion: string

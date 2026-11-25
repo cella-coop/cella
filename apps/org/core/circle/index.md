@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 Core's circles: the coop's structure and the authority that flows

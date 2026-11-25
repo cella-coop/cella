@@ -3,7 +3,9 @@
 // this graft: the write names the task's circle, and the guard judges it
 // over that circle, so a task of Web's is assigned under a mandate of
 // edit-task scoped to Web, and refused under one scoped to Brand or to
-// the root. Run by `cella test slice membership-task`.
+// the root; and the graft's guard refuses unassigning a task that does
+// not exist, which the power alone, judged over the root, would let. Run
+// by `cella test slice membership-task`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,10 +21,13 @@ const reason = (out: { state: string; reason?: string }) => (out.state === 'refu
 
 before(async () => {
   await db.connect()
-  // Core's guard of the power alone judges the write: the guard of
-  // enabling, and every other, is dropped, so what refuses it is the
-  // scope of the actor's mandate.
-  await db.query(`DELETE FROM cella.guard WHERE op = 'membership-task:task:assign' AND fn <> 'circle_person.empowered(jsonb)'::regprocedure`)
+  // Core's guard of the power and the graft's own judge the write: the
+  // guard of enabling, and every other, is dropped, so what refuses it is
+  // the scope of the actor's mandate, or a task that is not there.
+  await db.query(
+    `DELETE FROM cella.guard WHERE op = 'membership-task:task:assign'
+       AND fn NOT IN ('circle_person.empowered(jsonb)'::regprocedure, 'membership_task.assigns(jsonb)'::regprocedure)`,
+  )
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
   // Any device signs for anyone, in place of core person's keyring.
@@ -35,6 +40,8 @@ before(async () => {
      INSERT INTO membership.member (address, status, since, shares) VALUES ('lea@test.example', 'active', '2022-01-10', 20)`,
   )
   await db.query(`INSERT INTO person.person (address, name) VALUES ('yusuf@test.example', 'Yusuf'), ('hugo@test.example', 'Hugo'), ('camille@test.example', 'Camille')`)
+  // The root's seats count for its active members alone.
+  await db.query(`INSERT INTO membership.member (address, status, since, shares) VALUES ('camille@test.example', 'active', '2022-01-10', 20)`)
   await db.query(
     `INSERT INTO circle.role (id, circle, name) VALUES ('web-ops', 'web', 'Web ops'), ('brand-ops', 'brand', 'Brand ops'), ('root-ops', circle.assembly(), 'Root ops')`,
   )
@@ -62,4 +69,9 @@ test("a task of Web's is assigned under a mandate scoped to Web, never one scope
   const out = await assign(task, as('yusuf@test.example'))
   assert.equal(out.state, 'settled', reason(out))
   assert.equal(out.state === 'settled' && out.value.circle, 'web')
+})
+
+test('a task that does not exist is not unassigned, even under a mandate scoped to the root', async () => {
+  const out = await assign({ task: 't-404', member: null }, as('camille@test.example'))
+  assert.equal(reason(out), 'no task t-404')
 })

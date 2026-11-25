@@ -583,7 +583,7 @@ SQL knows no feat's collections: an item is sound where it is
 collections a feat owns. A feature the coop installed since the layout
 was last arranged, which neither it lists by an item nor it knew then
 (`circle.known`, the features installed as it was arranged, its entry
-carrying them as `installed`), waits at the root's end in a default
+carrying them as `installed` and those that waited as `waiting`), waits at the root's end in a default
 group, `New` (`circle.waiting`), listed whole, which the shell
 draws as its feat's items, until the arranger places them; no other
 circle shows it. A feature that owns no collection, as policy,
@@ -673,20 +673,25 @@ row are ordered, since two opposite ones do not commute, and writes of
 two rows need no order between them
 ([conflicts](../../../../_corpus/doc/conflicts.md)).
 
-`circle.listing_flaw(circle, listing, was)` judges a layout: arranged at
-the root, which another circle never is; each entry a menu item of a
-feature installed, never a feature, which it names the items of, none
-twice, each under a group named, each group's items listed together,
-and a change from `was`. `circle.arranged` judges a layout written, by
-either op, against what its entry says it was, the group ids and the
-features installed it gives. `circle.row_flaw(circle, group)` judges a
+`circle.listing_flaw(circle, listing, was, waiting)` judges a layout:
+arranged at the root, which another circle never is; each entry a menu
+item of a feature installed, never a feature, which it names the items
+of, none twice, each under a group named, each group's items listed
+together, and a change from `was` or from what the layout knows: a
+listing spelt as `was` is sound while a feature waits in the default
+group (`waiting`, `circle.waiting()` before it), since arranged it
+knows that feature, so one leaving a waiting feature's items out of the
+menu dismisses it alone; with none waiting it changes nothing, and is
+refused. `circle.arranged` judges a layout written, by either op,
+against what its entry says it was, the group ids, the features
+installed and the features waiting it gives. `circle.row_flaw(circle, group)` judges a
 group's row: of a circle there is that is no root, which shows the
 whole layout, and of a group the layout has; `circle.item_flaw(circle,
 item)` a menu item's the same way, of an item the layout lists;
 `circle.showed` and `circle.hid`
 judge a row written, by either op, as its entry says it is. The layout
-folds by `circle.fold_arrange`, from the layout the entry says it was,
-its groups by the ids it gives; a row by `circle.fold_show` and
+folds by `circle.fold_arrange`, from the layout the entry says it was
+and the features it says waited, its groups by the ids it gives; a row by `circle.fold_show` and
 `circle.fold_hide`.
 
 A circle **enables** a feature by its own setting, one row of
@@ -1077,15 +1082,18 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   and **feature.arrange** the same at once, citing no motion, by the
   actor's own `arrange-features` over the root, ordered too, since two
   arrangements of the whole layout do not commute. Both commit the
-  listing, the ids its groups keep and the layout it replaced, as
-  `circle.features` spells it ([features](#features)).
-- **show** and **hide** set one row of a circle's, a group of the
-  layout it shows or not and a feature it hides or not, by the motion
-  each cites; **group.show** and **feature.hide** the same at once, by
-  the actor's own `arrange-features` over the circle. Each commits the
-  row and what it was, read under the circle's lock; ordered on that
-  row, since two opposite writes of one row do not commute, and never
-  over the whole listing.
+  listing, the ids its groups keep, the layout it replaced, as
+  `circle.layout()` spells it, the features installed as it is
+  arranged, `installed`, which the layout then knows, and those that
+  waited in the default group, `waiting` ([features](#features)).
+- **show**, **hide-item** and **enable** set one row of a circle's, a
+  group of the layout it shows or not, a menu item it hides or not and
+  a feature it enables or not, by the motion each cites; **group.show**,
+  **item.hide** and **feature.enable** the same at once, by the actor's
+  own `arrange-features` over the circle. Each commits the row and what
+  it was, read under the circle's lock; ordered on that row, since two
+  opposite writes of one row do not commute, and never over the whole
+  listing.
 - **role.make** makes a role in a circle, or a `*` role every working
   circle has, by the motion it cites: its name, duty and cap, and its
   id, which the motion's proposal took from its name: in lower case,
@@ -1131,8 +1139,8 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
 | amend | `amend-circle`, a collective mandate: the motion it cites changes this circle so | the assembly, by motion |
 | arrange | `arrange-features`, a collective mandate covering the root: the motion it cites arranges the coop's layout so | the assembly, by motion |
 | feature.arrange | `arrange-features`, a mandate on a seat covering the root | none in Lanterne: the assembly arranges it by motion |
-| show, hide | `arrange-features`, a collective mandate covering the circle: the motion it cites sets this row so | the circle itself, by its own motion, for every circle but Hiring, whose coordination does; the assembly any |
-| group.show, feature.hide | `arrange-features`, a mandate on a seat covering the circle | a circle's lead, their own circle's |
+| show, hide-item, enable | `arrange-features`, a collective mandate covering the circle: the motion it cites sets this row so | the circle itself, by its own motion, for every circle but Hiring, whose coordination does; the assembly any |
+| group.show, item.hide, feature.enable | `arrange-features`, a mandate on a seat covering the circle | a circle's lead, their own circle's |
 | role.make, role.amend | `amend-circle`, a collective mandate: the motion it cites makes or changes this role so | the assembly, by motion |
 | message | `discuss`, held in the circle | the circle's participants |
 | seat.add | `seat-member`, a collective mandate: the motion it cites gives this seat | the assembly, admitting a member; coordination, seating one in a working circle, and the assembly in coordination or itself |

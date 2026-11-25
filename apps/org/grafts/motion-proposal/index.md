@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-11-23
+updated = 2026-11-25
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -302,7 +302,8 @@ as a stance does.
   secret choice's ballot is logged by its commitment, an open one's as
   cast; and its marks are ones its method takes (`ballot_flaw`).
 - `motion_proposal.stands`, on `motion:motion:vote`: a stance on a choice
-  is the stance of its member's latest ballot.
+  is the stance of its member's latest ballot; one erasure redacted is
+  none cast, and the stance is refused until they cast again.
 - `motion_proposal.adopts`, on `proposal:proposal:adopt`: the cited
   motion adopts this proposal at this revision; for a choice, the count
   chose it, alone, and, under a majority, it carries the procedure's

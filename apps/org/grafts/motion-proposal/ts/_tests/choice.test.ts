@@ -211,6 +211,15 @@ test('a cast is refused off a choice, on one weighing fewer than two, off the ro
   )
   await db.query(`INSERT INTO motion.vote (receipt, motion, member, stance, at) VALUES ($1, $2, $3, 'for', '2026-11-03')`, [++receipt, m, at(1)])
   assert.equal(await guard('motion_proposal.stands', { motion: m, member: at(1), receipt }), null)
+
+  // A latest ballot erasure redacted is none cast: a stance is refused,
+  // naming the cast that gives it, not read as marks.
+  await db.query(`INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at) VALUES ('ag', $1, $2, $3, 'redacted', '2026-11-03')`, [++receipt, m, at(2)])
+  await db.query(`INSERT INTO motion.vote (receipt, motion, member, stance, at) VALUES ($1, $2, $3, 'for', '2026-11-03')`, [++receipt, m, at(2)])
+  assert.equal(
+    await guard('motion_proposal.stands', { motion: m, member: at(2), receipt }),
+    `${m} is a choice among proposals: its member's latest ballot is redacted, so cast a ballot again to give a stance on it`,
+  )
 })
 
 test('a motion carries one choice, never beside an adoption, naming no method of its own', async () => {

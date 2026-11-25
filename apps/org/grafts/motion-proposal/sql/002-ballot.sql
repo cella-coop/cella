@@ -340,18 +340,23 @@ BEGIN ATOMIC
 END;
 
 -- motion:motion:vote: a stance on a choice is the stance its member's
--- latest ballot gives, which its cast's reaction gives.
+-- latest ballot gives, which its cast's reaction gives; a latest ballot
+-- erasure redacted is none cast, which casting again gives.
 CREATE FUNCTION motion_proposal.stands(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT x.motion || ' is a choice among proposals: a stance on it is its member''s ballot''s, given as they cast it'
+  SELECT CASE
+    WHEN b.redacted THEN x.motion || ' is a choice among proposals: its member''s latest ballot is redacted, so cast a ballot again to give a stance on it'
+    ELSE x.motion || ' is a choice among proposals: a stance on it is its member''s ballot''s, given as they cast it'
+  END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, (payload ->> 'receipt')::bigint AS receipt) x
   JOIN motion_proposal.choice c ON c.motion = x.motion
   LEFT JOIN motion.vote v ON v.receipt = x.receipt
   LEFT JOIN LATERAL (
-    SELECT b.marks FROM motion_proposal.ballot b WHERE b.motion = x.motion AND b.member = x.member ORDER BY b.receipt DESC LIMIT 1
+    SELECT nullif(b.marks, 'redacted')::jsonb AS marks, b.marks = 'redacted' AS redacted
+    FROM motion_proposal.ballot b WHERE b.motion = x.motion AND b.member = x.member ORDER BY b.receipt DESC LIMIT 1
   ) b ON true
-  WHERE b.marks IS NULL OR v.stance IS DISTINCT FROM motion_proposal.stance(x.motion, x.member, b.marks::jsonb);
+  WHERE b.marks IS NULL OR v.stance IS DISTINCT FROM motion_proposal.stance(x.motion, x.member, b.marks);
 END;
 
 -- proposal:proposal:adopt: the cited motion adopts this proposal at this

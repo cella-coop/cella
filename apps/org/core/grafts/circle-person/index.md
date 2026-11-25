@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 Core's graft joining the circles to the people, two of org's core feats

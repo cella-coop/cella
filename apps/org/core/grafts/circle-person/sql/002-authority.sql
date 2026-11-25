@@ -331,7 +331,7 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, tex
 -- record or writes it there, and the root's, the assembly's, where it
 -- names none.
 CREATE FUNCTION circle_person.owning_circle(payload jsonb) RETURNS text
-LANGUAGE plpgsql STABLE AS $$
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
   found text;

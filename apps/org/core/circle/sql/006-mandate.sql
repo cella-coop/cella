@@ -400,20 +400,25 @@ END;
 -- migration takes over another's setting. It inserts first, waiting on
 -- another session's insert of the name, and reads the owner only once
 -- one holds it, so the later of two first registrations at once is
--- refused in the same words, never by the bare primary key.
+-- refused in the same words, never by the bare primary key; a name
+-- whose row is gone before it is read is inserted again.
 CREATE FUNCTION circle.register_setting(name text, "default" text, owner text) RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
   held text;
 BEGIN
-  INSERT INTO circle.setting (name, "default", owner)
-  VALUES (register_setting.name, register_setting."default", register_setting.owner)
-  ON CONFLICT ON CONSTRAINT setting_pkey DO NOTHING;
-  IF FOUND THEN
-    RETURN;
-  END IF;
-  SELECT s.owner INTO held FROM circle.setting s WHERE s.name = register_setting.name FOR UPDATE;
+  LOOP
+    INSERT INTO circle.setting (name, "default", owner)
+    VALUES (register_setting.name, register_setting."default", register_setting.owner)
+    ON CONFLICT ON CONSTRAINT setting_pkey DO NOTHING;
+    IF FOUND THEN
+      RETURN;
+    END IF;
+    SELECT s.owner INTO held FROM circle.setting s WHERE s.name = register_setting.name FOR UPDATE;
+    -- The row the insert met is gone before it could be read: insert again.
+    EXIT WHEN FOUND;
+  END LOOP;
   IF held = register_setting.owner THEN
     UPDATE circle.setting s SET "default" = register_setting."default" WHERE s.name = register_setting.name;
   ELSE

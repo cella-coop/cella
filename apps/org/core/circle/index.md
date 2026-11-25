@@ -757,7 +757,11 @@ another, so the write is confluent; its entry carries the circle, the
 collection, the name, the spec and whether it is published, which its
 fold, `circle.fold_view`, inserts as the entry says, and its guard,
 `circle.viewed`, refuses a circle there is not, a view of no collection,
-one with no name and one with no spec. A circle's views are a tab of
+one with no name and one with no spec. A spec its form sends that is no
+JSON object, unparseable, a list or a scalar, reaches the guard as
+none, never as an empty one: the handler saves no row for it, since the
+table holds only objects, so the member reads the guard's refusal, not
+the table's check. A circle's views are a tab of
 the collection after its presets for every member in that circle
 ([views](../ui/index.md#components)). One the circle publishes, a
 dashboard or a report, is the coop's too: in the assembly it is a tab of

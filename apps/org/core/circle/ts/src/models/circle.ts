@@ -195,17 +195,20 @@ export type Iconed = Icon
 // `arrange-features` over it: its name and its spec, what a viewer's own
 // view holds of its address, and whether the circle publishes it to the
 // coop, a dashboard or a report among the assembly's published views.
+// Its spec is null where its form's was no JSON object, which the guard
+// refuses.
 export interface Saving {
   circle: string
   collection: string
   name: string
-  spec: Record<string, unknown>
+  spec: Record<string, unknown> | null
   published: boolean
 }
 
 // A view saved, by its id.
 export interface Kept extends Saving {
   view: string
+  spec: Record<string, unknown>
 }
 
 // What a role may be changed in, by the motion that amends it: its name,

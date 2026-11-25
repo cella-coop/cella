@@ -185,17 +185,22 @@ export async function hold(db: Db, circles: string[]): Promise<void> {
 
 // Saves a view of a collection to a circle, at once by a holder of
 // `arrange-features` over it, published to the coop or not: a new view
-// of its own id each time, never another changed.
+// of its own id each time, never another changed. A spec that is no
+// object is saved as no row, since the table holds only objects, and its
+// entry carries it as given, for `circle.viewed` to refuse in words
+// rather than the table's check in its own.
 export async function view(input: Saving, deps: Deps): Out<'circle:view:save', Kept> {
   return write(deps, {
     op: 'circle:view:save' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ id: string }>(
-        'INSERT INTO circle.view (id, circle, collection, name, spec, published) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
-        [randomBytes(8).toString('hex'), input.circle, input.collection, input.name, input.spec, input.published],
+      const id = randomBytes(8).toString('hex')
+      await tx.query(
+        `INSERT INTO circle.view (id, circle, collection, name, spec, published)
+         SELECT $1::text, $2::text, $3::text, $4::text, $5::jsonb, $6::boolean WHERE jsonb_typeof($5::jsonb) = 'object'`,
+        [id, input.circle, input.collection, input.name, input.spec, input.published],
       )
-      return { view: rows[0].id, ...input }
+      return { view: id, ...input } as Kept
     },
     payload: (v) => ({ ...v }),
   })

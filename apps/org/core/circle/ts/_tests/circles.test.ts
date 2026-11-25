@@ -280,6 +280,10 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     await db.query('SAVEPOINT waited')
     await assert.rejects(fold({ ...dismiss, waiting: [] }), /entry 7 says \[\] waited in the default group, where the fold has policy/)
     await db.query('ROLLBACK TO SAVEPOINT waited')
+    // An entry a build that had not installed policy wrote folds as it did.
+    await db.query('SAVEPOINT built')
+    await fold({ ...dismiss, installed: all.filter((i) => i !== 'policy'), waiting: [] })
+    await db.query('ROLLBACK TO SAVEPOINT built')
     await fold(dismiss)
     assert.equal(await features(), layout, 'dismissed, policy waits no more')
     assert.equal((await db.query<{ r: string | null }>(`SELECT circle.arranged($1) AS r`, [dismiss])).rows[0].r, null, 'its guard lets the dismissal through as its entry says it waited')

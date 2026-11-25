@@ -583,12 +583,12 @@ SQL knows no feat's collections: an item is sound where it is
 collections a feat owns. A feature the coop installed since the layout
 was last arranged, which neither it lists by an item nor it knew then
 (`circle.known`, the features installed as it was arranged, its entry
-carrying them as `installed` and those that waited as `waiting`), waits at the root's end in a default
-group, `New` (`circle.waiting`), listed whole, which the shell
-draws as its feat's items, until the arranger places them; no other
-circle shows it. A feature that owns no collection, as policy,
-membership and employment, has no item, and the layout lists nothing of
-it.
+carrying them as `installed` and those that waited as `waiting`),
+waits at the root's end in a default group, `New` (`circle.waiting`),
+listed whole, which the shell draws as its feat's items, until the
+arranger places them; no other circle shows it. A feature that owns no
+collection, as policy, membership and employment, has no item, and the
+layout lists nothing of it.
 
 `circle.listed(listing)` reads a listing into its rows, each item's
 position its place in it from 0; `circle.spelt(listing)` writes it
@@ -691,8 +691,10 @@ item)` a menu item's the same way, of an item the layout lists;
 `circle.showed` and `circle.hid`
 judge a row written, by either op, as its entry says it is. The layout
 folds by `circle.fold_arrange`, from the layout the entry says it was
-and the features it says waited, its groups by the ids it gives; a row by `circle.fold_show` and
-`circle.fold_hide`.
+and the features it says waited, compared among the features it says
+were installed alone, so a build installing a feat since folds the log
+as the build that wrote it did; its groups by the ids it gives; a row
+by `circle.fold_show` and `circle.fold_hide`.
 
 A circle **enables** a feature by its own setting, one row of
 `circle.enabled_feature` a feature, apart from what it shows: the root

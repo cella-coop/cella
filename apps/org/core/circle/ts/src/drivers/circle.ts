@@ -158,7 +158,7 @@ export async function assembly(db: Db): Promise<string | null> {
 
 // The views circles keep of `collection` that a reader in `inside` is
 // offered: that circle's own, then those the other circles publish,
-// each in the order it was saved, as row-level security lets them read.
+// by circle, then by name, as row-level security lets them read.
 export async function kept(db: Db, collection: string, inside: string | null): Promise<Kept[]> {
   const { rows } = await db.query<Kept>(
     `SELECT v.id AS view, v.circle, v.collection, v.name, v.spec, v.published FROM circle.view v

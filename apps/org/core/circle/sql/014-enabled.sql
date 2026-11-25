@@ -85,7 +85,8 @@ CREATE FUNCTION circle.attach() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT FROM circle.concerns(NEW.op)) THEN
     INSERT INTO cella.guard (op, fn, owner)
-    VALUES (NEW.op, 'circle.enabling(jsonb)', 'circle');
+    VALUES (NEW.op, 'circle.enabling(jsonb)', 'circle')
+    ON CONFLICT DO NOTHING;
   END IF;
   RETURN NULL;
 END

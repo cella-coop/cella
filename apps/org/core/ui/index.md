@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,

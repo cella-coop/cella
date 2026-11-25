@@ -734,7 +734,7 @@ circle is also the one the power guard judges the write over
 read it from the record: a mandate scoped to Web covers assigning a
 task of Web's, and one scoped to the root or to another circle does
 not. Where the record is not there, the write names no circle, and the
-graft's trigger refuses it.
+graft refuses it, by its trigger or its guard.
 Membership is exempt as core's collections are: it is the coop's
 register, its roll of members, which every circle uses as it uses
 core's people, so neither its own writes nor a graft's joining it need

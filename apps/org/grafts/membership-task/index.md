@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-11-16
+updated = 2026-11-25
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -11,7 +11,9 @@ Declared by `task`.
 `membership_task` (`sql/`): `membership_task.assignment`, a task and its assignee,
 by id and address, with no foreign key into either feat. A trigger refuses
 a task that does not exist or an assignee who is not an active member
-(SQLSTATE `09000`). The app role may select, insert, update and delete;
+(SQLSTATE `09000`). Its guard, `membership_task.assigns`, refuses
+a write naming a task that does not exist, so unassigning one is
+refused too, where no row changes for the trigger to judge. The app role may select, insert, update and delete;
 the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
@@ -25,8 +27,9 @@ assembly's, unless the write that makes it names another.
 |---|---|---|---|
 | `membership-task:task:assign` | confluent | `edit-task` | the assignee is a register: the last writer wins; none unassigns |
 
-`002-powers.sql` registers the power in `cella.power`, and the
-membership feat checks it.
+`002-powers.sql` registers the power in `cella.power`, which core
+circle-person's guard checks over the task's circle, the one the write
+names.
 
 ## Folds
 

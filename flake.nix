@@ -423,8 +423,14 @@
           # The SQL boundaries import each slice's actions and lifecycles,
           # which import its workspace dependencies: each package's own
           # node_modules comes from the same install.
-          (cd ${cellaOrg pkgs}/share/cella && find apps packages -name node_modules -prune) | while read -r d; do
-            if [ -d "src/$(dirname "$d")" ]; then ln -s "${cellaOrg pkgs}/share/cella/$d" "src/$d"; fi
+          # A tree the install lacks is skipped, and each path is read whole,
+          # NUL-separated, so no name is split.
+          share=${cellaOrg pkgs}/share/cella
+          for top in apps packages; do
+            [ -d "$share/$top" ] || continue
+            (cd "$share" && find "$top" -name node_modules -prune -print0) | while IFS= read -r -d "" d; do
+              if [ -d "src/$(dirname "$d")" ]; then ln -s "$share/$d" "src/$d"; fi
+            done
           done
           node src/tools/feat-check.mjs src
           touch $out

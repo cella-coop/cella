@@ -34,6 +34,10 @@ before(async () => {
 })
 
 after(async () => {
+  // A failure path can leave a or b mid-transaction, still holding locks
+  // on the m-2032-% rows; rolling both back before forget()'s DELETEs run
+  // keeps a failed test reported rather than hanging the suite.
+  await Promise.all([a, b].map((c) => c.query('ROLLBACK').catch(() => {})))
   await forget()
   for (const c of [a, b, watch]) {
     await c.end()

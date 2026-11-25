@@ -49,6 +49,11 @@ test('a suspension or an exclusion made again is refused, even on its day', asyn
   await refused(`UPDATE membership.member SET status = 'exited', exited = '2026-11-02', exit = 'excluded' WHERE address = 'gaia@x'`, /exited/)
 })
 
+test('a reinstatement of a member active already, or of one who left, is refused', async () => {
+  await refused(`UPDATE membership.member SET status = 'active' WHERE address = 'hana@x'`, /active already/)
+  await refused(`UPDATE membership.member SET status = 'active' WHERE address = 'gaia@x'`, /cannot become active/)
+})
+
 test('an admission made again is refused, even on its day', async () => {
   await db.query('BEGIN')
   try {

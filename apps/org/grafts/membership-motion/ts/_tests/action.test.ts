@@ -1,8 +1,8 @@
 // What a motion asks of members, on a database holding the app's core,
 // the motion and member feats and this graft: the kinds it registers,
 // `membership_motion.asks` checking each action applies to its member, and
-// the guards on a suspension and an exclusion naming what the cited motion
-// asks. Run by `cella test slice membership-motion`.
+// the guards on a suspension, a reinstatement and an exclusion naming
+// what the cited motion asks. Run by `cella test slice membership-motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,14 +27,16 @@ before(async () => {
        ('m-1', 'ag', 'camille@lanterne.example', 'Admit Inès', 'consent', 'consent', '2026-10-14', '2026-10-31'),
        ('m-2', 'ag', 'camille@lanterne.example', 'Admit Chloé again', 'consent', 'consent', '2026-10-14', '2026-10-31'),
        ('m-3', 'ag', 'camille@lanterne.example', 'Suspend Chloé', 'consent', 'consent', '2026-10-14', '2026-10-31'),
-       ('m-4', 'ag', 'camille@lanterne.example', 'Let the old go again', 'consent', 'consent', '2026-10-14', '2026-10-31')`,
+       ('m-4', 'ag', 'camille@lanterne.example', 'Let the old go again', 'consent', 'consent', '2026-10-14', '2026-10-31'),
+       ('m-5', 'ag', 'camille@lanterne.example', 'Reinstate Chloé', 'consent', 'consent', '2026-10-14', '2026-10-31')`,
   )
   await db.query(
     `INSERT INTO motion.action (motion, n, kind, args) VALUES
        ('m-1', 1, 'admit', '{"member": "ines@lanterne.example", "shares": 20}'),
        ('m-2', 1, 'admit', '{"member": "chloe@lanterne.example", "shares": 5}'),
        ('m-3', 1, 'suspend', '{"member": "chloe@lanterne.example"}'),
-       ('m-4', 1, 'exclude', '{"member": "old@lanterne.example"}')`,
+       ('m-4', 1, 'exclude', '{"member": "old@lanterne.example"}'),
+       ('m-5', 1, 'reinstate', '{"member": "chloe@lanterne.example"}')`,
   )
 })
 
@@ -42,9 +44,9 @@ after(async () => {
   await db.end()
 })
 
-test('the graft registers admitting, suspending and excluding a member, seating one or a role, creating and amending a circle, arranging the coop\'s features, showing a group, hiding a menu item and enabling a feature in a circle, and making and amending a role', async () => {
+test('the graft registers admitting, suspending, reinstating and excluding a member, seating one or a role, creating and amending a circle, arranging the coop\'s features, showing a group, hiding a menu item and enabling a feature in a circle, and making and amending a role', async () => {
   const { rows } = await db.query(`SELECT kind FROM motion.carries WHERE owner = 'membership-motion' ORDER BY kind`)
-  assert.deepEqual(rows.map((r) => r.kind), ['admit', 'amend-circle', 'amend-role', 'arrange-features', 'circle', 'enable-feature', 'exclude', 'hide-item', 'role', 'seat', 'seat-role', 'show-group', 'suspend', 'unseat', 'unseat-role'])
+  assert.deepEqual(rows.map((r) => r.kind), ['admit', 'amend-circle', 'amend-role', 'arrange-features', 'circle', 'enable-feature', 'exclude', 'hide-item', 'reinstate', 'role', 'seat', 'seat-role', 'show-group', 'suspend', 'unseat', 'unseat-role'])
 })
 
 test('a proposal asks of each member what can become of them', async () => {
@@ -52,9 +54,10 @@ test('a proposal asks of each member what can become of them', async () => {
   assert.equal(await guard('asks', { motion: 'm-3' }), null)
   assert.equal(await guard('asks', { motion: 'm-2' }), 'chloe@lanterne.example is active, not invited')
   assert.equal(await guard('asks', { motion: 'm-4' }), 'old@lanterne.example is exited')
+  assert.equal(await guard('asks', { motion: 'm-5' }), 'chloe@lanterne.example is active, not suspended')
 })
 
-test('a suspension or an exclusion cites a motion that asks it of that member', async () => {
+test('a suspension, a reinstatement or an exclusion cites a motion that asks it of that member', async () => {
   assert.match((await guard('admits', { motion: 'm-1', member: 'ines@lanterne.example', shares: 40 })) ?? '', /m-1 does not admit ines@lanterne.example with 40 shares/)
   assert.equal(await guard('admits', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20 }), null)
   // No motion is the motion feat's to refuse (`motion.carried`), so this

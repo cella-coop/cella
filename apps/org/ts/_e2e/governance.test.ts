@@ -3,7 +3,8 @@
 // laptop, enrolling it; the assembly admits her and the close seats her
 // and subscribes her in its transaction, each an effect citing the one it
 // follows; a suspension by motion stops a
-// member's writes; circles never nest, so no motion nests one; a
+// member's writes, and a reinstatement by motion lets them write again;
+// circles never nest, so no motion nests one; a
 // mandate is granted by motion, a policy copied into its mandate, put to
 // a circle holding a mandate it is no wider than and issued under it,
 // and one no circle holds a mandate to issue under is put to the
@@ -405,6 +406,22 @@ test('a send-quote grant until March is put to Brand, whose send-quote ends in J
       { issuer: 'brand', parent: 'brand', until: '2027-03-31' },
     ],
   )
+})
+
+test('Chloé reinstated by the assembly\'s motion: carried out in the close\'s transaction, she logs her time again, and no motion reinstates her twice', async () => {
+  await on('2027-01-15')
+  const proposed = settled(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-01-29', body: '' }, as(camille)))
+  // Chloé, suspended, is on its roll and gives no stance.
+  await consentedBut(proposed.motion)
+  await on('2027-01-29')
+  const then = await closing(proposed.motion)
+  assert.deepEqual(then.map((d) => [d.op, d.state]), [['membership:member:reinstate', 'settled']])
+  assert.deepEqual(
+    await one(`SELECT status, to_char(suspended, 'YYYY-MM-DD') AS suspended FROM membership.member WHERE address = $1`, [chloe]),
+    { status: 'active', suspended: '2026-11-14' },
+  )
+  settled(await log({ member: chloe, day: '2027-01-29', minutes: 60, billable: false }, as(chloe)))
+  assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /chloe@lanterne\.example is active, not suspended/)
 })
 
 test('the log verifies', async () => {

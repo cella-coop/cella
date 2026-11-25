@@ -9,7 +9,8 @@
 // the assembly passes motions whose closes carry their effects, one
 // adopting how its choices are counted, by which it then chooses among
 // three proposals, one
-// forgoing one; the 2025 and 2026 distributions are approved and the
+// forgoing one, and one reinstating a member suspended; the 2025 and
+// 2026 distributions are approved and the
 // year's periods closed; a member erases her data; and a year after his
 // hire, Bastien applies to join. The log then names every op `cella.fold`
 // registers, and folds from its founding entry into a fresh database that
@@ -480,7 +481,7 @@ test('November: Malik is excluded, his capital frozen and withdrawn; the motion 
   settled(await repay({ member: paul, n: 1 }, as(julien)))
 })
 
-test('January: the year\'s periods close, the 2026 split is drafted, moved and approved, and the credits follow; Amina erases her data and Hugo his profile\'s', async () => {
+test('January: the year\'s periods close, the 2026 split is drafted, moved and approved, and the credits follow; Chloé is reinstated; Amina erases her data and Hugo his profile\'s', async () => {
   await on('2026-12-01')
   settled(await open({ month: '2027-01' }, as(julien)))
   await on('2027-01-15')
@@ -489,9 +490,12 @@ test('January: the year\'s periods close, the 2026 split is drafted, moved and a
   }
   settled(await draft({ year: 2026, surplus: 50_000_00, work: 45_00, legal: 15_00, development: 39_50, interest: 50 }, as(julien)))
   await proposed('split', 'ag', 'Approve the 2026 distribution', [{ kind: 'distribution', args: { distribution: '2026' } }], '2027-01-29')
+  await proposed('reinstatement', 'ag', 'Reinstate Chloé', [{ kind: 'reinstate', args: { member: chloe } }], '2027-01-29')
   await on('2027-01-29')
   await closed('split')
   settled(await approveSplit({ distribution: '2026', motion: motions.get('split') ?? '' }, as(camille)))
+  await closed('reinstatement')
+  assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [chloe])).status, 'active', 'the close reinstates Chloé')
   settled(await erase({ member: amina }, as(amina)))
   settled(await forget({ person: hugo }, as(hugo)))
 })

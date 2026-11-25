@@ -45,10 +45,14 @@ test('an invitation, its link, its acceptance and an admission fold on their ent
   assert.deepEqual(await member(), { status: 'active', invited: '2026-10-01', since: '2026-10-31', shares: 2, suspended: null, exited: null, exit: null })
 })
 
-test('a suspension, then an exclusion, fold as their handlers set them, and a second exclusion changes nothing', async () => {
+test('a suspension, its reinstatement, a suspension again, then an exclusion, fold as their handlers set them, and a second reinstatement or exclusion changes nothing', async () => {
   await fold('fold_ending', 5, 'membership:member:suspend', { member: ines, motion: 'm-2026-013' }, '2026-11-02')
   assert.equal((await member()).status, 'suspended')
-  await fold('fold_ending', 6, 'membership:member:exclude', { member: ines, motion: 'm-2026-014' }, '2026-11-03')
-  await fold('fold_ending', 7, 'membership:member:exclude', { member: ines, motion: 'm-2026-015' }, '2026-11-04')
-  assert.deepEqual(await member(), { status: 'exited', invited: '2026-10-01', since: '2026-10-31', shares: 2, suspended: '2026-11-02', exited: '2026-11-03', exit: 'excluded' })
+  await fold('fold_ending', 6, 'membership:member:reinstate', { member: ines, motion: 'm-2026-014' }, '2026-11-03')
+  await fold('fold_ending', 7, 'membership:member:reinstate', { member: ines, motion: 'm-2026-015' }, '2026-11-04')
+  assert.deepEqual(await member(), { status: 'active', invited: '2026-10-01', since: '2026-10-31', shares: 2, suspended: '2026-11-02', exited: null, exit: null })
+  await fold('fold_ending', 8, 'membership:member:suspend', { member: ines, motion: 'm-2026-016' }, '2026-11-05')
+  await fold('fold_ending', 9, 'membership:member:exclude', { member: ines, motion: 'm-2026-017' }, '2026-11-06')
+  await fold('fold_ending', 10, 'membership:member:exclude', { member: ines, motion: 'm-2026-018' }, '2026-11-07')
+  assert.deepEqual(await member(), { status: 'exited', invited: '2026-10-01', since: '2026-10-31', shares: 2, suspended: '2026-11-05', exited: '2026-11-06', exit: 'excluded' })
 })

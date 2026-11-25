@@ -1092,7 +1092,7 @@ draws.
 - `BodyBanner`: a record's body, its live state for the hydration
   boundary and the e2e scenarios that wait on it, `edit` or `read`
   (`writable`), its hash once it has one, and `opening`, `saving`,
-  `saved`, `offline`, `read-only` or a problem (`state`), each
+  `saved`, `offline`, `read-only`, `erased` or a problem (`state`), each
   `data-body`, `data-hash` and `data-state`; core body's `Body` draws
   it in `read` while the server's own reader stands, and `Live` once
   the session has joined, a `Note` inside it saying what it means.

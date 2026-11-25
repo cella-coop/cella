@@ -7,7 +7,7 @@
   // screenshot: the components `blocks/index.ts` exports, each its own
   // text or content, none of it editable. The dev server alone serves
   // it, which its query says.
-  const { Paragraph, Heading, Quote, List, Item, Todo, Code, Divider, Embed } = blocks
+  const { Paragraph, Heading, Quote, List, Item, Todo, Code, Divider, Embed, Unknown } = blocks
   const served = specimen()
 </script>
 
@@ -104,7 +104,7 @@
           <div class="line">
             <div class="body">
               <Embed>
-                <div class="unknown">motion missing</div>
+                <Unknown>motion missing</Unknown>
               </Embed>
             </div>
           </div>

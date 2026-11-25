@@ -62,6 +62,11 @@ const beat = 20
 // most, in milliseconds: the server refuses a session more than 20
 // times a second, across both.
 const pace = 100
+// How long, in milliseconds, a heard answer alone must follow
+// `beforeunload` before it counts as evidence the page stayed: well
+// past the window a real unload's cancellation falls in, so a
+// navigation still uncommitted after this is not a concern.
+const stayed = 5000
 
 // Who else is on a record's page, by address, and the record read again
 // whenever a write by someone else settles about it. In the browser
@@ -76,9 +81,16 @@ const pace = 100
 // leave the page (`beforeunload`) it says nothing more, neither a beat
 // nor a point nor a caret, so no call is left under way as the browser
 // cancels the page's loads, which WebKit reports as an error of the
-// page's own; the next answer on its stream waits a turn before it says
-// them again, so a page whose leaving was cancelled, evidently still
-// here once that turn passes, says them again.
+// page's own. A real unload ends this code before anything runs again,
+// so staying gated costs nothing; what it must never do is take a
+// stream event in the old page's still-running loop as proof the page
+// stayed, since that loop keeps going for tens to hundreds of
+// milliseconds while the next page's response is still in flight. It
+// says them again only once it has evidence the page stayed: a pointer
+// or key pressed in the window, the page shown again or the document
+// turning visible, or a heard answer that arrives once `stayed`
+// milliseconds have passed since it started to leave, long past any
+// unload WebKit would still cancel for.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
@@ -128,13 +140,11 @@ export class PresenceState {
     let seen: number | null = null
     let before = false
     // Whether the browser started to leave the page, which says nothing
-    // more until its stream answers again.
+    // more until there is evidence the page stayed, and when it started
+    // to leave, `leaving`'s own answer to a heard answer that arrives
+    // too soon to trust.
     let leaving = false
-    // A heard answer that arrives while leaving: it waits a turn before
-    // it un-gates say and sayCaret, so a real unload, which stops this
-    // code before the turn passes, never re-opens the calls leaving was
-    // keeping out of its window.
-    let unleaving: ReturnType<typeof setTimeout> | undefined
+    let leftAt = 0
     const quiet = () => {}
     // Where the page points as it said it last, and as it is to say next,
     // and the wait its pace asks before it says it again.
@@ -180,10 +190,11 @@ export class PresenceState {
       clearInterval(timer)
       clearTimeout(pacing)
       clearTimeout(caretPacing)
-      clearTimeout(unleaving)
       pacing = undefined
       caretPacing = undefined
-      unleaving = undefined
+      window.removeEventListener('pointerdown', unleave)
+      window.removeEventListener('keydown', unleave)
+      window.removeEventListener('pageshow', unleave)
       source?.close()
       source = null
     }
@@ -200,20 +211,8 @@ export class PresenceState {
         seen = heard.changes
         before = true
         this.#heard = heard
-        if (leaving && !unleaving) {
-          unleaving = setTimeout(() => {
-            unleaving = undefined
-            if (!leaving) {
-              return
-            }
-            leaving = false
-            if (!pacing) {
-              say()
-            }
-            if (!caretPacing) {
-              sayCaret()
-            }
-          }, 0)
+        if (leaving && Date.now() - leftAt >= stayed) {
+          unleave()
         }
       })
       source.addEventListener('ended', close)
@@ -247,11 +246,37 @@ export class PresenceState {
       }
     }
     const leave = () => {
+      if (leaving) {
+        return
+      }
       leaving = true
+      leftAt = Date.now()
       clearTimeout(pacing)
       clearTimeout(caretPacing)
       pacing = undefined
       caretPacing = undefined
+      window.addEventListener('pointerdown', unleave)
+      window.addEventListener('keydown', unleave)
+      window.addEventListener('pageshow', unleave)
+    }
+    // Evidence the page stayed past its leaving: a pointer or key, the
+    // page shown again, or (above) a heard answer old enough to trust.
+    // Also what `turned` reaches through `open` on a document that
+    // turns visible.
+    const unleave = () => {
+      if (!leaving) {
+        return
+      }
+      leaving = false
+      window.removeEventListener('pointerdown', unleave)
+      window.removeEventListener('keydown', unleave)
+      window.removeEventListener('pageshow', unleave)
+      if (!pacing) {
+        say()
+      }
+      if (!caretPacing) {
+        sayCaret()
+      }
     }
     if (document.visibilityState === 'visible') {
       open()

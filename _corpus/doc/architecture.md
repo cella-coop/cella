@@ -284,7 +284,10 @@ spans slices is a graft's.
   core's one guard on every op a feat or a graft registers a power for,
   which judges each feat the op concerns, a graft's every one it joins,
   in the circle its payload names, every graft's write naming the circle
-  of the feat's record it attaches to; a write naming none, a feat's of a
+  of the feat's record it attaches to, which is also the circle the
+  power guard judges it over (`circle_person.owning_circle`), so a
+  mandate scoped to that circle covers it and one scoped to another, the
+  root's among them, does not; a write naming none, a feat's of a
   record that is the root's by default, is not refused by it. Core's
   writes and the motion feat's own are never refused by it, since a circle decides by motion
   whatever it enables, by its own setting apart from what it shows; no
@@ -1138,7 +1141,8 @@ can see, and review holds it.
   to say as who may act is; it judges each feat the op concerns, a
   graft's every one it joins, in the circle its payload names, which
   every graft's write names, the circle of the record it attaches to,
-  and refuses neither a write naming none, core's writes nor the motion
+  which is also the circle the power guard judges it over, and refuses
+  neither a write naming none, core's writes nor the motion
   feat's own
   ([features](../../apps/org/core/circle/index.md#features)).
 

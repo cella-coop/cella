@@ -363,9 +363,9 @@ test('the first slice to register a setting owns it: it may change its default, 
 
 test('two slices registering one new setting at once: the later is refused in words, never a bare unique violation', async () => {
   const other = new pg.Client()
-  await other.connect()
   let later: Promise<(Error & { code?: string }) | null> | undefined
   try {
+    await other.connect()
     const { pid } = (await other.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
     await db.query('BEGIN')
     await db.query(`SELECT circle.register_setting('pinning', 'on', 'circle')`)

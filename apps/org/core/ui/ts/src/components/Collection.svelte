@@ -502,7 +502,11 @@
             icon: LinkIcon,
             onselect: () => {
               const url = new URL(to, location.href).href
-              navigator.clipboard?.writeText(url).then(
+              if (!navigator.clipboard) {
+                records.said = 'The browser refused to copy the link'
+                return
+              }
+              navigator.clipboard.writeText(url).then(
                 () => (records.said = `Link to ${titled.value(row)} copied`),
                 () => (records.said = 'The browser refused to copy the link'),
               )

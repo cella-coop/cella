@@ -32,6 +32,7 @@
   // once drawn, before any press.
   let more: HTMLButtonElement | undefined
   const open = $derived(menu.open && (!opening || menu.from(more)))
+  const controls = $derived(open && menu.id ? `${menu.id}-m0` : undefined)
 
   function toggle(e: MouseEvent) {
     e.stopPropagation()
@@ -55,6 +56,7 @@
   title="Actions"
   aria-haspopup="menu"
   aria-expanded={open}
+  aria-controls={controls}
   onclick={toggle}
 >
   <Icon icon={DotsThree} weight="regular" />

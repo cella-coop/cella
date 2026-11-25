@@ -62,6 +62,10 @@ export class MenuState {
   // A long press just opened it, so the release's click is the press's
   // and not the target's.
   #pressed = false
+  // The id its `Menu` draws level 0 at, so a `More` beside it points
+  // `aria-controls` at the level the open menu actually is, unset where
+  // no `Menu` has rendered it yet.
+  id: string | null = null
 
   constructor(items: () => Entry[] = () => []) {
     this.#own = items

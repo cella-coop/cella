@@ -186,7 +186,7 @@
         <tfoot class:ruled={rows.length > 0}>
           {#each totals as t (t.label)}
             <tr class:total={t.total}>
-              <th scope="row" colspan={Math.max(1, columns.length - 1)}>{t.label}</th>
+              <th scope="row" colspan={Math.max(1, columns.length - 1 + (menus ? 1 : 0))}>{t.label}</th>
               <td class="end"><Cell value={t.value} kind={t.kind ?? 'money'} tone={t.tone} /></td>
             </tr>
           {/each}

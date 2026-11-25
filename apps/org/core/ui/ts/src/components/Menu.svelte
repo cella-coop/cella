@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import type { Attachment } from 'svelte/attachments'
   import CaretRight from 'phosphor-svelte/lib/CaretRight'
   import { ruled, type Entry } from '../models/menu.ts'
@@ -35,6 +36,11 @@
   } = $props()
 
   const id = $props.id()
+  // Read by `More`, beside it, for its ⋯'s aria-controls: set once, never
+  // reactive, since one `Menu` serves one `menu` for its whole life.
+  onMount(() => {
+    menu.id = id
+  })
   const named = $derived(menu.opening?.label ?? label ?? 'Actions')
 
   // A submenu, beside its item: at the menu's right edge, level with the

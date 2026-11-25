@@ -209,11 +209,13 @@ test('an overload is held to its own signature: a revoke or a grant on one leave
 test('an overload an array argument alone tells apart keeps its own signature too', async () => {
   const both = audience('totals(text)') + audience('totals(text[])')
   const fixedScalar = 'REVOKE EXECUTE ON FUNCTION ledger.totals(text) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(text) TO cella_app;\n'
+  const stillOpen = await check(both + fixedScalar, [executes])
   assert.match(
-    await check(both + fixedScalar, [executes]),
+    stillOpen,
     /apps\/org\/feats\/ledger\/core\/sql\/001\.sql: ledger\.totals runs as its owner and declares its audience, yet any login may call it/,
     'totals(text[]) is still open though totals(text) is fixed',
   )
+  assert.match(stillOpen, /the app may not call it/, 'and the app, lacking its own grant, may not call totals(text[]) either')
   const fixedArray = 'REVOKE EXECUTE ON FUNCTION ledger.totals(text[]) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION ledger.totals(text[]) TO cella_app;\n'
   assert.equal(await check(both + fixedScalar + fixedArray, [executes]), '', 'each overload, text and text[], is now revoked and granted on its own')
   assert.equal(

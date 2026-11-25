@@ -8,7 +8,9 @@
 -- its owner, since what they answer is whose an account is, and they answer
 -- only for the reader, so they tell no one else whose an account is: the
 -- accounts `held` names are those the reader reads in the chart itself, by
--- the same test `account`'s row-level policy reads them by.
+-- the same test `account`'s row-level policy reads them by, but its
+-- `cella.sees` term, which the line's own policy holds beside `held`: a
+-- reader who sees every account sees every line by that term alone.
 CREATE FUNCTION account_transaction.held(reader text) RETURNS text[]
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp

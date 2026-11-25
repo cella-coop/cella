@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's

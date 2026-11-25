@@ -203,9 +203,12 @@ eachBrowser((browserName, launch) => {
       // A positive control: the lifecycle does allow draft to submitted,
       // so hovering Submitted mid-drag proves the carry is live before
       // Approved's refusal is asked to mean anything.
-      await page.mouse.move(toSubmitted.x + toSubmitted.width / 2, toSubmitted.y + toSubmitted.height / 2, { steps: 20 })
-      assert.equal(await submitted.evaluate((el) => el.classList.contains('aimed')), true, 'hovering Submitted aims it: the lifecycle allows draft to submitted, so the drag is live')
-      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
+      // A column runs as tall as its cards, past the viewport in Firefox:
+      // aim near its top, which is on screen.
+      await page.mouse.move(toSubmitted.x + toSubmitted.width / 2, toSubmitted.y + 40, { steps: 20 })
+      const aimed = await page.locator('[data-drop-list="submitted"].aimed').waitFor({ timeout: 3_000 }).then(() => true, () => false)
+      assert.equal(aimed, true, 'hovering Submitted aims it: the lifecycle allows draft to submitted, so the drag is live')
+      await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 20 })
       assert.equal(await approved.evaluate((el) => el.classList.contains('aimed')), false, 'hovering Approved never aims it: the lifecycle leaves no draft there')
       await page.mouse.up()
 

@@ -362,7 +362,7 @@ test("a slice's tone is read from its feat's models/ map, never written as a lit
   assert.deepEqual(problems(block, component('', '<Value value={x} tone={standingTone[x]} />'), false), [])
 })
 
-test('a literal tone inside an expression is refused too, by file and line, as a ternary\'s branch or the bare expression itself; a literal used only to compare or to key a map, and Form\'s and Button\'s own, pass', () => {
+test('a literal tone inside an expression is refused too, by file and line, as a ternary\'s branch, a grouped or called expression or the bare expression itself; a literal used only to compare, to key a map or to pass a call its own argument, and Form\'s and Button\'s own, pass', () => {
   assert.deepEqual(problems(block, component('', "<Value value={x} tone={cond ? 'accent' : undefined} />"), false), [
     `${block}:5: draws tone={cond ? 'accent' : undefined} on <Value>; a tone comes from its feat's models/ map, never a literal`,
   ])
@@ -384,6 +384,20 @@ test('a literal tone inside an expression is refused too, by file and line, as a
   // literal the quoted form already refuses
   assert.deepEqual(problems(block, component('', '<Value value={x} tone={`accent`} />'), false), [
     `${block}:5: draws tone={\`accent\`} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  // a grouping around a literal ternary, or around a bare literal, hides
+  // nothing: only a call's own arguments and a map's index are stripped
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={(cond ? 'accent' : 'muted')} />"), false), [
+    `${block}:5: draws tone={(cond ? 'accent' : 'muted')} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  // an array literal is not a map's index: indexing into one still
+  // reads a literal tone, not one from a feat's models/ map
+  assert.deepEqual(problems(block, component('', "<Value value={x} tone={['accent','muted'][i]} />"), false), [
+    `${block}:5: draws tone={['accent','muted'][i]} on <Value>; a tone comes from its feat's models/ map, never a literal`,
+  ])
+  // a ternary's branch is read whichever quoting it is written in
+  assert.deepEqual(problems(block, component('', '<Value value={x} tone={cond ? `accent` : `${p}-muted`} />'), false), [
+    `${block}:5: draws tone={cond ? \`accent\` : \`\${p}-muted\`} on <Value>; a tone comes from its feat's models/ map, never a literal`,
   ])
 })
 

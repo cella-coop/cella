@@ -329,18 +329,22 @@ const routed = /(^|\/)src\/routes\/(.*\/)?\+(page|layout)(\.server)?\.ts$/
 const loads = /^\s*export\s+(const|let|var|(async\s+)?function)\s+load\b|^\s*export\s*\{[^}]*\bload\b[^}]*\}/m
 
 // Whether a `tone={…}` expression still holds a string literal once a
-// literal used only to compare (`x === 'a'`), to key a map or index a
-// call's arguments (`tones['a']`, `toneOf(x, 'a')`) is read out of it
-// first, since either still reads the tone from elsewhere, a map's, a
-// call's or a comparison's; what is left, as a ternary's own branch
-// (`cond ? 'accent' : undefined`) or the bare expression itself, quoted
-// or a backtick template with no `${…}` of its own, is the literal the
-// quoted form already refuses.
+// literal used only to compare (`x === 'a'`), to index a map
+// (`tones['a']`, `tones?.['a']`) or to pass a call its own arguments
+// (`toneOf(x, 'a')`) is read out of it first, since each still reads
+// the tone from elsewhere, a map's, a call's or a comparison's, never
+// a grouping or an array literal standing for itself: a `[…]` or a
+// `(…)` is stripped only where it indexes or calls what sits right
+// before it, an identifier, a `]`, a `)`, or, for an index, `?.`. What
+// is left, as a ternary's own branch (`cond ? 'accent' : undefined`),
+// the bare expression itself, quoted, or a backtick template that
+// holds no `${…}` of its own, is the literal the quoted form already
+// refuses.
 const stripNested = (text, pattern) => {
   let prev
   do {
     prev = text
-    text = text.replace(pattern, '')
+    text = text.replace(pattern, '$1')
   } while (text !== prev)
   return text
 }
@@ -350,11 +354,11 @@ const literalTone = (expr) => {
       expr
         .replace(/[=!]==?\s*(["'])[^"']*\1/g, '')
         .replace(/(["'])[^"']*\1\s*[=!]==?/g, ''),
-      /\[[^[\]]*\]/g,
+      /([\w$\])]|\?\.)\s*\[[^[\]]*\]/g,
     ),
-    /\([^()]*\)/g,
+    /([\w$\])])\s*\([^()]*\)/g,
   )
-  return /(["'])[^"']*\1/.test(stripped) || (/`[^`]*`/.test(stripped) && !stripped.includes('${'))
+  return /(["'])[^"']*\1/.test(stripped) || /`(?:[^`$]|\$(?!\{))*`/.test(stripped)
 }
 
 // The problems of one source file. `path` is relative to the repository;

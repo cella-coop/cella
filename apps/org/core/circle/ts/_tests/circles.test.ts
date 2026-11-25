@@ -246,8 +246,8 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     const ids = async () => (await db.query<{ g: string[] }>(`SELECT circle.groups() AS g`)).rows[0].g
     const all = (await db.query<{ i: string }>('SELECT i FROM circle.installed() i')).rows.map((r) => r.i)
     assert.equal(await features(), `New: ${all.join(', ')}`, 'a coop never arranged has every feature waiting in the default group')
-    const flaw = async (listing: string, was = '', circle = 'ag') =>
-      (await db.query<{ f: string | null }>(`SELECT circle.listing_flaw($3, $1, $2) AS f`, [listing, was, circle])).rows[0].f
+    const flaw = async (listing: string, was = '', circle = 'ag', waiting: string[] = []) =>
+      (await db.query<{ f: string | null }>(`SELECT circle.listing_flaw($3, $1, $2, $4) AS f`, [listing, was, circle, waiting])).rows[0].f
     const layout = 'Work: circle.circles, person.people; Rules: circle.mandates'
     assert.equal(await flaw(layout), null, 'a sound listing of menu items of installed features, circle\'s apart')
     assert.match((await flaw('W: circle.circles, people.people')) ?? '', /people\.people is no menu item of a feature the coop has installed: name one as feature\.collection, of .*circle/)
@@ -258,15 +258,33 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     assert.match((await flaw('W: circle.circles; person.people')) ?? '', /the features of ag put person\.people under no group: list it under one/)
     assert.match((await flaw('W: circle.circles; V: person.people; W: circle.mandates')) ?? '', /the features of ag list the W group's apart: list them together/)
     assert.match((await flaw('W: circle.circles ,person.people', 'W: circle.circles, person.people')) ?? '', /the arrangement of ag changes nothing: its features are W: circle\.circles, person\.people already/)
+    assert.equal(await flaw('W: circle.circles ,person.people', 'W: circle.circles, person.people', 'ag', ['policy']), null, 'spelt as the layout, it changes what the layout knows while a feature waits')
     assert.match((await flaw('W: circle.circles', '', 'brand')) ?? '', /brand is no root: the coop's features are arranged at ag, and brand shows groups of them and hides menu items in them \(show-group, hide-item\)/)
     assert.match((await flaw('W: circle.circles', '', 'nowhere')) ?? '', /no circle nowhere/)
     const fold = (payload: object) => db.query('SELECT circle.fold_arrange($1)', [{ n: 7, date: '2026-11-14', payload: { circle: 'ag', motion: 'm-1', ...payload } }])
-    await fold({ features: layout, groups: ['work', 'rules'], was: '', installed: all })
+    await fold({ features: layout, groups: ['work', 'rules'], was: '', installed: all, waiting: all })
     assert.equal(await features(), layout, 'arranged, it knows every feature installed, and none waits')
     assert.deepEqual(await ids(), ['work', 'rules'])
     await db.query('SAVEPOINT stale')
-    await assert.rejects(fold({ features: 'W: person.people', groups: ['w'], was: 'W: person.people', installed: all }), /entry 7 says the features of ag were W: person\.people, where the fold has Work: circle\.circles, person\.people; Rules: circle\.mandates/)
+    await assert.rejects(fold({ features: 'W: person.people', groups: ['w'], was: 'W: person.people', installed: all, waiting: [] }), /entry 7 says the features of ag were W: person\.people, where the fold has Work: circle\.circles, person\.people; Rules: circle\.mandates/)
     await db.query('ROLLBACK TO SAVEPOINT stale')
+
+    // A feature waiting in the default group is dismissed alone: its
+    // items left out of the menu and nothing else changed, the layout
+    // then knows it, and it waits no more; arranged again so, the
+    // listing changes nothing.
+    await db.query(`DELETE FROM circle.known WHERE feat = 'policy'`)
+    assert.equal(await features(), `${layout}; New: policy`, 'a feature the layout did not know waits')
+    const dismiss = { circle: 'ag', features: layout, groups: ['work', 'rules'], was: layout, installed: all, waiting: ['policy'] }
+    assert.equal(await flaw(layout, layout, 'ag', ['policy']), null)
+    await db.query('SAVEPOINT waited')
+    await assert.rejects(fold({ ...dismiss, waiting: [] }), /entry 7 says \[\] waited in the default group, where the fold has policy/)
+    await db.query('ROLLBACK TO SAVEPOINT waited')
+    await fold(dismiss)
+    assert.equal(await features(), layout, 'dismissed, policy waits no more')
+    assert.equal((await db.query<{ r: string | null }>(`SELECT circle.arranged($1) AS r`, [dismiss])).rows[0].r, null, 'its guard lets the dismissal through as its entry says it waited')
+    assert.match((await db.query<{ r: string | null }>(`SELECT circle.arranged($1) AS r`, [{ ...dismiss, waiting: [] }])).rows[0].r ?? '', /the arrangement of ag changes nothing/)
+    assert.match((await flaw(layout, layout)) ?? '', /the arrangement of ag changes nothing: its features are Work: circle\.circles, person\.people; Rules: circle\.mandates already/, 'with none waiting, the same listing changes nothing')
 
     // A circle shows a group and hides a menu item in it, row by row; the
     // root shows the whole layout, and a circle never moves what it shows.

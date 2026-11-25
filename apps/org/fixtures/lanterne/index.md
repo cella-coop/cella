@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 # Lanterne
@@ -110,17 +110,18 @@ returns' distributions, bases and statements. Policy, membership and
 employment own no collection of their own, so the menu lists nothing of
 them. The assembly, the root, shows it all. Each other circle shows the groups
 its work uses and hides the menu items it does not, the founding's
-`[[show]]` rows: coordination its organization, projects, timesheets and documents;
-Operations, where finance sits, the books and the payments, with
-timesheets, documents, contacts and employment; Web its projects, tasks,
-timesheets, documents, files, contacts and expenses; Brand its projects, tasks,
-timesheets, documents, files, expenses and the print and paper bills
-Sofia approves; Marketing its projects, tasks, timesheets, documents,
-contacts and expenses; Clients its organization, and its contacts, projects, tasks,
-timesheets and documents; Hiring its organization, tasks, timesheets,
-documents and employment; Care its organization, tasks, timesheets and
-documents; Tools its projects, tasks, timesheets, documents,
-files and expenses. A circle that logs time shows Timesheet and one that spends shows
+`[[show]]` rows: coordination its organization, proposals, projects,
+timesheets and documents; Operations, where finance sits, the books and
+the payments, with timesheets, documents, contacts and employment; Web its
+projects, tasks, timesheets, documents, files, contacts and expenses; Brand
+its projects, tasks, timesheets, documents, files, expenses and the print
+and paper bills Sofia approves; Marketing its projects, tasks, timesheets,
+documents, contacts and expenses; Clients its organization, proposals,
+and its contacts, projects, tasks, timesheets and documents; Hiring its
+organization, proposals, tasks, timesheets, documents and employment;
+Care its organization, proposals, tasks, timesheets and documents; Tools
+its projects, tasks, timesheets, documents, files and expenses. A circle
+that logs time shows Timesheet and one that spends shows
 Expense, so its sidebar tells what its records are. Apart from what it
 shows, each circle enables the features its work writes, the founding's
 `[[enable]]` rows: the root every feature installed but core's,

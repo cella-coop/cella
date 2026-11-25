@@ -51,6 +51,25 @@ CREATE TABLE cella.reach (
   PRIMARY KEY (what, fn)
 );
 
+-- A reach is registered in the shape `reaches` and `reached` call it by:
+-- `fn` of a key and a reader, answering a boolean, and `keys`, where
+-- given, of a reader alone, answering the keys; refused where it is
+-- registered, not where it is first read.
+CREATE FUNCTION cella.reach_shape() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc p WHERE p.oid = NEW.fn AND p.pronargs = 2 AND p.prorettype = 'boolean'::regtype AND p.prokind = 'f') THEN
+    RAISE EXCEPTION 'cella.reach: % opens rows of % one key at a time, so it is a function (key, reader) RETURNS boolean', NEW.fn, NEW.what;
+  END IF;
+  IF NEW.keys IS NOT NULL AND NOT EXISTS (SELECT FROM pg_catalog.pg_proc p WHERE p.oid = NEW.keys AND p.pronargs = 1 AND p.prorettype = 'text[]'::regtype AND p.prokind = 'f') THEN
+    RAISE EXCEPTION 'cella.reach: % gives the keys of % that % opens, so it is a function (reader) RETURNS text[]', NEW.keys, NEW.what, NEW.fn;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER shape BEFORE INSERT OR UPDATE ON cella.reach FOR EACH ROW EXECUTE FUNCTION cella.reach_shape();
+
 GRANT SELECT ON cella.authority, cella.reading, cella.reach TO PUBLIC;
 
 -- Each registered function is called by the name its oid has, looked up

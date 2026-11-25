@@ -203,6 +203,21 @@ test('a graft\'s reach read as a set answers as it does key by key, and one that
   }
 })
 
+test('a reach is refused where it is registered in another shape than reaches and reached call it by', async () => {
+  await db.query(`CREATE FUNCTION mandate.held2(reader text, day date) RETURNS text[] LANGUAGE sql STABLE RETURN mandate.held(reader)`)
+  await db.query(`CREATE FUNCTION mandate.holds1(code text) RETURNS boolean LANGUAGE sql STABLE RETURN false`)
+  await assert.rejects(
+    db.query(`UPDATE cella.reach SET keys = 'mandate.held2(text, date)' WHERE what = 'transaction'`),
+    /mandate.held2\(text,date\) gives the keys of transaction that mandate.holds\(text,text\) opens, so it is a function \(reader\) RETURNS text\[\]/,
+  )
+  await assert.rejects(
+    db.query(`INSERT INTO cella.reach (what, fn, keys, owner) VALUES ('transaction', 'mandate.holds1(text)', NULL, 'test')`),
+    /mandate.holds1\(text\) opens rows of transaction one key at a time, so it is a function \(key, reader\) RETURNS boolean/,
+  )
+  const { rows } = await db.query(`SELECT fn::text, keys::text FROM cella.reach WHERE what = 'transaction'`)
+  assert.deepEqual(rows, [{ fn: 'mandate.holds(text,text)', keys: 'mandate.held(text)' }])
+})
+
 test('a check an extender registers runs on every line posted, and refuses the line it raises on', async () => {
   await db.query(`CREATE SCHEMA extender`)
   await db.query(

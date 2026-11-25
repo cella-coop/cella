@@ -1,6 +1,6 @@
 +++
 title = "Notary"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 The `cella` Postgres extension (pgrx, Postgres 18): the notary and the guard primitives as SQL, in schema `cella`. Every item is a thin wrapper over `cella-guards` (`core/guards/rs`) with no logic of its own, and the whole SQL surface is declared in one file, `rs/src/surface.rs`, whose header lists it; `rs/src/notary.rs` is the SPI plumbing `submit` and `verify_log` need.
@@ -48,7 +48,7 @@ guards' and the analytics', who reads ([below](#reads)), the folds, a body's per
 | SQL | What |
 |---|---|
 | `cella.reader()`, `cella.writing()` | the person this transaction reads for, from `cella.actor`, which the server sets from the session; and whether it is a write's, from `cella.writing`, which `write` sets for its transaction |
-| `cella.authority`, `cella.reading`, `cella.reach` | the registries of who reads: the functions saying whether a member holds a power on a day, and which owning circles its mandates cover, the membership feat's; the powers that read a feat's rows, `(what, key, power, owner)`; a graft's functions opening a joined feat's rows to more readers, `(what, fn, keys, owner)`: `fn` one key at a time, `(key, reader) → boolean`, and `keys`, where the graft gives it, the same answer as a set, `(reader) → text[]` |
+| `cella.authority`, `cella.reading`, `cella.reach` | the registries of who reads: the functions saying whether a member holds a power on a day, and which owning circles its mandates cover, the membership feat's; the powers that read a feat's rows, `(what, key, power, owner)`; a graft's functions opening a joined feat's rows to more readers, `(what, fn, keys, owner)`: `fn` one key at a time, `(key, reader) → boolean`, and `keys`, where the graft gives it, the same answer as a set, `(reader) → text[]`; a reach registered in another shape is refused as it is registered |
 | `cella.may(power)`, `cella.covered(power)` | whether the reader holds the power on the verdict date, by any mandate, as the authority says; and the owning circles their mandates for it cover that day |
 | `cella.circles(what)`, `cella.sees(what)`, `cella.reaches(what, key)`, `cella.reached(what)` | the owning circles whose rows of `what` the reader reads, by the powers that read them; whether they see every row: a write's transaction, or a current role past row-level security (a superuser's tools, or a function running as its owner to sum the whole); whether they reach one row by its key: a power for that key, or a graft's function; and every key they reach, as a set, which a policy asks once per query in place of `reaches` row by row, and which is refused for a `what` one of whose reaches gives no `keys`, never answered short |
 | `cella.disclosed(n)` | entry `n` opened, for the reader who wrote it, whom all its commitments are about, or who holds its action's power; null for anyone else |

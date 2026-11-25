@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-11-23
+updated = 2026-11-25
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -131,7 +131,9 @@ abandoned with its page, never compiled.
 The dev server serves the file from the pnpm store under `/@fs/`, and
 the built server from `/_app/immutable/assets/` under a content hash,
 cached for a year, Brotli or gzip where the browser accepts them. Both
-serve it whole as `application/wasm`.
+serve it whole as `application/wasm`. `_e2e/body.test.ts` runs the
+built server alone (`serve()` spawns `build/index.js`); the dev
+server's own path is untested by it.
 
 ## The editor
 
@@ -534,8 +536,8 @@ are their feats' own, and not held.
   editing one task's body in two tabs, each browser's saves signed and
   naming both, a reload opening on the save, and each seeing the
   other's caret, named, over the blocks they are not themselves
-  typing in, gone once that member stops. The same walk checks,
-  in every browser, that a task's page fetches the editor's WebAssembly
+  typing in. The same walk checks, in every browser, that a task's
+  page fetches the editor's WebAssembly
   once, by `fetch` and never a synchronous request, whole as
   `application/wasm`, its first four bytes `\0asm`, and that a page
   left while that fetch is still running throws no compile error.

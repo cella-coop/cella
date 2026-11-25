@@ -474,6 +474,8 @@ export class EditorState {
     if (anchor && focus) {
       this.#caret = { id: s.id, anchor, focus }
       this.shared = { id: s.id, anchor, focus }
+    } else {
+      this.shared = null
     }
     this.menu.follow(s, t.toString())
   }

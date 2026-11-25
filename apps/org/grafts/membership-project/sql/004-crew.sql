@@ -45,3 +45,16 @@ CREATE TRIGGER crewed BEFORE INSERT OR UPDATE ON membership_project.member
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON membership_project.lead, membership_project.member TO cella_app;
 GRANT SELECT ON membership_project.lead, membership_project.member TO cella_guards;
+
+-- membership-project:project:crew — the project it names exists. The
+-- trigger refuses a missing project where a row is written; this refuses
+-- one where none is, a crew of no lead and no members.
+CREATE FUNCTION membership_project.crews(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT 'no project ' || coalesce(payload ->> 'project', 'is named')
+  WHERE NOT EXISTS (SELECT FROM project.project p WHERE p.id = payload ->> 'project');
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES
+  ('membership-project:project:crew', 'membership_project.crews(jsonb)', 'membership-project');

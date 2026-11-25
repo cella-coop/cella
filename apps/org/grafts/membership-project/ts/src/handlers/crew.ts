@@ -8,7 +8,7 @@ const op = 'membership-project:project:crew' satisfies keyof typeof actions
 // independent of who edits it: the lead replaced by the one named, or by
 // no one, and the members replaced by the whole list named. The graft's
 // trigger refuses one not an active member.
-export async function crew(input: Crew, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Crew & { circle: string }>> {
+export async function crew(input: Crew, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Crew & { circle?: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -22,7 +22,7 @@ export async function crew(input: Crew, deps: Deps): Promise<Outcome<(typeof act
         await tx.query('INSERT INTO membership_project.member (project, member) VALUES ($1, $2)', [input.project, member])
       }
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [input.project])
-      return { ...input, circle: rows[0]?.circle ?? '' }
+      return { ...input, ...rows[0] }
     },
     payload: (v) => ({ ...v }),
   })

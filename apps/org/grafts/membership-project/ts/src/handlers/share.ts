@@ -12,7 +12,7 @@ const op = 'membership-project:project:share' satisfies keyof typeof actions
 export async function share(
   input: Share,
   deps: Deps,
-): Promise<Outcome<(typeof actions)[typeof op], Share & { circle: string; share: number; granted: string }>> {
+): Promise<Outcome<(typeof actions)[typeof op], Share & { circle?: string; share: number; granted: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -23,7 +23,7 @@ export async function share(
         [input.project, input.member, input.amount],
       )
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [input.project])
-      return { ...input, circle: rows[0]?.circle ?? '', share: Number(granted.rows[0].id), granted: granted.rows[0].granted }
+      return { ...input, ...rows[0], share: Number(granted.rows[0].id), granted: granted.rows[0].granted }
     },
     payload: (v) => ({ ...v }),
   })

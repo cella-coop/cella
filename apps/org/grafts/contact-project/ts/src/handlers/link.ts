@@ -8,7 +8,7 @@ const op = 'contact-project:project:link' satisfies keyof typeof actions
 // graft's trigger refuses a project or a contact that does not exist. The
 // payload names the project's circle, which the guard reads the
 // manage-project mandate's scope against.
-export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Link & { circle: string }>> {
+export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Link & { circle?: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -19,7 +19,7 @@ export async function link(input: Link, deps: Deps): Promise<Outcome<(typeof act
         [input.project, input.contact],
       )
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [input.project])
-      return { ...input, circle: rows[0]?.circle ?? '' }
+      return { ...input, ...rows[0] }
     },
     payload: (v) => ({ ...v }),
   })

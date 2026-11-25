@@ -98,10 +98,10 @@ class Statement {
 export const logged = ['created', 'updated', 'created_by', 'updated_by'] as const
 
 // Whether a read asks after one of the logged fields over every row, by a
-// scope's condition, a condition, the text filter, a sort, a group or a
-// value, so each row carries them before it is kept, ordered or counted;
-// else a page joins them to the rows it draws alone, and a key's values
-// read them beside the rows, never merged into each.
+// scope's condition, a condition, the text filter, a sort, a group, a
+// board's lanes or a value, so each row carries them before it is kept,
+// ordered or counted; else a page joins them to the rows it draws alone,
+// and a key's values read them beside the rows, never merged into each.
 const loggedKey = (k: string) => (logged as readonly string[]).includes(k)
 const asking = (keys: string[]) => keys.some(loggedKey)
 // A source's scope's fields, and a keep's: what a caller composing its
@@ -336,7 +336,7 @@ function composing(s: Source, a: Asked, owned: boolean[]): { text: string; value
   const st = new Statement()
   const ctes: string[] = []
   const parts: string[] = []
-  const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
+  const every = asking([...scoping(s), ...(a.keep ? named(a.keep) : []), ...(a.lanes?.by ?? []), ...(a.counts ?? []).flatMap(named), ...(a.few?.keep ? named(a.few.keep) : [])])
   // Only a page, a board's lanes or a group's own tiebreak ever reads a
   // source's rows in its order (`at`); a count, a value or `few` never
   // sorts by it, so where `keep` asks for none of them, the source's own

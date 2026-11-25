@@ -495,6 +495,9 @@ test('every row carries when and by whom it was created and last updated, from t
   assert.ok(theirs.some((r) => r.id === 'dated-atelier') && theirs.every((r) => r.created_by === camille), 'a scope reads them as any condition, though nothing else asks after them')
   assert.deepEqual(await counts(db, scoped, [{ where: [] }]), [theirs.length], 'and so do its counts')
   assert.ok((await values(db, contacts, ['updated_by'])).updated_by.includes(julien), 'and so do the values')
+  const board = await read(db, contacts, { keep: { where: [] }, lanes: { by: ['updated_by'], limit: 100 } })
+  const lane = Number((board.cells as Record<string, unknown>)[julien])
+  assert.ok(lane >= 2 && board.rows.filter((r) => (r as Record<string, unknown>).updated_by === julien).length === lane, 'and so do a board\'s lanes, each row in the lane of its own')
   const latest = (await page(db, contacts, { where: [], sort: { field: 'updated', dir: 'desc' } })).slice(0, 2).map((r) => r.id).sort()
   assert.deepEqual(latest, ['clairval', 'dated-atelier'], 'and a sort, the rows no entry names last')
   const clairval = (await page(db, contacts, { where: [] })).find((r) => r.id === 'clairval') as Record<string, unknown>

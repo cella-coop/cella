@@ -2,10 +2,13 @@
 -- each kind of person (`circle_person.counts`): any person may hold a
 -- seat, member or not, but the assembly's are its active members', as
 -- membership says one is on the day (`membership.active`), not a copy of
--- its status; and no seat counts of someone this feat has suspended or
--- let go. So a worker who is no member sits in their working circle. The
--- reason names the circle's rule and the membership's status, never the
--- person, and is null where membership bars nothing.
+-- its status; and no seat counts of someone this feat had suspended or
+-- let go on the day: admitted on or before it, and not active then. So a
+-- worker who is no member sits in their working circle, as one invited
+-- does, and a seat on a day before an admission, or inside a suspension
+-- since lifted, reads the same whatever moved after it. The reason names
+-- the circle's rule and the membership's status, never the person, and
+-- is null where membership bars nothing.
 CREATE FUNCTION membership.standing(person text, circle text, day date) RETURNS text
 LANGUAGE sql STABLE
 RETURN CASE
@@ -15,7 +18,8 @@ RETURN CASE
       || coalesce((SELECT m.status FROM membership.member m WHERE m.address = standing.person), 'none')
   WHEN EXISTS (
     SELECT FROM membership.member m
-    WHERE m.address = standing.person AND m.status IN ('suspended', 'exited')
+    WHERE m.address = standing.person AND m.status <> 'invited'
+      AND (m.since IS NULL OR m.since <= standing.day)
   ) THEN 'membership has suspended them or let them go'
 END;
 

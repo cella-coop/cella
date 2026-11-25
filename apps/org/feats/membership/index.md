@@ -231,10 +231,13 @@ is `api/seats.ts` and `app/seats.ts`.
   count on a day, or null where membership bars none. In the assembly
   it bars the seat of anyone not active on the day
   (`membership.active`), saying their membership's status; in any other
-  circle that of someone this feat has suspended or let go, so a worker
-  who is no member, invited or never, holds a seat in their working
-  circle, and a suspended member's seats grant nothing until the
-  suspension is lifted. Core's `circle_person.counts` asks it beside
+  circle that of someone this feat had suspended or let go on the day,
+  admitted on or before it and not active then, so a worker who is no
+  member, invited or never, holds a seat in their working circle, a
+  suspended member's seats grant nothing until the suspension is lifted,
+  and a seat's reading for a past day, before an admission or inside a
+  suspension since lifted, is the same whatever moves after it, an exit
+  among them. Core's `circle_person.counts` asks it beside
   whether the person is one the coop knows.
 - `member`, the right every active member holds (`009-active.sql`),
   registered by `person.register_right`: whom core's `person.holds`
@@ -288,7 +291,8 @@ Its inviter acts by a mandate of a seat that counts, and the invitee
 takes it up by a person's right, as `circle_person.empowered` asks.
 `counts.test.ts`, `may.test.ts` and `rights.test.ts`, on core's authority with this feat's standing registered: a seat counts in
 the assembly for an active member and elsewhere for anyone known whom
-membership has not suspended or let go; a mandate's scope covers the
+membership had not suspended or let go on the day, a past day reading
+the same before and after its holder leaves; a mandate's scope covers the
 records of its circle, its holder's own or the whole coop, and a seat
 with no mandate covers none; and a right is held by
 whoever core's person says is one of its people, with no seat, and

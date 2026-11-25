@@ -12,7 +12,7 @@ const db = new pg.Client()
 const entry = (n: number, op: string, payload: unknown) => ({ n, op, actor: 'hugo@folded.example', date: '2041-02-04', cause: null, payload })
 // The next id is read under the counter's lock, so a sibling test file's
 // post waits for this file's rollback rather than taking the number.
-const next = async () => (await db.query<{ id: string }>(`SELECT 'je-' || lpad((last + 1)::text, 4, '0') AS id FROM transaction.journal FOR UPDATE`)).rows[0].id
+const next = async () => (await db.query<{ id: string }>(`SELECT 'je-' || lpad((last + 1)::text, greatest(4, length((last + 1)::text)), '0') AS id FROM transaction.journal FOR UPDATE`)).rows[0].id
 
 before(async () => {
   await db.connect()

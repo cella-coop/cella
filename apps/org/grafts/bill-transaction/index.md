@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -53,7 +53,8 @@ or the payment.
 
 `ts/_tests/folds.test.ts` (`cella test slice bill-transaction`): a
 bill's approval and its payment fold the entries their payloads keep,
-each linked as its event.
+each linked as its event, and the fold refuses a repeat posting of the
+same event and a payload that keeps no posting.
 
 ## Handlers
 

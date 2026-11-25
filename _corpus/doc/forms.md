@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-11-19
+updated = 2026-11-25
 +++
 
 # Legal forms

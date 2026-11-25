@@ -2,7 +2,7 @@
 title = "When a coop's shared totals expose a member"
 name = "disclosure"
 type = "doc"
-updated = 2026-11-05
+updated = 2026-11-25
 reviewed = 2026-11-05
 +++
 

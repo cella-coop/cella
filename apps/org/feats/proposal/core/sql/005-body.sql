@@ -70,7 +70,7 @@ BEGIN ATOMIC
       || '; a mandate there that reads it would allow it'
   FROM proposal.proposal r
   WHERE r.id = (legible.payload ->> 'proposal')
-    AND (r.circle = ANY (circle.reads('{proposal}'))) IS NOT TRUE;
+    AND (r.circle = ANY ((SELECT circle.reads('{proposal}'))::text[])) IS NOT TRUE;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('proposal:body:save', 'proposal.legible(jsonb)', 'proposal');

@@ -461,9 +461,12 @@ eachBrowser((browserName, launch) => {
       // for it to be gone, catches it whichever is first.
       await page.locator('[data-pending]').waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {})
       await page.locator('[data-pending]').waitFor({ state: 'detached' })
-      assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${browserName}: Save is gone once the view is saved`)
+      // `savedChip` exists only in the remounted Collection, so waiting
+      // for it closes the race the skeleton's come-and-go leaves open:
+      // Save's absence is asked only once the re-read has truly landed.
       const savedChip = page.locator('.bar .chip', { hasText: `Status is ${a}` })
       await savedChip.waitFor()
+      assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${browserName}: Save is gone once the view is saved`)
       assert.equal(await savedChip.locator('.changed-dot').count(), 0, `${browserName}: the saved view's own chip draws plain, no dot`)
 
       assert.deepEqual(errors, [], `${browserName}: no page error`)

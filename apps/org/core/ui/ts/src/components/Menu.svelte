@@ -38,11 +38,21 @@
   const named = $derived(menu.opening?.label ?? label ?? 'Actions')
 
   // A submenu, beside its item: at the menu's right edge, level with the
-  // item, or at its left where the right has no room.
-  const beside = (item: Element): Point => {
-    const r = item.getBoundingClientRect()
-    const p = (item.closest('.floating') ?? item).getBoundingClientRect()
-    return { x: p.right - 2, y: r.top - 5, before: p.left + 2, above: r.bottom + 5 }
+  // item, or at its left where the right has no room. Read from the
+  // menu's own committed left and top (`Floating`'s `place`) and the
+  // layout boxes of it and its item, not `getBoundingClientRect`: a menu
+  // still scaling in, where the keyboard outruns its fade, flexes its
+  // right and bottom edges under that scale, never its set position or
+  // an item's offset inside it.
+  const beside = (item: HTMLElement): Point => {
+    const fl = item.closest('.floating') as HTMLElement | null
+    if (!fl) {
+      const r = item.getBoundingClientRect()
+      return { x: r.right - 2, y: r.top - 5, before: r.left + 2, above: r.bottom + 5 }
+    }
+    const left = parseFloat(fl.style.left)
+    const top = parseFloat(fl.style.top) + item.offsetTop
+    return { x: left + fl.offsetWidth - 2, y: top - 5, before: left + 2, above: top + item.offsetHeight + 5 }
   }
 
   // What is the menu's own: its levels, and the ⋯ that opened it, whose

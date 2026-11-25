@@ -1,7 +1,11 @@
 -- How each action that writes the membership feat's schema applies to
--- the state before it (architecture.md, "Folds"), by the same SQL its
--- handler runs, with the day and the values its entry carries, so the
--- triggers its handler's writes fire fire again.
+-- the state before it (architecture.md, "Folds"), with the day and the
+-- values its entry carries, so the triggers its handler's writes fire
+-- fire again. Each runs its handler's SQL but for the rows no settled
+-- write moved: where a handler's write takes a row the lifecycle's
+-- trigger refuses to move, as admit's an active member and an ending's a
+-- member who stands so already, no such write settles, so its fold takes
+-- only the rows such a write can move.
 
 -- membership:member:invite: the invited member from the entry's day, and
 -- the link it carries, made that day.

@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 A person's membership, from invited to exited, with the shares they hold.

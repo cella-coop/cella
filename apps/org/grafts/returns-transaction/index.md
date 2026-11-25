@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -43,7 +43,7 @@ assembly's, unless the write that makes it names another.
   reserve, read from the journal, reaches the highest amount the capital
   ever reached (loi n° 78-763, art. 33, 1°).
 
-`returns_transaction.interest` (`sql/002-interest.sql`, `sql/005-interest.sql`)
+`returns_transaction.interest` (`sql/002-interest.sql`)
 stays registered on `returns:distribution:approve` and refuses
 nothing: the cap on the interest on capital is
 `account-membership-returns-transaction`'s, which sees the capital's

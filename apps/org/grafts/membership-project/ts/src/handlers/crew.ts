@@ -8,8 +8,8 @@ const op = 'membership-project:project:crew' satisfies keyof typeof actions
 // independent of who edits it: the lead replaced by the one named, or by
 // no one, and the members replaced by the whole list named. The graft's
 // trigger refuses one not an active member, and its guard
-// (`membership_project.crews`) a project that does not exist, an empty
-// crew writing no row.
+// (`membership_project.crews`) a project that does not exist or was
+// archived, an empty crew writing no row.
 export async function crew(input: Crew, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Crew & { circle?: string }>> {
   return write(deps, {
     op,

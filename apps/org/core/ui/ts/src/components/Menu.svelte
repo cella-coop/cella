@@ -43,7 +43,9 @@
   // layout boxes of it and its item, not `getBoundingClientRect`: a menu
   // still scaling in, where the keyboard outruns its fade, flexes its
   // right and bottom edges under that scale, never its set position or
-  // an item's offset inside it.
+  // an item's offset inside it. The item's offset is from inside the
+  // menu's border and ignores how far the menu has scrolled, so both are
+  // counted.
   const beside = (item: HTMLElement): Point => {
     const fl = item.closest('.floating') as HTMLElement | null
     if (!fl) {
@@ -51,7 +53,7 @@
       return { x: r.right - 2, y: r.top - 5, before: r.left + 2, above: r.bottom + 5 }
     }
     const left = parseFloat(fl.style.left)
-    const top = parseFloat(fl.style.top) + item.offsetTop
+    const top = parseFloat(fl.style.top) + fl.clientTop + item.offsetTop - fl.scrollTop
     return { x: left + fl.offsetWidth - 2, y: top - 5, before: left + 2, above: top + item.offsetHeight + 5 }
   }
 

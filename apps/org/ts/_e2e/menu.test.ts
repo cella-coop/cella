@@ -161,6 +161,28 @@ eachBrowser((engine, launch) => {
           ([sub, parent]) => !!(sub && parent && sub.x >= parent.x + parent.width - 8),
         )
         assert.ok(beside, `${at}: the submenu opens beside the menu`)
+        const level = () =>
+          holds(
+            page,
+            () => Promise.all([icons_.boundingBox(), icon.boundingBox()]),
+            ([sub, item]) => !!(sub && item && Math.abs(sub.y - item.y) <= 8),
+          )
+        assert.ok(await level(), `${at}: the submenu opens level with its item`)
+        // From a menu scrolled down, still level with its item, not below it
+        // by the scroll.
+        await page.keyboard.press('Escape')
+        await icons_.waitFor({ state: 'detached' })
+        await mine.evaluate((el: HTMLElement) => {
+          el.style.maxHeight = '120px'
+          el.scrollTop = 20
+        })
+        assert.ok((await mine.evaluate((el: HTMLElement) => el.scrollTop)) > 0, `${at}: the menu has scrolled`)
+        await page.keyboard.press('ArrowRight')
+        await icons_.waitFor()
+        assert.ok(await level(), `${at}: from a scrolled menu the submenu opens level with its item`)
+        await mine.evaluate((el: HTMLElement) => {
+          el.style.maxHeight = ''
+        })
         assert.equal(await icons_.locator('[role=menuitemradio][aria-checked=true]').textContent().then((t) => t?.trim()), 'Bookmark', `${at}: the icon she wears is checked`)
         await page.screenshot({ path: `${shots}/menu-submenu-${engine}-${scheme}.png` })
         await page.keyboard.press('Escape')

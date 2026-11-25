@@ -385,6 +385,8 @@ test('a literal tone inside an expression is refused too, by file and line, as a
   assert.deepEqual(problems(block, component('', '<Value value={x} tone={`accent`} />'), false), [
     `${block}:5: draws tone={\`accent\`} on <Value>; a tone comes from its feat's models/ map, never a literal`,
   ])
+  // templates that each interpolate are no literal, however many
+  assert.deepEqual(problems(block, component('', '<Value value={x} tone={cond ? `${p}-accent` : `${p}-muted`} />'), false), [])
   // a grouping around a literal ternary, or around a bare literal, hides
   // nothing: only a call's own arguments and a map's index are stripped
   assert.deepEqual(problems(block, component('', "<Value value={x} tone={(cond ? 'accent' : 'muted')} />"), false), [

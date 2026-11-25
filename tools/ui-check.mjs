@@ -358,7 +358,7 @@ const literalTone = (expr) => {
     ),
     /([\w$\])])\s*\([^()]*\)/g,
   )
-  return /(["'])[^"']*\1/.test(stripped) || /`(?:[^`$]|\$(?!\{))*`/.test(stripped)
+  return /(["'])[^"']*\1/.test(stripped) || (stripped.match(/`[^`]*`/g) ?? []).some((t) => !t.includes('${'))
 }
 
 // The problems of one source file. `path` is relative to the repository;

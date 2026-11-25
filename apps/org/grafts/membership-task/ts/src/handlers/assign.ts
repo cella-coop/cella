@@ -5,9 +5,10 @@ import type { Assign, actions } from '../models/actions.ts'
 const op = 'membership-task:task:assign' satisfies keyof typeof actions
 
 // Gives a task to a member, or takes it from whoever had it when the
-// member is none. The graft's trigger refuses a task that does not exist
-// or an assignee who is not an active member. The payload names the
-// task's circle, which the guards read.
+// member is none. The graft's guard (`membership_task.assigns`) refuses
+// a task that does not exist, an unassign writing no row, and its trigger
+// an assignee who is not an active member. The payload names the task's
+// circle, which the guards read.
 export async function assign(input: Assign, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Assign & { circle?: string }>> {
   return write(deps, {
     op,

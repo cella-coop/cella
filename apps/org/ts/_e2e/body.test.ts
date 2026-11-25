@@ -324,7 +324,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in reloadNowTasks)) {
       // the save's; WebKit alone reports the one it cuts off, worded
       // the same way a cut-off `send` is, dropped here for that one
       // request alone, never more broadly.
-      page.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: ${e.message}`))
+      page.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: ${e.message}`))
       return page
     }
     try {
@@ -438,7 +438,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in signOutTasks)) {
       // while Léa keeps typing, the same way it reports a cut-off
       // `send` elsewhere: dropped here for that one request alone,
       // never more broadly.
-      page.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: ${e.message}`))
+      page.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: ${e.message}`))
       await page.goto(`${base}/tasks/${task}`)
       await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -536,7 +536,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       // while Léa keeps typing, the same way it reports a cut-off
       // `send` elsewhere: dropped here for that one request alone,
       // never more broadly.
-      page1.on('pageerror', (e) => /\/caret due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 1: ${e.message}`))
+      page1.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: page 1: ${e.message}`))
       await page1.goto(`${base}/tasks/${task}`)
       await page1.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -794,9 +794,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in wasmTasks)) {
       await left.page.waitForLoadState('networkidle')
       assert.equal(held, 1, `${name}: the .wasm was held until the page was left`)
       await left.context.close()
-      const compiles = errors.filter((e) => /magic number|CompileError|WebAssembly/i.test(e))
-      assert.deepEqual(compiles, [], `${name}: no page compiled a .wasm cut off`)
-      assert.deepEqual(errors, [], `${name}: the pages threw nothing`)
+      assert.deepEqual(errors, [], `${name}: the pages threw nothing, no page compiling a .wasm cut off`)
     } finally {
       await browser.close()
       await stop()

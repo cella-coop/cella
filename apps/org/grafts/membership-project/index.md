@@ -26,9 +26,10 @@ a power covers ([circles](#circles)). Declared by `project`.
   its log: at most one lead, any number of members. A trigger refuses a
   project that is missing or archived, and a person who is not an active
   member (SQLSTATE `09000`). Its guard, `membership_project.crews`,
-  refuses a crew naming a project that does not exist, so one of no
-  lead and no members, where no row is written for the trigger to judge,
-  is refused too. A crew write replaces the whole crew.
+  refuses a crew naming a project that does not exist or was archived,
+  in the trigger's words, so one of no lead and no members, where no row
+  is written for the trigger to judge, is refused too. A crew write
+  replaces the whole crew.
 
 The app role may select and insert; the guards role may select.
 

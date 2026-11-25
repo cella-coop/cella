@@ -6,7 +6,8 @@
 -- let go on the day: admitted on or before it, and not active then. So a
 -- worker who is no member sits in their working circle, as one invited
 -- does, and a seat on a day before an admission, or inside a suspension
--- since lifted, reads the same whatever moved after it. The reason names
+-- since lifted, reads the same whatever moved after it but a later
+-- suspension, which `membership.active` says it forgets. The reason names
 -- the circle's rule and the membership's status, never the person, and
 -- is null where membership bars nothing.
 CREATE FUNCTION membership.standing(person text, circle text, day date) RETURNS text

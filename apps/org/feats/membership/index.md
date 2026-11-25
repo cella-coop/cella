@@ -237,8 +237,9 @@ is `api/seats.ts` and `app/seats.ts`.
   suspended member's seats grant nothing until the suspension is lifted,
   and a seat's reading for a past day, before an admission or inside a
   suspension since lifted, is the same whatever moves after it, an exit
-  among them. Core's `circle_person.counts` asks it beside
-  whether the person is one the coop knows.
+  among them, but a later suspension: the record keeps the latest
+  suspension's days alone, as said above. Core's `circle_person.counts`
+  asks it beside whether the person is one the coop knows.
 - `member`, the right every active member holds (`009-active.sql`),
   registered by `person.register_right`: whom core's `person.holds`
   names for a right given to every member.

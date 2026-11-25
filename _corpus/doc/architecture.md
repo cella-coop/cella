@@ -283,8 +283,10 @@ spans slices is a graft's.
   feature's write in a circle that has not enabled it is refused, by
   core's one guard on every op a feat or a graft registers a power for,
   which judges each feat the op concerns, a graft's every one it joins,
-  in the circle its payload names. Core's writes and the motion feat's
-  own are never refused by it, since a circle decides by motion
+  in the circle its payload names, every graft's write naming the circle
+  of the feat's record it attaches to; a write naming none, a feat's of a
+  record that is the root's by default, is not refused by it. Core's
+  writes and the motion feat's own are never refused by it, since a circle decides by motion
   whatever it enables, by its own setting apart from what it shows; no
   slice checks it again
   ([features](../../apps/org/core/circle/index.md#features)).
@@ -1134,8 +1136,10 @@ can see, and review holds it.
   guard on every op a feat or a graft registers a power for, core
   circle's (`circle.enabling`), since what a circle enables is core's
   to say as who may act is; it judges each feat the op concerns, a
-  graft's every one it joins, in the circle its payload names, and
-  refuses neither core's writes nor the motion feat's own
+  graft's every one it joins, in the circle its payload names, which
+  every graft's write names, the circle of the record it attaches to,
+  and refuses neither a write naming none, core's writes nor the motion
+  feat's own
   ([features](../../apps/org/core/circle/index.md#features)).
 
 A guard is SQL in its owner's schema (see [SQL](#sql)). The notary runs
@@ -1200,8 +1204,10 @@ parts within its feat, a project's milestones, a meeting's agenda, a
 motion's stances, actions and messages, a document's updates, versions,
 comments and adoptions and a bill's lines, are in its circle: the feat's
 trigger copies it into each as it is made. A graft's row is the root's
-unless its write names a circle. No circle is read live from another
-feat's record or from an author's seats. A table its migrations fill,
+unless its write names a circle; the circle a graft's write names in its
+payload for the guards, that of the feat's record it attaches to, as
+its handler reads it, the row does not keep. No row's circle is read
+live from another feat's record or from an author's seats. A table its migrations fill,
 the same in every scope, such as `motion.cites` or `account.rubric`, is
 a registry and names none: it is commented `'registry: why'`.
 `feat-check` refuses a table that is neither.

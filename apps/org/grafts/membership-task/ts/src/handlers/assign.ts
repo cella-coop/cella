@@ -6,8 +6,9 @@ const op = 'membership-task:task:assign' satisfies keyof typeof actions
 
 // Gives a task to a member, or takes it from whoever had it when the
 // member is none. The graft's trigger refuses a task that does not exist
-// or an assignee who is not an active member.
-export async function assign(input: Assign, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Assign>> {
+// or an assignee who is not an active member. The payload names the
+// task's circle, which the guards read.
+export async function assign(input: Assign, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Assign & { circle: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -21,7 +22,8 @@ export async function assign(input: Assign, deps: Deps): Promise<Outcome<(typeof
       } else {
         await tx.query('DELETE FROM membership_task.assignment WHERE task = $1', [input.task])
       }
-      return input
+      const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [input.task])
+      return { ...input, circle: rows[0]?.circle ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

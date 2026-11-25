@@ -7,8 +7,9 @@ const op = 'document-membership:version:read' satisfies keyof typeof actions
 
 // Marks a version read by the member, on the verdict date; marking it
 // again keeps the first day. `document_membership.reads` refuses anyone's but
-// the actor's own.
-export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Marked>> {
+// the actor's own. The payload names the version's circle, which the
+// guards read.
+export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Marked & { circle: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -19,7 +20,8 @@ export async function read(input: Read, deps: Deps): Promise<Outcome<(typeof act
          RETURNING to_char(read, 'YYYY-MM-DD') AS read`,
         [input.version, input.member],
       )
-      return { ...input, read: rows[0].read }
+      const at = await tx.query<{ circle: string }>('SELECT circle FROM document.version WHERE id = $1', [input.version])
+      return { ...input, read: rows[0].read, circle: at.rows[0]?.circle ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

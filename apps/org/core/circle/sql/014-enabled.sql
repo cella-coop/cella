@@ -10,12 +10,15 @@
 -- (`circle:feature:enable`), or by a motion of a circle holding it over
 -- the circle (`circle:circle:enable`). A feat's write needs its feat
 -- enabled in the circle its payload names, a graft's every feat it
--- joins. Core's own writes, circles, people and the register, are never
+-- joins; every graft's write names the circle of the feat's record it
+-- attaches to, as its handler reads it. Core's own writes, circles, people and the register, are never
 -- refused by it, nor the motion feat's own, since a circle decides by
 -- motion whatever it enables; what a motion does is refused as its
 -- effect, by the effect's own feat. A write naming no circle, or one
--- there is not, is not refused by it either: what else is wrong with it
--- is the other guards'. Disabling a feature keeps its rows, read as
+-- there is not, is not refused by it either, as a feat's own write of a
+-- record its payload names no circle for, the root's by default, such
+-- as a file's upload, an entry's post or a worker's hire: what else is
+-- wrong with it is the other guards'. Disabling a feature keeps its rows, read as
 -- before; only a new write in that circle is refused.
 
 -- A feature a circle enables, by its schema: one the guard of enabling

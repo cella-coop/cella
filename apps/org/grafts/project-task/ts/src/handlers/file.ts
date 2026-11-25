@@ -15,14 +15,16 @@ const filing = (tx: Db, f: File) =>
 
 // Files a task under a project, and one of its milestones if named;
 // filing it again moves it. The graft's trigger refuses a task, project or
-// milestone that does not exist, or an archived project.
-export async function file(input: File, deps: Deps): Promise<Settled<File> | Refused> {
+// milestone that does not exist, or an archived project. The payload
+// names the task's circle, which the guards read.
+export async function file(input: File, deps: Deps): Promise<Settled<File & { circle: string }> | Refused> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
       await filing(tx, input)
-      return input
+      const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [input.task])
+      return { ...input, circle: rows[0]?.circle ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

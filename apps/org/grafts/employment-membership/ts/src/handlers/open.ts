@@ -10,17 +10,19 @@ const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 // shares they will subscribe. `employment_membership.opens` refuses one
 // for someone else, for a member, or for one who has not applied that
 // day; one for someone not yet working is refused before the
-// notary, and a second by the candidacy's key.
-export async function open(input: Open, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Opened>> {
+// notary, and a second by the candidacy's key. It names the worker's
+// circle, which the guards read.
+export async function open(input: Open, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Opened & { circle: string }>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<Opened>(
+      const { rows } = await tx.query<Opened & { circle: string }>(
         `INSERT INTO employment_membership.candidacy (worker, "from", "to", shares, opened)
          SELECT w.address, w.start, cella.verdict_date() - 1, $2, cella.verdict_date() FROM employment.worker w
          WHERE w.address = $1 AND w.start < cella.verdict_date()
-         RETURNING worker, to_char("from", 'YYYY-MM-DD') AS "from", to_char("to", 'YYYY-MM-DD') AS "to", shares, to_char(opened, 'YYYY-MM-DD') AS opened`,
+         RETURNING worker, to_char("from", 'YYYY-MM-DD') AS "from", to_char("to", 'YYYY-MM-DD') AS "to", shares, to_char(opened, 'YYYY-MM-DD') AS opened,
+           (SELECT w.circle FROM employment.worker w WHERE w.address = candidacy.worker) AS circle`,
         [input.worker, input.shares],
       )
       if (!rows[0]) {

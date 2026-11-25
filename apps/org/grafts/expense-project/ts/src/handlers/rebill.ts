@@ -7,8 +7,9 @@ const op = 'expense-project:expense:rebill' satisfies keyof typeof actions
 
 // Files an expense under the project it was spent for, replacing any
 // project it was under. `expense_project.files` checks it is the actor's
-// own, still open, and the project live.
-export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Rebill>> {
+// own, still open, and the project live. The payload names the expense's
+// circle, which the guards read.
+export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Rebill & { circle: string }>> {
   return write(deps, {
     op,
     request: input,
@@ -18,7 +19,8 @@ export async function rebill(input: Rebill, deps: Deps): Promise<Outcome<(typeof
          ON CONFLICT (expense) DO UPDATE SET project = excluded.project`,
         [input.expense, input.project],
       )
-      return { ...input }
+      const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM expense.expense WHERE id = $1', [input.expense])
+      return { ...input, circle: rows[0]?.circle ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

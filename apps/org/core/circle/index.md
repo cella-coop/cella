@@ -711,6 +711,17 @@ power for, attached as each registers it, as the power's guard is
 ([guards](#guards)). A feat's write needs its feat enabled in the
 circle its payload names, a graft's every feat it joins but membership
 (`circle.concerns(op)`, by the owner its power is registered under).
+The guard reads that circle from the payload alone, so a graft's
+handler names it there: every graft's write with a power names the
+circle of the feat's record it attaches to, read as it writes, the
+invoice's for a client's billing or a project's charge, the task's for
+an assignment or a filing, the project's for a client's link, a crew or
+a share, the expense's for a receipt or a rebilling, the worker's for a
+record on their file or a candidacy, the member's for a record on
+theirs, the version's for a reading, the meeting's for attendance, the
+motion's for a proposal considered and the entry's for one carried
+over, the root's, as every entry is. The graft's own row keeps the
+root's ([SQL](../../../../_corpus/doc/architecture.md#sql)).
 Membership is exempt as core's collections are: it is the coop's
 register, its roll of members, which every circle uses as it uses
 core's people, so neither its own writes nor a graft's joining it need
@@ -721,7 +732,10 @@ Core's own writes are never refused by it, nor the motion feat's own,
 since a circle decides by motion whatever it enables, its features
 among them: the motion stays open to every circle, and what a motion does is
 refused as its effect, by the effect's own feat. A write naming no
-circle, or one there is not, is not refused by it. Disabling a feature
+circle, or one there is not, is not refused by it: a feat's own write
+whose payload names no circle, of a record that is the root's by
+default, such as a file's upload, an entry's post or a worker's hire,
+is let by it whatever the root enables. Disabling a feature
 keeps its rows: they read as before, and only a new write in that
 circle is refused. Refused, it names the feature, the circle and what
 the circle enables, and that enabling the feature there would allow it:

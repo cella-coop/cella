@@ -9,8 +9,9 @@ const op = 'employment-file:worker:attach' satisfies keyof typeof actions
 
 // Files a record for a worker in one write: the file stored about them, of
 // class payroll, and kept on their file. The log commits to its name and
-// BLAKE3; `employment_file.files` checks the rest.
-export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached>> {
+// BLAKE3; `employment_file.files` checks the rest. It names the worker's
+// circle, which the guards read.
+export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle: string }>> {
   let stored: Stored | null = null
   return write(deps, {
     op,
@@ -18,8 +19,9 @@ export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof
     state: async (tx) => {
       stored = await storing(tx, { ...input.file, class: 'payroll', subject: input.worker }, deps.actor)
       await tx.query('INSERT INTO employment_file.record (worker, file) VALUES ($1, $2)', [input.worker, stored.file])
-      return { worker: input.worker, file: stored.file }
+      const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM employment.worker WHERE address = $1', [input.worker])
+      return { worker: input.worker, file: stored.file, circle: rows[0]?.circle ?? '' }
     },
-    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), worker: v.worker }),
+    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), worker: v.worker, circle: v.circle }),
   })
 }

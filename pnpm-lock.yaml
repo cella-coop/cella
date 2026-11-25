@@ -755,6 +755,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/bill-transaction/ts:
     dependencies:
@@ -867,6 +871,13 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-body':
+        specifier: workspace:*
+        version: link:../../../core/body/ts
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/document-motion/ts:
     dependencies:
@@ -964,6 +975,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/employment-payslip/ts:
     dependencies:
@@ -1094,6 +1109,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/expense-transaction/ts:
     dependencies:
@@ -1161,6 +1180,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/invoice-transaction/ts:
     dependencies:
@@ -1314,6 +1337,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/membership-timesheet/ts:
     dependencies:
@@ -1446,6 +1473,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../../core/sign/ts
 
   apps/org/grafts/project-timesheet/ts:
     dependencies:

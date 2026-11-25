@@ -265,8 +265,12 @@ files, every version's upgrade script among them, laid out as nixpkgs'
 `postgresql_18.withPackages (p: [ cella-pg ])` and its
 `shared_preload_libraries` names `cella`. A host moves from 18.6 to 18.7
 by a restart, with no dump; since 18.7's release notes ask that GIN
-indexes be rebuilt, each scope then runs
-`REINDEX INDEX CONCURRENTLY cella.log_about`, the log's one GIN index.
+indexes be rebuilt, each coop scope's database then runs
+`REINDEX INDEX CONCURRENTLY cella.log_about`, the log's one GIN index, as
+the cluster's superuser (`postgres`, as the setup unit connects) and
+outside a transaction block, which `CONCURRENTLY` needs. The demo's
+template takes no connection and needs none: `cella demo template`
+rebuilds it on a new build, and its copies are made from it.
 A host on the module's default Postgres, its own `pkgs.postgresql_18`,
 takes 18.7 only when its own nixpkgs carries it.
 

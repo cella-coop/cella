@@ -17,6 +17,11 @@
       .map(([n, by]) => `${n} % ${by}`)
       .join(', '),
   )
+
+  // A rule that marks no `returns_interest` leaves `interest` at 0: the
+  // capital's own terms (`account`) hold the rate then, not this one, so
+  // the clause says that instead of affirming a 0 % cap.
+  const interest = $derived(data.interest > 0 ? `Capital earns at most ${data.interest} % interest.` : `The capital's own terms hold the rate of interest it earns.`)
 </script>
 
 <Panel
@@ -26,6 +31,6 @@
   meta={data.adopted ? date(data.adopted) : null}
 >
   <Prose
-    text={`The work share divides ${parts || 'by no basis'}. ${data.capital} % of a worker's part is employed in shares. Capital earns at most ${data.interest} % interest.`}
+    text={`The work share divides ${parts || 'by no basis'}. ${data.capital} % of a worker's part is employed in shares. ${interest}`}
   />
 </Panel>

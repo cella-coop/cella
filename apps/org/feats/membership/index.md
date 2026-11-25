@@ -20,6 +20,7 @@ what belonging adds.
 | `membership:member:apply` | confluent | an employee asks to join by their own right; a fact, once to a person, made by membership-motion's `apply` with the motion that puts it to the assembly |
 | `POST /api/membership/admit` | ordered | changes who votes |
 | `POST /api/membership/suspend` | ordered | changes who votes |
+| `POST /api/membership/reinstate` | ordered | changes who votes |
 | `POST /api/membership/withdraw` | ordered | a member leaves by their own right; their capital's freeze and withdrawal follow it |
 | `POST /api/membership/exclude` | ordered | the assembly's motion ends a membership; the capital's freeze and withdrawal follow it |
 | `POST /api/membership/erase` | ordered | a person who has left erases their own personal data by their right; erasure wins over every update |
@@ -40,6 +41,7 @@ check.
 | admit | `admit-member`, a collective mandate: the cited motion admits the member and carried | the assembly, by consent |
 | withdraw | `withdraw-membership`, every person's right: the membership is the actor's own, active or suspended until the write | each member, of their own membership |
 | suspend, exclude | `suspend-member`, `exclude-member`, collective mandates: the cited motion suspends or excludes the member, and carried | the assembly, by motion |
+| reinstate | `suspend-member`, the collective mandate that suspends: the cited motion reinstates the suspended member, and carried | the assembly, by motion |
 | erase | `erase-own-data`, every person's right: the membership is the actor's own, and they have left | each former member, of their own data |
 
 `004-powers.sql` registers invite's, apply's, withdraw's and erase's powers in `cella.power`, and `008-link.sql` link's and accept's; the writes a motion carries
@@ -117,10 +119,10 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
-- `membership.ends`, on `membership:member:suspend` and `:exclude`: the write left the member suspended, or exited with `exit` `excluded`, on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
+- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date, active again from a suspension, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
-Whether the cited motion of an admission, a suspension or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
+Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
 
 ## Folds
 
@@ -133,7 +135,8 @@ invited and applied that day, or applied where invited already; a link,
 its digest; an acceptance, the invitation by its key and its label's
 commitment; an admission, the member active with the shares it names; a
 suspension, an exclusion or a withdrawal, the member's status and day,
-unless they stand so already; and an erasure nothing of its own, its
+unless they stand so already; a reinstatement, the member active again
+where suspended, their suspension's day kept; and an erasure nothing of its own, its
 erasure folding as the notary carried it out. What `crediting`
 writes for an extender that credits shares folds by
 `membership.fold_credit`, which its fold calls: what the member holds
@@ -172,6 +175,7 @@ commitment.
 - `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: makes an invited member active since `cella.verdict_date()` with their shares; a member admitted already, even that day, is refused by the lifecycle's trigger, and one suspended or exited is left as they are, for the guards to refuse. Submits `{ member, shares, motion }`.
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again by the lifecycle's trigger, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused by the lifecycle's trigger. `membership-motion` carries them out when the motion that asks them passes.
+- `reinstate` (ordered): makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as active (`membership.active`); submits `{ member, motion }`. A member active or exited is refused by the lifecycle's trigger. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 
@@ -310,7 +314,7 @@ invited and have not, the Devices step offers a new link, shown the same
 way. Taking an invitation up is the shell's `/join/<secret>` page,
 through `accept`, which the feat's slice serves it as `joins`, so the
 shell names no feat; proposing their admission,
-suspension or exclusion is `membership-motion`'s. A member's own
+suspension, reinstatement or exclusion is `membership-motion`'s. A member's own
 page offers them Withdraw, which asks them to confirm and signs
 `withdraw`; no one else's page offers it. Once they have left, their own
 page offers them Erase my data instead, which says what the law keeps,

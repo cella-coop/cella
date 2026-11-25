@@ -175,7 +175,7 @@ each action is carried out ([motion](../../feats/motion/index.md#circles)).
 | Power | Actions |
 |---|---|
 | `admit-member` | admitting a member (`membership:member:admit`), and the subscription that follows (`account:capital:subscribe`) |
-| `suspend-member` | suspending a member (`membership:member:suspend`) |
+| `suspend-member` | suspending a member (`membership:member:suspend`), and reinstating a suspended one (`membership:member:reinstate`) |
 | `exclude-member` | excluding a member (`membership:member:exclude`), and the freeze and withdrawal of capital that follow (`account:account:freeze`, `account:capital:withdraw`) |
 | `adopt-policy` | adopting a policy (`motion:policy:adopt`), granting a mandate among them, and the copies into terms and the statutes that follow (`account:terms:adopt`, `returns:terms:adopt`, `document:document:generate`) |
 | `end-policy` | ending a policy (`motion:policy:end`), revoking a mandate among them |

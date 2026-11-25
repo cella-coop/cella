@@ -1,10 +1,11 @@
 +++
 title = "membership-motion"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 What a motion decides of a membership: admitting someone invited,
-suspending a member, excluding a member; and the seats a motion gives
+suspending a member, reinstating a suspended member, excluding a
+member; and the seats a motion gives
 and ends and the circles it makes ([circles](#circles)). Who may vote
 on a motion and whether it passes are the motion feat's ([the
 roll](../../feats/motion/index.md#the-roll)). Declared by the
@@ -14,7 +15,7 @@ roll](../../feats/motion/index.md#the-roll)). Declared by the
 
 `membership_motion` (`sql/`) holds no table: the actions are the motion
 feat's `motion.action`, of the kinds this graft registers by
-`motion.register_carries`, each with the action that carries it out: `admit` (`member`, `shares`), `suspend` and `exclude`
+`motion.register_carries`, each with the action that carries it out: `admit` (`member`, `shares`), `suspend`, `reinstate` and `exclude`
 (`member`). `membership_motion.action` reads them with the member each
 names and, for an admission, the shares as a whole number. The app role
 and the guards role, `cella_guards`, may select it. It reads as its reader, as `seating` and `mention` do.
@@ -28,13 +29,13 @@ assembly's, unless the write that makes it names another.
 
 - `membership_motion.asks`, on `motion:motion:propose`: each action of
   these kinds names a member it can apply to: someone invited, with
-  shares, to admit; an active member to suspend; an active or suspended
-  one to exclude. Which circle decides it is
+  shares, to admit; an active member to suspend; a suspended member to
+  reinstate; an active or suspended one to exclude. Which circle decides it is
   the one holding the collective mandate for it, the motion feat's
   guard `empowers`.
 - `membership_motion.admits`, on `membership:member:admit`: the cited motion
   asks to admit this member, with these shares.
-- `membership_motion.ends`, on `membership:member:suspend` and `:exclude`:
+- `membership_motion.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`:
   the cited motion asks this of this member.
 - `membership_motion.mentions`, on `motion:message:post`: each handle a
   message mentions names one member, by `membership_motion.named`: the
@@ -46,9 +47,10 @@ assembly's, unless the write that makes it names another.
   holding the shares it asks, and seated as the motion's circle asks
   (`membership.admitted`, the membership feat's guard).
 
-The admission, suspension and exclusion cite their motion: this graft registers
+The admission, suspension, reinstatement and exclusion cite their motion: this graft registers
 them by `motion.register_cite`, with their powers, `admit-member`,
-`suspend-member` and `exclude-member`,
+`suspend-member`, a reinstatement's too, since the circle that suspends
+lifts a suspension, and `exclude-member`,
 and the motion feat's guard `motion.carried` holds each to a motion that
 closed and passed on its roll; that each admission seats its member is this graft's
 too ([circles](#circles)). Where the cited motion is none, or has not
@@ -75,7 +77,7 @@ which core's circles fold.
 
 ## Handlers
 
-None of its own: a close that admits, and the suspensions and exclusions a
+None of its own: a close that admits, and the suspensions, reinstatements and exclusions a
 passing motion carries out, are carried by its close, so they are
 `membership-motion`'s. What follows each in the books, the member's capital
 subscribed, frozen and withdrawn, is the reaction of the grafts joining
@@ -87,7 +89,7 @@ admission requires; this graft never reads it.
 ## Shell
 
 Adds to a motion's page what it asks of members, whom it admits with
-their shares, whom it suspends or excludes, and the `member` embed: each
+their shares, whom it suspends, reinstates or excludes, and the `member` embed: each
 author and mention in its discussion drawn by name, linking to the
 person's page; to a person's page the motions that ask something of
 them; and to the acting member's inbox each message on an open motion
@@ -269,7 +271,7 @@ she is on no roll of the assembly's.
   an effect citing the close and the action's number (`cella.follow`),
   its actor the member who closed it, judged by its guards: an
   admission, the membership feat's `admitting` with core's `seating`,
-  a refused seat refusing it; a suspension or an exclusion
+  a refused seat refusing it; a suspension, a reinstatement or an exclusion
   (membership feat),
   a circle created (core's `create`), a seat given or ended (core's
   `add` and `remove`), a role seated in a circle or unseated (core's
@@ -351,7 +353,8 @@ their seat counting, that they have given no stance on, by its deadline, linking
 its Stances tab.
 
 On a person's page, Propose…: admitting someone invited, with their
-shares, suspending an active member or excluding a member, put to the
+shares, suspending an active member, reinstating a suspended one or
+excluding a member, put to the
 assembly, and the open motions about them; on an employee's own page,
 with no membership or only invited and no motion open to admit them,
 Apply to join…: the shares they pledge and the motion's deadline, two

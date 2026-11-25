@@ -37,7 +37,7 @@ SELECT policy.offer('scop-sarl-fr', 'admit-member', 'mandate',
   'The {circle: ag} circle holds {power: admit-member}, to admit members, by motion',
   NULL, NULL, 'loi n° 47-1775 art. 7');
 SELECT policy.offer('scop-sarl-fr', 'suspend-member', 'mandate',
-  'The {circle: ag} circle holds {power: suspend-member}, to suspend a member, by motion',
+  'The {circle: ag} circle holds {power: suspend-member}, to suspend a member or reinstate one, by motion',
   NULL, NULL, NULL);
 SELECT policy.offer('scop-sarl-fr', 'exclude-member', 'mandate',
   'The {circle: ag} circle holds {power: exclude-member}, to exclude a member, by motion',

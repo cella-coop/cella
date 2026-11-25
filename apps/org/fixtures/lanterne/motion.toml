@@ -248,7 +248,7 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: admi
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: suspend-member}, to suspend a member, by motion", takes = "scop-sarl-fr:suspend-member" }
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: suspend-member}, to suspend a member or reinstate one, by motion", takes = "scop-sarl-fr:suspend-member" }
 
 [[motion.action]]
 kind = "policy"

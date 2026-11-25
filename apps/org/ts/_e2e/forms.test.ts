@@ -160,7 +160,7 @@ test('an ordinary assembly\'s motion leaving two defaults marks each left, by it
   assert.deepEqual(
     page?.leaves.map((l) => [l.id, l.form, l.action, l.sentence]),
     [
-      ['scop-sarl-fr:suspend-member', 'SCOP SARL, France', `${motion}/1`, 'The ag circle holds suspend-member, to suspend a member, by motion'],
+      ['scop-sarl-fr:suspend-member', 'SCOP SARL, France', `${motion}/1`, 'The ag circle holds suspend-member, to suspend a member or reinstate one, by motion'],
       ['scop-sarl-fr:work-share', 'SCOP SARL, France', `${motion}/2`, 'At least 25 % of each year\'s surplus goes to all the employees as the work share'],
     ],
   )
@@ -174,7 +174,7 @@ test('an ordinary assembly\'s motion leaving two defaults marks each left, by it
   const after = await statutes()
   assert.notEqual(after.version, before.version)
   const lines = after.plain.split('\n')
-  assert.ok(lines.includes(`Leaves the SCOP SARL, France default, by ${motion}/1: The ag circle holds suspend-member, to suspend a member, by motion.`), after.plain)
+  assert.ok(lines.includes(`Leaves the SCOP SARL, France default, by ${motion}/1: The ag circle holds suspend-member, to suspend a member or reinstate one, by motion.`), after.plain)
   assert.ok(lines.includes(`Leaves the SCOP SARL, France default, by ${motion}/2: At least 25 % of each year's surplus goes to all the employees as the work share.`))
   assert.ok(lines.includes('At least 40 % of each year\'s surplus goes to all the employees as the work share'))
   assert.ok(!lines.includes('These statutes leave none of their legal form\'s defaults.'))

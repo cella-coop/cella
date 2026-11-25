@@ -569,7 +569,8 @@ test('cella.made gives each id the rows one read of the whole log gives it, for 
   ).rows
   const at = async (n: string) => (await su.query('SELECT date, actor FROM cella.log WHERE n = $1', [n])).rows[0]
   assert.deepEqual([top.updated, top.updated_by], Object.values(await at(last)), 'the latest is the highest numbered settled entry about it')
-  if (top.created !== null) assert.deepEqual([top.created, top.created_by], Object.values(await at(first)), 'and the first the lowest')
+  assert.ok(top.created !== null, 'many[0] is made since the log, never carried before it')
+  assert.deepEqual([top.created, top.created_by], Object.values(await at(first)), 'and the first the lowest')
   // Every id the log names, and as many it does not, at once, more than
   // the thousand the index once looked up together.
   const all = [...named.map((r) => r.id), ...Array.from({ length: 1000 }, (_, i) => `unnamed-${i}`)]

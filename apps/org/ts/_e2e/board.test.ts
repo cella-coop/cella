@@ -147,6 +147,20 @@ eachBrowser((browserName, launch) => {
       const swim = page.locator('section.swimlane', { has: card })
       await swim.waitFor()
       assert.match(await swim.locator('.lanebar').innerText(), /None/, 'the card sits under the None swimlane')
+
+      // The column header's total sums every swimlane's own lane, the
+      // None one among them, so it no longer undercounts by the rows a
+      // board's swimlanes once lost.
+      const cardLane = swim.locator('section.lane', { has: card })
+      const col = await cardLane.getAttribute('data-drop-list')
+      const cols = await swim.locator('section.lane').evaluateAll((els) => els.map((e) => e.getAttribute('data-drop-list')))
+      const idx = cols.indexOf(col)
+      assert.ok(idx >= 0, 'the card\'s own column is among the swimlane\'s lanes')
+      const headerCount = Number(await page.locator('.head .row > h3').nth(idx).locator('.count').innerText())
+      const perSwimlane = await page.locator(`section.swimlane section.lane[data-drop-list="${col}"]`).evaluateAll((els) =>
+        els.reduce((n, e) => n + Number((e.getAttribute('aria-label') ?? '').split(', ').pop()), 0),
+      )
+      assert.equal(headerCount, perSwimlane, 'the header counts the None swimlane\'s unfiled card too, not only the filed ones')
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()
@@ -178,17 +192,24 @@ eachBrowser((browserName, launch) => {
       const card = page.locator(`a[data-drag-id="${id}"]`)
       await card.waitFor()
       const approved = page.locator('[data-drop-list="approved"]')
+      const submitted = page.locator('[data-drop-list="submitted"]')
       const draft = page.locator('[data-drop-list="draft"]')
 
       const from = (await card.boundingBox())!
+      const toSubmitted = (await submitted.boundingBox())!
       const to = (await approved.boundingBox())!
       await page.mouse.move(from.x + 30, from.y + 10)
       await page.mouse.down()
+      // A positive control: the lifecycle does allow draft to submitted,
+      // so hovering Submitted mid-drag proves the carry is live before
+      // Approved's refusal is asked to mean anything.
+      await page.mouse.move(toSubmitted.x + toSubmitted.width / 2, toSubmitted.y + toSubmitted.height / 2, { steps: 20 })
+      assert.equal(await submitted.evaluate((el) => el.classList.contains('aimed')), true, 'hovering Submitted aims it: the lifecycle allows draft to submitted, so the drag is live')
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
       assert.equal(await approved.evaluate((el) => el.classList.contains('aimed')), false, 'hovering Approved never aims it: the lifecycle leaves no draft there')
       await page.mouse.up()
 
-      await page.waitForTimeout(200)
+      await draft.locator(`a[data-drag-id="${id}"]`).waitFor()
       assert.equal(await page.locator(`[data-drop-list="approved"] a[data-drag-id="${id}"]`).count(), 0, 'the drop never reached Approved')
       assert.equal(await draft.locator(`a[data-drag-id="${id}"]`).count(), 1, 'the card settles back in Draft')
       const { rows } = await su.query(`SELECT status FROM expense.expense WHERE id = $1`, [id])

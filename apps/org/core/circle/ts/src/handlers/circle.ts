@@ -63,7 +63,8 @@ export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend'
 // listing, the ids of its groups in order, the layout it replaced, as
 // `circle.layout` spells it, and the features installed as it is
 // arranged, which the layout then knows, so none waits in the default
-// group; so a motion's and a holder's fold alike.
+// group, and those that waited there before it; so a motion's and a
+// holder's fold alike.
 export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:arrange' | 'circle:feature:arrange', Arranged> {
   return write(deps, {
     op: (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Action,
@@ -71,23 +72,25 @@ export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:ar
     state: async (tx) => {
       const locked = await tx.query(`SELECT id FROM circle.circle WHERE id = $1 AND assembly FOR NO KEY UPDATE`, [input.circle])
       if (!locked.rowCount) {
-        return { circle: input.circle, groups: [], was: '', installed: [] }
+        return { circle: input.circle, groups: [], was: '', installed: [], waiting: [] }
       }
-      const { rows } = await tx.query<{ was: string; flaw: string | null; installed: string[] }>(
-        `SELECT w.was, circle.listing_flaw($1, $2, w.was) AS flaw, ARRAY(SELECT circle.installed()) AS installed FROM (SELECT circle.layout() AS was) w`,
+      const { rows } = await tx.query<{ was: string; flaw: string | null; installed: string[]; waiting: string[] }>(
+        `SELECT w.was, circle.listing_flaw($1, $2, w.was, w.waiting) AS flaw, ARRAY(SELECT circle.installed()) AS installed, w.waiting
+         FROM (SELECT circle.layout() AS was, ARRAY(SELECT circle.waiting()) AS waiting) w`,
         [input.circle, input.features],
       )
       const was = rows[0]?.was ?? ''
       const installed = rows[0]?.installed ?? []
+      const waiting = rows[0]?.waiting ?? []
       if (rows[0]?.flaw) {
-        return { circle: input.circle, groups: [], was, installed }
+        return { circle: input.circle, groups: [], was, installed, waiting }
       }
       const grouped = await tx.query<{ groups: string[] }>(`SELECT circle.grouped($1) AS groups`, [input.features])
       const groups = grouped.rows[0]?.groups ?? []
       await tx.query(`SELECT circle.lay($1, $2, $3)`, [input.features, groups, installed])
-      return { circle: input.circle, groups, was, installed }
+      return { circle: input.circle, groups, was, installed, waiting }
     },
-    payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, ...(input.motion ? { motion: input.motion } : {}) }),
+    payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, waiting: v.waiting, ...(input.motion ? { motion: input.motion } : {}) }),
   })
 }
 

@@ -427,7 +427,7 @@ BEGIN ATOMIC
       CASE m.kind
       WHEN 'arrange-features' THEN coalesce(
         CASE WHEN NOT (m.args ? 'features') THEN 'the arrangement of ' || coalesce(m.args ->> 'circle', 'the coop') || ' gives no features: list them, or none' END,
-        circle.listing_flaw(m.args ->> 'circle', m.args ->> 'features', circle.layout()),
+        circle.listing_flaw(m.args ->> 'circle', m.args ->> 'features', circle.layout(), ARRAY(SELECT circle.waiting())),
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
       WHEN 'show-group' THEN coalesce(
         circle.row_flaw(m.args ->> 'circle', m.args ->> 'group'),

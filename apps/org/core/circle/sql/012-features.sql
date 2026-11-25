@@ -268,16 +268,19 @@ END
 $$;
 
 -- What is wrong with a listing of the coop's layout, arranged at
--- `circle`, that would replace `was`, the layout it has, or null: the
+-- `circle`, that would replace `was`, the layout it has, while the
+-- features `waiting` wait in the default group, or null: the
 -- circle is the root, for another shows groups of the layout and hides
 -- menu items, never arranges them; each entry a menu item
 -- `feature.collection` of a feature the coop installed
 -- (`circle.installed`), never a feature, which its items place, none
 -- twice, each under a group named, each group's items listed together;
--- and it changes something of `was`, compared as spelt (`circle.spelt`).
+-- and it changes something of `was`, compared as spelt (`circle.spelt`),
+-- or of what the layout knows: spelt as `was`, it is sound while a
+-- feature waits, which arranged it knows, so it dismisses that feature.
 -- An empty listing lists none. Judged as a motion proposes an
 -- arrangement, and again as one is written, by the motion or at once.
-CREATE FUNCTION circle.listing_flaw(circle text, listing text, was text) RETURNS text
+CREATE FUNCTION circle.listing_flaw(circle text, listing text, was text, waiting text[]) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
@@ -302,6 +305,7 @@ BEGIN ATOMIC
     WHEN g.name IS NOT NULL
       THEN 'the features of ' || c.id || ' list the ' || g.name || ' group''s apart: list them together'
     WHEN circle.spelt(listing_flaw.listing) IS NOT DISTINCT FROM circle.spelt(listing_flaw.was)
+        AND coalesce(cardinality(listing_flaw.waiting), 0) = 0
       THEN 'the arrangement of ' || c.id || ' changes nothing: its features are ' || coalesce(nullif(circle.spelt(listing_flaw.was), ''), 'none')
         || ' already; add, drop, move or rename one'
   END
@@ -424,7 +428,7 @@ END;
 -- circle:feature:arrange and circle:circle:arrange — the layout a holder
 -- of `arrange-features` over the root wrote, at once or by the motion it
 -- cites, is a sound listing of it, judged against what its entry says it
--- was (`circle.listing_flaw`), and the coop has it now, its groups by the
+-- was and waited (`circle.listing_flaw`), and the coop has it now, its groups by the
 -- ids its entry gives, and knows the features installed as it was
 -- arranged, as its entry gives them (`installed`), so none waits. Whether
 -- the actor holds the power over the root is
@@ -435,7 +439,7 @@ CREATE FUNCTION circle.arranged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(
-    circle.listing_flaw(payload ->> 'circle', payload ->> 'features', payload ->> 'was'),
+    circle.listing_flaw(payload ->> 'circle', payload ->> 'features', payload ->> 'was', ARRAY(SELECT jsonb_array_elements_text(coalesce(payload -> 'waiting', '[]')))),
     CASE WHEN circle.layout() IS DISTINCT FROM circle.spelt(payload ->> 'features')
       THEN 'the features of ' || (payload ->> 'circle') || ' are not ' || coalesce(payload ->> 'features', 'none') || ' as its entry says' END,
     CASE WHEN circle.groups() IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(payload -> 'groups'))

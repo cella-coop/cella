@@ -128,12 +128,14 @@ export interface Arrange {
 }
 
 // The root arranged, the ids its groups keep, in its order, the listing
-// the layout replaced, and the features installed as it was arranged.
+// the layout replaced, the features installed as it was arranged, and
+// those that waited in the default group before it.
 export interface Arranged {
   circle: string
   groups: string[]
   was: string
   installed: string[]
+  waiting: string[]
 }
 
 // A group of the layout a circle other than the root shows or not, by

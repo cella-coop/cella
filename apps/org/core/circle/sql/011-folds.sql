@@ -46,7 +46,8 @@ $$;
 -- circle:circle:arrange and circle:feature:arrange: the coop's layout,
 -- arranged at the root its entry names, made the listing it carries, its
 -- groups by the ids it gives, from what the entry says it was, as
--- `circle.layout` spells it (`012-features.sql`), knowing the features it
+-- `circle.layout` spells it (`012-features.sql`) and the features it
+-- says waited in the default group, knowing the features it
 -- says were installed: a motion's arrangement and a holder's own fold the
 -- same.
 CREATE FUNCTION circle.fold_arrange(entry jsonb) RETURNS void
@@ -61,6 +62,10 @@ BEGIN
   END IF;
   IF was IS DISTINCT FROM p ->> 'was' THEN
     RAISE EXCEPTION 'circle: entry % says the features of % were %, where the fold has %', entry ->> 'n', p ->> 'circle', p ->> 'was', was;
+  END IF;
+  IF ARRAY(SELECT circle.waiting()) IS DISTINCT FROM ARRAY(SELECT w FROM jsonb_array_elements_text(coalesce(p -> 'waiting', '[]')) w ORDER BY w) THEN
+    RAISE EXCEPTION 'circle: entry % says % waited in the default group, where the fold has %', entry ->> 'n', coalesce(p ->> 'waiting', 'none'),
+      coalesce(nullif(array_to_string(ARRAY(SELECT circle.waiting()), ', '), ''), 'none');
   END IF;
   IF jsonb_typeof(p -> 'installed') IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'circle: entry % arranges % and gives no features installed', entry ->> 'n', p ->> 'circle';

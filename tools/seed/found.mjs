@@ -152,7 +152,7 @@ export async function seed(db, read0, { from, dir }) {
       }
     }
     if (structure.layout?.features) {
-      await sound(`SELECT circle.listing_flaw(circle.assembly(), $1, '') AS flaw`, [structure.layout.features])
+      await sound(`SELECT circle.listing_flaw(circle.assembly(), $1, '', ARRAY(SELECT circle.waiting())) AS flaw`, [structure.layout.features])
       await db.query('SELECT circle.lay($1, circle.grouped($1), ARRAY(SELECT circle.installed()))', [structure.layout.features])
     }
     const each = (list) => (list ?? '').split(',').map((v) => v.trim()).filter(Boolean)

@@ -24,7 +24,9 @@ SELECT circle_person.register_owning('account:body:save-account', 'account.ownin
 -- account:body:save-account: every person its entry names as a contributor since the last
 -- save holds `discuss` in the record's circle on the verdict date, as
 -- core body's session asks of each at every update. Refused, it names
--- who does not and what would let them.
+-- who does not and what would let them. A save naming no record there is
+-- has no owning circle, so this guard yields no reason on it:
+-- circle-person's `empowered` refuses it as concerning no record.
 CREATE FUNCTION account.contributed_account(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

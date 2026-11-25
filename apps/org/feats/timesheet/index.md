@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 Time worked, by worker and day, member or not, and each worker's

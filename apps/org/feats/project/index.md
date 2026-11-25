@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-11-19
+updated = 2026-11-25
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of

@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 The coop's accounts and what its members own: the chart of accounts,

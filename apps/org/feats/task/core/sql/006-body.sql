@@ -14,7 +14,9 @@ SELECT circle_person.register_owning('task:body:save', 'task.owning(jsonb)', 'ta
 -- last save holds `discuss` in the task's circle on the verdict date, as
 -- core body's session asks of each at every update; the saver's own power
 -- is circle-person's guard's, over the task's own circle. Refused,
--- it names who does not and what would let them.
+-- it names who does not and what would let them. A save naming no record there is
+-- has no owning circle, so this guard yields no reason on it:
+-- circle-person's `empowered` refuses it as concerning no record.
 CREATE FUNCTION task.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

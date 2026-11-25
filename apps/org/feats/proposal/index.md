@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted

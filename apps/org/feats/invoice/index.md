@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid

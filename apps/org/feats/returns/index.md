@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-11-24
+updated = 2026-11-25
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for

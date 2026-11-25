@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-11-19
+updated = 2026-11-25
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands

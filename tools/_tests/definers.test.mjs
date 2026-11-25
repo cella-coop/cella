@@ -73,6 +73,20 @@ COMMENT ON FUNCTION ledger.totals() IS 'audience: shared by account';`
   assert.match(await check(bare), /ledger.totals runs as its owner and returns rows/, 'a declaration without its why is none')
 })
 
+test('each overload is held to its own declaration and its own body: one declared shares nothing of another', async () => {
+  const sums = (sig) => fn(`totals(${sig}) RETURNS TABLE (account text, total bigint)`, 'SELECT l.account, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.account')
+  const declared = (sig) => `COMMENT ON FUNCTION ledger.totals(${sig}) IS 'audience: shared by account: the coop''s totals by account';\n`
+  const undeclared = await check(sums('text') + sums('text[]') + declared('text[]'))
+  assert.match(undeclared, /ledger.totals runs as its owner and returns rows, past every policy/, 'totals(text) is undeclared though totals(text[]), made after it, is declared')
+  assert.equal(await check(sums('text') + sums('text[]') + declared('text') + declared('text[]')), '', 'each overload declared, each passes')
+  const whose = fn('totals(a text[]) RETURNS TABLE (member text, total bigint)', 'SELECT l.member, sum(l.amount)::bigint FROM ledger.line l GROUP BY l.member')
+  assert.match(
+    await check(sums('text') + declared('text') + whose + "COMMENT ON FUNCTION ledger.totals(text[]) IS 'audience: shared by member: each member''s total';\n"),
+    /ledger.totals is declared shared, but shows ledger.line.member/,
+    'totals(text[])\'s own body is checked, not totals(text)\'s',
+  )
+})
+
 test('a shared function that filters its rows by its reader\'s test passes, but not by cella.sees', async () => {
   const filtered = (test) => `${fn('lines(ref text) RETURNS TABLE (member text, amount bigint)', `SELECT l.member, l.amount FROM ledger.line l WHERE l.account = ref AND (${test})`)}
 COMMENT ON FUNCTION ledger.lines(text) IS 'audience: shared: a share that needs the whole to divide';`

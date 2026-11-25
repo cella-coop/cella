@@ -581,11 +581,12 @@ export function unread(found) {
   return out
 }
 
-// A function a slice makes, by name: whether it runs as its owner and
-// returns rows, a table, a set, a record or a composite, what it takes
-// and returns, the query it returns, and its comment. A later CREATE OR
-// REPLACE makes it anew; ALTER FUNCTION … SECURITY changes how it runs.
-function made(b, name, s, found) {
+// A function a slice makes, by its call signature, so one overload is
+// never read as another: whether it runs as its owner and returns rows,
+// a table, a set, a record or a composite, what it takes and returns,
+// the query it returns, and its comment. A later CREATE OR REPLACE makes
+// it anew; ALTER FUNCTION … SECURITY changes how it runs.
+function made(b, name, sig, s, found) {
   const opt = (k) => b.options?.find((x) => x.DefElem.defname === k)?.DefElem.arg
   const params = (b.parameters ?? []).map((p) => p.FunctionParameter)
   const outs = params.filter((p) => ['FUNC_PARAM_OUT', 'FUNC_PARAM_INOUT', 'FUNC_PARAM_TABLE'].includes(p.mode))
@@ -593,8 +594,9 @@ function made(b, name, s, found) {
   const relation = type.length > 1 && type[0] !== 'pg_catalog' && ((found.composites?.has(type.join('.')) ?? false) || (found.tables ?? []).some((t) => t.key === type.join('.')))
   const rows = b.returnType?.setof === true || params.some((p) => p.mode === 'FUNC_PARAM_TABLE') || outs.length > 1 || type.at(-1) === 'record' || relation
   const atomic = b.sql_body?.List?.items?.[0]?.List?.items
-  ;(found.functions ??= new Map()).set(name, {
+  ;(found.functions ??= new Map()).set(sig, {
     name,
+    sig,
     path: found.at,
     scope: s,
     definer: opt('security')?.Boolean?.boolval === true,
@@ -604,7 +606,7 @@ function made(b, name, s, found) {
     returns: outs.map((p) => p.name),
     body: atomic ? { stmts: atomic.map((stmt) => ({ stmt })) } : strings(opt('as')?.List?.items)[0] ?? null,
     // Its comment outlives a CREATE OR REPLACE, as the function does.
-    comment: found.functions?.get(name)?.comment ?? null,
+    comment: found.functions?.get(sig)?.comment ?? null,
   })
 }
 
@@ -661,6 +663,18 @@ function signature(name, params) {
     .filter((p) => p && !['FUNC_PARAM_OUT', 'FUNC_PARAM_TABLE'].includes(p.mode))
     .map((p) => `${p.mode === 'FUNC_PARAM_VARIADIC' ? 'variadic ' : ''}${typeName(p.argType)}`)
   return `${name}(${args.join(',')})`
+}
+
+// The function a statement names, in a map kept by call signature: the
+// overload its arguments name, or, naming no arguments at all, the sole
+// function of that name, as Postgres resolves it, and none where more
+// than one overload exists.
+function overload(map, name, obj) {
+  if (obj?.args_unspecified) {
+    const named = [...(map?.values() ?? [])].filter((fn) => fn.name === name)
+    return named.length === 1 ? named[0] : undefined
+  }
+  return map?.get(signature(name, obj?.objfuncargs))
 }
 
 // A GRANT or a REVOKE of EXECUTE, or of ALL, on one or more functions
@@ -1223,7 +1237,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if (b.objtype === 'OBJECT_FUNCTION') {
         const name = strings(b.object?.ObjectWithArgs?.objname).join('.')
         const sig = signature(name, b.object?.ObjectWithArgs?.objfuncargs)
-        for (const fn of [found.functions?.get(name), found.callable?.get(sig)]) {
+        for (const fn of [overload(found.functions, name, b.object?.ObjectWithArgs), found.callable?.get(sig)]) {
           if (fn) {
             fn.comment = b.comment ?? null
           }
@@ -1241,7 +1255,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       const f = strings(b.funcname)
       owned(f.length > 1 ? f[0] : null, `creates ${f.join('.')}`)
       if (o.kind !== 'core') {
-        made(b, f.join('.'), s, found)
+        made(b, f.join('.'), signature(f.join('.'), b.parameters), s, found)
       }
       callable(b, f.join('.'), signature(f.join('.'), b.parameters), found)
       for (const o2 of b.options ?? []) {
@@ -1284,7 +1298,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       const f = strings(b.func?.objname)
       owned(f.length > 1 ? f[0] : null, `alters ${f.join('.')}`)
       for (const a of b.actions ?? []) {
-        const fn = found.functions?.get(f.join('.'))
+        const fn = overload(found.functions, f.join('.'), b.func)
         for (const g of [fn, found.callable?.get(signature(f.join('.'), b.func?.objfuncargs))]) {
           if (a.DefElem.defname === 'security' && g) {
             g.definer = a.DefElem.arg?.Boolean?.boolval === true
@@ -1323,7 +1337,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         owned(parts.length > 1 ? parts[0] : parts[0] ?? null, `drops ${parts.join('.')}`)
         if (b.removeType === 'OBJECT_FUNCTION') {
           const name = parts.join('.')
-          found.functions?.delete(name)
+          found.functions?.delete(overload(found.functions, name, obj.ObjectWithArgs)?.sig)
           if (obj.ObjectWithArgs?.args_unspecified) {
             const named = [...(found.callable?.values() ?? [])].filter((fn) => fn.name === name)
             if (named.length > 1) {

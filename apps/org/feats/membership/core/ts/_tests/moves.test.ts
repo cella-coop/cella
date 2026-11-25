@@ -2,13 +2,17 @@
 // holding the app's core, core's person and this one: a status moves
 // only along the lifecycle, and each move is made once, a second
 // admission, suspension or exclusion refused even on the day of the
-// first, as the handlers' writes set it. Run by
+// first, as the handlers' writes set it; and a suspension that leaves
+// the day the last was lifted is refused by its guard. Run by
 // `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { admitting } from '../src/api/index.ts'
+import type { Deps } from '@cella/org-db'
+import { write } from '@cella/org-db'
+import { fixture, signer } from '@cella/org-sign'
+import { admitting, suspend } from '../src/api/index.ts'
 
 const db = new pg.Client()
 
@@ -65,4 +69,49 @@ test('an admission made again is refused, even on its day', async () => {
   } finally {
     await db.query('ROLLBACK')
   }
+})
+
+// A suspension made by a write, signed by a member who holds the power
+// to suspend in the assembly: one that leaves the day the last suspension
+// was lifted is refused by `membership.ends`, as `suspended` and
+// `reinstated` bound the latest; the handler's clears it and settles.
+const scope = 'moves.example'
+const camille = 'camille@moves.example'
+const iris = 'iris@moves.example'
+const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+
+test('a suspension that leaves its member reinstated is refused, and the handler\'s clears it', async () => {
+  await db.query(`SET cella.clock = '2026-10-24'`)
+  await db.query(`SET cella.scope = '${scope}'`)
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille'), ($2, 'Iris')`, [camille, iris])
+  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(camille, 'laptop')).key, camille])
+  await db.query(
+    `INSERT INTO membership.member (address, status, since, invited, suspended, reinstated) VALUES
+       ($1, 'active', '2024-01-10', '2024-01-01', NULL, NULL),
+       ($2, 'active', '2024-01-10', '2024-01-01', '2025-03-01', '2025-04-01')`,
+    [camille, iris],
+  )
+  await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'ag', true) ON CONFLICT DO NOTHING`)
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('moves-board', $1, 'Board')`, [root])
+  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('moves-board', $1, 'suspend-member', 'm-test/suspend', '2025-01-01')`, [root])
+  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'moves-board')`, [root, camille])
+  const request = { member: iris, motion: 'm-moves' }
+  const lax = await write(as(camille), {
+    op: 'membership:member:suspend',
+    request,
+    state: async (tx) => {
+      await tx.query(`UPDATE membership.member SET status = 'suspended', suspended = cella.verdict_date() WHERE address = $1`, [iris])
+      return null
+    },
+    payload: () => request,
+  })
+  assert.equal(lax.state, 'refused')
+  assert.match((lax as { reason?: string }).reason ?? '', /left them reinstated since 2025-04-01/)
+  const out = await suspend(request, as(camille))
+  assert.equal(out.state, 'settled', (out as { reason?: string }).reason)
+  assert.deepEqual(
+    (await db.query(`SELECT status, to_char(suspended, 'YYYY-MM-DD') AS suspended, reinstated FROM membership.member WHERE address = $1`, [iris])).rows[0],
+    { status: 'suspended', suspended: '2026-10-24', reinstated: null },
+  )
 })

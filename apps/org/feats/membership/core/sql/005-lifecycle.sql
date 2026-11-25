@@ -31,8 +31,9 @@ END;
 
 -- membership:member:suspend, membership:member:reinstate,
 -- membership:member:exclude — the write left the member suspended on the
--- verdict date, active again from a suspension on the verdict date, or
--- exited by exclusion on the verdict date. The lifecycle lets an invited member become active
+-- verdict date, its last suspension's lifting cleared, active again from
+-- a suspension on the verdict date, or exited by exclusion on the verdict
+-- date. The lifecycle lets an invited member become active
 -- too, which only admit does, so one never suspended is reinstated by no
 -- write. That the cited
 -- motion asks it is the membership-motion graft's guard on the same ops.
@@ -48,6 +49,9 @@ BEGIN ATOMIC
       THEN 'this write suspended no one: the member is ' || m.status
         || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
         || ', and only an active member is suspended'
+    WHEN split_part(cella.action(), ':', 3) = 'suspend' AND m.reinstated IS NOT NULL
+      THEN 'this write suspended the member but left them reinstated since ' || to_char(m.reinstated, 'YYYY-MM-DD')
+        || ': a suspension clears the day the last was lifted'
     WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.suspended IS NULL
       THEN 'this write reinstated no one: the member was never suspended, and only a suspended member is reinstated'
     WHEN split_part(cella.action(), ':', 3) = 'reinstate'

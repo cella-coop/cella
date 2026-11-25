@@ -125,7 +125,7 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
-- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
+- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
 Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
@@ -182,7 +182,7 @@ commitment.
 - `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: makes an invited member active since `cella.verdict_date()` with their shares; a member admitted already, even that day, is refused by the lifecycle's trigger, and one suspended or exited is left as they are, for the guards to refuse. Submits `{ member, shares, motion }`.
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again by the lifecycle's trigger, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused by the lifecycle's trigger. `membership-motion` carries them out when the motion that asks them passes.
-- `reinstate` (ordered): makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as active (`membership.active`); submits `{ member, motion }`. A member active or exited is refused by the lifecycle's trigger. `membership-motion` carries it out when the motion that asks it passes.
+- `reinstate` (ordered): makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member active or exited is refused by the lifecycle's trigger. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 
@@ -301,9 +301,12 @@ power. `powers` (`cella test e2e powers`) reads the Authority tab of
 every Lanterne person against `may` and `entitled`, power by power,
 each signed in as the person whose page it is, Inès as herself, and a
 non-member reading another's tab finds no right on it.
+`moves.test.ts`: a status moves only along the lifecycle, each move
+once, and a suspension written to leave `reinstated` set is refused by
+`membership.ends`, the handler's clearing it.
 The slice's files run at once on one database. `invitation.test.ts`
-commits what it writes, as each of its writes is a transaction of its
-own, the notary's; `counts`, `holds`, `may` and `why-not` write inside a
+and `moves.test.ts` commit what their writes make, as each write is a
+transaction of its own, the notary's; `counts`, `holds`, `may` and `why-not` write inside a
 transaction each rolls back; and `rights.test.ts`, whose read as the
 app's reader is another connection's, commits its rows and reads only
 the rights it registers, never the invitation's.

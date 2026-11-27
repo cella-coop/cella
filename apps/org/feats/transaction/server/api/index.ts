@@ -11,6 +11,7 @@ export { adjust, adjusting, codes, logged, pay, paying, post, posting, record, s
 export { entry, journal } from '../drivers/pg/journal.ts'
 export { against } from '../drivers/pg/replay.ts'
 export { file, hmrc, mtd, vatReturn, type Grant } from './filing.ts'
+export { accounts, ixbrl } from './accounts.ts'
 
 // The journal, as the shell's transactions. Posting through the shell is
 // not offered yet: the pilot's entries come from invoices, through the

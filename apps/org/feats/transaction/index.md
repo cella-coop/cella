@@ -213,7 +213,8 @@ What it does not own:
 Transaction knows no accounts beyond their codes, and no invoices,
 members, distributions or periods. It does not know a period is closed; the
 graft does. Statutory exports such as the FEC read the journal at rung
-3; the UK's VAT return reads it now ([VAT return](#vat-return)).
+3; the UK's VAT return and its accounts read it now ([VAT
+return](#vat-return), [accounts](#accounts)).
 
 ## VAT return
 
@@ -297,6 +298,87 @@ who may file, by which power, and whether the log records a filing
 before HMRC takes it or after, are not ruled, and a command not yet
 built is not declared. Neither the shell nor the cli offers it; a
 caller holding HMRC's grant files through the api.
+
+## Accounts
+
+A society's accounts are the journal's too, drawn from the entries up to
+a period's last day, never typed: the profit and loss account over the
+period and the balance sheet at its end. The UK's are exported as
+inline XBRL (iXBRL), one XHTML document a person reads and a machine
+reads the same figures from, tagged in the Financial Reporting
+Council's taxonomy for FRS 102, its 2023 release. That is the form HMRC
+takes accounts in beside a Corporation Tax return, which a society
+makes, and the form Companies House takes a company's in. A society
+registered under the 2014 Act files its accounts with the FCA, with its
+annual return (s. 89), not with Companies House; nothing is filed from
+here, and the export is the document the society sends.
+
+`transaction.accounts(start, finish)`
+(`server/drivers/pg/014-accounts.sql`) reads each code's movement over
+the period and its balance at its end, debit positive, in the base's
+minor units, from the lines its reader reads, through the journal's
+published queries, as the VAT return does. The jurisdiction data's
+`accounts` says which codes, by their first digits, make each figure;
+the UK's, in `gb.ts`, the building lane's coinage on its nominal
+ledger:
+
+| Figure | Codes | Tagged as |
+|---|---|---|
+| Turnover | `4`, credits less debits over the period | `core:TurnoverRevenue` |
+| Cost of sales | `5`, debits less credits | `core:CostSales` |
+| Gross profit | turnover less cost of sales | `core:GrossProfitLoss` |
+| Administrative expenses | `6`, `7` and `8` | `core:AdministrativeExpenses` |
+| Operating profit | gross profit less administrative expenses | `core:OperatingProfitLoss` |
+| Interest payable | `9` | `core:InterestPayableSimilarChargesFinanceCosts` |
+| Profit for the period | operating profit less interest | `core:ProfitLoss` |
+| Fixed assets | `10`, at the end | `core:FixedAssets` |
+| Debtors | `11` | `core:Debtors` |
+| Cash at bank and in hand | `12` | `core:CashBankOnHand` |
+| Current assets | `11` to `19` | `core:CurrentAssets` |
+| Creditors due within one year | `2`, credits less debits | `core:Creditors`, within one year |
+| Net current assets | current assets less creditors | `core:NetCurrentAssetsLiabilities` |
+| Total assets less current liabilities | fixed assets and net current assets | `core:TotalAssetsLessCurrentLiabilities` |
+| Net assets | the same, since no code holds a creditor due after a year | `core:NetAssetsLiabilities` |
+| Share capital | `30`, the members' withdrawable shares | `core:Equity`, share capital |
+| Reserves | `31` | `core:Equity`, other reserves |
+| Profit and loss account | `32`, and `4` to `9` not yet carried to it | `core:Equity`, retained earnings |
+| Total equity | the three | `core:Equity` |
+
+The figures are drawn and judged by `drawn`
+(`shared/models/accounts.ts`), a pure function of the codes' rows: a
+code no figure claims, as one beginning `33`, which the UK's ranges
+leave out, is refused by name, and so is a balance sheet whose net assets are not its
+equity, since one that does not balance is no accounts. Every account
+of the period's income and costs not yet carried to the profit and loss
+account by a closing entry is counted in it, so the balance sheet
+balances before the year is closed, as the books' statements do. A
+jurisdiction whose data holds no `accounts`, France's, Spain's and the
+United States' today, is refused by name, and so is a period that ends
+before it starts.
+
+Its codec, `shared/models/codecs/ixbrl.ts`, writes the document: the
+society's legal name from its particulars (`circle.particulars()`) as
+`bus:EntityCurrentLegalOrRegisteredName`, the period's first and last
+days and the balance sheet's, `bus:EntityDormantTruefalse` false, a
+context for the period and one for its end, each equity figure and the
+creditors in a context of its own naming the taxonomy's dimension
+member, and one unit, the base's ISO 4217 code. Each figure is written
+in pounds and pence from its minor units as text, never through a
+float, its sign as iXBRL writes it, a negative figure shown in brackets
+and tagged `sign="-"`. The document references the taxonomy's FRS 102
+entry point, `https://xbrl.frc.org.uk/FRS-102/2023-01-01/FRS-102-2023-01-01.xsd`,
+whose element names the codec was checked against on 27 Dec 2026; no
+validator of HMRC's or Companies House's has run on it, and the notes,
+the directors' or committee's report and the approval a full set of
+accounts carries are not drawn.
+
+`accounts(db, start, finish)`, bound in the api to the pg driver,
+reads them as its caller reads the journal, and `ixbrl(db, start,
+finish, entity)` writes their document, the entity identified as its
+caller names it, by a scheme and an id, as the FCA's register number or
+a Corporation Tax reference, since the society's particulars hold
+neither. Neither the shell nor the cli offers
+either yet.
 
 ## Schema
 
@@ -582,6 +664,18 @@ grant, `HMRC_SANDBOX_TOKEN` and `HMRC_SANDBOX_VRN`, and skips that test
 where it holds none. Kiln's scenario files its first quarter
 ([Kiln](../../fixtures/kiln/index.md#its-scenario)).
 
+`_tests/ixbrl.test.ts` holds the accounts: under the UK's data a period
+with no entries draws nothing in every figure, in the base, and under
+France's, which holds no `accounts`, they are refused by name, as is a
+period ending before it starts; `drawn` gathers each code into its
+figure, counts the period's income and costs not yet carried into the
+profit and loss account, and refuses a code no figure claims and a
+balance sheet that does not balance; and the codec writes a
+well-formed XHTML document naming the taxonomy's entry point, the
+society's name, its two contexts and the dimensioned ones, each figure
+once in pounds and pence under its element, a negative one in brackets
+with `sign="-"`, and a name that is markup escaped.
+
 ## Reads
 
 Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`server/drivers/pg/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
@@ -630,12 +724,12 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States' and the UK's and the codes the UK's VAT return sums, its rules, and a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`; `./models` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States' and the UK's and the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage, and `Filing`, what filing a VAT return needs of HMRC |
-| `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust`, a body's save and `file`, each handed its ports |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal, of an entry's body and of a VAT return, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
+| `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust`, a body's save, `file` and `accounts`, each handed its ports |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal, of an entry's body, of a VAT return and of the accounts, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
 | `server/drivers/mtd/` | drivers | the `Filing` port over HMRC's Making Tax Digital VAT API |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, a VAT return's read and its filing, the Making Tax Digital driver's opener, its published queries, and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, a VAT return's read and its filing, the Making Tax Digital driver's opener, the accounts' read and their iXBRL, its published queries, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
 | `client/api/` | bindings | the handle of its `transactions` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `transactions` collection and its page, which the shell mounts by spec; `./app` |

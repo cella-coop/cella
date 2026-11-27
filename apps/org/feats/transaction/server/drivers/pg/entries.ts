@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Evolved, EvolvedLine, Side } from '../../../shared/models/index.ts'
+import { drawn, type AccountsCodes, type Evolved, type EvolvedLine, type Side } from '../../../shared/models/index.ts'
 import type { Entries, Head, OpenEntries } from '../../ports/index.ts'
 
 // An entry as the load reads it, its lines' amounts in minor units as
@@ -106,5 +106,23 @@ export const postgres: OpenEntries = (tx: Db): Entries => ({
       totalSupplied: whole(r.total_supplied),
       totalAcquisitions: whole(r.total_acquisitions),
     }
+  },
+
+  // As `transaction.accounts` reads each code, under the row-level
+  // policies of whoever the connection reads as, gathered by the codes the
+  // build's jurisdiction data names; the name the society's particulars
+  // hold, and the base.
+  async accounts(start, finish) {
+    const { rows } = await tx.query<{ account: string; moved: string; closing: string }>('SELECT * FROM transaction.accounts($1, $2)', [start, finish])
+    const of = (
+      await tx.query<{ name: string | null; currency: string; codes: AccountsCodes }>(
+        `SELECT (SELECT legal_name FROM circle.particulars()) AS name, cella.base() AS currency, cella.jurisdiction_data('transaction') -> 'accounts' AS codes`,
+      )
+    ).rows[0]
+    return drawn(
+      rows.map((r) => ({ account: r.account, moved: whole(r.moved), closing: whole(r.closing) })),
+      of.codes,
+      { name: of.name ?? '', currency: of.currency, start, end: finish },
+    )
   },
 })

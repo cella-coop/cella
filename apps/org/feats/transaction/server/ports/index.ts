@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Evolved } from '../../shared/models/evolve.ts'
+import type { Accounts } from '../../shared/models/accounts.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
 import type { Filed, Obligation, VatReturn } from '../../shared/models/vat-return.ts'
 
@@ -43,6 +44,11 @@ export interface Entries {
   // ISO day, from the journal as the connection reads it, as
   // `transaction.vat_return` reads it.
   vatReturn(start: string, finish: string): Promise<VatReturn>
+  // Reads the accounts for the days from `start` to `finish`, each an ISO
+  // day, from the journal as the connection reads it: each code's movement
+  // and balance, as `transaction.accounts` reads them, gathered by the
+  // jurisdiction data's codes, under the society's legal name.
+  accounts(start: string, finish: string): Promise<Accounts>
 }
 
 // Opens the port on a connection: on the reader's for a load, which reads

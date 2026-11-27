@@ -13,8 +13,9 @@
 // Making Tax Digital driver to a server standing in for HMRC; a member
 // posts its clearing to vat-due and the second quarter's sale and
 // purchase, and the second quarter's return, reading only those, files in
-// turn while the first reads as it was filed. Run by `cella test e2e
-// kiln`.
+// turn while the first reads as it was filed. Its
+// accounts for the quarter are drawn from its books and written as iXBRL.
+// Run by `cella test e2e kiln`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -265,6 +266,36 @@ test('the first quarter\'s clearing posts to vat-due, and the second quarter\'s 
   } finally {
     await hmrc.close()
   }
+})
+
+test('its accounts for the quarter are drawn from its books and written as iXBRL under its legal name', async () => {
+  const drawn = await transactionApi.accounts(su, '2026-09-01', '2026-11-30')
+  assert.deepEqual(drawn, {
+    name: 'Kiln Co-operative Limited',
+    currency: 'GBP',
+    start: '2026-09-01',
+    end: '2026-11-30',
+    profitAndLoss: { turnover: 1000_00, costOfSales: 500_00, grossProfit: 500_00, administrative: 0, operatingProfit: 500_00, interest: 0, profit: 500_00 },
+    balanceSheet: {
+      fixed: 0,
+      debtors: 0,
+      cash: 2100_00,
+      current: 2100_00,
+      creditors: 100_00,
+      netCurrent: 2000_00,
+      lessCurrent: 2000_00,
+      netAssets: 2000_00,
+      capital: 1500_00,
+      reserves: 0,
+      retained: 500_00,
+      equity: 2000_00,
+    },
+  })
+  const doc = await transactionApi.ixbrl(su, '2026-09-01', '2026-11-30', { scheme: 'https://register.fca.org.uk/', id: '0000001' })
+  assert.match(doc, /<ix:nonNumeric name="bus:EntityCurrentLegalOrRegisteredName" contextRef="period">Kiln Co-operative Limited<\/ix:nonNumeric>/)
+  assert.match(doc, /<ix:nonFraction name="core:TurnoverRevenue" contextRef="period" unitRef="money"[^>]*>1,000\.00<\/ix:nonFraction>/)
+  assert.match(doc, /<ix:nonFraction name="core:Equity" contextRef="capital" unitRef="money"[^>]*>1,500\.00<\/ix:nonFraction>/)
+  assert.match(doc, /<xbrli:measure>iso4217:GBP<\/xbrli:measure>/)
 })
 
 test('the tree\'s build, Lanterne\'s, refuses to migrate Kiln\'s database, so its shell, which migrates first, never serves it', async () => {

@@ -761,8 +761,12 @@ exactly or not at all, a refusal of either `Unmapped`.
 
 `peppol.ts` maps the invoice onto Peppol: `participant(text)` reads a
 participant's identifier, a four-digit ISO 6523 scheme, a colon and the
-id, `0192:987654321`, refusing anything else and a Norwegian
-organisation number, scheme 0192, that is not nine digits; `profiled`
+id, `0192:987654321`, refusing anything else, a Norwegian
+organisation number, scheme 0192, that is not nine digits, a UK VAT
+number, scheme 9932, that is not GB and nine or twelve digits, or a
+government department's `GD` or a health authority's `HA` and three,
+and a Global Location Number, scheme 0088, that is not thirteen digits
+ending in its GS1 check digit; `profiled`
 gives the profile it travels under, `ehf`, Norway's EHF Billing 3.0,
 for a Norwegian seller's, by its VAT number's country or the coop's
 where it carries none, and `bis`, Peppol BIS Billing 3.0, for any
@@ -843,6 +847,22 @@ the access point delivers each key once, so the receiver holds it once
 however often it is sent; one that has its receipt is not delivered
 again, its send asking no delivery and answering that receipt.
 
+The UK's public sector receives over Peppol: the NHS in England takes
+its suppliers' invoices there, each trust a participant by its Global
+Location Number, `0088:…`, and a UK society sends as its VAT number,
+`9932:GB…` (the building lane's reading of the NHS's e-procurement
+practice, not reviewed). A UK seller's invoice travels under BIS
+Billing 3.0, as every seller's but a Norwegian's does, its seller's VAT
+number its GB one and its mentions the UK's
+([jurisdiction data](#jurisdiction-data)). What it does not carry yet
+is the buyer's reference: BIS Billing 3.0 asks every invoice for a
+buyer reference or an order reference (PEPPOL-EN16931-R003), and a UK
+public body matches an invoice to the purchase order it raised by it,
+paying none without one; the invoice keeps no field for it, so its UBL
+names neither, and an access point validating BIS Billing 3.0's rules
+refuses it.
+
+
 A send naming a receiver is refused before it is signed, with what
 would fix it, where the invoice is voided ("Deliver the invoice
 reissued in its place"); where the build binds no access point ("Send
@@ -862,9 +882,11 @@ sends for the participant a suite hands it, takes the document types
 each receiver it is handed takes, delivers each key once, keeps
 each message it delivered and each key it was asked to deliver for the
 suite to read, and fails, delivering nothing, while the suite sets it
-`down`. Delivery to an agency,
-as HMRC's Making Tax Digital or Spain's Verifactu, is a port and a
-driver of the feat that files with it, and none is built.
+`down`. Delivery to an agency
+is a port and a driver of the feat that files with it: HMRC's Making
+Tax Digital is `transaction`'s `Filing`
+([VAT return](../transaction/index.md#vat-return)), and Spain's
+Verifactu is not built.
 
 `_tests/handlers.test.ts` (`cella test slice invoice`) holds a send
 through the `given` access point: the invoice delivered in UBL, both
@@ -881,8 +903,12 @@ of a delivery no send asked or naming no instant refused; a send under no
 access point, to no participant, to a Norwegian organisation number of
 five digits, to a receiver taking no such invoice and of a voided
 invoice each refused in its words, delivering nothing and marking
-nothing sent; and a Norwegian seller's invoice under EHF, refused where
-its VAT number is not NO, nine digits and MVA. `cella test e2e
+nothing sent; a Norwegian seller's invoice under EHF, refused where
+its VAT number is not NO, nine digits and MVA; and a UK seller's
+invoice to an NHS trust under BIS Billing 3.0, from its VAT number,
+`9932`, to the trust's Global Location Number, `0088`, a GLN whose
+check digit is wrong and a UK VAT number not GB and nine or twelve
+digits refused. `cella test e2e
 standards` holds a send naming a receiver refused under the build's
 own binding, which names no access point.
 

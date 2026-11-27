@@ -63,9 +63,32 @@ export type VatReturnCodes = {
   inputs: string[]
 }
 
-// A jurisdiction's data: each role's code in its chart, and the codes its
-// VAT return sums where it files one from the journal.
+// Which codes each figure of the accounts gathers, by the codes' first
+// digits (index.md, "Accounts"): the profit and loss account's over a
+// period, the balance sheet's at its end. `retained` gathers the profit
+// and loss account, the period's income and costs not yet carried to it
+// among them. A jurisdiction that draws no accounts from the journal
+// holds none.
+export type AccountsCodes = {
+  turnover: string[]
+  costOfSales: string[]
+  administrative: string[]
+  interest: string[]
+  fixed: string[]
+  debtors: string[]
+  cash: string[]
+  current: string[]
+  creditors: string[]
+  capital: string[]
+  reserves: string[]
+  retained: string[]
+}
+
+// A jurisdiction's data: each role's code in its chart, the codes its VAT
+// return sums where it files one from the journal, and the codes its
+// accounts gather where it draws them from the journal.
 export type JournalJurisdiction = {
   codes: Record<Role, string>
   vatReturn?: VatReturnCodes
+  accounts?: AccountsCodes
 }

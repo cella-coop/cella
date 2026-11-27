@@ -7,7 +7,9 @@
 // filed through HMRC's Making Tax Digital API, sums income into its sales
 // and purchases and overheads into its purchases; staff, depreciation and
 // finance costs bear no VAT; a filed return's clearing posts to
-// `vat-due`, 2202, which the return leaves out.
+// `vat-due`, 2202, which the return leaves out. Its accounts, exported as iXBRL, gather
+// fixed assets under 10, debtors under 11 and cash under 12, the building
+// lane's coinage within the assets' range.
 import type { Levels } from '@cella/org-models'
 import type { JournalJurisdiction } from '../jurisdiction.ts'
 
@@ -39,6 +41,20 @@ export default {
     vatReturn: {
       outputs: ['4'],
       inputs: ['5', '6'],
+    },
+    accounts: {
+      turnover: ['4'],
+      costOfSales: ['5'],
+      administrative: ['6', '7', '8'],
+      interest: ['9'],
+      fixed: ['10'],
+      debtors: ['11'],
+      cash: ['12'],
+      current: ['11', '12', '13', '14', '15', '16', '17', '18', '19'],
+      creditors: ['2'],
+      capital: ['30'],
+      reserves: ['31'],
+      retained: ['32', '4', '5', '6', '7', '8', '9'],
     },
   },
 } satisfies Levels<'GB', JournalJurisdiction>

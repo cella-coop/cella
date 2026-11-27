@@ -64,8 +64,8 @@ are English, as the whole app's are: no language is added for it.
   tableware sold at the UK's standard VAT, 20 %, its payment, and a clay
   merchant's bill left owed.
 
-It issues no invoice, since the invoice's mentions are still France's
-([the invoice feat](../../feats/invoice/index.md)). The fixture check
+It issues no invoice yet, though the invoice's mentions for the UK are
+its `gb.ts` ([the invoice feat](../../feats/invoice/index.md#jurisdiction-data)). The fixture check
 holds it to every check but the richness, which is Lanterne's alone
 (`tools/fixture-check.mjs`).
 
@@ -89,5 +89,11 @@ into `2202`, and its second quarter's own sale and purchase in December,
 and the second quarter, December 2026 to February 2027, is read and
 filed in turn, 60 GBP of VAT charged, 20 GBP reclaimed, 40 GBP to pay,
 300 GBP of sales and 100 GBP of purchases, the clearing left out, while
-the first quarter still reads as it was filed; the tree's build's migration of its database is
+the first quarter still reads as it was filed; its
+accounts for the same quarter are drawn from its books, 1 000 GBP of
+turnover, 500 GBP of cost of sales and 500 GBP of profit, and on 30
+November 2 100 GBP at the bank, 100 GBP owed, the VAT, and net assets of
+2 000 GBP equal to its 1 500 GBP of share capital and its profit, and
+written as iXBRL naming the society's legal name
+([accounts](../../feats/transaction/index.md#accounts)); the tree's build's migration of its database is
 refused, naming both records; and its log verifies.

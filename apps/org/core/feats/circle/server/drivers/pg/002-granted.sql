@@ -33,6 +33,10 @@ GRANT INSERT ON circle.disclosure_view TO cella_app;
 -- Who counted on the motion that adopted a policy, kept once and never changed.
 GRANT INSERT ON circle.electorate TO cella_app;
 
+-- A batch mandate's terms are its grant's, and never change: the app
+-- role inserts them and updates nothing.
+GRANT INSERT ON circle.batch TO cella_app;
+
 -- A circle's value of a setting keeps what its rule set, and stays revoked.
 CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.setting_value
   FOR EACH ROW EXECUTE FUNCTION circle.stays_granted('setting value', 'policy');

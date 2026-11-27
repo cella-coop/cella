@@ -299,8 +299,8 @@ sequenceDiagram
   also carries the state it held before its log, as Lanterne's seed
   does, and its entry carries every row of it, each personal value as
   its commitment, so the fold rebuilds what it founded
-  ([folds](architecture.md#folds)); a real coop's books come in after it, by the import of each
-  kind under the importer's mandates. Every later entry passes the
+  ([folds](architecture.md#folds)); a real coop's records come in after it, by imports,
+  below. Every later entry but an imported one passes the
   guards the founding's policies set: none is allowed because the
   founding allowed it. What a founding must carry is not yet ruled:
   the operator's ruling of 1 November 2026 makes it the one first
@@ -309,6 +309,25 @@ sequenceDiagram
   what it must carry to be worked out, so the rest of what it carries
   and every guard that holds it is the building lane's reading, as the
   legal sources of [legal forms](forms.md) are.
+- **An import is an act, and its provenance is claimed, not
+  witnessed.** A coop's records from before cella come in by a motion
+  that grants an import key a one-off mandate scoped to its batch, its
+  source and the slices it writes; the notary opens the batch only under
+  a batch mandate standing that day, and retires the key as it does, so
+  a second batch under it is refused
+  ([imports](../../apps/org/core/notary/index.md#imports)). An imported
+  entry is signed by its import key, never by a member's device, and
+  its actor is the circle or the role that ran the import, the key
+  acting for them: the log proves who brought each record in, under
+  which motion and when, and that nothing was added to the batch after.
+  What the entry says of the record's past, its author and its original
+  date, each known, inferred or unknown, is the importer's claim, which
+  the log keeps and never witnesses; unknown stays unknown, never the
+  importer's name. An imported entry is checked for its shape, never
+  judged by today's guards, so what a coop decided under its own rules
+  before cella is not refused by its rules now; it answers to the motion
+  that granted its batch instead. The state a founding carries is such an
+  import, its author and date unknown.
 - **Order comes from receipts, never from clocks.** A member's latest stance
   is the one with the highest receipt number, not the latest date.
 - **The scope's key** is read from a file only the database's superuser can

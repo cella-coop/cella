@@ -64,7 +64,9 @@
 //     rows, a query the motion feat's alone, so cella check public reads
 //     every guard; the power
 //     each of its own ops needs (cella.power), which feat-check compares
-//     with its commands.ts; a feat only, the keyring (cella.keyring); the
+//     with its commands.ts; a feat only, the keyring (cella.keyring); core's
+//     circles only, the importer (cella.importer), which names an import
+//     key's batch mandate; the
 //     powers that read the rows of its own feat or of the feats it joins
 //     (cella.reading); the authority that says who holds a power
 //     (cella.authority); and, a graft only, the functions that open the
@@ -409,7 +411,7 @@ function inspect(tree, o, s, known, fail, found) {
   }
 }
 
-const registries = new Set(['guard', 'power', 'keyring', 'personal', 'reading', 'reach', 'authority'])
+const registries = new Set(['guard', 'power', 'keyring', 'importer', 'personal', 'reading', 'reach', 'authority'])
 
 // A column whose name and type suggest personal data: a person's name,
 // contact details, address, bank details, birth, pay, notes or a
@@ -2402,6 +2404,8 @@ function statement(type, b, o, s, fail, owned, named, found) {
       } else if (b.relation.schemaname === 'cella' && o.kind === 'core') {
         if (type !== 'InsertStmt' || !registries.has(b.relation.relname)) {
           fail(`writes ${named(b.relation)}: a core library writes cella.* only to register its guards, its powers, its personal columns or who reads; only the notary writes the log`)
+        } else if (b.relation.relname === 'importer' && o.lib !== 'circle') {
+          fail(`registers the importer: only core's circles, which hold mandates, say which batch mandate names an import key, not ${o.kind} ${o.name}`)
         } else {
           collects(b, o.lib, found, fail)
         }
@@ -2410,6 +2414,8 @@ function statement(type, b, o, s, fail, owned, named, found) {
           fail(`writes ${named(b.relation)}: a ${o.kind} writes cella.* only to register its guards, its powers, its personal columns, the keyring or who reads`)
         } else if (b.relation.relname === 'keyring' && o.kind !== 'feat') {
           fail(`registers the keyring: only a feat resolves device keys, not ${o.kind} ${o.name}`)
+        } else if (b.relation.relname === 'importer') {
+          fail(`registers the importer: only core's circles, which hold mandates, say which batch mandate names an import key, not ${o.kind} ${o.name}`)
         } else if (b.relation.relname === 'reach' && o.kind !== 'graft') {
           fail(`registers cella.reach: only a graft opens a feat's rows to more readers, not ${o.kind} ${o.name}`)
         } else {

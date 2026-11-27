@@ -10,6 +10,12 @@
 
 CREATE SCHEMA circle_policy;
 
+-- A batch's slices as its policy marks them, `{slices: membership,
+-- contact}`: each schema named, trimmed, in the order written.
+CREATE FUNCTION circle_policy.slices_of(literal text) RETURNS text[]
+LANGUAGE sql IMMUTABLE
+RETURN ARRAY(SELECT btrim(x) FROM unnest(string_to_array(literal, ',')) WITH ORDINALITY AS t(x, n) WHERE btrim(x) <> '' ORDER BY n);
+
 -- What is wrong with a mandate's values, by name as written (`{"role":
 -- "finance", "power": "pay-supplier", "limit": "3 000 €"}`), or null: it
 -- marks one grantee, a role this feat has, a circle it has, or a role
@@ -17,7 +23,9 @@ CREATE SCHEMA circle_policy;
 -- that circle, never a person nor a right, a power in lower case, at
 -- most a limit or a budget, each an amount, a budget with its period,
 -- perhaps a procedure by name, perhaps a scope, a circle it has, `own` or
--- `held`, and nothing else.
+-- `held`, for `import` perhaps a batch, its key in 64 hex digits, its
+-- source and the slices it writes, each a schema the scope has, all three
+-- or none, and nothing else.
 CREATE FUNCTION circle_policy.mandate_flaw(marked jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -25,7 +33,7 @@ BEGIN ATOMIC
     WHEN marked ? 'person'
       THEN 'a person holds no mandate: a mandate names the role they hold, as {role: finance}, or a circle, as {circle: ag}'
     WHEN marked ? 'right' THEN 'a right is no mandate: it is a policy of its own kind, which the legal form gives'
-    WHEN x.other IS NOT NULL THEN 'a mandate marks its role or circle, power, limit, budget, per, procedure and scope, not ' || x.other
+    WHEN x.other IS NOT NULL THEN 'a mandate marks its role or circle, power, limit, budget, per, procedure, scope, key, source and slices, not ' || x.other
     WHEN num_nonnulls(v.role, v.circle) = 0
       THEN 'a mandate policy names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
     WHEN v.role IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = v.role AND g.kind = 'role') THEN 'no role ' || v.role
@@ -49,15 +57,28 @@ BEGIN ATOMIC
     WHEN v.scope IS NOT NULL AND btrim(v.scope) NOT IN ('own', 'held')
       AND NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = btrim(v.scope))
       THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own, as {scope: own}, or the record they hold the role for, as {scope: held}, not ' || v.scope
+    WHEN num_nonnulls(v.key, v.source, v.slices) BETWEEN 1 AND 2
+      THEN 'a batch mandate marks its key, its source and its slices together, as {key: 3b6a…}, {source: members.csv} and {slices: membership}'
+    WHEN v.key IS NOT NULL AND v.power <> 'import' THEN 'only a mandate for import is scoped to a batch, not one for ' || v.power
+    WHEN v.key IS NOT NULL AND btrim(v.key) !~ '^[0-9a-f]{64}$' THEN 'an import key is the public half of an Ed25519 key in 64 hex digits, not ' || v.key
+    WHEN v.source IS NOT NULL AND btrim(v.source) = '' THEN 'a batch names its source, the file, the sheet or the tool it comes from'
+    WHEN v.slices IS NOT NULL AND cardinality(circle_policy.slices_of(v.slices)) = 0
+      THEN 'a batch names the slices it writes, as {slices: membership, contact}'
+    WHEN s.unknown IS NOT NULL THEN 'a batch writes the slices the scope has, by their schemas, as {slices: membership}, not ' || s.unknown
   END
   FROM (
     SELECT marked ->> 'role' AS role, marked ->> 'circle' AS circle, marked ->> 'power' AS power,
            marked ->> 'limit' AS "limit", marked ->> 'budget' AS budget, marked ->> 'per' AS per,
-           marked ->> 'procedure' AS procedure, marked ->> 'scope' AS scope
+           marked ->> 'procedure' AS procedure, marked ->> 'scope' AS scope,
+           marked ->> 'key' AS key, marked ->> 'source' AS source, marked ->> 'slices' AS slices
   ) v,
   LATERAL (
+    SELECT (SELECT x FROM unnest(circle_policy.slices_of(v.slices)) x
+            WHERE NOT EXISTS (SELECT FROM cella.state t WHERE t.schema = x) ORDER BY x LIMIT 1) AS unknown
+  ) s,
+  LATERAL (
     SELECT (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
-            WHERE k NOT IN ('role', 'circle', 'power', 'limit', 'budget', 'per', 'procedure', 'scope') ORDER BY k LIMIT 1) AS other
+            WHERE k NOT IN ('role', 'circle', 'power', 'limit', 'budget', 'per', 'procedure', 'scope', 'key', 'source', 'slices') ORDER BY k LIMIT 1) AS other
   ) x;
 END;
 
@@ -116,6 +137,19 @@ BEGIN ATOMIC
   LEFT JOIN policy.value v ON v.policy = p.id
   WHERE p.id = mandated.ref AND p.kind IN ('mandate', 'right')
   GROUP BY p.id, p.applies, p.ends;
+END;
+
+-- A batch mandate policy's terms as it marks them: its import key in
+-- its 32 bytes, its source and its slices (`circle_policy.slices_of`);
+-- none for a policy marking no key.
+CREATE FUNCTION circle_policy.batch_of(ref text) RETURNS TABLE (key bytea, source text, slices text[])
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT decode(btrim(k.literal), 'hex'), btrim(s.literal), circle_policy.slices_of(l.literal)
+  FROM policy.value k
+  JOIN policy.value s ON s.policy = k.policy AND s.name = 'source'
+  JOIN policy.value l ON l.policy = k.policy AND l.name = 'slices'
+  WHERE k.policy = batch_of.ref AND k.name = 'key';
 END;
 
 -- The mandate a mandate policy is issued under, or null: its values'
@@ -527,6 +561,7 @@ BEGIN
                         m.per, m.procedure, m.scope, m."from", m.until, m.currency) INTO made
     FROM circle_policy.mandated(ref) m
     JOIN policy.policy p ON p.id = ref;
+    PERFORM circle.batch_terms(made, b.key, b.source, b.slices) FROM circle_policy.batch_of(ref) b;
   ELSE
     PERFORM circle.give(ref, m."right", m.power, cella.amount(m."limit"), m."from", m.until, m.currency)
     FROM circle_policy.mandated(ref) m;
@@ -612,6 +647,9 @@ BEGIN ATOMIC
     ) THEN 'mandate ' || m.id || ' is not what ' || r.id || ' marks'
     WHEN r.kind = 'mandate' AND (m.issuer <> r.circle OR m.parent IS DISTINCT FROM circle_policy.parent_of(r.id))
       THEN 'mandate ' || m.id || ' is not issued by ' || r.circle || ', which adopted ' || r.id || ', under the mandate it holds for ' || m.power
+    WHEN r.kind = 'mandate' AND (SELECT ROW(b.key, b.source, b.slices) FROM circle.batch b WHERE b.mandate = m.id)
+      IS DISTINCT FROM (SELECT ROW(v.key, v.source, v.slices) FROM circle_policy.batch_of(r.id) v)
+      THEN 'mandate ' || m.id || ' is not scoped to the batch ' || r.id || ' marks: its key, source and slices are copied as it is adopted'
     WHEN r.kind = 'right' AND NOT EXISTS (
       SELECT FROM circle_policy.mandated(r.id) v
       WHERE (g."right", g.power, cella.minor(g."limit"), g."from", g.until)

@@ -319,6 +319,35 @@ COMMENT ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, c
 REVOKE EXECUTE ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, cella.amount, text, text, text, date, date, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, cella.amount, text, text, text, date, date, text) TO cella_app;
 
+-- Scopes batch mandate `mandate` to its batch: the import key it names,
+-- the source and the slices, as its policy marks them. Returns it.
+CREATE FUNCTION circle.batch_terms(mandate bigint, key bytea, source text, slices text[]) RETURNS bigint
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.batch (mandate, key, source, slices)
+  VALUES (batch_terms.mandate, batch_terms.key, batch_terms.source, batch_terms.slices)
+  RETURNING batch.mandate;
+END;
+
+-- The importer, which the notary asks as it opens an import
+-- (`cella.open_import`): the batch mandate standing on the verdict date
+-- that names import key `key`, its grantee the import's actor, the
+-- circle or the role the key acts for, its source and its slices; none
+-- for a key no standing batch mandate names.
+CREATE FUNCTION circle.batch_for(key bytea) RETURNS TABLE (mandate bigint, actor text, source text, slices text[])
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT m.id, m.grantee, b.source, b.slices
+  FROM circle.batch b
+  JOIN circle.mandate m ON m.id = b.mandate
+  WHERE b.key = batch_for.key AND m.power = 'import'
+    AND m."from" <= cella.verdict_date()
+    AND (m.until IS NULL OR m.until > cella.verdict_date())
+    AND (m.revoked IS NULL OR m.revoked > cella.verdict_date());
+END;
+
+INSERT INTO cella.importer (fn, owner) VALUES ('circle.batch_for(bytea)', 'circle');
+
 -- Gives the right the policy `ref` gives, with its values, its limit in
 -- `currency`, the policy's, or the coop's base where it has none. Returns
 -- it.

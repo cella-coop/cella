@@ -73,6 +73,8 @@ guards' and the analytics', who reads ([below](#reads)), the folds, a body's per
 | `cella.records(ns)`, `cella.records(n)` | the records each of the entries `ns` is about that its reader reads, `(n, records)`, by the name its form holds each under, as `cella.named(ns)` gives them: `{"invoice": "F-2026-004"}` for `invoice:invoice:send`, `{"role": …, "circle": …}` for `circle:role:seat`. Each id is looked up in its table as the reader by `cella.readable`, its record's own row-level policies deciding, as a Ref resolves through its collection's read, each table read once for every id the entries name in it, so Activity's list costs one read per kind of record its log names, never one per entry; an id they cannot read, or whose name no table keeps, is left out, its name kept with null, `{"invoice": null}`, so Activity says the entry is about a record its reader cannot read, from its op alone, and reads nothing else of the form; an entry about no record has no row. `cella.records(n)` gives one entry's, `{}` where it is about none |
 | `cella.about(op, form)`, `log_about` | the ids `cella.named` gives, as text, each item's of a call of several, a function of an entry's op and form alone, and the log's GIN index of them, the extension's, which finds the entries about a record without reading the log |
 | `cella.made(ids)` | each id's first and latest settled entries about it, `(id, created, created_by, updated, updated_by)`, their dates and actors, each distinct id, once however often it is asked, looked up in `log_about` by itself, its first and latest the lowest and highest numbered of the settled entries the index finds, each then read by its number, so its cost grows with the ids and the entries about them, never with the log; a forgone effect counts for neither, and an id no entry names has no row; a record the log's first entry carried, as a founding carries the state before the log, was made before it, so its created and created_by are null, matched by its id and its table against the key the first entry naming it names it under (`cella.carried_rows(ids)`). It runs as its owner and answers every id it is asked, so it would tell its caller that an entry names an id they cannot read: it is the app's alone, and the app asks it only of records its reader reads, the core read's of the rows the reader's row-level policies let it read, and a record's page's, returned only once its own read found the record ([db](../libs/db/index.md)) |
+| `cella.importer`, `cella.import` | the import's registry, the one function that says which batch mandate names an import key, `(fn regprocedure, owner)`, the circles' `circle.batch_for(bytea)`; and every import the notary opened, `(id, key, mandate, actor, source, slices, opened)`, one per key, readable by everyone ([imports](#imports)) |
+| `cella.open_import(key, source, slices)` | opens the batch an import key's mandate covers and retires the key: refuses a key no batch mandate standing on the verdict date names, a source other than its own, a slice it does not name, and a key an import already spent; returns the import's id; only `cella_app` may execute it ([imports](#imports)) |
 | `cella.fold`, `cella.lets_fold(op, version, fn, owner)`, `cella.folds_of(op, n)` | the folds: each slice's fold of an action by version, `(op, owner, version, fn, since)`, registered by the slice from its migration, a superuser's, `since` the first entry after it; and the folds entry `n` of `op` runs, each owner's version in force at `n`, the action's own slice's first, then core's and the feats', then the grafts' by how many feats they join ([architecture](../../../../_corpus/doc/architecture.md#folds)) |
 | `cella.items(form)` | the applied items of an entry's logged payload, in the call's order: a call of several's under `$call`, a refused one (`$refused`) left out, or the payload itself for a call of one, but the versions the notary stamped on it (`$v`). Immutable; the folds, the reference index and a replay read an entry by it ([calls](#calls)) |
 | `cella.fold_log(upto)`, `cella.fold_head`, `cella.checkpoint` | a procedure, a superuser's, that applies the log copied into a database by its folds from the entry after the fold's head through `upto`, one write per transaction, committed with the head, `cella.clock` set to each entry's date, each applied item of an entry (`cella.items`) by its op's folds in the call's order, the founding's carried rows before its folds and an entry's erasures after all its items'; how far it has applied the log; and the checkpoints `cella fold` records, `(n, hash, state)` |
@@ -304,6 +306,73 @@ record's circle by a seat's mandate, or by a right over a record of
 their own, the person it concerns
 ([circle-person](../grafts/circle-person/index.md)).
 
+## Imports
+
+A coop's records from before cella, the members of a spreadsheet or the
+books of another tool, come into its log by an import, an act of the
+coop as any other write is: a motion grants an import key a one-off
+mandate scoped to its batch, the batch is appended in one go under that
+key, and the key is retired.
+
+1. **The grant.** A mandate policy for the power `import` that marks a
+   key is a batch mandate: `The {circle: operations} circle holds
+   {power: import}, to import {source: members.xlsx} into {slices:
+   membership, contact} once, by the key {key: 3b6a…}`. Its grantee,
+   the circle or the role the import is run for, holds it for one
+   batch, from the source it names, into the slices it names, signed by
+   the key it names, the public half of an Ed25519 key the importer made
+   for that batch alone, in hex. Its motion is put and carried as any
+   mandate's is, by a circle that holds `adopt-policy` and a mandate for
+   `import` to issue it under, the assembly's a root
+   ([mandates](../circle/index.md#mandates)), and its adoption copies the
+   key, the source and the slices into `circle.batch` beside its
+   mandate. A mandate for `import` marking no key covers no batch: it is
+   the power a circle grants batch mandates under.
+2. **The batch.** `cella.open_import(key, source, slices)` opens the
+   batch a key's mandate covers. It asks the importer, the one function
+   registered in `cella.importer` (the circles', `circle.batch_for`),
+   for the batch mandate standing on the verdict date that names the
+   key, and refuses a key none names, a source other than the one it
+   names and a slice it does not; it records the import in
+   `cella.import`, which keeps one per key, so the key is retired as its
+   batch opens and a second batch under it is refused, naming the import
+   that spent it. A mandate revoked or run out before its batch opens
+   opens none. The batch is appended in one go, in the transaction that
+   opened it, under the head's lock: each imported entry signed by the
+   import key, naming its import and its source, the file, the sheet or
+   the tool, and carrying, per field, the claimed author and the
+   original date, each `known`, `inferred`, from a file's metadata and
+   marked so, or `unknown`. Unknown is recorded as unknown, never filled
+   with the importer's name.
+3. **Who answers for it.** An imported entry's actor is its batch
+   mandate's grantee, the circle or the role that ran the import, the
+   key acting for them: the actor answers for having put the record into
+   the log, never for having made it. A record's created by is its
+   original author wherever the entry knows or infers one, marked so,
+   and the importer only where the original is missing; the importer is
+   always recorded as who brought it in, never in place of a known
+   author.
+4. **Dates.** Imported entries keep log order, appended after every
+   entry before them, and each carries an effective date, its record's
+   original date where known, which its fold and a record's history read
+   in place of the verdict date.
+5. **Shape, not rules.** An imported entry is checked for its shape, its
+   ids and the references it makes to records the scope holds or its
+   batch brings, never judged again by the guards of today's rules: what
+   a coop did before cella, it decided under its own rules then.
+
+The state a founding carries is the special case of an import whose
+author and date are unknown, so every record has an origin entry, a
+write's or an import's, and `cella.made` has no carried case.
+
+The importer is a `STABLE` function `(key bytea) → (mandate bigint,
+actor text, source text, slices text[])`, registered by the migration of
+the feat that holds mandates. `open_import` is `SECURITY DEFINER` with a
+pinned `search_path`, since only the extension's owner writes
+`cella.import`, so it calls the importer as that owner, a function only
+a migration registers, never as `cella_guards`
+([trust](../../../../_corpus/doc/trust.md#one-server)).
+
 ## Bound
 
 A write's state lands only inside a transaction `cella.begin` opened and `cella.submit` settled, its effects' state with it. `begin(op, actor, signed)` opens it, once per transaction, before any state and only once it has checked the signature, the nonce and the device ([submit](#submit)): a second is refused, and `submit` refuses a write not begun or begun as another op, actor, device, nonce or signature. Until the transaction ends, it may write the registered state tables, and it reads as a write's: `cella.writing()` is true, so every row-level policy that opens to a write opens to it. `rehearse(op, actor, device)` opens a dry run's write the same way but unsigned: it may write the registered state tables and open and judge items, `cella.writing()` stays false, so it reads as its reader, and `submit` refuses it, so it commits nothing. at commit (and at `PREPARE TRANSACTION`) it is refused unless its verdict was appended, so a handler that skips `submit` commits nothing. Both follow savepoints: one rolled back past the begin undoes it, and one rolled back past the verdict undoes the verdict, so the commit is refused; a released one hands both to its parent.
@@ -400,7 +469,7 @@ A host takes it from the flake instead, as `cella-pg`: cargo-pgrx builds it in t
 
 The extension's version is its own, `version` in `rs/Cargo.toml` (0.20.0), and changes with every change to its SQL. `rs/sql/` keeps each earlier version's install script, as pgrx generated it, and the upgrade script from it, `cella--<from>--<to>.sql`, written by hand; `cella ext build` stages them all beside the generated one, since pgrx stages only the upgrade scripts and an earlier version installs from its own; an org migration appended to `sql/` then runs `ALTER EXTENSION cella UPDATE`, so a database keeps its log, its receipts and its vault through every change of the notary, never `DROP EXTENSION`, which `cella check feats` refuses in every `sql/` directory, this one's with the slices' ([operations](../../../../_corpus/doc/operations.md#upgrades)). An upgrade script never drops a function a guard may call: a guard whose body is SQL-standard (`BEGIN ATOMIC`) holds what it calls by its oid, so Postgres refuses the drop. It renames the function instead, which keeps its oid and so every body that calls it, and rebinds it to the new library's symbol with `CREATE OR REPLACE`, as `cella--0.5.0--0.6.0.sql` does with `cella.op()`, now `cella.action()`. A fresh install makes no head row, so a dump of the head restores into one.
 
-`sql/001-cella.sql` creates the extension and the app's role, `cella_app`; `sql/002-guards-role.sql` creates `cella_guards` and keeps `submit` and `receipt` to the app; `sql/003-vault.sql` keeps `opened` to the app and the sweep to a superuser; `sql/005-signers.sql` updates a database made before 0.2.0 in place and makes the head row of a new one; `sql/006-salts.sql` updates one made before 0.3.0; `sql/007-notarised.sql` updates one made before 0.4.0, keeps `begin` to the app and registers every table a feat or a graft makes as a state table ([above](#bound)); `sql/009-guards.sql` updates one made before 0.5.0, when guards were called rules; `sql/010-actions.sql` updates one made before 0.6.0, when `cella.action()` was `cella.op()`; `sql/011-reerase.sql` updates one made before 0.7.0, when every tombstone named its entry and no restore carried an erasure out again; `sql/012-effects.sql` updates one made before 0.8.0, when no entry was an effect, and keeps `follow` and `forgo` to the app, as `submit` is; `sql/013-wrap-ids.sql` updates one made before 0.9.0, when no vault key named the wrap key that sealed it; `sql/015-verify-after.sql` updates one made before 0.10.0, when the log verified only whole and in one read; `sql/017-receipt-entry.sql` updates one made before 0.11.0, when no receipt kept its entry, giving each the log names its entry once; `sql/018-kept-hashes.sql` updates one made before 0.12.0, when no multiset hash was kept, and makes the kept hashes beside the folds; `sql/019-made.sql` updates one made before 0.13.0, when the log kept no index of the records its entries are about, and makes `cella.made` beside `cella.records`; `sql/021-currency.sql` updates one made before 0.14.0, when an amount was in cents; `sql/024-calls.sql` updates one made before 0.15.0, when no call held several items, and keeps `judge` and the call's `submit` to the app; `sql/025-versions.sql` updates one made before 0.16.0, when no entry kept its events' versions; `sql/027-span.sql` updates one made before 0.17.0, when a write committed rows of any slice, and registers the org core's span ([above](#span)); `sql/028-algorithms.sql` updates one made before 0.18.0, when no signer and no receipt named its algorithm, naming each Ed25519, the one algorithm signed in before it. `sql/029-heads.sql` updates one made before 0.20.0, when no head was signed; `sql/030-accepted.sql` makes the list of the algorithms the scope accepts. The extension keeps `vault_rewrap`, `vault_reerase` and `signed` to their owner itself.
+`sql/001-cella.sql` creates the extension and the app's role, `cella_app`; `sql/002-guards-role.sql` creates `cella_guards` and keeps `submit` and `receipt` to the app; `sql/003-vault.sql` keeps `opened` to the app and the sweep to a superuser; `sql/005-signers.sql` updates a database made before 0.2.0 in place and makes the head row of a new one; `sql/006-salts.sql` updates one made before 0.3.0; `sql/007-notarised.sql` updates one made before 0.4.0, keeps `begin` to the app and registers every table a feat or a graft makes as a state table ([above](#bound)); `sql/009-guards.sql` updates one made before 0.5.0, when guards were called rules; `sql/010-actions.sql` updates one made before 0.6.0, when `cella.action()` was `cella.op()`; `sql/011-reerase.sql` updates one made before 0.7.0, when every tombstone named its entry and no restore carried an erasure out again; `sql/012-effects.sql` updates one made before 0.8.0, when no entry was an effect, and keeps `follow` and `forgo` to the app, as `submit` is; `sql/013-wrap-ids.sql` updates one made before 0.9.0, when no vault key named the wrap key that sealed it; `sql/015-verify-after.sql` updates one made before 0.10.0, when the log verified only whole and in one read; `sql/017-receipt-entry.sql` updates one made before 0.11.0, when no receipt kept its entry, giving each the log names its entry once; `sql/018-kept-hashes.sql` updates one made before 0.12.0, when no multiset hash was kept, and makes the kept hashes beside the folds; `sql/019-made.sql` updates one made before 0.13.0, when the log kept no index of the records its entries are about, and makes `cella.made` beside `cella.records`; `sql/021-currency.sql` updates one made before 0.14.0, when an amount was in cents; `sql/024-calls.sql` updates one made before 0.15.0, when no call held several items, and keeps `judge` and the call's `submit` to the app; `sql/025-versions.sql` updates one made before 0.16.0, when no entry kept its events' versions; `sql/027-span.sql` updates one made before 0.17.0, when a write committed rows of any slice, and registers the org core's span ([above](#span)); `sql/028-algorithms.sql` updates one made before 0.18.0, when no signer and no receipt named its algorithm, naming each Ed25519, the one algorithm signed in before it. `sql/029-heads.sql` updates one made before 0.20.0, when no head was signed; `sql/030-accepted.sql` makes the list of the algorithms the scope accepts; `sql/031-imports.sql` makes the importer's registry, `cella.importer`, the imports, `cella.import`, and `cella.open_import` ([imports](#imports)). The extension keeps `vault_rewrap`, `vault_reerase` and `signed` to their owner itself.
 
 ## Tests
 

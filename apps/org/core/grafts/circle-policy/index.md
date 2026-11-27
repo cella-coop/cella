@@ -60,7 +60,9 @@ each refused
 where its values are unsound or its days meet another's it does not
 replace (`circle.overlap_flaw`); and a mandate policy's values are
 issued as its mandate, by the circle that adopted it, under the mandate
-it holds for the power, or a right policy's given as its right
+it holds for the power, and a batch mandate's key, source and slices
+(`circle_policy.batch_of`) as its batch (`circle.batch_terms`), or a
+right policy's given as its right
 (`circle_policy.grant_from`). Values
 that grant nothing are refused, saying what is wrong (SQLSTATE
 `09000`). It returns the mandate, or none for a right or a policy of
@@ -166,7 +168,8 @@ The motion feat attaches each to its own actions:
 - `circle_policy.grants`, on `motion:policy:adopt`: a mandate policy
   the write adopted has its mandate, to the grantee, for the power,
   capped, scoped and on the days its values and its policy say, issued
-  by the circle that adopted it under the mandate it holds; a right
+  by the circle that adopted it under the mandate it holds, and a batch
+  mandate its batch, by the key, source and slices it marks; a right
   policy its right; no policy of another kind has one; a disclosure rule
   has its values in `circle.disclosure`, a publication its parts in
   `circle.publication`, the particulars their values in

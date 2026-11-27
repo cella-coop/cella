@@ -85,6 +85,16 @@ test('only a feat registers the keyring, and nothing else in cella is written', 
   assert.match(log.errors.join('\n'), /writes cella.receipt: a feat writes cella.\* only to register its guards, its powers, its personal columns, the keyring or who reads/)
 })
 
+test('only core\'s circles register the importer', async () => {
+  const importer = `INSERT INTO cella.importer (fn, owner) VALUES ('circle.batch_for(bytea)', 'circle');`
+  const circles = await check({ 'core/circle': importer })
+  assert.deepEqual(circles.errors, [])
+  const feat = await check({ member: importer })
+  assert.match(feat.errors.join('\n'), /registers the importer: only core's circles, which hold mandates, say which batch mandate names an import key, not feat member/)
+  const lib = await check({ 'core/person': importer })
+  assert.match(lib.errors.join('\n'), /registers the importer: only core's circles/)
+})
+
 test('who reads a feat is registered by literal rows: its powers by the feat or a graft joining it, the authority by a feat or a graft, reaches by a graft', async () => {
   const reading = (what, owner) => `INSERT INTO cella.reading (what, key, power, owner) VALUES ('${what}', NULL, 'issue-invoice', '${owner}');`
   const own = await check({ invoice: reading('invoice', 'invoice'), 'invoice-member': reading('member', 'invoice-member') })

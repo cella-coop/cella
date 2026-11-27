@@ -68,38 +68,46 @@ lane's coinage, in the ranges UK bookkeeping keeps, `1` assets, `2`
 liabilities, `3` capital and reserves, `4` income and `5` to `9` costs;
 a society holds no legal reserve the law requires, so `legal-reserve` is
 its general reserve, and `work-share` is the dividend it owes its
-members of a year's profits. A
+members of a year's profits. Canada fills it in
+`shared/models/jurisdictions/ca.ts` with the United States' customary
+codes: no law sets its chart either; `vat-collected` is the GST and HST,
+and in Quebec the QST, a sale collects, one account for both, as a line
+carries their sum, and `vat-deductible` the input tax credits and
+refunds the state owes, `vat-due` the net tax a filed return
+leaves owed or owed back; `work-share` is the patronage refunds payable,
+and `social` the source deductions withheld and the employer's own. No
+province's code differs from the country's. A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
 changes of the level above. The registry merges the levels a coop's
-record names, the most specific winning. France's codes, Spain's and the
-United States' and the UK's:
+record names, the most specific winning. France's codes, Spain's, the
+United States', the UK's and Canada's:
 
-| Role | What it is | France | Spain | United States | UK |
-|---|---|---|---|---|---|
-| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` |
-| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` |
-| `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` |
-| `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` |
-| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` |
-| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` | `2201` |
-| `vat-due` | the VAT a filed return leaves owed to the state, or owed back by it | `44551` | `4750` | `2210` | `2202` |
-| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` | `2220` |
-| `social` | what it owes the social security bodies | `431` | `476` | `2150` | `2210` |
-| `wages` | its staff's gross pay | `641` | `640` | `6000` | `7000` |
-| `social-charges` | the employer's social contributions | `645` | `642` | `6100` | `7010` |
-| `result` | the year's result | `120` | `129` | `3900` | `3200` |
-| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` | `3100` |
-| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` | `3110` |
-| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` | `2310` |
-| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` | `2300` |
-| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` |
-| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` |
-| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` |
-| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` |
-| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` |
+| Role | What it is | France | Spain | United States | UK | Canada |
+|---|---|---|---|---|---|---|
+| `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` | `1010` |
+| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` | `2000` |
+| `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` | `1200` |
+| `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` | `4000` |
+| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` | `2200` |
+| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` | `1250` | `2201` | `1250` |
+| `vat-due` | the VAT a filed return leaves owed to the state, or owed back by it | `44551` | `4750` | `2210` | `2202` | `2230` |
+| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` | `2100` | `2220` | `2100` |
+| `social` | what it owes the social security bodies | `431` | `476` | `2150` | `2210` | `2150` |
+| `wages` | its staff's gross pay | `641` | `640` | `6000` | `7000` | `6000` |
+| `social-charges` | the employer's social contributions | `645` | `642` | `6100` | `7010` | `6100` |
+| `result` | the year's result | `120` | `129` | `3900` | `3200` | `3900` |
+| `legal-reserve` | the legal reserve | `1061` | `112` | `3600` | `3100` | `3600` |
+| `reserves` | the other reserves, the development fund among them | `1068` | `113` | `3700` | `3110` | `3700` |
+| `work-share` | the work share owed to the staff | `424` | `5261` | `2300` | `2310` | `2300` |
+| `interest-due` | interest on capital owed to the members | `457` | `5260` | `2310` | `2300` | `2310` |
+| `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` | `31` |
+| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` | `3110` |
+| `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` | `1400` |
+| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` | `2400` |
+| `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` | `2500` |
 
 ## Lifecycle
 
@@ -736,7 +744,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States' and the UK's and the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, Spain's, the United States', the UK's and Canada's, the codes the UK's VAT return sums, its rules, a VAT return's boxes with their codec to HMRC's body, `codecs/mtd.ts`, and the accounts drawn from the codes, `accounts.ts`, with their codec to iXBRL, `codecs/ixbrl.ts`; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage, and `Filing`, what filing a VAT return needs of HMRC |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust`, a body's save, `file` and `accounts`, each handed its ports |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal, of an entry's body, of a VAT return and of the accounts, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |

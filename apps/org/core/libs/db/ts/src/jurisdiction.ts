@@ -8,3 +8,6 @@ export const base = 'EUR'
 export const rounding = 'half-away-from-zero'
 // Its country, by its ISO 3166-1 code, as the record names it.
 export const country = 'FR'
+// Its state or province, by its ISO 3166-2 code, or null where it names
+// none.
+export const subdivision: string | null = null

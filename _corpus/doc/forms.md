@@ -1,14 +1,15 @@
 +++
 title = "Legal forms"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 # Legal forms
 
 A **legal form** is a kind of coop the law of a region knows, such as a
 SCOP SARL in France, a cooperativa de trabajo asociado in Spain, a
-worker cooperative corporation in California or a co-operative society
-in Great Britain, and in cella a set of ready-made policies, its
+worker cooperative corporation in California, a co-operative society in
+Great Britain or a worker cooperative in Quebec, and in cella a set of
+ready-made policies, its
 **default policies**: the rights the law gives, the procedures it asks,
 the rules with the law's floors, and the mandates and rights cella
 suggests where no law speaks. Cella offers the forms; a coop chooses
@@ -26,7 +27,8 @@ BOE's consolidated text, of California's Corporations Code, its
 Cooperative Corporation Law (§12200 ff.), through california.public.law,
 the legislature's own site refusing the box, and of the UK's
 Co-operative and Community Benefit Societies Act 2014 and the UK GDPR,
-through legislation.gov.uk's revised text; each waits on a coop lawyer's review before
+through legislation.gov.uk's revised text; Quebec's form states no
+law at all, every default of it cella's practice; each waits on a coop lawyer's review before
 the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
 reviewed it as it reads, cleared when cella offers it again with
@@ -324,3 +326,23 @@ asks the rules to appoint (s. 14, matter 6), which no default seats, so
 the general meeting admits and excludes members until one does; and
 the annual return to the FCA within seven months of the year's end
 (s. 89).
+
+## Worker cooperative, Quebec
+
+`worker-coop-qc`, a cooperative under Quebec's Cooperatives Act (CQLR,
+c. C-67.2) whose object is to provide work for its members, its patrons
+its worker-members, one member one vote
+(`core/feats/policy/server/drivers/pg/008-worker-coop-qc.sql`). Its id
+is the building lane's coinage. Its assembly, the general meeting, is
+the circle `ag`. The building lane has not read the Act closely enough
+to cite a section of it, so every default is cella's practice, its
+source empty, and each is worded as California's form words it, key
+for key, so the two hash alike: its procedures, the mandates of every
+circle's members, the assembly's collective mandates and the rights. Like
+California's, it offers no rule on the surplus: the general reserve and
+the patronage refunds the Act asks of a coop wait on a reading of it, and
+a coop sets them by its own rule until then. Not yet defaults: whatever
+the Act asks of a general meeting's notice, of admitting and excluding
+a member, of a board, and of the interest a share earns, which, once
+read, is account's data for `CA-QC` and not a policy
+([account roles](architecture/locales.md#account-roles)).

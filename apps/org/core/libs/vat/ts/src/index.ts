@@ -1,4 +1,4 @@
-import { base, country, minor, thousandths, type Form, type FormFields } from '@cella/org-db'
+import { base, country, minor, subdivision, thousandths, type Form, type FormFields } from '@cella/org-db'
 
 // A country's VAT rates, in percent as a form types them: its standard
 // rate, then its reduced ones, highest first.
@@ -7,7 +7,9 @@ export interface Rates {
   reduced: readonly string[]
 }
 
-// Each country's VAT rates, by its ISO 3166-1 code.
+// Each country's VAT rates, by its ISO 3166-1 code, and a province's,
+// by its ISO 3166-2 code, where it levies its own beside the country's or
+// in its place: each the sum a line carries there.
 export const rates: Readonly<Record<string, Rates>> = {
   // Code général des impôts, art. 278 to 281 nonies.
   FR: { standard: '20', reduced: ['10', '5.5', '2.1'] },
@@ -20,12 +22,32 @@ export const rates: Readonly<Record<string, Rates>> = {
   // Value Added Tax Act 1994, s. 2, 29A and 30: the UK's, the zero rate
   // the lowest of its reduced ones.
   GB: { standard: '20', reduced: ['5', '0'] },
+  // Canada's GST, 5 %, every supply's that is not zero-rated, as basic
+  // groceries and exports are (Excise Tax Act, s. 165 and Schedule VI).
+  // Where a province harmonised its sales tax with it, the HST is the
+  // sum of both (s. 165(2) and Schedule VIII): 13 % in Ontario, 14 % in
+  // Nova Scotia, 15 % in New Brunswick, Newfoundland and Labrador and
+  // Prince Edward Island. Quebec levies the QST, 9.975 %, on the price
+  // without the GST (Act respecting the Québec sales tax, s. 16), so a
+  // line there carries both, 14.975 %. British Columbia's, Manitoba's and
+  // Saskatchewan's retail sales taxes are no VAT, so the library holds
+  // the GST alone there, and a line names its own rate where one applies.
+  CA: { standard: '5', reduced: ['0'] },
+  'CA-ON': { standard: '13', reduced: ['0'] },
+  'CA-NS': { standard: '14', reduced: ['0'] },
+  'CA-NB': { standard: '15', reduced: ['0'] },
+  'CA-NL': { standard: '15', reduced: ['0'] },
+  'CA-PE': { standard: '15', reduced: ['0'] },
+  'CA-QC': { standard: '14.975', reduced: ['0'] },
 }
 
-// A country's standard rate, the build's country's where none is named;
-// a country the library holds no rates for is refused by its code.
-export function standard(of: string = country): string {
-  const held = Object.hasOwn(rates, of) ? rates[of] : undefined
+// A country's or a province's standard rate, the build's province's where
+// none is named and the library holds its own, else the build's
+// country's; a province it holds none for takes its country's, and a
+// country it holds no rates for is refused by its code.
+export function standard(of: string = subdivision ?? country): string {
+  const at = Object.hasOwn(rates, of) || !of.includes('-') ? of : of.slice(0, of.indexOf('-'))
+  const held = Object.hasOwn(rates, at) ? rates[at] : undefined
   if (!held) {
     throw new Error(`the VAT library holds no rates for ${of}`)
   }

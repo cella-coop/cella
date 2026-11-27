@@ -593,6 +593,28 @@ test('Kiln\'s app.toml makes a build of its own, refused nothing, its libraries\
   assert.equal(rates[kiln.jurisdiction.country].standard, '20')
 })
 
+test('Ruche\'s app.toml makes a build of its own, refused nothing, its libraries\' country Canada and province Quebec, its base the Canadian dollar, the ledger\'s data the Canadian codes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/ruche/app.toml'
+  const ruche = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(ruche.coop, 'Ruche')
+  assert.deepEqual(registry(read(repo), ruche, shown).errors, [])
+  assert.deepEqual(judged(ruche.jurisdiction, shown, currencies(repo)), [])
+  assert.deepEqual([ruche.jurisdiction.subdivision, ruche.jurisdiction.locality], ['CA-QC', 'Montréal'])
+  const lib = based(ruche.jurisdiction.currency, ruche.jurisdiction.rounding, shown, ruche.jurisdiction.country, ruche.jurisdiction.subdivision)
+  assert.match(lib, /^export const country = 'CA'$/m)
+  assert.match(lib, /^export const subdivision: string \| null = 'CA-QC'$/m)
+  assert.match(lib, /^export const base = 'CAD'$/m)
+  assert.equal(rates['CA-QC'].standard, '14.975')
+  const ca = jurisdictionData(repo, ruche)
+  assert.deepEqual(ca.errors, [])
+  assert.equal(ca.data.transaction.codes.bank, '1010')
+  assert.equal(ca.data.transaction.codes['vat-collected'], '2200')
+  assert.equal(ca.data.account.codes['paid-capital'], '3100')
+  assert.deepEqual(ca.data.invoice, { mentions: ['name', 'seat'], taxed: ['vat'], rates: null })
+  assert.match(based('EUR', 'half-away-from-zero', 'apps/org/app.toml', 'FR'), /^export const subdivision: string \| null = null$/m)
+})
+
 test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {
   const repo = tree()
   const write = (path, text) => {

@@ -41,12 +41,13 @@ account role, `paid-capital`, never by its code
 ([account roles](../../../../_corpus/doc/architecture/locales.md#account-roles)):
 `account.code(role)` (`server/drivers/pg/016-roles.sql`) gives its code in the
 jurisdiction's chart, `1013` in France, `100`, the capital social, in
-Spain, `3100` in the United States, whose chart no law sets, and
-`3000`, share capital, in the UK, from the feat's jurisdiction data, the
-shape in `models/jurisdiction.ts`, France's in
+Spain, `3100` in the United States and in Canada, whose charts no law
+sets, and `3000`, share capital, in the UK, from the feat's jurisdiction
+data, the shape in `models/jurisdiction.ts`, France's in
 `models/jurisdictions/fr.ts`, Spain's in `models/jurisdictions/es.ts`,
-the United States' in `models/jurisdictions/us.ts` and the UK's in
-`models/jurisdictions/gb.ts`, and refuses a role the data does not map.
+the United States' in `models/jurisdictions/us.ts`, the UK's in
+`models/jurisdictions/gb.ts` and Canada's in
+`models/jurisdictions/ca.ts`, and refuses a role the data does not map.
 A country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
@@ -76,6 +77,9 @@ distributions at 15 % of the contributions to capital (Corporations
 Code § 12451), patronage distributions not among them (§ 12235). The
 data holds the rate and the law that sets it, by its title and its
 address; no federal law sets one, so the country's level holds none.
+Canada's holds none at any level: what a share's interest may reach
+under Quebec's Cooperatives Act waits on a reading of it, so
+`account.ceiling` reads no ceiling there.
 
 The ceiling is drawn from it, `account.ceiling(assembly)`
 (`server/drivers/pg/018-ceiling.sql`): for a general assembly held in a

@@ -1,0 +1,7 @@
+# Invoices in the series A-2026, amounts in cents, none issued yet. An
+# invoice carries the mentions Canada's data asks, the seller's legal name
+# and seat, and its GST/HST registration number where a line carries tax;
+# each line names its rate, Quebec's 14.975 % where it is left empty.
+
+series = "A-2026"
+next = 1

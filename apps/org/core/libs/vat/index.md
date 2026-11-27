@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -57,6 +57,22 @@ destination, through invoice's `Rates` port
 ([sales tax](../../../feats/invoice/index.md#sales-tax)), and its line
 carries it as its rate.
 
+Canada levies the GST, 5 %, a value-added tax, and five provinces levy
+their own beside it: Ontario, Nova Scotia, New Brunswick, Newfoundland
+and Labrador and Prince Edward Island the HST in its place, the federal
+part and the province's in one rate, 13 % in Ontario, 14 % in Nova
+Scotia and 15 % in the others, and Quebec the QST, 9.975 %, beside it.
+The library keys each province by its ISO 3166-2 code, `CA-QC`, its
+standard rate the GST and its own summed, 14.975 % in Quebec, so a line
+carries one rate, posted to one account, as a US line's sales tax is;
+each holds 0 % as its reduced rate, a zero-rated supply's. The provinces
+whose sales tax is a retail one, British Columbia's, Manitoba's and
+Saskatchewan's PST, which no input tax credit recovers, are not VAT and
+not held: a line there carries the GST alone. `standard(of)` reads the
+build's province, `subdivision` in `@cella/org-db`, before its
+country, and a province the library holds no rates for falls back to
+its country's.
+
 ## TypeScript
 
 - `Line`: a line as a write's request holds it: its description, its
@@ -70,9 +86,11 @@ carries it as its rate.
   are its rate ([V. Evolution](../../../../../_corpus/doc/architecture/axioms.md#v-evolution)).
 - `Taxed`: the net at one rate and the tax on it, in cents, as a
   document's VAT by rate reads.
-- `rates` and `standard(country)`: each country's rates, and its
-  standard one, the build's country's where none is named, refusing a
-  country the library holds no rates for by its code.
+- `rates` and `standard(of)`: each country's rates, and a province's
+  where it levies its own, and the standard one, the build's province's,
+  else its country's, where none is named; a province it holds none for
+  takes its country's, and a country it holds none for is refused by its
+  code.
 - `lines(form, rate)`: the lines a form types, each field repeated once
   per line in order (`description`, `quantity`, `unit_price` in euros,
   `vat_rate` in percent with up to three decimals, read by

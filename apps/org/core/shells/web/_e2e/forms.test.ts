@@ -117,6 +117,7 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
       { form: 'scop-sarl-fr', n: 47, sourced: 13, reviewed: 0 },
       { form: 'society-gb', n: 39, sourced: 9, reviewed: 0 },
       { form: 'worker-coop-ca', n: 38, sourced: 4, reviewed: 0 },
+      { form: 'worker-coop-qc', n: 38, sourced: 0, reviewed: 0 },
     ],
   )
 })
@@ -127,6 +128,7 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
     { id: 'scop-sarl-fr', label: 'SCOP SARL', region: 'France' },
     { id: 'society-gb', label: 'Co-operative society', region: 'Great Britain' },
     { id: 'worker-coop-ca', label: 'Worker cooperative corporation', region: 'California' },
+    { id: 'worker-coop-qc', label: 'Worker cooperative', region: 'Quebec' },
   ])
   assert.deepEqual(
     await all(`SELECT key, kind, source FROM policy.default WHERE form = 'cta-es' AND key IN ('ordinary', 'extraordinary', 'reserves', 'education-fund', 'work-share') ORDER BY n`),
@@ -178,6 +180,16 @@ test('Great Britain\'s co-operative society is offered beside them, its rules\' 
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'society-gb' AND e.source IS NULL`),
     { n: 30 },
+  )
+})
+
+test('Quebec\'s worker cooperative is offered too, every default cella\'s practice citing no section, worded as California\'s, and no rule on the surplus', async () => {
+  assert.deepEqual(await all(`SELECT key FROM policy.default WHERE form = 'worker-coop-qc' AND (source IS NOT NULL OR kind = 'rule')`), [])
+  // Each default is worded as California's, key for key, so it hashes
+  // alike.
+  assert.deepEqual(
+    await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'worker-coop-ca' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'worker-coop-qc'`),
+    { n: 38 },
   )
 })
 

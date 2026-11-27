@@ -3,9 +3,9 @@
 // the build into the jurisdiction data, the same as `codes` reads for a
 // handler; and a role the data does not map, or data the build does not
 // hold, is refused by name. A build holding Spain's data reads Spain's
-// codes for every role alike, one holding the United States' their
-// customary codes, and one holding the UK's the UK's. Run by `cella test
-// slice transaction`.
+// codes for every role alike, one holding the United States' or Canada's
+// their customary codes, and one holding the UK's the UK's. Run by `cella
+// test slice transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,6 +16,7 @@ import es from '../shared/models/jurisdictions/es.ts'
 import gb from '../shared/models/jurisdictions/gb.ts'
 import fr from '../shared/models/jurisdictions/fr.ts'
 import us from '../shared/models/jurisdictions/us.ts'
+import ca from '../shared/models/jurisdictions/ca.ts'
 
 const db = new pg.Client()
 
@@ -92,6 +93,19 @@ test('a build holding the UK\'s data reads the UK\'s code for every role, as SQL
     const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
     assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), gb.GB.codes)
     assert.deepEqual(await codes(db, ['supplier', 'bank', 'vat-collected']), { supplier: '2100', bank: '1200', 'vat-collected': '2200' })
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a build holding Canada\'s data reads its customary code for every role, its GST and QST owed in 2200, as SQL and a handler read it', async () => {
+  assert.deepEqual(Object.keys(ca.CA.codes).sort(), [...roles].sort())
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'transaction'`, [ca.CA])
+    const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), ca.CA.codes)
+    assert.deepEqual(await codes(db, ['supplier', 'bank', 'vat-collected']), { supplier: '2000', bank: '1010', 'vat-collected': '2200' })
   } finally {
     await db.query('ROLLBACK')
   }

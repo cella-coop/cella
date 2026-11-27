@@ -3,7 +3,7 @@
 // build into the jurisdiction data; and a role the data does not map, or
 // data the build does not hold, is refused by name. A build holding
 // Spain's data reads Spain's code alike, one holding the United States'
-// 3100, and one holding the UK's the UK's. Run by `cella test slice
+// or Canada's 3100, and one holding the UK's the UK's. Run by `cella test slice
 // account`.
 
 import { after, before, test } from 'node:test'
@@ -14,6 +14,7 @@ import es from '../shared/models/jurisdictions/es.ts'
 import gb from '../shared/models/jurisdictions/gb.ts'
 import fr from '../shared/models/jurisdictions/fr.ts'
 import us from '../shared/models/jurisdictions/us.ts'
+import ca from '../shared/models/jurisdictions/ca.ts'
 
 const db = new pg.Client()
 
@@ -82,6 +83,18 @@ test('a build holding the UK\'s data reads the UK\'s code, share capital', async
   try {
     await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [gb.GB])
     assert.deepEqual((await db.query(`SELECT account.code('paid-capital') AS code`)).rows, [{ code: '3000' }])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a build holding Canada\'s data reads its code, 3100, and holds no ceiling on what the capital earns', async () => {
+  assert.deepEqual(Object.keys(ca.CA.codes).sort(), [...chartRoles].sort())
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [ca.CA])
+    assert.deepEqual((await db.query(`SELECT account.code('paid-capital') AS code`)).rows, [{ code: '3100' }])
+    assert.deepEqual((await db.query('SELECT ceiling, missing FROM account.ceiling(2027)')).rows, [{ ceiling: null, missing: null }])
   } finally {
     await db.query('ROLLBACK')
   }

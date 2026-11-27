@@ -1,8 +1,8 @@
 // Each country's VAT rates: France's, Spain's and the UK's standard and
-// reduced rates and the United States' none, the build's country's
-// standard rate where a form leaves a line's rate empty, a typed rate to
-// the thousandth sent in thousandths, and a country the library holds
-// no rates for refused by its code. Run by `cella test slice vat`.
+// reduced rates, the United States' none and Canada's by province, the
+// build's country's standard rate where a form leaves a line's rate empty,
+// a typed rate to the thousandth sent in thousandths, and a country the
+// library holds no rates for refused by its code. Run by `cella test slice vat`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,11 +16,12 @@ const form = (fields: Record<string, string[]>): Form => ({
   file: () => null,
 })
 
-test('France\'s, Spain\'s and the UK\'s rates, each its standard first and its reduced ones highest first, and none in the United States', () => {
+test('France\'s, Spain\'s and the UK\'s rates, each its standard first and its reduced ones highest first, none in the United States and Canada\'s by province', () => {
   assert.deepEqual(rates.FR, { standard: '20', reduced: ['10', '5.5', '2.1'] })
   assert.deepEqual(rates.ES, { standard: '21', reduced: ['10', '4'] })
   assert.deepEqual(rates.US, { standard: '0', reduced: [] })
   assert.deepEqual(rates.GB, { standard: '20', reduced: ['5', '0'] })
+  assert.deepEqual(rates.CA, { standard: '5', reduced: ['0'] })
   for (const held of Object.values(rates)) {
     const all = [held.standard, ...held.reduced].map(Number)
     assert.deepEqual(all, [...all].sort((a, b) => b - a))
@@ -32,6 +33,10 @@ test('the standard rate is the build\'s country\'s unless another is named, and 
   assert.equal(standard('ES'), '21')
   assert.equal(standard('US'), '0')
   assert.equal(standard('GB'), '20')
+  // A province's own where it levies one beside the country's or in its
+  // place, else its country's.
+  assert.deepEqual(['CA-QC', 'CA-ON', 'CA-NS', 'CA-NB', 'CA-BC', 'CA-AB', 'CA'].map((p) => standard(p)), ['14.975', '13', '14', '15', '5', '5', '5'])
+  assert.throws(() => standard('DE-BY'), /the VAT library holds no rates for DE-BY/)
   assert.throws(() => standard('DE'), /the VAT library holds no rates for DE/)
   assert.throws(() => standard('toString'), /the VAT library holds no rates for toString/)
 })

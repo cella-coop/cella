@@ -151,6 +151,7 @@ fills it. Its SQL reads the build's data through
 | `GB` | name, seat | VAT number | none | The Value Added Tax Regulations 1995, reg. 14(1) |
 | `US` | name, seat | none | none | no federal law sets an invoice's mentions |
 | `US-CA` | the country's | the country's | `cdtfa` | California's tax agency gives each address's rate |
+| `CA` | name, seat | VAT number (its GST/HST registration number) | none | Input Tax Credit Information (GST/HST) Regulations, s. 3; each line names its rate, the province's sum where left empty |
 
 ## Sales tax
 
@@ -312,7 +313,9 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   its jurisdiction's data asks ([jurisdiction
   data](#jurisdiction-data)), in France its legal name, form, seat,
   SIREN and registry, and its VAT number where a line carries VAT, in
-  the United States its legal name and seat, none of them blank. A coop whose particulars lack one
+  the United States its legal name and seat, in Canada its legal name and
+  seat, and its GST/HST registration number where a line carries tax,
+  none of them blank. A coop whose particulars lack one
   issues no invoice until a motion of its assembly adopts particulars
   marking it, and the refusal names what is missing and the value that
   marks it; an issued invoice is corrected only by a void, so a missing

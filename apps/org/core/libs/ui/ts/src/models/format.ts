@@ -1,23 +1,25 @@
 // Formats for what the shell shows. Amounts are whole minor units of their
 // document's currency, shown the French way, as Lanterne writes them, or
-// the American way in a coop in the United States, and formatted from a
-// decimal string, never through a float; dates are ISO days, shown and
-// typed in the app's locale.
+// the North American way in a coop in the United States or Canada, and
+// formatted from a decimal string, never through a float; dates are ISO
+// days, shown and typed in the app's locale.
 
 import { base, country } from './jurisdiction.ts'
 
-// Whether the build's country, as generated, is the United States.
-const american = (country as string) === 'US'
+// The English the build's country, as generated, writes, where it has one
+// of its own: the United States' and Canada's.
+const english: Record<string, string> = { US: 'en-US', CA: 'en-CA' }
+const own = english[country as string]
 
 // The app's locale, by the build's country: how its days are written,
 // shown and typed alike, so a date field reads 16/10/2026 whatever the
-// browser's own language, and 10/16/2026 in the United States, whose
-// English it writes there.
-export const locale = american ? 'en-US' : 'en-GB'
+// browser's own language, 10/16/2026 in the United States and 2026-10-16
+// in Canada, whose English it writes there.
+export const locale = own ?? 'en-GB'
 
 // How an amount is written: the French way, 1 234,50 €, but in the United
-// States, $1,234.50.
-const written = american ? 'en-US' : 'fr-FR'
+// States and Canada, $1,234.50.
+const written = own ?? 'fr-FR'
 
 // The coop's base currency, which a document carries unless it says
 // otherwise, generated from its jurisdiction.

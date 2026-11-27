@@ -1,0 +1,12 @@
+---
+// A post's pull quotes in the fixture (index.md, pull quotes): an MDX
+// body, its pull quotes placed as bands by the same transform a post's
+// is (test/astro.config.mjs).
+import { figures } from '../src/components/figures'
+import Page from '../src/layouts/Page.astro'
+import { Content } from './pullquote.mdx'
+---
+
+<Page title="Pull quote fixture" post>
+  <Content components={figures} />
+</Page>

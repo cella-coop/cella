@@ -1,7 +1,7 @@
 // `cella check site`: build the figure fixture under apps/site/test twice,
 // once as it is and once with an icon name Phosphor lacks; the first must
-// build, its HTML inlining no photo, and the second must fail naming that
-// icon.
+// build, its HTML inlining no photo and its pull quotes placed as bands,
+// and the second must fail naming that icon.
 // `cella site screenshots`: build it once and take its four screenshots.
 // The fixture photo is made from the brand's print fixture for the build
 // alone, so no invented credit is ever committed as a vendored photo.
@@ -27,6 +27,30 @@ export function judge(bad, { status, stdout, stderr }) {
 // What the fixture's HTML says, or null where it inlines no photo.
 export function inlined(html) {
   return html.includes('data:image/jpeg') ? 'the fixture inlines an unprinted photo as a data URL' : null
+}
+
+// What the pull quote fixture's HTML says, or null where each of its two
+// pull quotes is a band, the first before its words and the second after
+// them, its words in the prose and in the band alike.
+export function pulled(html) {
+  const bands = html.match(/<blockquote\b/g)?.length ?? 0
+  if (bands !== 2) {
+    return `the pull quote fixture places ${bands} quote bands, not 2`
+  }
+  const at = (s) => html.indexOf(s)
+  const cite = (h) => html.search(new RegExp(`<cite\\b[^>]*>${h}</cite>`))
+  if (!(cite('pulled before') >= 0 && cite('pulled before') < at('Nemo enim'))) {
+    return 'the pull quote fixture\'s first band does not stand before its words'
+  }
+  if (!(cite('pulled after') > at('Quis autem'))) {
+    return 'the pull quote fixture\'s second band does not stand after its words'
+  }
+  for (const words of ['<strong>dolorem ipsum</strong>', 'Quis autem vel eum']) {
+    if (html.split(words).length - 1 !== 2) {
+      return `the pull quote fixture does not hold "${words}" once in its prose and once in its band`
+    }
+  }
+  return null
 }
 
 function build(site, out, bad) {
@@ -58,10 +82,10 @@ export async function check(site, out) {
       const fault = judge(bad, build(site, out, bad))
       if (fault) throw new Error(fault)
     }
-    const fault = inlined(readFileSync(join(out, 'test/figures/index.html'), 'utf8'))
+    const fault = inlined(readFileSync(join(out, 'test/figures/index.html'), 'utf8')) ?? pulled(readFileSync(join(out, 'test/pullquote/index.html'), 'utf8'))
     if (fault) throw new Error(fault)
   })
-  console.log('the figure fixture builds, inlines no photo, and refuses an unknown icon')
+  console.log('the figure fixture builds, inlines no photo, places its pull quotes, and refuses an unknown icon')
 }
 
 export async function screenshots(site, out) {

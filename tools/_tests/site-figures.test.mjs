@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { judge, inlined, badIcon } from '../site-figures.mjs'
+import { judge, inlined, pulled, badIcon } from '../site-figures.mjs'
 
 test('the fixture must build as it is and fail on an icon Phosphor lacks, naming it', () => {
   const ok = { status: 0, stdout: '', stderr: '' }
@@ -16,4 +16,14 @@ test('the fixture must build as it is and fail on an icon Phosphor lacks, naming
 test('the fixture\'s HTML inlines no unprinted photo', () => {
   assert.equal(inlined('<img src="/_astro/fixture.hash.jpg" loading="lazy" width="800" height="450">'), null)
   assert.match(inlined('<img src="data:image/jpeg;base64,/9j/4AAQ">'), /inlines an unprinted photo/)
+})
+
+test('the pull quote fixture places a band before one quote and after the other', () => {
+  const band = (h, w) => `<blockquote><div class="said"><p>${w}</p></div><cite class="label">${h}</cite></blockquote>`
+  const one = 'qui <strong>dolorem ipsum</strong> quia'
+  const two = 'Quis autem vel eum iure'
+  const ok = `${band('pulled before', one)}<p>Nemo enim ${one}</p><p>${two}</p>${band('pulled after', two)}`
+  assert.equal(pulled(ok), null)
+  assert.match(pulled(`<p>Nemo enim ${one}</p>${band('pulled before', one)}<p>${two}</p>${band('pulled after', two)}`), /first band/)
+  assert.match(pulled(`<p>Nemo enim ${one}</p><p>${two}</p>`), /places 0 quote bands/)
 })

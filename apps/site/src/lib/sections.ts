@@ -5,8 +5,11 @@
 // `Section` and `Band` its page, its `place` among them, from which it
 // takes its side, its `turn`, the ink its photo takes, one on for every
 // section with a photo before it, and, where it asks for a ghost numeral,
-// its `numeral`, counted among those that ask. It rewrites the source as
-// it is compiled, never the file.
+// its `numeral`, counted among those that ask. A pull quote's band is
+// placed first (lib/pull.ts), so it is numbered as any band is. It
+// rewrites the source as it is compiled, never the file.
+
+import { close, pull } from './pull.ts'
 
 const PLACED = new Set(['Section', 'Band'])
 
@@ -22,30 +25,6 @@ export function pageOf(path: string) {
     return undefined
   }
   return m[1] === 'blog' ? 'blog' : m[2]
-}
-
-/** Where an opening tag that starts at `from` ends: its closing `>`, past
- * any quoted value or braced expression. */
-function close(src: string, from: number) {
-  let depth = 0
-  let quote = ''
-  for (let i = from; i < src.length; i++) {
-    const c = src[i]
-    if (quote) {
-      if (c === quote) {
-        quote = ''
-      }
-    } else if (c === '"' || c === "'") {
-      quote = c
-    } else if (c === '{') {
-      depth++
-    } else if (c === '}') {
-      depth--
-    } else if (c === '>' && depth === 0) {
-      return i
-    }
-  }
-  return src.length
 }
 
 /** The source with its top-level sections told where they stand: those
@@ -91,17 +70,20 @@ export function number(src: string, page: string) {
   return out + src.slice(last)
 }
 
-/** The Vite plugin that numbers every page's and post's sections. */
-export function sections() {
+/** The Vite plugin that places every page's and post's pull quotes and
+ * numbers their sections; `named` names a file's page, by `pageOf` unless
+ * a build says otherwise, as the fixture does (test/astro.config.mjs). */
+export function sections(named: (path: string) => string | undefined = pageOf) {
   return {
     name: 'cella-sections',
     enforce: 'pre' as const,
-    transform(code: string, id: string) {
-      const page = pageOf(id.split('?')[0])
+    transform(this: { warn?: (message: string) => void }, code: string, id: string) {
+      const page = named(id.split('?')[0])
       if (!page) {
         return null
       }
-      return { code: number(code, page), map: null }
+      const warn = (message: string) => (this.warn ? this.warn(message) : console.warn(message))
+      return { code: number(pull(code, warn), page), map: null }
     },
   }
 }

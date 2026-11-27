@@ -109,6 +109,7 @@ A one-member cooperative is sad! …
 | `Actions`, `Action` | a row of links as a row of cells, `primary` the solid one |
 | `Signup`, `ContactForm` | the compact sign-up and the contact form ([the forms](#the-forms)), their words the site's |
 | `Diagram`, `Photo`, `Icon`, `Figure` | a figure in the prose ([its figures](#its-figures)) |
+| `PullQuote` | words of the prose pulled into a quote band the build places ([pull quotes](#pull-quotes)) |
 
 A `Section` and a `Band` are told where they stand at build, before the
 file is compiled (`src/lib/sections.ts`, a Vite transform of the
@@ -651,6 +652,34 @@ contents.
 A post's content stands 6rem further in than the header's, its
 `--wrap` 64rem against the site's 76rem, which leaves its contents room
 in the left gutter and its asides room in the right one.
+
+## Pull quotes
+
+A pull quote is written once, where its words stand in the prose: the
+text wraps them, `<PullQuote heading="…" icon="…" ink="…">…</PullQuote>`,
+inside their paragraph, and there they read as ordinary prose, unmarked
+(`src/components/PullQuote.astro`). The build places a quote band
+holding the same words, `<Band … quote>`, its `heading` the attribution,
+its `icon`, `diagram` and `ink` the band's, `icon` the quotes where it
+names neither (`src/lib/pull.ts`, a Vite transform of the source run
+before the sections are numbered, so the band is numbered as any band
+is). A pull quote with no `heading`, or no words, fails the build.
+
+Its band stands at a boundary between the page's top-level blocks,
+picked by one rule. A slot is never the first, so never straight under
+the hero; never beside a band, nor beside another pull quote's band;
+never before an aside, which belongs to the paragraph before it; and
+ideally not right after a heading, with two blocks of reading, its
+paragraphs, lists, code and sections, between it and its words. Of
+those it takes, in turn: before its words in their own section, the
+nearest, so it teases what is coming; after them in their section, the
+nearest; before or after them in another section, the nearest, before on
+a tie; and, last, the end of its section or right after its words,
+which the build warns of, naming the quote. With no slot clear of a
+band, it fails. A page's pull quotes are placed in the order they are
+written, each in a slot of its own. A post's older versions go through
+the same transform. The build-only fixture's `/test/pullquote` places
+two, one before its words and one after them.
 
 ## The people
 

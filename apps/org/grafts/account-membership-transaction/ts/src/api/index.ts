@@ -4,7 +4,7 @@
 // once they left, their capital repaid, recording each from there. What
 // follows an admission, the subscription, and an exit, the withdrawal,
 // are this graft's reactions, each a write of its own after it.
-import { action, cents, type Db, type Form, type Slice } from '@cella/org-db'
+import { action, minor, type Db, type Form, type Slice } from '@cella/org-db'
 import { draw } from '../handlers/draw.ts'
 import { pay } from '../handlers/pay.ts'
 import { repay } from '../handlers/repay.ts'
@@ -55,8 +55,8 @@ export const slice: Slice = {
     people: {
       item,
       actions: {
-        draw: action('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: cents(form.get('amount')) }), draw),
-        pay: action('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: cents(form.get('amount')) }), pay),
+        draw: action('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), draw),
+        pay: action('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), pay),
         repay: action('account:capital:repay', async (_form: Form, id, deps) => ({ member: theirs(id), n: await next(deps.db, theirs(id)) }), repay),
       },
     },

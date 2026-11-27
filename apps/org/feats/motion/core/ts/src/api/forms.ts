@@ -1,4 +1,4 @@
-import type { Db, Form } from '@cella/org-db'
+import { minor, type Db, type Form } from '@cella/org-db'
 import { kinds } from '../drivers/motion.ts'
 import type { Arg, Carried, Propose } from '../models/motion.ts'
 import type { Post } from '../models/thread.ts'
@@ -43,8 +43,15 @@ export function args(form: Form, fields: Arg[]): Carried['args'] {
     if (!typed) {
       continue
     }
-    if (f.type === 'number' && typed.toLowerCase() === 'none') {
+    if (f.type !== 'text' && typed.toLowerCase() === 'none') {
       out[f.name] = null
+    } else if (f.type === 'money') {
+      try {
+        minor(typed)
+      } catch (e) {
+        throw new Error(`${(e as Error).message}, for ${f.label.toLowerCase()}`)
+      }
+      out[f.name] = typed
     } else if (f.type === 'number') {
       const n = Number(typed.replace(',', '.'))
       if (!Number.isFinite(n)) {

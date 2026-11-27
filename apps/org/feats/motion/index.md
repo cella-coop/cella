@@ -330,7 +330,9 @@ so is a right. It reads as its reader, so it shows the actions of the motions it
   may decide about it and holds, on the day, a collective mandate for
   every power in `powers`, the first by id, or else the assembly. For a
   grant, `powers` is `adopt-policy` and the power granted, `grant` its
-  values (its power, limit and budget in cents, period and scope, and
+  values (its power, limit and budget in the base currency's minor
+  units, read by string from the decimals the form typed, as `minor`
+  reads them, never through a float, period and scope, and
   the days it applies from and until), and the circle's mandate for the
   power granted is one the grant is no wider than (`circle.wider`) over
   the days it applies, from the day it names or else the motion's

@@ -144,7 +144,7 @@ export interface Detail extends Motion {
 export interface Arg {
   name: string
   label: string
-  type: 'text' | 'number'
+  type: 'text' | 'number' | 'money'
   optional?: boolean
   // The key of a list of choices in the New form's `about`, which the
   // kind's graft adds, such as the versions a motion may adopt; the

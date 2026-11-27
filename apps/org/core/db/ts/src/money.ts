@@ -1,0 +1,78 @@
+// Typed money, read by string into minor units, never through a float: the
+// one parser every form and importer reads an amount or a percentage by.
+// It refuses more decimals than the currency has, and never rounds, as
+// the notary's `cella.parse` refuses them (core/notary's index.md).
+
+// The coop's base currency, which a document carries unless it says
+// otherwise, as `cella.base()` gives it.
+export const base = 'EUR'
+
+// Each currency and its exponent, its count of minor digits, as
+// `cella.currency` holds them from ISO 4217; a slice test checks they are
+// the notary's, every code and every exponent.
+const exponents: Record<string, number> = Object.fromEntries([
+  ...['AED', 'AFN', 'ALL', 'AMD', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN', 'BAM', 'BBD', 'BDT', 'BGN', 'BMD', 'BND', 'BOB',
+    'BRL', 'BSD', 'BTN', 'BWP', 'BYN', 'BZD', 'CAD', 'CDF', 'CHF', 'CNY', 'COP', 'CRC', 'CUP', 'CVE', 'CZK', 'DKK',
+    'DOP', 'DZD', 'EGP', 'ERN', 'ETB', 'EUR', 'FJD', 'FKP', 'GBP', 'GEL', 'GHS', 'GIP', 'GMD', 'GTQ', 'GYD', 'HKD',
+    'HNL', 'HTG', 'HUF', 'IDR', 'ILS', 'INR', 'IRR', 'JMD', 'KES', 'KGS', 'KHR', 'KPW', 'KYD', 'KZT', 'LAK', 'LBP',
+    'LKR', 'LRD', 'LSL', 'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR', 'MVR', 'MWK', 'MXN', 'MYR',
+    'MZN', 'NAD', 'NGN', 'NIO', 'NOK', 'NPR', 'NZD', 'PAB', 'PEN', 'PGK', 'PHP', 'PKR', 'PLN', 'QAR', 'RON', 'RSD',
+    'RUB', 'SAR', 'SBD', 'SCR', 'SDG', 'SEK', 'SGD', 'SHP', 'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SVC', 'SYP', 'SZL',
+    'THB', 'TJS', 'TMT', 'TOP', 'TRY', 'TTD', 'TWD', 'TZS', 'UAH', 'USD', 'UYU', 'UZS', 'VES', 'WST', 'XCD', 'XCG',
+    'YER', 'ZAR', 'ZMW', 'ZWG'].map((c) => [c, 2]),
+  ...['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'].map((c) => [c, 0]),
+  ...['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'].map((c) => [c, 3]),
+  ...['CLF', 'UYW'].map((c) => [c, 4]),
+])
+
+// Every code a currency is written by.
+export const currencies: readonly string[] = Object.keys(exponents)
+
+// A currency's exponent: 2 for EUR, 0 for ISK, 3 for KWD; refused for a
+// code `cella.currency` does not hold, as `cella.exponent` refuses it.
+export const exponent = (currency: string): number => {
+  const e = Object.hasOwn(exponents, currency) ? exponents[currency] : undefined
+  if (e === undefined) {
+    throw new Error(`“${currency}” is no currency ISO 4217 names: write its three-letter code, such as EUR`)
+  }
+  return e
+}
+
+// A decimal typed with a point or a comma, its thousands spaced or not,
+// `1 234,56` or `1234.56`, as an integer of `places` decimals: 123456 at
+// two. Refused past `places` decimals, for anything but digits, or past
+// what a number holds exactly (2^53); below nothing only where `signed`.
+export function decimal(typed: string, places: number, signed = false): number {
+  const t = typed.replace(/[\s  ]/g, '')
+  const m = /^(-?)(\d+)(?:[.,](\d+))?$/.exec(t)
+  if (!m || (m[1] && !signed)) {
+    throw new Error(`“${typed}” is not a number written with digits and at most one decimal point`)
+  }
+  const frac = m[3] ?? ''
+  if (frac.length > places) {
+    throw new Error(`“${typed}” has ${frac.length} decimals, more than the ${places} it may have`)
+  }
+  const whole = BigInt(m[2]) * 10n ** BigInt(places) + BigInt(frac.padEnd(places, '0') || '0')
+  if (whole > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error(`“${typed}” is more than an amount may be`)
+  }
+  return m[1] ? -Number(whole) : Number(whole)
+}
+
+// An amount typed in a currency, in its minor units: `12,50` in EUR is
+// 1250, `5000` in ISK 5000; more than nothing unless `positive` is false,
+// as an invoice's line may be.
+export function minor(typed: string, currency: string = base, positive = true): number {
+  const n = decimal(typed, exponent(currency), !positive)
+  if (positive && n <= 0) {
+    throw new Error(`“${typed}” is not an amount in ${currency}: it is more than nothing`)
+  }
+  return n
+}
+
+// A percentage typed, `20`, `5,5` or `2.1`, in whole hundredths of a
+// percent, as a signed request holds it: 550 for 5,5 %. Refused below
+// nothing or past two decimals.
+export function hundredths(typed: string): number {
+  return decimal(typed, 2)
+}

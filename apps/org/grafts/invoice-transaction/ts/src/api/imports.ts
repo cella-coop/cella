@@ -1,4 +1,4 @@
-import { csv, hundredths, type Imported, type Importer } from '@cella/org-db'
+import { csv, hundredths, minor, type Imported, type Importer } from '@cella/org-db'
 import type { Line } from '@cella/org-vat'
 import { issue } from '../handlers/post.ts'
 
@@ -8,8 +8,16 @@ const day = (typed: string) => {
   return fr ? `${fr[3]}-${fr[2]}-${fr[1]}` : typed.trim()
 }
 
-// Euros typed with a comma or a point, in cents.
-const cents = (typed: string) => Math.round(Number(typed.replace(/\s/g, '').replace(',', '.')) * 100)
+// An amount typed in the base currency with a comma or a point, read by
+// string into its minor units; NaN where it is none, or has more decimals
+// than the currency has, so its row is refused, never rounded.
+const cents = (typed: string) => {
+  try {
+    return minor(typed)
+  } catch {
+    return NaN
+  }
+}
 
 // A VAT rate typed in percent, in hundredths; NaN where it is not one.
 const percent = (typed: string) => {
@@ -43,7 +51,7 @@ export const invoices: Importer = {
       const price = cents(fields.unit_price ?? '')
       const rate = percent(fields.vat_rate ?? '20')
       if (!fields.description || !fields.quantity || !Number.isFinite(price) || price <= 0 || !Number.isFinite(rate)) {
-        g.unread ??= `its line ${line} needs a description, a quantity, a unit price and a VAT rate`
+        g.unread ??= `its line ${line} needs a description, a quantity, a unit price with no more decimals than its currency has, and a VAT rate`
       } else {
         g.lines.push({ description: fields.description, quantity: fields.quantity.replace(',', '.'), unit_price: price, vat_rate: rate })
       }

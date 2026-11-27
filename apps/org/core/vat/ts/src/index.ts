@@ -1,4 +1,4 @@
-import { cents, hundredths, type Form } from '@cella/org-db'
+import { base, hundredths, minor, type Form } from '@cella/org-db'
 
 // A line as a write's request holds it.
 export interface Line {
@@ -32,7 +32,7 @@ export function lines(form: Form, rate = '20'): Line[] {
     .map((description, i) => ({
       description,
       quantity: quantities[i] || '1',
-      unit_price: cents(prices[i] ?? '', false),
+      unit_price: minor(prices[i] ?? '', base, false),
       vat_rate: hundredths(rates[i] || rate),
     }))
     .filter((l) => l.description.trim())

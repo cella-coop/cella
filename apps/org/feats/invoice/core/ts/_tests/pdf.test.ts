@@ -254,8 +254,8 @@ test('the form reads a VAT rate in percent into hundredths, and refuses more tha
   assert.equal(hundredths('5,5'), 550)
   assert.equal(hundredths('2.1'), 210)
   assert.equal(hundredths('0'), 0)
-  assert.throws(() => hundredths('5,555'), /at most two decimals/)
-  assert.throws(() => hundredths('-5'), /at most two decimals/)
+  assert.throws(() => hundredths('5,555'), /more than the 2 it may have/)
+  assert.throws(() => hundredths('-5'), /not a number written with digits/)
 })
 
 test('an invoice\'s bytes are its PDF, for whoever reads it', async () => {

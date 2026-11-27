@@ -1,9 +1,9 @@
-import { cents, hundredths, type Form } from '@cella/org-db'
+import { minor, hundredths, type Form } from '@cella/org-db'
 import type { Draft } from '../models/distribution.ts'
 
 // What the shell's drafting forms send, read into the handlers' inputs: a
-// year, euros in cents, and percents in hundredths; a percent left empty
-// is none.
+// year, amounts read by string into the base currency's minor units, and
+// percents in hundredths; a percent left empty is none.
 
 const year = (typed: string) => {
   const n = Number(typed.trim())
@@ -17,7 +17,7 @@ const percent = (typed: string) => (typed.trim() ? hundredths(typed) : 0)
 
 export const draft = (form: Form): Draft => ({
   year: year(form.get('year')),
-  surplus: cents(form.get('surplus')),
+  surplus: minor(form.get('surplus')),
   work: percent(form.get('work')),
   legal: percent(form.get('legal')),
   development: percent(form.get('development')),

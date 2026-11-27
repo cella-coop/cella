@@ -28,12 +28,18 @@ reason, the refused alone), so a record's page asks of its own circle
 and a collection's of every circle its rows drawn name; `Action`, a write
 from a page, the form read into a handler's input; `action(op, input,
 handler)`, which makes one; `Form`, a form's fields and the files it
-carries (`file`); `cents(typed, positive?)`, an amount typed in euros, a
-comma or a point and spaces between thousands, in whole cents, refused
-unless it is more than nothing where `positive` holds, as every slice's
-form reads one; `hundredths(typed)`, a percentage typed the same way,
-`5,5` or `20`, in whole hundredths of a percent (550, 2000), refused
-past two decimals, as a VAT rate rides in a signed request; and `Done`, a write's outcome made plain:
+carries (`file`); `money.ts`, typed money read by string, never through
+a float, the one parser every form and importer reads an amount or a
+percentage by: `decimal(typed, places)`, a decimal typed with a comma or
+a point and spaces between thousands as an integer of `places`
+decimals, refused past them, for anything but digits or past 2^53;
+`minor(typed, currency?, positive?)`, an amount in a currency's minor
+units by its `exponent`, `base`, the euro as `cella.base()` gives it,
+unless it names another, refused unless it is more than nothing where
+`positive` holds, as every slice's form reads one; `hundredths(typed)`,
+a percentage, `5,5` or `20`, in whole hundredths of a percent (550,
+2000), as a VAT rate rides in a signed request; the exponents those of
+`cella.currency`, which a slice test checks ([money](../../../../_corpus/doc/architecture.md#money)); and `Done`, a write's outcome made plain:
 settled, pending, refused, or failed before any verdict, with its
 effects, settled or forgone, which `done` reads beside the outcome `write`
 returned.

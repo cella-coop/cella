@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { minor, type Db } from '@cella/org-db'
 import type { Propose } from '../models/index.ts'
 import { worded, type Put } from '../models/circles.ts'
 
@@ -36,12 +36,13 @@ export function disclosed(args: Put['args']): string {
 }
 
 // A grant's values as `motion.decider` reads them: its power, its
-// limit and budget in cents, its period and its scope, none left blank,
+// limit and budget in the base currency's minor units, read by string
+// from the decimal typed, its period and its scope, none left blank,
 // and the days it applies from, the one it names or else `deadline`, and
 // until: the days `motion.grant_flaw` judges it on.
 function granting(args: Put['args'], deadline: string | null) {
   const given = (v: string | number | undefined) => (v === undefined || v === '' ? null : v)
-  const cents = (v: string | number | undefined) => (given(v) === null ? null : Math.round(Number(v) * 100))
+  const cents = (v: string | number | undefined) => (given(v) === null ? null : minor(String(v)))
   return {
     power: String(args.power),
     limit: cents(args.limit),

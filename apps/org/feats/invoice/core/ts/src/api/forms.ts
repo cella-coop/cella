@@ -1,11 +1,11 @@
-import { cents, type Form } from '@cella/org-db'
+import { base, minor, type Form } from '@cella/org-db'
 import { lines } from '@cella/org-vat'
 import type { Issue, Payment, Send, Void } from '../models/invoice.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Amounts are
-// typed in euros and sent in cents, VAT rates typed in percent and sent in
-// hundredths; a line repeats its fields once per line, in order, read by
-// the VAT core library as a bill's are.
+// typed in the base currency and read by string into its minor units, VAT
+// rates typed in percent and sent in hundredths; a line repeats its fields
+// once per line, in order, read by the VAT core library as a bill's are.
 
 export const issue = (form: Form): Issue => ({
   series: form.get('series'),
@@ -19,7 +19,7 @@ export const issue = (form: Form): Issue => ({
 export const payment = (form: Form, invoice: string): Payment => ({
   invoice,
   at: form.get('at'),
-  amount: cents(form.get('amount'), false),
+  amount: minor(form.get('amount'), base, false),
   method: form.get('method') || undefined,
   reference: form.get('reference'),
 })

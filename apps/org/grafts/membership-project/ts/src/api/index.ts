@@ -1,6 +1,6 @@
 // The graft's writes, POST /api/membership-project/<op> once the server
 // exists, its reads, and its slice, which the shell mounts.
-import { action, cents, type Slice } from '@cella/org-db'
+import { action, minor, type Slice } from '@cella/org-db'
 import { crew } from '../handlers/crew.ts'
 import { share } from '../handlers/share.ts'
 import { held, pot, shared } from '../drivers/share.ts'
@@ -30,7 +30,7 @@ export const slice: Slice = {
       actions: {
         share: action(
           'membership-project:project:share',
-          (form, id) => ({ project: id ?? '', member: form.get('member'), amount: cents(form.get('amount')) }),
+          (form, id) => ({ project: id ?? '', member: form.get('member'), amount: minor(form.get('amount')) }),
           share,
         ),
         crew: action(

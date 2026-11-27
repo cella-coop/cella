@@ -9,6 +9,7 @@ export * from './schema.ts'
 export * from './query.ts'
 export * from './plugin.ts'
 export * from './rules.ts'
+export * from './money.ts'
 
 // The one thing a handler needs of a connection; a `pg` Client or pool
 // client fits it.

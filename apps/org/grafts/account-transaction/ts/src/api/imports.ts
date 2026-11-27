@@ -1,4 +1,4 @@
-import { csv, type Imported, type Importer } from '@cella/org-db'
+import { base, csv, decimal, exponent, type Imported, type Importer } from '@cella/org-db'
 import { carry } from '../handlers/carry.ts'
 import type { Line } from '@cella/org-transaction/models'
 
@@ -12,8 +12,17 @@ const needed = ['JournalCode', 'EcritureNum', 'EcritureDate', 'CompteNum', 'Comp
 
 const date = (d: string) => (/^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : '')
 
-// An amount in cents, from `1234,56`, `1234.56` or `1 234,56`.
-const cents = (typed: string) => Math.round(Number((typed || '0').replace(/\s/g, '').replace(',', '.')) * 100)
+// An amount in the base currency's minor units, from `1234,56`, `1234.56`
+// or `1 234,56`, read by string; an empty field is none, and one with more
+// decimals than the currency has is unread, NaN, never rounded, so its
+// entry is refused.
+const cents = (typed: string) => {
+  try {
+    return (typed ?? '').trim() ? decimal(typed, exponent(base)) : 0
+  } catch {
+    return Number.NaN
+  }
+}
 
 // A row's side and amount: Debit or Credit, or Montant with Sens D or C.
 function sided(f: Record<string, string>): { side: Line['side']; cents: number } | null {

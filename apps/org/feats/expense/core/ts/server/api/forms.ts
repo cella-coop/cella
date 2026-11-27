@@ -1,8 +1,9 @@
-import { cents, type Form } from '@cella/org-db'
+import { minor, type Form } from '@cella/org-db'
 import { categories, type Capture } from '../../shared/models/expense.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Amounts are
-// typed in euros, a comma or a point, and sent in whole cents; an expense
+// typed in the base currency, a comma or a point, and read by string into
+// its minor units, never through a float; an expense
 // is always the acting member's own.
 
 export function capture(form: Form, member: string): Capture {
@@ -16,8 +17,8 @@ export function capture(form: Form, member: string): Capture {
     day: form.get('day'),
     label: form.get('label'),
     category,
-    net: cents(form.get('net')),
-    vat: vat && Number(vat.replace(',', '.')) !== 0 ? cents(vat) : null,
+    net: minor(form.get('net')),
+    vat: vat && !/^[\s0.,]*$/.test(vat) ? minor(vat) : null,
     receipt: form.get('receipt').trim() || null,
   }
 }

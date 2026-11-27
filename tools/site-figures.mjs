@@ -30,20 +30,27 @@ export function inlined(html) {
 }
 
 // What the pull quote fixture's HTML says, or null where each of its two
-// pull quotes is a band, the first before its words and the second after
-// them, its words in the prose and in the band alike.
+// pull quotes is a band, the first before its words and unlabelled, the
+// second after them under its cite, its words in the prose and in the
+// band alike.
 export function pulled(html) {
-  const bands = html.match(/<blockquote\b/g)?.length ?? 0
-  if (bands !== 2) {
-    return `the pull quote fixture places ${bands} quote bands, not 2`
+  const quotes = [...html.matchAll(/<blockquote\b[\s\S]*?<\/blockquote>/g)]
+  if (quotes.length !== 2) {
+    return `the pull quote fixture places ${quotes.length} quote bands, not 2`
   }
   const at = (s) => html.indexOf(s)
-  const cite = (h) => html.search(new RegExp(`<cite\\b[^>]*>${h}</cite>`))
-  if (!(cite('pulled before') >= 0 && cite('pulled before') < at('Nemo enim'))) {
+  const [first, second] = quotes
+  if (!(first.index < at('Nemo enim'))) {
     return 'the pull quote fixture\'s first band does not stand before its words'
   }
-  if (!(cite('pulled after') > at('Quis autem'))) {
+  if (/<cite\b/.test(first[0])) {
+    return 'the pull quote fixture\'s first band prints a label, which a pull quote of the page\'s own words does not'
+  }
+  if (!(second.index > at('Quis autem'))) {
     return 'the pull quote fixture\'s second band does not stand after its words'
+  }
+  if (!/<cite\b[^>]*>Marcus Tullius Cicero<\/cite>/.test(second[0])) {
+    return 'the pull quote fixture\'s second band does not print its cite'
   }
   for (const words of ['<strong>dolorem ipsum</strong>', 'Quis autem vel eum']) {
     if (html.split(words).length - 1 !== 2) {

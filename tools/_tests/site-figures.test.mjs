@@ -19,11 +19,14 @@ test('the fixture\'s HTML inlines no unprinted photo', () => {
 })
 
 test('the pull quote fixture places a band before one quote and after the other', () => {
-  const band = (h, w) => `<blockquote><div class="said"><p>${w}</p></div><cite class="label">${h}</cite></blockquote>`
+  const band = (w, cite) => `<blockquote><div class="said"><p>${w}</p></div>${cite ? `<cite class="label">${cite}</cite>` : ''}</blockquote>`
   const one = 'qui <strong>dolorem ipsum</strong> quia'
   const two = 'Quis autem vel eum iure'
-  const ok = `${band('pulled before', one)}<p>Nemo enim ${one}</p><p>${two}</p>${band('pulled after', two)}`
+  const cicero = 'Marcus Tullius Cicero'
+  const ok = `${band(one)}<p>Nemo enim ${one}</p><p>${two}</p>${band(two, cicero)}`
   assert.equal(pulled(ok), null)
-  assert.match(pulled(`<p>Nemo enim ${one}</p>${band('pulled before', one)}<p>${two}</p>${band('pulled after', two)}`), /first band/)
+  assert.match(pulled(`<p>Nemo enim ${one}</p>${band(one)}<p>${two}</p>${band(two, cicero)}`), /first band/)
+  assert.match(pulled(`${band(one, 'a label')}<p>Nemo enim ${one}</p><p>${two}</p>${band(two, cicero)}`), /prints a label/)
+  assert.match(pulled(`${band(one)}<p>Nemo enim ${one}</p><p>${two}</p>${band(two)}`), /does not print its cite/)
   assert.match(pulled(`<p>Nemo enim ${one}</p><p>${two}</p>`), /places 0 quote bands/)
 })

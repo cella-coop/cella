@@ -3,14 +3,18 @@
 // cut as a cell's, holding what a section may and, beside it, the diagram
 // of `@cella/diagrams` its `diagram` names or the Phosphor icon its `icon`
 // names, light on its colour; never a photo. With `quote` its body is set
-// large and its heading is the attribution. It trades sides as the
-// sections around it do.
+// large, under it its `cite`, or its heading where it names no cite; a
+// quote may go without either, as a pull quote's band (lib/pull.ts) does
+// unless its words are another's. It trades sides as the sections around
+// it do.
 import type { Status } from '../schemas'
 import { seedOf } from '../lib/place'
 import Block from './Block.astro'
 
 interface Props {
-  heading: string
+  // every band's but a quote's
+  heading?: string
+  cite?: string
   ink?: Status
   diagram?: string
   icon?: string
@@ -24,7 +28,7 @@ interface Props {
   numeral?: string
 }
 
-const { heading, ink = 'success', diagram, icon, eyebrow, id, quote, page = 'blog', place = '0', numeral } = Astro.props
+const { heading, cite, ink = 'success', diagram, icon, eyebrow, id, quote, page = 'blog', place = '0', numeral } = Astro.props
 const at = Number(place)
 const kind = 'band'
 ---
@@ -33,6 +37,7 @@ const kind = 'band'
   kind={kind}
   id={id}
   heading={heading}
+  cite={quote ? (cite ?? heading) : undefined}
   eyebrow={eyebrow}
   diagram={diagram}
   icon={icon}

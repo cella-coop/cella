@@ -25,7 +25,10 @@ interface Props {
   kind: 'hero' | 'section' | 'band'
   id?: string
   eyebrow?: string
-  heading: string
+  // every block's but a quote's, which may go without
+  heading?: string
+  // the line under a quote, where it names one
+  cite?: string
   figure?: Figure
   diagram?: string
   icon?: string
@@ -38,10 +41,14 @@ interface Props {
   seed: number
 }
 
-const { kind, id, eyebrow, heading, figure, diagram, icon, ink, quote = false, prose = false, flip = false, numeral, seed } = Astro.props
+const { kind, id, eyebrow, heading, cite, figure, diagram, icon, ink, quote = false, prose = false, flip = false, numeral, seed } = Astro.props
 const hero = kind === 'hero'
 const band = kind === 'band'
-const at = where(kind, heading)
+const at = where(kind, heading ?? String(seed))
+
+if (!heading && !(band && quote)) {
+  throw refuse.headless(at)
+}
 
 // a band holds a diagram or an icon and no photo; anything else, no plate
 if (band && !diagram && !icon) {
@@ -74,7 +81,7 @@ const box = '0 0 256 256'
 // A band's outline (lib/edge.ts): a CSS shape whose edges keep their
 // depth however tall the band grows, and, where a browser lacks shape(),
 // the same outline as an SVG clip that stretches with the band
-const anchorId = hero ? undefined : (id ?? anchor(heading))
+const anchorId = hero ? undefined : (id ?? (heading ? anchor(heading) : undefined))
 const clip = band ? `band-${anchorId ?? seed}` : undefined
 const outline = band ? outlinePath(seed) : undefined
 // a band's icon stands behind its words, not beside them (BandGlyph)
@@ -101,7 +108,7 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
               <slot />
             </div>
           )}
-          <cite class="label">{heading}</cite>
+          {cite && <cite class="label">{cite}</cite>}
         </blockquote>
         {diagram && <div class="plate"><Diagram name={diagram as DiagramName} band edge={flip ? 'l' : 'r'} /></div>}
       </div>
@@ -110,7 +117,7 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
         <div class="copy">
           {numeral !== undefined && <span class="num" aria-hidden="true">{String(numeral).padStart(2, '0')}</span>}
           {eyebrow && <p class="label">{eyebrow}</p>}
-          <Heading text={heading} level={hero ? 1 : 2} />
+          <Heading text={heading!} level={hero ? 1 : 2} />
           {body && <div class:list={['body', { lede: !prose }]}><slot /></div>}
         </div>
         {diagram && <div class="plate"><Diagram name={diagram as DiagramName} band edge={flip ? 'l' : 'r'} /></div>}

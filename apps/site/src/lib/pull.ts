@@ -1,6 +1,6 @@
 // Places a page's or a post's pull quotes at build (index.md, pull
 // quotes). The text wraps the words it pulls where they stand in its
-// prose, `<PullQuote heading="…">…</PullQuote>`, and before the file is
+// prose, `<PullQuote>…</PullQuote>`, and before the file is
 // numbered (lib/sections.ts) each gets its band, `<Band … quote>` holding
 // those same words, at a top-level block boundary its rule picks; so its
 // words are written once. It rewrites the source as it is compiled, never
@@ -204,14 +204,15 @@ function pulls(src: string, bs: Block[]): Pull[] {
 }
 
 const given = (attrs: string, attr: string) => new RegExp(`(^|\\s)${attr}(?=[\\s=/>]|$)`).test(attrs)
-const headingOf = (attrs: string) => attrs.match(/heading=(?:"([^"]*)"|'([^']*)')/)?.slice(1).find((h) => h !== undefined) ?? attrs
+// a pull quote named in a message by its first words
+const named = (words: string) => (words.length > 60 ? `${words.slice(0, 60)}…` : words)
 
-const unheaded = (words: string) =>
-  new Error(`the pull quote "${words.slice(0, 60)}" has no label for its band: write heading="…" on its <PullQuote>`)
+const headed = (words: string) =>
+  new Error(`the pull quote "${named(words)}" names a heading, which a pull quote does not print: drop it, or write cite="…" where the words are another's`)
 const unworded = (attrs: string) =>
   new Error(`the pull quote <PullQuote ${attrs}> holds no words: wrap the words it pulls, <PullQuote …>…</PullQuote>`)
-const unplaced = (heading: string) =>
-  new Error(`the pull quote "${heading}" finds no place for its band clear of a band: write more prose around it, or move it`)
+const unplaced = (words: string) =>
+  new Error(`the pull quote "${named(words)}" finds no place for its band clear of a band: write more prose around it, or move it`)
 
 /** The slot, a boundary before block `k` (`k` the count of blocks for the
  * end), where the band of the pull quote standing in block `s` goes, and
@@ -263,22 +264,21 @@ export function pull(src: string, warn: (message: string) => void = console.warn
   const taken = new Set<number>()
   const placed: { at: number; band: string }[] = []
   for (const p of pulls(src, bs)) {
-    if (!given(p.attrs, 'heading')) {
-      throw unheaded(p.words)
+    if (given(p.attrs, 'heading')) {
+      throw headed(p.words)
     }
-    const heading = headingOf(p.attrs)
     const s = slot(bs, p.block, taken)
     if (!s) {
-      throw unplaced(heading)
+      throw unplaced(p.words)
     }
     if (s.last) {
-      warn(`the pull quote "${heading}" stands close to its words, with no slot two blocks from them clear of a band or a heading: write more prose around it, or move it`)
+      warn(`the pull quote "${named(p.words)}" stands close to its words, with no slot two blocks from them clear of a band or a heading: write more prose around it, or move it`)
     }
     taken.add(s.at)
     // a band needs a diagram or an icon; a pull quote naming neither takes
     // the quotes
     const plate = given(p.attrs, 'icon') || given(p.attrs, 'diagram') ? '' : ' icon="quotes"'
-    placed.push({ at: s.at, band: `<Band ${p.attrs}${plate} quote>\n\n${p.words}\n\n</Band>` })
+    placed.push({ at: s.at, band: `<Band${p.attrs ? ` ${p.attrs}` : ''}${plate} quote>\n\n${p.words}\n\n</Band>` })
   }
   let out = src
   for (const { at, band } of placed.sort((a, b) => b.at - a.at)) {

@@ -104,7 +104,7 @@ A one-member cooperative is sad! …
 |---|---|
 | `Hero` | the page's top: its `eyebrow`, its `heading`, the page's one `h1`, its body as a lede, and its `photo`, engraved in the page's first ink, overhanging the section after it |
 | `Section` | a section: its `eyebrow`, `heading` and body, a lede unless `prose` sets it as reading text, beside its `photo`, engraved in the page's next ink, with its `caption` and its `alt`; `ink` sets the photo's ink where the turn should not |
-| `Band` | a band of a strong ink, `ink` one of the five (`success` unset: deep sage; `error` the coral), its edges cut as a cell's, holding what a section may beside the diagram its `diagram` names, or over the engraved Phosphor icon its `icon` names, never a photo; with `quote` its body set large and its heading the attribution |
+| `Band` | a band of a strong ink, `ink` one of the five (`success` unset: deep sage; `error` the coral), its edges cut as a cell's, holding what a section may beside the diagram its `diagram` names, or over the engraved Phosphor icon its `icon` names, never a photo; with `quote` its body set large over its `cite`, or its heading where it names no cite, a quote needing neither |
 | `List`, `Item` | a list, laid out by its `layout` and counted where `numbered` ([the lists](#the-lists)) |
 | `Actions`, `Action` | a row of links as a row of cells, `primary` the solid one |
 | `Signup`, `ContactForm` | the compact sign-up and the contact form ([the forms](#the-forms)), their words the site's |
@@ -656,14 +656,17 @@ in the left gutter and its asides room in the right one.
 ## Pull quotes
 
 A pull quote is written once, where its words stand in the prose: the
-text wraps them, `<PullQuote heading="…" icon="…" ink="…">…</PullQuote>`,
-inside their paragraph, and there they read as ordinary prose, unmarked
+text wraps them, `<PullQuote icon="…" ink="…">…</PullQuote>`, inside
+their paragraph, and there they read as ordinary prose, unmarked
 (`src/components/PullQuote.astro`). The build places a quote band
-holding the same words, `<Band … quote>`, its `heading` the attribution,
-its `icon`, `diagram` and `ink` the band's, `icon` the quotes where it
-names neither (`src/lib/pull.ts`, a Vite transform of the source run
+holding the same words, `<Band … quote>`, with no label under them,
+since they are the page's own, or its `cite` where they are another's;
+its `icon`, `diagram` and `ink` are the band's, `icon` the quotes where
+it names neither (`src/lib/pull.ts`, a Vite transform of the source run
 before the sections are numbered, so the band is numbered as any band
-is). A pull quote with no `heading`, or no words, fails the build.
+is). A pull quote naming a `heading`, which it would not print, or
+holding no words, fails the build; a band with no heading takes its
+anchor from its place, as its outline does.
 
 Its band stands at a boundary between the page's top-level blocks,
 picked by one rule. A slot is never the first, so never straight under

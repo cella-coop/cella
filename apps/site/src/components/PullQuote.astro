@@ -1,12 +1,13 @@
 ---
 // A pull quote's words where the prose holds them (index.md, pull quotes):
 // ordinary prose, unmarked. Its band, carrying the same words, is placed
-// at build (lib/pull.ts), its `heading` the attribution and its `icon`,
-// `diagram` and `ink` the band's, `icon` the quotes unless it names one.
+// at build (lib/pull.ts), with no label, since the words are the page's
+// own, or its `cite` under them where they are another's; its `icon`,
+// `diagram` and `ink` are the band's, `icon` the quotes unless it names one.
 import type { Status } from '../schemas'
 
 interface Props {
-  heading: string
+  cite?: string
   icon?: string
   diagram?: string
   ink?: Status

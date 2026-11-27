@@ -92,22 +92,21 @@ const listed = headings.filter((h) => h.depth <= 2)
     display: none;
   }
 
-  /* in the gutter left of the prose, its text ending 2.5rem short of the
-     prose's, where the gutter holds it: from 1440px, as a post's history;
-     its pane's padding is always there, so the glass coming and going
-     moves nothing */
-  @media (min-width: 90rem) {
+  /* in the gutter left of the prose, its pane ending 4rem short of the
+     prose's text, where the gutter holds it all: from 1552px; its pane's
+     padding is always there, so the glass coming and going moves nothing */
+  @media (min-width: 97rem) {
     .contents {
       position: fixed;
       top: 6rem;
-      left: max(8px, calc((100% - var(--wrap)) / 2 + 16px - 13.5rem));
+      left: calc((100% - var(--wrap)) / 2 + 16px - 17rem);
       z-index: 2;
       display: grid;
-      gap: 0.9rem;
+      gap: 1rem;
       box-sizing: border-box;
-      width: 12rem;
+      width: 13rem;
       max-height: calc(100vh - 9rem);
-      padding: 1rem;
+      padding: 1.25rem 1.5rem;
       overflow-y: auto;
       border-radius: 0.75rem;
       transition:

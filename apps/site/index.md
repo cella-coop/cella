@@ -26,7 +26,7 @@ under `pages/` in the text, and one for each post of the blog.
 | `/` | `src/pages/index.astro` | the `home` page: whatever its file places |
 | `/<name>` | `src/pages/[page].astro` | every other page but `blog`: whatever its file places |
 | `/blog/` | `src/pages/blog/index.astro` | what the `blog` page's file places, then the posts newest first, one to a row, the whole card its link: where it names a cover, an avatar ([figures](#figures)) of its photo engraved small (`/cover/<name>-600.png`, its lines drawn for a card's size, as a portrait's are, so they never beat into moiré), its panel holding its date, title and summary, laid over its foot corner, on the right and the left in turn, mostly under it on a narrow screen; else its words alone. A post's ink is its own `ink`, or else its place in the order the posts were published, oldest first, in the five inks' turn (`postInk` in `src/lib/place.ts`), so it never changes as posts follow it, no two posts in a row share one, and the post's own page wears the same |
-| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its history in the left gutter where it changed since its publication ([a post's versions](#a-posts-versions)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter left of its prose, headed by `blog.contents`, each a link to its section, fixed there on a screen 1440px wide or more, the one being read marked in the post's ink, shown once the hero has passed under it and standing on a pane of the header's glass while a band passes under it; a post's bands span the screen as a page's do, their words kept to the prose's column at its left edge; its asides stand in the gutter right of its prose ([asides](#asides)) |
+| `/blog/<name>/` | `src/pages/blog/[post].astro` | one post: its title as the hero, the day it was published over it and its summary under it with its authors' byline, `By` and their names, and `Updated` and the day it last changed where that is a later day ([a post's dates](#the-text)), its history in the left gutter where it changed since its publication ([a post's versions](#a-posts-versions)), its body, and, where it has two headings or more, its contents (`src/components/Contents.astro`): its `#` and `##` headings in the gutter left of its prose, headed by `blog.contents`, each a link to its section, fixed there, its pane 4rem short of the prose's text, on a screen 1552px wide or more, the one being read marked in the post's ink, shown once the hero has passed under it and standing on a pane of the header's glass while a band passes under it; a post's bands span the screen as a page's do, their words kept to the prose's column at its left edge; its asides stand in the gutter right of its prose ([asides](#asides)) |
 | `/blog/<name>/<stamp>/` | `src/pages/blog/[post]/[version].astro` | an older version of a post, as a commit after its publication held it, rendered as the post is and marked older, kept from search engines ([a post's versions](#a-posts-versions)) |
 
 Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
@@ -455,7 +455,7 @@ frontmatter between `+++` lines.
 
 | Collection | Where | What it holds |
 |---|---|---|
-| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors, the `updated` before the day it last changed, the `history` over its versions, the `version` before an older one's time and the `latest` linking it to the post, the forms' words, the mark a diagram wears and the credit under a photo |
+| `site`, `siteDrafts` | `site.toml` | what every page shares: the site's title, description and tab title, the header's links and its call to action, `[cta]`'s `label` and `href`, the menu's label, the theme toggle's label, the footer's line, home link and disclaimer, the blog's labels, the `by` before a post's authors, the `updated` before the day it last changed, the `contents` heading its headings, the `draft` standing where a draft post's date would, the `history` over its versions, the `version` before an older one's time and the `latest` linking it to the post, the forms' words, the mark a diagram wears and the credit under a photo |
 | `pages`, `pageDrafts` | `pages/<name>.mdx` | a page a file: its `title`, its `description` and whether it is `unlisted` or a `draft` in its frontmatter, and in its body the components it places ([the layout](#the-layout)); `home` is `/` and `blog` heads the blog |
 | `blog` | `blog/<name>.mdx` | one post a file, the operator's alone: its title, summary, authors, a `date` only where it backdates the day git says it was published, its cover (`photo`, with `caption`, `alt` and `ink`, engraved beside its title as a page's hero's) and whether it is a draft post, which shows in the dev server and is left out of the build; its body places what a page's may |
 | `versions` | `.astro/versions/<name>/<stamp>.mdx` | a post's older versions, written by the build from git, never by hand ([a post's versions](#a-posts-versions)) |
@@ -483,9 +483,13 @@ where that falls on a later day. Both are author dates, which a
 cherry-pick or a rebase keeps where it resets the committer's. A root
 commit dates nothing, since a repository restarting from one holds
 every file at once on the day of the restart. A frontmatter `date`
-overrides the published day, to backdate a post. A post no commit
-publishes, a draft or one only in the working tree, is dated the day of
-the build, and a release refuses one that is not a draft. A build in a
+overrides the published day, to backdate a post. A draft has no date:
+where one would stand, on its card, its hero and its share card, it
+shows the blog's `draft` word, and it follows every dated post on the
+blog's page and in the turn of the posts' inks, so a draft never moves
+a published post's ink. A post no commit publishes but not a draft, one
+only in the working tree, is dated the day of the build, and a release
+refuses it. A build in a
 shallow clone, or where git cannot read the history, fails rather than
 date a post wrongly.
 

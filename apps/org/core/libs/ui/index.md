@@ -836,7 +836,14 @@ draws.
   whom as the log has them (`stamps`), the dates and actors of its
   first and latest entries, which the item's read gives beside its
   data, but those its slices' properties already name, as a task's
-  Created. Related, a section of its own, has each line one row of the
+  Created. An imported record says who made it and who brought it in
+  apart: its Created by is its original author, led "inferred" where
+  the import inferred it, and Imported by names the admin or the circle
+  that imported it, so the line reads "created by lea, 14 Sept 2021 ·
+  imported by operations"; where the import claims no author, Imported
+  by and Imported, the day it was imported, stand with Created by
+  saying "original author unknown", and the importer never stands in
+  for a known author ([imports](../notary/index.md#imports)). Related, a section of its own, has each line one row of the
   Properties' height, its collection's icon (read from its link where
   it names none), its title ending in an ellipsis, and at its end, quiet,
   how many rows a jump holds or what a record is to this one; a list

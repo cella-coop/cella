@@ -21,9 +21,41 @@ BEGIN ATOMIC
 END;
 REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
 
+-- An imported entry's author, from the provenance its payload carries:
+-- the one it claims as known, or, where it knows none, the one it
+-- infers, the claim for every field (`*`) read before those of the
+-- fields it names, in their names' order. `how` says which, or `unknown`
+-- where it claims neither, its author then null; an author is its text,
+-- or null where it is kept as a personal value's commitment, which no
+-- read of the log opens. No row for an entry that is no import's, whose
+-- `import` the notary did not name.
+CREATE FUNCTION cella.authorship(form jsonb)
+RETURNS TABLE (how text, author text)
+LANGUAGE sql IMMUTABLE
+SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT coalesce(c.how, 'unknown'), c.author
+  FROM (SELECT 1) one
+  LEFT JOIN LATERAL (
+    SELECT k.how, CASE WHEN jsonb_typeof(f.claim -> 'author' -> k.how) = 'string' THEN f.claim -> 'author' ->> k.how END AS author
+    FROM jsonb_each(CASE WHEN jsonb_typeof(form -> 'provenance' -> 'fields') = 'object' THEN form -> 'provenance' -> 'fields' ELSE '{}' END) f(field, claim)
+    CROSS JOIN (VALUES ('known', 0), ('inferred', 1)) k(how, rank)
+    WHERE jsonb_typeof(f.claim -> 'author') = 'object' AND f.claim -> 'author' ? k.how
+    ORDER BY k.rank, f.field <> '*', f.field
+    LIMIT 1
+  ) c ON true
+  WHERE jsonb_typeof(form -> 'import') = 'object';
+END;
+
 -- Each id's first and latest settled entries about it, their dates and
 -- actors: when the record was created and last updated, and by whom, as
--- the core read gives every collection's rows them. A forgone effect
+-- the core read gives every collection's rows them. Where its first entry
+-- is imported, it was created by its original author wherever the import
+-- knows or infers one (`cella.authorship`), `authored` saying which, and
+-- by the importer, the entry's actor, only where it claims none,
+-- `authored` saying `unknown`; `imported_by` and `imported` are then the
+-- importer and the day the log took it, beside the author and never in
+-- its place. All three are null where a write made it. A forgone effect
 -- changed nothing and counts for neither; an id no entry names has no
 -- row. Each id asked, once however often it is asked, is looked up in the
 -- log's index by itself, so the cost grows with the ids and the entries
@@ -50,12 +82,14 @@ REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
 -- first entry names the id under, so a record made since, sharing its id
 -- with a carried row of another kind, as a number may, keeps its own.
 CREATE FUNCTION cella.made(ids text[])
-RETURNS TABLE (id text, created date, created_by text, updated date, updated_by text)
+RETURNS TABLE (id text, created date, created_by text, updated date, updated_by text, authored text, imported_by text, imported date)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
   WITH c AS (SELECT * FROM cella.carried_rows(ids))
-  SELECT i.id, CASE WHEN w.carried THEN NULL ELSE cella.effective(f.date, f.form) END, CASE WHEN w.carried THEN NULL ELSE f.actor END,
-         cella.effective(u.date, u.form), u.actor
+  SELECT i.id, CASE WHEN w.carried THEN NULL ELSE cella.effective(f.date, f.form) END,
+         CASE WHEN w.carried THEN NULL WHEN o.how IN ('known', 'inferred') THEN o.author ELSE f.actor END,
+         cella.effective(u.date, u.form), u.actor,
+         o.how, CASE WHEN o.how IS NOT NULL THEN f.actor END, CASE WHEN o.how IS NOT NULL THEN f.date END
   FROM (SELECT DISTINCT x FROM unnest(ids) AS asked(x) WHERE x IS NOT NULL) i(id)
   CROSS JOIN LATERAL (
     SELECT (array_agg(e.n ORDER BY e.day, e.n))[1] AS first, (array_agg(e.n ORDER BY e.day DESC, e.n DESC))[1] AS last
@@ -64,6 +98,7 @@ SET search_path = pg_catalog, pg_temp AS $$
           OFFSET 0) e
   ) a
   JOIN cella.log f ON f.n = a.first JOIN cella.log u ON u.n = a.last
+  LEFT JOIN LATERAL cella.authorship(f.form) o ON true
   CROSS JOIN LATERAL (
     SELECT EXISTS (
       SELECT FROM c CROSS JOIN LATERAL unnest(array_prepend(split_part(f.op, ':', 2), string_to_array(split_part(f.op, ':', 1), '-'))) k

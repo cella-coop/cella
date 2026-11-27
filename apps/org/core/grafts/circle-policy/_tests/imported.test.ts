@@ -3,7 +3,10 @@
 // effective date under `import`, its record's earliest known date or the
 // day it is imported, while the log dates each the day it is imported;
 // `cella.made` dates and orders a record's entries by it, and
-// `cella.effective` reads it from an import alone. Run by `cella test
+// `cella.effective` reads it from an import alone; and a record is
+// created by its original author where the import knows or infers one,
+// by the importer only where it claims none, `cella.authorship` choosing
+// which claim names it. Run by `cella test
 // slice circle-policy`.
 
 import { after, before, test } from 'node:test'
@@ -82,4 +85,63 @@ test('an effective date is read from an import alone, every other entry dated by
   assert.equal(await day({ import: { id: 1, source: 'members.csv', effective: '2021-09-14' } }), '2021-09-14')
   assert.equal(await day({ import: 'r-1' }), '2026-11-27', "the import feat's run, a write's own")
   assert.equal(await day({ cents: 100 }), '2026-11-27')
+})
+
+test("an imported record is created by its author where the import knows or infers one, and by its importer only where it claims none", async () => {
+  const k = (await key).key
+  const by = (author: Json, date: Json = 'unknown') => ({ author, date })
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'Assembly', true) ON CONFLICT DO NOTHING`)
+    await db.query(`INSERT INTO circle.circle (id, name) VALUES ('operations', 'Operations') ON CONFLICT DO NOTHING`)
+    const wording = `The {circle: operations} circle holds {power: import}, to import {source: members.csv} into {slices: person} once, by the key {key: ${k}}`
+    const policy = (
+      await db.query<{ id: string }>(`SELECT policy.adopt('ag', 'mandate', $1, NULL, 'm-2026-041', 1, cella.verdict_date(), NULL, NULL) AS id`, [wording])
+    ).rows[0].id
+    await db.query('SELECT circle_policy.mandate_from($1)', [policy])
+    await db.query(`SELECT cella.begin_import(decode($1, 'hex'), 'members.csv', ARRAY['person'])`, [k])
+    const of = (person: string, at: string, fields: Json) => ({ person, provenance: { at, fields } }) as Json
+    const batch = [
+      await entry(of('p-ana', 'Members, row 2', { '*': by({ known: 'ana' }, { known: '2021-09-14' }) })),
+      await entry(of('p-tom', 'Members, row 3', { '*': by({ inferred: 'tom', from: "the file's owner" }) })),
+      await entry(of('p-zoe', 'Members, row 4', { '*': by('unknown', { known: '2020-03-02' }) })),
+    ]
+    const out = (await db.query<{ state: string; reason: string | null }>('SELECT state, reason FROM cella.submit_import($1)', [JSON.stringify(batch)])).rows
+    assert.deepEqual(
+      out.map((r) => r.state),
+      ['settled', 'settled', 'settled'],
+      out.map((r) => r.reason).join('; '),
+    )
+    const made = (
+      await db.query(
+        `SELECT id, to_char(created, 'YYYY-MM-DD') AS created, created_by, authored, imported_by, to_char(imported, 'YYYY-MM-DD') AS imported
+         FROM cella.made(ARRAY['p-ana', 'p-tom', 'p-zoe']) ORDER BY id`,
+      )
+    ).rows
+    assert.deepEqual(made, [
+      { id: 'p-ana', created: '2021-09-14', created_by: 'ana', authored: 'known', imported_by: 'operations', imported: '2026-11-27' },
+      { id: 'p-tom', created: '2026-11-27', created_by: 'tom', authored: 'inferred', imported_by: 'operations', imported: '2026-11-27' },
+      { id: 'p-zoe', created: '2020-03-02', created_by: 'operations', authored: 'unknown', imported_by: 'operations', imported: '2026-11-27' },
+    ])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test("an import's author is the one it claims as known, else the one it infers, every field's claim before a named field's", async () => {
+  const of = async (fields: object | null, imported = true) =>
+    (
+      await db.query<{ how: string; author: string | null }>('SELECT how, author FROM cella.authorship($1)', [
+        { ...(imported ? { import: { id: 1, source: 'members.csv', effective: '2021-09-14' } } : {}), ...(fields ? { provenance: { fields } } : {}) },
+      ])
+    ).rows
+  const claim = (author: object | string) => ({ author, date: 'unknown' })
+  assert.deepEqual(await of({ name: claim({ known: 'ana' }), '*': claim({ known: 'tom' }) }), [{ how: 'known', author: 'tom' }], "every field's first")
+  assert.deepEqual(await of({ name: claim({ known: 'ana' }), email: claim({ known: 'zoe' }), '*': claim('unknown') }), [{ how: 'known', author: 'zoe' }], "then the fields' by name")
+  assert.deepEqual(await of({ name: claim({ known: 'ana' }), '*': claim({ inferred: 'tom', from: "the file's owner" }) }), [{ how: 'known', author: 'ana' }], 'a known one before an inferred one')
+  assert.deepEqual(await of({ '*': claim({ inferred: 'tom', from: "the file's owner" }) }), [{ how: 'inferred', author: 'tom' }])
+  assert.deepEqual(await of({ '*': claim('unknown') }), [{ how: 'unknown', author: null }], 'none claimed')
+  assert.deepEqual(await of({ '*': claim({ known: { $commit: 'ab'.repeat(32) } }) }), [{ how: 'known', author: null }], 'a personal author, kept as its commitment, is named by no read of the log')
+  assert.deepEqual(await of({ '*': claim({ known: 'ana' }) }, false), [], 'no import, no authorship')
+  assert.deepEqual(await of(null), [{ how: 'unknown', author: null }])
 })

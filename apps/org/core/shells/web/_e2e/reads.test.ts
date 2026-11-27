@@ -16,7 +16,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import pg from 'pg'
-import { composed, counts, named, page, read, single, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
+import { composed, counts, made, named, page, read, single, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
 import * as contactApi from '@cella/org-contact/api'
 import { fields, limits, wheres } from '@cella/org-ui/models'
 import { slices, source } from '#lib/server/slices.ts'
@@ -502,6 +502,12 @@ test('every row carries when and by whom it was created and last updated, from t
     { created: '2026-10-24', created_by: camille, updated: '2026-10-25', updated_by: julien },
     'the first entry about the row and the latest, their dates and actors',
   )
+  assert.ok(!['authored', 'imported_by', 'imported'].some((k) => k in row), "how an imported record's author is known, and who imported it, are its page's, never a row's")
+  assert.deepEqual(
+    await made(db, ['dated-atelier']),
+    { 'dated-atelier': { created: '2026-10-24', created_by: camille, updated: '2026-10-25', updated_by: julien, authored: null, imported_by: null, imported: null } },
+    'a record a write made names no importer',
+  )
   assert.deepEqual((await page(db, contacts, { where: [{ field: 'created_by', is: [camille] }, { field: 'updated', from: '2026-10-25', to: '2026-10-25' }] })).map((r) => r.id), ['dated-atelier'], 'a condition reads them as any field')
   const scoped: Source = { ...contacts, scope: [{ field: 'created_by', is: [camille] }] }
   const theirs = (await page(db, scoped, { where: [] })) as Record<string, unknown>[]
@@ -553,7 +559,7 @@ const wholeLog = `
   ORDER BY a.id`
 
 test('cella.made gives each id the rows one read of the whole log gives it, for ids no entry, one entry and many entries name', core, async () => {
-  const made = async (ids: (string | null)[]) => (await su.query('SELECT * FROM cella.made($1::text[]) ORDER BY id', [ids])).rows
+  const made = async (ids: (string | null)[]) => (await su.query('SELECT id, created, created_by, updated, updated_by FROM cella.made($1::text[]) ORDER BY id', [ids])).rows
   const whole = async (ids: (string | null)[]) => (await su.query(wholeLog, [ids])).rows
   // Every id a settled entry names, by how many entries name it.
   const named = (

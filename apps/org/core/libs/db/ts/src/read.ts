@@ -121,16 +121,27 @@ export const named = (k: Keep) => [...k.where.map((c) => c.field), ...(k.q?.text
 // ids go as they come, since `cella.made` reads each once however often
 // it is named, and sorting them apart would cost more than it saves.
 const making = (rows: string) => `cella.made((SELECT array_agg(row->>'id') FILTER (WHERE row ? 'id') FROM ${rows}))`
-const dated = `coalesce(jsonb_strip_nulls(to_jsonb(m) - 'id'), '{}')`
+// Only the four: how an imported record's author is known and who
+// imported it are a record's page's, never a collection row's.
+const dated = `coalesce(jsonb_strip_nulls(to_jsonb(m) - ARRAY['id', 'authored', 'imported_by', 'imported']), '{}')`
 
 // The logged fields of the records some ids name, by id, as a record's
 // page shows them: for a record the reader already read, since what the
 // log holds of it is every reader's. An id no settled entry names has
-// none.
-export type Made = { created: string | null; updated: string | null; created_by: string | null; updated_by: string | null }
+// none. An imported record says, besides, how its author is known,
+// `authored`, and who imported it and when, `imported_by` and `imported`.
+export type Made = {
+  created: string | null
+  updated: string | null
+  created_by: string | null
+  updated_by: string | null
+  authored: 'known' | 'inferred' | 'unknown' | null
+  imported_by: string | null
+  imported: string | null
+}
 export async function made(db: Db, ids: string[]): Promise<Record<string, Made>> {
   const { rows } = await db.query<Made & { id: string }>(
-    'SELECT id, created::text AS created, updated::text AS updated, created_by, updated_by FROM cella.made($1::text[])',
+    'SELECT id, created::text AS created, updated::text AS updated, created_by, updated_by, authored, imported_by, imported::text AS imported FROM cella.made($1::text[])',
     [ids],
   )
   return Object.fromEntries(rows.map(({ id, ...m }) => [id, m]))

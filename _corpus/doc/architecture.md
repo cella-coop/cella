@@ -73,8 +73,8 @@ apps/org/                      one coop's app
       circle-policy/         1
     libs/                    2  shared code: analytics, body, commands, crypto, db,
                                 guards, keystore, log, models, pdf, plugins, sign,
-                                sockets, ui, vat; gobl, the invoice codec's
-                                standard (proposed)
+                                sockets, ui, vat; gobl, the standard the invoice
+                                codec maps to
     notary/                  2  the cella Postgres extension: checks and signs every write
     shells/                  2  every transport, built per coop: analytics, cli,
                                 docs, graphql, mcp, rest, web

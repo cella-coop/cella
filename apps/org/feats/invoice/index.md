@@ -535,7 +535,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions and its rules, and its jurisdiction data's shape and each country's; `./models` |
+| `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions, its rules and its codecs, in `codecs/`, and its jurisdiction data's shape and each country's; `./models` |
 | `server/ports/` | interfaces | `Invoices`, what its handlers need of storage, and `Rates`, what an issue needs of a rate service |
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
@@ -653,6 +653,65 @@ Légifrance refuses the box this was written on, so the articles are cited
 as the customs and the registry quote them; the variable capital
 mention's article in the code de commerce (among L231-1 to L231-8) was
 not verified.
+
+## Standards
+
+The ledger keeps the invoice in cella's own shape; a standard meets it
+only at the edge ([standards](../../../../_corpus/doc/architecture.md#standards)).
+
+### Codecs
+
+Its codecs, in `shared/models/codecs/`, are pure mappings to and from a
+standard, with no I/O. `gobl.ts` maps the invoice to and from a GOBL
+invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
+
+- `standard(printed)` is an issued invoice as a standard carries it
+  (`Standard`): its number and series, its days, its currency, whom it
+  bills and their address as issued, what it bills for, each line with
+  its quantity and VAT rate as plain decimals and its unit price and
+  amount in minor units, its VAT by rate, its net, VAT and total, and the
+  seller's legal name, VAT number, SIREN and seat. A void is a fact about
+  the invoice, posted as a credit note, and is not carried; the seller's
+  form, capital and trade register are printed on the PDF and carried by
+  no field of GOBL's.
+- `toGobl(standard, country)` writes it as a GOBL `bill/invoice`: its
+  number within its series as `code`, the buyer's address lines as
+  GOBL's parts in `country`, the coop's where they name none, the seller
+  by its VAT number as a `tax_id` and its SIREN as an identity, the day
+  it is due for the whole total, and what it bills for as its `general`
+  note.
+- `fromGobl(doc, mode, country)` reads one back exactly or refuses it
+  with why (`Unmapped`), and rounds nothing: each line's sum must be its
+  quantity times its unit price with no rounding, its total its sum and
+  its number, where it says one, its place from 1, its VAT, at a rate,
+  there exactly where the document names VAT, so an untaxed line is never
+  read as one at 0% nor one at 0% as untaxed, a price no more decimals than its currency has, the sum the lines',
+  the VAT each line's at its rate rounded alone by `mode`, the coop's,
+  as the notary counts it, and the total the two; every other amount it
+  states is judged against the invoice those make, never set aside: its
+  total without VAT the sum, each VAT rate it lists one its lines carry,
+  once, its base those lines' sum and its tax their VAT, every rate its
+  lines carry listed, its VAT category's amount and its taxes' sum the
+  VAT, what is payable the total, and its one due day's amount what is
+  payable, and its percent, where it says one, the whole, 100%, so a
+  document whose rates or totals say other than its lines, that lists
+  taxes by rate and names no VAT, carries a tax but VAT, on a line or in
+  its totals, is due on more than one day, on no day or for part of its
+  total is refused,
+  naming the amount, what it says and what its lines make; a credit note
+  is refused, and so is any value it carries no field for, named by its
+  path: a line's discount or charge, a part of its item but its name and
+  price, or of its VAT but its rate, a party's tax ID
+  or identity the invoice does not keep, as the buyer's VAT number or
+  SIREN, a party's Peppol endpoint (`inboxes`), a second address, a part
+  of the billed address its lines leave out or a country but `country`,
+  the coop's, a part of the seller's seat but its street, a part of its
+  payment terms but its due day's day, amount and percent, and a second
+  note, a note but its `general` one or a part of it but its key and
+  text, so an invoice read back is never less than the document said.
+
+Every invoice Lanterne issued maps to GOBL and back, the same invoice
+(`cella test e2e standards`).
 
 ## Lanterne
 

@@ -9,6 +9,7 @@ import { decimal, exponent, type Rounding } from '@cella/org-db'
 import type { Address } from './invoice.ts'
 
 export * from './invoice.ts'
+export * from './ubl.ts'
 
 // A decimal as GOBL writes it, `1440000` in EUR's cents as `14400.00`:
 // the currency's own count of decimals, a minus sign where it is below

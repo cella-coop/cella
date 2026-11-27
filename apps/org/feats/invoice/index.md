@@ -710,8 +710,14 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   note, a note but its `general` one or a part of it but its key and
   text, so an invoice read back is never less than the document said.
 
-Every invoice Lanterne issued maps to GOBL and back, the same invoice
-(`cella test e2e standards`).
+`ubl.ts` maps the invoice to and from UBL 2.1, as EN 16931 and Peppol
+BIS Billing 3.0 lay it out, through GOBL: `toUbl(standard, country)`
+writes it by `toGobl` and the GOBL library's UBL, and `fromUbl(xml,
+mode, country)` reads it back by the library's UBL and `fromGobl`,
+exactly or not at all, a refusal of either `Unmapped`.
+
+Every invoice Lanterne issued maps to GOBL and back, and to UBL and
+back, the same invoice (`cella test e2e standards`).
 
 ## Lanterne
 

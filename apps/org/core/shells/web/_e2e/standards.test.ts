@@ -1,28 +1,36 @@
 // The standards scenario, end to end on a seeded Lanterne: every invoice
-// Lanterne issued maps to GOBL by the invoice's codec and back, the same
-// invoice, its lines, VAT by rate, buyer and seller; a GOBL invoice that
-// does not add up exactly is refused, never rounded. Run by `cella test`
-// on a fresh database.
+// Lanterne issued maps to GOBL by the invoice's codec and back, and to
+// UBL and back, the same invoice, its lines, VAT by rate, buyer and
+// seller; a GOBL invoice that does not add up exactly is refused, never
+// rounded. Julien imports an invoice in UBL, issued in the coop's series
+// and posted, and one already due and one priced past the euro's cents
+// are refused. Run by `cella test e2e standards` on a fresh database.
+// covers: invoice invoice-transaction import
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'smol-toml'
 import pg from 'pg'
-import { country, rounding } from '@cella/org-db'
+import { country, rounding, type Deps } from '@cella/org-db'
 import { printed } from '@cella/org-invoice/api'
-import { fromGobl, standard, toGobl, Unmapped } from '@cella/org-invoice/models'
-import { reader } from './lanterne.ts'
+import { fromGobl, fromUbl, standard, toGobl, toUbl, Unmapped } from '@cella/org-invoice/models'
+import { imported } from '../src/lib/server/feats/import.ts'
+import { reader, sign } from './lanterne.ts'
 
 const fixture = new URL('../../../../fixtures/lanterne/', import.meta.url)
 const issued = (parse(readFileSync(new URL('invoice.toml', fixture), 'utf8')) as { invoice: { id: string }[] }).invoice.map((i) => i.id)
 
 const julien = 'julien@lanterne.example'
+// The day the scenario runs on, the notary's verdict date, read once it connects.
+let day: string
 let app: pg.Client
+const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
 
 before(async () => {
   app = new pg.Client({ user: 'cella_app' })
   await app.connect()
+  day = (await app.query<{ day: string }>("SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day")).rows[0].day
 })
 
 after(async () => {
@@ -134,5 +142,70 @@ test('a GOBL invoice whose parties hold what the invoice keeps no field for is r
   ]
   for (const [changed, why] of refusals) {
     assert.throws(() => fromGobl(changed, rounding, country), (e) => e instanceof Unmapped && why.test(e.message), String(why))
+  }
+})
+
+test('every invoice Lanterne issued maps to UBL and back, the same invoice', async () => {
+  for (const p of await invoices()) {
+    const s = standard(p)
+    const xml = toUbl(s, country)
+    assert.match(xml, /<cbc:CustomizationID>urn:cen\.eu:en16931:2017#compliant#urn:fdc:peppol\.eu:2017:poacc:billing:3\.0<\/cbc:CustomizationID>/)
+    assert.deepEqual(fromUbl(xml, rounding, country), s, `${s.id} round-trips through UBL`)
+  }
+  // A VAT subtotal, a total or a line's number that says other than its
+  // lines is refused, never set aside.
+  const xml = toUbl(standard((await invoices())[0]), country)
+  const said: [RegExp, string, RegExp][] = [
+    [/(<cbc:TaxableAmount currencyID="EUR">)[\d.]+</, '$1999.00<', /its base at [\d.]+%, 999\.00, is not its lines'/],
+    [/(<cac:TaxSubtotal>\s*<cbc:TaxableAmount[^>]*>[\d.]+<\/cbc:TaxableAmount>\s*<cbc:TaxAmount currencyID="EUR">)[\d.]+</, '$10.01<', /its VAT at [\d.]+%, 0\.01, is not its lines'/],
+    [/(<cbc:TaxExclusiveAmount currencyID="EUR">)[\d.]+</, '$1999.00<', /its total without VAT, 999\.00, is not its lines'/],
+    [/(<cbc:PayableAmount currencyID="EUR">)[\d.]+</, '$11.00<', /its payable amount, 1\.00, is not its lines'/],
+    [/(<cac:InvoiceLine>\s*<cbc:ID>)1</, '$142<', /line 1 is numbered 42, and GOBL numbers its lines from 1 in their order/],
+  ]
+  for (const [from, to, why] of said) {
+    const changed = xml.replace(from, to)
+    assert.notEqual(changed, xml, String(from))
+    assert.throws(() => fromUbl(changed, rounding, country), (e) => e instanceof Unmapped && why.test(e.message), String(why))
+  }
+})
+
+test('Julien imports an invoice in UBL: issued now in the current series and posted; one already due or that does not add up is refused, never rounded', async () => {
+  const [p] = await invoices()
+  const eve = new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+  const past = { ...standard(p), due: eve }
+  const late = await imported(as(julien), 'ubl', 'late.xml', new TextEncoder().encode(toUbl(past, country)), true)
+  assert.equal(late.lines[0].done.state, 'failed')
+  assert.equal(late.lines[0].done.reason, `it is due ${eve}, before ${day}, the day it is issued; give it a due date on or after ${day}`)
+  const s = { ...standard(p), due: day }
+  const xml = toUbl(s, country)
+  const dry = await imported(as(julien), 'ubl', 'invoice.xml', new TextEncoder().encode(xml), true)
+  assert.deepEqual(dry.lines.map((l) => [l.label, l.done.state]), [[s.id, 'settled']], dry.lines.map((l) => l.done.reason).join('; '))
+  const done = await imported(as(julien), 'ubl', 'invoice.xml', new TextEncoder().encode(xml), false)
+  assert.equal(done.lines[0].done.state, 'settled', done.lines[0].done.reason)
+  const { rows: [made] } = await reader(app, julien).query<{ id: string }>('SELECT id FROM invoice.invoice WHERE bill_to = $1 ORDER BY number DESC LIMIT 1', [s.bill_to])
+  assert.notEqual(made.id, s.id, 'it is numbered in the coop\'s series, not the file\'s')
+  const [again] = await printed(reader(app, julien), [made.id])
+  const issued = standard(again)
+  assert.deepEqual(
+    { bill_to: issued.bill_to, due: issued.due, bill_address: issued.bill_address, label: issued.label, lines: issued.lines, taxed: issued.taxed, net: issued.net, vat: issued.vat, total: issued.total },
+    { bill_to: s.bill_to, due: s.due, bill_address: s.bill_address, label: s.label, lines: s.lines, taxed: s.taxed, net: s.net, vat: s.vat, total: s.total },
+  )
+  const posted = await reader(app, julien).query('SELECT 1 FROM invoice_transaction.posting WHERE invoice = $1', [made.id])
+  assert.ok(posted.rowCount, 'it is posted, as one issued by hand is')
+  const off = xml.replace(/(<cac:InvoiceLine>[\s\S]*?<cbc:PriceAmount currencyID="EUR">)([\d.]+)</, '$1$21<')
+  const refused = await imported(as(julien), 'ubl', 'off.xml', new TextEncoder().encode(off), false)
+  assert.equal(refused.lines[0].done.state, 'failed')
+  assert.match(refused.lines[0].done.reason ?? '', /line 1's price: .* more decimals than EUR's 2/)
+  const buyer = /(<cac:AccountingCustomerParty>\s*<cac:Party>)([\s\S]*?)(<cac:PartyLegalEntity>)/
+  const kept: [string, string, RegExp][] = [
+    ['vat.xml', xml.replace(buyer, '$1$2<cac:PartyTaxScheme><cbc:CompanyID>FR40123456789</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>$3'), /its customer's VAT number, FR40123456789, is kept by no field of the invoice/],
+    ['endpoint.xml', xml.replace(buyer, '$1<cbc:EndpointID schemeID="0009">98765432100012</cbc:EndpointID>$2$3'), /its customer's Peppol endpoint, 0009:98765432100012, is kept by no field of the invoice/],
+    ['abroad.xml', xml.replace(buyer, (_, a: string, b: string, c: string) => `${a}${b.replace('<cbc:IdentificationCode>FR<', '<cbc:IdentificationCode>BE<')}${c}`), /its customer's address is in BE, and the invoice keeps one in FR/],
+  ]
+  for (const [file, text, why] of kept) {
+    assert.notEqual(text, xml, `${file} changes the buyer`)
+    const out = await imported(as(julien), 'ubl', file, new TextEncoder().encode(text), true)
+    assert.equal(out.lines[0].done.state, 'failed', file)
+    assert.match(out.lines[0].done.reason ?? '', why)
   }
 })

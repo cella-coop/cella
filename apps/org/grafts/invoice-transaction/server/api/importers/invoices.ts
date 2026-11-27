@@ -1,6 +1,6 @@
 import { csv, hundredths, minor, single, type Imported, type Importer } from '@cella/org-db'
 import type { Line } from '@cella/org-vat'
-import { issue as issuing } from './writes.ts'
+import { issue as issuing } from '../writes.ts'
 
 // A day as YYYY-MM-DD, from that or DD/MM/YYYY.
 const day = (typed: string) => {

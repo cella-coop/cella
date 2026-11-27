@@ -388,6 +388,56 @@ function columns(rel, defs, path, found) {
   }
 }
 
+// Each table's money, core's among them: its `cella.amount` columns with
+// their lines, whether it carries `currency char(3) NOT NULL`, and the tables its foreign
+// keys reach, by a column, a table constraint or an ALTER TABLE.
+function priced(rel, defs, path, found) {
+  const key = `${rel.schemaname}.${rel.relname}`
+  const t = (found.money ??= new Map()).get(key) ?? { currency: false, refs: new Set(), amounts: [] }
+  found.money.set(key, t)
+  const line = (at) => (found.text ? Buffer.from(found.text).subarray(0, at ?? 0).toString().split('\n').length : 0)
+  const into = (k) => k?.contype === 'CONSTR_FOREIGN' && k.pktable?.relname && t.refs.add(`${k.pktable.schemaname ?? rel.schemaname}.${k.pktable.relname}`)
+  for (const d of defs ?? []) {
+    const c = d.ColumnDef
+    if (c) {
+      const type = strings(c.typeName?.names)
+      if (type.join('.') === 'cella.amount') {
+        t.amounts.push({ col: c.colname, path, line: line(c.location) })
+      }
+      // A currency is a code, char(3), never null.
+      if (c.colname === 'currency' && type.at(-1) === 'bpchar' && (c.typeName?.typmods ?? []).map((m) => m.A_Const?.ival?.ival).join() === '3' && (c.constraints ?? []).some((k) => k.Constraint?.contype === 'CONSTR_NOTNULL')) {
+        t.currency = true
+      }
+      for (const k of c.constraints ?? []) {
+        into(k.Constraint)
+      }
+    }
+    into(d.Constraint)
+  }
+}
+
+// The amounts on a table that reaches no currency: the table carries none
+// and no foreign key, followed table to table, reaches one that does, so
+// nothing says what its amounts count the minor units of.
+export function unpriced(found) {
+  const tables = found.money ?? new Map()
+  const reaches = (key, seen = new Set()) => {
+    if (seen.has(key)) {
+      return false
+    }
+    seen.add(key)
+    const t = tables.get(key)
+    return !!t && (t.currency || [...t.refs].some((r) => reaches(r, seen)))
+  }
+  return [...tables]
+    .filter(([key, t]) => t.amounts.length && !reaches(key))
+    .flatMap(([key, t]) =>
+      t.amounts.map(
+        (a) => `${a.path}:${a.line}: ${key}.${a.col} is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one`,
+      ),
+    )
+}
+
 // A CHECK's `<column> IN ('a', …)`: the column and the values it lists.
 function listing(e) {
   const x = e?.A_Expr
@@ -1153,6 +1203,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       owned(b.relation.schemaname, `creates ${named(b.relation)}`)
       // Every table's columns, core's among them, for a `*` that reads it.
       ;(found.relations ??= new Map()).set(named(b.relation), { names: (b.tableElts ?? []).map((d) => d.ColumnDef?.colname).filter(Boolean) })
+      priced(b.relation, b.tableElts, found.at, found)
       if (o.kind !== 'core') {
         columns(b.relation, b.tableElts, found.at, found)
         // A partition is its parent's: the parent names its circle.
@@ -1243,6 +1294,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       }
       if (type === 'AlterTableStmt') {
         const added = (b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddColumn').map((c) => c.def)
+        priced(b.relation, [...added, ...(b.cmds ?? []).map((c) => c.AlterTableCmd).filter((c) => c?.subtype === 'AT_AddConstraint').map((c) => c.def)], found.at, found)
         found.relations?.get(named(b.relation))?.names.push(...added.map((d) => d?.ColumnDef?.colname).filter(Boolean))
       }
       if (type === 'AlterTableStmt' && o.kind !== 'core') {

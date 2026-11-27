@@ -2885,7 +2885,9 @@ table holding a `cella.amount` carries `currency char(3) NOT NULL
 DEFAULT cella.base()`, the coop's base currency, the euro until its
 jurisdiction record holds it, or reaches a table that does by its
 foreign key, as an invoice's lines and payments reach the invoice, and
-all its amounts are in that currency. Every payload carrying an amount
+all its amounts are in that currency. `cella check feats` refuses a `cella.amount` column on a table that
+carries no currency and reaches none, by file and line
+([enforcement](enforcement.md)). Every payload carrying an amount
 carries the currency of the row it wrote, and a fold reads an entry
 without one as the base of its day, so a log written before the
 currency verifies unchanged and folds to the same rows.

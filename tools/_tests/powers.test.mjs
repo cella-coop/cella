@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { agree, covered, granted, mandates, unfolded, unfollowed } from '../powers.mjs'
-import { checkSql, placed, undeclared, unowned } from '../sql-check.mjs'
+import { checkSql, placed, undeclared, unowned, unpriced } from '../sql-check.mjs'
 
 const file = 'apps/org/feats/invoice/core/ts/src/models/actions.ts'
 const op = (o, power = null, amount = null, check = null) => ({ op: o, power, amount, check, file })
@@ -447,4 +447,28 @@ test('an on: cause is one a cella.lets_follow of the reacting slice\'s own regis
   assert.match(e, /handlers\/admit\.ts: reacts to member:member:exclude, which no cella\.lets_follow of invoice-member's lets an effect follow/)
   // A row another slice registers lets none of this one's effects follow.
   assert.equal(unfollowed([{ file, owner: 'invoice', text }], found.follows).length, 2)
+})
+
+test('an amount sits on a table that carries its currency, or reaches one by a foreign key', async () => {
+  const circle = 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);'
+  const carried = `CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, currency char(3) NOT NULL DEFAULT cella.base(), total cella.amount NOT NULL);
+CREATE TABLE invoice.line (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, amount cella.amount NOT NULL);
+CREATE TABLE invoice.payment (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL);
+ALTER TABLE invoice.payment ADD COLUMN amount cella.amount NOT NULL, ADD CONSTRAINT paid FOREIGN KEY (invoice) REFERENCES invoice.invoice;`
+  const ok = await check({ 'core/feats/circle': circle, invoice: carried })
+  assert.deepEqual(unpriced(ok.found), [], 'a document carries its currency, and its lines and payments reach it')
+  const bare = await check({
+    'core/feats/circle': circle,
+    invoice: `CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY,
+  total cella.amount NOT NULL);
+CREATE TABLE invoice.note (circle text NOT NULL REFERENCES circle.circle, invoice text REFERENCES invoice.invoice, amount cella.amount);`,
+  })
+  assert.deepEqual(unpriced(bare.found), [
+    'apps/org/feats/invoice/core/sql/001.sql:2: invoice.invoice.total is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
+    'apps/org/feats/invoice/core/sql/001.sql:3: invoice.note.amount is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
+  ])
+  const loose = await check({ 'core/feats/circle': circle, invoice: 'CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, currency integer, total cella.amount NOT NULL); CREATE TABLE invoice.bill (circle text NOT NULL REFERENCES circle.circle, currency char(3), total cella.amount NOT NULL); CREATE TABLE invoice.note (circle text NOT NULL REFERENCES circle.circle, currency char(1) NOT NULL, total cella.amount NOT NULL);' })
+  assert.equal(unpriced(loose.found).length, 3, 'a currency that is no three-letter code, or may be null, carries none')
+  const core = await check({ 'core/feats/circle': `${circle} CREATE TABLE circle.mandate (id text PRIMARY KEY, "limit" cella.amount);` })
+  assert.equal(unpriced(core.found).length, 1, 'a core feat\'s amount is held to it too')
 })

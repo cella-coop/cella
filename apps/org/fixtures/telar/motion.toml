@@ -1,0 +1,199 @@
+# The founding assembly, on 1 September 2026, adopted the statutes: every
+# default of its legal form, Spain's cooperativa de trabajo asociado
+# (`cta-es`), each worded as the form offers it and taking it, and a
+# mandate and a rule of its own: a member pays suppliers up to 2 000 € a
+# write, and a share is worth 100 €, thirty of them each member's least.
+
+[[motion]]
+id = "m-2026-001"
+circle = "ag"
+proposer = "lucia@telar.example"
+title = "Found Telar and adopt its statutes"
+procedure = "consent"
+proposed = 2026-09-01
+deadline = 2026-09-01
+closed = 2026-09-01
+body = """
+The founders adopt the statutes of Telar, a worker cooperative under \
+Spain's state law of cooperatives, as its legal form's defaults read, and \
+let any member pay a supplier up to 2 000 € without asking first.
+"""
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}: it passes if no member on its roll objects at its close", friendly = "A motion passes if no one objects.", takes = "cta-es:consent" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: majority}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: none}: it passes with more for than against", friendly = "A motion passes with more for than against.", takes = "cta-es:majority" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: two-thirds}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: none}", takes = "cta-es:two-thirds" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: election}, a person is elected or removed by a {method: majority} of the votes cast, with a quorum of {quorum: none}, by {ballot: secret} ballot", takes = "cta-es:election" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: ordinary assembly}'s procedure, {procedure: ordinary}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll", takes = "cta-es:ordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: extraordinary assembly}'s procedure, {procedure: extraordinary}, which amends the statutes, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll", takes = "cta-es:extraordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it", takes = "cta-es:propose" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "cta-es:discuss" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle", takes = "cta-es:read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: admit-member}, to admit members, by motion", takes = "cta-es:admit-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: suspend-member}, to suspend a member or reinstate one, by motion", takes = "cta-es:suspend-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: exclude-member}, to exclude a member, by motion", takes = "cta-es:exclude-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-policy}, to adopt policies, the statutes' among them, by motion", protected = "extraordinary", takes = "cta-es:adopt-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: end-policy}, to end policies, by motion", protected = "extraordinary", takes = "cta-es:end-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: approve-distribution}, to approve a year's distribution, by motion", takes = "cta-es:approve-distribution" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-document}, to adopt a document's version, by motion", takes = "cta-es:adopt-document" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: seat-member}, to give and end seats, by motion", protected = "extraordinary", takes = "cta-es:seat-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: create-circle}, to create a circle, by motion", takes = "cta-es:create-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion", takes = "cta-es:amend-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion", takes = "cta-es:arrange-features" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion", takes = "cta-es:install-feats" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership", protected = "extraordinary", takes = "cta-es:withdraw-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left", protected = "extraordinary", takes = "cta-es:erase-own-data" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details", protected = "extraordinary", takes = "cta-es:keep-profile" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices", protected = "extraordinary", takes = "cta-es:keep-devices" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: upload-file}, to upload a file of the coop's", protected = "extraordinary", takes = "cta-es:upload-file" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: accept-invitation}, to take up their invitation to join", protected = "extraordinary", takes = "cta-es:accept-invitation" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: file-record}, to file a record of their own", protected = "extraordinary", takes = "cta-es:file-record" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read", protected = "extraordinary", takes = "cta-es:mark-read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: record-import}, to record an import of their own", protected = "extraordinary", takes = "cta-es:record-import" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit", protected = "extraordinary", takes = "cta-es:draw-account" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay", protected = "extraordinary", takes = "cta-es:spread-capital" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting", protected = "extraordinary", takes = "cta-es:mark-attendance" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: save-report}, to save a report of their own", protected = "extraordinary", takes = "cta-es:save-report" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: log-time}, to log, correct and submit their own time", protected = "extraordinary", takes = "cta-es:log-time" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts", protected = "extraordinary", takes = "cta-es:claim-expense" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on", protected = "extraordinary", takes = "cta-es:apply-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "At least {reserve_share: 20 % | more is stricter} of each year's cooperative surplus goes to the compulsory reserve fund", friendly = "At least a fifth of the surplus is kept in reserve.", takes = "cta-es:reserves" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "At least {education_share: 5 % | more is stricter} of each year's cooperative surplus goes to the education and promotion fund", friendly = "At least 5 % of the surplus goes to education and promotion.", takes = "cta-es:education-fund" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "A share is worth {account_share: 100 € | more is stricter}. Each member subscribes at least {account_minimum: 30 | more is stricter} shares, and may pay them in at most {account_instalments: 12 | less is stricter} monthly instalments. A member who leaves is repaid their shares at their nominal value from {account_delay: 12 | more is stricter} months after the exit, in {account_repayments: 1 | more is stricter} repayment", friendly = "A share costs 100 €; each member holds at least 30, and one who leaves is repaid a year after." }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 €} a write" }
+
+[[motion.vote]]
+member = "lucia@telar.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "marc@telar.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "aitana@telar.example"
+stance = "consent"
+at = 2026-09-01

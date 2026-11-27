@@ -6,3 +6,5 @@ export const base = 'EUR'
 // The mode it rounds money by to a whole minor unit, as the notary's
 // `cella.rounding()` reads it.
 export const rounding = 'half-away-from-zero'
+// Its country, by its ISO 3166-1 code, as the record names it.
+export const country = 'FR'

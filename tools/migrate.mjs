@@ -45,6 +45,13 @@
 // a migration or a contract that fails rolls it all back, so the database
 // keeps the migrations it had and the views published before, and the
 // role reads them as it did.
+//
+// `--app <app.toml>` migrates under another coop's `app.toml`, as a
+// fixture coop names its own: its jurisdiction record and each slice's
+// data for it are what `cella registry` makes of that file, read in place
+// of the build's, and it is refused unless it installs the feats the
+// build carries, so the tree's shell serves it, or where the registry
+// would refuse its record or its data.
 
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -141,6 +148,35 @@ if (at >= 0 && !slice) {
 const apps = sorted(join(repo, 'apps')).map((a) => join(repo, 'apps', a)).filter(isNode)
 // The feats the build carries, which `cella registry` writes from `app.toml`.
 const BUILT = 'core/feats/circle/built.json'
+// Another coop's record and data, where `--app` names its `app.toml`.
+const own = await (async () => {
+  const at = args.indexOf('--app')
+  if (at < 0) {
+    return null
+  }
+  const path = args[at + 1]
+  if (!path || !existsSync(path)) {
+    console.error(`migrate: --app names no app.toml at ${path ?? '(none given)'}`)
+    process.exit(2)
+  }
+  const { currencies, judged, jurisdictionData, parse, recordOf } = await import('./registry.mjs')
+  const shown = relative(repo, path)
+  const app = parse(readFileSync(path, 'utf8'))
+  const node = apps.find((a) => existsSync(join(a, BUILT)))
+  const built = node ? JSON.parse(readFileSync(join(node, BUILT), 'utf8')) : []
+  const data = jurisdictionData(repo, app)
+  const errors = [...judged(app.jurisdiction, shown, currencies(repo)), ...data.errors]
+  if (JSON.stringify([...app.feats].sort()) !== JSON.stringify(built)) {
+    errors.push(`${shown} installs other feats than the build carries, which its shell serves: name the build's, ${built.join(', ') || 'none'}`)
+  }
+  if (errors.length) {
+    for (const e of errors) {
+      console.error(`migrate: ${e}`)
+    }
+    process.exit(2)
+  }
+  return { record: JSON.parse(recordOf(app.jurisdiction)), data: data.data }
+})()
 const dirs = slice ? apps.map((a) => part(a, slice)).find(Boolean) : apps.flatMap(tree)
 if (!dirs) {
   console.error(`migrate: no feat or graft ${slice}`)
@@ -226,10 +262,10 @@ async function jurisdiction() {
   }
   written = true
   const app = apps.find((a) => existsSync(join(a, 'core/notary/jurisdiction.json')))
-  if (!app) {
+  if (!app && !own) {
     await fail('no core/notary/jurisdiction.json: run `cella registry` to make it from app.toml')
   }
-  const j = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
+  const j = own ? own.record : JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
   const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day', 'rounding']
   const was = (await db.query(`SELECT ${fields.join(', ')} FROM cella.jurisdiction`)).rows[0]
   const text = (v) => (v === null || v === undefined ? null : String(v))
@@ -279,10 +315,10 @@ await jurisdiction()
 // a write.
 if ((await db.query(`SELECT to_regclass('cella.jurisdiction_data') AS t`)).rows[0].t) {
   const app = apps.find((a) => existsSync(join(a, 'core/notary/jurisdiction-data.json')))
-  if (!app) {
+  if (!app && !own) {
     await fail('no core/notary/jurisdiction-data.json: run `cella registry` to make it from app.toml')
   }
-  const data = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction-data.json'), 'utf8'))
+  const data = own ? own.data : JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction-data.json'), 'utf8'))
   try {
     await db.query('DELETE FROM cella.jurisdiction_data')
     for (const [slice, held] of Object.entries(data)) {

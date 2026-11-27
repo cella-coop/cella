@@ -8,7 +8,10 @@
 // takes, whose embeds name what exists and whose comments quote text one of
 // its blocks holds, and the coop is rich enough to show every feature,
 // every circle a slice of its own (`fixture/rich.mjs`), and every circle
-// enables each feature it holds records of (`fixture/enabled.mjs`).
+// enables each feature it holds records of (`fixture/enabled.mjs`). A
+// fixture coop that holds its own `app.toml` proves its jurisdiction, as
+// Telar proves Spain's, and is held to every check but the richness, which
+// is the tree's coop's, the one the app is shown on.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,6 +23,7 @@ import { meeting, meetingIds } from './fixture/meeting.mjs'
 import { people } from './fixture/people.mjs'
 import { rich } from './fixture/rich.mjs'
 import { enabled } from './fixture/enabled.mjs'
+import { jurisdictionData, parse as app } from './registry.mjs'
 import { embedded, outline } from '../apps/org/core/libs/body/ts/src/models/outline.ts'
 
 const repo = process.argv[2] ?? process.cwd()
@@ -327,11 +331,17 @@ const check = (name) => {
   }
 
   work(read, fail)
-  finance(read, fail)
+  // The codes the ledger's roles name in the fixture's jurisdiction: its
+  // own app.toml's, or the tree's coop's.
+  const toml = existsSync(join(dir, 'app.toml')) ? join(dir, 'app.toml') : join(repo, 'apps/org/app.toml')
+  const data = jurisdictionData(repo, app(readFileSync(toml, 'utf8'))).data
+  finance(read, fail, { ...data.transaction?.codes, ...data.account?.codes })
   governance(read, fail)
   meeting(read, fail)
   people(read, fail)
-  rich(read, fail, repo)
+  if (!existsSync(join(dir, 'app.toml'))) {
+    rich(read, fail, repo)
+  }
   enabled(read, fail)
 }
 

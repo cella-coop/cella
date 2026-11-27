@@ -93,7 +93,9 @@ impl<'a> Dev<'a> {
 
     /// Drops a database if it exists, creates it and migrates it: the whole
     /// tree, or one slice's part of it, unbound; then seeds it from a
-    /// fixture's directory, if one is given. Never an unmigrated database.
+    /// fixture's directory, if one is given. A fixture that holds its own
+    /// `app.toml` is migrated under it, its jurisdiction record and data
+    /// that file's. Never an unmigrated database.
     pub fn renew(&self, db: &str, slice: Option<&str>, fixture: Option<&Path>) -> Vec<Command> {
         let mut drop = self.on(db, "dropdb");
         drop.args(["--if-exists", "--force", db]);
@@ -103,6 +105,12 @@ impl<'a> Dev<'a> {
         migrate.arg(self.repo.root.join("tools/migrate.mjs"));
         if let Some(slice) = slice {
             migrate.args(["--slice", slice]);
+        }
+        if let Some(app) = fixture
+            .map(|dir| dir.join("app.toml"))
+            .filter(|app| app.is_file())
+        {
+            migrate.arg("--app").arg(app);
         }
         let mut cmds = vec![drop, create, migrate];
         if slice.is_some() {

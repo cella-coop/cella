@@ -1,4 +1,30 @@
-import { base, hundredths, minor, type Form } from '@cella/org-db'
+import { base, country, hundredths, minor, type Form } from '@cella/org-db'
+
+// A country's VAT rates, in percent as a form types them: its standard
+// rate, then its reduced ones, highest first.
+export interface Rates {
+  standard: string
+  reduced: readonly string[]
+}
+
+// Each country's VAT rates, by its ISO 3166-1 code.
+export const rates: Readonly<Record<string, Rates>> = {
+  // Code général des impôts, art. 278 to 281 nonies.
+  FR: { standard: '20', reduced: ['10', '5.5', '2.1'] },
+  // Ley 37/1992 del IVA, art. 90 and 91: the state's, in the peninsula
+  // and the Balearic Islands.
+  ES: { standard: '21', reduced: ['10', '4'] },
+}
+
+// A country's standard rate, the build's country's where none is named;
+// a country the library holds no rates for is refused by its code.
+export function standard(of: string = country): string {
+  const held = Object.hasOwn(rates, of) ? rates[of] : undefined
+  if (!held) {
+    throw new Error(`the VAT library holds no rates for ${of}`)
+  }
+  return held.standard
+}
 
 // A line as a write's request holds it.
 export interface Line {
@@ -8,7 +34,8 @@ export interface Line {
   // Cents.
   unit_price: number
   // A percentage in hundredths, so that a signed request holds an
-  // integer: 2000 for France's standard rate, 550 for 5,5 %.
+  // integer: 2000 for France's standard rate, 2100 for Spain's, 550 for
+  // 5,5 %.
   vat_rate: number
 }
 
@@ -21,19 +48,20 @@ export interface Taxed {
 }
 
 // The lines a form types, each field repeated once per line, in order:
-// amounts in euros, VAT rates in percent, `rate` where one is left empty.
-// A line without a description is dropped; no line at all is refused.
-export function lines(form: Form, rate = '20'): Line[] {
+// amounts in euros, VAT rates in percent, `rate` where one is left empty,
+// the build's country's standard rate unless it names another. A line
+// without a description is dropped; no line at all is refused.
+export function lines(form: Form, rate?: string): Line[] {
   const quantities = form.all('quantity')
   const prices = form.all('unit_price')
-  const rates = form.all('vat_rate')
+  const given = form.all('vat_rate')
   const typed = form
     .all('description')
     .map((description, i) => ({
       description,
       quantity: quantities[i] || '1',
       unit_price: minor(prices[i] ?? '', base, false),
-      vat_rate: hundredths(rates[i] || rate),
+      vat_rate: hundredths(given[i] || (rate ?? standard())),
     }))
     .filter((l) => l.description.trim())
   if (!typed.length) {

@@ -6,6 +6,8 @@
 // run. It runs on the dev
 // cluster, by the PG* variables `cella test tools` sets, in a database of
 // its own, over a tree of core alone, the migrate tool copied into it.
+// `--app` migrates under another app.toml's record and data instead,
+// refused where it installs other feats than the build carries.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -107,4 +109,27 @@ test('each slice\'s jurisdiction data is written whole in every run, from the da
   data({ transaction: { codes: { bank: '1010' } } })
   assert.equal(migrate().status, 0)
   assert.deepEqual(await query('SELECT slice, data FROM cella.jurisdiction_data'), [{ slice: 'transaction', data: { codes: { bank: '1010' } } }])
+})
+
+test('--app migrates under another app.toml\'s record and data, refused where it installs other feats than the build', async () => {
+  copyFileSync(join(repo, 'tools', 'registry.mjs'), join(tree, 'tools', 'registry.mjs'))
+  write(join(tree, 'apps/org/core/notary/rs/src/surface.rs'), "INSERT INTO cella.currency (code, exponent)\nSELECT c, 2 FROM unnest(ARRAY['CAD','EUR']) c;\nREVOKE ALL ON cella.currency FROM PUBLIC;\n")
+  write(join(tree, 'apps/org/core/feats/circle/built.json'), '[]\n')
+  const app = join(tree, 'apps/org/fixtures/other/app.toml')
+  const on = (feats) => {
+    write(app, `coop = "Other"\nfeats = [${feats}]\ngrafts = []\n[jurisdiction]\ncountry = "ES"\ncurrency = "EUR"\nfiscal_year = "01-01"\n`)
+    return spawnSync(process.execPath, [join(tree, 'tools/migrate.mjs'), '--app', app], { env: { ...process.env, PGDATABASE: DB }, encoding: 'utf8' })
+  }
+  const other = on('"task"')
+  assert.equal(other.status, 2)
+  assert.match(other.stderr, /apps\/org\/fixtures\/other\/app\.toml installs other feats than the build carries, which its shell serves: name the build's, none/)
+  const admin = new pg.Client()
+  await admin.connect()
+  await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`)
+  await admin.query(`CREATE DATABASE ${DB}`)
+  await admin.end()
+  const run = on('')
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(await query('SELECT country, currency, rounding FROM cella.jurisdiction'), [{ country: 'ES', currency: 'EUR', rounding: 'half-away-from-zero' }])
+  assert.deepEqual(await query('SELECT slice, data FROM cella.jurisdiction_data'), [])
 })

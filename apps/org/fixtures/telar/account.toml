@@ -1,0 +1,145 @@
+# The accounts: a part of Spain's chart of accounts, the Plan General de
+# Contabilidad (Real Decreto 1514/2007), the codes the ledger's feats map
+# its roles to in Spain, and the months they are kept in, amounts in
+# cents. A cash account, the bank, says `cash = true`; a member's capital
+# account names its member as `holder`, under the capital social, 100.
+# Every month of the year from the founding is open.
+
+[[account]]
+code = "100"
+label = "Share capital"
+kind = "equity"
+
+[[account]]
+code = "10001"
+label = "Capital — Lucía Romero"
+kind = "equity"
+parent = "100"
+holder = "lucia@telar.example"
+
+[[account]]
+code = "10002"
+label = "Capital — Marc Puig"
+kind = "equity"
+parent = "100"
+holder = "marc@telar.example"
+
+[[account]]
+code = "10003"
+label = "Capital — Aitana Ferrer"
+kind = "equity"
+parent = "100"
+holder = "aitana@telar.example"
+
+[[account]]
+code = "1030"
+label = "Subscribed capital, called but unpaid"
+kind = "equity"
+
+[[account]]
+code = "112"
+label = "Compulsory reserve fund"
+kind = "equity"
+
+[[account]]
+code = "113"
+label = "Voluntary reserves"
+kind = "equity"
+
+[[account]]
+code = "129"
+label = "Result for the year"
+kind = "equity"
+
+[[account]]
+code = "400"
+label = "Suppliers"
+kind = "liability"
+
+[[account]]
+code = "430"
+label = "Customers"
+kind = "asset"
+
+[[account]]
+code = "465"
+label = "Pay owed"
+kind = "liability"
+
+[[account]]
+code = "472"
+label = "VAT paid"
+kind = "asset"
+
+[[account]]
+code = "476"
+label = "Social security owed"
+kind = "liability"
+
+[[account]]
+code = "477"
+label = "VAT charged"
+kind = "liability"
+
+[[account]]
+code = "502"
+label = "Capital owed to former members"
+kind = "liability"
+
+[[account]]
+code = "5260"
+label = "Interest on capital owed"
+kind = "liability"
+
+[[account]]
+code = "5261"
+label = "Cooperative return owed"
+kind = "liability"
+
+[[account]]
+code = "551"
+label = "Members' current accounts"
+kind = "asset"
+
+[[account]]
+code = "5580"
+label = "Capital called, owed by members"
+kind = "asset"
+
+[[account]]
+code = "572"
+label = "Bank"
+kind = "asset"
+cash = true
+
+[[account]]
+code = "623"
+label = "Professional services"
+kind = "expense"
+
+[[account]]
+code = "640"
+label = "Wages"
+kind = "expense"
+
+[[account]]
+code = "642"
+label = "Social security"
+kind = "expense"
+
+[[account]]
+code = "705"
+label = "Service revenue"
+kind = "income"
+
+[[period]]
+month = "2026-09"
+
+[[period]]
+month = "2026-10"
+
+[[period]]
+month = "2026-11"
+
+[[period]]
+month = "2026-12"

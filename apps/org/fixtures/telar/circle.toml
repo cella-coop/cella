@@ -1,0 +1,33 @@
+# Telar's one circle, its assembly, the asamblea general: every member,
+# one vote, each seated since the founding.
+
+[[circle]]
+id = "ag"
+name = "Assembly"
+icon = "hand-palm"
+assembly = true
+purpose = "every member, one vote: statutes, admissions, accounts and surplus"
+
+[[member]]
+circle = "ag"
+person = "lucia@telar.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "marc@telar.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "aitana@telar.example"
+since = 2026-09-01
+
+# The feats it installed at its founding: the books and the payments.
+[install]
+feats = "finance"
+
+# What the assembly enables: the books.
+[[enable]]
+circle = "ag"
+features = "account, transaction"

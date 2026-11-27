@@ -8362,6 +8362,9 @@ rebuilt by `cella db reset` (the operator's ruling of 23 Nov, nothing
 is live), so a founding carried in a shape before its tables', a column
 missing, as a row's currency, or an amount not in minor units, is
 refused, naming its entry and saying to rebuild, never filled with null.
+The carried state is an import whose author and date are unknown: the
+founding's entry is about every row it carries, so each record has an
+origin entry ([imports](../../apps/org/core/notary/index.md#imports)).
 
 A fold is versioned as a guard is: a changed fold is a new version,
 registered beside the old, which stays. `cella.fold (op, owner, version,

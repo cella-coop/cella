@@ -508,7 +508,7 @@ test('every row carries when and by whom it was created and last updated, from t
     { 'dated-atelier': { created: '2026-10-24', created_by: camille, updated: '2026-10-25', updated_by: julien, authored: null, imported_by: null, imported: null } },
     'a record a write made names no importer',
   )
-  assert.deepEqual((await page(db, contacts, { where: [{ field: 'created_by', is: [camille] }, { field: 'updated', from: '2026-10-25', to: '2026-10-25' }] })).map((r) => r.id), ['dated-atelier'], 'a condition reads them as any field')
+  assert.deepEqual((await page(db, contacts, { where: [{ field: 'created_by', is: [camille] }, { field: 'updated', from: '2026-10-25', to: '2026-10-25' }] })).map((r) => r.id).sort(), ['clairval', 'dated-atelier'], 'a condition reads them as any field, Clairval made by its founder, Camille')
   const scoped: Source = { ...contacts, scope: [{ field: 'created_by', is: [camille] }] }
   const theirs = (await page(db, scoped, { where: [] })) as Record<string, unknown>[]
   assert.ok(theirs.some((r) => r.id === 'dated-atelier') && theirs.every((r) => r.created_by === camille), 'a scope reads them as any condition, though nothing else asks after them')
@@ -517,16 +517,30 @@ test('every row carries when and by whom it was created and last updated, from t
   const board = await read(db, contacts, { keep: { where: [] }, lanes: { by: ['updated_by'], limit: 100 } })
   const lane = Number((board.cells as Record<string, unknown>)[julien])
   assert.ok(lane >= 2 && board.rows.filter((r) => (r as Record<string, unknown>).updated_by === julien).length === lane, 'and so do a board\'s lanes, each row in the lane of its own')
-  const latest = (await page(db, contacts, { where: [], sort: { field: 'updated', dir: 'desc' } })).slice(0, 2).map((r) => r.id).sort()
-  assert.deepEqual(latest, ['clairval', 'dated-atelier'], 'and a sort, the rows no entry names last')
+  const sorted = (await page(db, contacts, { where: [], sort: { field: 'updated', dir: 'asc' } })).slice(0, 2).map((r) => r.id).sort()
+  // The scenario's clock stands before the day its template was founded,
+  // so the two it updated sort before the rows only the founding dates.
+  assert.deepEqual(sorted, ['clairval', 'dated-atelier'], 'and a sort, by the day each was last updated')
+  // The founding carried every other contact in, as an import whose
+  // author and date are unknown: it is each one's origin entry.
+  const [founding] = (await su.query<{ date: string; actor: string }>(`SELECT to_char(date, 'YYYY-MM-DD') AS date, actor FROM cella.log WHERE n = 1`)).rows
   const clairval = (await page(db, contacts, { where: [] })).find((r) => r.id === 'clairval') as Record<string, unknown>
   assert.deepEqual(
     [clairval?.created, clairval?.created_by, clairval?.updated, clairval?.updated_by],
-    [undefined, undefined, '2026-10-25', julien],
-    'a row the founding carried, which a later entry names, was made before the log: no entry created it, so it has no created and no creator, only its update',
+    [founding.date, founding.actor, '2026-10-25', julien],
+    'a row the founding carried, which a later entry names, was created by the founding, the founder who brought it in, and updated since',
+  )
+  assert.deepEqual(
+    await made(db, ['clairval']),
+    { clairval: { created: founding.date, created_by: founding.actor, updated: '2026-10-25', updated_by: julien, authored: 'unknown', imported_by: founding.actor, imported: founding.date } },
+    'its original author unknown, the founder who signed the founding imported it that day',
   )
   const seeded = (await page(db, contacts, { where: [] })).find((r) => r.id !== 'dated-atelier' && r.id !== 'clairval') as Record<string, unknown>
-  assert.deepEqual([seeded.created, seeded.created_by, seeded.updated, seeded.updated_by], [undefined, undefined, undefined, undefined], 'a row the founding carried, which no entry names, has none of them')
+  assert.deepEqual(
+    [seeded.created, seeded.created_by, seeded.updated, seeded.updated_by],
+    [founding.date, founding.actor, founding.date, founding.actor],
+    'a row the founding carried, which no later entry names, has the founding as its first and its latest',
+  )
 
   const tasks = await page(db, source('tasks') as Source, { where: [] })
   assert.ok(tasks.length && tasks.every((t) => typeof (t as Record<string, unknown>).created === 'string'), 'a task\'s own created is its own')
@@ -539,32 +553,28 @@ test('every row carries when and by whom it was created and last updated, from t
 })
 
 // What `cella.made` gave before it looked each id up by itself: one read
-// of the whole log, every id an entry names joined to those asked.
+// of the whole log, every id an entry names or carries joined to those
+// asked.
 const wholeLog = `
   WITH a AS (
     SELECT x.id, min(l.n) AS first, max(l.n) AS last
-    FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form)) x(id)
+    FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form) || cella.carries(l.form)) x(id)
     JOIN (SELECT DISTINCT i FROM unnest($1::text[]) i) i ON i.i = x.id
     WHERE l.settled
     GROUP BY x.id
-  ), c AS (SELECT * FROM cella.carried_rows($1::text[]))
-  SELECT a.id, CASE WHEN w.carried THEN NULL ELSE f.date END AS created, CASE WHEN w.carried THEN NULL ELSE f.actor END AS created_by, u.date AS updated, u.actor AS updated_by
+  )
+  SELECT a.id, f.date AS created, f.actor AS created_by, u.date AS updated, u.actor AS updated_by
   FROM a JOIN cella.log f ON f.n = a.first JOIN cella.log u ON u.n = a.last
-  CROSS JOIN LATERAL (
-    SELECT EXISTS (
-      SELECT FROM c CROSS JOIN LATERAL unnest(array_prepend(split_part(f.op, ':', 2), string_to_array(split_part(f.op, ':', 1), '-'))) k
-      WHERE c.id = a.id AND f.form ->> k = a.id AND k IN (c.schema, c.tab)
-    ) AS carried
-  ) w
   ORDER BY a.id`
 
 test('cella.made gives each id the rows one read of the whole log gives it, for ids no entry, one entry and many entries name', core, async () => {
   const made = async (ids: (string | null)[]) => (await su.query('SELECT id, created, created_by, updated, updated_by FROM cella.made($1::text[]) ORDER BY id', [ids])).rows
   const whole = async (ids: (string | null)[]) => (await su.query(wholeLog, [ids])).rows
-  // Every id a settled entry names, by how many entries name it.
+  // Every id a settled entry names or carries, by how many entries name
+  // it, an entry carrying it once however many of its rows share the id.
   const named = (
     await su.query<{ id: string; entries: number }>(
-      `SELECT x.id, count(*)::int AS entries FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form)) x(id) WHERE l.settled GROUP BY x.id`,
+      `SELECT x.id, count(*)::int AS entries FROM cella.log l CROSS JOIN LATERAL unnest(cella.about(l.op, l.form) || ARRAY(SELECT DISTINCT unnest(cella.carries(l.form)))) x(id) WHERE l.settled GROUP BY x.id`,
     )
   ).rows
   const one = named.filter((r) => r.entries === 1).map((r) => r.id)
@@ -575,7 +585,7 @@ test('cella.made gives each id the rows one read of the whole log gives it, for 
     ['no entry', none],
     ['one entry', one.slice(0, 5)],
     ['many entries', many.slice(0, 5)],
-    ['carried before the log, and made since', ['clairval', 'dated-atelier']],
+    ['carried in by the founding, and made since', ['clairval', 'dated-atelier']],
     ['repeated, null and mixed', [one[0], one[0], null, many[0], none[0], many[0], 'clairval']],
   ] as const) {
     const rows = await made([...ids])
@@ -584,11 +594,11 @@ test('cella.made gives each id the rows one read of the whole log gives it, for 
   }
   const [top] = await made([many[0]])
   const [{ first, last }] = (
-    await su.query(`SELECT min(n) AS first, max(n) AS last FROM cella.log l WHERE cella.about(l.op, l.form) @> ARRAY[$1] AND l.settled`, [many[0]])
+    await su.query(`SELECT min(n) AS first, max(n) AS last FROM cella.log l WHERE (cella.about(l.op, l.form) || cella.carries(l.form)) @> ARRAY[$1] AND l.settled`, [many[0]])
   ).rows
   const at = async (n: string) => (await su.query('SELECT date, actor FROM cella.log WHERE n = $1', [n])).rows[0]
   assert.deepEqual([top.updated, top.updated_by], Object.values(await at(last)), 'the latest is the highest numbered settled entry about it')
-  assert.ok(top.created !== null, 'many[0] is made since the log, never carried before it')
+  assert.ok(top.created !== null, 'many[0] has an origin entry, as every record does')
   assert.deepEqual([top.created, top.created_by], Object.values(await at(first)), 'and the first the lowest')
   // Every id the log names, and as many it does not, at once, more than
   // the thousand the index once looked up together.

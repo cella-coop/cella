@@ -843,7 +843,9 @@ draws.
   imported by operations"; where the import claims no author, Imported
   by and Imported, the day it was imported, stand with Created by
   saying "original author unknown", and the importer never stands in
-  for a known author ([imports](../notary/index.md#imports)). Related, a section of its own, has each line one row of the
+  for a known author ([imports](../notary/index.md#imports)); a record
+  the founding carried in reads so, imported by the founder who signed
+  it, on the founding's day. Related, a section of its own, has each line one row of the
   Properties' height, its collection's icon (read from its link where
   it names none), its title ending in an ellipsis, and at its end, quiet,
   how many rows a jump holds or what a record is to this one; a list

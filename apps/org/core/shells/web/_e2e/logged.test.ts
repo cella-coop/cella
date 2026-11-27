@@ -4,8 +4,8 @@
 // first on the 26th, the day the dev server is at. Contacts hold no date
 // and no person of their own, yet their View panel offers a calendar,
 // which places the two by Created, and a list, once Display shows who
-// created each and when; a table orders them by Updated either way, a row the log names
-// none of last; Filter keeps Julien's by Created by; the first's page
+// created each and when; a table orders them by Updated either way;
+// Filter keeps Julien's by Created by; the first's page
 // ends its properties with its four. A meeting's calendar still places
 // them by their start, and an invoice's by the day it is due, with
 // Created and Updated among the dates it offers. `SHOTS` names where its
@@ -117,7 +117,7 @@ eachBrowser((browserName, launch) => {
         const day = (d: string) => page.locator(`.calendar li.day[aria-label^="${d},"] li.entry`)
         await until(() => day('2026-10-24').allInnerTexts(), (t) => t.some((x) => x.includes('Atelier Estampe')), `${at}: Camille's contact sits on the 24th`)
         await until(() => day('2026-10-25').allInnerTexts(), (t) => t.some((x) => x.includes('Bureau Tampon')), `${at}: Julien's sits on the 25th`)
-        assert.equal(await page.locator('.calendar li.entry').count(), 2, `${at}: a contact the founding carried in sits nowhere`)
+        assert.equal(await page.locator('.calendar li.entry').count(), 2, `${at}: a contact the founding carried in sits on no day of October, created the day the template was founded`)
         await page.screenshot({ path: `${shots}/contacts-calendar-${browserName}-${scheme}.png`, fullPage: true })
 
         // A list of them, who created each and when, once Display shows
@@ -158,14 +158,17 @@ eachBrowser((browserName, launch) => {
         assert.notEqual((await line('Atelier Estampe').locator('.meta .dated').innerText()).trim(), '—', `${at}: and when`)
         await page.screenshot({ path: `${shots}/contacts-list-${browserName}-${scheme}.png`, fullPage: true })
 
-        // A table ordered by Updated, either way, a row with none last.
+        // A table ordered by Updated, either way.
         await layout('Table')
         await choose(panel(page).getByRole('combobox', { name: 'Order by' }), { label: 'Updated' })
         await page.waitForURL((u) => u.searchParams.get('sort') === 'updated')
         await until(() => listed(page), (ids) => ids[0] === 'logged-tampon' && ids[1] === 'logged-estampe', `${at}: by Updated, the 25th's first`)
         await panel(page).getByRole('button', { name: 'Ascending' }).click()
         await page.waitForURL((u) => u.searchParams.get('sort') === '-updated')
-        await until(() => listed(page), (ids) => ids[0] === 'logged-estampe' && ids[1] === 'logged-tampon', `${at}: descending, the 26th's first`)
+        // The founding dates the contacts it carried in on the day the
+        // scenario's template was made, after the dev server's clock.
+        const ours = (ids: string[]) => ids.filter((i) => i.startsWith('logged-'))
+        await until(() => listed(page), (ids) => ours(ids)[0] === 'logged-estampe' && ours(ids)[1] === 'logged-tampon', `${at}: descending, the 26th's before the 25th's`)
 
         // Filtered by Created by: Julien's alone, through the filter
         // bar's + Filter, never the View panel's, which carries no Filter.

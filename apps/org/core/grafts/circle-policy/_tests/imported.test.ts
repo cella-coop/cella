@@ -144,4 +144,16 @@ test("an import's author is the one it claims as known, else the one it infers, 
   assert.deepEqual(await of({ '*': claim({ known: { $commit: 'ab'.repeat(32) } }) }), [{ how: 'known', author: null }], 'a personal author, kept as its commitment, is named by no read of the log')
   assert.deepEqual(await of({ '*': claim({ known: 'ana' }) }, false), [], 'no import, no authorship')
   assert.deepEqual(await of(null), [{ how: 'unknown', author: null }])
+  const carrying = async (form: object) => (await db.query<{ how: string; author: string | null }>('SELECT how, author FROM cella.authorship($1)', [form])).rows
+  assert.deepEqual(
+    await carrying({ carried: { tables: [{ table: 'contact.contact', rows: [{ id: 'clairval' }] }], sequences: {} } }),
+    [{ how: 'unknown', author: null }],
+    "the founding's carried state is an import whose author is unknown",
+  )
+  assert.deepEqual(
+    await carrying({ carried: { tables: [], sequences: {} }, provenance: { fields: { '*': claim({ known: 'ana' }) } } }),
+    [{ how: 'unknown', author: null }],
+    'and claims none, whatever else its form holds',
+  )
+  assert.deepEqual(await carrying({ carried: 'nothing' }), [], 'a form whose carried is no state is no import')
 })

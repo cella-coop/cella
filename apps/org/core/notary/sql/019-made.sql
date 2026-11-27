@@ -4,22 +4,24 @@
 -- beside `cella.records`.
 ALTER EXTENSION cella UPDATE;
 
--- The rows the log's first entry carried whose id is among `ids`: each
--- its table's schema and name and its id as text, as `cella.about` gives
--- ids. None where the first entry carried no state.
-CREATE FUNCTION cella.carried_rows(ids text[])
-RETURNS TABLE (schema text, tab text, id text)
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
-  SELECT DISTINCT split_part(t ->> 'table', '.', 1), split_part(t ->> 'table', '.', 2), r ->> 'id'
-  FROM cella.log l
-  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(l.form -> 'carried' -> 'tables') = 'array' THEN l.form -> 'carried' -> 'tables' ELSE '[]' END) t
-  CROSS JOIN LATERAL jsonb_array_elements(t -> 'rows') r
-  JOIN (SELECT DISTINCT i FROM unnest(carried_rows.ids) i) i ON i.i = r ->> 'id'
-  WHERE l.n = (SELECT min(m.n) FROM cella.log m);
-END;
-REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
+-- The ids of the rows an entry carries as the state before the log, as
+-- the founding carries it under `carried`: each row's id, a plain text or
+-- a number, as text, none for a row with no id or an entry carrying no
+-- state. A function of the form alone, so the log keeps an index of them
+-- beside `log_about`, which finds the founding as the origin entry of a
+-- record it carried in without reading its form, whose rows a founding
+-- holds by the thousand. Its cost is set high, as reading a founding's
+-- whole state is, so the planner finds an entry through the index and
+-- never by reading every form, as it would on a log of a few entries.
+CREATE FUNCTION cella.carries(form jsonb) RETURNS text[]
+LANGUAGE sql IMMUTABLE PARALLEL SAFE COST 1000000
+RETURN ARRAY(
+  SELECT r ->> 'id'
+  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(form -> 'carried' -> 'tables') = 'array' THEN form -> 'carried' -> 'tables' ELSE '[]' END) t
+  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(t -> 'rows') = 'array' THEN t -> 'rows' ELSE '[]' END) r
+  WHERE jsonb_typeof(r -> 'id') IN ('string', 'number')
+);
+CREATE INDEX log_carries ON cella.log USING gin (cella.carries(form));
 
 -- An imported entry's author, from the provenance its payload carries:
 -- the one it claims as known, or, where it knows none, the one it
@@ -27,8 +29,11 @@ REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
 -- fields it names, in their names' order. `how` says which, or `unknown`
 -- where it claims neither, its author then null; an author is its text,
 -- or null where it is kept as a personal value's commitment, which no
--- read of the log opens. No row for an entry that is no import's, whose
--- `import` the notary did not name.
+-- read of the log opens. An entry carrying the state before the log, as
+-- the founding does under `carried`, is an import claiming no author and
+-- no date, so its `how` is `unknown`. No row for an entry that is no
+-- import's, whose `import` the notary did not name and which carries no
+-- state.
 CREATE FUNCTION cella.authorship(form jsonb)
 RETURNS TABLE (how text, author text)
 LANGUAGE sql IMMUTABLE
@@ -40,11 +45,11 @@ BEGIN ATOMIC
     SELECT k.how, CASE WHEN jsonb_typeof(f.claim -> 'author' -> k.how) = 'string' THEN f.claim -> 'author' ->> k.how END AS author
     FROM jsonb_each(CASE WHEN jsonb_typeof(form -> 'provenance' -> 'fields') = 'object' THEN form -> 'provenance' -> 'fields' ELSE '{}' END) f(field, claim)
     CROSS JOIN (VALUES ('known', 0), ('inferred', 1)) k(how, rank)
-    WHERE jsonb_typeof(f.claim -> 'author') = 'object' AND f.claim -> 'author' ? k.how
+    WHERE jsonb_typeof(form -> 'import') = 'object' AND jsonb_typeof(f.claim -> 'author') = 'object' AND f.claim -> 'author' ? k.how
     ORDER BY k.rank, f.field <> '*', f.field
     LIMIT 1
   ) c ON true
-  WHERE jsonb_typeof(form -> 'import') = 'object';
+  WHERE jsonb_typeof(form -> 'import') = 'object' OR jsonb_typeof(form -> 'carried') = 'object';
 END;
 
 -- Each id's first and latest settled entries about it, their dates and
@@ -55,56 +60,63 @@ END;
 -- by the importer, the entry's actor, only where it claims none,
 -- `authored` saying `unknown`; `imported_by` and `imported` are then the
 -- importer and the day the log took it, beside the author and never in
--- its place. All three are null where a write made it. A forgone effect
--- changed nothing and counts for neither; an id no entry names has no
--- row. Each id asked, once however often it is asked, is looked up in the
--- log's index by itself, so the cost grows with the ids and the entries
--- about them, never with the log; its first and latest, the earliest and
--- the latest of the settled entries the index finds by each one's date,
--- an imported entry's its effective date (`cella.effective`), and by its
--- number where two share a day, are then read by their numbers, so an
--- imported record's history is dated and ordered by its own days while
--- the log keeps the order it was appended in. It tells an entry's date
--- and actor of any id it is asked, so the app alone calls it, for records
--- its reader reads (below).
+-- its place. All three are null where a write made it. A record the
+-- founding carried in, as a founding carries the state a scope held
+-- before its log, has the founding as its first entry, found by
+-- `cella.carries`, before every other entry about it whatever their
+-- dates, since the state it carries stood before the log: an import
+-- claiming no author and no date, so the record was created on the
+-- founding's day by the founding's actor, who brought it in, its
+-- author unknown. So every record has an origin entry, and
+-- none is matched by its table: an id is a record's whatever its kind. A
+-- forgone effect changed nothing and counts for neither; an id no entry
+-- names has no row. Each id asked, once however often it is asked, is
+-- looked up in the log's two indexes by itself, so the cost grows with
+-- the ids and the entries about them, never with the log; its first and
+-- latest, the earliest and the latest of the settled entries the indexes
+-- find by each one's date, an imported entry's its effective date
+-- (`cella.effective`), and by its number where two share a day, are then
+-- read by their numbers, so an imported record's history is dated and
+-- ordered by its own days while the log keeps the order it was appended
+-- in. A carried row's entry is dated by its log date and its author is
+-- known unknown, so its form, the founding's whole state, is never read
+-- for it. It tells an entry's date and actor of any id it is asked, so
+-- the app alone calls it, for records its reader reads (below).
 --
 -- The entries about an id sit behind `OFFSET 0` so the planner cannot
 -- turn the search for their first and latest into a walk of the log's
 -- primary key from either end, filtering every entry by the id until one
 -- matches, which for an id few entries name reads nearly the whole log.
---
--- A record the log's first entry carried, as a founding carries the
--- state a scope held before its log, was made before the log, so no
--- entry created it: the first entry naming it is a later write, whose
--- actor did not make it, and the founding's actor did not either. Its
--- created and created_by are null. A carried row is matched to the
--- record by its id and by its table, whose schema or name is the key the
--- first entry names the id under, so a record made since, sharing its id
--- with a carried row of another kind, as a number may, keeps its own.
 CREATE FUNCTION cella.made(ids text[])
 RETURNS TABLE (id text, created date, created_by text, updated date, updated_by text, authored text, imported_by text, imported date)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
-  WITH c AS (SELECT * FROM cella.carried_rows(ids))
-  SELECT i.id, CASE WHEN w.carried THEN NULL ELSE cella.effective(f.date, f.form) END,
-         CASE WHEN w.carried THEN NULL WHEN o.how IN ('known', 'inferred') THEN o.author ELSE f.actor END,
-         cella.effective(u.date, u.form), u.actor,
+  SELECT i.id, a.made,
+         CASE WHEN o.how IN ('known', 'inferred') THEN o.author ELSE f.actor END,
+         a.changed, u.actor,
          o.how, CASE WHEN o.how IS NOT NULL THEN f.actor END, CASE WHEN o.how IS NOT NULL THEN f.date END
   FROM (SELECT DISTINCT x FROM unnest(ids) AS asked(x) WHERE x IS NOT NULL) i(id)
   CROSS JOIN LATERAL (
-    SELECT (array_agg(e.n ORDER BY e.day, e.n))[1] AS first, (array_agg(e.n ORDER BY e.day DESC, e.n DESC))[1] AS last
-    FROM (SELECT l.n, cella.effective(l.date, l.form) AS day FROM cella.log l
-          WHERE cella.about(l.op, l.form) @> ARRAY[i.id] AND l.settled
-          OFFSET 0) e
+    SELECT (array_agg(e.n ORDER BY e.day, e.n, e.carried DESC))[1] AS first,
+           (array_agg(e.dated ORDER BY e.day, e.n, e.carried DESC))[1] AS made,
+           (array_agg(e.carried ORDER BY e.day, e.n, e.carried DESC))[1] AS carried,
+           (array_agg(e.n ORDER BY e.day DESC, e.n DESC, e.carried))[1] AS last,
+           (array_agg(e.dated ORDER BY e.day DESC, e.n DESC, e.carried))[1] AS changed
+    FROM ((SELECT l.n, d.day, d.day AS dated, false AS carried FROM cella.log l
+           CROSS JOIN LATERAL (SELECT cella.effective(l.date, l.form) AS day) d
+           WHERE cella.about(l.op, l.form) @> ARRAY[i.id] AND l.settled
+           OFFSET 0)
+          UNION ALL
+          (SELECT l.n, '-infinity'::date, l.date, true FROM cella.log l
+           WHERE cella.carries(l.form) @> ARRAY[i.id] AND l.settled
+           OFFSET 0)) e
   ) a
   JOIN cella.log f ON f.n = a.first JOIN cella.log u ON u.n = a.last
-  LEFT JOIN LATERAL cella.authorship(f.form) o ON true
-  CROSS JOIN LATERAL (
-    SELECT EXISTS (
-      SELECT FROM c CROSS JOIN LATERAL unnest(array_prepend(split_part(f.op, ':', 2), string_to_array(split_part(f.op, ':', 1), '-'))) k
-      WHERE c.id = i.id AND f.form ->> k = i.id AND k IN (c.schema, c.tab)
-    ) AS carried
-  ) w
+  LEFT JOIN LATERAL (
+    SELECT 'unknown'::text AS how, NULL::text AS author WHERE a.carried
+    UNION ALL
+    SELECT x.how, x.author FROM cella.authorship(f.form) x WHERE NOT a.carried
+  ) o ON true
 $$;
 
 -- It answers every id it is asked, so it would tell its caller that an

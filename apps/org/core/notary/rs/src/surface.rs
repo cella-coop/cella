@@ -6,7 +6,7 @@
 //! | SQL | Kind | Wraps |
 //! |---|---|---|
 //! | `cella.amount` | type, with `=`, `<>`, `<`, `<=`, `>`, `>=`, `+` and casts from `bigint`, to `numeric` | `Amount` |
-//! | `cella.amount(bigint)`, `cella.cents(amount)` | functions | `Amount::new`, `Amount::cents` |
+//! | `cella.amount(bigint)`, `cella.minor(amount)` | functions | `Amount::new`, `Amount::cents` |
 //! | `cella.allocate(amount, bigint[])` | function | `allocate` |
 //! | `cella.digest(text)`, `cella.digest(bytea)` | functions | `digest`, BLAKE3 of the UTF-8 text or the bytes |
 //! | `cella.lthash(text)`, `cella.lthash_add(bytea, bytea)`, `cella.lthash_times(bytea, bigint)`, `cella.lthash_zero()`, `cella.lthash_sum(bytea)` | functions, aggregate | `multiset`: an element's `LtHash16`, the sum of two, a hash times a count, the empty multiset's, and the sum over rows, a null the empty multiset |
@@ -41,7 +41,7 @@
 //! | `cella.vault_reerase(erasures)` | function, a superuser's | each erasure of a backup's list the restored vault lacks, carried out again |
 
 use crate::{notary, vault};
-use cella_guards::{Amount as Cents, Tally};
+use cella_guards::{Amount as Minor, Tally};
 use pgrx::prelude::*;
 use pgrx::{InOutFuncs, JsonB, StringInfo};
 use serde::{Deserialize, Serialize};
@@ -51,7 +51,19 @@ fn refuse(e: &cella_guards::Error) -> ! {
     ereport!(ERROR, PgSqlErrorCode::ERRCODE_DATA_EXCEPTION, e.to_string());
 }
 
-// Amounts: positive cents. Balances are numeric, derived.
+fn refuse_text(why: &str) -> ! {
+    ereport!(
+        ERROR,
+        PgSqlErrorCode::ERRCODE_DATA_EXCEPTION,
+        why.to_string()
+    );
+}
+
+// Amounts: positive minor units of the currency their document carries.
+// Balances are numeric, derived. The type's text is its minor units, so
+// `'1250'::cella.amount` is 12.50 in a currency of two minor digits; a
+// decimal is read and written by its currency's exponent, from
+// `cella.currency`.
 
 #[derive(
     Copy,
@@ -70,24 +82,32 @@ fn refuse(e: &cella_guards::Error) -> ! {
 )]
 #[inoutfuncs]
 pub struct Amount {
-    cents: i64,
+    // Stored under its 0.13 name, so an amount a database upgraded in
+    // place holds reads as it was written.
+    #[serde(rename = "cents")]
+    minor: i64,
 }
 
 impl Amount {
-    fn of(cents: i64) -> Self {
-        let a = Cents::new(cents).unwrap_or_else(|e| refuse(&e));
-        Self { cents: a.cents() }
+    fn of(minor: i64) -> Self {
+        let a = Minor::new(minor).unwrap_or_else(|e| refuse(&e));
+        Self { minor: a.minor() }
     }
 
-    fn primitive(self) -> Cents {
-        Cents::new(self.cents).unwrap_or_else(|e| refuse(&e))
+    fn primitive(self) -> Minor {
+        Minor::new(self.minor).unwrap_or_else(|e| refuse(&e))
     }
 }
 
 impl InOutFuncs for Amount {
     fn input(input: &CStr) -> Self {
-        let a = Cents::parse(input.to_str().unwrap_or("")).unwrap_or_else(|e| refuse(&e));
-        Self { cents: a.cents() }
+        let typed = input.to_str().unwrap_or("");
+        match typed.trim().parse::<i64>() {
+            Ok(minor) => Self::of(minor),
+            Err(_) => refuse_text(&format!(
+                "an amount's text is its minor units, a whole number such as 1250 for 12.50 EUR, not {typed:?}; read a decimal with cella.parse(typed, currency)"
+            )),
+        }
     }
 
     fn output(&self, buffer: &mut StringInfo) {
@@ -96,13 +116,39 @@ impl InOutFuncs for Amount {
 }
 
 #[pg_extern(immutable, parallel_safe)]
-fn amount(cents: i64) -> Amount {
-    Amount::of(cents)
+fn amount(minor: i64) -> Amount {
+    Amount::of(minor)
 }
 
 #[pg_extern(immutable, parallel_safe)]
+fn minor(a: Amount) -> i64 {
+    a.minor
+}
+
+// `cella.cents(amount)`, as every version before 0.14.0 binds it: the
+// earlier library's symbol for `cella.minor`, which every build keeps so
+// that each earlier version installs on it and updates, as a host's
+// package does. It declares no SQL.
+#[pg_extern(immutable, parallel_safe, sql = false)]
 fn cents(a: Amount) -> i64 {
-    a.cents
+    a.minor
+}
+
+fn exponent(e: i16) -> u8 {
+    u8::try_from(e).unwrap_or_else(|_| refuse(&cella_guards::Error::Exponent(u8::MAX)))
+}
+
+// A decimal string in signed minor units at an exponent, and back; the
+// SQL wrappers `cella.parse` and `cella.decimal` read the exponent of a
+// currency from `cella.currency`.
+#[pg_extern(immutable, parallel_safe)]
+fn parse_minor(typed: &str, places: i16) -> i64 {
+    cella_guards::parse_minor(typed, exponent(places)).unwrap_or_else(|e| refuse(&e))
+}
+
+#[pg_extern(immutable, parallel_safe)]
+fn decimal_minor(minor: i64, places: i16) -> String {
+    cella_guards::decimal(minor, exponent(places)).unwrap_or_else(|e| refuse(&e))
 }
 
 #[pg_operator(immutable, parallel_safe)]
@@ -112,7 +158,7 @@ fn amount_add(a: Amount, b: Amount) -> Amount {
         .primitive()
         .checked_add(b.primitive())
         .unwrap_or_else(|e| refuse(&e));
-    Amount { cents: sum.cents() }
+    Amount { minor: sum.minor() }
 }
 
 #[pg_extern(immutable, parallel_safe)]
@@ -193,16 +239,77 @@ fn document_text(snapshot: &[u8]) -> String {
     cella_guards::document::plain(snapshot).unwrap_or_else(|e| refuse(&e))
 }
 
+// The currencies: each ISO 4217 code and its exponent, the number of minor
+// digits an amount in it has. The notary's own reference, which no write
+// changes: a new version's upgrade script adds a code ISO adds.
 extension_sql!(
     r"
-CREATE FUNCTION cella.to_numeric(a cella.amount) RETURNS numeric
-    IMMUTABLE PARALLEL SAFE LANGUAGE sql
-    RETURN cella.cents(a)::numeric / 100;
-CREATE CAST (cella.amount AS numeric) WITH FUNCTION cella.to_numeric(cella.amount);
+CREATE TABLE cella.currency (
+    code char(3) PRIMARY KEY CHECK (code ~ '^[A-Z]{3}$'),
+    exponent smallint NOT NULL CHECK (exponent BETWEEN 0 AND 4)
+);
+INSERT INTO cella.currency (code, exponent)
+SELECT c, 2 FROM unnest(ARRAY[
+    'AED','AFN','ALL','AMD','AOA','ARS','AUD','AWG','AZN','BAM','BBD','BDT','BGN','BMD','BND','BOB',
+    'BRL','BSD','BTN','BWP','BYN','BZD','CAD','CDF','CHF','CNY','COP','CRC','CUP','CVE','CZK','DKK',
+    'DOP','DZD','EGP','ERN','ETB','EUR','FJD','FKP','GBP','GEL','GHS','GIP','GMD','GTQ','GYD','HKD',
+    'HNL','HTG','HUF','IDR','ILS','INR','IRR','JMD','KES','KGS','KHR','KPW','KYD','KZT','LAK','LBP',
+    'LKR','LRD','LSL','MAD','MDL','MGA','MKD','MMK','MNT','MOP','MRU','MUR','MVR','MWK','MXN','MYR',
+    'MZN','NAD','NGN','NIO','NOK','NPR','NZD','PAB','PEN','PGK','PHP','PKR','PLN','QAR','RON','RSD',
+    'RUB','SAR','SBD','SCR','SDG','SEK','SGD','SHP','SLE','SOS','SRD','SSP','STN','SVC','SYP','SZL',
+    'THB','TJS','TMT','TOP','TRY','TTD','TWD','TZS','UAH','USD','UYU','UZS','VES','WST','XCD','XCG',
+    'YER','ZAR','ZMW','ZWG']) c
+UNION ALL
+SELECT c, 0 FROM unnest(ARRAY[
+    'BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF']) c
+UNION ALL
+SELECT c, 3 FROM unnest(ARRAY['BHD','IQD','JOD','KWD','LYD','OMR','TND']) c
+UNION ALL
+SELECT c, 4 FROM unnest(ARRAY['CLF','UYW']) c;
+REVOKE ALL ON cella.currency FROM PUBLIC;
+GRANT SELECT ON cella.currency TO PUBLIC;
+
+-- A currency's exponent; refused for a code the table does not hold.
+CREATE FUNCTION cella.exponent(currency text) RETURNS smallint
+LANGUAGE plpgsql STABLE PARALLEL SAFE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  e smallint;
+BEGIN
+  SELECT c.exponent INTO e FROM cella.currency c WHERE c.code = exponent.currency;
+  IF e IS NULL THEN
+    RAISE EXCEPTION 'cella: % is no currency ISO 4217 names; write its three-letter code, such as EUR', currency
+      USING ERRCODE = 'data_exception';
+  END IF;
+  RETURN e;
+END
+$$;
+
+-- A decimal string in a currency, `12.50` in EUR, as signed minor units,
+-- refused past the currency's minor digits, never rounded; and minor units
+-- back as the decimal.
+CREATE FUNCTION cella.parse(typed text, currency text) RETURNS bigint
+    STABLE PARALLEL SAFE LANGUAGE sql
+    RETURN cella.parse_minor(typed, cella.exponent(currency));
+CREATE FUNCTION cella.decimal(minor bigint, currency text) RETURNS text
+    STABLE PARALLEL SAFE LANGUAGE sql
+    RETURN cella.decimal_minor(minor, cella.exponent(currency));
+
+-- An amount's value in its currency's major units, exact: 1250 in EUR is
+-- 12.50, in ISK 1250.
+CREATE FUNCTION cella.to_numeric(a cella.amount, currency text) RETURNS numeric
+    STABLE PARALLEL SAFE LANGUAGE sql
+    RETURN round(cella.minor(a)::numeric / (10::numeric ^ cella.exponent(currency)), cella.exponent(currency));
 CREATE CAST (bigint AS cella.amount) WITH FUNCTION cella.amount(bigint);
 ",
     name = "amount_casts",
-    requires = [Amount, amount, cents, amount_add],
+    requires = [
+        Amount,
+        amount,
+        minor,
+        amount_add,
+        parse_minor,
+        decimal_minor
+    ],
 );
 
 // Stance folds. The state keeps every row; the fold in finalize picks each

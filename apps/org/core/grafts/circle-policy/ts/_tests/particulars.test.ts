@@ -101,6 +101,9 @@ test('the register types the SIREN and the capital as text, and no other value b
   assert.equal(await typed('particulars_capital', '7 500 €'), 'text')
   assert.equal(await typed('returns_capital', '50 %'), 'share')
   assert.equal(await typed('siren', '000000000'), 'number')
+  // A thousands separator may be a no-break space, or a narrow one.
+  assert.equal(await typed('limit', '3\u00a0000 €'), 'amount')
+  assert.equal(await typed('limit', '3\u202f000\u00a0€'), 'amount')
   assert.equal((await db.query<{ r: string | null }>(`SELECT policy.flaw('rule', $1, NULL) AS r`, [particulars(montreuil, '000000000')])).rows[0].r, null)
 })
 

@@ -71,7 +71,7 @@ async function decided(circle: string, fields: Record<string, string>, from: str
 
 const mandate = (grantee: string, power: string) =>
   one<{ id: string; policy: string; issuer: string; parent: string | null; limit: number | null; revoked: string | null }>(
-    `SELECT m.id::text, m.policy, m.issuer, p.grantee AS parent, cella.cents(m."limit")::int AS "limit", to_char(m.revoked, 'YYYY-MM-DD') AS revoked
+    `SELECT m.id::text, m.policy, m.issuer, p.grantee AS parent, cella.minor(m."limit")::int AS "limit", to_char(m.revoked, 'YYYY-MM-DD') AS revoked
      FROM circle.mandate m LEFT JOIN circle.mandate p ON p.id = m.parent
      WHERE m.grantee = $1 AND m.power = $2 ORDER BY m.id DESC LIMIT 1`,
     [grantee, power],
@@ -132,7 +132,7 @@ test('a grant of 20 000 €, wider than coordination\'s, is refused before anyth
   assert.equal(out.state, 'failed')
   assert.equal(
     out.reason,
-    `Limit per write: it is wider than mandate ${parent.id}, the send-quote coordination holds to issue it under: its cap, up to 20000.00 € a write, is wider than its parent's, up to 15000.00 € a write; narrow it to fit, or put it to ag`,
+    `Limit per write: it is wider than mandate ${parent.id}, the send-quote coordination holds to issue it under: its cap, up to 20000.00 EUR a write, is wider than its parent's, up to 15000.00 EUR a write; narrow it to fit, or put it to ag`,
   )
   assert.deepEqual(await one('SELECT count(*)::int AS n FROM motion.motion'), before, 'nothing is proposed')
 })
@@ -213,7 +213,7 @@ unseeded('in every browser, light and dark, Operations\' page refuses a grant wi
         await form.getByRole('button', { name: 'Propose' }).click()
         const refusal = page.getByText(/Limit per write: it is wider than mandate/).first()
         await refusal.waitFor()
-        assert.match((await refusal.textContent()) ?? '', new RegExp(`mandate ${parent.id}, the send-quote coordination holds to issue it under: its cap, up to 20000\\.00 € a write, is wider than its parent's, up to 15000\\.00 € a write`))
+        assert.match((await refusal.textContent()) ?? '', new RegExp(`mandate ${parent.id}, the send-quote coordination holds to issue it under: its cap, up to 20000\\.00 EUR a write, is wider than its parent's, up to 15000\\.00 EUR a write`))
         await page.screenshot({ path: `${shots}/refused-${engine}-${scheme}.png`, fullPage: true })
 
         await page.goto(`${dev.base}/motions/${revoking}?tab=effects`)

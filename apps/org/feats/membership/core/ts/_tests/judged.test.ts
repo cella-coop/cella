@@ -43,7 +43,7 @@ before(async () => {
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('judge-lead', 'brand', 'Lead'), ('judge-hand', 'operations', 'Hand')`)
   await db.query(
     `INSERT INTO circle.mandate (grantee, issuer, power, policy, "limit", "from", scope) VALUES
-       ('judge-lead', 'ag', 'judge-approve', 'judged/1', '1000.00', '2026-01-01', 'own'),
+       ('judge-lead', 'ag', 'judge-approve', 'judged/1', '100000', '2026-01-01', 'own'),
        ('judge-hand', 'ag', 'judge-reimburse', 'judged/2', NULL, '2026-01-01', NULL)`,
   )
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ('brand', $1, 'judge-lead'), ('operations', $2, 'judge-hand')`, [hugo, chloe])

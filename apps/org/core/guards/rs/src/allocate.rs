@@ -1,5 +1,5 @@
 //! Splitting an amount in proportion to weights, exactly: each part gets
-//! its floor, and the cents left over go one each to the largest
+//! its floor, and the minor units left over go one each to the largest
 //! remainders, ties to the earlier part. The parts always sum to the total.
 
 use crate::{Amount, Error, Result};
@@ -15,7 +15,7 @@ pub fn allocate(total: Amount, weights: &[i64]) -> Result<Vec<i64>> {
     if sum == 0 {
         return Err(Error::NoWeight);
     }
-    let total = i128::from(total.cents());
+    let total = i128::from(total.minor());
     let mut parts = Vec::with_capacity(weights.len());
     let mut rems = Vec::with_capacity(weights.len());
     for (i, w) in weights.iter().enumerate() {

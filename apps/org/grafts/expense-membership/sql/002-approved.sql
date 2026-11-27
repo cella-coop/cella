@@ -21,7 +21,7 @@ CREATE FUNCTION expense_membership.within(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
-    SELECT cella.cents(m.budget) AS budget, m.per,
+    SELECT cella.minor(m.budget) AS budget, m.per,
            expense_membership.approved(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS spent
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role

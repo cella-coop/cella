@@ -20,7 +20,7 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
     state: async (tx) => {
       const { rows } = await tx.query<{ day: string; cents: string | null }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
-                (SELECT cella.cents(r.amount) FROM account_membership_transaction.repayment r
+                (SELECT cella.minor(r.amount) FROM account_membership_transaction.repayment r
                  WHERE r.member = $1 AND r.n = $2 AND r.paid IS NULL) AS cents`,
         [input.member, input.n],
       )

@@ -100,26 +100,26 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
   try {
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('steward', 'coordination', 'Steward'), ('maker', 'brand', 'Maker')`)
     // The assembly issues coordination pay-supplier up to 5 000 €: a root.
-    const root = await grant('coordination', 'ag', null, 'pay-supplier', 1, { limit: '5000' })
+    const root = await grant('coordination', 'ag', null, 'pay-supplier', 1, { limit: '500000' })
     assert.equal(await overreach(), null)
     // Coordination issues Brand's maker 3 000 € under it.
-    const maker = await grant('maker', 'coordination', root, 'pay-supplier', 2, { limit: '3000' })
+    const maker = await grant('maker', 'coordination', root, 'pay-supplier', 2, { limit: '300000' })
     assert.equal(await overreach(), null)
     // Coordination holds no approve-expense, so it issues none.
     const astray = await grant('maker', 'coordination', null, 'approve-expense', 3)
     assert.match((await overreach()) ?? '', new RegExp(`mandate ${astray} grants approve-expense to maker, issued by coordination, which holds no mandate for approve-expense to issue it under`))
     await revoke(astray)
     // Wider than its parent's cap: 9 000 € a write under 5 000 €.
-    const wide = await grant('steward', 'coordination', root, 'pay-supplier', 4, { limit: '9000' })
+    const wide = await grant('steward', 'coordination', root, 'pay-supplier', 4, { limit: '900000' })
     assert.match(
       (await overreach()) ?? '',
-      new RegExp(`mandate ${wide} grants pay-supplier to steward, issued by coordination, is wider than mandate ${root} it is issued under: its cap, up to 9000.00 € a write, is wider than its parent's, up to 5000.00 € a write`),
+      new RegExp(`mandate ${wide} grants pay-supplier to steward, issued by coordination, is wider than mandate ${root} it is issued under: its cap, up to 9000.00 EUR a write, is wider than its parent's, up to 5000.00 EUR a write`),
     )
     await revoke(wide)
     // A budget is narrower only than a budget over the same period.
-    const monthly = await grant('coordination', 'ag', null, 'approve-expense', 5, { budget: '1000', per: 'month' })
-    const yearly = await grant('maker', 'coordination', monthly, 'approve-expense', 6, { budget: '500', per: 'year' })
-    assert.match((await overreach()) ?? '', /its cap, within 500\.00 € a year, is wider than its parent's, within 1000\.00 € a month/)
+    const monthly = await grant('coordination', 'ag', null, 'approve-expense', 5, { budget: '100000', per: 'month' })
+    const yearly = await grant('maker', 'coordination', monthly, 'approve-expense', 6, { budget: '50000', per: 'year' })
+    assert.match((await overreach()) ?? '', /its cap, within 500\.00 EUR a year, is wider than its parent's, within 1000\.00 EUR a month/)
     await revoke(yearly)
     // No longer a term: until no later than the parent's, from no earlier.
     const term = await grant('coordination', 'ag', null, 'approve-bill', 7, { until: '2026-12-31' })
@@ -135,7 +135,7 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
     assert.match((await overreach()) ?? '', /it applies from 2025-06-01, before its parent, from 2026-01-01/)
     await revoke(early)
     // A parent is one its issuer holds.
-    const borrowed = await grant('maker', 'brand', root, 'pay-supplier', 10, { limit: '1000' })
+    const borrowed = await grant('maker', 'brand', root, 'pay-supplier', 10, { limit: '100000' })
     assert.match((await overreach()) ?? '', new RegExp(`mandate ${borrowed} grants pay-supplier to maker, issued by brand, under mandate ${root}, which is coordination's`))
     await revoke(borrowed)
     // No wider a scope: under one on Brand's resources, Brand's alone, so
@@ -152,7 +152,7 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
     // A parent revoked alone leaves a mandate standing under it, which is
     // refused; `circle.revoke` revokes it on the same day with every
     // mandate issued under it, down the tree, and says each.
-    const deep = await grant('steward', 'maker', maker, 'pay-supplier', 11, { limit: '1000' })
+    const deep = await grant('steward', 'maker', maker, 'pay-supplier', 11, { limit: '100000' })
     assert.equal(await overreach(), null)
     await db.query('SAVEPOINT alone')
     await revoke(root)

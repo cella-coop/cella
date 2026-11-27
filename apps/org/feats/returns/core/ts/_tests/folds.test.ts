@@ -58,8 +58,8 @@ test('a split folds as drafted, approved with its parts as their commitments, an
     const draft = { year: 2040, surplus: 100_000_00, work: 2500, legal: 1500, development: 6000, interest: 0, distribution: '2040' }
     await fold('fold_draft', 2, 'returns:distribution:draft', { ...draft, surplus: 90_000_00 })
     await fold('fold_draft', 3, 'returns:distribution:draft', draft)
-    assert.deepEqual(await one(`SELECT cella.cents(surplus) AS surplus, basis FROM returns.distribution WHERE id = '2040'`), { surplus: '10000000', basis: 'salary' })
-    assert.deepEqual((await db.query(`SELECT kind, cella.cents(amount) AS cents FROM returns.share WHERE distribution = '2040' ORDER BY kind`)).rows, [
+    assert.deepEqual(await one(`SELECT cella.minor(surplus) AS surplus, basis FROM returns.distribution WHERE id = '2040'`), { surplus: '10000000', basis: 'salary' })
+    assert.deepEqual((await db.query(`SELECT kind, cella.minor(amount) AS cents FROM returns.share WHERE distribution = '2040' ORDER BY kind`)).rows, [
       { kind: 'development', cents: '6000000' },
       { kind: 'legal', cents: '1500000' },
       { kind: 'work', cents: '2500000' },

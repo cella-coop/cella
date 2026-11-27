@@ -38,12 +38,12 @@ RETURNS TABLE (member text, account text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT p.member, c.account,
-         least(CASE WHEN p.instalments - k.n = 1 THEN o.owed ELSE cella.cents(p.each) END, o.owed, cella.cents(s.net))
+         least(CASE WHEN p.instalments - k.n = 1 THEN o.owed ELSE cella.minor(p.each) END, o.owed, cella.minor(s.net))
   FROM account_membership_payslip_transaction.plan p
   JOIN account_membership_transaction.called c ON c.member = p.member
   JOIN payslip.payslip s ON s.member = p.member AND s.month = due.month
   LEFT JOIN account_membership_payslip_transaction.withheld w ON w.member = p.member AND w.month = due.month
-  CROSS JOIN LATERAL (SELECT c.unpaid + coalesce(cella.cents(w.amount), 0) AS owed) o
+  CROSS JOIN LATERAL (SELECT c.unpaid + coalesce(cella.minor(w.amount), 0) AS owed) o
   CROSS JOIN LATERAL (
     SELECT count(*) - p.prior AS n FROM account_membership_payslip_transaction.withheld v
     WHERE v.member = p.member AND v.month <> due.month
@@ -86,7 +86,7 @@ BEGIN
   PERFORM account_membership_transaction.pay_in(keeps.entry, w.member, w.amount, 'pay')
   FROM account_membership_payslip_transaction.withheld w WHERE w.month = keeps.month;
   RETURN QUERY
-  SELECT x.field, w.member, cella.cents(w.amount)
+  SELECT x.field, w.member, cella.minor(w.amount)
   FROM account_membership_payslip_transaction.withheld w
   CROSS JOIN (VALUES ('account_membership_payslip_transaction.withheld.amount'), ('account_membership_transaction.paid.amount')) x (field)
   WHERE w.month = keeps.month
@@ -109,32 +109,32 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT d.member, d.cents FROM account_membership_payslip_transaction.due(x.month) d WHERE d.cents > 0)
       EXCEPT
-      (SELECT w.member, cella.cents(w.amount) FROM account_membership_payslip_transaction.withheld w WHERE w.month = x.month)
+      (SELECT w.member, cella.minor(w.amount) FROM account_membership_payslip_transaction.withheld w WHERE w.month = x.month)
     ) OR EXISTS (
-      (SELECT w.member, cella.cents(w.amount) FROM account_membership_payslip_transaction.withheld w WHERE w.month = x.month)
+      (SELECT w.member, cella.minor(w.amount) FROM account_membership_payslip_transaction.withheld w WHERE w.month = x.month)
       EXCEPT
       (SELECT d.member, d.cents FROM account_membership_payslip_transaction.due(x.month) d WHERE d.cents > 0)
     ) THEN coalesce(x.month, 'the month') || '''s pay does not withhold the instalments its associates owe'
     WHEN EXISTS (
       SELECT FROM account_membership_payslip_transaction.withheld w
       WHERE w.month = x.month AND (w.entry IS DISTINCT FROM p.entry OR NOT EXISTS (
-        SELECT FROM account_membership_transaction.paid d WHERE d.entry = w.entry AND d.member = w.member AND d.via = 'pay' AND cella.cents(d.amount) = cella.cents(w.amount)
+        SELECT FROM account_membership_transaction.paid d WHERE d.entry = w.entry AND d.member = w.member AND d.via = 'pay' AND cella.minor(d.amount) = cella.minor(w.amount)
       ))
     ) OR EXISTS (
       (SELECT y.account, y.side, y.cents
        FROM account_membership_payslip_transaction.withheld w
        JOIN account_membership_transaction.called c ON c.member = w.member
-       CROSS JOIN LATERAL account_membership_transaction.paying(c.account, cella.cents(w.amount)) y
+       CROSS JOIN LATERAL account_membership_transaction.paying(c.account, cella.minor(w.amount)) y
        WHERE w.month = x.month)
       EXCEPT ALL
       (
-        (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
+        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
       )
     ) OR EXISTS (
       (
-        (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
+        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
       )
@@ -142,7 +142,7 @@ BEGIN ATOMIC
       (SELECT y.account, y.side, y.cents
        FROM account_membership_payslip_transaction.withheld w
        JOIN account_membership_transaction.called c ON c.member = w.member
-       CROSS JOIN LATERAL account_membership_transaction.paying(c.account, cella.cents(w.amount)) y
+       CROSS JOIN LATERAL account_membership_transaction.paying(c.account, cella.minor(w.amount)) y
        WHERE w.month = x.month)
     ) THEN coalesce(p.entry, 'the payment') || ' does not post what ' || x.month || '''s pay withheld: for each, 512 debited and 4562 credited, 1012 debited and the capital account credited'
   END
@@ -167,7 +167,7 @@ BEGIN ATOMIC
         || CASE WHEN k.n > 0 THEN ', ' || k.n || ' already withheld from their pay' ELSE '' END || ': '
         || coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments, 'no adopted terms allow any')
     WHEN p.member IS NULL OR p.since IS DISTINCT FROM cella.verdict_date() OR p.instalments <> x.instalments
-      OR cella.cents(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments OR p.prior <> k.n
+      OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments OR p.prior <> k.n
       THEN x.member || '''s plan was not set by this write: ' || x.instalments || ' instalments of what they owe, rounded up to the cent'
     WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may spread only their own subscription, not ' || coalesce(x.member, 'no one') || '''s'
   END

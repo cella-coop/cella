@@ -79,7 +79,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.id IS NULL THEN 'no project ' || coalesce(w.id, 'is named')
-    WHEN cella.cents(p.budget) IS DISTINCT FROM w.cents THEN p.id || '''s budget was not set by this write'
+    WHEN cella.minor(p.budget) IS DISTINCT FROM w.cents THEN p.id || '''s budget was not set by this write'
   END
   FROM (SELECT payload ->> 'project' AS id, (payload ->> 'amount')::bigint AS cents) w
   LEFT JOIN project.project p ON p.id = w.id;

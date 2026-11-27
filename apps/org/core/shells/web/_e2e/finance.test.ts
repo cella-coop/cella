@@ -51,7 +51,7 @@ const balanced = async () => {
   assert.equal(t.debit, t.credit, 'the trial balance agrees')
 }
 const lines = (entry: string) =>
-  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
+  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
 
 before(async () => {
   await su.connect()
@@ -67,7 +67,7 @@ after(async () => {
 
 test('the seed carries July to September\'s pay runs, each posted in its carried-over entry', async () => {
   const runs = await all<{ month: string; gross: string; entry: string }>(
-    `SELECT r.month, sum(cella.cents(p.gross)) AS gross, t.entry
+    `SELECT r.month, sum(cella.minor(p.gross)) AS gross, t.entry
      FROM payslip.run r JOIN payslip.payslip p ON p.month = r.month JOIN payslip_transaction.posting t ON t.month = r.month
      GROUP BY r.month, t.entry ORDER BY r.month`,
   )
@@ -110,7 +110,7 @@ test('beyond Hugo\'s 1 000 € a month, an approval is refused; beyond the manag
   const big = laptop.state === 'settled' ? laptop.value.expense : ''
   await claim({ expense: big }, as(thomas))
   const beyond = await approveExpense({ expense: big }, as(camille))
-  assert.match(reason(beyond), /the actor holds no mandate for approve-expense up to 2520\.00 €/)
+  assert.match(reason(beyond), /the actor holds no mandate for approve-expense up to 2520\.00 EUR/)
 
   // Within her limit, the manager approves the plotter Hugo's budget could
   // not.
@@ -129,7 +129,7 @@ test('Julien reimburses the print proofs from the bank, and what Sofia was owed 
   assert.equal(again.state, 'refused')
   assert.match(reason(again), /ex-0001 is reimbursed already/)
   const owed = await one<{ owed: string }>(
-    `SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END), 0) AS owed
+    `SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0) AS owed
      FROM transaction.line l JOIN expense_transaction.posting p ON p.entry = l.entry
      WHERE p.expense = 'ex-0001' AND l.account = '421'`,
   )
@@ -166,7 +166,7 @@ test('once every October is approved, Julien prepares the run from the approved 
   const run = await generate({ month: '2026-10' }, as(julien))
   assert.equal(run.state, 'settled', reason(run))
   assert.deepEqual(run.state === 'settled' && { payslips: run.value.payslips, gross: run.value.gross }, { payslips: 11, gross: 28_200_00 })
-  const thomasSlip = await one<{ minutes: number; net: string }>(`SELECT minutes, cella.cents(net) AS net FROM payslip.payslip WHERE month = '2026-10' AND member = $1`, [thomas])
+  const thomasSlip = await one<{ minutes: number; net: string }>(`SELECT minutes, cella.minor(net) AS net FROM payslip.payslip WHERE month = '2026-10' AND member = $1`, [thomas])
   const logged = await one<{ m: number }>(`SELECT sum(minutes)::int AS m FROM timesheet.entry WHERE member = $1 AND to_char(day, 'YYYY-MM') = '2026-10'`, [thomas])
   assert.equal(thomasSlip.minutes, logged.m)
   assert.equal(thomasSlip.net, '195000')

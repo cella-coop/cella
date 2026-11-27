@@ -7,7 +7,7 @@ import { categories, type Detail, type Lined, type Listed, type Recording } from
 const standing = `CASE WHEN b.status <> 'paid' AND b.due < cella.verdict_date() THEN 'overdue' ELSE b.status END`
 const fields = (category: string) => `b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued,
   to_char(b.due, 'YYYY-MM-DD') AS due, b.label, ${category} AS category,
-  cella.cents(b.net)::float8 AS net, cella.cents(b.vat)::float8 AS vat, cella.cents(b.total)::float8 AS total,
+  cella.minor(b.net)::float8 AS net, cella.minor(b.vat)::float8 AS vat, cella.minor(b.total)::float8 AS total,
   b.status, ${standing} AS standing, to_char(b.recorded, 'YYYY-MM-DD') AS recorded, b.recorder,
   to_char(b.approved, 'YYYY-MM-DD') AS approved, b.approver, to_char(b.paid, 'YYYY-MM-DD') AS paid`
 const columns = fields('b.category')
@@ -36,8 +36,8 @@ export async function bill(db: Db, id: string): Promise<Detail | null> {
     return null
   }
   const lines = await db.query<Lined>(
-    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.cents(unit_price)::float8 AS unit_price,
-            cella.cents(amount)::float8 AS amount, vat_rate::text AS vat_rate
+    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price)::float8 AS unit_price,
+            cella.minor(amount)::float8 AS amount, vat_rate::text AS vat_rate
      FROM bill.line WHERE bill = $1 ORDER BY n`,
     [id],
   )

@@ -31,7 +31,7 @@ export async function time(db: Db, project: string, actor: string | null = null)
     [project],
   )
   const { rows: rate } = await db.query<{ hourly: string | null; archived: boolean; circle: string | null }>(
-    `SELECT (SELECT cella.cents(hourly) FROM project_timesheet.rate ORDER BY since DESC LIMIT 1) AS hourly,
+    `SELECT (SELECT cella.minor(hourly) FROM project_timesheet.rate ORDER BY since DESC LIMIT 1) AS hourly,
             (SELECT archived IS NOT NULL FROM project.project WHERE id = $1) AS archived,
             (SELECT circle FROM project.project WHERE id = $1) AS circle`,
     [project],

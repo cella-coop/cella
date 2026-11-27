@@ -19,7 +19,7 @@ const ines = 'ines@lanterne.example'
 const one = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows[0] as R
 const guard = async (fn: string, payload: object) => (await one<{ r: string | null }>(`SELECT ${fn}($1) AS r`, [payload])).r
 const lines = async (entry: string) =>
-  (await db.query(`SELECT n, account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [entry])).rows
+  (await db.query(`SELECT n, account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [entry])).rows
 
 // A month's run of the payslips its members are due, approved and paid.
 async function run(month: string, generated: string, paid: string) {
@@ -132,15 +132,15 @@ test('paying November\'s run withholds one instalment in its own entry: the bank
     { n: 6, account: '1012', side: 'debit', cents: '10000' },
     { n: 7, account: '101301', side: 'credit', cents: '10000' },
   ])
-  assert.deepEqual(await one(`SELECT via, cella.cents(amount) AS cents FROM account_membership_transaction.paid WHERE entry = $1`, [entry]), { via: 'pay', cents: '10000' })
+  assert.deepEqual(await one(`SELECT via, cella.minor(amount) AS cents FROM account_membership_transaction.paid WHERE entry = $1`, [entry]), { via: 'pay', cents: '10000' })
   assert.equal((await one<{ unpaid: string }>('SELECT unpaid FROM account_membership_transaction.called WHERE member = $1', [ines])).unpaid, '90000')
   assert.equal(await guard('account_membership_payslip_transaction.deducted', { month: '2026-11' }), null)
   assert.equal(await guard('payslip_transaction.paid', { month: '2026-11' }), null)
   const bank = await one<{ b: string }>(
-    `SELECT sum(CASE side WHEN 'debit' THEN cella.cents(amount) ELSE -cella.cents(amount) END) AS b FROM transaction.line WHERE entry = $1 AND account = '512'`,
+    `SELECT sum(CASE side WHEN 'debit' THEN cella.minor(amount) ELSE -cella.minor(amount) END) AS b FROM transaction.line WHERE entry = $1 AND account = '512'`,
     [entry],
   )
-  const net = await one<{ net: string }>(`SELECT cella.cents(net) AS net FROM payslip.payslip WHERE month = '2026-11' AND member = $1`, [ines])
+  const net = await one<{ net: string }>(`SELECT cella.minor(net) AS net FROM payslip.payslip WHERE month = '2026-11' AND member = $1`, [ines])
   assert.equal(Number(bank.b), -(Number(net.net) - 10000) - Number((await one<{ c: string }>(`SELECT cents AS c FROM payslip_transaction.lines('2026-11', 'payment') WHERE account = '431'`)).c))
 
   await db.query('BEGIN')
@@ -206,7 +206,7 @@ test('a net pay below her instalment withholds in exactly the plan\'s count of m
   // From January she is paid 250 € gross, her net pay below her instalment.
   await db.query(`INSERT INTO payslip.salary (member, "from", gross) VALUES ($1, '2027-01-01', cella.amount(25000))`, [ines])
   await run('2027-01', '2027-01-30', '2027-01-31')
-  const net = (await one<{ net: string }>(`SELECT cella.cents(net) AS net FROM payslip.payslip WHERE month = '2027-01' AND member = $1`, [ines])).net
+  const net = (await one<{ net: string }>(`SELECT cella.minor(net) AS net FROM payslip.payslip WHERE month = '2027-01' AND member = $1`, [ines])).net
   assert.ok(Number(net) < 30000)
   assert.deepEqual(await due('2027-01'), [{ member: ines, cents: net }], 'the second, within her net pay')
   await pay('2027-01', '2027-01-31')

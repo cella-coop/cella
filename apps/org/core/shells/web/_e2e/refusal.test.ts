@@ -76,7 +76,7 @@ test('none: Camille issues an invoice, and the page names the role that holds is
 
 test('exceeded: Yusuf budgets a project past his limit, and the page names his mandate, its limit and who may raise it', async () => {
   const reason = refused(await shell.act('/projects/halles-shop', 'budget', { amount: '60000' }, yusuf))
-  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 60000\\.00 €: mandate ${await mandate('lead', 'set-budget')} grants it to lead in web up to [0-9.]+ € a write, issued by [a-z-]+; a motion of [a-z-]+ raising its limit to 60000\\.00 €`))
+  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 60000\\.00 EUR: mandate ${await mandate('lead', 'set-budget')} grants it to lead in web up to [0-9.]+ EUR a write, issued by [a-z-]+; a motion of [a-z-]+ raising its limit to 60000\\.00 EUR`))
 })
 
 test('scope: Yusuf budgets Brand\'s project, and the page names what his mandate covers and what would cover it', async () => {
@@ -116,7 +116,7 @@ test('revoked: once the leads\' set-budget is revoked by motion, Yusuf\'s own pr
   const closed = await shell.act(`/motions/${motion}`, 'close', {}, camille)
   assert.equal(closed.state, 'settled', closed.reason)
   const reason = refused(await shell.act('/projects/clairval-site', 'budget', { amount: '14000' }, yusuf))
-  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 14000\\.00 €: mandate ${id} grants it to lead in web, revoked on 2026-11-16; a motion of [a-z-]+ granting it anew would allow it$`))
+  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 14000\\.00 EUR: mandate ${id} grants it to lead in web, revoked on 2026-11-16; a motion of [a-z-]+ granting it anew would allow it$`))
 })
 
 if (!process.env.CELLA_STORY) runTest('refusal story', async (t) => story((name, step) => t.test(name, step)))

@@ -119,7 +119,7 @@ test('Julien pays a supplier 2 400 € within his 3 000 € limit; 3 200 € is 
   assert.equal(within.state, 'settled')
   const entry = within.state === 'settled' ? within.value.entry : ''
   const lines = await all<{ account: string; side: string; cents: string }>(
-    'SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n',
+    'SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n',
     [entry],
   )
   assert.deepEqual(lines, [{ account: '401', side: 'debit', cents: '240000' }, { account: '512', side: 'credit', cents: '240000' }])
@@ -127,7 +127,7 @@ test('Julien pays a supplier 2 400 € within his 3 000 € limit; 3 200 € is 
   const before = await head()
   const beyond = await pay({ date: '2026-10-24', label: 'Imprimerie du Parc: brochures', cents: 3200_00 }, as(julien))
   assert.equal(beyond.state, 'refused')
-  assert.match(reason(beyond), /the actor holds no mandate for pay-supplier up to 3200\.00 €/)
+  assert.match(reason(beyond), /the actor holds no mandate for pay-supplier up to 3200\.00 EUR/)
 
   // Camille commits up to 20 000 € as manager, but holds no pay-supplier.
   const manager = await pay({ date: '2026-10-24', label: 'Imprimerie du Parc', cents: 100_00 }, as(camille))

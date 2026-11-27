@@ -33,7 +33,7 @@ export async function invoices(db: Db): Promise<Listed[]> {
 
 export async function invoice(db: Db, id: string): Promise<Detail | null> {
   const found = await db.query<Detail>(
-    `SELECT ${listed}, i.series, i.number, i.bill_address, cella.cents(i.net) AS net, cella.cents(i.vat) AS vat, i.reason
+    `SELECT ${listed}, i.series, i.number, i.bill_address, cella.minor(i.net) AS net, cella.minor(i.vat) AS vat, i.reason
      FROM invoice.invoice i JOIN invoice.standing s ON s.id = i.id WHERE i.id = $1`,
     [id],
   )
@@ -41,13 +41,13 @@ export async function invoice(db: Db, id: string): Promise<Detail | null> {
     return null
   }
   const lines = await db.query<Lined>(
-    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.cents(unit_price) AS unit_price,
-            cella.cents(amount) AS amount, vat_rate::text AS vat_rate
+    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
+            cella.minor(amount) AS amount, vat_rate::text AS vat_rate
      FROM invoice.line WHERE invoice = $1 ORDER BY n`,
     [id],
   )
   const payments = await db.query<Received>(
-    `SELECT id::text AS id, receipt::int AS receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.cents(amount) AS amount, method, reference
+    `SELECT id::text AS id, receipt::int AS receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference
      FROM invoice.payment WHERE invoice = $1 ORDER BY at, id`,
     [id],
   )

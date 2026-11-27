@@ -23,7 +23,7 @@ CREATE INDEX ON account_membership_transaction.draw (member);
 -- What each member drew, and what is left of their draw limit.
 CREATE VIEW account_membership_transaction.drawn AS
 SELECT c.member, c.account, c.frozen, c.allowance,
-       coalesce((SELECT sum(cella.cents(d.amount)) FROM account_membership_transaction.draw d WHERE d.member = c.member), 0) AS drawn
+       coalesce((SELECT sum(cella.minor(d.amount)) FROM account_membership_transaction.draw d WHERE d.member = c.member), 0) AS drawn
 FROM account_membership.capital c;
 
 -- account:account:draw — a member draws on their own account, while they
@@ -43,7 +43,7 @@ BEGIN ATOMIC
         || greatest(coalesce(w.allowance, 0) - w.drawn + x.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = '455' AND l.side = 'debit') OR (l.account = '512' AND l.side = 'credit'))) <> 0
-        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.cents(l.amount) <> x.amount)
+        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> x.amount)
       FROM transaction.line l WHERE l.entry = x.entry
     ) OR NOT EXISTS (SELECT FROM account_membership_transaction.draw d WHERE d.entry = x.entry AND d.member = x.member)
       THEN coalesce(x.entry, 'the entry') || ' is not a draw of ' || x.amount || ' cents: 455 debited and 512 credited by it, nothing else'

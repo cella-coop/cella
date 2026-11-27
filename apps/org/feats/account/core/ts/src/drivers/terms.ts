@@ -1,7 +1,7 @@
 import type { Db, Read } from '@cella/org-db'
 import type { Terms } from '../models/terms.ts'
 
-const columns = `t.id, t.policy, to_char(t."from", 'YYYY-MM-DD') AS "from", cella.cents(t.share)::float8 AS share, t.minimum,
+const columns = `t.id, t.policy, to_char(t."from", 'YYYY-MM-DD') AS "from", cella.minor(t.share)::float8 AS share, t.minimum,
   t.instalments, t.delay, t.repayments, t.interest::float8 AS interest, to_char(t.adopted, 'YYYY-MM-DD') AS adopted`
 
 // The statutes' capital clauses, the latest to apply first, each governing

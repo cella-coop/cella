@@ -41,7 +41,7 @@ const reason = (out: { state: string; reason?: string }) => (out.state === 'refu
 
 const bills = () =>
   all<{ grantee: string; issuer: string; parent: string | null; limit: number; scope: string | null; revoked: string | null }>(
-    `SELECT m.grantee, m.issuer, p.grantee AS parent, cella.cents(m."limit")::int AS "limit", m.scope, to_char(m.revoked, 'YYYY-MM-DD') AS revoked
+    `SELECT m.grantee, m.issuer, p.grantee AS parent, cella.minor(m."limit")::int AS "limit", m.scope, to_char(m.revoked, 'YYYY-MM-DD') AS revoked
      FROM circle.mandate m LEFT JOIN circle.mandate p ON p.id = m.parent
      WHERE m.power = 'approve-bill' AND m.grantee <> 'manager' ORDER BY m.id`,
   )
@@ -79,7 +79,7 @@ test('Sofia, the print buyer, is refused a power she holds by no mandate, Brand\
     as(sofia),
   )
   assert.match(reason(recording), /the actor holds no mandate for record-bill/)
-  assert.match(reason(await approve({ bill: 'bi-0001' }, as(sofia))), /the actor holds no mandate for approve-bill up to 1440\.00 €/)
+  assert.match(reason(await approve({ bill: 'bi-0001' }, as(sofia))), /the actor holds no mandate for approve-bill up to 1440\.00 EUR/)
   assert.match(reason(await approve({ bill: 'bi-0002' }, as(sofia))), /the actor holds approve-bill by no mandate covering ag's records/)
 })
 

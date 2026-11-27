@@ -33,7 +33,7 @@ after(async () => {
 
 test('a claim folds under its id, its label and receipt as their commitments, and refuses figures that do not make its total', async () => {
   await fold('fold_capture', 1, 'expense:expense:capture', { ...claim(), label: commitment, receipt: null })
-  assert.deepEqual(await one(`SELECT id, member, label, receipt, cella.cents(net) AS net, cella.cents(vat) AS vat, status FROM expense.expense WHERE id = 'ex-9901'`), {
+  assert.deepEqual(await one(`SELECT id, member, label, receipt, cella.minor(net) AS net, cella.minor(vat) AS vat, status FROM expense.expense WHERE id = 'ex-9901'`), {
     id: 'ex-9901', member: sofia, label: 'redacted', receipt: null, net: '15000', vat: '3000', status: 'draft',
   })
   assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM cella.commitment WHERE field = 'expense.expense.label' AND subject = $1`, [sofia])).n, '1')

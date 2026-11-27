@@ -15,7 +15,7 @@ BEGIN ATOMIC
       WHEN e.id IS NULL THEN 'no entry ' || coalesce(x.entry, 'is named')
       WHEN e.date IS DISTINCT FROM x.date
         OR (SELECT count(*) FROM transaction.line l WHERE l.entry = e.id) IS DISTINCT FROM jsonb_array_length(coalesce(payload -> 'lines', '[]'::jsonb))::bigint
-        OR (SELECT sum(cella.cents(l.amount)) FROM transaction.line l WHERE l.entry = e.id AND l.side = 'debit')
+        OR (SELECT sum(cella.minor(l.amount)) FROM transaction.line l WHERE l.entry = e.id AND l.side = 'debit')
            IS DISTINCT FROM (SELECT sum((p ->> 'cents')::bigint) FROM jsonb_array_elements(payload -> 'lines') p WHERE p ->> 'side' = 'debit')
         THEN e.id || ' is not the entry the write carried over'
     END,

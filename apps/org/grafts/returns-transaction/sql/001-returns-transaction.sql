@@ -15,10 +15,10 @@ CREATE FUNCTION returns_transaction.lines(ref text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT '120', 'debit', cella.cents(d.surplus) FROM returns.distribution d WHERE d.id = ref
+  SELECT '120', 'debit', cella.minor(d.surplus) FROM returns.distribution d WHERE d.id = ref
   UNION ALL
   SELECT CASE s.kind WHEN 'work' THEN '424' WHEN 'legal' THEN '1061' WHEN 'development' THEN '1068' ELSE '457' END,
-         'credit', cella.cents(s.amount)
+         'credit', cella.minor(s.amount)
   FROM returns.share s WHERE s.distribution = ref;
 END;
 
@@ -27,7 +27,7 @@ END;
 CREATE FUNCTION returns_transaction.capital(day date) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END), 0)
+  SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
   FROM transaction.line l
   JOIN transaction.entry e ON e.id = l.entry
   WHERE l.account LIKE '101%' AND e.date <= capital.day;
@@ -57,10 +57,10 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
     ) THEN p.entry || ' does not post the split of ' || x.distribution
     WHEN EXISTS (
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
     ) THEN p.entry || ' posts more than the split of ' || x.distribution
@@ -80,9 +80,9 @@ CREATE FUNCTION returns_transaction.reserves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN returns.share_of(d.id, 'legal') * 100 < cella.cents(d.surplus) * 15
+    WHEN returns.share_of(d.id, 'legal') * 100 < cella.minor(d.surplus) * 15
       AND (
-        SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END), 0)
+        SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
         FROM transaction.line l
         WHERE l.account = '1061'
       ) < returns_transaction.highest()

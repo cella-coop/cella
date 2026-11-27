@@ -103,7 +103,7 @@ const balanced = async () => {
   assert.equal(t.debit, t.credit, 'the trial balance agrees')
 }
 const lines = (entry: string) =>
-  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
+  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
 
 before(async () => {
   await su.connect()
@@ -117,7 +117,7 @@ after(async () => {
 
 test('the statutes value a share at 50 €, and Paul, who left, is owed his 1 500 € in three yearly repayments', async () => {
   const t = await one<{ terms: string; share: string; minimum: number; instalments: number; delay: number; repayments: number }>(
-    `SELECT t.id AS terms, cella.cents(t.share) AS share, t.minimum, t.instalments, t.delay, t.repayments
+    `SELECT t.id AS terms, cella.minor(t.share) AS share, t.minimum, t.instalments, t.delay, t.repayments
      FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())`,
   )
   assert.deepEqual(t, { terms: founded, share: '5000', minimum: 20, instalments: 10, delay: 12, repayments: 3 })
@@ -228,7 +228,7 @@ test('November\'s run pays Inès, a member now, and its payment withholds her fi
     { account: '101312', side: 'credit', cents: '10000' },
   ])
   const due = await one<{ net: string; charges: string }>(
-    `SELECT sum(cella.cents(net)) AS net, sum(cella.cents(employee) + cella.cents(employer)) AS charges FROM payslip.payslip WHERE month = '2026-11'`,
+    `SELECT sum(cella.minor(net)) AS net, sum(cella.minor(employee) + cella.minor(employer)) AS charges FROM payslip.payslip WHERE month = '2026-11'`,
   )
   assert.equal(await balance('512'), bank - Number(due.net) - Number(due.charges) + 100_00, 'the bank pays her less by the instalment')
   assert.equal(await balance('421'), owed, 'her pay is settled whole')
@@ -386,7 +386,7 @@ test('the assembly adopts capital terms of at least ten shares at 25 €, a rule
     [['motion:policy:adopt', 'settled', [['document:document:generate', 'settled'], ['account:terms:adopt', 'settled']]]],
   )
   const t = await one<{ policy: string; share: string; minimum: number; from: string }>(
-    `SELECT t.policy, cella.cents(t.share) AS share, t.minimum, to_char(t."from", 'YYYY-MM-DD') AS "from"
+    `SELECT t.policy, cella.minor(t.share) AS share, t.minimum, to_char(t."from", 'YYYY-MM-DD') AS "from"
      FROM account.terms t WHERE t.policy = $1`,
     [`${motion}/1`],
   )

@@ -21,7 +21,7 @@ FROM account.rubric r;
 COMMENT ON VIEW account.rubrics IS 'audience: shared by id';
 
 CREATE VIEW account.capital_terms AS
-SELECT t.id, t.policy, t."from", cella.cents(t.share) AS share, t.minimum, t.instalments, t.delay, t.repayments, t.adopted, t.circle
+SELECT t.id, t.policy, t."from", cella.minor(t.share) AS share, t.minimum, t.instalments, t.delay, t.repayments, t.adopted, t.circle
 FROM account.terms t;
 COMMENT ON VIEW account.capital_terms IS 'audience: scoped by circle';
 

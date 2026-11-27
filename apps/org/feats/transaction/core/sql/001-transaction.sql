@@ -51,8 +51,8 @@ BEGIN
     ref := NEW.entry;
   END IF;
   SELECT count(*),
-         coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'debit'), 0),
-         coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'credit'), 0)
+         coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0),
+         coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)
   INTO lines, debit, credit
   FROM transaction.line l WHERE l.entry = ref;
   IF lines < 2 OR debit <> credit THEN

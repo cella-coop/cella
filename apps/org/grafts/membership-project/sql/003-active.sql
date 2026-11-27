@@ -9,7 +9,7 @@ BEGIN
   IF NOT membership.active(NEW.member, cella.verdict_date()) THEN
     RAISE EXCEPTION '% is no active member', NEW.member USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT cella.cents(p.budget), p.archived INTO budget, archived FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
+  SELECT cella.minor(p.budget), p.archived INTO budget, archived FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -19,10 +19,10 @@ BEGIN
   IF budget IS NULL THEN
     RAISE EXCEPTION '% has no budget to share', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT coalesce(sum(cella.cents(s.amount)), 0) INTO shared FROM membership_project.share s WHERE s.project = NEW.project;
-  IF shared + cella.cents(NEW.amount) > budget THEN
+  SELECT coalesce(sum(cella.minor(s.amount)), 0) INTO shared FROM membership_project.share s WHERE s.project = NEW.project;
+  IF shared + cella.minor(NEW.amount) > budget THEN
     RAISE EXCEPTION 'a share of % cents exceeds what is left of %''s budget, % of % cents',
-      cella.cents(NEW.amount), NEW.project, budget - shared, budget
+      cella.minor(NEW.amount), NEW.project, budget - shared, budget
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

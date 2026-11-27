@@ -18,7 +18,7 @@ export async function commissioner(db: Db, project: string): Promise<For> {
 export async function commissioned(db: Db, contact: string): Promise<Commissioned[]> {
   const { rows } = await db.query<Omit<Commissioned, 'budget'> & { budget: string | null }>(
     `SELECT p.id, p.title, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
-            cella.cents(p.budget) AS budget
+            cella.minor(p.budget) AS budget
      FROM contact_project.commission m JOIN project.project p ON p.id = m.project
      WHERE m.contact = $1 ORDER BY p.started DESC, p.id`,
     [contact],

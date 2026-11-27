@@ -56,10 +56,10 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- Each member's capital: their shares at the share's value, the account
 -- that holds it, whether it is frozen, and what they may draw.
 CREATE VIEW account_membership.capital AS
-SELECT m.address AS member, mp.name, m.status, m.shares, cella.cents(t.share) AS value,
-       m.shares * cella.cents(t.share) AS subscribed,
+SELECT m.address AS member, mp.name, m.status, m.shares, cella.minor(t.share) AS value,
+       m.shares * cella.minor(t.share) AS subscribed,
        a.code AS account, coalesce(a.frozen, false) AS frozen,
-       cella.cents(w.amount) AS allowance
+       cella.minor(w.amount) AS allowance
 FROM membership.member m JOIN person.person mp ON mp.address = m.address
 CROSS JOIN account_membership.terms t
 LEFT JOIN account.account a ON a.holder = m.address AND a.parent = '1013'

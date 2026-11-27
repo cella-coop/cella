@@ -27,7 +27,7 @@ BEGIN
   IF NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.member AND m.status = 'active') THEN
     RAISE EXCEPTION '% is no active member', NEW.member USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT cella.cents(p.budget), p.archived INTO budget, archived FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
+  SELECT cella.minor(p.budget), p.archived INTO budget, archived FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -37,10 +37,10 @@ BEGIN
   IF budget IS NULL THEN
     RAISE EXCEPTION '% has no budget to share', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT coalesce(sum(cella.cents(s.amount)), 0) INTO shared FROM membership_project.share s WHERE s.project = NEW.project;
-  IF shared + cella.cents(NEW.amount) > budget THEN
+  SELECT coalesce(sum(cella.minor(s.amount)), 0) INTO shared FROM membership_project.share s WHERE s.project = NEW.project;
+  IF shared + cella.minor(NEW.amount) > budget THEN
     RAISE EXCEPTION 'a share of % cents exceeds what is left of %''s budget, % of % cents',
-      cella.cents(NEW.amount), NEW.project, budget - shared, budget
+      cella.minor(NEW.amount), NEW.project, budget - shared, budget
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -53,9 +53,9 @@ CREATE TRIGGER within BEFORE INSERT ON membership_project.share
 -- What each project's budget has shared out, and what is left of it, in
 -- cents.
 CREATE VIEW membership_project.pot WITH (security_invoker = true) AS
-SELECT p.id AS project, cella.cents(p.budget) AS budget,
-       coalesce(sum(cella.cents(s.amount)), 0)::bigint AS shared,
-       (cella.cents(p.budget) - coalesce(sum(cella.cents(s.amount)), 0))::bigint AS remaining
+SELECT p.id AS project, cella.minor(p.budget) AS budget,
+       coalesce(sum(cella.minor(s.amount)), 0)::bigint AS shared,
+       (cella.minor(p.budget) - coalesce(sum(cella.minor(s.amount)), 0))::bigint AS remaining
 FROM project.project p
 LEFT JOIN membership_project.share s ON s.project = p.id
 GROUP BY p.id, p.budget;

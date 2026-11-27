@@ -52,7 +52,7 @@ const record = (reference: string, circle: string | null = null) =>
        INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
        SELECT made.id, made.circle, n, description, quantity, cella.amount(unit_price), cella.amount(amount), vat_rate FROM made, lines
      )
-     SELECT id, cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total FROM made`,
+     SELECT id, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total FROM made`,
     [reference, JSON.stringify(lines), julien, circle],
   )
 

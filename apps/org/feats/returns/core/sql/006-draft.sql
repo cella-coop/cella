@@ -14,7 +14,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no distribution for ' || coalesce(x.year::text, 'a year')
     WHEN d.approved IS NOT NULL THEN d.id || ' was approved on ' || d.approved
-    WHEN cella.cents(d.surplus) IS DISTINCT FROM x.surplus THEN d.id || ' was not drafted by this write'
+    WHEN cella.minor(d.surplus) IS DISTINCT FROM x.surplus THEN d.id || ' was not drafted by this write'
     WHEN returns.terms_for(d.year) IS NULL THEN d.year || ' has no adopted terms dividing its work share'
     WHEN (SELECT coalesce(sum(s.percent), 0) FROM returns.share s WHERE s.distribution = d.id) <> 100
       THEN d.id || '''s shares make ' || (SELECT coalesce(sum(s.percent), 0) FROM returns.share s WHERE s.distribution = d.id)

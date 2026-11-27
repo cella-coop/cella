@@ -30,7 +30,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
         `SELECT a.code AS account, b.cents
          FROM account.account a
          JOIN LATERAL (
-           SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END), 0)::bigint AS cents
+           SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)::bigint AS cents
            FROM transaction.line l WHERE l.account = a.code
          ) b ON b.cents > 0
          WHERE a.holder = $1 AND a.parent = '1013'
@@ -76,7 +76,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
       await tx.query('INSERT INTO account_membership_transaction.withdrawal (member, entry) VALUES ($1, $2)', [input.member, entry])
       drawn = (
         await tx.query<{ n: number; due: string; cents: string }>(
-          `SELECT n, to_char(due, 'YYYY-MM-DD') AS due, cella.cents(amount) AS cents
+          `SELECT n, to_char(due, 'YYYY-MM-DD') AS due, cella.minor(amount) AS cents
            FROM account_membership_transaction.repayment WHERE member = $1 ORDER BY n`,
           [input.member],
         )

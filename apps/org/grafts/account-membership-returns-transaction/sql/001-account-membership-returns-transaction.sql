@@ -55,20 +55,20 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN s.worker IS NULL THEN coalesce(x.member, 'no one') || '''s part of ' || coalesce(x.distribution, 'no distribution') || ' buys no shares'
     WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited ' || x.member || ' no shares of ' || x.distribution
-    WHEN (c.shares, cella.cents(c.amount)::numeric, c.until) IS DISTINCT FROM (s.shares, s.capital::numeric, s.until)
+    WHEN (c.shares, cella.minor(c.amount)::numeric, c.until) IS DISTINCT FROM (s.shares, s.capital::numeric, s.until)
       THEN x.distribution || ' does not employ in shares what its terms give ' || x.member
     WHEN NOT EXISTS (SELECT FROM account.account a WHERE a.code = c.account AND a.holder = x.member AND a.parent = '1013' AND NOT a.frozen)
       THEN c.account || ' is no open capital account of ' || x.member
     WHEN EXISTS (
-      (SELECT '424'::text AS account, 'debit'::text AS side, cella.cents(c.amount) AS cents
-       UNION ALL SELECT c.account, 'credit', cella.cents(c.amount))
+      (SELECT '424'::text AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
+       UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
       EXCEPT ALL
-      (SELECT l.account, l.side::text, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
     ) OR EXISTS (
-      (SELECT l.account, l.side::text, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
       EXCEPT ALL
-      (SELECT '424'::text, 'debit'::text, cella.cents(c.amount)
-       UNION ALL SELECT c.account, 'credit', cella.cents(c.amount))
+      (SELECT '424'::text, 'debit'::text, cella.minor(c.amount)
+       UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
     ) THEN x.entry || ' does not post exactly the shares ' || x.member || '''s part buys: 424 debited and their capital account credited'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x

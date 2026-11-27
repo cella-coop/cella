@@ -22,11 +22,11 @@ BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM bill.bill b
   CROSS JOIN LATERAL (VALUES
-    ('charge', b.category, 'debit', cella.cents(b.net)),
-    ('charge', '44566', 'debit', cella.cents(b.vat)),
-    ('charge', '401', 'credit', cella.cents(b.total)),
-    ('payment', '401', 'debit', cella.cents(b.total)),
-    ('payment', '512', 'credit', cella.cents(b.total))
+    ('charge', b.category, 'debit', cella.minor(b.net)),
+    ('charge', '44566', 'debit', cella.minor(b.vat)),
+    ('charge', '401', 'credit', cella.minor(b.total)),
+    ('payment', '401', 'debit', cella.minor(b.total)),
+    ('payment', '512', 'credit', cella.minor(b.total))
   ) x (event, account, side, cents)
   WHERE b.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;
@@ -45,9 +45,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.cents(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.cents(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event

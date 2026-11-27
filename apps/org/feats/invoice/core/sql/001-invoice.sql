@@ -32,7 +32,7 @@ CREATE TABLE invoice.invoice (
   voided date,
   reason text,
   UNIQUE (series, number),
-  CHECK (cella.cents(total) = cella.cents(net) + coalesce(cella.cents(vat), 0)),
+  CHECK (cella.minor(total) = cella.minor(net) + coalesce(cella.minor(vat), 0)),
   CHECK ((voided IS NULL) = (reason IS NULL)),
   CHECK (due >= issued)
 );
@@ -48,7 +48,7 @@ CREATE TABLE invoice.line (
   -- A percentage: 20 for France's standard rate.
   vat_rate numeric(5, 2) NOT NULL CHECK (vat_rate >= 0),
   PRIMARY KEY (invoice, n),
-  CHECK (cella.cents(amount) = round(quantity * cella.cents(unit_price)))
+  CHECK (cella.minor(amount) = round(quantity * cella.minor(unit_price)))
 );
 
 -- Money received, a fact from the bank, ordered by its receipt. The bank's
@@ -107,7 +107,7 @@ BEGIN
   ELSE
     ref := NEW.invoice;
   END IF;
-  SELECT cella.cents(i.net), (SELECT sum(cella.cents(l.amount)) FROM invoice.line l WHERE l.invoice = i.id)
+  SELECT cella.minor(i.net), (SELECT sum(cella.minor(l.amount)) FROM invoice.line l WHERE l.invoice = i.id)
   INTO net, lines
   FROM invoice.invoice i WHERE i.id = ref;
   IF lines IS DISTINCT FROM net THEN
@@ -132,9 +132,9 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF (NEW.id, NEW.series, NEW.number, NEW.issued, NEW.due, NEW.bill_to, NEW.label,
-      cella.cents(NEW.net), cella.cents(NEW.vat), cella.cents(NEW.total))
+      cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total))
     IS DISTINCT FROM (OLD.id, OLD.series, OLD.number, OLD.issued, OLD.due, OLD.bill_to, OLD.label,
-      cella.cents(OLD.net), cella.cents(OLD.vat), cella.cents(OLD.total))
+      cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total))
   THEN
     RAISE EXCEPTION '% is issued and never changes; void it and reissue', OLD.id
       USING ERRCODE = 'triggered_action_exception';
@@ -177,19 +177,19 @@ CREATE TRIGGER voided_once BEFORE UPDATE OF voided ON invoice.invoice
 -- beyond the total is not refused: the excess is a credit owed to the
 -- client. On a voided invoice everything paid is owed back.
 CREATE VIEW invoice.standing WITH (security_invoker = true) AS
-SELECT i.id, i.bill_to, i.due, cella.cents(i.total) AS total, coalesce(p.paid, 0) AS paid,
+SELECT i.id, i.bill_to, i.due, cella.minor(i.total) AS total, coalesce(p.paid, 0) AS paid,
   CASE WHEN i.voided IS NOT NULL THEN 0
-       ELSE greatest(cella.cents(i.total) - coalesce(p.paid, 0), 0) END AS owed,
+       ELSE greatest(cella.minor(i.total) - coalesce(p.paid, 0), 0) END AS owed,
   CASE WHEN i.voided IS NOT NULL THEN coalesce(p.paid, 0)
-       ELSE greatest(coalesce(p.paid, 0) - cella.cents(i.total), 0) END AS credit,
+       ELSE greatest(coalesce(p.paid, 0) - cella.minor(i.total), 0) END AS credit,
   CASE WHEN i.voided IS NOT NULL THEN 'voided'
        WHEN coalesce(p.paid, 0) = 0 THEN 'unpaid'
-       WHEN p.paid < cella.cents(i.total) THEN 'partial'
-       WHEN p.paid = cella.cents(i.total) THEN 'paid'
+       WHEN p.paid < cella.minor(i.total) THEN 'partial'
+       WHEN p.paid = cella.minor(i.total) THEN 'paid'
        ELSE 'overpaid' END AS state
 FROM invoice.invoice i
 LEFT JOIN (
-  SELECT invoice, sum(cella.cents(amount))::bigint AS paid FROM invoice.payment GROUP BY invoice
+  SELECT invoice, sum(cella.minor(amount))::bigint AS paid FROM invoice.payment GROUP BY invoice
 ) p ON p.invoice = i.id;
 
 -- invoice:invoice:issue — the write issued the invoice on the verdict

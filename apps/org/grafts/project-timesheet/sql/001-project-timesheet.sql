@@ -46,7 +46,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON project_timesheet.booking
 -- Each booked entry with the rate in force on its day, in cents an hour.
 CREATE VIEW project_timesheet.costed AS
 SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.billable,
-       (SELECT cella.cents(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly
+       (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry;
 

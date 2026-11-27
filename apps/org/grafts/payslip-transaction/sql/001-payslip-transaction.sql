@@ -22,8 +22,8 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM (
-    SELECT sum(cella.cents(p.gross)) AS gross, sum(cella.cents(p.employee)) AS employee,
-           sum(cella.cents(p.employer)) AS employer, sum(cella.cents(p.net)) AS net
+    SELECT sum(cella.minor(p.gross)) AS gross, sum(cella.minor(p.employee)) AS employee,
+           sum(cella.minor(p.employer)) AS employer, sum(cella.minor(p.net)) AS net
     FROM payslip.payslip p WHERE p.month = ref
   ) t
   CROSS JOIN LATERAL (VALUES
@@ -52,9 +52,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
     ) OR EXISTS (
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event

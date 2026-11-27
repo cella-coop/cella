@@ -28,7 +28,7 @@ export async function seats(db: Db, by: { circle?: string; member?: string }): P
 // spent, the participant's once for each circle they sit in.
 export async function held(db: Db, member: string): Promise<Held[]> {
   const { rows } = await db.query<Omit<Held, 'sentence'>>(
-    `SELECT md.id || '@' || h.circle AS id, md.power, md.policy, cella.cents(md."limit") AS "limit", md.grantee AS role, h.circle, c.name AS "circleName"
+    `SELECT md.id || '@' || h.circle AS id, md.power, md.policy, cella.minor(md."limit") AS "limit", md.grantee AS role, h.circle, c.name AS "circleName"
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate
      JOIN circle.circle c ON c.id = h.circle
@@ -54,7 +54,7 @@ export async function powers(db: Db, member: string): Promise<Power[]> {
     `SELECT 'm' || md.id || '@' || h.circle || coalesce('#' || t.id, '') AS id, md.power, md.id::text AS mandate,
        h.circle, c.name AS "circleName", t.role, r.name AS "roleName", t.id::text AS tenure,
        to_char(t.since, 'YYYY-MM-DD') AS since, to_char(t.until, 'YYYY-MM-DD') AS until,
-       cella.cents(md."limit") AS "limit", cella.cents(md.budget) AS budget, md.per, md.scope, sc.name AS "scopeName", NULL::text AS "right"
+       cella.minor(md."limit") AS "limit", cella.minor(md.budget) AS budget, md.per, md.scope, sc.name AS "scopeName", NULL::text AS "right"
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate
      JOIN circle.circle c ON c.id = h.circle
@@ -64,7 +64,7 @@ export async function powers(db: Db, member: string): Promise<Power[]> {
      LEFT JOIN circle.circle sc ON sc.id = md.scope
      UNION ALL
      SELECT 'r' || g.id, g.power, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-       cella.cents(g."limit"), NULL, NULL, NULL, NULL, g."right"
+       cella.minor(g."limit"), NULL, NULL, NULL, NULL, g."right"
      FROM circle_person.rights($1, cella.verdict_date()) g
      ORDER BY power, "right" NULLS FIRST, "circleName", tenure NULLS LAST, mandate`,
     [member],

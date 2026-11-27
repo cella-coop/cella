@@ -163,8 +163,8 @@ test('a collective mandate wider than the one it is issued under is refused as i
   settled(await close({ motion }, as(camille)))
   const out = await carried(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'refused']])
-  assert.match(out[0].reason ?? '', /grants set-budget to web, issued by coordination, is wider than mandate \d+ it is issued under: its cap, up to 20000\.00 € a write, is wider than its parent's, up to 10000\.00 € a write/)
-  assert.deepEqual(await all(`SELECT m.grantee AS circle, cella.cents(m."limit")::int AS "limit" FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.power = 'set-budget' AND g.kind = 'circle'`), [
+  assert.match(out[0].reason ?? '', /grants set-budget to web, issued by coordination, is wider than mandate \d+ it is issued under: its cap, up to 20000\.00 EUR a write, is wider than its parent's, up to 10000\.00 EUR a write/)
+  assert.deepEqual(await all(`SELECT m.grantee AS circle, cella.minor(m."limit")::int AS "limit" FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.power = 'set-budget' AND g.kind = 'circle'`), [
     { circle: 'coordination', limit: 1000000 },
   ])
 })

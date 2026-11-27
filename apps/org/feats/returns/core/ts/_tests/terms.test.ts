@@ -169,7 +169,7 @@ test('approving makes each weighed basis\'s parts as the division registered for
     await db.query('ROLLBACK TO SAVEPOINT s')
     await db.query(`SELECT returns.register_division('hours', 'extender.by_time(varchar)')`)
     await db.query(`SELECT returns.divide('2024')`)
-    assert.deepEqual((await db.query(`SELECT worker, basis, quantity, cella.cents(amount) AS cents FROM returns.part WHERE distribution = '2024' ORDER BY basis, worker`)).rows, [
+    assert.deepEqual((await db.query(`SELECT worker, basis, quantity, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2024' ORDER BY basis, worker`)).rows, [
       { worker: 'a@x', basis: 'equal', quantity: '1', cents: '200000' },
       { worker: 'b@x', basis: 'hours', quantity: '600', cents: '300000' },
       { worker: 'a@x', basis: 'salary', quantity: '300000', cents: '500000' },

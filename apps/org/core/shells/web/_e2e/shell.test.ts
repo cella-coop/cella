@@ -389,7 +389,7 @@ test('Julien issues F-2026-0059, posted to the books, and its PDF opens from its
   const issued = await act('/invoices', 'issue', fields, julien)
   assert.deepEqual(issued, { op: 'invoice:invoice:issue', state: 'settled', entry: 3, then: [] })
   const made = await one<{ total: string; entry: string }>(
-    `SELECT cella.cents(i.total) AS total, p.entry FROM invoice.invoice i JOIN invoice_transaction.posting p ON p.invoice = i.id WHERE i.id = 'F-2026-0059'`,
+    `SELECT cella.minor(i.total) AS total, p.entry FROM invoice.invoice i JOIN invoice_transaction.posting p ON p.invoice = i.id WHERE i.id = 'F-2026-0059'`,
   )
   assert.deepEqual(made, { total: '122460', entry: 'je-0048' })
   const { text } = await page('/invoices/F-2026-0059')

@@ -33,7 +33,7 @@ after(async () => {
 
 test('a share folds under the id, the amount and the day its entry names, and one beyond the budget is refused', async () => {
   await fold(1, { project: 'folded-site', member: sacha, amount: 60000, circle: 'assembly', share: 9001, granted: '2041-02-03' })
-  assert.deepEqual((await db.query(`SELECT id, project, member, cella.cents(amount) AS cents, to_char(granted, 'YYYY-MM-DD') AS granted FROM membership_project.share WHERE project = 'folded-site'`)).rows, [
+  assert.deepEqual((await db.query(`SELECT id, project, member, cella.minor(amount) AS cents, to_char(granted, 'YYYY-MM-DD') AS granted FROM membership_project.share WHERE project = 'folded-site'`)).rows, [
     { id: '9001', project: 'folded-site', member: sacha, cents: '60000', granted: '2041-02-03' },
   ])
   await db.query('SAVEPOINT refused')

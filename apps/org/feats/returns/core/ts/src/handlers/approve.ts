@@ -29,7 +29,7 @@ export async function approve(input: Approve, deps: Deps): Promise<Outcome<(type
       await tx.query('SELECT returns.divide($1)', [input.distribution])
       parts = (
         await tx.query<{ worker: string; basis: string; quantity: string | null; cents: string | null }>(
-          'SELECT worker, basis, quantity, cella.cents(amount) AS cents FROM returns.part WHERE distribution = $1 ORDER BY worker, basis',
+          'SELECT worker, basis, quantity, cella.minor(amount) AS cents FROM returns.part WHERE distribution = $1 ORDER BY worker, basis',
           [input.distribution],
         )
       ).rows

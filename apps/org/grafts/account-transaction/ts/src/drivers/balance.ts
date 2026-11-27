@@ -21,7 +21,7 @@ export async function agrees(db: Db): Promise<{ agrees: boolean }> {
 export async function ledger(db: Db, code: string): Promise<Ledger> {
   const total = await db.query('SELECT debit, credit, balance FROM account_transaction.balance WHERE code = $1', [code])
   const { rows } = await db.query<Movement>(
-    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.cents(l.amount) AS cents
+    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS cents
      FROM transaction.line l JOIN transaction.entry e ON e.id = l.entry
      WHERE l.account = $1 ORDER BY e.date DESC, ${numbered('e.id', 'DESC')}, l.n`,
     [code],

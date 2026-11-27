@@ -1,7 +1,7 @@
 import type { Db, Read } from '@cella/org-db'
 import type { Detail, Distribution, Share } from '../models/distribution.ts'
 
-const columns = `d.id, d.year, cella.cents(d.surplus)::float8 AS surplus, d.basis,
+const columns = `d.id, d.year, cella.minor(d.surplus)::float8 AS surplus, d.basis,
   to_char(d.approved, 'YYYY-MM-DD') AS approved, to_char(d.distributed, 'YYYY-MM-DD') AS distributed,
   returns.share_of(d.id, 'work')::float8 AS work, returns.share_of(d.id, 'legal')::float8 AS legal,
   returns.share_of(d.id, 'development')::float8 AS development, returns.share_of(d.id, 'interest')::float8 AS interest`
@@ -27,7 +27,7 @@ export async function distribution(db: Db, id: string): Promise<Detail | null> {
     return null
   }
   const shares = await db.query<Share>(
-    `SELECT kind AS id, kind, percent::float8 AS percent, cella.cents(amount)::float8 AS amount
+    `SELECT kind AS id, kind, percent::float8 AS percent, cella.minor(amount)::float8 AS amount
      FROM returns.share WHERE distribution = $1
      ORDER BY array_position(ARRAY['work', 'legal', 'development', 'interest'], kind)`,
     [id],

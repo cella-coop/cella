@@ -16,7 +16,7 @@ export const postgres: Open = (tx: Db): Expenses => ({
     const { rows } = await tx.query<{ id: string; circle: string; net: string; vat: string | null; total: string }>(
       `INSERT INTO expense.expense AS e (member, day, label, category, net, vat, receipt, circle)
        VALUES ($1, $2, $3, $4, cella.amount($5), cella.amount($6), $7, coalesce($8, circle.assembly()))
-       RETURNING e.id, e.circle, cella.cents(e.net) AS net, cella.cents(e.vat) AS vat, expense.total(e) AS total`,
+       RETURNING e.id, e.circle, cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, expense.total(e) AS total`,
       [input.member, input.day, input.label, input.category, input.net, input.vat, input.receipt, input.circle ?? null],
     )
     const r = rows[0]

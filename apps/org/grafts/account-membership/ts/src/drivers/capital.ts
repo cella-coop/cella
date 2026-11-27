@@ -19,7 +19,7 @@ export const holders = 'SELECT account AS id, name AS holder FROM account_member
 // The statutes' capital clauses in force on the scope's day.
 export async function statutes(db: Db): Promise<Statutes | null> {
   const { rows } = await db.query<Statutes>(
-    `SELECT c.id AS terms, cella.cents(c.share)::float8 AS share, c.minimum, c.instalments, c.delay, c.repayments
+    `SELECT c.id AS terms, cella.minor(c.share)::float8 AS share, c.minimum, c.instalments, c.delay, c.repayments
      FROM account.terms c WHERE c.id = account.capital_for(cella.verdict_date())`,
   )
   return rows[0] ?? null

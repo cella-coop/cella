@@ -112,7 +112,7 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF OLD.approved IS NOT NULL
-    AND (NEW.approved, NEW.year, cella.cents(NEW.surplus), NEW.basis) IS DISTINCT FROM (OLD.approved, OLD.year, cella.cents(OLD.surplus), OLD.basis) THEN
+    AND (NEW.approved, NEW.year, cella.minor(NEW.surplus), NEW.basis) IS DISTINCT FROM (OLD.approved, OLD.year, cella.minor(OLD.surplus), OLD.basis) THEN
     RAISE EXCEPTION 'the % surplus was approved on %', OLD.year, OLD.approved
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -143,7 +143,7 @@ CREATE TRIGGER share_fixed BEFORE INSERT OR UPDATE OR DELETE ON returns.share
 -- A share's amount in cents, nothing where the split holds none.
 CREATE FUNCTION returns.share_of(ref text, of text) RETURNS bigint
 LANGUAGE sql STABLE
-RETURN coalesce((SELECT cella.cents(s.amount) FROM returns.share s WHERE s.distribution = ref AND s.kind = of), 0);
+RETURN coalesce((SELECT cella.minor(s.amount) FROM returns.share s WHERE s.distribution = ref AND s.kind = of), 0);
 
 -- The cents of a distribution's work share each basis divides, by its
 -- year's terms, to the cent: the work share split by the terms' weights
@@ -203,7 +203,7 @@ RETURNS TABLE (basis text, parts bigint, portion bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT b.kind,
-         coalesce((SELECT sum(cella.cents(p.amount)) FROM returns.part p WHERE p.distribution = ref AND p.basis = b.kind), 0)::bigint,
+         coalesce((SELECT sum(cella.minor(p.amount)) FROM returns.part p WHERE p.distribution = ref AND p.basis = b.kind), 0)::bigint,
          returns.portion(ref, b.kind)
   FROM unnest(ARRAY['salary', 'hours', 'equal']) WITH ORDINALITY AS b (kind, n)
   ORDER BY b.n;
@@ -213,10 +213,10 @@ END;
 -- all and by basis, owned by the circle that owns its distribution.
 CREATE VIEW returns.statement AS
 SELECT p.distribution || ':' || p.worker AS id, p.distribution, d.year, p.worker, d.circle,
-       sum(cella.cents(p.amount))::bigint AS amount,
-       coalesce(sum(cella.cents(p.amount)) FILTER (WHERE p.basis = 'salary'), 0)::bigint AS salary,
-       coalesce(sum(cella.cents(p.amount)) FILTER (WHERE p.basis = 'hours'), 0)::bigint AS hours,
-       coalesce(sum(cella.cents(p.amount)) FILTER (WHERE p.basis = 'equal'), 0)::bigint AS equal
+       sum(cella.minor(p.amount))::bigint AS amount,
+       coalesce(sum(cella.minor(p.amount)) FILTER (WHERE p.basis = 'salary'), 0)::bigint AS salary,
+       coalesce(sum(cella.minor(p.amount)) FILTER (WHERE p.basis = 'hours'), 0)::bigint AS hours,
+       coalesce(sum(cella.minor(p.amount)) FILTER (WHERE p.basis = 'equal'), 0)::bigint AS equal
 FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
 GROUP BY p.distribution, d.year, p.worker, d.circle;
@@ -237,18 +237,18 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution, 'is named')
     WHEN d.approved IS DISTINCT FROM cella.verdict_date() THEN d.id || ' was not approved by this write'
     WHEN cella.verdict_date() < make_date(d.year + 1, 1, 1) THEN d.year || ' is not over'
-    WHEN (SELECT coalesce(sum(cella.cents(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id) <> cella.cents(d.surplus)
+    WHEN (SELECT coalesce(sum(cella.minor(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id) <> cella.minor(d.surplus)
       THEN d.id || '''s shares make '
-        || (SELECT coalesce(sum(cella.cents(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id)
-        || ' cents, not its surplus of ' || cella.cents(d.surplus)
+        || (SELECT coalesce(sum(cella.minor(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id)
+        || ' cents, not its surplus of ' || cella.minor(d.surplus)
     WHEN EXISTS (
       SELECT FROM returns.share s
-      WHERE s.distribution = d.id AND abs(cella.cents(s.amount) * 100 - cella.cents(d.surplus) * s.percent) >= 100
+      WHERE s.distribution = d.id AND abs(cella.minor(s.amount) * 100 - cella.minor(d.surplus) * s.percent) >= 100
     ) THEN d.id || '''s ' || (
       SELECT min(s.kind) FROM returns.share s
-      WHERE s.distribution = d.id AND abs(cella.cents(s.amount) * 100 - cella.cents(d.surplus) * s.percent) >= 100
+      WHERE s.distribution = d.id AND abs(cella.minor(s.amount) * 100 - cella.minor(d.surplus) * s.percent) >= 100
     ) || ' share is not its percent of the surplus'
-    WHEN returns.share_of(d.id, 'work') * 4 < cella.cents(d.surplus)
+    WHEN returns.share_of(d.id, 'work') * 4 < cella.minor(d.surplus)
       THEN d.id || '''s work share is under 25 % of the surplus (loi 78-763, art. 33, 3°)'
     WHEN returns.share_of(d.id, 'interest') > returns.share_of(d.id, 'legal') + returns.share_of(d.id, 'development')
       THEN d.id || '''s interest on capital exceeds what it puts in reserve (loi 78-763, art. 33, 4°)'

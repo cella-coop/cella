@@ -40,13 +40,13 @@ after(async () => {
 test('a record makes the bill under its id, its lines and amounts as its entry keeps them, and a merged one adds nothing', async () => {
   await fold('fold_record', 1, 'bill:bill:record', recorded('bi-9901', 'FA-9901'))
   assert.deepEqual(await one(`SELECT supplier, reference, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, label, category,
-                                     cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total,
+                                     cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
                                      to_char(recorded, 'YYYY-MM-DD') AS recorded, recorder, status
                               FROM bill.bill WHERE id = 'bi-9901'`), {
     supplier: 'Imprimerie du Parc', reference: 'FA-9901', issued: '2041-02-03', due: '2041-03-05', label: 'Paper stock', category: '606',
     net: '120000', vat: '24000', total: '144000', recorded: '2041-02-03', recorder: julien, status: 'recorded',
   })
-  assert.deepEqual((await db.query(`SELECT n, description, quantity::text, cella.cents(unit_price) AS unit_price, cella.cents(amount) AS amount, vat_rate::text
+  assert.deepEqual((await db.query(`SELECT n, description, quantity::text, cella.minor(unit_price) AS unit_price, cella.minor(amount) AS amount, vat_rate::text
                                      FROM bill.line WHERE bill = 'bi-9901' ORDER BY n`)).rows, [
     { n: 1, description: 'Paper, forty reams', quantity: '40.000', unit_price: '3000', amount: '120000', vat_rate: '20.00' },
   ])

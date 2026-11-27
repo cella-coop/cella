@@ -7,7 +7,7 @@ import type { Account, Drawing } from '../models/draw.ts'
 export async function account(db: Db, member: string, actor: string | null): Promise<Account> {
   const { rows } = await db.query<{ account: string | null; frozen: boolean; allowance: string | null; drawn: string; balance: string; subscribed: string | null }>(
     `SELECT w.account, w.frozen, w.allowance, w.drawn,
-            coalesce((SELECT sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END)
+            coalesce((SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
                       FROM transaction.line l WHERE l.account = w.account), 0) AS balance,
             s.entry AS subscribed
      FROM account_membership_transaction.drawn w
@@ -16,7 +16,7 @@ export async function account(db: Db, member: string, actor: string | null): Pro
     [member],
   )
   const draws = await db.query<Drawing>(
-    `SELECT d.entry AS id, d.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.cents(d.amount)::float8 AS amount
+    `SELECT d.entry AS id, d.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(d.amount)::float8 AS amount
      FROM account_membership_transaction.draw d JOIN transaction.entry e ON e.id = d.entry
      WHERE d.member = $1 ORDER BY e.date DESC, d.entry DESC`,
     [member],

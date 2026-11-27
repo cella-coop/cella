@@ -16,13 +16,13 @@ export async function called(db: Db, member: string): Promise<Called> {
     [member],
   )
   const payments = await db.query<Payment>(
-    `SELECT p.entry AS id, p.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.cents(p.amount)::float8 AS amount, p.via
+    `SELECT p.entry AS id, p.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(p.amount)::float8 AS amount, p.via
      FROM account_membership_transaction.paid p JOIN transaction.entry e ON e.id = p.entry
      WHERE p.member = $1 ORDER BY e.date DESC, p.entry DESC`,
     [member],
   )
   const repayments = await db.query<Repayment>(
-    `SELECT r.member || '~' || r.n AS id, r.n, to_char(r.due, 'YYYY-MM-DD') AS due, cella.cents(r.amount)::float8 AS amount,
+    `SELECT r.member || '~' || r.n AS id, r.n, to_char(r.due, 'YYYY-MM-DD') AS due, cella.minor(r.amount)::float8 AS amount,
             r.entry, to_char(r.paid, 'YYYY-MM-DD') AS paid
      FROM account_membership_transaction.repayment r WHERE r.member = $1 ORDER BY r.n`,
     [member],

@@ -2,7 +2,7 @@ import { literal, numbered, type Db, type Read } from '@cella/org-db'
 import { categories, type Expense } from '../../../shared/models/expense.ts'
 
 const fields = (category: string) => `e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, ${category} AS category,
-  cella.cents(e.net)::float8 AS net, cella.cents(e.vat)::float8 AS vat, expense.total(e)::float8 AS total, e.receipt, e.status,
+  cella.minor(e.net)::float8 AS net, cella.minor(e.vat)::float8 AS vat, expense.total(e)::float8 AS total, e.receipt, e.status,
   to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
   to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed`
 const columns = fields('e.category')

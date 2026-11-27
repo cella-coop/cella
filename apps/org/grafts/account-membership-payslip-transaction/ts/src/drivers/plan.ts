@@ -6,7 +6,7 @@ import type { Instalment, Plan, Withheld } from '../models/plan.ts'
 // less those their pay withheld already.
 export async function plan(db: Db, member: string, actor: string | null): Promise<Plan> {
   const { rows } = await db.query<{ instalments: number | null; each: string | null; since: string | null; unpaid: string | null; allowed: number | null }>(
-    `SELECT p.instalments, cella.cents(p.each) AS each, to_char(p.since, 'YYYY-MM-DD') AS since, c.unpaid,
+    `SELECT p.instalments, cella.minor(p.each) AS each, to_char(p.since, 'YYYY-MM-DD') AS since, c.unpaid,
             (SELECT greatest(t.instalments - (SELECT count(*) FROM account_membership_payslip_transaction.withheld w WHERE w.member = x.member), 0)::integer
              FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())) AS allowed
      FROM (SELECT $1::text AS member) x
@@ -15,7 +15,7 @@ export async function plan(db: Db, member: string, actor: string | null): Promis
     [member],
   )
   const withheld = await db.query<Instalment>(
-    `SELECT w.month || '~' || w.member AS id, w.month, cella.cents(w.amount)::float8 AS amount, w.entry
+    `SELECT w.month || '~' || w.member AS id, w.month, cella.minor(w.amount)::float8 AS amount, w.entry
      FROM account_membership_payslip_transaction.withheld w WHERE w.member = $1 ORDER BY w.month DESC`,
     [member],
   )
@@ -36,7 +36,7 @@ export async function plan(db: Db, member: string, actor: string | null): Promis
 export async function withheld(db: Db, id: string): Promise<Withheld | null> {
   const [month, member] = id.split('~')
   const { rows } = await db.query<Withheld>(
-    `SELECT cella.cents(w.amount)::float8 AS amount, w.entry, cella.cents(s.net)::float8 AS net
+    `SELECT cella.minor(w.amount)::float8 AS amount, w.entry, cella.minor(s.net)::float8 AS net
      FROM account_membership_payslip_transaction.withheld w
      LEFT JOIN payslip.payslip s ON s.month = w.month AND s.member = w.member
      WHERE w.month = $1 AND w.member = $2`,

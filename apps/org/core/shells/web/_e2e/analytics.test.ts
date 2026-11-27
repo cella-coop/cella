@@ -113,7 +113,7 @@ test('each project\'s time by month adds up to its burn: minutes, and spent and 
 })
 
 test('the payroll by month adds up to every payslip, to the cent', async () => {
-  const [slips] = await all(su, `SELECT count(*)::text AS n, sum(cella.cents(gross))::text AS gross, sum(cella.cents(net))::text AS net FROM payslip.payslip`)
+  const [slips] = await all(su, `SELECT count(*)::text AS n, sum(cella.minor(gross))::text AS gross, sum(cella.minor(net))::text AS net FROM payslip.payslip`)
   const [months] = await all(analytics, 'SELECT sum(payslips)::text AS n, sum(gross)::text AS gross, sum(net)::text AS net FROM payslip.months')
   assert.deepEqual(months, slips)
 })

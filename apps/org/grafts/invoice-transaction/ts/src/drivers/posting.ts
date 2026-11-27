@@ -5,7 +5,7 @@ import type { Posted } from '../models/posting.ts'
 export async function postings(db: Db, invoice: string): Promise<Posted[]> {
   const { rows } = await db.query<Posted>(
     `SELECT p.entry || '/' || l.n AS id, p.entry, p.event, to_char(e.date, 'YYYY-MM-DD') AS date, l.account, l.side,
-            cella.cents(l.amount) AS cents
+            cella.minor(l.amount) AS cents
      FROM invoice_transaction.posting p
      JOIN transaction.entry e ON e.id = p.entry
      JOIN transaction.line l ON l.entry = p.entry

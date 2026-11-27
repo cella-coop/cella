@@ -71,7 +71,7 @@ test('only the app\'s core, the feats it joins and its lower grafts are migrated
 })
 
 const lines = async (entry: string) =>
-  (await db.query(`SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [entry])).rows
+  (await db.query(`SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [entry])).rows
 
 test('no trigger subscribes an admission: admitted alone, Inès holds no account and owes nothing', async () => {
   await db.query('BEGIN')
@@ -210,7 +210,7 @@ test('a member who leaves has their capital withdrawn by the write that follows:
   await db.query('COMMIT')
   assert.deepEqual({ owed: value.owed, cancelled: value.cancelled, repayments: value.repayments }, { owed: 60000, cancelled: 0, repayments: 3 })
   assert.deepEqual(await lines(value.entry), [{ account: '101301', side: 'debit', cents: '60000' }, { account: '4567', side: 'credit', cents: '60000' }])
-  const drawn = (await db.query(`SELECT n, to_char(due, 'YYYY-MM-DD') AS due, cella.cents(amount) AS cents FROM account_membership_transaction.repayment WHERE member = $1 ORDER BY n`, [hugo])).rows
+  const drawn = (await db.query(`SELECT n, to_char(due, 'YYYY-MM-DD') AS due, cella.minor(amount) AS cents FROM account_membership_transaction.repayment WHERE member = $1 ORDER BY n`, [hugo])).rows
   assert.deepEqual(drawn, [
     { n: 1, due: '2027-10-31', cents: '20000' },
     { n: 2, due: '2028-10-31', cents: '20000' },

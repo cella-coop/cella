@@ -30,4 +30,4 @@ CREATE POLICY writes ON transaction.line FOR INSERT TO cella_app WITH CHECK (tru
 CREATE FUNCTION transaction.amount(entry text) RETURNS bigint
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
-RETURN (SELECT coalesce(sum(cella.cents(l.amount)), 0)::bigint FROM transaction.line l WHERE l.entry = amount.entry AND l.side = 'debit');
+RETURN (SELECT coalesce(sum(cella.minor(l.amount)), 0)::bigint FROM transaction.line l WHERE l.entry = amount.entry AND l.side = 'debit');

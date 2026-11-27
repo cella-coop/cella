@@ -53,9 +53,9 @@ export const issuing = (input: Issue): Write<Issued> => {
            RETURNING n, description, quantity, unit_price, amount, vat_rate
          )
          SELECT id, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, seller,
-                cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total,
+                cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
                 (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
-                   'unit_price', cella.cents(l.unit_price), 'amount', cella.cents(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
+                   'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
                  FROM lined l) AS priced
          FROM made`,
         [input.series, input.bill_to, input.label, input.due ?? null, JSON.stringify(input.lines), input.bill_address],

@@ -48,7 +48,7 @@ test('a milestone folds complete keeping its first day, a budget set, and an arc
   await fold('fold_complete', 5, 'project:milestone:complete', { project: 'folded-shop', circle: 'folded', n: 1, completed: '2041-03-09' })
   assert.deepEqual(await one(`SELECT to_char(completed, 'YYYY-MM-DD') AS completed FROM project.milestone WHERE project = 'folded-shop' AND n = 1`), { completed: '2041-03-01' })
   await fold('fold_budget', 6, 'project:project:budget', { project: 'folded-shop', amount: 950000, circle: 'folded' })
-  assert.deepEqual(await one(`SELECT cella.cents(budget) AS cents FROM project.project WHERE id = 'folded-shop'`), { cents: '950000' })
+  assert.deepEqual(await one(`SELECT cella.minor(budget) AS cents FROM project.project WHERE id = 'folded-shop'`), { cents: '950000' })
   await fold('fold_archive', 7, 'project:project:archive', { project: 'folded-shop', circle: 'folded', archived: '2041-04-01' })
   await fold('fold_archive', 8, 'project:project:archive', { project: 'folded-shop', circle: 'folded', archived: '2041-04-01' })
   assert.deepEqual(await one(`SELECT to_char(archived, 'YYYY-MM-DD') AS archived FROM project.project WHERE id = 'folded-shop'`), { archived: '2041-04-01' })

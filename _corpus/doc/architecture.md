@@ -2862,6 +2862,24 @@ re-implements one; the browser may preview a guard through the primitives
 compiled to WASM. No tool can see a guard's logic copied into TypeScript;
 review holds it.
 
+### Money
+
+An amount is an integer of **minor units**, the smallest unit of its
+currency: cents of a euro, whole krónur of Iceland's ISK, thousandths
+of Kuwait's dinar. Every amount a slice stores is `cella.amount`, a
+positive count of minor units whose text is that count, `1250`; it
+holds no currency and no decimal point. A currency's code and its
+**exponent**, the number of minor digits ISO 4217 gives it, are a table
+the notary holds, `cella.currency`, and every decimal is read and
+written by it: `cella.parse('12.50', 'EUR')` is `1250`, past the
+exponent refused and never rounded, `cella.decimal(5000, 'ISK')` is
+`5000`, `cella.to_numeric(amount, currency)` the exact value in major
+units, and `cella.minor(amount)` the count, which an analytical view
+shares. No code divides by a hundred. A policy's amount is written with
+its currency, `3 000 €` or `3 000 EUR`, and the register keeps it in
+that currency's minor units beside its code
+([policies](#policies)).
+
 ### Migrations
 
 Migrations cascade down the feat tree: a node's core first, the
@@ -2916,7 +2934,7 @@ Each slice that has something to share publishes it in its **analytical
 contract**, `sql/analytics.sql` beside its migrations: views in its own
 schema, each with the columns it agrees to share, and comments on them.
 A view reads what the slice's other SQL may read ([above](#sql)), its
-amounts in cents (`cella.cents`), and its columns are plain types any
+amounts in minor units (`cella.minor`), and its columns are plain types any
 client reads. A slice that holds only guards or registries publishes
 none; a feat's contract shares its collection, and a graft's what it
 joins, such as `account_transaction.movements`, the journal by account
@@ -4569,7 +4587,7 @@ name, `{name: value}`:
 Associations and small coops pay the solidarity rate, {rate: 20 %} below the rate card
 ```
 
-The value's type is how it is written: `3 000 €` an amount in cents,
+The value's type is how it is written: `3 000 €` or `3 000 EUR` an amount in the minor units of its currency,
 `20 %` a share, `2026-01-01` or `1 January 2026` a day, `10` a number; a
 value named `role` or `power`, or ending so, a role's or a power's id;
 anything else text. A policy may carry a friendly wording beside the

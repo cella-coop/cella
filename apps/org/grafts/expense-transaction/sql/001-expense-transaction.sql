@@ -22,8 +22,8 @@ BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM expense.expense e
   CROSS JOIN LATERAL (VALUES
-    ('charge', e.category, 'debit', cella.cents(e.net)),
-    ('charge', '44566', 'debit', cella.cents(e.vat)),
+    ('charge', e.category, 'debit', cella.minor(e.net)),
+    ('charge', '44566', 'debit', cella.minor(e.vat)),
     ('charge', '421', 'credit', expense.total(e)),
     ('payment', '421', 'debit', expense.total(e)),
     ('payment', '512', 'credit', expense.total(e))
@@ -45,9 +45,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.cents(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.cents(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event

@@ -16,7 +16,7 @@ export const distributing = (input: Distribute): Write<Distributed> => ({
   state: async (tx) => {
     const { rows } = await tx.query<{ distributed: string; year: number; surplus: string }>(
       `UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = $1
-       RETURNING to_char(distributed, 'YYYY-MM-DD') AS distributed, year, cella.cents(surplus) AS surplus`,
+       RETURNING to_char(distributed, 'YYYY-MM-DD') AS distributed, year, cella.minor(surplus) AS surplus`,
       [input.distribution],
     )
     const d = rows[0]

@@ -12,8 +12,8 @@ CREATE TABLE project_timesheet.cost (
 -- on its day.
 CREATE OR REPLACE VIEW project_timesheet.costed AS
 SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.billable,
-       (SELECT cella.cents(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
-       (SELECT cella.cents(c.hourly) FROM project_timesheet.cost c WHERE c.since <= e.day ORDER BY c.since DESC LIMIT 1) AS cost
+       (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
+       (SELECT cella.minor(c.hourly) FROM project_timesheet.cost c WHERE c.since <= e.day ORDER BY c.since DESC LIMIT 1) AS cost
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry;
 
@@ -29,8 +29,8 @@ SELECT project,
        coalesce(round(sum(hours * cost)), 0)::bigint AS cost
 FROM (
   SELECT b.project, e.minutes / 60.0 AS hours, e.billable,
-         (SELECT cella.cents(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
-         (SELECT cella.cents(c.hourly) FROM project_timesheet.cost c WHERE c.since <= e.day ORDER BY c.since DESC LIMIT 1) AS cost
+         (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
+         (SELECT cella.minor(c.hourly) FROM project_timesheet.cost c WHERE c.since <= e.day ORDER BY c.since DESC LIMIT 1) AS cost
   FROM project_timesheet.booking b
   JOIN timesheet.entry e ON e.id = b.entry
 ) t
@@ -57,8 +57,8 @@ CREATE FUNCTION project_timesheet.forecast(day date)
 RETURNS TABLE (project text, budget bigint, spent bigint, burn numeric, elapsed numeric, forecast bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT p.id, cella.cents(p.budget)::bigint, coalesce(b.spent, 0)::bigint,
-         CASE WHEN p.budget IS NOT NULL AND cella.cents(p.budget) > 0 THEN round(100.0 * coalesce(b.spent, 0) / cella.cents(p.budget), 1) END,
+  SELECT p.id, cella.minor(p.budget)::bigint, coalesce(b.spent, 0)::bigint,
+         CASE WHEN p.budget IS NOT NULL AND cella.minor(p.budget) > 0 THEN round(100.0 * coalesce(b.spent, 0) / cella.minor(p.budget), 1) END,
          x.elapsed,
          CASE WHEN x.elapsed > 0 THEN round(coalesce(b.spent, 0) / x.elapsed)::bigint END
   FROM project.project p

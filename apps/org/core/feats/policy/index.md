@@ -45,9 +45,12 @@ and graft reads it. What joins it to the circles is core's graft
   once as `{name: value}`, and its friendly wording, if any, which never
   binds and marks none.
 - `policy.value`: each value the legal wording marks, in the order it
-  reads: its name, its type (`amount` in cents, `share` in percent,
-  `day`, `number`, `role`, `power` or `text`), as written and typed,
-  and which way is stricter (`stricter`, `more` or `less`), where its
+  reads: its name, its type (`amount` in the minor units of its
+  currency, `share` in percent, `day`, `number`, `role`, `power` or
+  `text`), as written and typed, an amount's currency (`currency`),
+  written `€` for the euro or as a code `cella.currency` holds, `3 000
+  EUR`, and parsed by its exponent, a decimal past it refused, and
+  which way is stricter (`stricter`, `more` or `less`), where its
   mark says so after a bar, `{account_minimum: 20 | more is stricter}`.
 
 Its functions:

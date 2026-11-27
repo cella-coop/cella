@@ -25,8 +25,8 @@ BEGIN
     RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status
       USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF OLD.status <> 'draft' AND (expense.total(NEW), cella.cents(NEW.vat), NEW.category, NEW.day, NEW.member)
-    IS DISTINCT FROM (expense.total(OLD), cella.cents(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
+  IF OLD.status <> 'draft' AND (expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
+    IS DISTINCT FROM (expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
     RAISE EXCEPTION '% was submitted: its figures never change', OLD.id
       USING ERRCODE = 'triggered_action_exception';
   END IF;

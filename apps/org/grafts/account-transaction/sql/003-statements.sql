@@ -10,7 +10,7 @@ RETURNS TABLE (rubric text, code text, label text, amount bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT r.id, a.code, a.label,
-         sum(CASE WHEN l.side = r.side THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END)::bigint
+         sum(CASE WHEN l.side = r.side THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)::bigint
   FROM transaction.line l
   JOIN transaction.entry e ON e.id = l.entry
   JOIN account.account a ON a.code = l.account

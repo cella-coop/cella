@@ -2,8 +2,8 @@ import type { Db, Read } from '@cella/org-db'
 import type { Payslip } from '../models/payslip.ts'
 
 const columns = `p.month || '~' || p.member AS id, p.month, p.member, (p.minutes / 60.0)::float8 AS hours,
-  cella.cents(p.gross)::float8 AS gross, cella.cents(p.employee)::float8 AS employee, cella.cents(p.employer)::float8 AS employer,
-  cella.cents(p.net)::float8 AS net, (cella.cents(p.gross) + cella.cents(p.employer))::float8 AS cost,
+  cella.minor(p.gross)::float8 AS gross, cella.minor(p.employee)::float8 AS employee, cella.minor(p.employer)::float8 AS employer,
+  cella.minor(p.net)::float8 AS net, (cella.minor(p.gross) + cella.minor(p.employer))::float8 AS cost,
   CASE WHEN r.paid IS NOT NULL THEN 'paid' WHEN r.approved IS NOT NULL THEN 'approved' ELSE 'prepared' END AS state,
   to_char(r.generated, 'YYYY-MM-DD') AS generated, to_char(r.approved, 'YYYY-MM-DD') AS approved, r.approver,
   to_char(r.paid, 'YYYY-MM-DD') AS paid`

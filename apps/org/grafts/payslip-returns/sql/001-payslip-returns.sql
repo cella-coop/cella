@@ -11,7 +11,7 @@ BEGIN ATOMIC
   SELECT s.member, sum(s.gross)::bigint
   FROM generate_series(1, 12) AS m (n)
   CROSS JOIN LATERAL (
-    SELECT DISTINCT ON (x.member) x.member, x.until, cella.cents(x.gross) AS gross
+    SELECT DISTINCT ON (x.member) x.member, x.until, cella.minor(x.gross) AS gross
     FROM payslip.salary x
     WHERE x."from" <= make_date(basis.year, m.n, 1)
     ORDER BY x.member, x."from" DESC
@@ -85,9 +85,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT v.worker, v.basis, v.quantity, v.cents FROM payslip_returns.division(d.id) v)
       EXCEPT ALL
-      (SELECT p.worker, p.basis, p.quantity, cella.cents(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
     ) OR EXISTS (
-      (SELECT p.worker, p.basis, p.quantity, cella.cents(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
       EXCEPT ALL
       (SELECT v.worker, v.basis, v.quantity, v.cents FROM payslip_returns.division(d.id) v)
     ) THEN d.id || '''s parts by pay and in equal parts are not its work share divided among those with a salary in ' || d.year

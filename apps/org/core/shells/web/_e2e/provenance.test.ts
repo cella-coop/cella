@@ -129,11 +129,11 @@ test('coordination, under the assembly\'s mandate, grants Web\'s lead approve-ex
     ['motion:policy:adopt', 'refused'],
     ['motion:policy:adopt', 'refused'],
   ])
-  assert.match(out[1].reason ?? '', /its cap, within 2000\.00 € a month, is wider than its parent's, within 1000\.00 € a month/)
+  assert.match(out[1].reason ?? '', /its cap, within 2000\.00 EUR a month, is wider than its parent's, within 1000\.00 EUR a month/)
   assert.match(out[2].reason ?? '', /it outlasts its parent, which ends on 2027-12-31/)
   assert.deepEqual(
     await all(
-      `SELECT m.grantee, m.issuer, p.grantee AS parent, cella.cents(m.budget)::int AS budget, to_char(m.until, 'YYYY-MM-DD') AS until
+      `SELECT m.grantee, m.issuer, p.grantee AS parent, cella.minor(m.budget)::int AS budget, to_char(m.until, 'YYYY-MM-DD') AS until
        FROM circle.mandate m LEFT JOIN circle.mandate p ON p.id = m.parent
        WHERE m.power = 'approve-expense' AND m.grantee IN ('coordination', 'web-lead') ORDER BY m.id`,
     ),

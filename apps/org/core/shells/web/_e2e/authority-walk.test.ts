@@ -70,7 +70,7 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
 // The mandate a grantee holds for a power, the latest granted.
 const mandate = (grantee: string, power: string) =>
   one<{ id: string; policy: string; limit: number | null; revoked: string | null }>(
-    `SELECT id::text, policy, cella.cents("limit")::int AS "limit", to_char(revoked, 'YYYY-MM-DD') AS revoked
+    `SELECT id::text, policy, cella.minor("limit")::int AS "limit", to_char(revoked, 'YYYY-MM-DD') AS revoked
      FROM circle.mandate WHERE grantee = $1 AND power = $2 ORDER BY id DESC LIMIT 1`,
     [grantee, power],
   )
@@ -120,7 +120,7 @@ after(async () => {
 test('the print buyer\'s approve-bill reads its chain from the assembly\'s root, three deep, each narrower than the one above', async () => {
   const deepest = await mandate('print-buyer', 'approve-bill')
   assert.deepEqual(
-    await all(`SELECT c.grantee, c.issuer, cella.cents(m."limit")::int AS "limit", m.scope, c.depth FROM circle.chain($1) c JOIN circle.mandate m ON m.id = c.id ORDER BY c.depth`, [deepest.id]),
+    await all(`SELECT c.grantee, c.issuer, cella.minor(m."limit")::int AS "limit", m.scope, c.depth FROM circle.chain($1) c JOIN circle.mandate m ON m.id = c.id ORDER BY c.depth`, [deepest.id]),
     [
       { grantee: 'coordination', issuer: 'ag', limit: 300000, scope: null, depth: 0 },
       { grantee: 'operations', issuer: 'coordination', limit: 200000, scope: null, depth: 1 },
@@ -137,7 +137,7 @@ test('Sofia is refused a bill recorded, the paper bill over her limit and the re
   ))
   assert.match(none, new RegExp(`^the actor holds no mandate for record-bill over brand's records: it is held by finance in operations \\(mandate ${(await mandate('finance', 'record-bill')).id}, issued by ag\\)`))
   const over = reason(await approve({ bill: paper }, as(sofia)))
-  assert.match(over, new RegExp(`^the actor holds no mandate for approve-bill up to 1440\\.00 €: mandate ${hers} grants it to print-buyer in brand up to 1200\\.00 € a write, issued by operations; a motion of operations raising its limit to 1440\\.00 €`))
+  assert.match(over, new RegExp(`^the actor holds no mandate for approve-bill up to 1440\\.00 EUR: mandate ${hers} grants it to print-buyer in brand up to 1200\\.00 EUR a write, issued by operations; a motion of operations raising its limit to 1440\\.00 EUR`))
   const outside = reason(await approve({ bill: rent }, as(sofia)))
   assert.match(outside, new RegExp(`^the actor holds approve-bill by no mandate covering ag's records: mandate ${hers} grants it to print-buyer in brand over brand's records, issued by operations`))
   for (const r of [none, over, outside]) {
@@ -296,7 +296,7 @@ unseeded('before any close: the chain, Sofia\'s powers and refusals, Brand\'s Pr
 
     const over = await approving(w, paper)
     assert.equal(over.early, false, `${w.at}: her limit is judged once the amount is given, on pressing Approve`)
-    assert.match(over.said, /up to 1440\.00 €: mandate \d+ grants it to print-buyer in brand up to 1200\.00 € a write/, `${w.at}: over her limit`)
+    assert.match(over.said, /up to 1440\.00 EUR: mandate \d+ grants it to print-buyer in brand up to 1200\.00 EUR a write/, `${w.at}: over her limit`)
     await w.shot('3-refused-over')
     const outside = await approving(w, rent)
     assert.equal(outside.early, true, `${w.at}: outside her scope, Approve is unavailable before she presses it`)
@@ -363,7 +363,7 @@ unseeded('the grant, the change and m-2026-013 close, Sofia may record and appro
     [{ grantee: 'coordination' }, { grantee: 'operations' }, { grantee: 'print-buyer' }, { grantee: 'print-buyer' }, { grantee: 'finance' }],
   )
   assert.deepEqual(await all(`SELECT grantee FROM circle.mandate WHERE power = 'approve-bill' AND revoked IS NULL ORDER BY id`), [{ grantee: 'manager' }])
-  assert.match(reason(await approve({ bill: paper }, as(sofia))), /^the actor holds no mandate for approve-bill up to 1440\.00 €: mandate \d+ grants it to print-buyer in brand, revoked on 2026-10-31; a motion of operations granting it anew would allow it$/)
+  assert.match(reason(await approve({ bill: paper }, as(sofia))), /^the actor holds no mandate for approve-bill up to 1440\.00 EUR: mandate \d+ grants it to print-buyer in brand, revoked on 2026-10-31; a motion of operations granting it anew would allow it$/)
 })
 
 unseeded('two closes on one day under coordination\'s, the change and m-2026-014, each page naming only what its own close revoked', async () => {

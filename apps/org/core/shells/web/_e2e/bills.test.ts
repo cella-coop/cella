@@ -40,7 +40,7 @@ const balanced = async () => {
   assert.equal(t.debit, t.credit, 'the trial balance agrees')
 }
 const lines = (entry: string) =>
-  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
+  all<{ account: string; side: string; cents: string }>('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n', [entry])
 // The year's result on the income statement, in cents: income less
 // expenses.
 const result = async () =>
@@ -77,7 +77,7 @@ after(async () => {
 })
 
 test('the seed carries seven bills, recorded and not yet in the books', async () => {
-  const bills = await all<{ id: string; status: string; total: string }>('SELECT id, status, cella.cents(total) AS total FROM bill.bill WHERE id < \'bi-1000\' ORDER BY id')
+  const bills = await all<{ id: string; status: string; total: string }>('SELECT id, status, cella.minor(total) AS total FROM bill.bill WHERE id < \'bi-1000\' ORDER BY id')
   assert.deepEqual(bills, [
     { id: 'bi-0001', status: 'recorded', total: '144000' },
     { id: 'bi-0002', status: 'recorded', total: '108000' },
@@ -177,12 +177,12 @@ test('beyond the manager\'s 5 000 € an approval is refused, and beyond Julien\
   const big = await record(press('FA-2026-1203', 5_000_00), as(julien))
   const huge = big.state === 'settled' ? big.value.bill : ''
   const over = await approve({ bill: huge }, as(camille))
-  assert.match(reason(over), /the actor holds no mandate for approve-bill up to 6000\.00 €/)
+  assert.match(reason(over), /the actor holds no mandate for approve-bill up to 6000\.00 EUR/)
 
   const run = await record(press('FA-2026-1204', 3_500_00), as(julien))
   const within = run.state === 'settled' ? run.value.bill : ''
   assert.equal((await approve({ bill: within }, as(camille))).state, 'settled')
   const beyond = await pay({ bill: within }, as(julien))
-  assert.match(reason(beyond), /the actor holds no mandate for pay-supplier up to 4200\.00 €/)
+  assert.match(reason(beyond), /the actor holds no mandate for pay-supplier up to 4200\.00 EUR/)
   await balanced()
 })

@@ -6,7 +6,7 @@ import type { Employed, Figure, Movement, Owed } from '../models/returns.ts'
 // of their capital account with the balance after each.
 export async function employed(db: Db, statement: string): Promise<Employed | null> {
   const { rows } = await db.query<{ part: string; worker: string; shares: number | null; capital: string | null; until: string | null; account: string | null; entry: string | null }>(
-    `SELECT s.amount AS part, s.worker, c.shares, cella.cents(c.amount) AS capital, to_char(c.until, 'YYYY-MM-DD') AS until, c.account, c.entry
+    `SELECT s.amount AS part, s.worker, c.shares, cella.minor(c.amount) AS capital, to_char(c.until, 'YYYY-MM-DD') AS until, c.account, c.entry
      FROM returns.statement s
      JOIN returns.distribution d ON d.id = s.distribution AND d.distributed IS NOT NULL
      LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
@@ -18,8 +18,8 @@ export async function employed(db: Db, statement: string): Promise<Employed | nu
     return null
   }
   const lines = await db.query<Movement>(
-    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.cents(l.amount)::float8 AS amount,
-       sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END)
+    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount)::float8 AS amount,
+       sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
          OVER (ORDER BY e.date, l.entry, l.n)::float8 AS balance
      FROM transaction.line l
      JOIN transaction.entry e ON e.id = l.entry
@@ -97,8 +97,8 @@ export async function owed(db: Db, member: string, actor: string | null): Promis
   }
   const { rows } = await db.query<Owed>(
     `SELECT s.distribution || ':' || s.worker AS id, s.distribution, s.year, s.part::float8 AS part,
-       coalesce(c.shares, s.shares) AS shares, coalesce(cella.cents(c.amount), s.capital)::float8 AS capital,
-       (s.part - coalesce(cella.cents(c.amount), s.capital))::float8 AS cash, d.distributed IS NOT NULL AS distributed
+       coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital)::float8 AS capital,
+       (s.part - coalesce(cella.minor(c.amount), s.capital))::float8 AS cash, d.distributed IS NOT NULL AS distributed
      FROM account_membership_returns.split s
      JOIN returns.distribution d ON d.id = s.distribution
      LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker

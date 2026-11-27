@@ -6,8 +6,8 @@ CREATE VIEW transaction.months AS
 SELECT to_char(e.date, 'YYYY-MM') AS month,
        count(DISTINCT e.id)::bigint AS entries,
        count(*)::bigint AS lines,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
 FROM transaction.entry e
 JOIN transaction.line l ON l.entry = e.id
 GROUP BY to_char(e.date, 'YYYY-MM');

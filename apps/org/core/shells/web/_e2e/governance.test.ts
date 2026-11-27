@@ -272,7 +272,7 @@ test('coordination grants the finance role send-quote by motion, under the send-
     'coordination',
   )
   const granted = await one(
-    `SELECT m.power, cella.cents(m."limit")::int AS "limit", to_char(m."from", 'YYYY-MM-DD') AS "from", r.circle, policy.sentence(w.legal) AS sentence
+    `SELECT m.power, cella.minor(m."limit")::int AS "limit", to_char(m."from", 'YYYY-MM-DD') AS "from", r.circle, policy.sentence(w.legal) AS sentence
      FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy JOIN policy.wording w ON w.policy = r.id
      WHERE m.grantee = 'finance' AND m.power = 'send-quote'`,
   )
@@ -326,7 +326,7 @@ test('a grant no circle holds a mandate to issue under is put to the assembly: c
   await on('2026-12-08')
   assert.deepEqual((await closing(proposed.motion)).map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']])
   assert.deepEqual(
-    await one(`SELECT issuer, parent, cella.cents("limit")::int AS "limit" FROM circle.mandate WHERE grantee = 'finance' AND power = 'approve-expense'`),
+    await one(`SELECT issuer, parent, cella.minor("limit")::int AS "limit" FROM circle.mandate WHERE grantee = 'finance' AND power = 'approve-expense'`),
     { issuer: 'ag', parent: null, limit: 300000 },
   )
 })
@@ -399,7 +399,7 @@ test('a send-quote grant until March is put to Brand, whose send-quote ends in J
   assert.deepEqual(
     await all(
       `SELECT m.issuer, p.grantee AS parent, to_char(m.until, 'YYYY-MM-DD') AS until FROM circle.mandate m LEFT JOIN circle.mandate p ON p.id = m.parent
-       WHERE m.grantee = 'finance' AND cella.cents(m."limit") = 100000 ORDER BY m.power`,
+       WHERE m.grantee = 'finance' AND cella.minor(m."limit") = 100000 ORDER BY m.power`,
     ),
     [
       { issuer: 'ag', parent: null, until: null },

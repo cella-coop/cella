@@ -34,7 +34,7 @@ CREATE INDEX ON expense.expense (decider, decided);
 -- What it comes to, VAT included, in cents.
 CREATE FUNCTION expense.total(e expense.expense) RETURNS bigint
 LANGUAGE sql IMMUTABLE
-RETURN cella.cents(e.net) + coalesce(cella.cents(e.vat), 0);
+RETURN cella.minor(e.net) + coalesce(cella.minor(e.vat), 0);
 
 -- An expense moves only along its lifecycle: drafted, submitted, then
 -- approved and reimbursed, or refused; anything else is refused whatever
@@ -47,8 +47,8 @@ BEGIN
     RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status
       USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF OLD.status <> 'draft' AND (expense.total(NEW), cella.cents(NEW.vat), NEW.category, NEW.day, NEW.member)
-    IS DISTINCT FROM (expense.total(OLD), cella.cents(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
+  IF OLD.status <> 'draft' AND (expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
+    IS DISTINCT FROM (expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
     RAISE EXCEPTION '% was submitted: its figures never change', OLD.id
       USING ERRCODE = 'triggered_action_exception';
   END IF;

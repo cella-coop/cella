@@ -87,7 +87,7 @@ test('Julien carries October over from the old books: two entries posted, the re
   assert.deepEqual(rental, { kind: 'expense', parent: '613' })
   assert.equal(await one(`SELECT code FROM account.account WHERE code = '6226'`), undefined, 'the refused entry opened nothing')
   const balance = await one<{ d: string; c: string }>(
-    `SELECT sum(cella.cents(amount)) FILTER (WHERE side = 'debit') AS d, sum(cella.cents(amount)) FILTER (WHERE side = 'credit') AS c FROM transaction.line`,
+    `SELECT sum(cella.minor(amount)) FILTER (WHERE side = 'debit') AS d, sum(cella.minor(amount)) FILTER (WHERE side = 'credit') AS c FROM transaction.line`,
   )
   assert.equal(balance.d, balance.c)
   const logged = await one<{ op: string; form: { opened: string[] } }>(`SELECT op, form FROM cella.log WHERE n = $1`, [lines[0].done.entry])
@@ -103,7 +103,7 @@ test('Julien issues the spreadsheet\'s invoices, numbered in the series and post
   assert.deepEqual(states(lines), { 2: 'settled', 4: 'settled', 5: 'failed', 6: 'refused' })
   assert.match(lines[3].done.reason ?? '', /F-2026-0061 does not issue without the address it bills/)
   const issued = await all<{ id: string; bill_to: string; total: string }>(
-    `SELECT i.id, i.bill_to, cella.cents(i.total)::text AS total FROM invoice.invoice i WHERE i.bill_to IN ('Atelier Ondine', 'Vélo Solidaire') AND i.issued = '2026-10-24' ORDER BY i.id`,
+    `SELECT i.id, i.bill_to, cella.minor(i.total)::text AS total FROM invoice.invoice i WHERE i.bill_to IN ('Atelier Ondine', 'Vélo Solidaire') AND i.issued = '2026-10-24' ORDER BY i.id`,
   )
   assert.deepEqual(issued, [
     { id: 'F-2026-0059', bill_to: 'Atelier Ondine', total: '176400' },

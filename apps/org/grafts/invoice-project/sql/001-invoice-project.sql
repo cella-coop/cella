@@ -28,7 +28,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON invoice_project.charge
 
 -- What each project has invoiced, net of VAT and voids, in cents.
 CREATE VIEW invoice_project.invoiced AS
-SELECT c.project, coalesce(sum(cella.cents(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
+SELECT c.project, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
 FROM invoice_project.charge c
 JOIN invoice.invoice i ON i.id = c.invoice
 GROUP BY c.project;

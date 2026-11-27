@@ -34,14 +34,14 @@ BEGIN ATOMIC
   LEFT JOIN LATERAL (
     SELECT min(c.account) AS account
     FROM (
-      SELECT l.account, sum(cella.cents(l.amount)) AS cents
+      SELECT l.account, sum(cella.minor(l.amount)) AS cents
       FROM transaction.line l
       JOIN account.account a ON a.code = l.account AND a.cash
       WHERE l.entry = x.entry AND l.side = 'credit'
       GROUP BY l.account
     ) c
     WHERE c.cents > coalesce((
-      SELECT sum(cella.cents(k.amount)) FROM transaction.line k
+      SELECT sum(cella.minor(k.amount)) FROM transaction.line k
       WHERE k.entry = x.corrects AND k.account = c.account AND k.side = 'debit'
     ), 0)
   ) o ON true;

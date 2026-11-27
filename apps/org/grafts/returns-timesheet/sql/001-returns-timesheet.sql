@@ -58,9 +58,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT v.worker, v.quantity, v.cents FROM returns_timesheet.division(d.id) v)
       EXCEPT ALL
-      (SELECT p.worker, p.quantity, cella.cents(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
+      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
     ) OR EXISTS (
-      (SELECT p.worker, p.quantity, cella.cents(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
+      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
       EXCEPT ALL
       (SELECT v.worker, v.quantity, v.cents FROM returns_timesheet.division(d.id) v)
     ) THEN d.id || '''s parts by time worked are not its portion divided by the minutes approved in ' || d.year

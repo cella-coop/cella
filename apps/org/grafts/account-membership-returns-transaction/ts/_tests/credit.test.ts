@@ -108,11 +108,11 @@ test('the credit that follows employs half of Hugo\'s part in whole shares, in a
   assert.equal(await guard('account_membership_returns_transaction.employs', payload), null)
   await db.query('COMMIT')
 
-  assert.deepEqual((await db.query(`SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [credited.entry])).rows, [
+  assert.deepEqual((await db.query(`SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`, [credited.entry])).rows, [
     { account: '424', side: 'debit', cents: '60000' },
     { account: '101301', side: 'credit', cents: '60000' },
   ])
-  assert.deepEqual(await one(`SELECT member, account, shares, cella.cents(amount) AS cents, to_char(until, 'YYYY-MM-DD') AS until, entry FROM account_membership_returns_transaction.credit`), {
+  assert.deepEqual(await one(`SELECT member, account, shares, cella.minor(amount) AS cents, to_char(until, 'YYYY-MM-DD') AS until, entry FROM account_membership_returns_transaction.credit`), {
     member: hugo,
     account: '101301',
     shares: 12,

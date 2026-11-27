@@ -9,7 +9,7 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // The run's day of this write, how many payslips it holds and their gross.
 async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran> {
   const { rows } = await tx.query<{ payslips: string; gross: string }>(
-    'SELECT count(*) AS payslips, coalesce(sum(cella.cents(gross)), 0) AS gross FROM payslip.payslip WHERE month = $1',
+    'SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross FROM payslip.payslip WHERE month = $1',
     [month],
   )
   return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: Number(rows[0].gross) }
@@ -22,7 +22,7 @@ type Figures = Record<string, unknown>[]
 
 async function figures(tx: Db, month: string): Promise<Figures> {
   const { rows } = await tx.query<Record<(typeof columns)[number] | 'member', string>>(
-    `SELECT member, cella.cents(gross) AS gross, cella.cents(employee) AS employee, cella.cents(employer) AS employer, cella.cents(net) AS net
+    `SELECT member, cella.minor(gross) AS gross, cella.minor(employee) AS employee, cella.minor(employer) AS employer, cella.minor(net) AS net
      FROM payslip.payslip WHERE month = $1 ORDER BY member`,
     [month],
   )

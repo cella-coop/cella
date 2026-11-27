@@ -12,18 +12,18 @@ SELECT b.project, to_char(e.day, 'YYYY-MM') AS month,
        coalesce(sum(e.minutes * c.hourly / 60.0), 0) AS cost
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry
-LEFT JOIN LATERAL (SELECT cella.cents(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
-LEFT JOIN LATERAL (SELECT cella.cents(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 GROUP BY b.project, to_char(e.day, 'YYYY-MM');
 COMMENT ON VIEW project_timesheet.months IS 'audience: shared by project, month';
 
 CREATE VIEW project_timesheet.rates AS
-SELECT r.since, cella.cents(r.hourly) AS hourly, r.circle
+SELECT r.since, cella.minor(r.hourly) AS hourly, r.circle
 FROM project_timesheet.rate r;
 COMMENT ON VIEW project_timesheet.rates IS 'audience: scoped by circle';
 
 CREATE VIEW project_timesheet.costs AS
-SELECT c.since, cella.cents(c.hourly) AS hourly, c.circle
+SELECT c.since, cella.minor(c.hourly) AS hourly, c.circle
 FROM project_timesheet.cost c;
 COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 
@@ -32,11 +32,11 @@ COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 -- cost rate, in cents; the share of its budget spent; how far through its
 -- span it is; and its spend at completion at the pace so far.
 CREATE VIEW project_timesheet.forecasts AS
-SELECT p.id AS project, cella.verdict_date() AS day, cella.cents(p.budget)::bigint AS budget,
+SELECT p.id AS project, cella.verdict_date() AS day, cella.minor(p.budget)::bigint AS budget,
        coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0)::bigint AS spent,
        coalesce(round(sum(t.hours * t.cost)), 0)::bigint AS cost,
-       CASE WHEN cella.cents(p.budget) > 0
-            THEN round(100.0 * coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0) / cella.cents(p.budget), 1) END AS burn,
+       CASE WHEN cella.minor(p.budget) > 0
+            THEN round(100.0 * coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0) / cella.minor(p.budget), 1) END AS burn,
        project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) AS elapsed,
        CASE WHEN project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) > 0
             THEN round(coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0)
@@ -50,8 +50,8 @@ LEFT JOIN (
   SELECT b.project, e.minutes / 60.0 AS hours, e.billable, r.hourly, c.hourly AS cost
   FROM project_timesheet.booking b
   JOIN timesheet.entry e ON e.id = b.entry
-  LEFT JOIN LATERAL (SELECT cella.cents(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
-  LEFT JOIN LATERAL (SELECT cella.cents(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
+  LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
+  LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 ) t ON t.project = p.id
 GROUP BY p.id;
 COMMENT ON VIEW project_timesheet.forecasts IS 'audience: shared by project';

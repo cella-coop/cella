@@ -466,14 +466,14 @@ BEGIN ATOMIC
       THEN r.id || ' gives no right: its values are copied as it is adopted'
     WHEN r.kind = 'mandate' AND NOT EXISTS (
       SELECT FROM circle_policy.mandated(r.id) v
-      WHERE (m.grantee, m.power, cella.cents(m."limit"), cella.cents(m.budget), m.per, m.scope, m."from", m.until)
+      WHERE (m.grantee, m.power, cella.minor(m."limit"), cella.minor(m.budget), m.per, m.scope, m."from", m.until)
         IS NOT DISTINCT FROM (v.grantee, v.power, v."limit", v.budget, v.per, v.scope, v."from", v.until)
     ) THEN 'mandate ' || m.id || ' is not what ' || r.id || ' marks'
     WHEN r.kind = 'mandate' AND (m.issuer <> r.circle OR m.parent IS DISTINCT FROM circle_policy.parent_of(r.id))
       THEN 'mandate ' || m.id || ' is not issued by ' || r.circle || ', which adopted ' || r.id || ', under the mandate it holds for ' || m.power
     WHEN r.kind = 'right' AND NOT EXISTS (
       SELECT FROM circle_policy.mandated(r.id) v
-      WHERE (g."right", g.power, cella.cents(g."limit"), g."from", g.until)
+      WHERE (g."right", g.power, cella.minor(g."limit"), g."from", g.until)
         IS NOT DISTINCT FROM (v."right", v.power, v."limit", v."from", v.until)
     ) THEN 'right ' || g.id || ' is not what ' || r.id || ' marks'
     WHEN r.kind = 'rule' AND EXISTS (SELECT FROM circle_policy.disclosure_of(r.id)) AND NOT EXISTS (

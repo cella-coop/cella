@@ -11,13 +11,13 @@ RETURNS TABLE (
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT a.year, to_char(a.distributed, 'YYYY-MM-DD'), cella.cents(a.surplus)::numeric,
+  SELECT a.year, to_char(a.distributed, 'YYYY-MM-DD'), cella.minor(a.surplus)::numeric,
          returns.share_of(a.id, 'legal')::numeric, returns.share_of(a.id, 'development')::numeric,
          returns.share_of(a.id, 'work')::numeric, returns.share_of(a.id, 'interest')::numeric,
          (SELECT count(*) FROM returns.statement s WHERE s.distribution = a.id)::numeric,
          (SELECT count(*) FROM returns.statement s JOIN membership.member m ON m.address = s.worker
           WHERE s.distribution = a.id AND m.status = 'active')::numeric,
-         (SELECT coalesce(sum(cella.cents(c.amount)), 0) FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id)::numeric,
+         (SELECT coalesce(sum(cella.minor(c.amount)), 0) FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id)::numeric,
          (SELECT coalesce(sum(c.shares), 0) FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id)::numeric,
          (SELECT to_char(max(c.until), 'YYYY-MM-DD') FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id),
          (SELECT count(*) FROM membership.member m WHERE m.status = 'active')::numeric,

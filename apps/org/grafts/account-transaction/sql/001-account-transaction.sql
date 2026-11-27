@@ -37,9 +37,9 @@ SELECT transaction.register_line_check('account_transaction.posts(transaction.li
 -- in cents; `balance` is signed, debit positive.
 CREATE VIEW account_transaction.balance AS
 SELECT a.code, a.label, a.kind,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'debit'), 0) AS debit,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'credit'), 0) AS credit,
-       coalesce(sum(CASE l.side WHEN 'debit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END), 0) AS balance
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0) AS debit,
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0) AS credit,
+       coalesce(sum(CASE l.side WHEN 'debit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0) AS balance
 FROM account.account a
 LEFT JOIN transaction.line l ON l.account = a.code
 GROUP BY a.code, a.label, a.kind;

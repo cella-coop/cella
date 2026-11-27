@@ -27,7 +27,7 @@ CREATE TABLE bill.bill (
   approver text,
   paid date,
   UNIQUE (supplier, reference),
-  CHECK (cella.cents(total) = cella.cents(net) + coalesce(cella.cents(vat), 0)),
+  CHECK (cella.minor(total) = cella.minor(net) + coalesce(cella.minor(vat), 0)),
   CHECK (due >= issued),
   CHECK ((approved IS NULL) = (approver IS NULL)),
   CHECK ((status IN ('approved', 'paid')) = (approved IS NOT NULL)),
@@ -47,7 +47,7 @@ CREATE TABLE bill.line (
   -- A percentage: 20 for France's standard rate.
   vat_rate numeric(5, 2) NOT NULL CHECK (vat_rate >= 0),
   PRIMARY KEY (bill, n),
-  CHECK (cella.cents(amount) = cella.line_amount(quantity, cella.cents(unit_price)))
+  CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
 
 -- A bill's net is the sum of its lines, and its VAT the sum of their VAT.
@@ -65,11 +65,11 @@ BEGIN
   ELSE
     ref := NEW.bill;
   END IF;
-  SELECT cella.cents(b.net), coalesce(cella.cents(b.vat), 0), l.amount, l.vat
+  SELECT cella.minor(b.net), coalesce(cella.minor(b.vat), 0), l.amount, l.vat
   INTO net, vat, lines, taxed
   FROM bill.bill b
   LEFT JOIN LATERAL (
-    SELECT sum(cella.cents(x.amount)) AS amount, sum(cella.line_vat(cella.cents(x.amount), x.vat_rate)) AS vat
+    SELECT sum(cella.minor(x.amount)) AS amount, sum(cella.line_vat(cella.minor(x.amount), x.vat_rate)) AS vat
     FROM bill.line x WHERE x.bill = b.id
   ) l ON true
   WHERE b.id = ref;
@@ -109,9 +109,9 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF (NEW.id, NEW.supplier, NEW.reference, NEW.issued, NEW.due, NEW.label, NEW.category,
-      cella.cents(NEW.net), cella.cents(NEW.vat), cella.cents(NEW.total), NEW.recorded, NEW.recorder)
+      cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total), NEW.recorded, NEW.recorder)
     IS DISTINCT FROM (OLD.id, OLD.supplier, OLD.reference, OLD.issued, OLD.due, OLD.label, OLD.category,
-      cella.cents(OLD.net), cella.cents(OLD.vat), cella.cents(OLD.total), OLD.recorded, OLD.recorder)
+      cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total), OLD.recorded, OLD.recorder)
   THEN
     RAISE EXCEPTION '% was recorded: its figures never change', OLD.id
       USING ERRCODE = 'triggered_action_exception';
@@ -138,8 +138,8 @@ CREATE TRIGGER moves BEFORE UPDATE OR DELETE ON bill.line
 -- up to the bill's `vat`.
 CREATE VIEW bill.taxed WITH (security_invoker = true) AS
 SELECT l.bill, l.vat_rate AS rate,
-       sum(cella.cents(l.amount))::bigint AS base,
-       sum(cella.line_vat(cella.cents(l.amount), l.vat_rate))::bigint AS tax
+       sum(cella.minor(l.amount))::bigint AS base,
+       sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
 FROM bill.line l
 GROUP BY l.bill, l.vat_rate;
 
@@ -169,8 +169,8 @@ BEGIN ATOMIC
     WHEN b.status <> 'approved' OR b.approved IS DISTINCT FROM cella.verdict_date() THEN b.id || ' was not approved by this write'
     WHEN b.approver = b.recorder THEN b.recorder || ' recorded ' || b.id || ', and may not approve it too'
     WHEN b.approver IS DISTINCT FROM cella.actor() THEN b.id || ' was not approved by this write'
-    WHEN x.amount IS DISTINCT FROM cella.cents(b.total)
-      THEN b.id || ' comes to ' || cella.cents(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+    WHEN x.amount IS DISTINCT FROM cella.minor(b.total)
+      THEN b.id || ' comes to ' || cella.minor(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
   END
   FROM (SELECT payload ->> 'bill' AS bill, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN bill.bill b ON b.id = x.bill;
@@ -184,8 +184,8 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
     WHEN b.status <> 'paid' OR b.paid IS DISTINCT FROM cella.verdict_date() THEN b.id || ' was not paid by this write'
-    WHEN x.amount IS DISTINCT FROM cella.cents(b.total)
-      THEN b.id || ' comes to ' || cella.cents(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+    WHEN x.amount IS DISTINCT FROM cella.minor(b.total)
+      THEN b.id || ' comes to ' || cella.minor(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
   END
   FROM (SELECT payload ->> 'bill' AS bill, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN bill.bill b ON b.id = x.bill;

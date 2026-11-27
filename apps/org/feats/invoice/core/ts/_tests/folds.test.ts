@@ -41,11 +41,11 @@ after(async () => {
 test('an issue spends the next number and folds as its entry keeps it, refusing one that names another', async () => {
   await fold('fold_issue', 1, 'invoice:invoice:issue', '2041-02-03', issued('T-2041-0001'))
   assert.deepEqual(await one(`SELECT number, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, bill_to, bill_address, seller, label,
-                                     cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total FROM invoice.invoice WHERE id = 'T-2041-0001'`), {
+                                     cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total FROM invoice.invoice WHERE id = 'T-2041-0001'`), {
     number: 1, issued: '2041-02-03', due: '2041-03-05', bill_to: 'redacted', bill_address: 'redacted', seller, label: 'Posters, spring',
     net: '205000', vat: '41000', total: '246000',
   })
-  assert.deepEqual((await db.query(`SELECT n, description, quantity::text, cella.cents(amount) AS amount, vat_rate::text FROM invoice.line WHERE invoice = 'T-2041-0001' ORDER BY n`)).rows, [
+  assert.deepEqual((await db.query(`SELECT n, description, quantity::text, cella.minor(amount) AS amount, vat_rate::text FROM invoice.line WHERE invoice = 'T-2041-0001' ORDER BY n`)).rows, [
     { n: 1, description: 'Posters', quantity: '2.000', amount: '200000', vat_rate: '20.00' },
     { n: 2, description: 'Delivery', quantity: '1.000', amount: '5000', vat_rate: '20.00' },
   ])
@@ -62,7 +62,7 @@ test('a send keeps its first day; a payment folds with its receipt, a merged one
   const paid = { invoice: 'T-2041-0001', payment: 990001, at: '2041-02-10', amount: 1000_00, method: 'transfer', reference: 'VIR-FOLD-1' }
   await fold('fold_payment', 5, 'invoice:invoice:payment', '2041-02-10', { ...paid, merged: false, receipt: 990007 })
   await fold('fold_payment', 6, 'invoice:invoice:payment', '2041-02-11', { ...paid, merged: true })
-  assert.deepEqual((await db.query(`SELECT id, receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.cents(amount) AS amount, method, reference FROM invoice.payment WHERE invoice = 'T-2041-0001'`)).rows, [
+  assert.deepEqual((await db.query(`SELECT id, receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference FROM invoice.payment WHERE invoice = 'T-2041-0001'`)).rows, [
     { id: '990001', receipt: '990007', at: '2041-02-10', amount: '100000', method: 'transfer', reference: 'VIR-FOLD-1' },
   ])
 })

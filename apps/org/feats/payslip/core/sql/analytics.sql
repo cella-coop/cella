@@ -3,10 +3,10 @@
 -- is one member's pay.
 CREATE VIEW payslip.months AS
 SELECT p.month, count(*)::bigint AS payslips, coalesce(sum(p.minutes), 0)::bigint AS minutes,
-       coalesce(sum(cella.cents(p.gross)), 0)::bigint AS gross,
-       coalesce(sum(cella.cents(p.employee)), 0)::bigint AS employee,
-       coalesce(sum(cella.cents(p.employer)), 0)::bigint AS employer,
-       coalesce(sum(cella.cents(p.net)), 0)::bigint AS net,
+       coalesce(sum(cella.minor(p.gross)), 0)::bigint AS gross,
+       coalesce(sum(cella.minor(p.employee)), 0)::bigint AS employee,
+       coalesce(sum(cella.minor(p.employer)), 0)::bigint AS employer,
+       coalesce(sum(cella.minor(p.net)), 0)::bigint AS net,
        max(r.generated) AS generated, max(r.approved) AS approved, max(r.paid) AS paid
 FROM payslip.payslip p
 LEFT JOIN payslip.run r ON r.month = p.month
@@ -17,7 +17,7 @@ COMMENT ON VIEW payslip.months IS 'audience: shared by month';
 -- withhold a month too few people or one or two of them make, and no
 -- report reads.
 CREATE VIEW payslip.months_contributions AS
-SELECT p.month, p.member AS person, p.circle, coalesce(sum(cella.cents(p.gross)), 0)::bigint AS amount
+SELECT p.month, p.member AS person, p.circle, coalesce(sum(cella.minor(p.gross)), 0)::bigint AS amount
 FROM payslip.payslip p
 GROUP BY p.month, p.member, p.circle;
 COMMENT ON VIEW payslip.months_contributions IS 'audience: contributions to payslip.months, read by payslip';

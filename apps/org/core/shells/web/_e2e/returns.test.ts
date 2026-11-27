@@ -114,7 +114,7 @@ test('approving 2025 divides the work share by pay, to the cent, in the same wri
   settled(done)
 
   parts = await all<Part>(
-    `SELECT worker, quantity, cella.cents(amount) AS cents FROM returns.part WHERE distribution = '2025' AND basis = 'salary' ORDER BY worker`,
+    `SELECT worker, quantity, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2025' AND basis = 'salary' ORDER BY worker`,
   )
   assert.equal(parts.length, 10)
   assert.equal(parts.reduce((s, p) => s + Number(p.cents), 0), 27_630_00, 'the parts add up to the work share')
@@ -177,7 +177,7 @@ test('what follows the approval is done once, and nothing writes a credit or a m
 
 test('half of each part buys whole shares at 50 €, blocked until 1 June 2031; the rest is owed in cash', async () => {
   const credits = await all<{ member: string; shares: number; cents: string; until: string; entry: string }>(
-    `SELECT member, shares, cella.cents(amount) AS cents, to_char(until, 'YYYY-MM-DD') AS until, entry
+    `SELECT member, shares, cella.minor(amount) AS cents, to_char(until, 'YYYY-MM-DD') AS until, entry
      FROM account_membership_returns_transaction.credit WHERE distribution = '2025' ORDER BY member`,
   )
   assert.equal(credits.length, 10, 'every worker is an associate')
@@ -240,7 +240,7 @@ test('the year\'s return to the federation reconciles with the split, the parts 
   assert.equal(Number(f.legal) + Number(f.development) + Number(f.work) + Number(f.interest), 61_400_00)
   assert.equal(f.workers, 10)
   assert.equal(f.associates_sharing, 10)
-  const employedCents = (await one<{ c: string }>(`SELECT sum(cella.cents(amount)) AS c FROM account_membership_returns_transaction.credit WHERE distribution = '2025'`)).c
+  const employedCents = (await one<{ c: string }>(`SELECT sum(cella.minor(amount)) AS c FROM account_membership_returns_transaction.credit WHERE distribution = '2025'`)).c
   assert.equal(f.employed, Number(employedCents))
   assert.equal(Number(f.employed) + Number(f.cash), 27_630_00)
   assert.equal(f.until, '2031-06-01')
@@ -337,7 +337,7 @@ test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 
   const drafted = settled(await draft({ year: 2026, surplus: 50_000_00, work: 45_00, legal: 15_00, development: 39_50, interest: 50 }, as(julien)))
   assert.equal(drafted.distribution, '2026')
   assert.deepEqual(
-    await all(`SELECT kind, cella.cents(amount)::int AS cents FROM returns.share WHERE distribution = '2026' ORDER BY kind`),
+    await all(`SELECT kind, cella.minor(amount)::int AS cents FROM returns.share WHERE distribution = '2026' ORDER BY kind`),
     [
       { kind: 'development', cents: 19_750_00 },
       { kind: 'interest', cents: 250_00 },
@@ -345,7 +345,7 @@ test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 
       { kind: 'work', cents: 22_500_00 },
     ],
   )
-  assert.deepEqual(await one(`SELECT basis, cella.cents(surplus)::int AS surplus FROM returns.distribution WHERE id = '2026'`), { basis: 'salary', surplus: 50_000_00 })
+  assert.deepEqual(await one(`SELECT basis, cella.minor(surplus)::int AS surplus FROM returns.distribution WHERE id = '2026'`), { basis: 'salary', surplus: 50_000_00 })
 
   const stray = await propose(
     { circle: 'ag', title: 'Approve 2025 again', procedure: 'consent', deadline: '2027-01-29', body: '', actions: [{ kind: 'distribution', args: { distribution: '2025' } }] },
@@ -369,7 +369,7 @@ test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 
   const approved = await approve({ distribution: '2026', motion }, reacting(as(camille)))
   settled(approved)
   const shared = await one<{ n: number; cents: number }>(
-    `SELECT count(*)::int AS n, sum(cella.cents(amount))::int AS cents FROM returns.part WHERE distribution = '2026' AND basis = 'salary'`,
+    `SELECT count(*)::int AS n, sum(cella.minor(amount))::int AS cents FROM returns.part WHERE distribution = '2026' AND basis = 'salary'`,
   )
   assert.equal(shared.cents, 22_500_00, 'the parts add up to the work share')
   assert.ok(shared.n >= 10)
@@ -388,7 +388,7 @@ test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 
   assert.deepEqual(new Set(signed.map((s) => s.actor)), new Set([camille]))
   assert.deepEqual(signed.map((s) => s.op), ['returns:distribution:distribute', ...then[0].then.map(() => 'returns:part:employ')])
   assert.deepEqual(await one(`SELECT to_char(distributed, 'YYYY-MM-DD') AS d FROM returns.distribution WHERE id = '2026'`), { d: '2027-01-29' })
-  const credited = await one<{ n: number; cents: number }>(`SELECT count(*)::int AS n, sum(cella.cents(amount))::int AS cents FROM account_membership_returns_transaction.credit WHERE distribution = '2026'`)
+  const credited = await one<{ n: number; cents: number }>(`SELECT count(*)::int AS n, sum(cella.minor(amount))::int AS cents FROM account_membership_returns_transaction.credit WHERE distribution = '2026'`)
   assert.equal(credited.n, then[0].then.length)
   const split = await one<{ cents: number }>(`SELECT sum(capital)::int AS cents FROM account_membership_returns.split WHERE distribution = '2026' AND shares > 0`)
   assert.equal(credited.cents, split.cents, 'the credits are what the split employs in shares, to the cent')

@@ -27,9 +27,9 @@ BEGIN ATOMIC
          x.cents
   FROM invoice.invoice i
   CROSS JOIN LATERAL (VALUES
-    ('411', 'debit', cella.cents(i.total)),
-    ('706', 'credit', cella.cents(i.net)),
-    ('44571', 'credit', cella.cents(i.vat))
+    ('411', 'debit', cella.minor(i.total)),
+    ('706', 'credit', cella.minor(i.net)),
+    ('44571', 'credit', cella.minor(i.vat))
   ) x (account, side, cents)
   WHERE i.id = ref AND x.cents IS NOT NULL;
 END;
@@ -44,8 +44,8 @@ BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM invoice.payment p
   CROSS JOIN LATERAL (VALUES
-    ('512', 'debit', cella.cents(p.amount)),
-    ('411', 'credit', cella.cents(p.amount))
+    ('512', 'debit', cella.minor(p.amount)),
+    ('411', 'credit', cella.minor(p.amount))
   ) x (account, side, cents)
   WHERE p.id = ref;
 END;
@@ -63,9 +63,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
     ) OR EXISTS (
-      (SELECT t.account, t.side, cella.cents(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event

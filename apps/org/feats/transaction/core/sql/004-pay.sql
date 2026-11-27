@@ -18,7 +18,7 @@ BEGIN ATOMIC
       )) <> 0
         OR count(*) <> 2
         OR count(DISTINCT l.account) <> 2
-        OR bool_or(cella.cents(l.amount) <> p.amount)
+        OR bool_or(cella.minor(l.amount) <> p.amount)
       FROM transaction.line l WHERE l.entry = e.id
     ) THEN e.id || ' is not a payment of ' || p.amount || ' cents: 401 debited and 512 credited by it, nothing else'
   END

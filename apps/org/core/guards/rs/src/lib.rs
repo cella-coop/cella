@@ -16,7 +16,7 @@ pub mod vault;
 pub mod vote;
 
 pub use allocate::allocate;
-pub use amount::{Amount, Balance};
+pub use amount::{Amount, Balance, MAX_EXPONENT, decimal, parse_minor};
 pub use digest::digest;
 pub use vote::{Stance, Tally};
 
@@ -25,12 +25,16 @@ use thiserror::Error;
 /// Why a primitive refused its input.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum Error {
-    #[error("an amount must be positive, got {0} cents")]
+    #[error("an amount must be positive, got {0} in minor units")]
     NotPositive(i64),
     #[error("overflow")]
     Overflow,
-    #[error("invalid amount {0:?}: write euros with at most two decimals, e.g. 12.50")]
-    Parse(String),
+    #[error(
+        "invalid amount {typed:?}: write digits with at most {exponent} decimals after a point, as its currency has"
+    )]
+    Parse { typed: String, exponent: u8 },
+    #[error("a currency has at most 4 minor digits, got {0}")]
+    Exponent(u8),
     #[error("unknown stance {0:?}")]
     UnknownStance(String),
     #[error("stance {stance} does not count under {rule}")]

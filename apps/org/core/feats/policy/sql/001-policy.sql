@@ -88,8 +88,8 @@ CREATE TABLE policy.wording (
 );
 
 -- Each value marked in a policy's legal wording, in the order it reads:
--- its name, its type, as written and typed, and which way is stricter,
--- where it says. The feat that reads a kind of policy copies these into
+-- its name, its type, as written and typed, an amount's currency, and
+-- which way is stricter, where it says. The feat that reads a kind of policy copies these into
 -- its own typed rows at adoption.
 CREATE TABLE policy.value (
   policy text NOT NULL REFERENCES policy.policy,
@@ -98,6 +98,7 @@ CREATE TABLE policy.value (
   type text NOT NULL CHECK (type IN ('amount', 'share', 'day', 'number', 'role', 'power', 'text')),
   literal text NOT NULL,
   value jsonb NOT NULL,
+  currency char(3) CHECK ((type = 'amount') = (currency IS NOT NULL)),
   stricter text CHECK (stricter IN ('more', 'less')),
   PRIMARY KEY (policy, name),
   UNIQUE (policy, n)
@@ -121,23 +122,30 @@ BEGIN ATOMIC
 END;
 
 -- A value's type and its typed value, from its name and how it is
--- written: `3 000 €` an amount in cents, `20 %` a share in percent,
+-- written: `3 000 €` or `3 000 EUR` an amount in the minor units of its
+-- currency, `€` the euro's sign and any other a code `cella.currency`
+-- holds, parsed by string by its currency's exponent, past which a
+-- decimal is refused, never rounded; `20 %` a share in percent,
 -- `2026-01-01` or `1 January 2026` a day, `10` a number; a value named
 -- `role` or `power`, or ending so (`payer_role`), a role or a power by
 -- its id; the coop's SIREN and capital (`particulars_siren`,
 -- `particulars_capital`) text, as its papers print them; anything else
--- text.
-CREATE FUNCTION policy.typed(name text, literal text) RETURNS TABLE (type text, value jsonb)
+-- text. `currency` is an amount's, and null for any other value.
+CREATE FUNCTION policy.typed(name text, literal text) RETURNS TABLE (type text, value jsonb, currency char(3))
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT x.type, x.value
-  FROM (SELECT translate(typed.literal, E'   ', '') AS bare) b,
+  SELECT x.type, x.value, x.currency
+  FROM (SELECT translate(typed.literal, E' \u00A0\u202F', '') AS bare) b,
+  LATERAL (
+    SELECT substring(b.bare FROM '^([0-9]+(?:[.,][0-9]+)?)(?:€|[A-Z]{3})$') AS figure,
+           CASE WHEN b.bare ~ '€$' THEN 'EUR' ELSE substring(b.bare FROM '([A-Z]{3})$') END AS code
+  ) a,
   LATERAL (
     SELECT CASE
       WHEN typed.name ~ '(^|_)role$' THEN 'role'
       WHEN typed.name ~ '(^|_)power$' THEN 'power'
       WHEN typed.name IN ('particulars_siren', 'particulars_capital') THEN 'text'
-      WHEN b.bare ~ '^[0-9]+([.,][0-9]{1,2})?€$' THEN 'amount'
+      WHEN a.figure IS NOT NULL THEN 'amount'
       WHEN b.bare ~ '^[0-9]+([.,][0-9]+)?%$' THEN 'share'
       WHEN typed.literal ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN 'day'
       WHEN typed.literal ~* '^[0-9]{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) [0-9]{4}$' THEN 'day'
@@ -145,15 +153,17 @@ BEGIN ATOMIC
       ELSE 'text'
     END AS type
   ) k,
+  LATERAL (SELECT EXISTS (SELECT FROM cella.currency c WHERE c.code = a.code) AS known) c,
   LATERAL (
-    SELECT k.type, CASE k.type
-      WHEN 'amount' THEN to_jsonb(round(replace(rtrim(b.bare, '€'), ',', '.')::numeric * 100)::bigint)
+    SELECT CASE WHEN k.type = 'amount' AND NOT c.known THEN 'text' ELSE k.type END AS type, CASE k.type
+      WHEN 'amount' THEN CASE WHEN c.known THEN to_jsonb(cella.parse(replace(a.figure, ',', '.'), a.code)) ELSE to_jsonb(typed.literal) END
       WHEN 'share' THEN to_jsonb(replace(rtrim(b.bare, '%'), ',', '.')::numeric)
       WHEN 'number' THEN to_jsonb(replace(b.bare, ',', '.')::numeric)
       WHEN 'day' THEN to_jsonb(to_char(CASE WHEN typed.literal ~ '^[0-9]{4}-' THEN typed.literal::date
                                             ELSE to_date(typed.literal, 'FMDD FMMonth YYYY') END, 'YYYY-MM-DD'))
       ELSE to_jsonb(typed.literal)
-    END AS value
+    END AS value,
+    CASE WHEN k.type = 'amount' AND c.known THEN a.code END::char(3) AS currency
   ) x;
 END;
 
@@ -398,8 +408,8 @@ BEGIN
   VALUES (made, adopt.circle, adopt.kind, adopt.motion, adopt.n, policy.hash(adopt.legal, adopt.friendly),
           cella.verdict_date(), adopt.applies, adopt.until, adopt.replaces, adopt.protected, adopt.takes);
   INSERT INTO policy.wording (policy, legal, friendly) VALUES (made, adopt.legal, nullif(btrim(adopt.friendly), ''));
-  INSERT INTO policy.value (policy, n, name, type, literal, value, stricter)
-  SELECT made, m.n, m.name, t.type, m.literal, t.value, m.stricter
+  INSERT INTO policy.value (policy, n, name, type, literal, value, currency, stricter)
+  SELECT made, m.n, m.name, t.type, m.literal, t.value, t.currency, m.stricter
   FROM policy.marks(adopt.legal) m, policy.typed(m.name, m.literal) t;
   RETURN made;
 END

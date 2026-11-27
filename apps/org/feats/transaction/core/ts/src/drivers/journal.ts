@@ -23,7 +23,7 @@ export async function entry(db: Db, id: string): Promise<Detail | null> {
     return null
   }
   const lines = await db.query<Booked>(
-    `SELECT n::text AS id, n, account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`,
+    `SELECT n::text AS id, n, account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`,
     [id],
   )
   const corrected = await db.query<{ id: string }>(`SELECT id FROM transaction.entry WHERE corrects = $1 ORDER BY ${numbered('id')}`, [id])

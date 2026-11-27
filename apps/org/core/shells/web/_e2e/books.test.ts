@@ -39,7 +39,7 @@ const reason = (out: { state: string; reason?: string }) => (out.state === 'refu
 type Line = { account: string; side: string; cents: number }
 const lines = async (entry: string) =>
   (await all<{ account: string; side: string; cents: string }>(
-    'SELECT account, side, cella.cents(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n',
+    'SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n',
     [entry],
   )).map((l): Line => ({ account: l.account, side: l.side, cents: Number(l.cents) }))
 

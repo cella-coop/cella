@@ -80,7 +80,7 @@ BEGIN ATOMIC
       SELECT FROM policy.policy p, account.capital(account.marked_by(p.id)) c
       WHERE p.id = t.policy AND p.kind = 'rule' AND p.applies = t."from"
         AND (c.share, c.minimum, c.instalments, c.delay, c.repayments, account.interest(account.marked_by(p.id)))
-          IS NOT DISTINCT FROM (cella.cents(t.share), t.minimum, t.instalments, t.delay, t.repayments, t.interest)
+          IS NOT DISTINCT FROM (cella.minor(t.share), t.minimum, t.instalments, t.delay, t.repayments, t.interest)
     ) THEN t.id || ' are not what ' || t.policy || ' marks'
     WHEN t.delay + 12 * (t.repayments - 1) > 60
       THEN t.id || ' repay a departing associate ' || (t.delay + 12 * (t.repayments - 1)) || ' months after the exit: a SCOP repays within five years'

@@ -115,7 +115,7 @@ BEGIN ATOMIC
     JOIN circle.mandate m ON m.id = h.mandate
     WHERE m.power = may.power
       AND circle.covers(m.scope, h.circle, may.about)
-      AND (m."limit" IS NULL OR may.cents IS NULL OR may.cents <= cella.cents(m."limit"))
+      AND (m."limit" IS NULL OR may.cents IS NULL OR may.cents <= cella.minor(m."limit"))
   );
 END;
 
@@ -182,7 +182,7 @@ BEGIN ATOMIC
   SELECT EXISTS (
     SELECT FROM circle_person.rights(entitled.actor, entitled.day) r
     WHERE r.power = entitled.power
-      AND (r."limit" IS NULL OR entitled.cents IS NULL OR entitled.cents <= cella.cents(r."limit"))
+      AND (r."limit" IS NULL OR entitled.cents IS NULL OR entitled.cents <= cella.minor(r."limit"))
   );
 END;
 
@@ -209,7 +209,7 @@ BEGIN ATOMIC
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
         AND (m.revoked IS NULL OR m.revoked > why_not.day) AS standing,
       circle.covers(m.scope, p.circle, why_not.about) AS covering,
-      (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.cents(m."limit")) AS within
+      (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit")) AS within
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role
     WHERE p.member = why_not.actor AND m.power = why_not.power
@@ -225,11 +225,11 @@ BEGIN ATOMIC
         AND m."from" <= why_not.day AND (m.until IS NULL OR m.until > why_not.day)
         AND (m.revoked IS NULL OR m.revoked > why_not.day)
         AND circle.covers(m.scope, CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END, why_not.about)
-        AND (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.cents(m."limit"))
+        AND (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit"))
     ) h
   ),
   wanted AS (
-    SELECT why_not.power || coalesce(' up to ' || cella.amount(why_not.cents)::text || ' €', '') AS power,
+    SELECT why_not.power || coalesce(' up to ' || cella.money(why_not.cents, cella.base()), '') AS power,
       coalesce(why_not.about, 'the whole coop') AS about
   )
   SELECT CASE
@@ -246,11 +246,11 @@ BEGIN ATOMIC
       SELECT 'the actor holds no mandate for ' || w.power
         || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
         || ' ' || circle.cap(h."limit", h.budget, h.per) || ', issued by ' || h.issuer
-        || '; a motion of ' || h.issuer || ' raising its limit to ' || cella.amount(why_not.cents)::text || ' €'
+        || '; a motion of ' || h.issuer || ' raising its limit to ' || cella.money(why_not.cents, cella.base())
         || coalesce(', or a tenure of a role holding it up to that, ' || o.said || ',', '') || ' would allow it'
       FROM held h, holders o, wanted w
       WHERE h.sitting AND h.standing AND h.covering
-      ORDER BY cella.cents(h."limit") DESC, h.id LIMIT 1)
+      ORDER BY cella.minor(h."limit") DESC, h.id LIMIT 1)
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing) THEN (
       SELECT 'the actor holds ' || why_not.power || ' by no mandate covering ' || w.about || '''s records'
         || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated

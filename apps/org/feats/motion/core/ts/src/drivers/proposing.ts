@@ -47,7 +47,7 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
   const mandates = await db.query<Omit<Held, 'text'> & { wording: string }>(
     `SELECT m.policy, m.power || ' (' || coalesce(r.name, g.name) || ')' AS label,
             CASE WHEN r.id IS NULL THEN 'circle:' ELSE 'role:' END || m.grantee AS grantee, m.power,
-            (cella.cents(m."limit") / 100.0)::float8 AS "limit", (cella.cents(m.budget) / 100.0)::float8 AS budget, m.per, m.scope,
+            (cella.minor(m."limit") / 100.0)::float8 AS "limit", (cella.minor(m.budget) / 100.0)::float8 AS budget, m.per, m.scope,
             to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, m.issuer,
             coalesce(w.legal, '') AS wording
      FROM circle.mandate m
@@ -104,7 +104,7 @@ export async function revising(db: Db, mandate: string): Promise<Revising | null
 // the circle that issued it by name, and its cap, in cents, which the page
 // says in words.
 const mandateColumns = `m.id::text AS id, m.power, coalesce(r.name, g.name, m.grantee) AS grantee, coalesce(i.name, m.issuer) AS issuer,
-  cella.cents(m."limit")::float8 AS "limit", cella.cents(m.budget)::float8 AS budget, m.per`
+  cella.minor(m."limit")::float8 AS "limit", cella.minor(m.budget)::float8 AS budget, m.per`
 
 // What a motion's actions do to the mandates (`motion.issues`): each
 // grant's mandate and parent, each end's or replacement's mandate and

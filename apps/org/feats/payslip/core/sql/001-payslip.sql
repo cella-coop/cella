@@ -51,7 +51,7 @@ CREATE TABLE payslip.payslip (
   employer cella.amount NOT NULL,
   net cella.amount NOT NULL,
   PRIMARY KEY (month, member),
-  CHECK (cella.cents(gross) = cella.cents(employee) + cella.cents(net))
+  CHECK (cella.minor(gross) = cella.minor(employee) + cella.minor(net))
 );
 
 -- The first day of a month, and the first after it.
@@ -75,7 +75,7 @@ BEGIN ATOMIC
          round(s.gross * t.employer / 100)::bigint,
          s.gross - round(s.gross * t.employee / 100)::bigint
   FROM (
-    SELECT DISTINCT ON (x.member) x.member, x.until, cella.cents(x.gross) AS gross
+    SELECT DISTINCT ON (x.member) x.member, x.until, cella.minor(x.gross) AS gross
     FROM payslip.salary x
     WHERE x."from" <= payslip.first(due.month)
     ORDER BY x.member, x."from" DESC
@@ -157,9 +157,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT d.member, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
       EXCEPT
-      (SELECT p.member, cella.cents(p.gross), cella.cents(p.employee), cella.cents(p.employer), cella.cents(p.net) FROM payslip.payslip p WHERE p.month = x.month)
+      (SELECT p.member, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
     ) OR EXISTS (
-      (SELECT p.member, cella.cents(p.gross), cella.cents(p.employee), cella.cents(p.employer), cella.cents(p.net) FROM payslip.payslip p WHERE p.month = x.month)
+      (SELECT p.member, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
       EXCEPT
       (SELECT d.member, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
     ) THEN x.month || '''s payslips are not what its salaried members are due'
@@ -178,7 +178,7 @@ BEGIN ATOMIC
       THEN spread.month || '''s highest salary, ' || s.top || ' cents, is more than ' || t.ratio || ' times its lowest, ' || s.bottom || ' cents'
   END
   FROM (
-    SELECT max(cella.cents(p.gross)) AS top, min(cella.cents(p.gross)) AS bottom FROM payslip.payslip p WHERE p.month = spread.month
+    SELECT max(cella.minor(p.gross)) AS top, min(cella.minor(p.gross)) AS bottom FROM payslip.payslip p WHERE p.month = spread.month
   ) s
   CROSS JOIN payslip.terms t;
 END;

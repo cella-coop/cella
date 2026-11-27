@@ -30,14 +30,14 @@ BEGIN ATOMIC
         || greatest(coalesce(w.allowance, 0) - w.drawn + d.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = '455' AND l.side = 'debit') OR (l.account = '512' AND l.side = 'credit'))) <> 0
-        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.cents(l.amount) <> d.amount)
+        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> d.amount)
       FROM transaction.line l WHERE l.entry = x.entry
     ) THEN x.entry || ' is not a draw of ' || d.amount || ' cents: 455 debited and 512 credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN membership.member m ON m.address = x.member
   LEFT JOIN account_membership_transaction.drawn w ON w.member = x.member
-  LEFT JOIN (SELECT d.entry, d.member, cella.cents(d.amount) AS amount FROM account_membership_transaction.draw d) d
+  LEFT JOIN (SELECT d.entry, d.member, cella.minor(d.amount) AS amount FROM account_membership_transaction.draw d) d
     ON d.entry = x.entry AND d.member = x.member;
 END;
 
@@ -56,9 +56,9 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, d.amount) p)
       EXCEPT ALL
-      (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
     ) OR EXISTS (
-      (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
       EXCEPT ALL
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, d.amount) p)
     ) THEN x.entry || ' is not a payment of ' || d.amount || ' cents on ' || x.member
@@ -66,7 +66,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member
-  LEFT JOIN (SELECT d.entry, d.member, cella.cents(d.amount) AS amount FROM account_membership_transaction.paid d WHERE d.via = 'bank') d
+  LEFT JOIN (SELECT d.entry, d.member, cella.minor(d.amount) AS amount FROM account_membership_transaction.paid d WHERE d.via = 'bank') d
     ON d.entry = x.entry AND d.member = x.member;
 END;
 

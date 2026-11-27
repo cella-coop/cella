@@ -30,7 +30,7 @@ const adopt = async (kind: string, wording: string, motion: string, n: number, r
 const mandate = async (policy: string) =>
   (
     await db.query<{ grantee: string; power: string; limit: number; from: string; revoked: string | null }>(
-      `SELECT grantee, power, cella.cents("limit")::int AS "limit", to_char("from", 'YYYY-MM-DD') AS "from", to_char(revoked, 'YYYY-MM-DD') AS revoked
+      `SELECT grantee, power, cella.minor("limit")::int AS "limit", to_char("from", 'YYYY-MM-DD') AS "from", to_char(revoked, 'YYYY-MM-DD') AS revoked
        FROM circle.mandate WHERE policy = $1`,
       [policy],
     )

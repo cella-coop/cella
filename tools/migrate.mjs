@@ -321,7 +321,7 @@ async function publish() {
     ORDER BY 1, a.attnum`, [views])
   const odd = typed.rows.find((t) => !PLAIN.has(t.type))
   if (odd) {
-    throw new Error(`${odd.view}.${odd.col} is ${odd.type}: a contract shares plain types (${[...PLAIN].join(', ')}); unwrap an amount with cella.cents`)
+    throw new Error(`${odd.view}.${odd.col} is ${odd.type}: a contract shares plain types (${[...PLAIN].join(', ')}); unwrap an amount with cella.minor`)
   }
   await db.query('DELETE FROM migration.contract')
   await db.query('INSERT INTO migration.contract (hash) VALUES ($1)', [published])

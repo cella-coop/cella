@@ -52,10 +52,10 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
            FROM made, lines
            RETURNING n, description, quantity, unit_price, amount, vat_rate
          )
-         SELECT id, circle, cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total,
+         SELECT id, circle, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
                 to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due,
                 (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
-                   'unit_price', cella.cents(l.unit_price), 'amount', cella.cents(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
+                   'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
                  FROM lined l) AS priced
          FROM made`,
         [input.supplier, input.reference, input.issued, input.due ?? null, input.label, input.category, JSON.stringify(input.lines), actor, input.circle ?? null],
@@ -65,7 +65,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
         ? rows[0]
         : (
             await tx.query<{ id: string; circle: string; net: string; vat: string | null; total: string }>(
-              `SELECT id, circle, cella.cents(net) AS net, cella.cents(vat) AS vat, cella.cents(total) AS total
+              `SELECT id, circle, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total
                FROM bill.bill WHERE supplier = $1 AND reference = $2`,
               [input.supplier, input.reference],
             )
@@ -93,7 +93,7 @@ export async function record(input: Incoming, deps: Deps): Out<'bill:bill:record
 async function move(tx: Db, bill: string, set: string, actor?: string): Promise<Acted> {
   const { rows } = await tx.query<{ circle: string; total: string; day: string }>(
     `UPDATE bill.bill SET ${set} WHERE id = $1
-     RETURNING circle, cella.cents(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
+     RETURNING circle, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
     actor ? [bill, actor] : [bill],
   )
   return { bill, circle: rows[0]?.circle ?? '', amount: Number(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }

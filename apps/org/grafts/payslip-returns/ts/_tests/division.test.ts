@@ -103,7 +103,7 @@ test('a worker paid from 2 to 30 March and one hired on 15 December each have an
       { worker: 'ben@x', basis: 'salary', quantity: '900000', cents: '150000' },
     ])
     await approveSplit('2025')
-    assert.deepEqual(await rows(`SELECT worker, basis, cella.cents(amount) AS cents FROM returns.part WHERE distribution = '2025' AND worker IN ('fay@x', 'zoe@x') ORDER BY worker`), [
+    assert.deepEqual(await rows(`SELECT worker, basis, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2025' AND worker IN ('fay@x', 'zoe@x') ORDER BY worker`), [
       { worker: 'fay@x', basis: 'equal', cents: '62500' },
       { worker: 'zoe@x', basis: 'equal', cents: '62500' },
     ])
@@ -116,7 +116,7 @@ test('a worker paid from 2 to 30 March and one hired on 15 December each have an
 
 test('approving makes the parts in that write, which both guards take', async () => {
   await approveSplit('2025')
-  assert.deepEqual(await rows(`SELECT worker, basis, cella.cents(amount) AS cents FROM returns.part WHERE distribution = '2025' ORDER BY basis, worker`), [
+  assert.deepEqual(await rows(`SELECT worker, basis, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2025' ORDER BY basis, worker`), [
     { worker: 'ana@x', basis: 'equal', cents: '125000' },
     { worker: 'ben@x', basis: 'equal', cents: '125000' },
     { worker: 'ana@x', basis: 'salary', cents: '600000' },

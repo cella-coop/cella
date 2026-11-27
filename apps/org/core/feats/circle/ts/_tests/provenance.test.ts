@@ -38,10 +38,10 @@ test('a mandate three deep reads its chain from the assembly\'s root down to its
          VALUES ($1, $2, $3, 'approve-bill', $4, '2026-01-01', $5, $6, $7) RETURNING id::text`,
         [grantee, issuer, parent, policy, limit, scope, revoked],
       )).rows[0].id
-    const root = await grant('coordination', 'ag', null, 'm-2099-901/1', '3000', null)
-    const mid = await grant('operations', 'coordination', root, 'm-2099-902/1', '2000', null)
-    const deep = await grant('lineage-buyer', 'operations', mid, 'm-2099-903/1', '1200', 'brand')
-    const gone = await grant('brand', 'operations', mid, 'm-2099-904/1', '500', 'brand', '2026-10-01')
+    const root = await grant('coordination', 'ag', null, 'm-2099-901/1', '300000', null)
+    const mid = await grant('operations', 'coordination', root, 'm-2099-902/1', '200000', null)
+    const deep = await grant('lineage-buyer', 'operations', mid, 'm-2099-903/1', '120000', 'brand')
+    const gone = await grant('brand', 'operations', mid, 'm-2099-904/1', '50000', 'brand', '2026-10-01')
 
     const read = await mandate(db, deep)
     assert.ok(read)
@@ -84,9 +84,9 @@ test('a reader who holds a role and is no member reads the chain from the highes
          VALUES ($1, $2, $3, 'approve-bill', $4, '2026-01-01', $5) RETURNING id::text`,
         [grantee, issuer, parent, policy, limit],
       )).rows[0].id
-    const root = await grant('coordination', 'ag', null, 'm-2099-911/1', '3000')
-    const mid = await grant('operations', 'coordination', root, 'm-2099-912/1', '2000')
-    const deep = await grant('withheld-buyer', 'operations', mid, 'm-2099-913/1', '1200')
+    const root = await grant('coordination', 'ag', null, 'm-2099-911/1', '300000')
+    const mid = await grant('operations', 'coordination', root, 'm-2099-912/1', '200000')
+    const deep = await grant('withheld-buyer', 'operations', mid, 'm-2099-913/1', '120000')
     const holder = 'holder@withheld.example'
     const member = 'member@withheld.example'
     await db.query(`INSERT INTO circle.tenure (holder, role, circle) VALUES ($1, 'withheld-buyer', 'brand'), ($2, 'member', 'ag')`, [holder, member])

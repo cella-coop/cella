@@ -46,7 +46,7 @@ test('a carried entry folds the accounts the chart lacked, then the entry', asyn
     { code: '401', label: 'Suppliers', kind: 'liability', parent: null },
     { code: '6064', label: 'Office supplies', kind: 'expense', parent: '606' },
   ])
-  assert.deepEqual((await db.query(`SELECT e.label, l.account, l.side, cella.cents(l.amount) AS cents FROM transaction.entry e JOIN transaction.line l ON l.entry = e.id WHERE e.id = $1 ORDER BY l.n`, [id])).rows, [
+  assert.deepEqual((await db.query(`SELECT e.label, l.account, l.side, cella.minor(l.amount) AS cents FROM transaction.entry e JOIN transaction.line l ON l.entry = e.id WHERE e.id = $1 ORDER BY l.n`, [id])).rows, [
     { label: 'Carried over: paper', account: '6064', side: 'debit', cents: '4500' },
     { label: 'Carried over: paper', account: '401', side: 'credit', cents: '4500' },
   ])

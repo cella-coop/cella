@@ -6,8 +6,8 @@ CREATE VIEW account_transaction.movements AS
 SELECT CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END AS code,
        e.date AS day,
        to_char(e.date, 'YYYY-MM') AS month,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
-       coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
+       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
 FROM transaction.line l
 JOIN transaction.entry e ON e.id = l.entry
 JOIN account.account a ON a.code = l.account

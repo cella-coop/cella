@@ -44,12 +44,12 @@ END;
 -- Each subscription: what it cost, what is paid, what the exit cancelled
 -- and what is left to pay.
 CREATE VIEW account_membership_transaction.called AS
-SELECT s.member, s.account, s.shares, cella.cents(s.amount) AS amount,
-       coalesce(p.paid, 0) AS paid, coalesce(cella.cents(s.cancelled), 0) AS cancelled,
-       cella.cents(s.amount) - coalesce(p.paid, 0) - coalesce(cella.cents(s.cancelled), 0) AS unpaid
+SELECT s.member, s.account, s.shares, cella.minor(s.amount) AS amount,
+       coalesce(p.paid, 0) AS paid, coalesce(cella.minor(s.cancelled), 0) AS cancelled,
+       cella.minor(s.amount) - coalesce(p.paid, 0) - coalesce(cella.minor(s.cancelled), 0) AS unpaid
 FROM account_membership_transaction.subscription s
 LEFT JOIN (
-  SELECT d.member, sum(cella.cents(d.amount))::bigint AS paid FROM account_membership_transaction.paid d GROUP BY d.member
+  SELECT d.member, sum(cella.minor(d.amount))::bigint AS paid FROM account_membership_transaction.paid d GROUP BY d.member
 ) p ON p.member = s.member
 WHERE s.amount IS NOT NULL;
 
@@ -76,13 +76,13 @@ BEGIN ATOMIC
         || (c.unpaid + x.amount) || ' cents'
     WHEN NOT EXISTS (
       SELECT FROM account_membership_transaction.paid d
-      WHERE d.entry = x.entry AND d.member = x.member AND d.via = 'bank' AND cella.cents(d.amount) = x.amount
+      WHERE d.entry = x.entry AND d.member = x.member AND d.via = 'bank' AND cella.minor(d.amount) = x.amount
     ) OR EXISTS (
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, x.amount) p)
       EXCEPT ALL
-      (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
     ) OR EXISTS (
-      (SELECT l.account, l.side, cella.cents(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
       EXCEPT ALL
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, x.amount) p)
     ) THEN coalesce(x.entry, 'the entry') || ' is not a payment of ' || x.amount || ' cents on ' || x.member
@@ -135,9 +135,9 @@ BEGIN ATOMIC
       THEN x.member || '''s repayment ' || (SELECT min(e.n) FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL) || ' comes first'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = '4567' AND l.side = 'debit') OR (l.account = '512' AND l.side = 'credit'))) <> 0
-        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.cents(l.amount) <> cella.cents(r.amount))
+        OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(r.amount))
       FROM transaction.line l WHERE l.entry = x.entry
-    ) THEN coalesce(x.entry, 'the entry') || ' is not ' || x.member || '''s repayment ' || x.n || ' of ' || cella.cents(r.amount)
+    ) THEN coalesce(x.entry, 'the entry') || ' is not ' || x.member || '''s repayment ' || x.n || ' of ' || cella.minor(r.amount)
       || ' cents: 4567 debited and 512 credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'n')::integer AS n, payload ->> 'entry' AS entry) x
@@ -147,9 +147,9 @@ END;
 -- What each departed associate is owed: their repayments, paid and due.
 CREATE VIEW account_membership_transaction.owed AS
 SELECT r.member, count(*)::integer AS repayments,
-       sum(cella.cents(r.amount))::bigint AS amount,
-       coalesce(sum(cella.cents(r.amount)) FILTER (WHERE r.paid IS NOT NULL), 0)::bigint AS repaid,
-       coalesce(sum(cella.cents(r.amount)) FILTER (WHERE r.paid IS NULL), 0)::bigint AS left,
+       sum(cella.minor(r.amount))::bigint AS amount,
+       coalesce(sum(cella.minor(r.amount)) FILTER (WHERE r.paid IS NOT NULL), 0)::bigint AS repaid,
+       coalesce(sum(cella.minor(r.amount)) FILTER (WHERE r.paid IS NULL), 0)::bigint AS left,
        min(r.due) FILTER (WHERE r.paid IS NULL) AS next
 FROM account_membership_transaction.repayment r
 GROUP BY r.member;
@@ -183,15 +183,15 @@ BEGIN ATOMIC
     WHEN account.subscribe_flaw(m.shares, cella.verdict_date()) IS NOT NULL THEN account.subscribe_flaw(m.shares, cella.verdict_date())
     WHEN s.member IS NULL OR s.entry IS DISTINCT FROM x.entry OR s.account IS DISTINCT FROM x.account
       THEN coalesce(x.entry, 'the entry') || ' is not the member''s subscription'
-    WHEN s.shares <> m.shares OR cella.cents(s.amount) IS DISTINCT FROM m.shares * cella.cents(t.share)
-      THEN 'the subscription is not the member''s ' || m.shares || ' shares at ' || cella.cents(t.share) || ' cents each'
+    WHEN s.shares <> m.shares OR cella.minor(s.amount) IS DISTINCT FROM m.shares * cella.minor(t.share)
+      THEN 'the subscription is not the member''s ' || m.shares || ' shares at ' || cella.minor(t.share) || ' cents each'
     WHEN NOT EXISTS (SELECT FROM account.account a WHERE a.code = s.account AND a.holder = m.address AND a.parent = '1013')
       THEN s.account || ' is no capital account of the member''s under 1013'
     WHEN (
-      SELECT count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.cents(l.amount) <> cella.cents(s.amount))
+      SELECT count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(s.amount))
         OR count(*) FILTER (WHERE (l.account = '4562' AND l.side = 'debit') OR (l.account = '1012' AND l.side = 'credit')) <> 2
       FROM transaction.line l WHERE l.entry = x.entry
-    ) THEN x.entry || ' is not a subscription of ' || cella.cents(s.amount) || ' cents: 4562 debited and 1012 credited by it, nothing else'
+    ) THEN x.entry || ' is not a subscription of ' || cella.minor(s.amount) || ' cents: 4562 debited and 1012 credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry, payload ->> 'account' AS account) x
   LEFT JOIN membership.member m ON m.address = x.member
@@ -221,7 +221,7 @@ BEGIN ATOMIC
     AND (
       EXISTS (SELECT FROM account_membership_transaction.called c WHERE c.member = holds.member AND c.unpaid > 0)
       OR coalesce((
-        SELECT sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END)
+        SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
         FROM transaction.line l JOIN account.account a ON a.code = l.account
         WHERE a.holder = holds.member AND a.parent = '1013'
       ), 0) > 0
@@ -253,16 +253,16 @@ BEGIN ATOMIC
     WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry THEN coalesce(x.entry, 'the entry') || ' is not ' || m.address || '''s withdrawal'
     WHEN EXISTS (
       SELECT FROM account.account a WHERE a.holder = m.address AND a.parent = '1013' AND coalesce((
-        SELECT sum(CASE l.side WHEN 'credit' THEN cella.cents(l.amount) ELSE -cella.cents(l.amount) END) FROM transaction.line l WHERE l.account = a.code
+        SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END) FROM transaction.line l WHERE l.account = a.code
       ), 0) <> 0
     ) THEN m.address || '''s capital accounts still hold capital after ' || x.entry
     WHEN EXISTS (SELECT FROM account_membership_transaction.called c WHERE c.member = m.address AND c.unpaid <> 0)
       THEN 'what ' || m.address || ' had not paid of their subscription is not cancelled'
-    WHEN e.other OR e.cancelled IS DISTINCT FROM coalesce(cella.cents(s.cancelled), 0) OR e.uncalled IS DISTINCT FROM e.cancelled
+    WHEN e.other OR e.cancelled IS DISTINCT FROM coalesce(cella.minor(s.cancelled), 0) OR e.uncalled IS DISTINCT FROM e.cancelled
       THEN x.entry || ' is not ' || m.address || '''s withdrawal: their capital accounts debited and 4567 credited, 1012 debited and 4562 credited by what is cancelled, nothing else'
     WHEN e.owed > 0 AND (
       (SELECT count(*) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> t.repayments
-      OR (SELECT sum(cella.cents(r.amount)) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> e.owed
+      OR (SELECT sum(cella.minor(r.amount)) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> e.owed
     ) THEN 'the repayments drawn up for ' || m.address || ' are not the ' || t.repayments || ' adding up to the ' || e.owed || ' cents ' || x.entry || ' owes them'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
@@ -271,9 +271,9 @@ BEGIN ATOMIC
   LEFT JOIN account_membership_transaction.withdrawal w ON w.member = x.member
   LEFT JOIN account_membership_transaction.subscription s ON s.member = x.member
   CROSS JOIN LATERAL (
-    SELECT coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.account = '4567' AND l.side = 'credit'), 0) AS owed,
-           coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.account = '1012' AND l.side = 'debit'), 0) AS cancelled,
-           coalesce(sum(cella.cents(l.amount)) FILTER (WHERE l.account = '4562' AND l.side = 'credit'), 0) AS uncalled,
+    SELECT coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '4567' AND l.side = 'credit'), 0) AS owed,
+           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '1012' AND l.side = 'debit'), 0) AS cancelled,
+           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '4562' AND l.side = 'credit'), 0) AS uncalled,
            coalesce(bool_or(NOT (
              (l.account = '4567' AND l.side = 'credit') OR (l.account = '1012' AND l.side = 'debit') OR (l.account = '4562' AND l.side = 'credit')
              OR (l.side = 'debit' AND EXISTS (SELECT FROM account.account a WHERE a.code = l.account AND a.holder = x.member AND a.parent = '1013'))

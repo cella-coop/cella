@@ -40,8 +40,8 @@ before(async () => {
   )
   await db.query(
     `INSERT INTO circle.mandate (grantee, issuer, power, policy, "limit", "from", until, revoked, scope) VALUES
-       ('treasurer', 'ag', 'pay-supplier', 'why/1', '3000.00', '2026-01-01', NULL, NULL, NULL),
-       ('director', 'ag', 'pay-supplier', 'why/2', '10000.00', '2026-01-01', NULL, NULL, NULL),
+       ('treasurer', 'ag', 'pay-supplier', 'why/1', '300000', '2026-01-01', NULL, NULL, NULL),
+       ('director', 'ag', 'pay-supplier', 'why/2', '1000000', '2026-01-01', NULL, NULL, NULL),
        ('steward', 'ag', 'approve-time', 'why/3', NULL, '2026-01-01', NULL, NULL, 'own'),
        ('treasurer', 'ag', 'record-entry', 'why/4', NULL, '2026-01-01', NULL, '2026-09-01', NULL),
        ('treasurer', 'ag', 'close-books', 'why/5', NULL, '2026-01-01', '2026-06-30', NULL, NULL),
@@ -67,7 +67,7 @@ test('a write the actor may make has no reason', async () => {
 
 test('an amount over a mandate\'s limit names the mandate, its limit and who could raise it', async () => {
   const why = await whyNot(julien, 'pay-supplier', 'ag', 3200_00)
-  assert.equal(why, `the actor holds no mandate for pay-supplier up to 3200.00 €: mandate ${await id('why/1')} grants it to treasurer in operations up to 3000.00 € a write, issued by ag; a motion of ag raising its limit to 3200.00 €, or a tenure of a role holding it up to that, director in ag (mandate ${await id('why/2')}, issued by ag), would allow it`)
+  assert.equal(why, `the actor holds no mandate for pay-supplier up to 3200.00 EUR: mandate ${await id('why/1')} grants it to treasurer in operations up to 3000.00 EUR a write, issued by ag; a motion of ag raising its limit to 3200.00 EUR, or a tenure of a role holding it up to that, director in ag (mandate ${await id('why/2')}, issued by ag), would allow it`)
 })
 
 test('a mandate whose scope misses the record\'s circle names what it covers and what would', async () => {
@@ -89,11 +89,11 @@ test('a tenure ended names the mandate it carried and that a new tenure would al
 })
 
 test('a suspended member\'s mandate grants to an active member alone', async () => {
-  assert.equal(await whyNot(thomas, 'pay-supplier', 'ag', 100_00), `the actor holds no mandate for pay-supplier up to 100.00 €: mandate ${await id('why/1')} grants it to treasurer in operations, on a seat that does not count there: membership has suspended them or let them go; a seat that counts would allow it`)
+  assert.equal(await whyNot(thomas, 'pay-supplier', 'ag', 100_00), `the actor holds no mandate for pay-supplier up to 100.00 EUR: mandate ${await id('why/1')} grants it to treasurer in operations, on a seat that does not count there: membership has suspended them or let them go; a seat that counts would allow it`)
 })
 
 test('no mandate at all names the roles holding the power over the record\'s circle, or the assembly that may grant it', async () => {
-  assert.equal(await whyNot(amina, 'pay-supplier', 'ag', 5000_00), `the actor holds no mandate for pay-supplier up to 5000.00 € over ag's records: it is held by director in ag (mandate ${await id('why/2')}, issued by ag), and a tenure of one would allow it`)
+  assert.equal(await whyNot(amina, 'pay-supplier', 'ag', 5000_00), `the actor holds no mandate for pay-supplier up to 5000.00 EUR over ag's records: it is held by director in ag (mandate ${await id('why/2')}, issued by ag), and a tenure of one would allow it`)
   assert.equal(await whyNot(amina, 'repay-capital', 'ag'), 'the actor holds no mandate for repay-capital over ag\'s records: no role holds it, and a motion of ag granting it would allow it')
 })
 

@@ -77,7 +77,7 @@ test('the portion divides by the minutes of approved months in the year alone', 
 
 test('approving makes the parts in that write, which both guards take', async () => {
   await approveSplit('2025')
-  assert.deepEqual(await rows(`SELECT worker, basis, quantity, cella.cents(amount) AS cents FROM returns.part ORDER BY worker`), [
+  assert.deepEqual(await rows(`SELECT worker, basis, quantity, cella.minor(amount) AS cents FROM returns.part ORDER BY worker`), [
     { worker: 'ana@x', basis: 'hours', quantity: '600', cents: '600000' },
     { worker: 'ben@x', basis: 'hours', quantity: '300', cents: '300000' },
   ])

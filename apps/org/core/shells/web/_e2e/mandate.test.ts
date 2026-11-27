@@ -79,7 +79,7 @@ test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted
   )
   assert.deepEqual(
     await one(
-      `SELECT m.policy, cella.cents(m."limit")::int AS "limit", to_char(m."from", 'YYYY-MM-DD') AS "from", policy.sentence(w.legal) AS sentence
+      `SELECT m.policy, cella.minor(m."limit")::int AS "limit", to_char(m."from", 'YYYY-MM-DD') AS "from", policy.sentence(w.legal) AS sentence
        FROM circle.mandate m JOIN policy.wording w ON w.policy = m.policy WHERE m.grantee = 'finance' AND m.power = 'pay-supplier'`,
     ),
     { policy: 'm-2021-001/15', limit: 300000, from: '2021-03-01', sentence: 'The finance role holds pay-supplier, to pay suppliers, up to 3 000 € a write' },
@@ -89,7 +89,7 @@ test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted
 test('Julien pays a supplier 2 900 € within his 3 000 €, and is refused 3 100 €', async () => {
   await on('2026-11-07')
   settled(await paying('2026-11-07', 2900))
-  assert.match(reason(await paying('2026-11-07', 3100)), /the actor holds no mandate for pay-supplier up to 3100\.00 €/)
+  assert.match(reason(await paying('2026-11-07', 3100)), /the actor holds no mandate for pay-supplier up to 3100\.00 EUR/)
 })
 
 let raising = ''
@@ -100,7 +100,7 @@ test('the assembly adopts a mandate of 4 000 € a payment, copied into finance\
   raising = `${motion}/1`
   assert.deepEqual(
     await one(
-      `SELECT grantee, power, cella.cents("limit")::int AS "limit", to_char("from", 'YYYY-MM-DD') AS "from", revoked FROM circle.mandate WHERE policy = $1`,
+      `SELECT grantee, power, cella.minor("limit")::int AS "limit", to_char("from", 'YYYY-MM-DD') AS "from", revoked FROM circle.mandate WHERE policy = $1`,
       [raising],
     ),
     { grantee: 'finance', power: 'pay-supplier', limit: 400000, from: '2026-11-21', revoked: null },
@@ -119,7 +119,7 @@ test('ending the policy revokes its mandate, and the next 3 100 € is refused',
     ),
     { ends: '2026-12-05', ended_by: `${motion}/1`, revoked: '2026-12-05' },
   )
-  assert.match(reason(await paying('2026-12-05', 3100)), /the actor holds no mandate for pay-supplier up to 3100\.00 €/)
+  assert.match(reason(await paying('2026-12-05', 3100)), /the actor holds no mandate for pay-supplier up to 3100\.00 EUR/)
   settled(await paying('2026-12-05', 2900))
 })
 
@@ -213,7 +213,7 @@ test('a mandate the assembly issues is a root, whatever the circles hold: financ
   const { motion, out } = await decided('Finance approves expenses', { kind: 'policy', args: { kind: 'mandate', wording } }, '2026-12-05', '2026-12-19')
   assert.deepEqual(out.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']])
   assert.deepEqual(
-    await one(`SELECT m.issuer, m.parent, cella.cents(m."limit")::int AS "limit" FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy WHERE r.motion = $1`, [motion]),
+    await one(`SELECT m.issuer, m.parent, cella.minor(m."limit")::int AS "limit" FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy WHERE r.motion = $1`, [motion]),
     { issuer: 'ag', parent: null, limit: 300000 },
   )
 })

@@ -368,6 +368,62 @@ $f$;
         tries(&submit)
     }
 
+    /// An amount is its minor units, and a decimal is read and written by
+    /// its currency's exponent from `cella.currency`: two digits for the
+    /// euro, none for Iceland's krona, three for Kuwait's dinar; a
+    /// decimal past them is refused, never rounded, and an unknown code too.
+    #[pg_test]
+    fn an_amount_is_minor_units_read_by_its_currency() {
+        beside();
+        scope();
+        let answer = |q: &str| Spi::get_one::<String>(q).expect("an answer");
+        assert_eq!(
+            answer("SELECT '1250'::cella.amount::text").as_deref(),
+            Some("1250")
+        );
+        assert_eq!(
+            answer("SELECT cella.parse('12.5', 'EUR')::text").as_deref(),
+            Some("1250")
+        );
+        assert_eq!(
+            answer("SELECT cella.parse('5000', 'ISK')::text").as_deref(),
+            Some("5000")
+        );
+        assert_eq!(
+            answer("SELECT cella.decimal(5000, 'ISK')").as_deref(),
+            Some("5000")
+        );
+        assert_eq!(
+            answer("SELECT cella.decimal(-1250, 'EUR')").as_deref(),
+            Some("-12.50")
+        );
+        assert_eq!(
+            answer("SELECT cella.decimal(1234, 'KWD')").as_deref(),
+            Some("1.234")
+        );
+        assert_eq!(
+            answer("SELECT cella.to_numeric(5000::bigint::cella.amount, 'ISK')::text").as_deref(),
+            Some("5000")
+        );
+        assert_eq!(
+            answer("SELECT cella.to_numeric(1250::bigint::cella.amount, 'EUR')::text").as_deref(),
+            Some("12.50")
+        );
+        for (statement, says) in [
+            ("SELECT cella.parse('5000.5', 'ISK')", "at most 0 decimals"),
+            ("SELECT cella.parse('1.234', 'EUR')", "at most 2 decimals"),
+            ("SELECT cella.parse('1', 'EUX')", "EUX is no currency"),
+            (
+                "SELECT '12.50'::cella.amount",
+                "its minor units, a whole number",
+            ),
+            ("SELECT '0'::cella.amount", "must be positive"),
+        ] {
+            let error = tries(statement).expect("a refusal");
+            assert!(error.contains(says), "{statement}: {error}");
+        }
+    }
+
     #[pg_test]
     fn a_write_not_begun_is_refused() {
         beside();
@@ -536,7 +592,7 @@ $f$;
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 12] = [
+    const EARLIER: [(&str, &str); 13] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -549,6 +605,7 @@ $f$;
         ("0.10.0", "action"),
         ("0.11.0", "action"),
         ("0.12.0", "action"),
+        ("0.13.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -610,6 +667,15 @@ ALTER EXTENSION cella UPDATE;"
                 about.expect("the records' index"),
                 Some(true),
                 "{earlier} upgrades to a log indexed by the records its entries are about"
+            );
+            let money = Spi::get_one::<bool>(
+                "SELECT cella.minor(1250::bigint::cella.amount) = 1250 AND cella.parse('12.5', 'EUR') = 1250
+                    AND cella.exponent('ISK') = 0 AND to_regprocedure('cella.cents(cella.amount)') IS NULL",
+            );
+            assert_eq!(
+                money.expect("the currencies"),
+                Some(true),
+                "{earlier} upgrades to amounts in minor units and a table of currencies"
             );
             scope();
             Spi::run(

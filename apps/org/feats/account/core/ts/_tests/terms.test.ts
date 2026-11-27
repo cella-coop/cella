@@ -52,7 +52,7 @@ test('the capital\'s clauses are copied from the rule, and govern from the day i
     assert.equal(await adopt(capital('50 €', 20, 12, 3), 2, '2030-01-01'), 'm-2026-020-2')
     assert.equal(await adopt(capital('25 €', 10, 12, 3), 3, '2032-06-01'), 'm-2026-020-3')
     assert.deepEqual(
-      await one(`SELECT policy, to_char("from", 'YYYY-MM-DD') AS "from", cella.cents(share)::int AS share, minimum, instalments, delay, repayments FROM account.terms WHERE id = 'm-2026-020-3'`),
+      await one(`SELECT policy, to_char("from", 'YYYY-MM-DD') AS "from", cella.minor(share)::int AS share, minimum, instalments, delay, repayments FROM account.terms WHERE id = 'm-2026-020-3'`),
       { policy: 'm-2026-020/3', from: '2032-06-01', share: 2500, minimum: 10, instalments: 10, delay: 12, repayments: 3 },
     )
     assert.equal(await guard('account.adopts', { policy: 'm-2026-020/2', terms: 'm-2026-020-2' }), null)

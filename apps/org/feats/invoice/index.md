@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -14,8 +14,9 @@ it posts are the `invoice-transaction` graft's.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| invoice | `id`, `issued`, `due`, `bill_to`, `bill_address?`, `seller`, `label`, `currency`, `lines[]`, `net`, `vat`, `total`, `voided?`, `reason?` | `id` is the series and its number, four digits or more, `F-2026-0056`, and `F-2026-10000` after `F-2026-9999`, in every list too, which orders ids by their number, never as text; `currency` the invoice's, the coop's base unless it says otherwise, its amounts, its lines' and its payments' in that currency's minor units, and the entries issuing it and recording its payments carry it |
-| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price |
+| invoice | `id`, `issued`, `due`, `bill_to`, `bill_address?`, `seller`, `label`, `currency`, `lines[]`, `net`, `vat`, `total`, `rated?`, `voided?`, `reason?` | `id` is the series and its number, four digits or more, `F-2026-0056`, and `F-2026-10000` after `F-2026-9999`, in every list too, which orders ids by their number, never as text; `currency` the invoice's, the coop's base unless it says otherwise, its amounts, its lines' and its payments' in that currency's minor units, and the entries issuing it and recording its payments carry it |
+| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price; `vat_rate` its tax's rate, a VAT or a US sales tax |
+| rated | `service`, `jurisdiction`, `rate`, `day` | the sales tax a rate service gave at the sale's destination, kept with the invoice it taxed ([sales tax](#sales-tax)) |
 | payment | `at`, `amount`, `method`, `reference` | many per invoice; `reference` is the bank's |
 | series | `name`, `next` | one per year at rung 1; a device's own at rung 2 |
 
@@ -117,6 +118,88 @@ from billable time or milestones belongs to later grafts with `timesheet`
 and `project`; e-invoicing through an approved platform
 arrives at rung 3.
 
+## Jurisdiction data
+
+Invoice keeps jurisdiction data ([jurisdictions in the
+feats](../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)):
+its shape, `shared/models/jurisdiction.ts`, says which of the seller's
+particulars an invoice must carry and where a sale's tax rate comes
+from, and each country's file, `shared/models/jurisdictions/<code>.ts`,
+fills it. Its SQL reads the build's data through
+`cella.jurisdiction_data('invoice')`.
+
+| Key | Says |
+|---|---|
+| `mentions` | the seller's particulars every invoice carries, each by the key `invoice.seller()` keeps it under: `name`, `form`, `seat`, `siren`, `rcs` or `vat` |
+| `taxed` | those it carries where a line carries tax |
+| `rates` | the rate service giving a sale's tax at its destination, by its driver's name, or null where each line names its own rate |
+
+| Level | `mentions` | `taxed` | `rates` | Law |
+|---|---|---|---|---|
+| `FR` | name, form, seat, SIREN, registry | VAT number | none | code de commerce L441-9 and R123-237; CGI, annexe II, art. 242 nonies A |
+| `ES` | name, seat, VAT number (its NIF) | none | none | Real Decreto 1619/2012, art. 6.1 c), d) and e) |
+| `US` | name, seat | none | none | no federal law sets an invoice's mentions |
+| `US-CA` | the country's | the country's | `cdtfa` | California's tax agency gives each address's rate |
+
+## Sales tax
+
+A US sale owes the sales tax of the place it is delivered to: its
+state's, its county's, its city's and its districts', which change
+by address and by quarter, so cella ships no table of them. Where the
+coop's data names a rate service (`rates`), an issue may name the sale's
+destination, its street, city and ZIP code (`destination`), and the
+lines it taxes, by their number from 1 (`destination.taxed`), every line
+where it names none: the issue reads the rate the service gives there
+on its verdict date, and each taxed line carries it in place of its own.
+A line it leaves out keeps the rate it names, 0 for one exempt, and an
+issue whose lines it leaves all out reads no rate. An
+issue naming no destination charges each line the rate it names, as a
+coop that bills only services, or sells out of state, does.
+
+The rate is read through the `Rates` port (`server/ports/`), a rate
+service by its driver's name, before the write's transaction, as a
+load is ([handlers](#handlers)), so no transaction waits on the
+network, and read again where the write is retried. Its answer is
+kept with the invoice, `invoice.rated`: the service, the jurisdiction
+it named, its own code for it, the rate in percent to the thousandth
+(9.375 %) and the day it was read for. Each taxed line keeps the rate,
+and the entry carries the record and the lines as priced, so a fold
+issues the invoice again from the log and never asks the service. The
+destination itself, which may be a person's address, is neither kept
+nor logged; the jurisdiction the service named is.
+
+An issue is refused before it is signed, with what would fix it, where
+it names a destination and the coop's data names no rate service, or
+its build binds no driver of that name ("Leave the destination out and
+type each line's rate"); where the service places the address with less
+than its highest confidence or gives no rate there ("Check the street,
+city and ZIP code"); where it does not answer within ten seconds; where
+it names a line the invoice does not hold; and where the verdict date
+moved past the day the rate was read before the write settled ("Issue
+it again").
+
+Its drivers:
+
+- `cdtfa` (`server/drivers/cdtfa/`): California's Department of Tax and
+  Fee Administration's public rate service, `GetRateByAddress`, free and
+  keyless. It gives the rate in force on the day it is asked, which is
+  the issue's verdict date, as a fraction (0.1075), which the driver
+  reads by its digits into percent, never through a float, and refuses
+  past three decimals of a percent; the jurisdiction is the one it
+  names, the city's or an unincorporated area's, and the code its tax
+  area code. It answers only a placing of `High` confidence, since a
+  lower one lands on whatever address is nearest. `CELLA_CDTFA_URL`
+  points it at another host, as the e2e suites' stand-in.
+- `given` (`server/drivers/given/`): the suites' driver, answering the
+  rates its caller hands it by ZIP code and refusing any other in the
+  service's words; no build binds it.
+
+`_tests/rates.test.ts` (`cella test slice invoice`) holds the `cdtfa`
+driver against a stand-in serving the service's answers: a rate read
+into percent by its digits, 9.375 among them, a placing of low
+confidence, an answer naming no rate, an error and a service that does
+not answer each refused in their words; and the `given` driver.
+
 ## Schema
 
 `invoice` (`server/drivers/pg/`):
@@ -139,8 +222,14 @@ arrives at rung 3.
   running out redacts them, the one change an issued invoice takes.
 - `invoice.line`: description, quantity (exact decimal), unit price,
   amount (quantity × unit price, rounded to the cent by the coop's
-  rounding mode, `cella.line_amount`) and VAT rate, a
-  percent with two decimals (5,50).
+  rounding mode, `cella.line_amount`) and tax rate, a
+  percent with up to three decimals (5,50, or a Californian 9,375),
+  read out with two where it has no third (`invoice.percent`).
+- `invoice.rated`: the sales tax a rate service gave an invoice taxed
+  at its destination, one row at most per invoice: the `service`, the
+  `jurisdiction` it named, its own `code` for it, the `rate` in percent
+  and the `day` it was read for, issued with the invoice and never
+  changed ([sales tax](#sales-tax)).
 - `invoice.seller()`: the seller as the coop's particulars in force on
   the verdict date name it (`circle.particulars()`: its legal name, form,
   capital, SIREN, registry, VAT number and seat), each null where they
@@ -184,9 +273,11 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   invoice on the verdict date, with the series' last number, the one after
   the number before it (no gap) and not dated before it.
 - `invoice.identified`, on `invoice:invoice:issue`: the invoice issued
-  names whom it bills and their address, and its seller's legal name,
-  form, seat, SIREN and registry, and its VAT number where a line
-  carries VAT, none of them blank. A coop whose particulars lack one
+  names whom it bills and their address, and the seller's particulars
+  its jurisdiction's data asks ([jurisdiction
+  data](#jurisdiction-data)), in France its legal name, form, seat,
+  SIREN and registry, and its VAT number where a line carries VAT, in
+  the United States its legal name and seat, none of them blank. A coop whose particulars lack one
   issues no invoice until a motion of its assembly adopts particulars
   marking it, and the refusal names what is missing and the value that
   marks it; an issued invoice is corrected only by a void, so a missing
@@ -207,7 +298,7 @@ each name their own, the invoice there the first of each. That no
 number before it is missing nor dated after it, and that the invoice
 holds no payment, read several records and are `sqlOnly`, as is that
 each mention is there, since a blank mention is a pattern the builder
-has no term for and the VAT number is due by the invoice's lines. The
+has no term for, the mentions asked are the build's data and the VAT number is due by the invoice's lines. The
 driver, `server/drivers/pg/rules.ts`, lists each guard invoice
 registers: `numbered`, `identified` and `voids` with the columns their
 rules read, and its body's three `sqlOnly`. Each guard says its rule's
@@ -233,7 +324,8 @@ spends the series' next number by the SQL its handler runs,
 `invoice.spend`, which must make the invoice its entry names, then
 issues it on its day as the entry keeps it: its series, due day, label,
 the seller's mentions as they were kept, its amounts and its lines, each
-quantity and VAT rate as their text, and the name and address billed as
+quantity and tax rate as their text, the sales tax a rate service gave
+it where it was taxed at its destination, and the name and address billed as
 their commitments. A send marks it sent on the day its entry names,
 once, and never a voided one; a payment records the payment under the id
 its entry names, with its day, amount, method, the bank's reference and
@@ -291,9 +383,11 @@ invoice moved since its load.
   next number, amounts and VAT computed in SQL from the lines by the
   [VAT core library](../../core/libs/vat/index.md)'s `priced`, as a bill's
   are; each line's VAT rate comes in hundredths of a percent (550 for
-  5,5 %), since a signed request holds integers only; the payload holds
-  the number, the amounts and what the fold issues again, the name and
-  address billed as their commitments.
+  5,5 %), since a signed request holds integers only, and a line taxed
+  at the sale's destination the rate its rate service gave
+  ([sales tax](#sales-tax)); the payload holds
+  the number, the amounts and what the fold issues again, the sales tax
+  read among it, the name and address billed as their commitments.
 - `send` (confluent): dates it sent once; a voided invoice is left
   unsent, and its send returns no day.
 - `payment` (confluent): records the payment with a receipt, in its
@@ -322,8 +416,11 @@ transaction `write` opens:
   `no invoice <id>. Name an invoice the coop holds.`, so a refusal never tells that an invoice exists.
   Inside the transaction a send or a void reads the write's verdict
   date. A payment reads only the invoice's currency and circle, which no
-  write changes, so it has no version to append over. An issue has no
-  state to load: inside the transaction it spends the series' next number (`invoice.spend`), prices its
+  write changes, so it has no version to append over. An issue loads
+  only the sales tax at the destination it names, where it names one:
+  the coop's rate service and the verdict date, as its reader reads
+  them, then the rate the service gives there on that day
+  ([sales tax](#sales-tax)). Inside the transaction it spends the series' next number (`invoice.spend`), prices its
   lines, sums its amounts, fills in its due day thirty days after issue
   where the request named none, and names the seller as the coop's
   particulars name it then (`invoice.seller`), its circle, the root's,
@@ -356,14 +453,16 @@ They reach the database only through the `Invoices` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
 opened on the reader's connection for `load` and on the write's
-transaction for the rest: `claim` spends an issue's number, prices its
-lines and names its seller, circle and currency, `load` reads an
+transaction for the rest: `taxing` reads the coop's rate service and
+the verdict date, `claim` spends an issue's number, prices its
+lines, a taxed line's at the rate read, and names its seller, circle and currency, `load` reads an
 invoice as the reader reads it, `by` who writes and the verdict date,
 `append` writes the next state,
 `receive` a payment, merging into one recorded under the same bank
 reference, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/invoices.ts`, holds their SQL; the api binds each
-handler to it, so `issuing`, `paying` and `voiding`, as the graft calls
+handler to it, and an issue to the rate services its build serves,
+`cdtfa`'s, so `issuing`, `paying` and `voiding`, as the graft calls
 them, take no port. The api exports `annul` as `void`, the verb its op
 names. The collection's actions are `plural` (`@cella/org-db`): a
 form's post calls its command with one item and answers its write's
@@ -391,7 +490,12 @@ entry, each invoice numbered in its place, a refused one spending no
 number; a void of several that one item's refusal rolls back applies
 none and is no entry, that item refused by its place with its reason
 and every other with the call's; and a caller asking item by item of a
-command that declares atomic is refused before it signs.
+command that declares atomic is refused before it signs. An issue
+naming a destination, under data naming the `given` service, taxes
+the lines it names at the rate given there and no other, keeps the
+rate read in `invoice.rated` and replays to it from its entry; one
+under data naming no service, or naming a line the invoice lacks, is
+refused before anything is written.
 
 ## Code
 
@@ -403,10 +507,11 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions and its rules; `./models` |
-| `server/ports/` | interfaces | `Invoices`, what its handlers need of storage |
+| `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions and its rules, and its jurisdiction data's shape and each country's; `./models` |
+| `server/ports/` | interfaces | `Invoices`, what its handlers need of storage, and `Rates`, what an issue needs of a rate service |
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
+| `server/drivers/cdtfa/`, `server/drivers/given/` | drivers | the `Rates` port over California's rate service, and over the rates a suite hands it |
 | `server/api/` | api | its slice, forms, PDF, published queries and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
@@ -421,8 +526,10 @@ Each form declares its fields beside its reader, in
 command's flags, and its body in the description, are those fields
 ([rest](../../../../_corpus/doc/architecture.md#rest)): an invoice
 issued its `bill_to`, `bill_address` and `label`, each required,
-`series`, `due`, a date, and its lines, the VAT core library's `lined`,
-each a list of texts, one per line, `issued`; a payment its `at`, a
+`series`, `due`, a date, its lines, the VAT core library's `lined`,
+each a list of texts, one per line, and the sale's destination,
+`destination_street`, `destination_city` and `destination_zip`, its
+taxed lines those whose rate is left empty, `issued`; a payment its `at`, a
 date, its `amount`, money in the base currency, and the bank's
 `reference`, each required, and `method`, `paid`; a void its `reason`,
 required, `voided`; sending none, `sent`; and a body's save core body's
@@ -436,7 +543,10 @@ The `invoices` collection, grouped by standing, overdue first, the
 soonest due first, each with whom it bills, its label, what is owed and
 its due day; its calendar places each on the day it is due; overdue reads the
 server's clock, a read no guard depends on. New issues one (`issue`) in a
-series the feat offers, to a name and the address billed. An invoice's
+series the feat offers, to a name and the address billed, and, where
+the coop's data names a rate service, the address it is delivered to,
+each line's rate then left empty to tax it there, `Sales tax %` in
+place of `VAT %`. An invoice's
 page, its header's crumb its number, is titled by what it bills for,
 with whom it bills among its properties; it marks it sent (`send`),
 whose result the page shows at once, dated the day the page read it,
@@ -451,7 +561,8 @@ the write's answer reads it again. It links
 its PDF. It is laid out as `panels`
 ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
 it opens on its Lines, its lines with their net, VAT and total ruled off
-under them, then its Payments, what was paid and is owed, its standing
+under them, and, for one taxed at its destination, the sales tax's
+rate, its jurisdiction and code, the service and the day it was read, then its Payments, what was paid and is owed, its standing
 and due day at the panel's head, then the panels its extenders add and
 its Notes, its body; its postings are its Postings tab. `server/api/forms.ts` reads the shell's forms into the handlers' inputs,
 amounts typed in the base currency, read by string into its minor units, and VAT rates in percent (`5,5`), so a graft's writes read the same forms:

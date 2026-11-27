@@ -1,6 +1,6 @@
 +++
 title = "Telar"
-updated = 2026-12-21
+updated = 2026-12-23
 +++
 
 # Telar
@@ -58,9 +58,11 @@ Spain into the libraries, so a line left without a rate takes Spain's
   members' capital paid in, a translation sold at Spain's standard VAT,
   21 %, its payment, and a proofreader's bill left owed.
 
-It holds no SIREN and no trade register, which are France's: it issues
-no invoice, since the invoice's mentions are still France's
-([the invoice feat](../../feats/invoice/index.md)). The fixture check
+It holds no SIREN and no trade register, which are France's and which
+its invoices need not carry: Spain's data asks its name, its NIF, which
+its VAT number carries, and its seat
+([jurisdiction data](../../feats/invoice/index.md#jurisdiction-data)).
+It installs no invoice, so issues none. The fixture check
 holds it to every check but the richness, which is Lanterne's alone,
 since Lanterne is the coop the app is shown on (`tools/fixture-check.mjs`).
 

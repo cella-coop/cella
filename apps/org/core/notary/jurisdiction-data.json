@@ -1,4 +1,17 @@
 {
+  "invoice": {
+    "mentions": [
+      "name",
+      "form",
+      "seat",
+      "siren",
+      "rcs"
+    ],
+    "taxed": [
+      "vat"
+    ],
+    "rates": null
+  },
   "account": {
     "codes": {
       "paid-capital": "1013"

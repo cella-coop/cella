@@ -47,7 +47,10 @@ to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
 The United States levies no VAT, so a line in a coop there carries a
 rate of 0 unless it names another, and its VAT is nothing; what a sale
 owes is its state's and locality's sales tax, which no table of the
-library holds.
+library holds: an invoice reads it from a rate service at the sale's
+destination, through invoice's `Rates` port
+([sales tax](../../../feats/invoice/index.md#sales-tax)), and its line
+carries it as its rate.
 
 ## TypeScript
 

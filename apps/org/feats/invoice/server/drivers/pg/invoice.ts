@@ -1,6 +1,6 @@
 import { whole, type Db, type Read } from '@cella/org-db'
 import type { Taxed } from '@cella/org-vat'
-import type { Detail, Issuing, Lined, Listed, Printed, Received, Seller } from '../../../shared/models/invoice.ts'
+import type { Detail, Issuing, Lined, Listed, Printed, Rated, Received, Seller } from '../../../shared/models/invoice.ts'
 
 // An invoice is overdue when something is owed past its due date, the
 // scope's day (`cella.verdict_date()`): a read, so no guard depends on it.
@@ -42,7 +42,7 @@ export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]>
   )
   const lines = await db.query<Lined & { invoice: string }>(
     `SELECT invoice, n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
-            cella.minor(amount) AS amount, vat_rate::text AS vat_rate
+            cella.minor(amount) AS amount, invoice.percent(vat_rate)::text AS vat_rate
      FROM invoice.line WHERE invoice = ANY($1::text[]) ORDER BY invoice, n`,
     [ids],
   )
@@ -51,10 +51,17 @@ export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]>
      FROM invoice.payment WHERE invoice = ANY($1::text[]) ORDER BY invoice, at, id`,
     [ids],
   )
+  const rated = await db.query<Rated & { invoice: string }>(
+    `SELECT invoice, service, jurisdiction, code, invoice.percent(rate)::text AS rate, to_char(day, 'YYYY-MM-DD') AS day
+     FROM invoice.rated WHERE invoice = ANY($1::text[])`,
+    [ids],
+  )
+  const rates = new Map(rated.rows.map(({ invoice: i, ...t }): [string, Rated] => [i, t]))
   const by = new Map(found.rows.map((r): [string, Detail] => [r.id, {
     ...cents(r, [...money, 'net', 'vat']),
     lines: lines.rows.filter((l) => l.invoice === r.id).map(({ invoice: _, ...l }) => cents(l, ['unit_price', 'amount'])),
     payments: payments.rows.filter((p) => p.invoice === r.id).map(({ invoice: _, ...p }) => cents(p, ['amount'])),
+    rated: rates.get(r.id) ?? null,
   }]))
   return ids.flatMap((id) => by.get(id) ?? [])
 }
@@ -62,7 +69,8 @@ export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]>
 export async function offered(db: Db): Promise<Issuing> {
   const series = await db.query<{ name: string; next: number }>('SELECT name, next FROM invoice.series ORDER BY name DESC')
   const billed = await db.query<{ bill_to: string }>('SELECT DISTINCT bill_to FROM invoice.invoice ORDER BY bill_to')
-  return { series: series.rows, billed: billed.rows.map((r) => r.bill_to) }
+  const taxing = await db.query<{ destination: boolean }>(`SELECT cella.jurisdiction_data('invoice') ->> 'rates' IS NOT NULL AS destination`)
+  return { series: series.rows, billed: billed.rows.map((r) => r.bill_to), destination: taxing.rows[0].destination }
 }
 
 // What the invoices' PDFs print, by id, in the order asked: each invoice,

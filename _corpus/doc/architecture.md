@@ -1996,6 +1996,11 @@ storage, networks, agencies.
   declares.
 - **Networks**: a network has a driver of its own, as Peppol does for
   `invoice`, delivering an invoice in UBL through an access point.
+- **Agencies**: an agency's service has a driver behind the port that
+  needs it, as California's tax agency's rate service does behind
+  `invoice`'s `Rates`, called from a write's load, before its
+  transaction, its answer kept in the entry so a fold never calls it
+  ([sales tax](../../apps/org/feats/invoice/index.md#sales-tax)).
 
 ```sql
 -- expense/server/drivers/pg/schema.sql
@@ -3742,7 +3747,7 @@ and Canada come first:
 
 | | |
 |---|---|
-| Indirect tax | The EEA's VAT, e-invoicing to EN 16931 over Peppol; the UK's VAT with Making Tax Digital, filed through HMRC's API by a port and a driver; US sales tax by destination, its rates filled by a rate service's driver, no rate tables shipped; Canada's GST or HST with PST or QST. |
+| Indirect tax | The EEA's VAT, e-invoicing to EN 16931 over Peppol; the UK's VAT with Making Tax Digital, filed through HMRC's API by a port and a driver; US sales tax by destination, its rates filled by a rate service's driver, no rate tables shipped, California's by its tax agency's free service through `invoice`'s `Rates` port ([sales tax](../../apps/org/feats/invoice/index.md#sales-tax)); Canada's GST or HST with PST or QST. |
 | Currency | EUR, NOK, CHF, ISK (no decimals, the test of the exponent table), GBP, USD and CAD. |
 | Languages | English and French first, then Spanish; French is Quebec's requirement. |
 | Peppol | One network covers the EEA, the UK's public sector and Canada. |
@@ -3757,7 +3762,7 @@ pack folder holds a country.
 | | |
 |---|---|
 | Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's and Spain's, and the United States' none. |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` and `us.ts` Spain's and the United States', `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` and `us.ts` Spain's and the United States', `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `invoice`'s the seller's particulars an invoice carries in each country and, in its `us.ts` at its `US-CA` level, the rate service a sale's tax is read from at its destination, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |

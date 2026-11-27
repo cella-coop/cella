@@ -46,8 +46,9 @@ CREATE TABLE invoice.line (
   quantity numeric(12, 3) NOT NULL CHECK (quantity > 0),
   unit_price cella.amount NOT NULL,
   amount cella.amount NOT NULL,
-  -- A percentage: 20 for France's standard rate.
-  vat_rate numeric(5, 2) NOT NULL CHECK (vat_rate >= 0),
+  -- A percentage: 20 for France's standard rate, 9.375 for a sales tax
+  -- in California, whose rates run to the thousandth.
+  vat_rate numeric(6, 3) NOT NULL CHECK (vat_rate >= 0),
   PRIMARY KEY (invoice, n),
   CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
@@ -65,6 +66,12 @@ CREATE TABLE invoice.payment (
   reference text NOT NULL,
   UNIQUE (invoice, reference)
 );
+
+-- A rate as invoice reads it out: with two decimals where it has no
+-- third, `20.00`, and with its three where it has, `9.375`.
+CREATE FUNCTION invoice.percent(rate numeric) RETURNS numeric
+LANGUAGE sql IMMUTABLE
+RETURN CASE WHEN rate = round(rate, 2) THEN round(rate, 2) ELSE rate END;
 
 -- An invoice's id: its series and its number, `F-2026-0056`.
 CREATE FUNCTION invoice.number_id(series text, number integer) RETURNS text

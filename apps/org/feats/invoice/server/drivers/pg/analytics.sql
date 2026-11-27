@@ -32,7 +32,7 @@ CREATE VIEW invoice.taxes AS
 SELECT t.invoice, t.rate, t.base, t.tax, i.circle, i.currency::text AS currency
 FROM invoice.invoice i
 CROSS JOIN LATERAL (
-  SELECT l.invoice, l.vat_rate AS rate, sum(cella.minor(l.amount))::bigint AS base,
+  SELECT l.invoice, invoice.percent(l.vat_rate) AS rate, sum(cella.minor(l.amount))::bigint AS base,
          sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
   FROM invoice.line l
   WHERE l.invoice = i.id

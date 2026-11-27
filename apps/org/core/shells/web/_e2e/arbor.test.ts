@@ -8,7 +8,12 @@
 // supplier within their mandate's limit, the entry the supplier role
 // debited and the bank credited in the US codes, while a payment beyond
 // it is refused. Account's data for California gives the ceiling the law
-// sets on what the capital earns. The tree's build, Lanterne's, refuses
+// sets on what the capital earns. A member issues invoices taxed at their
+// destination, the rate read from a stand-in for California's tax
+// agency's rate service, Oakland's 10.75 % and unincorporated San Mateo
+// County's 9.375 % to the thousandth, the tax posted to sales tax payable;
+// one naming no destination charges none, and one the service places
+// with low confidence is refused. The tree's build, Lanterne's, refuses
 // to migrate its database, so the tree's shell never serves it: a shell
 // serves Arbor once built from its own app.toml. Run by `cella test e2e
 // arbor`.
@@ -19,6 +24,9 @@ import { spawnSync } from 'node:child_process'
 import pg from 'pg'
 import { fixture, signer } from '@cella/org-sign'
 import * as transactionApi from '@cella/org-transaction/api'
+import * as postedApi from '@cella/org-graft-invoice-transaction/api'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { single, type Deps } from '@cella/org-db'
 import { cella } from './cluster.ts'
 
@@ -28,6 +36,21 @@ const mateo = 'mateo@arbor.example'
 
 // Transaction's command, called with one item, answering its write's outcome.
 const pay = single(transactionApi.pay)
+// An invoice issued and posted to the books in one write, as the shell's
+// form issues it where the books are installed.
+const issue = single(postedApi.issue)
+
+// A stand-in for California's tax agency's rate service, answering as it
+// does by the street it is asked; the invoice feat's driver reads it by
+// `CELLA_CDTFA_URL`, so no suite asks the agency itself.
+const rated = (rate: string, jurisdiction: string, tac: string, confidence = 'High') =>
+  `{"taxRateInfo":[{"rate":${rate},"jurisdiction":"${jurisdiction}","tac":"${tac}"}],"geocodeInfo":{"matchCodes":["Good"],"confidence":"${confidence}"}}`
+const answers: Record<string, string> = {
+  '1418 Linden Street': rated('0.1075', 'OAKLAND', '01060D100000'),
+  '200 Coast Road': rated('0.09375', 'UNINCORPORATED AREA-SAN MATEO', '419989420000'),
+  'Nowhere': rated('0.09375', 'UNINCORPORATED AREA-SAN MATEO', '419989420000', 'Low'),
+}
+let agency: Server
 
 let su: pg.Client
 let app: pg.Client
@@ -39,11 +62,18 @@ const reason = (o: { state: string }) => (o as { reason?: string }).reason ?? ''
 
 before(async () => {
   cella(['db', 'reset', '--db', name, '--seed', 'arbor'])
+  agency = createServer((req, res) => {
+    const answer = answers[new URL(req.url ?? '/', 'http://agency').searchParams.get('address') ?? '']
+    res.writeHead(200, { 'content-type': 'application/json' }).end(answer ?? '{"taxRateInfo":[],"geocodeInfo":{"confidence":"High"}}')
+  })
+  await new Promise<void>((done) => agency.listen(0, '127.0.0.1', done))
+  process.env.CELLA_CDTFA_URL = `http://127.0.0.1:${(agency.address() as AddressInfo).port}`
   su = new pg.Client({ database: name })
   await su.connect()
 })
 
 after(async () => {
+  agency?.close()
   await app?.end()
   await su.end()
   const drop = new pg.Client()
@@ -136,6 +166,63 @@ test('a member pays the illustrator within their mandate\'s 2 000 USD, posted to
   const beyond = await pay({ date: '2026-10-20', label: 'A year of illustrations', cents: 2500_00 }, as(mateo))
   assert.equal(beyond.state, 'refused')
   assert.match(reason(beyond), /the actor holds no mandate for pay-supplier up to 2500\.00 USD/)
+  assert.equal(await head(), before)
+})
+
+test('a member issues an invoice taxed at its destination, Oakland\'s 10.75 % on the line it names, posted to sales tax payable, 2200', async () => {
+  const sold = {
+    series: 'A-2026',
+    bill_to: 'Fruitvale Land Trust',
+    bill_address: '3301 East 12th Street\nOakland, CA 94601',
+    label: 'Website and printed brochures',
+    lines: [
+      { description: 'Printed brochures', quantity: '2', unit_price: 150_00, vat_rate: 0 },
+      { description: 'Website build', quantity: '1', unit_price: 4000_00, vat_rate: 0 },
+    ],
+    destination: { street: '1418 Linden Street', city: 'Oakland', zip: '94607', taxed: [1] },
+  }
+  const out = await issue(sold, as(mateo))
+  assert.equal(out.state, 'settled', reason(out))
+  const made = out.state === 'settled' ? out.value : null
+  // 300 USD of brochures at 10.75 % is 32.25 USD; the website untaxed.
+  assert.deepEqual({ invoice: made?.invoice, currency: made?.currency, net: made?.net, vat: made?.vat, total: made?.total }, {
+    invoice: 'A-2026-0001', currency: 'USD', net: 4300_00, vat: 32_25, total: 4332_25,
+  })
+  assert.deepEqual(
+    await all(`SELECT n, invoice.percent(vat_rate)::text AS rate FROM invoice.line WHERE invoice = 'A-2026-0001' ORDER BY n`),
+    [{ n: 1, rate: '10.75' }, { n: 2, rate: '0.00' }],
+  )
+  assert.deepEqual(
+    await one(`SELECT service, jurisdiction, code, invoice.percent(rate)::text AS rate, to_char(day, 'YYYY-MM-DD') AS day FROM invoice.rated WHERE invoice = 'A-2026-0001'`),
+    { service: 'cdtfa', jurisdiction: 'OAKLAND', code: '01060D100000', rate: '10.75', day: '2026-10-20' },
+  )
+  assert.deepEqual(
+    await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [made?.entry]),
+    [
+      { account: '1200', side: 'debit', cents: '433225' },
+      { account: '2200', side: 'credit', cents: '3225' },
+      { account: '4000', side: 'credit', cents: '430000' },
+    ],
+  )
+})
+
+test('a sale in unincorporated San Mateo County is taxed at 9.375 %, to the thousandth; one naming no destination charges none; one placed with low confidence is refused', async () => {
+  const sign = {
+    series: 'A-2026', bill_to: 'Coastside Housing Coop', bill_address: '200 Coast Road\nHalf Moon Bay, CA 94019', label: 'Printed signs',
+    lines: [{ description: 'Printed signs', quantity: '1', unit_price: 80_00, vat_rate: 0 }],
+  }
+  const coast = await issue({ ...sign, destination: { street: '200 Coast Road', city: 'Half Moon Bay', zip: '94019' } }, as(mateo))
+  assert.equal(coast.state, 'settled', reason(coast))
+  assert.deepEqual(coast.state === 'settled' ? [coast.value.net, coast.value.vat, coast.value.total] : [], [80_00, 7_50, 87_50])
+  assert.deepEqual(await one(`SELECT invoice.percent(rate)::text AS rate FROM invoice.rated WHERE invoice = 'A-2026-0002'`), { rate: '9.375' })
+  const care = await issue({ ...sign, label: 'Website care, a month', lines: [{ description: 'Website care', quantity: '1', unit_price: 500_00, vat_rate: 0 }] }, as(mateo))
+  assert.equal(care.state, 'settled', reason(care))
+  assert.deepEqual(care.state === 'settled' ? [care.value.net, care.value.vat, care.value.total] : [], [500_00, null, 500_00])
+  assert.deepEqual(await one(`SELECT count(*)::int AS n FROM invoice.rated WHERE invoice = 'A-2026-0003'`), { n: 0 })
+  const before = await head()
+  const nowhere = await issue({ ...sign, destination: { street: 'Nowhere', city: 'Half Moon Bay', zip: '94019' } }, as(mateo))
+  assert.equal(nowhere.state, 'refused')
+  assert.match(reason(nowhere), /places this address only with low confidence/)
   assert.equal(await head(), before)
 })
 

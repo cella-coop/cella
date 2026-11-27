@@ -31,16 +31,30 @@ const unread = { commitment: null, n: 0 }
 // `invoice.payment`, on the reader's connection for a load and on a
 // write's transaction for the rest.
 export const postgres: Open = (tx: Db): Invoices => ({
+  // The rate service the build's data names, null where it names none,
+  // and the verdict date, as the connection reads them.
+  async taxing() {
+    const { rows } = await tx.query<{ service: string | null; today: string }>(
+      `SELECT cella.jurisdiction_data('invoice') ->> 'rates' AS service, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+    )
+    return rows[0]
+  },
+
   // Spends the series' next number (`invoice.spend`), then prices the
   // lines by the VAT core library's `priced`, as a bill's are, each
-  // quantity and VAT rate as its column holds it, and names the seller as
+  // quantity and VAT rate as its column holds it, a line `taxed` names at
+  // the rate read for it in place of its own, and names the seller as
   // the coop's particulars name it then (`invoice.seller`) and the number
   // its series issues next, read once the number is spent.
-  async claim(input) {
+  async claim(input, taxed) {
     const spent = await tx.query<{ number: number }>('SELECT invoice.spend($1) AS number', [input.series])
     const { number } = spent.rows[0]
     const { rows } = await tx.query<Figures<Omit<Claim, 'number'>> & By>(
-      `WITH lines AS (${priced('$3')}),
+      `WITH lines AS (
+         SELECT p.n, p.description, p.quantity, p.unit_price, p.amount, t.rate AS vat_rate, cella.line_vat(p.amount, t.rate) AS vat
+         FROM (${priced('$3')}) p
+         CROSS JOIN LATERAL (SELECT CASE WHEN p.n = ANY($5::integer[]) THEN $6::numeric ELSE p.vat_rate END AS rate) t
+       ),
        sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines)
        SELECT invoice.number_id($1, $2) AS invoice, (SELECT s.next FROM invoice.series s WHERE s.name = $1) AS next,
               circle.assembly() AS circle, cella.base() AS currency,
@@ -48,10 +62,10 @@ export const postgres: Open = (tx: Db): Invoices => ({
               sums.net::text AS net, (CASE WHEN sums.vat > 0 THEN sums.vat END)::text AS vat, (sums.net + sums.vat)::text AS total,
               (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description,
                  'quantity', l.quantity::numeric(12, 3)::text, 'unit_price', l.unit_price, 'amount', l.amount,
-                 'vat_rate', l.vat_rate::numeric(5, 2)::text) ORDER BY l.n) FROM lines l) AS priced,
+                 'vat_rate', invoice.percent(l.vat_rate)::text) ORDER BY l.n) FROM lines l) AS priced,
               ${by}
        FROM sums`,
-      [input.series, number, JSON.stringify(input.lines), input.due ?? null],
+      [input.series, number, JSON.stringify(input.lines), input.due ?? null, taxed?.lines ?? [], taxed?.rate ?? null],
     )
     const { actor, today, ...claim } = rows[0]
     return { claim: { ...figures<Omit<Claim, 'number'>>(claim), number }, by: { actor, today } }
@@ -94,10 +108,17 @@ export const postgres: Open = (tx: Db): Invoices => ({
            INSERT INTO invoice.line (invoice, circle, n, description, quantity, unit_price, amount, vat_rate)
            SELECT made.id, made.circle, l.n, l.description, l.quantity::numeric, cella.amount(l.unit_price), cella.amount(l.amount), l.vat_rate::numeric
            FROM made, jsonb_to_recordset($15::jsonb) AS l (n integer, description text, quantity text, unit_price bigint, amount bigint, vat_rate text)
+         ),
+         rated AS (
+           INSERT INTO invoice.rated (invoice, circle, service, jurisdiction, code, rate, day)
+           SELECT made.id, made.circle, r.service, r.jurisdiction, r.code, r.rate::numeric, r.day::date
+           FROM made, jsonb_to_record($16::jsonb) AS r (service text, jurisdiction text, code text, rate text, day text)
+           WHERE $16::jsonb IS NOT NULL
          )
          SELECT id FROM made`,
         [circle, next.id, next.series, next.number, next.issued, next.due, words.bill_to, words.bill_address ?? null, JSON.stringify(next.seller),
-          next.label, next.currency, next.net, next.vat, next.total, JSON.stringify(words.priced ?? [])],
+          next.label, next.currency, next.net, next.vat, next.total, JSON.stringify(words.priced ?? []),
+          words.rated ? JSON.stringify(words.rated) : null],
       )
       return rows.length === 1
     }

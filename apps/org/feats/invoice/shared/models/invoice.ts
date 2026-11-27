@@ -51,6 +51,28 @@ export interface Received {
   reference: string
 }
 
+// The sales tax a rate service gave an invoice taxed at its destination:
+// the service, by its driver's name, the jurisdiction it named and its own
+// code for it, the rate in percent as an exact decimal (`9.375`), and the
+// day it was read for (index.md, "Sales tax").
+export interface Rated {
+  service: string
+  jurisdiction: string
+  code: string
+  rate: string
+  day: string
+}
+
+// Where a sale is delivered, as a rate service reads it, and the lines its
+// sales tax falls on, by their number from 1, every line where it names
+// none. Never kept: it may be a person's address.
+export interface Destination {
+  street: string
+  city: string
+  zip: string
+  taxed?: number[]
+}
+
 export interface Detail extends Listed {
   series: string
   number: number
@@ -62,6 +84,8 @@ export interface Detail extends Listed {
   reason: string | null
   lines: Lined[]
   payments: Received[]
+  // The sales tax read at its destination, null where it was not taxed so.
+  rated: Rated | null
 }
 
 // What issuing a new invoice offers: the series and their next numbers,
@@ -69,6 +93,9 @@ export interface Detail extends Listed {
 export interface Issuing {
   series: { name: string; next: number }[]
   billed: string[]
+  // Whether the coop's data names a rate service, so an issue may name
+  // the sale's destination and tax its lines there.
+  destination: boolean
 }
 
 export interface Issue {
@@ -81,6 +108,10 @@ export interface Issue {
   // YYYY-MM-DD; thirty days after issue when absent.
   due?: string
   lines: Line[]
+  // Where the sale is delivered, which taxes the lines it names at the
+  // rate the coop's rate service gives there; none where the coop's data
+  // names no service.
+  destination?: Destination
 }
 
 // The invoice as issued: its currency, and its amounts in that currency's

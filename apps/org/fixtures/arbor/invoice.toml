@@ -1,0 +1,8 @@
+# Invoices in the series A-2026, amounts in cents, none issued yet. An
+# invoice carries the mentions the United States' data asks, the seller's
+# legal name and seat, and a sale's sales tax is read at its destination
+# from California's tax agency's rate service (the invoice feat's data for
+# US-CA).
+
+series = "A-2026"
+next = 1

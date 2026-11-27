@@ -36,7 +36,7 @@ $$;
 -- line's tax rounded by `cella.line_vat` as `issue` sums it, so the
 -- rates add up to the invoice's `vat`.
 CREATE VIEW invoice.taxed WITH (security_invoker = true) AS
-SELECT l.invoice, l.vat_rate AS rate,
+SELECT l.invoice, invoice.percent(l.vat_rate) AS rate,
        sum(cella.minor(l.amount))::bigint AS base,
        sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
 FROM invoice.line l

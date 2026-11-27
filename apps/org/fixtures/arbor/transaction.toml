@@ -1,7 +1,8 @@
 # The journal, amounts in cents. Every entry balances, and each line names
 # its account by its code in the US chart, which the account-transaction
 # graft resolves. The United States levies no VAT, so no line carries any;
-# the sales tax a state and its localities levy is not yet kept.
+# the sales tax a state and its localities levy is an invoice's, read at
+# the sale's destination.
 
 # Each member pays in their ten shares of 100 USD.
 [[entry]]

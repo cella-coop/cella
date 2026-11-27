@@ -5,7 +5,9 @@
 // keeps its first day; a payment folds under its id with its receipt,
 // and a merged one adds nothing, one in a currency not its invoice's
 // refused; a void keeps its reason as its
-// commitment, and one made again is refused. Run by `cella test slice invoice`.
+// commitment, and one made again is refused; an issue taxed at its
+// destination keeps its taxed line's rate and the rate read. Run by
+// `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -47,8 +49,8 @@ test('an issue spends the next number and folds as its entry keeps it, refusing 
     net: '205000', vat: '41000', total: '246000',
   })
   assert.deepEqual((await db.query(`SELECT n, description, quantity::text, cella.minor(amount) AS amount, vat_rate::text FROM invoice.line WHERE invoice = 'T-2041-0001' ORDER BY n`)).rows, [
-    { n: 1, description: 'Posters', quantity: '2.000', amount: '200000', vat_rate: '20.00' },
-    { n: 2, description: 'Delivery', quantity: '1.000', amount: '5000', vat_rate: '20.00' },
+    { n: 1, description: 'Posters', quantity: '2.000', amount: '200000', vat_rate: '20.000' },
+    { n: 2, description: 'Delivery', quantity: '1.000', amount: '5000', vat_rate: '20.000' },
   ])
   assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM cella.commitment WHERE field LIKE 'invoice.invoice.%' AND subject = 'T-2041-0001'`)).n, '2')
   await db.query('SAVEPOINT refused')
@@ -96,4 +98,22 @@ test('a void made again is refused, even on its day with the same reason', async
     },
   )
   await db.query('ROLLBACK TO SAVEPOINT again')
+})
+
+test('an issue taxed at its destination folds its taxed line at the rate read, and the rate read with it', async () => {
+  await db.query(`INSERT INTO invoice.series (name, next) VALUES ('S-2041', 1)`)
+  const rated = { service: 'cdtfa', jurisdiction: 'UNINCORPORATED AREA-SAN MATEO', code: '419989420000', rate: '9.375', day: '2041-02-03' }
+  const sold = [
+    { n: 1, description: 'Posters', quantity: '2.000', unit_price: 1000_00, amount: 2000_00, vat_rate: '9.375' },
+    { n: 2, description: 'Design', quantity: '1.000', unit_price: 50_00, amount: 50_00, vat_rate: '0.00' },
+  ]
+  await fold('fold_issue', 10, 'invoice:invoice:issue', '2041-02-03', {
+    ...issued('S-2041-0001'), series: 'S-2041', priced: sold, vat: 187_50, total: 2237_50, rated,
+  })
+  assert.deepEqual((await db.query(`SELECT n, invoice.percent(vat_rate)::text AS rate FROM invoice.line WHERE invoice = 'S-2041-0001' ORDER BY n`)).rows, [
+    { n: 1, rate: '9.375' },
+    { n: 2, rate: '0.00' },
+  ])
+  assert.deepEqual(await one(`SELECT service, jurisdiction, code, invoice.percent(rate)::text AS rate, to_char(day, 'YYYY-MM-DD') AS day FROM invoice.rated WHERE invoice = 'S-2041-0001'`), rated)
+  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM invoice.rated WHERE invoice = 'T-2041-0001'`)).n, '0', 'an issue with no rate read keeps none')
 })

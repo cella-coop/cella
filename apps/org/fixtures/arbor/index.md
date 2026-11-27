@@ -51,22 +51,28 @@ build back.
   ([legal forms](../../../../_corpus/doc/forms.md#worker-cooperative-corporation-california)),
   its particulars, a capital clause (a share is worth 100 USD, each
   member holds at least ten), a mandate letting any member pay a
-  supplier up to 2 000 USD a write, and one granting them
-  `post-approved`, so the payment's entry posts in the books with it.
-- **Its installs**: the finance category, and the assembly enables the
-  books, `account` and `transaction`.
+  supplier up to 2 000 USD a write, one granting them
+  `post-approved`, so the payment's entry posts in the books with it,
+  and one letting any member issue invoices.
+- **Its installs**: the finance category and the invoices, `invoice`,
+  and the assembly enables the books, `account` and `transaction`, and
+  the invoices they post.
 - **Its books**: a chart in the four-digit numbering US small
   businesses keep, each code the one the United States' data maps a
   role to, the members' capital accounts under the members' capital,
   `3100`, and a journal of four entries: the members' capital paid in,
   a website sold with no tax on it, its payment, and an illustrator's
   bill left owed. The United States levies no VAT, so every line's rate
-  is 0 %; the sales tax a state and its localities levy is not yet kept.
+  is 0 %.
+- **Its invoices**: the series `A-2026`, none issued yet. Its invoices
+  carry the mentions the United States' data asks, its legal name and
+  seat, and a sale's sales tax is read at its destination from
+  California's tax agency's rate service, the invoice's data for `US-CA`
+  ([sales tax](../../feats/invoice/index.md#sales-tax)).
 
 It holds no SIREN, no trade register and no VAT number, which are
-France's and Spain's, and issues no invoice, since the invoice's
-mentions are still France's
-([the invoice feat](../../feats/invoice/index.md)). The fixture check
+France's and Spain's and which its invoices need not carry
+([jurisdiction data](../../feats/invoice/index.md#jurisdiction-data)). The fixture check
 holds it to every check but the richness, which is Lanterne's alone,
 since Lanterne is the coop the app is shown on (`tools/fixture-check.mjs`).
 
@@ -81,5 +87,11 @@ payment past their mandate's limit is refused; the tree's build's
 migration of its database is refused, naming both records; the
 ceiling California's law sets on what the capital earns in a year, 15 %
 of it (Corporations Code §12451), is read from account's data for
-`US-CA`, `account.ceiling(2027)`, with no year missing; and its log
-verifies.
+`US-CA`, `account.ceiling(2027)`, with no year missing; a member issues
+an invoice delivered in Oakland, its taxed line at the 10.75 % a
+stand-in for the rate service gives there, its untaxed line at 0, the
+rate kept with the jurisdiction the service named, and its tax posted
+to sales tax payable, `2200`; one delivered in unincorporated San Mateo
+County is taxed at 9.375 %, to the thousandth; an invoice naming no destination charges none; one
+whose address the service places with low confidence is refused,
+naming the fix; and its log verifies.

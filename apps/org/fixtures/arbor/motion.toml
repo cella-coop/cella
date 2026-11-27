@@ -1,9 +1,9 @@
 # The founding assembly, on 1 September 2026, adopted the articles and
 # bylaws: every default of its legal form, California's worker cooperative
 # corporation (`worker-coop-ca`), each worded as the form offers it and
-# taking it, and a mandate and a rule of its own: a member pays suppliers
-# up to 2 000 USD a write, and a share is worth 100 USD, ten of them each
-# member's least.
+# taking it, and mandates and a rule of its own: a member pays suppliers
+# up to 2 000 USD a write, any member issues invoices, and a share is
+# worth 100 USD, ten of them each member's least.
 
 [[motion]]
 id = "m-2026-001"
@@ -17,8 +17,8 @@ closed = 2026-09-01
 body = """
 The founders adopt the articles and bylaws of Arbor, a worker cooperative \
 corporation under California's Cooperative Corporation Law, as its legal \
-form's defaults read, and let any member pay a supplier up to 2 000 USD \
-without asking first.
+form's defaults read, let any member pay a supplier up to 2 000 USD \
+without asking first, and let any member issue the coop's invoices.
 """
 
 [[motion.action]]
@@ -186,6 +186,12 @@ args = { kind = "right", wording = "Every {right: person} holds {power: keep-age
 [[motion.action]]
 kind = "policy"
 args = { kind = "mandate", wording = "The {role: participant} role holds {power: post-approved}, to post in the books the entries of the bills it pays" }
+
+# Any member issues the coop's invoices, and the issue posts its entry in
+# the books with it.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: issue-invoice}, to issue invoices" }
 
 [[motion.vote]]
 member = "dana@arbor.example"

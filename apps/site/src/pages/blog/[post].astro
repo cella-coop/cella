@@ -1,9 +1,10 @@
 ---
 // One post at `/blog/<name>/`: its title as the hero, the day it was
-// published above and its summary under as the lede with its authors'
+// published above, a draft's the blog's word for one, and its summary
+// under as the lede with its authors'
 // byline and the day it was updated, where it was later, its cover beside
 // it where it names one, its history where it changed since its
-// publication, its contents in the gutter right of its prose
+// publication, its contents in the gutter left of its prose
 // (Contents.astro), its body, prose in a readable column and the sections
 // it places as a page's. An older version renders through it too
 // (`[post]/[version].astro`), from that version's entry, kept from search
@@ -43,7 +44,7 @@ const blog = 'blog'
 ---
 
 <Page post title={post.data.title} description={post.data.description} card={cardOf(blog, post.id)} unlisted={!!reading} canonical={reading && `/blog/${post.id}/`}>
-  <Hero heading={post.data.title} eyebrow={dated(post.published)} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
+  <Hero heading={post.data.title} eyebrow={post.published ? dated(post.published) : site.blog.draft} page={blog} photo={post.data.photo} caption={post.data.caption} alt={post.data.alt} ink={ink}>
     <p>{post.data.description}</p>
     {
       (post.data.authors.length > 0 || post.updated) && (

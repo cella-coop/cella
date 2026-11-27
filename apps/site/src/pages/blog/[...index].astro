@@ -36,25 +36,33 @@ const sides = ['right', 'left'] as const
         <p class="empty" data-drafted={site.drafted('blog.empty')}>{site.blog.empty}</p>
       ) : (
         <ol class="cards" role="list">
-          {all.map((post, i) => (
-            <li>
-              <a class="card" href={`/blog/${post.id}/`}>
-                {post.data.photo ? (
-                  <Avatar photo={post.data.photo} ink={inks[i]} seed={seedOf(`blog/${post.id}`)} side={sides[i % 2]} src={coverUrl(post.data.photo)} id={`cover-${post.id}`} label={post.data.alt ?? post.data.caption ?? post.data.title}>
-                    <time class="label" datetime={post.published.toISOString()}>{dated(post.published)}</time>
-                    <h2>{post.data.title}</h2>
-                    <p>{post.data.description}</p>
-                  </Avatar>
-                ) : (
-                  <div class="bare">
-                    <time class="label" datetime={post.published.toISOString()}>{dated(post.published)}</time>
-                    <h2>{post.data.title}</h2>
-                    <p>{post.data.description}</p>
-                  </div>
-                )}
-              </a>
-            </li>
-          ))}
+          {all.map((post, i) => {
+            // its date, or, a draft's, the blog's word for one
+            const when = post.published ? (
+              <time class="label" datetime={post.published.toISOString()}>{dated(post.published)}</time>
+            ) : (
+              <span class="label" data-drafted={site.drafted('blog.draft')}>{site.blog.draft}</span>
+            )
+            return (
+              <li>
+                <a class="card" href={`/blog/${post.id}/`}>
+                  {post.data.photo ? (
+                    <Avatar photo={post.data.photo} ink={inks[i]} seed={seedOf(`blog/${post.id}`)} side={sides[i % 2]} src={coverUrl(post.data.photo)} id={`cover-${post.id}`} label={post.data.alt ?? post.data.caption ?? post.data.title}>
+                      {when}
+                      <h2>{post.data.title}</h2>
+                      <p>{post.data.description}</p>
+                    </Avatar>
+                  ) : (
+                    <div class="bare">
+                      {when}
+                      <h2>{post.data.title}</h2>
+                      <p>{post.data.description}</p>
+                    </div>
+                  )}
+                </a>
+              </li>
+            )
+          })}
         </ol>
       )
     }

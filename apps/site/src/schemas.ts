@@ -46,7 +46,8 @@ export const site = z.object({
   }),
   // `by` is the word before a post's authors, and `updated` the one before
   // the day it last changed, where that is a later day than it was published.
-  // `contents` heads the list of a post's headings beside its prose.
+  // `contents` heads the list of a post's headings beside its prose, and
+  // `draft` stands where a draft post's date would.
   // `history` heads a post's versions, `version` comes before the time of
   // the older one being read, and `latest` links that one to the post as
   // it is now. `back` once labelled a post's link to the index, which no
@@ -57,6 +58,7 @@ export const site = z.object({
     by: z.string(),
     updated: z.string(),
     contents: z.string(),
+    draft: z.string(),
     history: z.string(),
     version: z.string(),
     latest: z.string(),

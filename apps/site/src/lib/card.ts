@@ -224,15 +224,17 @@ export async function pageCards(): Promise<Card[]> {
   )
 }
 
-/** Every post's card a build makes: its date, title, summary and cover. */
+/** Every post's card a build makes: its date, a draft's the blog's word for
+ * one, its title, summary and cover. */
 export async function postCards(): Promise<Card[]> {
   if ((await held()).includes('blog')) {
     return []
   }
+  const site = await siteData()
   return Promise.all(
     (await posts()).map(async (p) => ({
       key: p.id,
-      eyebrow: dated(p.published),
+      eyebrow: p.published ? dated(p.published) : site.blog.draft,
       heading: p.data.title,
       summary: p.data.description,
       photo: p.data.photo,

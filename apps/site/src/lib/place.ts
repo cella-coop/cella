@@ -20,11 +20,12 @@ export async function inkAt(page: string, turn: number): Promise<Status> {
 }
 
 /** A post's ink: its own `ink`, or its place in the order the posts were
- * published, oldest first, in the five inks' turn, so it never changes as
- * posts follow it and no two posts in a row share one. */
+ * published, oldest first and the drafts last, in the five inks' turn, so
+ * it never changes as posts follow it, nor for a draft, and no two posts
+ * in a row share one. */
 export async function postInk(id: string): Promise<Status> {
-  const { posts } = await import('./text')
-  const all = (await posts()).slice().sort((a, b) => a.published.valueOf() - b.published.valueOf() || a.id.localeCompare(b.id))
+  const { posts, oldest } = await import('./text')
+  const all = (await posts()).slice().sort(oldest)
   const post = all.find((p) => p.id === id)
   if (post?.data.ink) {
     return post.data.ink

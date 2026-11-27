@@ -111,14 +111,15 @@ export const dated = (d: Date) => d.toLocaleDateString('en', { day: 'numeric', m
 // The day a build starts, a post's date where git has none
 const today = new Date()
 
-/** The blog's posts, newest first; draft posts only in the dev server.
- * Each is `published` on its frontmatter's `date`, where it backdates
- * one, or else at the first commit that publishes it (lib/history.ts),
- * and `updated` at the newest commit that changes it, where that falls on
- * a later day, and its `versions`, where it changed since its publication
- * (lib/versions.ts). A post no commit publishes, a draft or one only in the
- * working tree, is dated the day of the build; a release refuses one that
- * is not a draft. */
+/** The blog's posts, newest first, the drafts after them; draft posts
+ * only in the dev server. Each is `published` on its frontmatter's
+ * `date`, where it backdates one, or else at the first commit that
+ * publishes it (lib/history.ts), and `updated` at the newest commit that
+ * changes it, where that falls on a later day, and its `versions`, where
+ * it changed since its publication (lib/versions.ts). A draft has no date
+ * and shows the blog's `draft` word where one would stand; a post no
+ * commit publishes, one only in the working tree, is dated the day of the
+ * build, and a release refuses it. */
 export async function posts() {
   const all = await getCollection('blog', (p) => import.meta.env.DEV || !p.data.draft)
   return all
@@ -128,14 +129,30 @@ export async function posts() {
       if (!p.data.date && !git.published && !p.data.draft && !import.meta.env.DEV && process.env.CELLA_SITE_RELEASE === '1') {
         throw new Error(`${file}: no commit publishes it, so git cannot date it: commit it without \`draft\`, or give it a \`date\``)
       }
-      const published = p.data.date ?? git.published ?? today
+      if (p.data.draft) {
+        return { ...p, published: undefined, updated: undefined, versions: [] }
+      }
+      const published: Date | undefined = p.data.date ?? git.published ?? today
       const later = git.updated && git.updated > published && dated(git.updated) !== dated(published)
       // a post never changed since its publication has no history to show
       const versions = git.versions.length > 1 ? stamped(p.id, git.versions) : []
       return { ...p, published, updated: later ? git.updated : undefined, versions }
     })
-    .sort((a, b) => b.published.valueOf() - a.published.valueOf())
+    .sort((a, b) => newest(a, b))
 }
+
+// a post's place in time, a draft's after every dated post's
+const at = (p: { published?: Date }) => p.published?.valueOf()
+
+/** Posts oldest first, the drafts after them, and by name where two
+ * share a day. */
+export const oldest = (a: { id: string; published?: Date }, b: { id: string; published?: Date }) =>
+  (at(a) ?? Infinity) - (at(b) ?? Infinity) || a.id.localeCompare(b.id)
+
+/** Posts newest first, the drafts after them, and by name where two
+ * share a day. */
+export const newest = (a: { id: string; published?: Date }, b: { id: string; published?: Date }) =>
+  (at(b) ?? -Infinity) - (at(a) ?? -Infinity) || a.id.localeCompare(b.id)
 
 export type Post = Awaited<ReturnType<typeof posts>>[number]
 

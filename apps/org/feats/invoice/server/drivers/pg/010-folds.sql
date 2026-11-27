@@ -38,13 +38,32 @@ $$;
 
 -- invoice:invoice:send: the invoice sent on the day the entry names; one
 -- sent already keeps its first day, and a voided one, which the entry
--- names unsent, stays unsent.
+-- names unsent, stays unsent. The delivery its entry asks, where it asks
+-- one, is asked in the invoice's circle, pending; a key asked before
+-- keeps its row. A fold delivers nothing.
 CREATE FUNCTION invoice.fold_send(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
   UPDATE invoice.invoice SET sent = (fold_send.entry -> 'payload' ->> 'sent')::date
   WHERE id = fold_send.entry -> 'payload' ->> 'invoice' AND sent IS NULL AND voided IS NULL
     AND fold_send.entry -> 'payload' ->> 'sent' IS NOT NULL;
+  INSERT INTO invoice.delivery (circle, key, invoice, access, receiver, profile)
+  SELECT i.circle, d.key, i.id, d.access, d."to", d.profile
+  FROM invoice.invoice i
+  CROSS JOIN LATERAL jsonb_to_record(fold_send.entry -> 'payload' -> 'delivering') AS d (key text, access text, "to" text, profile text)
+  WHERE i.id = fold_send.entry -> 'payload' ->> 'invoice'
+    AND jsonb_typeof(fold_send.entry -> 'payload' -> 'delivering') = 'object'
+  ON CONFLICT (key) DO NOTHING;
+END;
+
+-- invoice:invoice:deliver: the receipt of the delivery under the key the
+-- entry names, the moment it names to the second; one acknowledged
+-- already keeps its first.
+CREATE FUNCTION invoice.fold_deliver(entry jsonb) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE invoice.delivery SET at = date_trunc('second', (fold_deliver.entry -> 'payload' ->> 'at')::timestamptz)
+  WHERE key = fold_deliver.entry -> 'payload' ->> 'key' AND at IS NULL;
 END;
 
 -- invoice:invoice:payment: the payment under the id the entry names,
@@ -88,6 +107,7 @@ $$;
 
 SELECT cella.lets_fold('invoice:invoice:issue', 1, 'invoice.fold_issue(jsonb)', 'invoice');
 SELECT cella.lets_fold('invoice:invoice:send', 1, 'invoice.fold_send(jsonb)', 'invoice');
+SELECT cella.lets_fold('invoice:invoice:deliver', 1, 'invoice.fold_deliver(jsonb)', 'invoice');
 SELECT cella.lets_fold('invoice:invoice:payment', 1, 'invoice.fold_payment(jsonb)', 'invoice');
 SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice.fold_void(jsonb)', 'invoice');
 

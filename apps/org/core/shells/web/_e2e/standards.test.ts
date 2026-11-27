@@ -5,7 +5,11 @@
 // rounded. Julien imports an invoice in UBL, issued in the coop's series
 // and posted, and one already due and one priced past the euro's cents
 // are refused; an invoice is served in UBL and in GOBL to whoever reads
-// it. Run by `cella test e2e standards` on a fresh database.
+// it. Every invoice travels over Peppol as BIS Billing 3.0, both
+// endpoints named in its UBL, which reads back without them and is
+// refused with them, and a send naming a receiver is refused
+// while the build binds no access point. Run by `cella test e2e
+// standards` on a fresh database.
 // covers: invoice invoice-transaction import
 
 import { after, before, test } from 'node:test'
@@ -14,8 +18,8 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'smol-toml'
 import pg from 'pg'
 import { country, rounding, type Deps } from '@cella/org-db'
-import { printed } from '@cella/org-invoice/api'
-import { fromGobl, fromUbl, standard, toGobl, toUbl, Unmapped } from '@cella/org-invoice/models'
+import { printed, send } from '@cella/org-invoice/api'
+import { fromGobl, fromUbl, message, participant, standard, toGobl, toUbl, Unmapped } from '@cella/org-invoice/models'
 import { imported } from '../src/lib/server/feats/import.ts'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
@@ -231,4 +235,27 @@ test('an invoice is served in UBL and in GOBL to whoever reads it, and in no for
   assert.deepEqual(JSON.parse(json.text), toGobl(s, country))
   assert.equal((await shell.page(`/api/invoices/${s.id}?format=pdfa`, julien)).status, 404)
   assert.equal((await shell.page('/api/invoices/F-2026-9999?format=ubl', julien)).status, 404)
+})
+
+test('every invoice Lanterne issued travels over Peppol as BIS Billing 3.0, both endpoints named in its UBL, which reads back the same invoice but them, refused as the invoice keeps no field for them', async () => {
+  const from = participant('0009:12345678900015')
+  const to = participant('0009:98765432100012')
+  for (const p of await invoices()) {
+    const s = standard(p)
+    const m = message(s, from, to, country)
+    assert.equal(m.profile, 'bis')
+    assert.equal(m.key, `${s.id} to 0009:98765432100012`)
+    assert.equal(m.document, 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1')
+    assert.equal(m.process, 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')
+    assert.deepEqual([...m.payload.matchAll(/<cbc:EndpointID schemeID="(\d+)">([^<]+)</g)].map((e) => `${e[1]}:${e[2]}`), ['0009:12345678900015', '0009:98765432100012'])
+    assert.throws(() => fromUbl(m.payload, rounding, country), /its customer's Peppol endpoint, 0009:98765432100012, is kept by no field of the invoice/, `${s.id}'s message names endpoints the invoice does not keep`)
+    assert.deepEqual(fromUbl(m.payload.replace(/<cbc:EndpointID[^>]*>[^<]*<\/cbc:EndpointID>/g, ''), rounding, country), s, `${s.id} reads back from its message but its endpoints`)
+  }
+})
+
+test('a send naming a Peppol receiver is refused while the build binds no access point, and nothing is sent', async () => {
+  const [p] = await invoices()
+  const out = await send([{ invoice: p.invoice.id, peppol: '0009:98765432100012' }], as(julien))
+  assert.deepEqual(out.refused.map((r) => `${r.reason}. ${r.fix}`), ['this build delivers over no Peppol access point. Send it without a Peppol address, and deliver its UBL another way.'])
+  assert.equal(out.applied.length, 0)
 })

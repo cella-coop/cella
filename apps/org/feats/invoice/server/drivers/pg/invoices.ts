@@ -2,6 +2,7 @@ import { whole, type Db } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
 import type { Evolved } from '../../../shared/models/evolve.ts'
 import type { By, Claim, Invoices, Open } from '../../ports/index.ts'
+import { printed } from './invoice.ts'
 
 // Who writes, as the write's transaction reads (`write` sets it; the
 // notary's `cella.actor()` names them only as it judges), and the
@@ -23,12 +24,16 @@ const figures = <T extends { net: number; vat: number | null; total: number }>(r
 
 type Loaded = Figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>> & { circle: string; addressed: boolean; reasoned: boolean }
 
+// An instant as a receipt names it, in UTC to the second,
+// `2026-10-24T09:30:00Z`, whatever the session's time zone.
+const instant = (column: string) => `to_char((${column}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`
+
 // A personal value evolve holds as its commitment, unread: the append
 // writes only what the command names.
 const unread = { commitment: null, n: 0 }
 
-// The Invoices port over `invoice.invoice`, `invoice.line` and
-// `invoice.payment`, on the reader's connection for a load and on a
+// The Invoices port over `invoice.invoice`, `invoice.line`,
+// `invoice.payment` and `invoice.delivery`, on the reader's connection for a load and on a
 // write's transaction for the rest.
 export const postgres: Open = (tx: Db): Invoices => ({
   // The rate service the build's data names, null where it names none,
@@ -84,6 +89,13 @@ export const postgres: Open = (tx: Db): Invoices => ({
       invoice: { ...figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>>(held), bill_to: unread, bill_address: addressed ? unread : null, reason: reasoned ? unread : null },
       circle,
     }
+  },
+
+  // What its PDF prints, under the same policies, so a delivery carries
+  // the invoice as issued and only to whoever reads it.
+  async printed(invoice) {
+    const [found] = await printed(tx, [invoice])
+    return found ?? null
   },
 
   async by() {
@@ -157,6 +169,45 @@ export const postgres: Open = (tx: Db): Invoices => ({
       [input.invoice, input.reference],
     )
     return { paid: { invoice: input.invoice, payment: Number(rows[0].id), at: rows[0].at, merged: true }, receipt: null }
+  },
+
+  // Under the row-level policies of whoever the connection reads as, so a
+  // delivery of an invoice its reader cannot read is none.
+  async delivery(key) {
+    const { rows } = await tx.query<{ invoice: string; circle: string; access: string; at: string | null }>(
+      `SELECT d.invoice, d.circle, d.access, ${instant('d.at')} AS at FROM invoice.delivery d WHERE d.key = $1`,
+      [key],
+    )
+    return rows[0] ?? null
+  },
+
+  // The delivery in the invoice's circle, only where the invoice is not
+  // voided; a key asked before inserts nothing.
+  async ask(invoice, d) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM invoice.invoice WHERE id = $1 AND voided IS NULL', [invoice])
+    if (!rows[0]) {
+      return false
+    }
+    await tx.query(
+      `INSERT INTO invoice.delivery (circle, key, invoice, access, receiver, profile) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (key) DO NOTHING`,
+      [rows[0].circle, d.key, invoice, d.access, d.to, d.profile],
+    )
+    return true
+  },
+
+  // Sets the receipt only where none stands, then reads the one kept: the
+  // statement's snapshot reads the row as it was, so a receipt set by it
+  // is the one it returned.
+  async acknowledge(key, at) {
+    const { rows } = await tx.query<{ at: string | null }>(
+      `WITH set AS (
+         UPDATE invoice.delivery SET at = date_trunc('second', $2::timestamptz) WHERE key = $1 AND at IS NULL RETURNING at
+       )
+       SELECT ${instant('coalesce((SELECT at FROM set), d.at)')} AS at FROM invoice.delivery d WHERE d.key = $1`,
+      [key, at],
+    )
+    return rows[0]?.at ?? null
   },
 
   async lock(invoice) {

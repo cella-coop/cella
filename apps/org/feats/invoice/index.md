@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -18,6 +18,7 @@ it posts are the `invoice-transaction` graft's.
 | line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price; `vat_rate` its tax's rate, a VAT or a US sales tax |
 | rated | `service`, `jurisdiction`, `rate`, `day` | the sales tax a rate service gave at the sale's destination, kept with the invoice it taxed ([sales tax](#sales-tax)) |
 | payment | `at`, `amount`, `method`, `reference` | many per invoice; `reference` is the bank's |
+| delivery | `key`, `access`, `receiver`, `profile`, `at?` | a send's delivery over Peppol, one per receiver, under its message's key; `at` its receipt, none while pending ([delivery](#delivery)) |
 | series | `name`, `next` | one per year at rung 1; a device's own at rung 2 |
 
 ## Lifecycle
@@ -49,8 +50,15 @@ keeps its number, and the void posts a credit note.
   the server holds the only series, so numbers are gapless and
   chronological as French law requires; at rung 2 each device receives a
   series of its own and issues offline.
-- **send** delivers the issued invoice, by email or as a signed event to a
-  peer coop at rung 5. Sending twice does no harm.
+- **send** delivers the issued invoice: dated sent, and over Peppol to the
+  receiver it names, where it names one, once the send commits
+  ([delivery](#delivery)); as a signed event to a peer coop at rung 5.
+  Sending twice does no harm.
+- **deliver** records an access point's receipt of a send's message,
+  written by the send once it has committed and its message was
+  delivered, never before, and never by a form: the receipt is the
+  access point's word, read from it; a receipt of one message recorded
+  twice keeps the first.
 - **payment** records money received. Payments are facts from the bank;
   they add up in any order, and the same bank reference recorded twice
   merges into one payment. An invoice paid beyond its total is not
@@ -85,6 +93,7 @@ so it only expands (`cella check public`): `invoice:invoice:issue`, `invoice:inv
 |---|---|---|
 | issue | `issue-invoice` | Julien, as finance |
 | send | `issue-invoice` | Julien |
+| deliver | `issue-invoice` | Julien |
 | payment | `record-receipt` | Julien |
 | void | `issue-invoice` | Julien |
 
@@ -250,6 +259,12 @@ refused in their words; and the `given` driver.
   before ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
 - `invoice.payment`: received `at`, amount, method and the bank's
   reference, with a receipt; unique by invoice and reference.
+- `invoice.delivery`: a send's delivery over Peppol, under its message's
+  `key`, `<id> to <receiver>`: the `access` point by its driver's
+  name, the `receiver` and the `profile` it travels under, asked by a
+  send and never changed; `at` its receipt, the moment the receiver's
+  access point acknowledged it, to the second, set once by `deliver`
+  and null while the delivery is pending ([delivery](#delivery)).
 - `invoice.spend(series)`: the bounded write's spend. It takes the next
   number, refuses one already issued (never reused) and refuses once the
   right has run out.
@@ -266,8 +281,9 @@ refused in their words; and the `given` driver.
 Triggers raise SQLSTATE `09000`: a deferred one checks that the lines add
 up to the net; another keeps an issued invoice and its lines unchanged,
 sent once, voided once and not sent once voided; a third refuses voiding
-one voided already, even on its day for the same reason. The app role may select,
-insert, set `sent`, `voided` and `reason`, and spend a series; the guards
+one voided already, even on its day for the same reason; a fourth keeps
+a delivery as it was asked, its receipt set once. The app role may select,
+insert, set `sent`, `voided` and `reason`, a delivery's `at`, and spend a series; the guards
 role, `cella_guards`, may select.
 
 Every record names its owning circle, `circle`, a foreign key into
@@ -275,7 +291,7 @@ core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 
-`invoice:invoice:send`, `invoice:invoice:payment` and
+`invoice:invoice:send`, `invoice:invoice:deliver`, `invoice:invoice:payment` and
 `invoice:invoice:void` judge their power over the invoice's own circle,
 read by `invoice.owning(jsonb)`, the one the body's save registers,
 never over a circle their payload names (`circle_person.register_owning`,
@@ -348,7 +364,11 @@ the seller's mentions as they were kept, its amounts and its lines, each
 quantity and tax rate as their text, the sales tax a rate service gave
 it where it was taxed at its destination, and the name and address billed as
 their commitments. A send marks it sent on the day its entry names,
-once, and never a voided one; a payment records the payment under the id
+once, and never a voided one, and asks the delivery its entry carries,
+`delivering`, pending, in the invoice's circle, a key asked before
+keeping its row; a receipt sets the delivery's `at` to the moment its
+entry names, to the second, where it holds none, so the first stands;
+no fold delivers anything; a payment records the payment under the id
 its entry names, with its day, amount, method, the bank's reference and
 the receipt of its write, in the currency its entry names, the coop's
 base where it names none, which must be its invoice's, an entry paying
@@ -388,7 +408,7 @@ payment and a body's save are predicted by none.
 
 ## Handlers
 
-`issue`, `send`, `payment` and `annul`, each taking a list, and the
+`issue`, `send`, `deliver`, `payment` and `annul`, each taking a list, and the
 specs `issuing`, `sending`, `paying` and `voiding`, one item's write
 each, which a graft composes with its own state into one write. A
 command maps each item to its spec and runs them as one call (core db's
@@ -412,8 +432,23 @@ invoice moved since its load.
   ([sales tax](#sales-tax)); the payload holds
   the number, the amounts and what the fold issues again, the sales tax
   read among it, the name and address billed as their commitments.
-- `send` (confluent): dates it sent once; a voided invoice is left
-  unsent, and its send returns no day.
+- `send` (confluent): dates it sent once, its entry carrying the
+  delivery it asks where it names a receiver, delivered over Peppol only
+  once the write commits ([delivery](#delivery)); a voided invoice is
+  left unsent, and its send returns no day, or is refused where it names
+  a receiver.
+- `deliver` (confluent): records the receipt of a send's message under
+  the message's key, the moment the receiver's access point acknowledged
+  it as the access point the build binds holds it (`receipt`), never as
+  its caller says it: its request names only the invoice and the key. A
+  send writes it, a write of its own naming the send's entry it follows
+  (`$cause`), its entry keeping the receipt the access point answered; a
+  key already holding a receipt keeps it, and the command answers the
+  receipt kept. It is refused before it is signed where the build binds
+  no access point, where no send of the invoice asked the delivery or
+  its reader cannot read it, where the delivery was asked of another
+  access point, and where the access point holds no receipt of it ("Send
+  the invoice again, which delivers it") or answers no instant.
 - `payment` (confluent): records the payment with a receipt, in its
   invoice's currency; a payment of a voided invoice is refused before
   anything is written, in `invoice.payable`'s words, and one naming
@@ -441,7 +476,10 @@ transaction `write` opens:
   `no invoice <id>. Name an invoice the coop holds.`, so a refusal never tells that an invoice exists.
   Inside the transaction a send or a void reads the write's verdict
   date. A payment reads only the invoice's currency and circle, which no
-  write changes, so it has no version to append over. An issue loads
+  write changes, so it has no version to append over. A send naming a
+  receiver loads its delivery too, judged and never delivered: the
+  message and whether the receiver takes it
+  ([delivery](#delivery)). An issue loads
   only the sales tax at the destination it names, where it names one:
   the coop's rate service and the verdict date, as its reader reads
   them, then the rate the service gives there on that day
@@ -481,13 +519,15 @@ opened on the reader's connection for `load` and on the write's
 transaction for the rest: `taxing` reads the coop's rate service and
 the verdict date, `claim` spends an issue's number, prices its
 lines, a taxed line's at the rate read, and names its seller, circle and currency, `load` reads an
-invoice as the reader reads it, `by` who writes and the verdict date,
+invoice as the reader reads it, `printed` what its PDF prints, which a
+delivery carries, `by` who writes and the verdict date,
 `append` writes the next state,
 `receive` a payment, merging into one recorded under the same bank
 reference, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/invoices.ts`, holds their SQL; the api binds each
 handler to it, and an issue to the rate services its build serves,
-`cdtfa`'s, so `issuing`, `paying` and `voiding`, as the graft calls
+`cdtfa`'s, and a send to the access point its build binds, none yet
+([delivery](#delivery)), so `issuing`, `paying` and `voiding`, as the graft calls
 them, take no port. The api exports `annul` as `void`, the verb its op
 names. The collection's actions are `plural` (`@cella/org-db`): a
 form's post calls its command with one item and answers its write's
@@ -536,10 +576,10 @@ its folders are its layers. Its package sits at its own folder, its
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions, its rules and its codecs, in `codecs/`, and its jurisdiction data's shape and each country's; `./models` |
-| `server/ports/` | interfaces | `Invoices`, what its handlers need of storage, and `Rates`, what an issue needs of a rate service |
-| `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
+| `server/ports/` | interfaces | `Invoices`, what its handlers need of storage, `Rates`, what an issue needs of a rate service, and `AccessPoint`, what a send needs of a Peppol access point |
+| `server/handlers/` | handlers | `issue`, `send`, `deliver`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
-| `server/drivers/cdtfa/`, `server/drivers/given/` | drivers | the `Rates` port over California's rate service, and over the rates a suite hands it |
+| `server/drivers/cdtfa/`, `server/drivers/given/` | drivers | the `Rates` port over California's rate service, and over the rates a suite hands it; the `AccessPoint` port over the network a suite hands it, its test access point |
 | `server/api/` | api | its slice, forms, PDF, its formats in `queries/`, published queries and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
@@ -595,7 +635,9 @@ and due day at the panel's head, then the panels its extenders add and
 its Notes, its body; its postings are its Postings tab. `server/api/forms.ts` reads the shell's forms into the handlers' inputs,
 amounts typed in the base currency, read by string into its minor units, and VAT rates in percent (`5,5`), so a graft's writes read the same forms:
 `invoice-transaction` replaces issue, payment and void with the writes
-that post them. Whom an invoice bills is `contact-invoice`'s.
+that post them. No form records a receipt: `deliver` is
+mounted as no action, since a receipt is the access point's word and
+only a send writes it. Whom an invoice bills is `contact-invoice`'s.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -716,8 +758,27 @@ writes it by `toGobl` and the GOBL library's UBL, and `fromUbl(xml,
 mode, country)` reads it back by the library's UBL and `fromGobl`,
 exactly or not at all, a refusal of either `Unmapped`.
 
+`peppol.ts` maps the invoice onto Peppol: `participant(text)` reads a
+participant's identifier, a four-digit ISO 6523 scheme, a colon and the
+id, `0192:987654321`, refusing anything else and a Norwegian
+organisation number, scheme 0192, that is not nine digits; `profiled`
+gives the profile it travels under, `ehf`, Norway's EHF Billing 3.0,
+for a Norwegian seller's, by its VAT number's country or the coop's
+where it carries none, and `bis`, Peppol BIS Billing 3.0, for any
+other; and `message(standard, from, to, country)` is the message an
+access point delivers: its key, `<id> to <receiver>`, the same however
+often it is sent; the sender and the receiver; the document type, BIS
+Billing 3.0's UBL invoice, and the process, billing, which EHF Billing
+3.0 shares; and the invoice in UBL, each party's endpoint its
+participant. A Norwegian seller's is judged by Norway's rule on its VAT
+number first (NO-R-001): NO, its nine-digit organisation number and
+MVA. A refusal of either is `Unsendable`.
+
 Every invoice Lanterne issued maps to GOBL and back, and to UBL and
-back, the same invoice (`cella test e2e standards`).
+back, the same invoice, and travels as a BIS Billing 3.0 message whose
+UBL names both endpoints, which `fromUbl` refuses, since the invoice
+keeps no field for them, and reads back the same invoice without them
+(`cella test e2e standards`).
 
 ### Exports
 
@@ -731,6 +792,98 @@ as `<id>.xml` and `<id>.json`. A format the invoice has none of, and an
 invoice the reader does not read, are a 404. Its page links the UBL
 beside the PDF. Formats are never shaken out of a build, since a coop
 may be sent any.
+
+### Delivery
+
+A send naming a receiver's Peppol participant (`peppol`) delivers the
+invoice over Peppol once the send that dates it sent commits. It goes
+through the `AccessPoint` port (`server/ports/`), which says what an access point
+of the coop's own does, never one hosted provider's API: the
+participant it sends for, the coop, as it is registered; whether a
+participant receives a document type under a process, as the
+receiver's capabilities name them in its metadata publisher (SMP),
+found by the network's locator (SML); and a message delivered to the
+receiver's access point (AS4), answered with the moment that access
+point acknowledged it; and the receipt it holds of a message by its
+key, the only word a receipt is recorded on. A message's key delivered again answers its
+first receipt and delivers nothing, so sending twice does no harm over
+Peppol too.
+
+A delivery cannot be taken back, so it follows only a send the log
+holds. A send's load ([handlers](#handlers)), before the write's
+transaction, judges it and delivers nothing: the invoice as its reader
+reads it, as its PDF prints it (`printed`); the message from the coop
+to the receiver, by `message`; whether the receiver takes it; and
+whether its message already holds a receipt. Its write asks the
+delivery in its transaction, `invoice.delivery`, only of an invoice not
+voided there, and its entry carries it, `delivering`: the access point
+by its driver's name, the receiver, the profile and the message's key.
+Only once that write commits does the access point deliver the message,
+outside any transaction, so none waits on the network; its receipt, the
+moment the receiver's access point acknowledged it, is recorded by
+`deliver` as the access point holds it, a write of its own naming the
+send's entry it follows, judged by the power the send was, and the send
+answers with it (`delivered`). No member writes a receipt: `deliver`
+takes no moment from its caller and is mounted as no form, so none can
+mark a delivery received that its access point never acknowledged, and
+none stops a send delivering it.
+A dry run, a send refused by its guards or its power, one over an
+invoice moved since its load and one rolled back append no send and
+deliver nothing; a send made inside another write's transaction, as an
+effect, delivers nothing either, its delivery pending; a fold asks the
+delivery and never delivers, and a replay delivers nothing.
+
+A delivery that has no receipt yet, its access point unreachable or
+failing, leaves the send standing and the invoice sent, its delivery
+pending in its record, and the send answers with the failure's words
+(`pending`). Sending it
+again to the same receiver delivers the same message by its key, and
+the access point delivers each key once, so the receiver holds it once
+however often it is sent; one that has its receipt is not delivered
+again, its send asking no delivery and answering that receipt.
+
+A send naming a receiver is refused before it is signed, with what
+would fix it, where the invoice is voided ("Deliver the invoice
+reissued in its place"); where the build binds no access point ("Send
+it without a Peppol address, and deliver its UBL another way"); where
+the receiver is no participant, or the invoice breaks Norway's rules
+for a Norwegian seller ("Correct it, or send it without a Peppol
+address"); and where the receiver takes no BIS Billing 3.0 invoice
+("Check the receiver's Peppol address, or send it another way").
+
+No build binds an access point yet, so every build refuses a send
+naming a receiver, and cella holds no provider's account or key. An
+access point of cella's own, with its OpenPeppol membership, its
+certificate and its server, is planned on its own stream, held until it
+is costed. The port's one driver is `given`
+(`server/drivers/given/delivery.ts`), the suites' test access point: it
+sends for the participant a suite hands it, takes the document types
+each receiver it is handed takes, delivers each key once, keeps
+each message it delivered and each key it was asked to deliver for the
+suite to read, and fails, delivering nothing, while the suite sets it
+`down`. Delivery to an agency,
+as HMRC's Making Tax Digital or Spain's Verifactu, is a port and a
+driver of the feat that files with it, and none is built.
+
+`_tests/handlers.test.ts` (`cella test slice invoice`) holds a send
+through the `given` access point: the invoice delivered in UBL, both
+parties' endpoints in it, only after its send committed and once
+however often it is sent, the send's entry keeping the delivery it
+asked and `deliver`'s its receipt, naming the send's entry, both
+replaying to the invoice sent and folding to its delivery, delivering
+nothing; a dry run, a send refused by its power, one over an invoice
+moved since its load and one whose transaction rolls back each
+delivering nothing; an access point failing leaving the invoice sent
+and its delivery pending, and sending it again delivering it once,
+with its receipt; a receipt recorded again keeping the first, and one
+of a delivery no send asked or naming no instant refused; a send under no
+access point, to no participant, to a Norwegian organisation number of
+five digits, to a receiver taking no such invoice and of a voided
+invoice each refused in its words, delivering nothing and marking
+nothing sent; and a Norwegian seller's invoice under EHF, refused where
+its VAT number is not NO, nine digits and MVA. `cella test e2e
+standards` holds a send naming a receiver refused under the build's
+own binding, which names no access point.
 
 ## Lanterne
 

@@ -10,6 +10,9 @@ export const actions = {
   // to a client, or to a peer coop; sending twice does no harm, so each
   // item alone
   'invoice:invoice:send': confluent({ power: 'issue-invoice', atomic: false }),
+  // an access point's receipt of a send's message, written once the send
+  // has committed; the first receipt of a key is kept, so each item alone
+  'invoice:invoice:deliver': confluent({ power: 'issue-invoice', atomic: false }),
   // payments add up; an overpayment becomes a credit, and the same
   // bank reference recorded twice merges into one; each item alone
   'invoice:invoice:payment': confluent({ power: 'record-receipt', atomic: false }),

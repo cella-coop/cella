@@ -2,7 +2,9 @@
 // the app's core and this feat, in a transaction rolled back after: an
 // issue spends the series' next number and refuses an entry naming
 // another, its name and address billed as their commitments; a send
-// keeps its first day; a payment folds under its id with its receipt,
+// keeps its first day and asks the delivery its entry carries, pending,
+// a receipt of it folding once, the first kept; a payment folds under
+// its id with its receipt,
 // and a merged one adds nothing, one in a currency not its invoice's
 // refused; a void keeps its reason as its
 // commitment, and one made again is refused; an issue taxed at its
@@ -68,6 +70,21 @@ test('a send keeps its first day; a payment folds with its receipt, a merged one
   assert.deepEqual((await db.query(`SELECT id, receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference FROM invoice.payment WHERE invoice = 'T-2041-0001'`)).rows, [
     { id: '990001', receipt: '990007', at: '2041-02-10', amount: '100000', method: 'transfer', reference: 'VIR-FOLD-1' },
   ])
+})
+
+test('a send asks the delivery its entry carries, pending, and a receipt folds once, the first kept', async () => {
+  const key = 'T-2041-0001 to 0009:98765432100012'
+  const delivering = { access: 'given', to: '0009:98765432100012', profile: 'bis', key }
+  const held = async () =>
+    (await db.query(`SELECT circle, key, invoice, access, receiver, profile, to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS at FROM invoice.delivery WHERE invoice = 'T-2041-0001'`)).rows
+  const asked = { circle: (await one<{ c: string }>('SELECT circle.assembly() AS c')).c, key, invoice: 'T-2041-0001', access: 'given', receiver: '0009:98765432100012', profile: 'bis' }
+  await fold('fold_send', 11, 'invoice:invoice:send', '2041-02-06', { invoice: 'T-2041-0001', sent: '2041-02-04', delivering })
+  assert.deepEqual(await held(), [{ ...asked, at: null }], 'the delivery asked, pending')
+  await fold('fold_send', 12, 'invoice:invoice:send', '2041-02-06', { invoice: 'T-2041-0001', sent: '2041-02-04', delivering })
+  assert.deepEqual(await held(), [{ ...asked, at: null }], 'asked again, it keeps its row')
+  await fold('fold_deliver', 13, 'invoice:invoice:deliver', '2041-02-06', { invoice: 'T-2041-0001', key, at: '2041-02-06T09:30:00.250Z', $cause: 12 })
+  await fold('fold_deliver', 14, 'invoice:invoice:deliver', '2041-02-07', { invoice: 'T-2041-0001', key, at: '2041-02-07T09:30:00Z' })
+  assert.deepEqual(await held(), [{ ...asked, at: '2041-02-06T09:30:00Z' }], 'the first receipt kept, to the second')
 })
 
 test('a payment is in its invoice\'s currency, and one in another is refused', async () => {

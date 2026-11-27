@@ -4,11 +4,12 @@
 
 import type { Rounding } from '@cella/org-db'
 import { fromUbl as readUbl, toUbl as writeUbl, Unread } from '@cella/org-gobl'
-import { fromGobl, toGobl, Unmapped, type Standard } from './gobl.ts'
+import { fromGobl, toGobl, Unmapped, type Endpoints, type Standard } from './gobl.ts'
 
 // An invoice as a UBL invoice's text: `country` is the coop's, which an
-// address that names none is in.
-export const toUbl = (s: Standard, country: string): string => writeUbl(toGobl(s, country))
+// address that names none is in; `at`, each party's Peppol endpoint,
+// where it travels over Peppol.
+export const toUbl = (s: Standard, country: string, at?: Endpoints): string => writeUbl(toGobl(s, country, at))
 
 // A UBL invoice's text as the invoice it carries, exactly or not at all,
 // as `fromGobl` reads it, `country` the coop's; refused with why

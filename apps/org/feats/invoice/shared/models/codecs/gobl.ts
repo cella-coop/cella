@@ -4,7 +4,7 @@
 // shape; a shell or an importer passes through here at the edge.
 
 import { hundredths, type Rounding } from '@cella/org-db'
-import { address, amount, lines, minor, percent, plain, rate, schema, tax, times, type Invoice as Gobl, type Line as GoblLine } from '@cella/org-gobl'
+import { address, amount, lines, minor, percent, plain, rate, schema, tax, times, type Inbox, type Invoice as Gobl, type Line as GoblLine } from '@cella/org-gobl'
 import type { Printed } from '../invoice.ts'
 import type { Address, Party } from '@cella/org-gobl'
 
@@ -82,9 +82,26 @@ const taxId = (vat: string) => {
   return m ? { country: m[1], code: m[2] } : null
 }
 
+// A Peppol participant: its identifier's scheme, an ISO 6523 code, `0192`
+// for Norway's organisation numbers, and its id within it.
+export interface Participant {
+  scheme: string
+  id: string
+}
+
+// Where each party receives documents, as a message delivered over Peppol
+// names them.
+export interface Endpoints {
+  seller: Participant
+  buyer: Participant
+}
+
+const inbox = (p: Participant): Inbox[] => [{ key: 'peppol', scheme: p.scheme, code: p.id }]
+
 // An invoice as a GOBL invoice: `country` is the coop's, which an address
-// that names none is in.
-export function toGobl(s: Standard, country: string): Gobl {
+// that names none is in; `at`, each party's Peppol endpoint, where it
+// travels over Peppol.
+export function toGobl(s: Standard, country: string, at?: Endpoints): Gobl {
   const c = s.currency
   const vatted = s.vat !== null
   const each = s.lines.map(
@@ -111,10 +128,12 @@ export function toGobl(s: Standard, country: string): Gobl {
       ...(id ? { tax_id: id } : {}),
       ...(s.seller.siren ? { identities: [{ type: 'SIREN', code: s.seller.siren }] } : {}),
       ...(s.seller.seat ? { addresses: [{ street: s.seller.seat, country: seller }] } : {}),
+      ...(at ? { inboxes: inbox(at.seller) } : {}),
     },
     customer: {
       name: s.bill_to,
       ...(s.bill_address ? { addresses: [address(s.bill_address, country)] } : {}),
+      ...(at ? { inboxes: inbox(at.buyer) } : {}),
     },
     lines: each,
     ...(s.due ? { payment: { terms: { due_dates: [{ date: s.due, amount: amount(s.total, c), percent: '100%' }] } } } : {}),

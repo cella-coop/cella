@@ -2004,8 +2004,12 @@ storage, networks, agencies.
   `sqlite/` for an offline client later, each implementing the same
   port. The shell checks each view against the shape its api query
   declares.
-- **Networks**: a network has a driver of its own, as Peppol does for
-  `invoice`, delivering an invoice in UBL through an access point.
+- **Networks**: a network is reached through a port its feat declares,
+  said as cella would do it itself, never as one provider's API: Peppol
+  through `invoice`'s `AccessPoint`, which delivers an invoice in UBL as
+  an access point of the coop's own does, its one driver today the
+  suites' test access point and no build binding one
+  ([delivery](../../apps/org/feats/invoice/index.md#delivery)).
 - **Agencies**: an agency's service has a driver behind the port that
   needs it, as California's tax agency's rate service does behind
   `invoice`'s `Rates`, called from a write's load, before its
@@ -3993,7 +3997,7 @@ in its layer ([where code lives](#where-code-lives)):
 | Codecs | `shared/models/codecs/`: a pure mapping of a domain document to and from a standard, as invoice to and from GOBL or UBL, declared by the feat that owns the document. A heavy library, as GOBL is, is a core lib, so its churn before 1.0 stays inside one codec. |
 | Importers | `server/api/importers/`, fed by core's import engine; a UBL importer is one more. |
 | Exports | `server/api/queries/`: a query the shells serve in a format, a collection's `formats`, `GET /api/invoices/<id>?format=ubl` ([invoice's](../../apps/org/feats/invoice/index.md#exports)). |
-| Delivery | `server/drivers/peppol/` beside `drivers/pg/`, behind a port, to Peppol or to Verifactu's agency ([drivers](#drivers)). |
+| Delivery | A port of the feat that delivers, and a driver per network or agency beside `drivers/pg/`: Peppol through `invoice`'s `AccessPoint`, its driver a test access point until cella runs its own ([delivery](../../apps/org/feats/invoice/index.md#delivery), [drivers](#drivers)). |
 | No standard | Coop law, payroll and filing calendars, which stay cella's to model. |
 
 I/O with something outside cella is a driver, pure translation is a

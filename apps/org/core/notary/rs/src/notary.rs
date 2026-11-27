@@ -7,6 +7,7 @@
 use crate::vault;
 use crate::{CLOCK, HEAD_EVERY, KEY_FILE, SCOPE, TIMEZONE, UNBOUND, WRITING};
 use cella_guards::hex::{hex, unhex};
+use cella_guards::import;
 use cella_guards::log::{
     self, Basis, Chain, DEEPEST, Entry, Follows, Guard, Key, Receipt, Signer, SignerKey,
     Unfollowed, Written,
@@ -283,13 +284,38 @@ impl Drop for During {
 /// `signed` is the nonce and signature `begin` checked, and none for a
 /// dry run `cella.rehearse` opened, which no `submit` settles; `whole`,
 /// whether it reads as a write's, which a dry run never does, nor a write
-/// whose device the keyring did not hold as it began.
+/// whose device the keyring did not hold as it began;
+/// and `import`, the batch it opened, where `cella.begin_import` opened it.
 struct Begun {
     write: Context,
     sub: pg_sys::SubTransactionId,
     settled: Option<pg_sys::SubTransactionId>,
     signed: Option<(String, Vec<u8>)>,
     whole: bool,
+    import: Option<Import>,
+}
+
+/// The batch an import opened: its id in `cella.import`, its source and
+/// the slices, by their schemas, that it writes.
+#[derive(Clone)]
+struct Import {
+    id: i64,
+    source: String,
+    slices: Vec<String>,
+}
+
+/// What an import opens as its write: no action of its own, its actor the
+/// grantee the import key acts for, its device the key.
+const IMPORTING: &str = "import";
+
+fn importing() -> Option<(Context, Import, bool)> {
+    BEGUN.with(|b| {
+        b.borrow().as_ref().and_then(|b| {
+            b.import
+                .clone()
+                .map(|i| (b.write.clone(), i, b.settled.is_some()))
+        })
+    })
 }
 
 thread_local! {
@@ -407,6 +433,12 @@ fn open(
         device: Some(device.to_vec()),
         cause: None,
     };
+    opened(write, signed, whole, None);
+}
+
+/// Holds the write a transaction opened, and lets its end settle it and
+/// its savepoints hand it on or undo it.
+fn opened(write: Context, signed: Option<(String, Vec<u8>)>, whole: bool, import: Option<Import>) {
     BEGUN.with(|b| {
         *b.borrow_mut() = Some(Begun {
             write,
@@ -414,6 +446,7 @@ fn open(
             settled: None,
             signed,
             whole,
+            import,
         })
     });
     ITEMS.with(|i| i.borrow_mut().clear());
@@ -700,6 +733,19 @@ fn spanned(write: &[Written]) {
 /// effect's, for `follow` to claim, or the call is refused at commit;
 /// every row is counted by its table's schema, for the span to judge.
 pub fn notarised(schema: &str, tab: &str) {
+    if let Some((_, import, _)) = importing() {
+        if !import.slices.iter().any(|s| s == schema) && !vault::redacting() {
+            refuse(
+                format!(
+                    "{schema}.{tab} is outside the slices import {} writes, {}: its mandate names the slices a batch may write",
+                    import.id,
+                    import.slices.join(", ")
+                ),
+                "refused by the notary's trigger",
+            );
+        }
+        return;
+    }
     if vault::redacting() || UNBOUND.get() {
         return;
     }
@@ -1140,7 +1186,8 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
                 form,
                 registered: &registered,
             },
-        )
+        );
+        n
     })
 }
 
@@ -1516,7 +1563,8 @@ pub fn submit_call(
                 form,
                 registered: &registered,
             },
-        )
+        );
+        n
     })
 }
 
@@ -1568,8 +1616,8 @@ fn stamp(c: &SpiClient<'_>, op: &str, form: &mut Value) {
 }
 
 /// Signs the receipt, keeping the request's salt, and appends the entry
-/// naming it: the write's verdict, settled.
-fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
+/// naming it: the write's verdict, settled; returns its hash.
+fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> [u8; 32] {
     let Sealed {
         n,
         prev,
@@ -1656,7 +1704,7 @@ fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
         },
     );
     settle();
-    n
+    hash
 }
 
 /// Runs every guard registered for `op` on the logged payload, as the
@@ -2033,6 +2081,230 @@ pub fn forgo(op: &str, cause: i64, reason: &str) -> i64 {
             },
         );
         n
+    })
+}
+
+/// Opens an import: after `BEGIN`, before its state. `cella.open_import`
+/// opens the batch the key's mandate covers and retires the key; the
+/// transaction then may write the registered state tables of the slices
+/// the batch writes, and none other, and commits only with the batch
+/// `submit_import` appends. Returns the import's id.
+pub fn begin_import(key: &[u8], source: &str, slices: &[String]) -> i64 {
+    let at_begin = || "the import refused at begin, before its state".to_string();
+    let Ok(device) = <[u8; 32]>::try_from(key) else {
+        refuse(
+            "an import names its key, the public half of an Ed25519 key, 32 bytes",
+            at_begin(),
+        );
+    };
+    if let Some(open) = begun() {
+        refuse(
+            format!(
+                "an import is begun in a transaction that opened {} already: one write, one transaction",
+                open.op
+            ),
+            at_begin(),
+        );
+    }
+    let (id, actor, source, slices) = Spi::connect_mut(|c| {
+        let id = first::<i64>(spi(c.update(
+            "SELECT cella.open_import($1, $2, $3)",
+            Some(1),
+            &[key.to_vec().into(), source.into(), slices.to_vec().into()],
+        )))
+        .unwrap_or_else(|| fail("cella: open_import opened no import"));
+        let row = spi(c.select(
+            "SELECT actor, source, slices FROM cella.import WHERE id = $1",
+            Some(1),
+            &[id.into()],
+        ));
+        if row.is_empty() {
+            fail(format!("cella: import {id} is not in cella.import"));
+        }
+        let row = row.first();
+        (
+            id,
+            spi(row.get::<String>(1)).unwrap_or_default(),
+            spi(row.get::<String>(2)).unwrap_or_default(),
+            spi(row.get::<Vec<String>>(3)).unwrap_or_default(),
+        )
+    });
+    let write = Context {
+        op: IMPORTING.into(),
+        actor,
+        device: Some(device.to_vec()),
+        cause: None,
+    };
+    opened(write, None, false, Some(Import { id, source, slices }));
+    id
+}
+
+/// One entry of a batch, checked before the head is locked.
+struct Imported {
+    op: String,
+    payload: Value,
+    signed: Signed,
+    request: [u8; 32],
+}
+
+/// Appends the batch the transaction's import opened, in one go: each
+/// entry `{op, payload, signed}`, its request signed by the import key as
+/// a device signs a write, its actor the grantee the key acts for, its
+/// payload carrying its provenance and restating its request, its op a
+/// command of a slice the batch writes. Each is checked for its shape and
+/// judged by no guard; under one lock of the head, each takes a receipt
+/// of its own and an entry naming it, its payload naming its import and
+/// its source under `import`, its personal values committed to as every
+/// write's are. A refusal of any entry refuses the batch. Returns each
+/// entry's number, in the batch's order.
+pub fn submit_import(batch: &JsonB) -> Vec<i64> {
+    let at_ingress = || "the batch refused at ingress, before any entry".to_string();
+    let Some((open, import, settled)) = importing() else {
+        refuse(
+            "no import was begun: a batch is appended in the transaction cella.begin_import opens",
+            at_ingress(),
+        );
+    };
+    if settled {
+        refuse(
+            format!(
+                "import {}'s batch is appended already: a batch is appended in one go",
+                import.id
+            ),
+            at_ingress(),
+        );
+    }
+    let Some(entries) = batch.0.as_array().filter(|a| !a.is_empty()) else {
+        refuse(
+            "a batch is an array of one entry or more, each {op, payload, signed}",
+            at_ingress(),
+        );
+    };
+    let device = open
+        .device
+        .unwrap_or_else(|| fail("cella: an import with no key"));
+    let scope = scope();
+    let mut nonces = std::collections::HashSet::new();
+    let checked: Vec<Imported> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let op = e
+                .get("op")
+                .and_then(Value::as_str)
+                .filter(|op| !op.is_empty())
+                .unwrap_or_else(|| refused_entry(i, import.id, "names its op".into()));
+            let payload = e
+                .get("payload")
+                .cloned()
+                .unwrap_or_else(|| refused_entry(i, import.id, "carries its payload".into()));
+            let slice = op.split(':').next().unwrap_or_default().replace('-', "_");
+            if !import.slices.contains(&slice) {
+                refused_entry(i, import.id, format!(
+                    "{op} is a write of {slice}, not of the slices the batch writes, {}",
+                    import.slices.join(", ")
+                ));
+            }
+            let s = e.get("signed").and_then(signed).unwrap_or_else(|| {
+                refused_entry(i, import.id, format!(
+                    "{op} is not signed: an entry carries its request, device, salt, nonce and sig in hex"
+                ))
+            });
+            if s.device != device {
+                refused_entry(i, import.id, format!(
+                    "{op} is signed by device {}, not by the import key {}",
+                    &hex(&s.device)[..16],
+                    &hex(&device)[..16]
+                ));
+            }
+            if !nonces.insert(s.nonce.clone()) {
+                refused_entry(i, import.id, format!(
+                    "nonce {} is used twice in the batch: a signature counts once",
+                    s.nonce
+                ));
+            }
+            if s.named() != Some(Alg::Ed25519) {
+                refused_entry(i, import.id, format!(
+                    "{op} is signed on algorithm {}, not on the import key's, ed25519",
+                    s.alg.as_deref().unwrap_or_default()
+                ));
+            }
+            let request = sign::request_digest(&s.request, &s.salt)
+                .unwrap_or_else(|e| refused_entry(i, import.id, format!("the request: {e}")));
+            let asked = Request {
+                scope: &scope,
+                op,
+                actor: &open.actor,
+                device: &device,
+                alg: Alg::Ed25519,
+                digest: request,
+                nonce: &s.nonce,
+            };
+            if let Err(e) = asked.verify(&s.sig) {
+                refused_entry(i, import.id, format!("{e}: {op} by {}", open.actor));
+            }
+            if let Err(e) = sign::restates(&s.request, &payload) {
+                refused_entry(i, import.id, format!("{e}: {op} by {}", open.actor));
+            }
+            if let Err(e) = import::provenance(&payload) {
+                refused_entry(i, import.id, format!("{op}: {e}"));
+            }
+            Imported {
+                op: op.into(),
+                payload,
+                signed: s,
+                request,
+            }
+        })
+        .collect();
+    let date = iso(verdict_date());
+    Spi::connect_mut(|c| {
+        let (mut last, mut prev) = lock_head(c);
+        let mut appended = Vec::with_capacity(checked.len());
+        for (i, e) in checked.into_iter().enumerate() {
+            let n = last + 1;
+            let registered = spi(c.select(
+                "SELECT 1 FROM cella.power WHERE op = $1",
+                Some(1),
+                &[e.op.clone().into()],
+            ));
+            if registered.is_empty() {
+                refuse(
+                    format!(
+                        "entry {i} of import {}: {} is no command, since cella.power registers no power for it",
+                        import.id, e.op
+                    ),
+                    format!("the batch refused by the notary after verdict {last}"),
+                );
+            }
+            let (number, time) = spi(Spi::get_two::<i64, String>(
+                "SELECT nextval('cella.receipt_seq'),
+                        to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')",
+            ));
+            let number = number.unwrap_or_else(|| fail("cella: no receipt"));
+            let mut payload = e.payload;
+            payload[import::IMPORT] = json!({ "id": import.id, "source": import.source });
+            let form = vault::logged(c, &payload, number, &date);
+            prev = seal(
+                c,
+                Sealed {
+                    n,
+                    prev,
+                    op: &e.op,
+                    actor: &open.actor,
+                    date: &date,
+                    number,
+                    time: time.unwrap_or_else(|| fail("cella: no receipt time")),
+                    s: &e.signed,
+                    request: e.request,
+                    form,
+                    registered: &[],
+                },
+            );
+            last = n;
+            appended.push(n);
+        }
+        appended
     })
 }
 
@@ -2426,4 +2698,13 @@ fn follows(c: &SpiClient<'_>) -> Vec<Follows> {
         since: spi(row.get::<i64>(4)).unwrap_or_default(),
     })
     .collect()
+}
+
+/// Refuses a batch for entry `i` of import `id`: a refusal of any entry
+/// refuses them all.
+fn refused_entry(i: usize, id: i64, why: String) -> ! {
+    refuse(
+        format!("entry {i} of import {id}: {why}"),
+        "the batch refused at ingress, before any entry",
+    )
 }

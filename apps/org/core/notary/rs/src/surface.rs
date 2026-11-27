@@ -25,6 +25,8 @@
 //! | `cella.submit(op, items, refused, actor, signed, atomic)` | function | settles a call of several items as one entry, signed once: each applied item one `judge` accepted, each refused one kept with its reason and fix under `$call`; an atomic call with a refusal, or one with nothing applied, refused whole |
 //! | `cella.follow(op, payload, cause)` | function | appends an effect of the write begun, on the authority of an entry it appended, `log::may_follow`, and runs the op's guards |
 //! | `cella.forgo(op, cause, why)` | function | records an effect forgone, citing an entry the write appended |
+//! | `cella.begin_import(key, source, slices)` | function | opens an import: the batch `cella.open_import` opens under the key's mandate, the state tables of its slices alone written until it commits with its batch |
+//! | `cella.submit_import(batch)` | function | appends the import's batch in one go, each entry signed by the import key, checked for its shape and its provenance (`import::provenance`), judged by no guard |
 //! | `cella.cause()` | function | the entry the effect being judged follows, for guards |
 //! | `cella.action()`, `cella.actor()`, `cella.device()` | functions | the action being judged, for guards |
 //! | `cella.verify_log()` | function | `log::Chain` over the whole log and its receipts, each under the signer that names it, and each write's effects, and each signed head by the signatures whose algorithms it knows, a page at a time |
@@ -831,6 +833,40 @@ fn forgo(
 > {
     let n = notary::forgo(op, cause, why);
     TableIterator::once((n, "forgone".to_string(), Some(why.to_string())))
+}
+
+/// Opens an import, after `BEGIN` and before its state: `cella.open_import`
+/// opens the batch import key `key`'s mandate covers, from `source` into
+/// `slices`, and retires the key; until it commits, the transaction may
+/// write the registered state tables of those slices alone, and it commits
+/// only with the batch `submit_import` appends. Returns the import's id.
+#[pg_extern(volatile)]
+fn begin_import(key: &[u8], source: &str, slices: Vec<String>) -> i64 {
+    notary::begin_import(key, source, &slices)
+}
+
+/// Appends the batch the transaction's import opened, in one go, each
+/// entry `{op, payload, signed}` signed by the import key, carrying its
+/// provenance, checked for its shape and judged by no guard; a refusal of
+/// any entry raises SQLSTATE 09000, so none is appended. One row per
+/// entry, in the batch's order.
+#[pg_extern(volatile, security_definer)]
+#[search_path(pg_catalog, pg_temp)]
+fn submit_import(
+    batch: JsonB,
+) -> TableIterator<
+    'static,
+    (
+        name!(verdict, i64),
+        name!(state, String),
+        name!(reason, Option<String>),
+    ),
+> {
+    TableIterator::new(
+        notary::submit_import(&batch)
+            .into_iter()
+            .map(|n| (n, "settled".to_string(), None)),
+    )
 }
 
 // Which op may follow which as its effect: each row registered by the

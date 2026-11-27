@@ -278,7 +278,7 @@ pub fn guard_digest(text: &str) -> [u8; 32] {
         .as_bytes()
 }
 
-fn check_date(d: &str) -> Result<()> {
+pub(crate) fn check_date(d: &str) -> Result<()> {
     let b = d.as_bytes();
     let digits = |r: std::ops::Range<usize>| b[r].iter().all(u8::is_ascii_digit);
     let ok = b.len() == 10

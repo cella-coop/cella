@@ -199,7 +199,7 @@ const sources = (dir) => {
 // functions: `own` is its schema, null for the shell's, which owns none.
 // Only the notary writes `cella.*` (`notary`), and only `@cella/org-db`,
 // whose `write` is the one path a handler writes by, calls `cella.begin`,
-// `cella.rehearse`, `cella.submit` or `cella.follow` (`writer`).
+// `cella.rehearse`, `cella.submit`, `cella.follow` or an import's (`writer`).
 export async function scanTs(repo, dir, owner, own, { notary = false, writer = false } = {}) {
   await pg.loadModule?.()
   const out = []
@@ -235,8 +235,9 @@ export async function scanTs(repo, dir, owner, own, { notary = false, writer = f
 
 // The notary's write functions: a write opens with `cella.begin`, a dry
 // run with `cella.rehearse`, a write settles with `cella.submit`, and an
-// effect follows its cause by `cella.follow`.
-const settling = new Set(['begin', 'rehearse', 'submit', 'follow'])
+// effect follows its cause by `cella.follow`; an import opens with
+// `cella.begin_import` and appends its batch with `cella.submit_import`.
+const settling = new Set(['begin', 'rehearse', 'submit', 'follow', 'begin_import', 'submit_import'])
 
 // The notary's write functions a literal calls, from its parse tree, or
 // its tokens where it does not parse whole.

@@ -1,0 +1,233 @@
+//! An imported entry's provenance: what the importer claims of a record
+//! from before cella, field by field, which the log keeps and never
+//! witnesses. Its payload carries it under `provenance`:
+//!
+//! ```json
+//! {"provenance": {"at": "Members, row 14", "fields": {
+//!   "name": {"author": {"known": "lea"}, "date": {"known": "2021-09-14"}},
+//!   "*": {"author": "unknown", "date": {"inferred": "2023-04-02", "from": "the file's modified date"}}}}}
+//! ```
+//!
+//! Each field of the payload is named, or covered by `*`, every other
+//! field's; each names its claimed author and its original date, each
+//! `"unknown"`, `{"known": value}` or `{"inferred": value, "from": what it
+//! was inferred from}`. A date is `YYYY-MM-DD`; an author is text or a
+//! personal value's marker, so a name from a spreadsheet stays out of the
+//! log. `at`, where it is given, says where in its source the record was.
+//! The notary names the batch under `import`, which no payload carries.
+
+use crate::log::check_date;
+use crate::{Error, Result};
+use serde_json::{Map, Value};
+
+/// Where a payload carries its provenance.
+pub const PROVENANCE: &str = "provenance";
+/// Where the notary names an imported entry's batch, `{id, source}`.
+pub const IMPORT: &str = "import";
+/// The claim of what the importer does not know.
+pub const UNKNOWN: &str = "unknown";
+/// The provenance of every field it does not name.
+pub const EVERY: &str = "*";
+
+fn bad(why: impl Into<String>) -> Error {
+    Error::Provenance(why.into())
+}
+
+/// Checks an imported payload's shape: an object that carries its
+/// provenance, naming each of its fields' author and date, and leaves
+/// `import` to the notary.
+pub fn provenance(payload: &Value) -> Result<()> {
+    let fields = payload
+        .as_object()
+        .ok_or_else(|| bad("belongs to a payload that is an object"))?;
+    if fields.contains_key(IMPORT) {
+        return Err(bad(format!(
+            "leaves {IMPORT} to the notary, which names the batch there"
+        )));
+    }
+    let p = fields
+        .get(PROVENANCE)
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            bad(format!(
+                "is an object under {PROVENANCE}, naming each field's author and date"
+            ))
+        })?;
+    if let Some(k) = p.keys().find(|k| *k != "at" && *k != "fields") {
+        return Err(bad(format!("holds at and fields, not {k}")));
+    }
+    if p.get("at").is_some_and(|at| !text(at)) {
+        return Err(bad(
+            "says where in its source the record was as text, the sheet or the row",
+        ));
+    }
+    let claims = p
+        .get("fields")
+        .and_then(Value::as_object)
+        .ok_or_else(|| bad("names its fields, each field's author and date"))?;
+    for (name, claim) in claims {
+        if name != EVERY && (name == PROVENANCE || !fields.contains_key(name)) {
+            return Err(bad(format!(
+                "names {name}, which the payload does not hold"
+            )));
+        }
+        field(name, claim)?;
+    }
+    let unsaid = fields
+        .keys()
+        .find(|f| *f != PROVENANCE && !claims.contains_key(EVERY) && !claims.contains_key(*f));
+    match unsaid {
+        Some(f) => Err(bad(format!(
+            "says nothing of {f}: name each field's author and date, {UNKNOWN} where not known, or every other field's under {EVERY}"
+        ))),
+        None => Ok(()),
+    }
+}
+
+fn text(v: &Value) -> bool {
+    v.as_str()
+        .is_some_and(|s| !s.trim().is_empty() && !s.chars().any(char::is_control))
+}
+
+fn field(name: &str, v: &Value) -> Result<()> {
+    let o = v
+        .as_object()
+        .ok_or_else(|| bad(format!("of {name} names its author and its date")))?;
+    if let Some(k) = o.keys().find(|k| *k != "author" && *k != "date") {
+        return Err(bad(format!(
+            "of {name} names its author and its date, not {k}"
+        )));
+    }
+    for k in ["author", "date"] {
+        let c = o.get(k).ok_or_else(|| {
+            bad(format!(
+                "of {name} names its {k}, {UNKNOWN} where not known"
+            ))
+        })?;
+        claim(name, k, c)?;
+    }
+    Ok(())
+}
+
+fn claim(name: &str, k: &str, c: &Value) -> Result<()> {
+    if c.as_str() == Some(UNKNOWN) {
+        return Ok(());
+    }
+    let shape = || {
+        bad(format!(
+            "of {name}: its {k} is \"{UNKNOWN}\", {{\"known\": …}} or {{\"inferred\": …, \"from\": what it was inferred from}}"
+        ))
+    };
+    let o = c.as_object().ok_or_else(shape)?;
+    let value = match (o.get("known"), o.get("inferred")) {
+        (Some(v), None) if o.len() == 1 => v,
+        (None, Some(v)) if o.len() == 2 && o.get("from").is_some_and(text) => v,
+        _ => return Err(shape()),
+    };
+    if k == "date" {
+        let d = value
+            .as_str()
+            .ok_or_else(|| bad(format!("of {name}: a date is YYYY-MM-DD")))?;
+        return check_date(d).map_err(|_| bad(format!("of {name}: a date is YYYY-MM-DD, not {d}")));
+    }
+    if text(value) || personal(value) {
+        Ok(())
+    } else {
+        Err(bad(format!(
+            "of {name}: an author is text, or a personal value's marker"
+        )))
+    }
+}
+
+fn personal(v: &Value) -> bool {
+    v.as_object()
+        .is_some_and(|o: &Map<String, Value>| o.len() == 1 && o.contains_key("$personal"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn of(fields: Value) -> Value {
+        json!({ "id": "c-1", "name": "Léa", "provenance": { "at": "Members, row 14", "fields": fields } })
+    }
+
+    fn refused(payload: &Value, why: &str) {
+        let e = provenance(payload).expect_err("a refusal").to_string();
+        assert!(e.contains(why), "refused for another reason: {e}");
+    }
+
+    #[test]
+    fn each_field_names_its_author_and_date_known_inferred_or_unknown() {
+        let p = of(json!({
+            "name": { "author": { "known": "lea" }, "date": { "known": "2021-09-14" } },
+            "*": { "author": "unknown", "date": { "inferred": "2023-04-02", "from": "the file's modified date" } },
+        }));
+        assert!(provenance(&p).is_ok());
+        let both = of(json!({
+            "id": { "author": "unknown", "date": "unknown" },
+            "name": { "author": { "known": { "$personal": { "field": "f", "subject": "s", "value": "Léa" } } }, "date": "unknown" },
+        }));
+        assert!(provenance(&both).is_ok());
+    }
+
+    #[test]
+    fn a_field_left_unsaid_is_refused_never_taken_as_the_importer_s() {
+        refused(
+            &of(json!({ "name": { "author": "unknown", "date": "unknown" } })),
+            "says nothing of id",
+        );
+        refused(
+            &of(
+                json!({ "name": { "author": "unknown" }, "*": { "author": "unknown", "date": "unknown" } }),
+            ),
+            "of name names its date, unknown where not known",
+        );
+        refused(&json!({ "id": "c-1" }), "is an object under provenance");
+    }
+
+    #[test]
+    fn a_claim_is_strict() {
+        let every = |claim: Value| of(json!({ "*": { "author": "unknown", "date": claim } }));
+        refused(
+            &every(json!({ "inferred": "2023-04-02" })),
+            "its date is \"unknown\"",
+        );
+        refused(
+            &every(json!({ "known": "2023-04-02", "from": "x" })),
+            "its date is \"unknown\"",
+        );
+        refused(&every(json!("known")), "its date is \"unknown\"");
+        refused(
+            &every(json!({ "known": "April 2023" })),
+            "a date is YYYY-MM-DD, not April 2023",
+        );
+        refused(
+            &of(json!({ "*": { "author": { "known": "" }, "date": "unknown" } })),
+            "an author is text",
+        );
+        refused(
+            &of(json!({ "*": { "author": "unknown", "date": "unknown", "by": "x" } })),
+            "not by",
+        );
+    }
+
+    #[test]
+    fn it_names_only_fields_the_payload_holds_and_leaves_import_to_the_notary() {
+        refused(
+            &of(
+                json!({ "*": { "author": "unknown", "date": "unknown" }, "email": { "author": "unknown", "date": "unknown" } }),
+            ),
+            "names email, which the payload does not hold",
+        );
+        let mut p = of(json!({ "*": { "author": "unknown", "date": "unknown" } }));
+        p["import"] = json!({ "id": 1 });
+        refused(&p, "leaves import to the notary");
+        p = of(json!({ "*": { "author": "unknown", "date": "unknown" } }));
+        p["provenance"]["at"] = json!(" ");
+        refused(&p, "says where in its source");
+        p["provenance"] = json!({ "fields": {}, "rows": 3 });
+        refused(&p, "holds at and fields, not rows");
+    }
+}

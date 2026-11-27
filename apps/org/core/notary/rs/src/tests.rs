@@ -1531,7 +1531,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 19] = [
+    const EARLIER: [(&str, &str); 20] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1551,6 +1551,7 @@ $f$;"#,
         ("0.17.0", "action"),
         ("0.18.0", "action"),
         ("0.19.0", "action"),
+        ("0.20.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1572,7 +1573,7 @@ $f$;"#,
             // The minor units of an amount, `cella.cents` before 0.14.0.
             let minor = if matches!(
                 earlier,
-                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0" | "0.19.0"
+                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0" | "0.19.0" | "0.20.0"
             ) {
                 "minor"
             } else {
@@ -1693,6 +1694,15 @@ ALTER EXTENSION cella UPDATE;"
                 heads.expect("the heads"),
                 Some(true),
                 "{earlier} upgrades to a log whose heads are signed"
+            );
+            let imports = Spi::get_one::<bool>(
+                "SELECT to_regprocedure('cella.begin_import(bytea, text, text[])') IS NOT NULL
+                    AND to_regprocedure('cella.submit_import(jsonb)') IS NOT NULL",
+            );
+            assert_eq!(
+                imports.expect("the import's batch"),
+                Some(true),
+                "{earlier} upgrades to a notary that appends an import's batch"
             );
             scope();
             Spi::run(
@@ -3294,5 +3304,246 @@ SET cella.unbound = off;
             failure.contains("division by zero"),
             "the raise is raised again: {failure}"
         );
+    }
+
+    /// The grantee an import key acts for, in the tests' batches.
+    const IMPORTER: &str = "operations";
+    const IMPORTED: &str = "t:thing:make";
+
+    /// An import key, from a TEST-ONLY seed.
+    fn import_key() -> SigningKey {
+        device(5)
+    }
+
+    /// What org core makes beside the notary for an import, cut to what
+    /// the notary reads: `cella.import`, one per key, and an
+    /// `open_import` granting every key a batch for `operations`; `t.thing`
+    /// and `u.other`, registered state tables; `t:thing:make`, a command of
+    /// `t` with a guard that refuses every write; and `t.imports`, which
+    /// begins an import from `members.csv` into `t`, runs `state` and
+    /// appends `batch`, answering the error it raised, if any.
+    fn importing() {
+        scope();
+        Spi::run(&format!(
+            r"
+CREATE TABLE cella.import (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key bytea NOT NULL UNIQUE, mandate bigint NOT NULL,
+  actor text NOT NULL, source text NOT NULL, slices text[] NOT NULL, opened date NOT NULL);
+CREATE FUNCTION cella.open_import(key bytea, source text, slices text[]) RETURNS bigint LANGUAGE sql AS $f$
+  INSERT INTO cella.import (key, mandate, actor, source, slices, opened) VALUES ($1, 1, '{IMPORTER}', $2, $3, cella.verdict_date()) RETURNING id
+$f$;
+CREATE TABLE t.thing (id text PRIMARY KEY, cents integer NOT NULL);
+CREATE SCHEMA u;
+CREATE TABLE u.other (id text PRIMARY KEY);
+SELECT cella.notarise('t.thing'), cella.notarise('u.other');
+INSERT INTO cella.power (op, power, amount, owner) VALUES ('{IMPORTED}', 'make-thing', NULL, 't');
+CREATE FUNCTION t.never(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT 'no thing is made today' $f$;
+GRANT USAGE ON SCHEMA t TO cella_guards;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('{IMPORTED}', 't.never(jsonb)', 't');
+CREATE FUNCTION t.imports(key bytea, state text, batch jsonb) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin_import(key, 'members.csv', ARRAY['t']);
+  EXECUTE state;
+  PERFORM cella.submit_import(batch);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;
+"
+        ))
+        .expect("the import's fixture");
+    }
+
+    /// A thing whose every field's author and date are unknown.
+    fn thing(id: &str, cents: i64) -> Value {
+        json!({ "thing": id, "cents": cents, "provenance": { "at": "Things, row 2", "fields": { "*": { "author": "unknown", "date": "unknown" } } } })
+    }
+
+    /// A batch entry: `payload` under `op`, its request the payload, signed
+    /// by `key` as the importer's.
+    fn entry(key: &SigningKey, op: &str, payload: &Value, nonce: &str) -> Value {
+        json!({ "op": op, "payload": payload, "signed": signed_in(SCOPE, key, op, IMPORTER, payload, nonce) })
+    }
+
+    fn nonce(i: u8) -> String {
+        format!("{i:02x}").repeat(16)
+    }
+
+    fn imports(key: &SigningKey, state: &str, batch: &[Value]) -> Option<String> {
+        Spi::get_one_with_args::<String>(
+            "SELECT t.imports($1, $2, $3)",
+            &[
+                key.verifying_key().to_bytes().to_vec().into(),
+                state.into(),
+                JsonB(Value::Array(batch.to_vec())).into(),
+            ],
+        )
+        .expect("an import")
+    }
+
+    fn import_refused(state: &str, batch: &[Value], why: &str) {
+        let error = imports(&import_key(), state, batch).expect("a refusal");
+        assert!(error.starts_with("09000 "), "not a refusal: {error}");
+        assert!(error.contains(why), "refused for another reason: {error}");
+        assert_eq!(head(), 0, "a refused batch appends no entry");
+        let things = Spi::get_one::<i64>("SELECT count(*) FROM t.thing").expect("the things");
+        assert_eq!(things, Some(0), "a refused batch writes no state");
+    }
+
+    const MAKE: &str = "INSERT INTO t.thing VALUES ('a', 100), ('b', 200)";
+
+    #[pg_test]
+    fn a_batch_is_appended_in_one_go_each_entry_signed_by_its_import_key_and_judged_by_no_guard() {
+        beside();
+        importing();
+        personal();
+        let key = import_key();
+        let mut named = thing("b", 200);
+        named["provenance"]["fields"] = json!({
+            "cents": { "author": { "known": { "$personal": { "field": "t.person.email", "subject": "lea", "value": "Léa" } } }, "date": { "known": "2021-09-14" } },
+            "*": { "author": "unknown", "date": { "inferred": "2023-04-02", "from": "the file's modified date" } },
+        });
+        // The importer signs the name it read; the payload marks it personal.
+        let mut read = named.clone();
+        read["provenance"]["fields"]["cents"]["author"]["known"] = json!("Léa");
+        let mut marked = entry(&key, IMPORTED, &read, &nonce(2));
+        marked["payload"] = named;
+        let batch = [entry(&key, IMPORTED, &thing("a", 100), &nonce(1)), marked];
+        assert_eq!(imports(&key, MAKE, &batch), None);
+        assert_eq!(head(), 2, "both entries, after every entry before them");
+        assert!(verifies(), "each receipt verifies under the import key");
+        let entries = Spi::get_one::<JsonB>(
+            "SELECT jsonb_agg(jsonb_build_object('actor', l.actor, 'import', l.form -> 'import', 'guards', l.guards,
+                                                 'device', encode(r.device, 'hex'), 'at', l.form -> 'provenance' ->> 'at') ORDER BY l.n)
+             FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt",
+        )
+        .expect("the entries")
+        .expect("two");
+        let import = Spi::get_one::<i64>("SELECT id FROM cella.import")
+            .expect("the import")
+            .expect("one");
+        let one = json!({ "actor": IMPORTER, "import": { "id": import, "source": "members.csv" }, "guards": [],
+                          "device": hex(&key.verifying_key().to_bytes()), "at": "Things, row 2" });
+        assert_eq!(entries.0, json!([one, one]));
+        let receipts = Spi::get_one::<i64>("SELECT count(DISTINCT receipt) FROM cella.log")
+            .expect("the receipts");
+        assert_eq!(receipts, Some(2), "each entry its own receipt");
+        let author = Spi::get_one::<JsonB>(
+            "SELECT form -> 'provenance' -> 'fields' -> 'cents' -> 'author' -> 'known' FROM cella.log WHERE n = 2",
+        )
+        .expect("the author")
+        .expect("logged");
+        assert!(
+            author.0.get("$commit").is_some(),
+            "a personal author is kept as its commitment: {}",
+            author.0
+        );
+        let date = Spi::get_one::<String>(
+            "SELECT form -> 'provenance' -> 'fields' -> '*' -> 'date' ->> 'from' FROM cella.log WHERE n = 2",
+        )
+        .expect("the date");
+        assert_eq!(date.as_deref(), Some("the file's modified date"));
+        let things = Spi::get_one::<i64>("SELECT count(*) FROM t.thing").expect("the things");
+        assert_eq!(things, Some(2), "the batch's state is in");
+    }
+
+    #[pg_test]
+    fn a_batch_with_one_entry_out_of_shape_appends_none_of_it() {
+        beside();
+        importing();
+        let (key, other) = (import_key(), device(6));
+        let good = entry(&key, IMPORTED, &thing("a", 100), &nonce(1));
+        import_refused(
+            MAKE,
+            &[
+                good.clone(),
+                entry(&other, IMPORTED, &thing("b", 200), &nonce(2)),
+            ],
+            "entry 1 of import 1: t:thing:make is signed by device",
+        );
+        let unsaid = json!({ "thing": "b", "cents": 200, "provenance": { "fields": { "thing": { "author": "unknown", "date": "unknown" } } } });
+        import_refused(
+            MAKE,
+            &[good.clone(), entry(&key, IMPORTED, &unsaid, &nonce(2))],
+            "says nothing of cents",
+        );
+        import_refused(
+            MAKE,
+            &[
+                good.clone(),
+                entry(&key, "u:other:make", &thing("b", 200), &nonce(2)),
+            ],
+            "u:other:make is a write of u, not of the slices the batch writes, t",
+        );
+        import_refused(
+            MAKE,
+            &[
+                good.clone(),
+                entry(&key, "t:thing:unmake", &thing("b", 200), &nonce(2)),
+            ],
+            "t:thing:unmake is no command",
+        );
+        import_refused(
+            MAKE,
+            &[
+                good.clone(),
+                entry(&key, IMPORTED, &thing("b", 200), &nonce(1)),
+            ],
+            "is used twice in the batch",
+        );
+        let mut restated = entry(&key, IMPORTED, &thing("b", 200), &nonce(2));
+        restated["payload"]["cents"] = json!(300);
+        import_refused(
+            MAKE,
+            &[good.clone(), restated],
+            "is not what the member signed",
+        );
+        import_refused(
+            "INSERT INTO u.other VALUES ('x')",
+            &[good.clone()],
+            "u.other is outside the slices import",
+        );
+        import_refused(MAKE, &[], "a batch is an array of one entry or more");
+    }
+
+    #[pg_test]
+    fn a_batch_is_appended_once_under_the_import_that_opened_it_and_never_beside_a_write() {
+        beside();
+        importing();
+        let key = import_key();
+        let unbegun =
+            Spi::get_one::<String>("SELECT t.tries($q$SELECT cella.submit_import('[]')$q$)")
+                .expect("an attempt");
+        assert!(
+            unbegun.is_some_and(|e| e.contains("no import was begun")),
+            "a batch needs its import"
+        );
+        let twice = format!(
+            "PERFORM cella.submit_import('{}'::jsonb)",
+            json!([entry(&key, IMPORTED, &thing("b", 200), &nonce(2))])
+        );
+        let state = format!("INSERT INTO t.thing VALUES ('a', 100); DO $d$ BEGIN {twice}; END $d$");
+        let batch = [entry(&key, IMPORTED, &thing("a", 100), &nonce(1))];
+        let error = imports(&key, &state, &batch).expect("a refusal");
+        assert!(
+            error.contains("appended already: a batch is appended in one go"),
+            "{error}"
+        );
+        let request = json!({ "cents": 1 });
+        let beside_write = format!(
+            "PERFORM cella.submit('{OP}', '{request}'::jsonb, '{JULIEN}', '{}'::jsonb)",
+            signed(&device(1), JULIEN, &request, NONCE)
+        );
+        let error = imports(
+            &device(7),
+            &format!("DO $d$ BEGIN {beside_write}; END $d$"),
+            &batch,
+        )
+        .expect("a refusal");
+        assert!(
+            error.contains("is not the write this transaction began"),
+            "{error}"
+        );
+        assert_eq!(head(), 0);
     }
 }

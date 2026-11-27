@@ -84,6 +84,15 @@ BEGIN ATOMIC
   ORDER BY f.owner <> split_part(folds_of.op, ':', 1), cardinality(string_to_array(f.owner, '-')), f.owner;
 END;
 
+-- An entry's effective date, from its log date and its payload as the log
+-- keeps it: an imported entry's record's original date, which the notary
+-- names under `import` as it appends the batch and refuses in any other
+-- payload, every other entry's its log date (index.md, "Imports"). A fold
+-- reads it as its entry's date, and `cella.made` dates an entry by it.
+CREATE FUNCTION cella.effective(date date, form jsonb) RETURNS date
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp
+RETURN coalesce((CASE WHEN jsonb_typeof(form -> 'import') = 'object' THEN form -> 'import' ->> 'effective' END)::date, date);
+
 -- How far the fold has applied the log in this database, and the
 -- checkpoints it recorded: at entry `n`, whose hash is `hash`, the state
 -- hash `state`, the BLAKE3 of the folded slices' tables' kept hashes
@@ -123,8 +132,9 @@ END;
 -- Applies the log copied into this database, from the entry after the
 -- fold's head through `upto`, the end of a write: each settled entry by
 -- its folds, each applied item of it (`cella.items`) in the call's order
--- as `{n, op, actor, date, cause, payload}`, its payload the item as the
--- log keeps it, a refused item and a forgone entry by none, the log's first
+-- as `{n, op, actor, date, cause, payload}`, its date its effective date
+-- (`cella.effective`) and its payload the item as the log keeps it, a
+-- refused item and a forgone entry by none, the log's first
 -- entry once the rows it carries are in (`cella.fold_carried`), which no
 -- trigger sees, so the kept hashes are taken again from scratch
 -- (`cella.rehash`), and an entry that erases after its folds, as its write
@@ -158,6 +168,7 @@ BEGIN
       INSERT INTO cella.fold_head (n) VALUES (i - 1) ON CONFLICT (one) DO UPDATE SET n = excluded.n;
       COMMIT;
     END IF;
+    e.date := cella.effective(e.date, e.form);
     PERFORM pg_catalog.set_config('cella.clock', e.date::text, true);
     PERFORM pg_catalog.set_config('cella.folding', 'on', true);
     IF e.n = 1 AND e.settled AND e.form -> 'carried' IS NOT NULL THEN

@@ -27,15 +27,19 @@ REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
 -- changed nothing and counts for neither; an id no entry names has no
 -- row. Each id asked, once however often it is asked, is looked up in the
 -- log's index by itself, so the cost grows with the ids and the entries
--- about them, never with the log; its first and latest, the lowest and
--- highest numbered settled entries the index finds, are then read by
--- their numbers. It tells an entry's date and actor of any id it is asked,
--- so the app alone calls it, for records its reader reads (below).
+-- about them, never with the log; its first and latest, the earliest and
+-- the latest of the settled entries the index finds by each one's date,
+-- an imported entry's its effective date (`cella.effective`), and by its
+-- number where two share a day, are then read by their numbers, so an
+-- imported record's history is dated and ordered by its own days while
+-- the log keeps the order it was appended in. It tells an entry's date
+-- and actor of any id it is asked, so the app alone calls it, for records
+-- its reader reads (below).
 --
 -- The entries about an id sit behind `OFFSET 0` so the planner cannot
--- turn their `min` and `max` into a walk of the log's primary key from
--- either end, filtering every entry by the id until one matches, which
--- for an id few entries name reads nearly the whole log.
+-- turn the search for their first and latest into a walk of the log's
+-- primary key from either end, filtering every entry by the id until one
+-- matches, which for an id few entries name reads nearly the whole log.
 --
 -- A record the log's first entry carried, as a founding carries the
 -- state a scope held before its log, was made before the log, so no
@@ -50,11 +54,12 @@ RETURNS TABLE (id text, created date, created_by text, updated date, updated_by 
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
   WITH c AS (SELECT * FROM cella.carried_rows(ids))
-  SELECT i.id, CASE WHEN w.carried THEN NULL ELSE f.date END, CASE WHEN w.carried THEN NULL ELSE f.actor END, u.date, u.actor
+  SELECT i.id, CASE WHEN w.carried THEN NULL ELSE cella.effective(f.date, f.form) END, CASE WHEN w.carried THEN NULL ELSE f.actor END,
+         cella.effective(u.date, u.form), u.actor
   FROM (SELECT DISTINCT x FROM unnest(ids) AS asked(x) WHERE x IS NOT NULL) i(id)
   CROSS JOIN LATERAL (
-    SELECT min(e.n) AS first, max(e.n) AS last
-    FROM (SELECT l.n FROM cella.log l
+    SELECT (array_agg(e.n ORDER BY e.day, e.n))[1] AS first, (array_agg(e.n ORDER BY e.day DESC, e.n DESC))[1] AS last
+    FROM (SELECT l.n, cella.effective(l.date, l.form) AS day FROM cella.log l
           WHERE cella.about(l.op, l.form) @> ARRAY[i.id] AND l.settled
           OFFSET 0) e
   ) a

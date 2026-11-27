@@ -8301,7 +8301,10 @@ fold that slice publishes of the write its handler called, as
 nothing but the entry and what its slice's SQL may read. It takes every
 id, day and figure from the entry, never from a sequence, which a write
 rolled back leaves a gap in, nor from the clock: `cella.verdict_date()`
-reads the entry's date while it folds.
+reads the entry's date while it folds. An imported entry's date, in the
+entry a fold reads and for `cella.verdict_date()`, is its effective
+date, its record's original date, never the day it was imported
+([imports](../../apps/org/core/notary/index.md#imports)).
 Where it runs its handler's SQL, as core's `circle-policy` runs
 `circle_policy.mandate_from` for a mandate policy adopted and the motion feat
 `policy.adopt`, it pins the ids the entry names and refuses a result

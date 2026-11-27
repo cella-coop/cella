@@ -488,6 +488,25 @@ $f$;
     }
 
     #[pg_test]
+    fn only_an_import_names_its_batch_and_effective_date_under_import() {
+        beside();
+        scope();
+        let spoofed = json!({ "cents": 100, "import": { "id": 1, "effective": "2001-01-01" } });
+        refused(
+            &spoofed,
+            JULIEN,
+            &signed(&device(1), JULIEN, &spoofed, NONCE),
+            "names an import under import, where the notary names an imported entry's batch",
+        );
+        let run = json!({ "cents": 100, "import": "r-1" });
+        assert_eq!(
+            attempt(&run, JULIEN, &signed(&device(1), JULIEN, &run, NONCE)),
+            None,
+            "a value under import that is no object is a write's own"
+        );
+    }
+
+    #[pg_test]
     fn a_nonce_counts_once() {
         beside();
         scope();
@@ -3422,9 +3441,21 @@ $f$;
         let import = Spi::get_one::<i64>("SELECT id FROM cella.import")
             .expect("the import")
             .expect("one");
-        let one = json!({ "actor": IMPORTER, "import": { "id": import, "source": "members.csv" }, "guards": [],
-                          "device": hex(&key.verifying_key().to_bytes()), "at": "Things, row 2" });
-        assert_eq!(entries.0, json!([one, one]));
+        // Each dated by its record's earliest known date, or the day it is
+        // imported where its provenance claims none.
+        let one = |effective: &str| {
+            json!({ "actor": IMPORTER, "import": { "id": import, "source": "members.csv", "effective": effective }, "guards": [],
+                    "device": hex(&key.verifying_key().to_bytes()), "at": "Things, row 2" })
+        };
+        assert_eq!(entries.0, json!([one("2026-10-25"), one("2021-09-14")]));
+        let logged =
+            Spi::get_one::<String>("SELECT string_agg(date::text, ' ' ORDER BY n) FROM cella.log")
+                .expect("the log's dates");
+        assert_eq!(
+            logged.as_deref(),
+            Some("2026-10-25 2026-10-25"),
+            "each logged the day it is imported"
+        );
         let receipts = Spi::get_one::<i64>("SELECT count(DISTINCT receipt) FROM cella.log")
             .expect("the receipts");
         assert_eq!(receipts, Some(2), "each entry its own receipt");
@@ -3497,6 +3528,13 @@ $f$;
             MAKE,
             &[good.clone(), restated],
             "is not what the member signed",
+        );
+        let mut later = thing("b", 200);
+        later["provenance"]["fields"]["*"]["date"] = json!({ "known": "2026-10-26" });
+        import_refused(
+            MAKE,
+            &[good.clone(), entry(&key, IMPORTED, &later, &nonce(2))],
+            "of *: its date 2026-10-26 is after the day it is imported, 2026-10-25",
         );
         import_refused(
             "INSERT INTO u.other VALUES ('x')",

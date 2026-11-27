@@ -1150,6 +1150,11 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             format!("{op} refused at ingress, before any guard"),
         );
     }
+    unimported(
+        op,
+        &payload.0,
+        &format!("{op} refused at ingress, before any guard"),
+    );
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, prev) = lock_head(c);
@@ -1912,6 +1917,11 @@ fn cited(op: &str, cause: i64, settles: bool, after: &str) -> ([u8; 32], u8) {
 /// back to its savepoint and calls `forgo`. Its payload names no
 /// `$cause`: no request signs one, and the entry it follows is `cause`.
 pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
+    unimported(
+        op,
+        &payload.0,
+        &format!("{op} refused at ingress, before any guard"),
+    );
     let open = begun().unwrap_or_else(|| {
         refuse(
             format!("{op} follows no write: an effect is appended in the transaction of the decision it follows"),
@@ -2145,6 +2155,7 @@ struct Imported {
     payload: Value,
     signed: Signed,
     request: [u8; 32],
+    effective: String,
 }
 
 /// Appends the batch the transaction's import opened, in one go: each
@@ -2153,9 +2164,10 @@ struct Imported {
 /// payload carrying its provenance and restating its request, its op a
 /// command of a slice the batch writes. Each is checked for its shape and
 /// judged by no guard; under one lock of the head, each takes a receipt
-/// of its own and an entry naming it, its payload naming its import and
-/// its source under `import`, its personal values committed to as every
-/// write's are. A refusal of any entry refuses the batch. Returns each
+/// of its own and an entry naming it, its payload naming its import, its
+/// source and its effective date under `import`, its personal values
+/// committed to as every write's are. A date an entry claims after today
+/// is refused, and a refusal of any entry refuses the batch. Returns each
 /// entry's number, in the batch's order.
 pub fn submit_import(batch: &JsonB) -> Vec<i64> {
     let at_ingress = || "the batch refused at ingress, before any entry".to_string();
@@ -2184,6 +2196,7 @@ pub fn submit_import(batch: &JsonB) -> Vec<i64> {
         .device
         .unwrap_or_else(|| fail("cella: an import with no key"));
     let scope = scope();
+    let date = iso(verdict_date());
     let mut nonces = std::collections::HashSet::new();
     let checked: Vec<Imported> = entries
         .iter()
@@ -2249,15 +2262,17 @@ pub fn submit_import(batch: &JsonB) -> Vec<i64> {
             if let Err(e) = import::provenance(&payload) {
                 refused_entry(i, import.id, format!("{op}: {e}"));
             }
+            let effective = import::effective(&payload, &date)
+                .unwrap_or_else(|e| refused_entry(i, import.id, format!("{op}: {e}")));
             Imported {
                 op: op.into(),
                 payload,
                 signed: s,
                 request,
+                effective,
             }
         })
         .collect();
-    let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (mut last, mut prev) = lock_head(c);
         let mut appended = Vec::with_capacity(checked.len());
@@ -2283,7 +2298,8 @@ pub fn submit_import(batch: &JsonB) -> Vec<i64> {
             ));
             let number = number.unwrap_or_else(|| fail("cella: no receipt"));
             let mut payload = e.payload;
-            payload[import::IMPORT] = json!({ "id": import.id, "source": import.source });
+            payload[import::IMPORT] =
+                json!({ "id": import.id, "source": import.source, "effective": e.effective });
             let form = vault::logged(c, &payload, number, &date);
             prev = seal(
                 c,
@@ -2702,6 +2718,22 @@ fn follows(c: &SpiClient<'_>) -> Vec<Follows> {
 
 /// Refuses a batch for entry `i` of import `id`: a refusal of any entry
 /// refuses them all.
+/// Refuses a write's or an effect's payload that names an import as an
+/// object under `import`, where the notary names an imported entry's
+/// batch and its effective date, which a fold and `cella.made` read: only
+/// `submit_import` writes it.
+fn unimported(op: &str, payload: &Value, at: &str) {
+    if payload.get(import::IMPORT).is_some_and(Value::is_object) {
+        refuse(
+            format!(
+                "{op} names an import under {}, where the notary names an imported entry's batch: a write's payload holds no object there",
+                import::IMPORT
+            ),
+            at,
+        );
+    }
+}
+
 fn refused_entry(i: usize, id: i64, why: String) -> ! {
     refuse(
         format!("entry {i} of import {id}: {why}"),

@@ -202,6 +202,9 @@ importers:
       '@cella/org-policy':
         specifier: workspace:*
         version: link:../../feats/policy
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../libs/ui/ts

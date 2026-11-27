@@ -14,7 +14,8 @@
 //! was inferred from}`. A date is `YYYY-MM-DD`; an author is text or a
 //! personal value's marker, so a name from a spreadsheet stays out of the
 //! log. `at`, where it is given, says where in its source the record was.
-//! The notary names the batch under `import`, which no payload carries.
+//! The notary names the batch under `import`, which no payload carries,
+//! with the entry's effective date, `effective`.
 
 use crate::log::check_date;
 use crate::{Error, Result};
@@ -22,7 +23,7 @@ use serde_json::{Map, Value};
 
 /// Where a payload carries its provenance.
 pub const PROVENANCE: &str = "provenance";
-/// Where the notary names an imported entry's batch, `{id, source}`.
+/// Where the notary names an imported entry's batch, `{id, source, effective}`.
 pub const IMPORT: &str = "import";
 /// The claim of what the importer does not know.
 pub const UNKNOWN: &str = "unknown";
@@ -82,6 +83,39 @@ pub fn provenance(payload: &Value) -> Result<()> {
         ))),
         None => Ok(()),
     }
+}
+
+/// An imported entry's effective date, from a payload `provenance` has
+/// checked, imported on `today`: the earliest date its fields claim as
+/// known, or, where none is known, the earliest they infer, or, where
+/// they claim neither, `today`. A claimed date after `today` is refused:
+/// a record from before cella is from before its import.
+pub fn effective(payload: &Value, today: &str) -> Result<String> {
+    let claims = payload
+        .pointer("/provenance/fields")
+        .and_then(Value::as_object)
+        .ok_or_else(|| bad("names its fields, each field's author and date"))?;
+    let (mut known, mut inferred): (Option<&str>, Option<&str>) = (None, None);
+    for (name, claim) in claims {
+        let date = claim.get("date");
+        let (kind, d) = match date.and_then(|d| d.get("known")) {
+            Some(d) => (&mut known, d),
+            None => match date.and_then(|d| d.get("inferred")) {
+                Some(d) => (&mut inferred, d),
+                None => continue,
+            },
+        };
+        let d = d.as_str().unwrap_or_default();
+        if d > today {
+            return Err(bad(format!(
+                "of {name}: its date {d} is after the day it is imported, {today}"
+            )));
+        }
+        if kind.is_none_or(|k| d < k) {
+            *kind = Some(d);
+        }
+    }
+    Ok(known.or(inferred).unwrap_or(today).to_string())
 }
 
 fn text(v: &Value) -> bool {
@@ -210,6 +244,45 @@ mod tests {
         refused(
             &of(json!({ "*": { "author": "unknown", "date": "unknown", "by": "x" } })),
             "not by",
+        );
+    }
+
+    #[test]
+    fn its_effective_date_is_the_earliest_known_then_the_earliest_inferred_then_its_import_s() {
+        let today = "2026-11-28";
+        let day = |p: Value| effective(&p, today).expect("an effective date");
+        let inferred = json!({ "inferred": "2020-01-01", "from": "the file's created date" });
+        assert_eq!(
+            day(of(json!({
+                "name": { "author": "unknown", "date": { "known": "2022-03-01" } },
+                "id": { "author": "unknown", "date": { "known": "2021-09-14" } },
+                "*": { "author": "unknown", "date": inferred },
+            }))),
+            "2021-09-14",
+            "a known date wins over an earlier inferred one"
+        );
+        assert_eq!(
+            day(of(json!({
+                "name": { "author": "unknown", "date": inferred },
+                "*": { "author": "unknown", "date": { "inferred": "2023-04-02", "from": "the file's modified date" } },
+            }))),
+            "2020-01-01"
+        );
+        assert_eq!(
+            day(of(
+                json!({ "*": { "author": { "known": "lea" }, "date": "unknown" } })
+            )),
+            today
+        );
+        let e = effective(
+            &of(json!({ "*": { "author": "unknown", "date": { "known": "2027-01-02" } } })),
+            today,
+        )
+        .expect_err("a date after the import");
+        assert!(
+            e.to_string()
+                .contains("its date 2027-01-02 is after the day it is imported, 2026-11-28"),
+            "refused for another reason: {e}"
         );
     }
 

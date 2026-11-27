@@ -4,7 +4,8 @@
 // seller; a GOBL invoice that does not add up exactly is refused, never
 // rounded. Julien imports an invoice in UBL, issued in the coop's series
 // and posted, and one already due and one priced past the euro's cents
-// are refused. Run by `cella test e2e standards` on a fresh database.
+// are refused; an invoice is served in UBL and in GOBL to whoever reads
+// it. Run by `cella test e2e standards` on a fresh database.
 // covers: invoice invoice-transaction import
 
 import { after, before, test } from 'node:test'
@@ -17,6 +18,7 @@ import { printed } from '@cella/org-invoice/api'
 import { fromGobl, fromUbl, standard, toGobl, toUbl, Unmapped } from '@cella/org-invoice/models'
 import { imported } from '../src/lib/server/feats/import.ts'
 import { reader, sign } from './lanterne.ts'
+import { Shell } from './serve.ts'
 
 const fixture = new URL('../../../../fixtures/lanterne/', import.meta.url)
 const issued = (parse(readFileSync(new URL('invoice.toml', fixture), 'utf8')) as { invoice: { id: string }[] }).invoice.map((i) => i.id)
@@ -24,10 +26,14 @@ const issued = (parse(readFileSync(new URL('invoice.toml', fixture), 'utf8')) as
 const julien = 'julien@lanterne.example'
 // The day the scenario runs on, the notary's verdict date, read once it connects.
 let day: string
+const su = new pg.Client()
+const shell = new Shell(su)
 let app: pg.Client
 const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
 
 before(async () => {
+  await su.connect()
+  await shell.start('2026-10-24')
   app = new pg.Client({ user: 'cella_app' })
   await app.connect()
   day = (await app.query<{ day: string }>("SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day")).rows[0].day
@@ -35,6 +41,8 @@ before(async () => {
 
 after(async () => {
   await app.end()
+  await shell.stop()
+  await su.end()
 })
 
 const invoices = async () => printed(reader(app, julien), issued)
@@ -208,4 +216,19 @@ test('Julien imports an invoice in UBL: issued now in the current series and pos
     assert.equal(out.lines[0].done.state, 'failed', file)
     assert.match(out.lines[0].done.reason ?? '', why)
   }
+})
+
+test('an invoice is served in UBL and in GOBL to whoever reads it, and in no format it has none of', async () => {
+  const [p] = await invoices()
+  const s = standard(p)
+  const xml = await shell.page(`/api/invoices/${s.id}?format=ubl`, julien)
+  assert.equal(xml.status, 200)
+  assert.equal(xml.type, 'application/xml; charset=utf-8')
+  assert.equal(xml.text, toUbl(s, country))
+  assert.deepEqual(fromUbl(xml.text, rounding, country), s)
+  const json = await shell.page(`/api/invoices/${s.id}?format=gobl`, julien)
+  assert.equal(json.type, 'application/json; charset=utf-8')
+  assert.deepEqual(JSON.parse(json.text), toGobl(s, country))
+  assert.equal((await shell.page(`/api/invoices/${s.id}?format=pdfa`, julien)).status, 404)
+  assert.equal((await shell.page('/api/invoices/F-2026-9999?format=ubl', julien)).status, 404)
 })

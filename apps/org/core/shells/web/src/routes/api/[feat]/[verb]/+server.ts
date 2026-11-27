@@ -1,4 +1,4 @@
-import { fetched, plain, reply } from '#lib/server/api.ts'
+import { fetched, formatted, plain, reply } from '#lib/server/api.ts'
 import { KEY, taken } from '#lib/server/called.ts'
 import { ask, item } from '#lib/server/calls.ts'
 import { commands, mounted } from '#lib/server/slices.ts'
@@ -64,11 +64,17 @@ export const POST: RequestHandler = async ({ params, url, request, locals }) => 
 
 // A read over HTTP at `/api/<a>/<b>`, which shares the command's shape and
 // differs by method, told apart by its first name: a collection's names an
-// item, the query the item's page reads, each extension's data on it; any
-// other a slice's query, `ask`, which the slice registry serves at no path
-// a collection's item takes. Either is JSON, the query string what the
-// page's address takes or the query's argument.
-export const GET: RequestHandler = ({ params, url, locals, cookies }) =>
-  mounted(params.feat)
+// item, the query the item's page reads, each extension's data on it, or,
+// with `?format=<name>`, the item written in that format, as an invoice in
+// UBL; any other a slice's query, `ask`, which the slice registry serves
+// at no path a collection's item takes. Either is JSON but a format, the
+// query string what the page's address takes or the query's argument.
+export const GET: RequestHandler = ({ params, url, locals, cookies }) => {
+  const format = url.searchParams.get('format')
+  if (mounted(params.feat) && format !== null) {
+    return formatted(params.feat, params.verb, format, locals.actor)
+  }
+  return mounted(params.feat)
     ? fetched(item, { name: params.feat, id: params.verb, search: url.search }, locals, cookies)
     : fetched(ask, { slice: params.feat, name: params.verb, search: url.search }, locals, cookies)
+}

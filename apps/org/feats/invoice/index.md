@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -540,7 +540,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
 | `server/drivers/cdtfa/`, `server/drivers/given/` | drivers | the `Rates` port over California's rate service, and over the rates a suite hands it |
-| `server/api/` | api | its slice, forms, PDF, published queries and analytical contract; `./api` |
+| `server/api/` | api | its slice, forms, PDF, its formats in `queries/`, published queries and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
 | `client/api/` | bindings | the handle of its `invoices` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `invoicesTabs`, by which a block names the tab it sits in; `./bindings` |
@@ -586,7 +586,7 @@ predicts the same way: the invoice voided on the day at once, the
 reason its form sends shown as its Why, where evolve keeps only its
 commitment; its standing, which `invoice.standing` reads, moves when
 the write's answer reads it again. It links
-its PDF. It is laid out as `panels`
+its PDF and its UBL. It is laid out as `panels`
 ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
 it opens on its Lines, its lines with their net, VAT and total ruled off
 under them, and, for one taxed at its destination, the sales tax's
@@ -718,6 +718,19 @@ exactly or not at all, a refusal of either `Unmapped`.
 
 Every invoice Lanterne issued maps to GOBL and back, and to UBL and
 back, the same invoice (`cella test e2e standards`).
+
+### Exports
+
+An invoice is served in a standard's format as a query of its slice, its
+collection's `formats` in `server/api/queries/formats.ts`, each read as
+its reader reads it, so whoever reads the invoice may have it, and no
+one else: `GET /api/invoices/<id>?format=ubl` is the invoice in UBL,
+`application/xml`, and `?format=gobl` as a GOBL invoice,
+`application/json`, each its `standard` written by its codec, downloaded
+as `<id>.xml` and `<id>.json`. A format the invoice has none of, and an
+invoice the reader does not read, are a 404. Its page links the UBL
+beside the PDF. Formats are never shaken out of a build, since a coop
+may be sent any.
 
 ## Lanterne
 

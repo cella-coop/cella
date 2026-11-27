@@ -193,6 +193,16 @@ export interface Content extends Upload {
   open: boolean
 }
 
+// An item written in a standard's format, as a query the shells serve in
+// it: its media type, the extension its file is named by, and the item as
+// the reader of `db` reads it, written, or null where they read none.
+// Formats are never shaken out of a build: a coop may be sent any.
+export interface Format {
+  type: string
+  extension: string
+  read(db: Db, id: string): Promise<string | null>
+}
+
 // A collection a feat owns: its rows, one item, the items the command menu
 // lists, and the writes its pages make. Its rows are a select the shell
 // composes with its extensions' and pages in SQL; they may be the acting
@@ -221,6 +231,10 @@ export interface Collection {
   streams?: Record<string, Stream>
   // An item's bytes, for the acting member, or null where there are none.
   content?(db: Db, id: string, actor: string | null): Promise<Content | null>
+  // The item written in a standard's format, by the format's name, served
+  // at `/api/<collection>/<id>?format=<name>`: a query the shells serve in
+  // a format, as an invoice in UBL, read as its reader.
+  formats?: Record<string, Format>
   // Where its records keep a body, what core body's session reads of it,
   // which the shell hands the session as it mounts the slice.
   body?: Body

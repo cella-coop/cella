@@ -68,6 +68,10 @@ as the session's person, a request with no session answered 401
 - `GET /api/<collection>` and `GET /api/<collection>/<id>`, a
   collection's rows and an item, the query string what the page's
   address takes;
+- `GET /api/<collection>/<id>?format=<name>`, the item written in one
+  of its collection's formats, as an invoice in UBL, read as the session's
+  person reads it and served in the format's media type as a download, a
+  404 for a format the collection has none of or an item they do not read;
 - `GET /api/<slice>/<query>`, every query a slice serves, published in
   its analytical contract or written in SQL, its argument the query
   string, validated by the query's schema, a 400 naming each issue and

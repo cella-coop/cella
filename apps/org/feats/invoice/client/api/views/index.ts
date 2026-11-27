@@ -24,7 +24,10 @@ const invoicePage = page<any>(invoices, {
     ...(i.bill_address ? [{ label: 'Billed at', value: i.bill_address.replaceAll('\n', ', '), glyph: icons.MapPinSimple }] : []),
     ...(i.voided ? [{ label: 'Voided', value: i.voided, kind: 'date' as const }, { label: 'Why', value: i.reason, glyph: icons.ChatCircle, lead: 'reason' }] : []),
   ],
-  related: (i: Detail) => [{ label: 'Download PDF', sub: `${i.id}.pdf`, href: `/invoices/${i.id}/content` }],
+  related: (i: Detail) => [
+    { label: 'Download PDF', sub: `${i.id}.pdf`, href: `/invoices/${i.id}/content` },
+    { label: 'Download UBL', sub: `${i.id}.xml`, href: `/api/invoices/${i.id}?format=ubl` },
+  ],
   activity: (i: Detail) => [
     ...i.payments.map((p) => ({ at: p.at, text: `received ${money(p.amount, i.currency)}, ${p.reference}` })),
     ...(i.voided ? [{ at: i.voided, text: 'voided' }] : []),

@@ -3992,7 +3992,7 @@ in its layer ([where code lives](#where-code-lives)):
 |---|---|
 | Codecs | `shared/models/codecs/`: a pure mapping of a domain document to and from a standard, as invoice to and from GOBL or UBL, declared by the feat that owns the document. A heavy library, as GOBL is, is a core lib, so its churn before 1.0 stays inside one codec. |
 | Importers | `server/api/importers/`, fed by core's import engine; a UBL importer is one more. |
-| Exports | `server/api/queries/`: a query the shells serve in a format, `GET …/invoice/42?format=ubl`. |
+| Exports | `server/api/queries/`: a query the shells serve in a format, a collection's `formats`, `GET /api/invoices/<id>?format=ubl` ([invoice's](../../apps/org/feats/invoice/index.md#exports)). |
 | Delivery | `server/drivers/peppol/` beside `drivers/pg/`, behind a port, to Peppol or to Verifactu's agency ([drivers](#drivers)). |
 | No standard | Coop law, payroll and filing calendars, which stay cella's to model. |
 

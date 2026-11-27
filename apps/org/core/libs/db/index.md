@@ -52,6 +52,8 @@ what each names.
 
 It also holds a slice's server side as the shell mounts it (`src/slice.ts`):
 `Slice`, its collections' reads and writes, an item's bytes (`content`),
+an item written in a standard's format (`formats`, each a `Format`: its
+media type, its extension and the item written as its reader reads it),
 what it adds to the collections of the feats it joins, whether it opens
 bytes the owner keeps closed (`allows`), its reactions, the kinds of
 file it imports (`imports`) and, for the one slice that serves them, how

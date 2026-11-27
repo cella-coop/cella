@@ -12,6 +12,8 @@ export default {
       sales: '706',
       'vat-collected': '44571',
       'vat-deductible': '44566',
+      // TVA à décaisser.
+      'vat-due': '44551',
       staff: '421',
       social: '431',
       wages: '641',

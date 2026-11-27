@@ -17,6 +17,10 @@ export const roles = [
   'vat-collected',
   // The VAT it paid on its purchases, owed back by the state.
   'vat-deductible',
+  // The VAT a filed return leaves owed to the state, or owed back by it:
+  // a return's clearing moves vat-collected and vat-deductible into it,
+  // and its payment or repayment moves it against the bank.
+  'vat-due',
   // What it owes its staff: pay, and the expenses they paid.
   'staff',
   // What it owes the social security bodies.
@@ -49,7 +53,19 @@ export const roles = [
 
 export type Role = (typeof roles)[number]
 
-// A jurisdiction's data: each role's code in its chart.
+// Which codes a VAT return's boxes of value sum, by the codes' first
+// digits (index.md, "VAT return"): `outputs` the income whose credits are
+// its sales, `inputs` the purchases and overheads whose debits are its
+// purchases. A jurisdiction that files no VAT return from the journal
+// holds none.
+export type VatReturnCodes = {
+  outputs: string[]
+  inputs: string[]
+}
+
+// A jurisdiction's data: each role's code in its chart, and the codes its
+// VAT return sums where it files one from the journal.
 export type JournalJurisdiction = {
   codes: Record<Role, string>
+  vatReturn?: VatReturnCodes
 }

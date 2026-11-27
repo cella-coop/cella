@@ -1,9 +1,9 @@
 # The founding general meeting, on 1 September 2026, adopted the rules:
 # every default of its legal form, Great Britain's co-operative society
-# (`society-gb`), each worded as the form offers it and taking it, and a
-# mandate and a rule of its own: a member pays suppliers up to 2 000 GBP a
-# write, and a share is worth 1 GBP, five hundred of them each member's
-# least.
+# (`society-gb`), each worded as the form offers it and taking it, and
+# mandates and a rule of its own: a member pays suppliers up to 2 000 GBP
+# a write and records entries in the books, and a share is worth 1 GBP,
+# five hundred of them each member's least.
 
 [[motion]]
 id = "m-2026-001"
@@ -18,7 +18,7 @@ body = """
 The founders adopt the rules of Kiln, a co-operative society registered \
 under the Co-operative and Community Benefit Societies Act 2014, as its \
 legal form's defaults read, and let any member pay a supplier up to \
-2 000 GBP without asking first.
+2 000 GBP without asking first and record entries in the books.
 """
 
 [[motion.action]]
@@ -180,6 +180,12 @@ args = { kind = "rule", wording = "A share is worth {account_share: 1 GBP | more
 [[motion.action]]
 kind = "policy"
 args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 GBP} a write" }
+
+# Every member keeps the books, a filed VAT return's clearing among the
+# entries they record.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: record-entry}, to record entries in the books" }
 
 [[motion.action]]
 kind = "policy"

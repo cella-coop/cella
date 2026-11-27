@@ -2006,7 +2006,10 @@ storage, networks, agencies.
   needs it, as California's tax agency's rate service does behind
   `invoice`'s `Rates`, called from a write's load, before its
   transaction, its answer kept in the entry so a fold never calls it
-  ([sales tax](../../apps/org/feats/invoice/index.md#sales-tax)).
+  ([sales tax](../../apps/org/feats/invoice/index.md#sales-tax)), and
+  as HMRC's Making Tax Digital API does behind `transaction`'s `Filing`,
+  which files the UK's VAT return (`server/drivers/mtd/`, [the
+  return](../../apps/org/feats/transaction/index.md#vat-return)).
 
 ```sql
 -- expense/server/drivers/pg/schema.sql
@@ -3790,7 +3793,7 @@ pack folder holds a country.
 | | |
 |---|---|
 | Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's, Spain's and the UK's, and the United States' none. |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts`, `us.ts` and `gb.ts` Spain's, the United States' and the UK's, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `invoice`'s the seller's particulars an invoice carries in each country and, in its `us.ts` at its `US-CA` level, the rate service a sale's tax is read from at its destination, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts`, `us.ts` and `gb.ts` Spain's, the United States' and the UK's, the UK's with the codes its VAT return sums, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `invoice`'s the seller's particulars an invoice carries in each country and, in its `us.ts` at its `US-CA` level, the rate service a sale's tax is read from at its destination, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
@@ -4006,7 +4009,7 @@ in its layer ([where code lives](#where-code-lives)):
 | Codecs | `shared/models/codecs/`: a pure mapping of a domain document to and from a standard, as invoice to and from GOBL or UBL, declared by the feat that owns the document. A heavy library, as GOBL is, is a core lib, so its churn before 1.0 stays inside one codec. |
 | Importers | `server/api/importers/`, fed by core's import engine; a UBL importer is one more. |
 | Exports | `server/api/queries/`: a query the shells serve in a format, a collection's `formats`, `GET /api/invoices/<id>?format=ubl` ([invoice's](../../apps/org/feats/invoice/index.md#exports)). |
-| Delivery | A port of the feat that delivers, and a driver per network or agency beside `drivers/pg/`: Peppol through `invoice`'s `AccessPoint`, its driver a test access point until cella runs its own ([delivery](../../apps/org/feats/invoice/index.md#delivery), [drivers](#drivers)). |
+| Delivery | A port of the feat that delivers, and a driver per network or agency beside `drivers/pg/`: Peppol through `invoice`'s `AccessPoint`, its driver a test access point until cella runs its own ([delivery](../../apps/org/feats/invoice/index.md#delivery), [drivers](#drivers)), and HMRC's Making Tax Digital API through `transaction`'s `Filing`, `server/drivers/mtd/`. |
 | No standard | Coop law, payroll and filing calendars, which stay cella's to model. |
 
 I/O with something outside cella is a driver, pure translation is a

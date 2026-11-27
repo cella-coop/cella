@@ -42,6 +42,11 @@ label = "VAT on purchases"
 kind = "asset"
 
 [[account]]
+code = "2202"
+label = "VAT due on filed returns"
+kind = "liability"
+
+[[account]]
 code = "2210"
 label = "PAYE and National Insurance owed"
 kind = "liability"

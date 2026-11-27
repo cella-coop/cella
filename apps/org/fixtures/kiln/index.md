@@ -1,6 +1,6 @@
 +++
 title = "Kiln"
-updated = 2026-12-22
+updated = 2026-12-28
 +++
 
 # Kiln
@@ -48,8 +48,9 @@ are English, as the whole app's are: no language is added for it.
   the cap on a member's withdrawable shares among them, its particulars,
   a capital clause (a share is worth 1 GBP, each member holds at least
   five hundred), a mandate letting any member pay a supplier up to
-  2 000 GBP a write, and one granting them `post-approved`, so the
-  payment's entry posts in the books with it.
+  2 000 GBP a write, one granting them `post-approved`, so the
+  payment's entry posts in the books with it, and one letting any member
+  record entries in the books, `record-entry`.
 - **Its registration**: its legal name ends in "Limited", as the Act asks
   of every society's (s. 10), and its particulars say it is registered
   with the Financial Conduct Authority. The register number the FCA
@@ -57,8 +58,9 @@ are English, as the whole app's are: no language is added for it.
 - **Its installs**: the finance category, and the general meeting
   enables the books, `account` and `transaction`.
 - **Its books**: a nominal ledger, each code the one the UK's data maps
-  a role to, the members' share capital accounts under share capital,
-  `3000`, and a journal of four entries: the members' shares paid in,
+  a role to, `2202` among them, the VAT a filed return leaves due, the
+  members' share capital accounts under share capital, `3000`, and a
+  journal of four entries: the members' shares paid in,
   tableware sold at the UK's standard VAT, 20 %, its payment, and a clay
   merchant's bill left owed.
 
@@ -75,5 +77,17 @@ it, then reads the UK's record and codes from it, its founding on
 100 000 GBP, and its books in the UK's nominal ledger, a line's VAT at
 the UK's reduced 5 % rounding half a penny away from zero; a member pays
 the clay merchant, posted to `2100` and `1200`, and a payment past the
-rules' limit is refused; the tree's build's migration of its database is
+rules' limit is refused; its VAT return for its first quarter,
+September to November 2026, is read from its books, 200 GBP of VAT
+charged, 100 GBP reclaimed, 100 GBP to pay, 1 000 GBP of sales and
+500 GBP of purchases, and filed through the Making Tax Digital driver
+to a server standing in for HMRC, which receives it in HMRC's body for
+the period of its open obligation
+([VAT return](../../feats/transaction/index.md#vat-return)); a member
+then posts the first quarter's clearing on 2 December, moving its VAT
+into `2202`, and its second quarter's own sale and purchase in December,
+and the second quarter, December 2026 to February 2027, is read and
+filed in turn, 60 GBP of VAT charged, 20 GBP reclaimed, 40 GBP to pay,
+300 GBP of sales and 100 GBP of purchases, the clearing left out, while
+the first quarter still reads as it was filed; the tree's build's migration of its database is
 refused, naming both records; and its log verifies.

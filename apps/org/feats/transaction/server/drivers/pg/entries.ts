@@ -88,4 +88,23 @@ export const postgres: OpenEntries = (tx: Db): Entries => ({
     )
     return rows[0] ?? null
   },
+
+  // As `transaction.vat_return` reads it, under the row-level policies of
+  // whoever the connection reads as; each box in minor units as text.
+  async vatReturn(start, finish) {
+    const { rows } = await tx.query<Record<string, string>>('SELECT * FROM transaction.vat_return($1, $2)', [start, finish])
+    const r = rows[0]
+    return {
+      currency: r.currency,
+      vatDueSales: whole(r.vat_due_sales),
+      vatDueAcquisitions: whole(r.vat_due_acquisitions),
+      totalVatDue: whole(r.total_vat_due),
+      vatReclaimed: whole(r.vat_reclaimed),
+      netVatDue: whole(r.net_vat_due),
+      totalSales: whole(r.total_sales),
+      totalPurchases: whole(r.total_purchases),
+      totalSupplied: whole(r.total_supplied),
+      totalAcquisitions: whole(r.total_acquisitions),
+    }
+  },
 })

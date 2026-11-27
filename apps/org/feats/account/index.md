@@ -41,11 +41,12 @@ account role, `paid-capital`, never by its code
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
 `account.code(role)` (`server/drivers/pg/016-roles.sql`) gives its code in the
 jurisdiction's chart, `1013` in France, `100`, the capital social, in
-Spain, and `3100` in the United States, whose chart no law sets, from
-the feat's jurisdiction data, the shape in
-`models/jurisdiction.ts`, France's in `models/jurisdictions/fr.ts`,
-Spain's in `models/jurisdictions/es.ts` and the United States' in
-`models/jurisdictions/us.ts`, and refuses a role the data does not map.
+Spain, `3100` in the United States, whose chart no law sets, and
+`3000`, share capital, in the UK, from the feat's jurisdiction data, the
+shape in `models/jurisdiction.ts`, France's in
+`models/jurisdictions/fr.ts`, Spain's in `models/jurisdictions/es.ts`,
+the United States' in `models/jurisdictions/us.ts` and the UK's in
+`models/jurisdictions/gb.ts`, and refuses a role the data does not map.
 A country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its

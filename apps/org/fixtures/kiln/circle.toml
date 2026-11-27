@@ -1,0 +1,33 @@
+# Kiln's one circle, its general meeting: every member,
+# one vote, each seated since the founding.
+
+[[circle]]
+id = "ag"
+name = "General meeting"
+icon = "hand-palm"
+assembly = true
+purpose = "every member, one vote: rules, admissions, accounts and surplus"
+
+[[member]]
+circle = "ag"
+person = "rosa@kiln.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "tom@kiln.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "priya@kiln.example"
+since = 2026-09-01
+
+# The feats it installed at its founding: the books and the payments.
+[install]
+feats = "finance"
+
+# What the general meeting enables: the books.
+[[enable]]
+circle = "ag"
+features = "account, transaction"

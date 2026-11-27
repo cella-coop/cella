@@ -81,7 +81,7 @@ a float, the one parser every form and importer reads an amount or a
 percentage by: `decimal(typed, places)`, a decimal typed with a comma or
 a point and spaces between thousands as an integer of `places`
 decimals, refused past them, for anything but digits or past 2^53;
-`round(x, mode?)`, a number to a whole one by a named rounding mode, the coop's, `rounding`, unless it names another (half away from zero in France and in Spain alike, Spain's by Ley 46/1998, art. 11, so a Spanish coop's record names no other), as the notary's `cella.round` rounds; `divided(whole, by, mode?)`, minor units divided by a decimal string and rounded so, exactly, through integers and never a float; `minor(typed, currency?, positive?)`, an amount in a currency's minor
+`round(x, mode?)`, a number to a whole one by a named rounding mode, the coop's, `rounding`, unless it names another (half away from zero in France, in Spain and in the UK alike, Spain's by Ley 46/1998, art. 11, the UK's one of the ways HMRC's VAT Notice 700, section 17.5.1, allows for a line's VAT, so neither a Spanish coop's record nor a British one's names another), as the notary's `cella.round` rounds; `divided(whole, by, mode?)`, minor units divided by a decimal string and rounded so, exactly, through integers and never a float; `minor(typed, currency?, positive?)`, an amount in a currency's minor
 units by its `exponent`, `base`, the coop's base currency, which `cella registry` writes into `src/jurisdiction.ts` from `app.toml`'s jurisdiction as `cella.base()` reads it, beside its `country`, the record's ISO 3166-1 code,
 unless it names another, refused unless it is more than nothing where
 `positive` holds, as every slice's form reads one; `hundredths(typed)`,

@@ -17,6 +17,9 @@ export const rates: Readonly<Record<string, Rates>> = {
   // The United States levies no VAT: a line carries none, and what a sale
   // owes the state is its sales tax, by its state and locality.
   US: { standard: '0', reduced: [] },
+  // Value Added Tax Act 1994, s. 2, 29A and 30: the UK's, the zero rate
+  // the lowest of its reduced ones.
+  GB: { standard: '20', reduced: ['5', '0'] },
 }
 
 // A country's standard rate, the build's country's where none is named;

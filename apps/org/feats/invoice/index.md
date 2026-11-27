@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -148,6 +148,7 @@ fills it. Its SQL reads the build's data through
 |---|---|---|---|---|
 | `FR` | name, form, seat, SIREN, registry | VAT number | none | code de commerce L441-9 and R123-237; CGI, annexe II, art. 242 nonies A |
 | `ES` | name, seat, VAT number (its NIF) | none | none | Real Decreto 1619/2012, art. 6.1 c), d) and e) |
+| `GB` | name, seat | VAT number | none | The Value Added Tax Regulations 1995, reg. 14(1) |
 | `US` | name, seat | none | none | no federal law sets an invoice's mentions |
 | `US-CA` | the country's | the country's | `cdtfa` | California's tax agency gives each address's rate |
 

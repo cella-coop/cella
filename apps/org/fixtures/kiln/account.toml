@@ -1,0 +1,145 @@
+# The accounts: the nominal ledger of cella's own that the ledger's feats
+# map their roles to in the UK, which prescribes no chart, and the months
+# they are kept in, amounts in pence. A cash account, the bank, says
+# `cash = true`; a member's capital account names its member as
+# `holder`, under share capital, 3000. Every month of the year from the
+# founding is open.
+
+[[account]]
+code = "1100"
+label = "Trade debtors"
+kind = "asset"
+
+[[account]]
+code = "1150"
+label = "Called-up share capital not paid"
+kind = "asset"
+
+[[account]]
+code = "1170"
+label = "Members' current accounts"
+kind = "asset"
+
+[[account]]
+code = "1200"
+label = "Bank"
+kind = "asset"
+cash = true
+
+[[account]]
+code = "2100"
+label = "Trade creditors"
+kind = "liability"
+
+[[account]]
+code = "2200"
+label = "VAT on sales"
+kind = "liability"
+
+[[account]]
+code = "2201"
+label = "VAT on purchases"
+kind = "asset"
+
+[[account]]
+code = "2210"
+label = "PAYE and National Insurance owed"
+kind = "liability"
+
+[[account]]
+code = "2220"
+label = "Net wages owed"
+kind = "liability"
+
+[[account]]
+code = "2300"
+label = "Interest on share capital owed"
+kind = "liability"
+
+[[account]]
+code = "2310"
+label = "Members' dividend owed"
+kind = "liability"
+
+[[account]]
+code = "2320"
+label = "Share capital owed to former members"
+kind = "liability"
+
+[[account]]
+code = "3000"
+label = "Share capital"
+kind = "equity"
+
+[[account]]
+code = "300001"
+label = "Share capital — Rosa Okafor"
+kind = "equity"
+parent = "3000"
+holder = "rosa@kiln.example"
+
+[[account]]
+code = "300002"
+label = "Share capital — Tom Pryce"
+kind = "equity"
+parent = "3000"
+holder = "tom@kiln.example"
+
+[[account]]
+code = "300003"
+label = "Share capital — Priya Nair"
+kind = "equity"
+parent = "3000"
+holder = "priya@kiln.example"
+
+[[account]]
+code = "3010"
+label = "Share capital called, not paid"
+kind = "equity"
+
+[[account]]
+code = "3100"
+label = "General reserve"
+kind = "equity"
+
+[[account]]
+code = "3110"
+label = "Other reserves"
+kind = "equity"
+
+[[account]]
+code = "3200"
+label = "Profit and loss account"
+kind = "equity"
+
+[[account]]
+code = "4000"
+label = "Sales"
+kind = "income"
+
+[[account]]
+code = "5000"
+label = "Clay and glazes"
+kind = "expense"
+
+[[account]]
+code = "7000"
+label = "Gross wages"
+kind = "expense"
+
+[[account]]
+code = "7010"
+label = "Employer's National Insurance"
+kind = "expense"
+
+[[period]]
+month = "2026-09"
+
+[[period]]
+month = "2026-10"
+
+[[period]]
+month = "2026-11"
+
+[[period]]
+month = "2026-12"

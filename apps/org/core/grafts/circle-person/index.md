@@ -237,8 +237,8 @@ Three commands keep it, each ordered against a revocation, so a grant or
 a renewal made before one does not survive it, plural and not atomic,
 since each agent's mandate is its own (`shared/models/commands.ts`). Each
 needs `keep-agents`, a right every person holds, "to grant, renew and
-revoke the mandates of the agents they answer for", which both
-jurisdictions offer and Lanterne and Telar adopt with their statutes
+revoke the mandates of the agents they answer for", which every
+legal form offers and Lanterne, Telar and Kiln adopt with their statutes
 ([rights](../../feats/circle/index.md#rights)); whose agent it is, its
 guard judges:
 

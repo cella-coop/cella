@@ -1,14 +1,14 @@
 +++
 title = "Legal forms"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 # Legal forms
 
 A **legal form** is a kind of coop the law of a region knows, such as a
-SCOP SARL in France, a cooperativa de trabajo asociado in Spain or a
-worker cooperative corporation in California, and in cella a set of
-ready-made policies, its
+SCOP SARL in France, a cooperativa de trabajo asociado in Spain, a
+worker cooperative corporation in California or a co-operative society
+in Great Britain, and in cella a set of ready-made policies, its
 **default policies**: the rights the law gives, the procedures it asks,
 the rules with the law's floors, and the mandates and rights cella
 suggests where no law speaks. Cella offers the forms; a coop chooses
@@ -22,9 +22,11 @@ n° 47-1775 of 10 September 1947, loi n° 78-763 of 19 July 1978, the Code
 de commerce and the GDPR, through the permission study of 1 November
 2026, with Légifrance and EUR-Lex only partly reachable from the box,
 and of Spain's Ley 27/1999 of 16 July, de Cooperativas, through the
-BOE's consolidated text, and of California's Corporations Code, its
+BOE's consolidated text, of California's Corporations Code, its
 Cooperative Corporation Law (§12200 ff.), through california.public.law,
-the legislature's own site refusing the box; each waits on a coop lawyer's review before
+the legislature's own site refusing the box, and of the UK's
+Co-operative and Community Benefit Societies Act 2014 and the UK GDPR,
+through legislation.gov.uk's revised text; each waits on a coop lawyer's review before
 the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
 reviewed it as it reads, cleared when cella offers it again with
@@ -271,3 +273,54 @@ a capital account cooperative's accounts (§12317); and the ceiling on
 the distributions the capital earns in a year, 15 % of what was
 contributed to it (§12451), which is account's data for `US-CA` and
 not a policy ([account roles](architecture.md#account-roles)).
+
+## Co-operative society, Great Britain
+
+`society-gb`, a society registered by the Financial Conduct Authority as
+a bona fide co-operative under the Co-operative and Community Benefit
+Societies Act 2014 (s. 2), which registers a society with at least three
+members and its registered office in Great Britain
+(`core/feats/policy/server/drivers/pg/007-society-gb.sql`). Its id is
+the building lane's coinage. Northern Ireland registers its societies
+under an act of its own, which the form does not state. What the Act
+calls the society's rules are its statutes, and its name ends in
+"Limited" (s. 10). Its general meeting is the circle `ag`, one member one
+vote. Every default stating the law is unreviewed. It offers the SCOP
+SARL's defaults that are cella's practice, worded alike, and these apart:
+
+| Default | Kind | Says | Comes from |
+|---|---|---|---|
+| `ordinary` | procedure | the general meeting: more than half of the votes cast, a quorum of half the members on its roll | CCBS Act 2014 s. 14, matter 5 |
+| `extraordinary` | procedure | the general meeting that amends the rules: two thirds of the votes cast, the same quorum | CCBS Act 2014 s. 14, matter 5, and s. 16 |
+| `admit-member` | mandate | the general meeting admits members, by motion | cella |
+| `exclude-member` | mandate | the general meeting excludes a member, by motion | cella |
+| `adopt-policy` | mandate, protected | the general meeting adopts policies, the society's rules among them | CCBS Act 2014 s. 14, matter 5, and s. 16 |
+| `end-policy` | mandate, protected | the general meeting ends policies | CCBS Act 2014 s. 14, matter 5, and s. 16 |
+| `approve-distribution` | mandate | the general meeting approves the year's accounts and how its profits are applied | CCBS Act 2014 s. 14, matter 12 |
+| `withdraw-membership` | right, protected | every member withdraws from the society by their own action | CCBS Act 2014 s. 14, matter 11 |
+| `erase-own-data` | right, protected | every person erases their own personal data once they have left | UK GDPR art. 17 |
+| `keep-profile` | right, protected | every person keeps their own profile and contact details | UK GDPR art. 16 |
+| `share-cap` | rule | no member holds more than 100 000 GBP of the society's withdrawable shares | CCBS Act 2014 s. 24 and s. 14, matter 7 |
+
+The Act sets few figures of its own: it asks a society's rules to provide
+for the matters its section 14 numbers, among them how its meetings are
+held and vote, how its rules change, whether its members may withdraw,
+and how its profits are applied, and leaves each to the society. So the
+general meeting's majorities and quorum are cella's choice, and each
+default sourced to section 14 is the provision the Act asks for, worded
+as cella offers it. An amendment of the rules is valid only once the FCA
+registers it (s. 16): a motion adopting one is the society's decision,
+and the registration that follows it is the FCA's, outside cella. It has
+no legal reserve and no floors on the surplus: the Act sets none, and
+what the profits go to is the society's rules' (s. 14, matter 12). The
+cap on a member's withdrawable shares is the Act's, 100 000 GBP, which a
+society's rules may set lower, and which binds no member that is itself
+a registered society (s. 24). Not yet defaults: a special resolution,
+which amalgamates societies, transfers a society's engagements or
+converts it, passed by two thirds of the votes cast and confirmed by
+more than half at a second general meeting held 14 days to a month
+later (s. 111), since a motion has one meeting; the committee the Act
+asks the rules to appoint (s. 14, matter 6), which no default seats, so
+the general meeting admits and excludes members until one does; and
+the annual return to the FCA within seven months of the year's end
+(s. 89).

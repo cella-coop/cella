@@ -1,0 +1,18 @@
+# The scope this database serves: Kiln, a co-operative society. `vat` is
+# its UK VAT number, GB and nine digits; `seat` its registered office,
+# which the Act asks to be in Great Britain. Its legal name ends in
+# "Limited", as the Act asks of a society's (s. 10). It names no SIREN and
+# no trade register, which are France's. `legal_form` is the form it
+# chose, Great Britain's (_corpus/doc/forms.md), whose defaults its
+# founding motion takes; `founding` is that motion. Every name, number
+# and identifier is invented.
+name = "Kiln"
+legal_name = "Kiln Co-operative Limited"
+form = "Co-operative society registered with the Financial Conduct Authority"
+legal_form = "society-gb"
+founding = "m-2026-001"
+address = "kiln.example"
+vat = "GB000000000"
+seat = "7 Clay Yard, Bristol BS2 0ZZ, United Kingdom"
+timezone = "Europe/London"
+founded = 2026-09-01

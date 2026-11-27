@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-23
+updated = 2026-12-27
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -37,12 +37,17 @@ first, in percent as a form types them.
 | `FR` | 20 | 10, 5.5, 2.1 | Code général des impôts, art. 278 to 281 nonies |
 | `ES` | 21 | 10, 4 | Ley 37/1992 del IVA, art. 90 and 91 |
 | `US` | 0 | none | no federal or state VAT |
+| `GB` | 20 | 5, 0 | Value Added Tax Act 1994, s. 2, 29A and 30 |
 
 Spain's are the state's VAT, in the peninsula and the Balearic Islands;
 the Canary Islands, Ceuta and Melilla levy their own taxes in its place,
-and the library holds none of them. Both countries round a line's VAT
-to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
-11), which is the coop's rounding mode unless its record names another.
+and the library holds none of them. The UK's zero rate is a rate, the
+lowest of its reduced ones, apart from a supply exempt from VAT, which
+bears none. All three countries round a line's VAT to the cent, a half
+cent away from zero (in Spain by Ley 46/1998, art. 11; in the UK one of
+the ways HMRC's VAT Notice 700, section 17.5.1, allows, kept
+consistently), which is the coop's rounding mode unless its record
+names another.
 
 The United States levies no VAT, so a line in a coop there carries a
 rate of 0 unless it names another, and its VAT is nothing; what a sale

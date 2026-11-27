@@ -2,8 +2,8 @@
 // code France's data maps it to, the one `cella migrate` wrote from the
 // build into the jurisdiction data; and a role the data does not map, or
 // data the build does not hold, is refused by name. A build holding
-// Spain's data reads Spain's code alike, and one holding the United
-// States' 3100. Run by `cella test slice
+// Spain's data reads Spain's code alike, one holding the United States'
+// 3100, and one holding the UK's the UK's. Run by `cella test slice
 // account`.
 
 import { after, before, test } from 'node:test'
@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { chartRoles } from '@cella/org-account/models'
 import es from '../shared/models/jurisdictions/es.ts'
+import gb from '../shared/models/jurisdictions/gb.ts'
 import fr from '../shared/models/jurisdictions/fr.ts'
 import us from '../shared/models/jurisdictions/us.ts'
 
@@ -70,6 +71,17 @@ test('a build holding the United States\' data reads its code, 3100, in every st
   try {
     await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [{ ...us.US, ...us['US-CA'] }])
     assert.deepEqual((await db.query(`SELECT account.code('paid-capital') AS code`)).rows, [{ code: '3100' }])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a build holding the UK\'s data reads the UK\'s code, share capital', async () => {
+  assert.deepEqual(Object.keys(gb.GB.codes).sort(), [...chartRoles].sort())
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [gb.GB])
+    assert.deepEqual((await db.query(`SELECT account.code('paid-capital') AS code`)).rows, [{ code: '3000' }])
   } finally {
     await db.query('ROLLBACK')
   }

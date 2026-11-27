@@ -59,10 +59,10 @@ const nav = site.nav.filter((l) => !out.includes(linkedPage(l.href)))
     padding-inline: max(16px, env(safe-area-inset-left, 0px));
   }
 
-  /* a post's content stands 3rem further in than the header's, its width
-     6rem narrower: room in the left gutter for its contents, and in the
+  /* a post's content stands 6rem further in than the header's, its width
+     12rem narrower: room in the left gutter for its contents, and in the
      right one, past its prose, for its asides */
   main[data-post] {
-    --wrap: 70rem;
+    --wrap: 64rem;
   }
 </style>

@@ -76,3 +76,34 @@ export function minor(typed: string, currency: string = base, positive = true): 
 export function hundredths(typed: string): number {
   return decimal(typed, 2)
 }
+
+// A whole number of minor units as SQL gives it, never through a float: a
+// `bigint` or a `numeric` sum read as text, as `pg` reads both, or a
+// number already whole; refused for a fraction, for anything but digits,
+// and past 2^53, where a number stops holding every integer exactly. Each
+// read of money from SQL goes through it, `null` staying `null`.
+export function whole(v: unknown): number
+export function whole(v: unknown, nullable: true): number | null
+export function whole(v: unknown, nullable = false): number | null {
+  if (v === null || v === undefined) {
+    if (nullable) {
+      return null
+    }
+    throw new Error('an amount is missing')
+  }
+  const n = typeof v === 'number' ? v : typeof v === 'bigint' ? Number(v) : /^-?\d+$/.test(String(v)) ? Number(v) : Number.NaN
+  if (!Number.isSafeInteger(n)) {
+    throw new Error(`${String(v)} is no whole amount a number holds exactly`)
+  }
+  return n
+}
+
+// A sum of whole minor units, checked: refused where it passes 2^53, where
+// a number stops holding it exactly, never rounded silently.
+export function plus(...amounts: number[]): number {
+  const sum = amounts.reduce((s, a) => s + a, 0)
+  if (!amounts.every(Number.isSafeInteger) || !Number.isSafeInteger(sum)) {
+    throw new Error(`a sum of ${amounts.length} amounts is past what a number holds exactly`)
+  }
+  return sum
+}

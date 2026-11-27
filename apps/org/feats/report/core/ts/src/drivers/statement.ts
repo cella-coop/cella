@@ -1,4 +1,5 @@
 import type { Analytics, Head } from '@cella/org-analytics'
+import { plus, whole } from '@cella/org-db'
 import type { Gathered, Rubric, Span, Statement } from '../models/statement.ts'
 
 type Sheet = Statement['sheet']
@@ -63,18 +64,18 @@ export async function statement(port: Analytics, sheet: Sheet, span: Span): Prom
   for (const r of moved.rows) {
     const rubric = r['p.rubric'] as string
     const code = r['m.code'] as string
-    const signed = side.get(rubric) === 'debit' ? Number(r.debit) - Number(r.credit) : Number(r.credit) - Number(r.debit)
+    const signed = side.get(rubric) === 'debit' ? plus(whole(r.debit), -whole(r.credit)) : plus(whole(r.credit), -whole(r.debit))
     const accounts = lines.get(rubric) ?? new Map<string, Gathered>()
     const g = accounts.get(code) ?? { code, label: (r['c.label'] as string) ?? code, href: `/accounts/${code}`, amounts: [0, 0] }
     columns.forEach((c, i) => {
       if (within(r['m.month'] as string, c)) {
-        g.amounts[i] += signed
+        g.amounts[i] = plus(g.amounts[i], signed)
       }
     })
     accounts.set(code, g)
     lines.set(rubric, accounts)
   }
-  const line = (id: string) => [...(lines.get(id)?.values() ?? [])].reduce((s, g) => [s[0] + g.amounts[0], s[1] + g.amounts[1]], [0, 0])
+  const line = (id: string) => [...(lines.get(id)?.values() ?? [])].reduce((s, g) => [plus(s[0], g.amounts[0]), plus(s[1], g.amounts[1])], [0, 0])
   const parts = new Map<string, { line: string; sign: number }[]>()
   for (const t of expands.rows) {
     parts.set(t['t.total'] as string, [...(parts.get(t['t.total'] as string) ?? []), { line: t['t.line'] as string, sign: Number(t['t.sign']) }])
@@ -87,7 +88,7 @@ export async function statement(port: Analytics, sheet: Sheet, span: Span): Prom
       return [{ id, kind, label, amounts: [null, null] }]
     }
     if (kind === 'total') {
-      const sum = (i: number) => (parts.get(id) ?? []).reduce((s, p) => s + p.sign * line(p.line)[i], 0)
+      const sum = (i: number) => (parts.get(id) ?? []).reduce((s, p) => plus(s, p.sign * line(p.line)[i]), 0)
       return [{ id, kind, label, amounts: [sum(0), sum(1)] }]
     }
     const accounts = [...(lines.get(id)?.values() ?? [])].sort((x, y) => x.code.localeCompare(y.code))

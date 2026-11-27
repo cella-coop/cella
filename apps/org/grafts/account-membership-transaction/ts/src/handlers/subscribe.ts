@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { holding } from '@cella/org-account/api'
 import { logged, record } from '@cella/org-transaction/api'
@@ -41,7 +41,7 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
       if (!m || m.value === null || m.shares === 0 || m.flaw !== null) {
         return { member: input.member, account: '', shares: m?.shares ?? 0, currency: m?.currency ?? '', amount: 0, entry: '' }
       }
-      const cents = m.shares * Number(m.value)
+      const cents = m.shares * whole(m.value)
       label = `Capital — ${m.name}`
       const account = await holding(tx, { holder: input.member, parent: '1013', label })
       posting = {

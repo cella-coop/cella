@@ -1,13 +1,12 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Capital, Rights, Statutes } from '../models/capital.ts'
 
-const columns = `member, name, status, shares, value::float8 AS value, subscribed::float8 AS subscribed, account, frozen,
-  allowance::float8 AS allowance`
+const columns = `member, name, status, shares, value, subscribed, account, frozen, allowance`
 
 // A member's capital, or null before the share has a value.
 export async function capital(db: Db, member: string): Promise<Capital | null> {
   const { rows } = await db.query<Capital>(`SELECT ${columns} FROM account_membership.capital WHERE member = $1`, [member])
-  return rows[0] ?? null
+  return rows[0] ? { ...rows[0], value: whole(rows[0].value), subscribed: whole(rows[0].subscribed), allowance: whole(rows[0].allowance, true) } : null
 }
 
 // Each member's subscribed capital, by address, for the members list.
@@ -19,10 +18,10 @@ export const holders = 'SELECT account AS id, name AS holder FROM account_member
 // The statutes' capital clauses in force on the scope's day.
 export async function statutes(db: Db): Promise<Statutes | null> {
   const { rows } = await db.query<Statutes>(
-    `SELECT c.id AS terms, cella.minor(c.share)::float8 AS share, c.minimum, c.instalments, c.delay, c.repayments
+    `SELECT c.id AS terms, cella.minor(c.share) AS share, c.minimum, c.instalments, c.delay, c.repayments
      FROM account.terms c WHERE c.id = account.capital_for(cella.verdict_date())`,
   )
-  return rows[0] ?? null
+  return rows[0] ? { ...rows[0], share: whole(rows[0].share) } : null
 }
 
 // A member's capital and the statutes their page reads back: what they

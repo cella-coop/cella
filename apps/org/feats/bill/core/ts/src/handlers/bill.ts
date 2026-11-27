@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Db, type Deps, type Write } from '@cella/org-db'
+import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
 import type { actions } from '../models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../models/bill.ts'
@@ -73,7 +73,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
       kept = fresh
         ? { supplier: input.supplier, reference: input.reference, issued: rows[0].issued, due: rows[0].due, label: input.label, category: input.category, priced: rows[0].priced }
         : null
-      return { bill: r.id, circle: r.circle, currency: r.currency, net: Number(r.net), vat: r.vat === null ? null : Number(r.vat), total: Number(r.total), merged: !fresh }
+      return { bill: r.id, circle: r.circle, currency: r.currency, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total), merged: !fresh }
     },
     // The bill's id and amounts, and for a bill not merged what its fold
     // records again. The supplier and the label are the books' mentions
@@ -96,7 +96,7 @@ async function move(tx: Db, bill: string, set: string, actor?: string): Promise<
      RETURNING circle, currency, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
     actor ? [bill, actor] : [bill],
   )
-  return { bill, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: Number(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
+  return { bill, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: whole(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
 }
 
 // Approves a recorded bill as the actor. The bill-transaction graft wraps

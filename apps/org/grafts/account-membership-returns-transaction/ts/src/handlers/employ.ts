@@ -1,4 +1,4 @@
-import { done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-returns/models'
 import { crediting } from '@cella/org-membership/api'
 import { logged, record } from '@cella/org-transaction/api'
@@ -43,7 +43,7 @@ export function employing(input: Employ): Write<Credited> {
       if (!p || !p.account) {
         throw new Error(`${input.member}'s part of ${input.distribution} buys no shares`)
       }
-      const cents = Number(p.capital)
+      const cents = whole(p.capital)
       posting = {
         date: p.day,
         label: `Work share ${p.year} employed in shares, ${p.account}`,

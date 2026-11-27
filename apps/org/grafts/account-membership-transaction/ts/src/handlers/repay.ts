@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { whole, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -34,8 +34,8 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
         date: day,
         label: `Capital repaid, ${input.n}`,
         lines: [
-          { account: '4567', side: 'debit', cents: Number(cents) },
-          { account: '512', side: 'credit', cents: Number(cents) },
+          { account: '4567', side: 'debit', cents: whole(cents) },
+          { account: '512', side: 'credit', cents: whole(cents) },
         ],
       }
       const { entry } = await record(tx, posting)
@@ -43,7 +43,7 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
         'UPDATE account_membership_transaction.repayment SET entry = $3, paid = cella.verdict_date() WHERE member = $1 AND n = $2',
         [input.member, input.n, entry],
       )
-      return { ...input, currency, amount: Number(cents), entry }
+      return { ...input, currency, amount: whole(cents), entry }
     },
     payload: (v) => ({ ...v, ...(posting ? { posting: logged(posting) } : {}) }),
   })

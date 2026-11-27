@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Expenses, Open } from '../../ports/index.ts'
 
 // What each move sets besides its status: the day it is taken, and a
@@ -22,7 +22,7 @@ export const postgres: Open = (tx: Db): Expenses => ({
     const r = rows[0]
     return {
       expense: r.id, circle: r.circle, member: input.member, day: input.day, category: input.category, currency: r.currency,
-      net: Number(r.net), vat: r.vat === null ? null : Number(r.vat), amount: Number(r.total),
+      net: whole(r.net), vat: whole(r.vat, true), amount: whole(r.total),
     }
   },
 
@@ -32,7 +32,7 @@ export const postgres: Open = (tx: Db): Expenses => ({
        RETURNING e.circle, e.currency, expense.total(e) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
       sets[to].includes('$2') ? [expense, decider] : [expense],
     )
-    return { expense, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: Number(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
+    return { expense, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: whole(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
   },
 
   async lock(expense) {

@@ -1,4 +1,4 @@
-import type { Write } from '@cella/org-db'
+import { whole, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Distribute, Distributed } from '../models/distribution.ts'
 
@@ -20,7 +20,7 @@ export const distributing = (input: Distribute): Write<Distributed> => ({
       [input.distribution],
     )
     const d = rows[0]
-    return { ...input, distributed: d?.distributed ?? '', year: d?.year ?? 0, surplus: Number(d?.surplus ?? 0), currency: d?.currency ?? '' }
+    return { ...input, distributed: d?.distributed ?? '', year: d?.year ?? 0, surplus: whole(d?.surplus ?? 0), currency: d?.currency ?? '' }
   },
   payload: (v) => ({ ...v }),
 })

@@ -38,16 +38,17 @@ export interface Deciding {
 // A mandate in force on one of a circle's roles or on the circle, by the
 // policy that grants it, with the values a Change starts from: its
 // grantee, `role:<id>` or `circle:<id>`, its power and what it grants in
-// words, its cap in euros, its scope and days, and the circle that issued
-// it, whose motion alone replaces its policy.
+// words, its cap as the decimal its currency writes, which the form types
+// again, its scope and days, and the circle that issued it, whose motion
+// alone replaces its policy.
 export interface Held {
   policy: string
   label: string
   grantee: string
   power: string
   text: string
-  limit: number | null
-  budget: number | null
+  limit: string | null
+  budget: string | null
   per: string | null
   scope: string | null
   from: string
@@ -125,7 +126,7 @@ export interface Issuing {
 }
 
 // A mandate a motion's actions grant, issue under or revoke: its power,
-// its grantee and its issuer by name, and its cap in cents.
+// its grantee and its issuer by name, and its cap in minor units.
 export interface Mandate {
   id: string
   power: string

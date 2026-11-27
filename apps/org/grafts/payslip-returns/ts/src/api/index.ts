@@ -3,7 +3,7 @@
 // members, by what each was paid that year, until it is approved. Its
 // parts, by pay and in equal parts, are made by this graft's trigger in
 // the write that approves.
-import type { Db, Slice } from '@cella/org-db'
+import { whole, type Db, type Slice } from '@cella/org-db'
 
 export interface Part {
   id: string
@@ -14,13 +14,13 @@ export interface Part {
 
 export async function parts(db: Db, distribution: string): Promise<Part[]> {
   const { rows } = await db.query<Part>(
-    `SELECT w.member AS id, w.member, w.basis::float8 AS basis, w.amount::float8 AS amount
+    `SELECT w.member AS id, w.member, w.basis, w.amount
      FROM payslip_returns.work_share w
      JOIN returns.distribution x ON x.id = w.distribution AND x.approved IS NULL
      WHERE w.distribution = $1 ORDER BY w.amount DESC, w.member`,
     [distribution],
   )
-  return rows
+  return rows.map((r) => ({ ...r, basis: whole(r.basis), amount: whole(r.amount) }))
 }
 
 export const slice: Slice = {

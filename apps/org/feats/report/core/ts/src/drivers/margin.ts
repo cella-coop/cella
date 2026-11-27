@@ -1,7 +1,12 @@
 import type { Analytics, Head, Value } from '@cella/org-analytics'
+import { whole } from '@cella/org-db'
 import type { Margin, Margins, Watch } from '../models/margin.ts'
 
 const n = (v: Value | undefined) => (v === null || v === undefined ? null : Number(v))
+
+// An amount of minor units the port reads, held whole, never through a
+// float.
+const m = (v: Value | undefined) => whole(v, true)
 
 // Rounded as SQL's `round` rounds, half away from zero, to `places`.
 const round = (x: number, places = 0) => (Math.sign(x) * Math.round(Math.abs(x) * 10 ** places)) / 10 ** places
@@ -56,11 +61,11 @@ export async function margins(port: Analytics): Promise<{ head: Head; margins: M
   const day = rows[0]?.['f.day'] as string | undefined
   const t = day ? await threshold(port, day) : null
   const projects = rows.map((r): Margin => {
-    const invoiced = n(r['i.net']) ?? 0
-    const cost = n(r['f.cost']) ?? 0
-    const expenses = n(r['s.approved']) ?? 0
+    const invoiced = m(r['i.net']) ?? 0
+    const cost = m(r['f.cost']) ?? 0
+    const expenses = m(r['s.approved']) ?? 0
     const margin = invoiced - cost - expenses
-    const budget = n(r['f.budget'])
+    const budget = m(r['f.budget'])
     const elapsed = n(r['f.elapsed'])
     const figures = {
       invoiced,
@@ -69,9 +74,9 @@ export async function margins(port: Analytics): Promise<{ head: Head; margins: M
       margin,
       percent: invoiced > 0 ? round((100 * margin) / invoiced, 1) : null,
       budget,
-      spent: n(r['f.spent']) ?? 0,
+      spent: m(r['f.spent']) ?? 0,
       burn: n(r['f.burn']),
-      forecast: n(r['f.forecast']),
+      forecast: m(r['f.forecast']),
       landing: elapsed !== null && elapsed > 0 ? (budget ?? invoiced) - round((cost + expenses) / elapsed) : null,
     }
     return { project: r['p.id'] as string, title: r['p.title'] as string, ...figures, watch: watch(figures, elapsed, r['p.archived'] !== null, t) }

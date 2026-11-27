@@ -1,4 +1,4 @@
-import { numbered, type Db } from '@cella/org-db'
+import { whole, numbered, type Db } from '@cella/org-db'
 import type { Bill, Billed } from '../models/billing.ts'
 
 export async function billed(db: Db, invoice: string): Promise<Billed> {
@@ -25,5 +25,5 @@ export async function bills(db: Db, contact: string): Promise<Bill[]> {
      WHERE b.contact = $1 ORDER BY i.issued DESC, ${numbered('i.id', 'DESC')}`,
     [contact],
   )
-  return rows.map((r) => ({ ...r, total: Number(r.total), owed: Number(r.owed) }))
+  return rows.map((r) => ({ ...r, total: whole(r.total), owed: whole(r.owed) }))
 }

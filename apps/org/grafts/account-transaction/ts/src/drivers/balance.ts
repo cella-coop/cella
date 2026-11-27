@@ -1,7 +1,7 @@
-import { numbered, type Db } from '@cella/org-db'
+import { whole, numbered, type Db } from '@cella/org-db'
 import type { Balance, Dated, Ledger, Movement } from '../models/balance.ts'
 
-const number = (b: Record<string, unknown>): Balance => ({ debit: Number(b.debit), credit: Number(b.credit), balance: Number(b.balance) })
+const number = (b: Record<string, unknown>): Balance => ({ debit: whole(b.debit), credit: whole(b.credit), balance: whole(b.balance) })
 
 // The trial balance, by account code, from `account_transaction.balance`.
 export const balances = 'SELECT code AS id, debit::bigint AS debit, credit::bigint AS credit, balance::bigint AS balance FROM account_transaction.balance'
@@ -26,7 +26,7 @@ export async function ledger(db: Db, code: string): Promise<Ledger> {
      WHERE l.account = $1 ORDER BY e.date DESC, ${numbered('e.id', 'DESC')}, l.n`,
     [code],
   )
-  return { ...number(total.rows[0] ?? { debit: 0, credit: 0, balance: 0 }), movements: rows.map((r) => ({ ...r, cents: Number(r.cents) })) }
+  return { ...number(total.rows[0] ?? { debit: 0, credit: 0, balance: 0 }), movements: rows.map((r) => ({ ...r, cents: whole(r.cents) })) }
 }
 
 // The entries dated in a period, its month, the earliest first, each
@@ -38,5 +38,5 @@ export async function entries(db: Db, month: string): Promise<Dated[]> {
      FROM transaction.entry e WHERE to_char(e.date, 'YYYY-MM') = $1 ORDER BY e.date, ${numbered('e.id')}`,
     [month],
   )
-  return rows.map((r) => ({ ...r, amount: Number(r.amount) }))
+  return rows.map((r) => ({ ...r, amount: whole(r.amount) }))
 }

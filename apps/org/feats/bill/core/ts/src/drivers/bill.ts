@@ -1,4 +1,4 @@
-import { literal, numbered, today, type Db, type Read } from '@cella/org-db'
+import { literal, numbered, today, whole, type Db, type Read } from '@cella/org-db'
 import type { Taxed } from '@cella/org-vat'
 import { categories, type Detail, type Lined, type Listed, type Recording } from '../models/bill.ts'
 
@@ -7,10 +7,14 @@ import { categories, type Detail, type Lined, type Listed, type Recording } from
 const standing = `CASE WHEN b.status <> 'paid' AND b.due < cella.verdict_date() THEN 'overdue' ELSE b.status END`
 const fields = (category: string) => `b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued,
   to_char(b.due, 'YYYY-MM-DD') AS due, b.label, ${category} AS category,
-  cella.minor(b.net)::float8 AS net, cella.minor(b.vat)::float8 AS vat, cella.minor(b.total)::float8 AS total,
+  cella.minor(b.net) AS net, cella.minor(b.vat) AS vat, cella.minor(b.total) AS total,
   b.status, ${standing} AS standing, to_char(b.recorded, 'YYYY-MM-DD') AS recorded, b.recorder,
   to_char(b.approved, 'YYYY-MM-DD') AS approved, b.approver, to_char(b.paid, 'YYYY-MM-DD') AS paid`
 const columns = fields('b.category')
+
+// A bill's figures as SQL gives them, its minor units as text, read whole,
+// never through a float.
+const figures = (r: Listed): Listed => ({ ...r, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total) })
 
 // A category as its badge shows it: its label, or its code where it has
 // none.
@@ -26,7 +30,7 @@ export const listing: Read = {
 // Every bill, the latest recorded first.
 export async function bills(db: Db): Promise<Listed[]> {
   const { rows } = await db.query<Listed>(`SELECT ${columns} FROM bill.bill b ORDER BY b.recorded DESC, ${numbered('b.id', 'DESC')}`)
-  return rows
+  return rows.map(figures)
 }
 
 // A bill with its lines and its VAT by rate.
@@ -36,16 +40,20 @@ export async function bill(db: Db, id: string): Promise<Detail | null> {
     return null
   }
   const lines = await db.query<Lined>(
-    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price)::float8 AS unit_price,
-            cella.minor(amount)::float8 AS amount, vat_rate::text AS vat_rate
+    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
+            cella.minor(amount) AS amount, vat_rate::text AS vat_rate
      FROM bill.line WHERE bill = $1 ORDER BY n`,
     [id],
   )
   const taxed = await db.query<Taxed>(
-    'SELECT rate::text AS rate, base::float8 AS base, tax::float8 AS tax FROM bill.taxed t WHERE t.bill = $1 ORDER BY t.rate',
+    'SELECT rate::text AS rate, base, tax FROM bill.taxed t WHERE t.bill = $1 ORDER BY t.rate',
     [id],
   )
-  return { ...found.rows[0], lines: lines.rows, taxed: taxed.rows }
+  return {
+    ...figures(found.rows[0]),
+    lines: lines.rows.map((l) => ({ ...l, unit_price: whole(l.unit_price), amount: whole(l.amount) })),
+    taxed: taxed.rows.map((t) => ({ ...t, base: whole(t.base), tax: whole(t.tax) })),
+  }
 }
 
 export async function offered(db: Db): Promise<Recording> {

@@ -10,7 +10,13 @@
 
   const names: Record<Line['basis'], string> = { salary: 'By pay', hours: 'By time worked', equal: 'In equal parts' }
   const quantity = (l: Line) =>
-    l.basis === 'salary' ? `${money(l.quantity)} paid` : l.basis === 'hours' ? `${Math.round(l.quantity / 6) / 10} h approved` : 'one part'
+    l.quantity === null
+      ? '—'
+      : l.basis === 'salary'
+        ? `${money(l.quantity)} paid`
+        : l.basis === 'hours'
+          ? `${Math.round(l.quantity / 6) / 10} h approved`
+          : 'one part'
   const columns: Column<Line>[] = [
     { key: 'basis', label: 'Basis', value: (l) => names[l.basis] },
     { key: 'quantity', label: 'Their basis', value: quantity },

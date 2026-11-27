@@ -2890,6 +2890,14 @@ carries the currency of the row it wrote, and a fold reads an entry
 without one as the base of its day, so a log written before the
 currency verifies unchanged and folds to the same rows.
 
+No amount passes through a float. SQL hands money to TypeScript as a
+whole number of minor units, `cella.minor(amount)` or a sum of them,
+never cast to `float8` nor divided down to major units, and TypeScript
+reads each through `whole` (core db's `money.ts`), which takes the
+`bigint` or `numeric` `pg` gives as text and refuses a fraction or a
+value past 2^53, never `Number()`; typed money is read the other way by
+string, by `minor` ([db](../../apps/org/core/db/index.md)).
+
 ### Migrations
 
 Migrations cascade down the feat tree: a node's core first, the

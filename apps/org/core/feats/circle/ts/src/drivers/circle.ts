@@ -1,4 +1,4 @@
-import type { Db, Read } from '@cella/org-db'
+import { whole, type Db, type Read } from '@cella/org-db'
 import type { Circle, Depth, Detail, Kept, Lens, Standing, Provenance, Role, Sat } from '../models/circle.ts'
 
 // Circles never nest, so they list the assembly first and the others by
@@ -91,8 +91,8 @@ export async function circle(db: Db, id: string): Promise<Detail | null> {
   }
 }
 
-const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
-const capped = <T extends Standing>(m: T): T => ({ ...m, limit: num(m.limit), budget: num(m.budget) })
+// A mandate's cap in minor units, read whole, never through a float.
+const capped = <T extends Standing>(m: T): T => ({ ...m, limit: whole(m.limit, true), budget: whole(m.budget, true) })
 
 // A mandate's grant as its page reads it, `m` the mandate: its grantee's
 // name and circle, its issuer's name and that of the circle its scope

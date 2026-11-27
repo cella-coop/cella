@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps } from '@cella/org-db'
+import { whole, personal, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import type { Spread, Spreading } from '../models/plan.ts'
 
@@ -25,7 +25,7 @@ export async function spread(input: Spread, deps: Deps): Promise<Outcome<(typeof
         [input.member, input.instalments],
       )
       const { currency } = rows[0]
-      const each = rows[0].each == null ? null : Number(rows[0].each)
+      const each = whole(rows[0].each, true)
       if (each !== null && input.instalments > 0) {
         await tx.query(
           `INSERT INTO account_membership_payslip_transaction.plan (member, instalments, currency, each, since, prior)

@@ -1,4 +1,5 @@
 import type { Analytics, Head } from '@cella/org-analytics'
+import { whole } from '@cella/org-db'
 import type { Federation } from '../models/federation.ts'
 
 // A distributed year's figures, the latest unless one is asked, through
@@ -46,31 +47,31 @@ export async function federation(port: Analytics, asked: number | null): Promise
       distribution: id,
       year: Number(d['d.year']),
       distributed: d['d.distributed'] as string,
-      surplus: Number(d['d.surplus']),
+      surplus: whole(d['d.surplus']),
       shares: shares.rows
-        .map((s) => ({ kind: s['s.kind'] as string, percent: String(s['s.percent']), amount: Number(s['s.amount']) }))
+        .map((s) => ({ kind: s['s.kind'] as string, percent: String(s['s.percent']), amount: whole(s['s.amount']) }))
         .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)),
       posted: posted.rows.map((x) => ({
         code: x['x.code'] as string,
         label: (x['c.label'] as string | null) ?? '',
-        debit: Number(x['x.debit']),
-        credit: Number(x['x.credit']),
+        debit: whole(x['x.debit']),
+        credit: whole(x['x.credit']),
       })),
       credited: {
         members: Number(c?.['c.members'] ?? 0),
         shares: Number(c?.['c.shares'] ?? 0),
-        amount: Number(c?.['c.amount'] ?? 0),
+        amount: whole(c?.['c.amount'] ?? 0),
         until: (c?.['c.until'] as string | null) ?? null,
       },
       parts: parts.rows.map((p) => ({
         basis: p['p.basis'] as string,
         workers: Number(p['p.workers']),
         quantity: Number(p['p.quantity']),
-        amount: Number(p['p.amount']),
+        amount: whole(p['p.amount']),
       })),
       workers: Math.max(0, ...parts.rows.map((p) => Number(p['p.workers']))),
       associates: Number(members.rows[0]?.n ?? 0),
-      reserve: Number(r?.credit ?? 0) - Number(r?.debit ?? 0),
+      reserve: whole(r?.credit ?? 0) - whole(r?.debit ?? 0),
       years: years.rows.map((y) => Number(y['d.year'])),
     },
   }

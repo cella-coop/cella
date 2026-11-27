@@ -1,5 +1,5 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { write, type Db, type Deps, type Write } from '@cella/org-db'
+import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, reimbursing } from '@cella/org-expense/api'
 import type { Act, Acted } from '@cella/org-expense/models'
 import { logged, record } from '@cella/org-transaction/api'
@@ -19,7 +19,7 @@ async function posted(tx: Db, v: Acted, event: Event): Promise<{ entry: string; 
     'SELECT account, side, cents FROM expense_transaction.lines($1, $2)',
     [v.expense, event],
   )
-  const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
+  const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))
   const label = event === 'charge' ? `Expense ${v.expense}` : `Reimbursement of ${v.expense}`
   const { rows: [{ currency }] } = await tx.query<{ currency: string }>('SELECT currency FROM expense.expense WHERE id = $1', [v.expense])
   const posting = { date: v.day, label, lines, currency }

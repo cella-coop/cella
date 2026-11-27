@@ -1,4 +1,4 @@
-import type { Db, Read } from '@cella/org-db'
+import { whole, type Db, type Read } from '@cella/org-db'
 import type { Taxed } from '@cella/org-vat'
 import type { Detail, Issuing, Lined, Listed, Printed, Received, Seller } from '../models/invoice.ts'
 
@@ -11,9 +11,10 @@ const columns = (state: string) => `i.id, to_char(i.issued, 'YYYY-MM-DD') AS iss
   to_char(i.sent, 'YYYY-MM-DD') AS sent, to_char(i.voided, 'YYYY-MM-DD') AS voided`
 const listed = columns('s.state')
 
-// Postgres sends bigints as text; amounts are read back as numbers.
+// Postgres sends bigints as text; amounts are read back whole, their minor
+// units held exactly, never through a float.
 const cents = <T extends object>(row: T, keys: (keyof T)[]): T =>
-  Object.fromEntries(Object.entries(row).map(([k, v]) => [k, keys.includes(k as keyof T) && v !== null ? Number(v) : v])) as T
+  Object.fromEntries(Object.entries(row).map(([k, v]) => [k, keys.includes(k as keyof T) ? whole(v, true) : v])) as T
 
 const money: (keyof Listed)[] = ['total', 'paid', 'owed', 'credit']
 

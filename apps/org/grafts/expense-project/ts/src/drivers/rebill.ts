@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Filed, Spent } from '../models/rebill.ts'
 
 // Each expense's project, by the expense's id: the coop where it is billed
@@ -19,10 +19,14 @@ export async function filed(db: Db, expense: string): Promise<Filed> {
 export async function spent(db: Db, project: string): Promise<Spent> {
   const total = await db.query<{ approved: string; pending: string }>('SELECT approved, pending FROM expense_project.spent WHERE project = $1', [project])
   const { rows } = await db.query<Spent['expenses'][number]>(
-    `SELECT e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, expense.total(e)::float8 AS total, e.status
+    `SELECT e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, expense.total(e) AS total, e.status
      FROM expense_project.rebill r JOIN expense.expense e ON e.id = r.expense
      WHERE r.project = $1 ORDER BY e.day DESC`,
     [project],
   )
-  return { approved: Number(total.rows[0]?.approved ?? 0), pending: Number(total.rows[0]?.pending ?? 0), expenses: rows }
+  return {
+    approved: whole(total.rows[0]?.approved ?? 0),
+    pending: whole(total.rows[0]?.pending ?? 0),
+    expenses: rows.map((r) => ({ ...r, total: whole(r.total) })),
+  }
 }

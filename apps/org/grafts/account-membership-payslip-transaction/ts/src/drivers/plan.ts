@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Instalment, Plan, Withheld } from '../models/plan.ts'
 
 // A member's plan: their instalments and what each month's pay withheld,
@@ -15,19 +15,19 @@ export async function plan(db: Db, member: string, actor: string | null): Promis
     [member],
   )
   const withheld = await db.query<Instalment>(
-    `SELECT w.month || '~' || w.member AS id, w.month, cella.minor(w.amount)::float8 AS amount, w.entry
+    `SELECT w.month || '~' || w.member AS id, w.month, cella.minor(w.amount) AS amount, w.entry
      FROM account_membership_payslip_transaction.withheld w WHERE w.member = $1 ORDER BY w.month DESC`,
     [member],
   )
   const p = rows[0]
   return {
     instalments: p?.instalments ?? null,
-    each: p?.each == null ? null : Number(p.each),
+    each: whole(p?.each, true),
     since: p?.since ?? null,
-    unpaid: Math.max(Number(p?.unpaid ?? 0), 0),
+    unpaid: Math.max(whole(p?.unpaid ?? 0), 0),
     allowed: p?.allowed ?? null,
     own: actor === member,
-    withheld: withheld.rows,
+    withheld: withheld.rows.map((w) => ({ ...w, amount: whole(w.amount) })),
   }
 }
 
@@ -36,11 +36,11 @@ export async function plan(db: Db, member: string, actor: string | null): Promis
 export async function withheld(db: Db, id: string): Promise<Withheld | null> {
   const [month, member] = id.split('~')
   const { rows } = await db.query<Withheld>(
-    `SELECT cella.minor(w.amount)::float8 AS amount, w.entry, cella.minor(s.net)::float8 AS net
+    `SELECT cella.minor(w.amount) AS amount, w.entry, cella.minor(s.net) AS net
      FROM account_membership_payslip_transaction.withheld w
      LEFT JOIN payslip.payslip s ON s.month = w.month AND s.member = w.member
      WHERE w.month = $1 AND w.member = $2`,
     [month, member],
   )
-  return rows[0] ?? null
+  return rows[0] ? { ...rows[0], amount: whole(rows[0].amount), net: whole(rows[0].net, true) } : null
 }

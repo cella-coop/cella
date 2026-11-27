@@ -1,5 +1,5 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { done, write, type Deps, type Done } from '@cella/org-db'
+import { whole, done, write, type Deps, type Done } from '@cella/org-db'
 import { distributing } from '@cella/org-returns/api'
 import type { Distribute, Distributed } from '@cella/org-returns/models'
 import { logged, record } from '@cella/org-transaction/api'
@@ -29,7 +29,7 @@ export async function distribute(input: Distribute, deps: Deps): Promise<Settled
         'SELECT account, side, cents FROM returns_transaction.lines($1)',
         [input.distribution],
       )
-      const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
+      const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))
       posting = { date: value.distributed, label: `Distribution of the ${value.year} surplus`, lines, currency: value.currency }
       const { entry } = await record(tx, posting)
       await tx.query('INSERT INTO returns_transaction.distribution (distribution, entry) VALUES ($1, $2)', [input.distribution, entry])

@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Employed, Figure, Movement, Owed } from '../models/returns.ts'
 
 // What a worker's part became once it was distributed, by their
@@ -18,25 +18,25 @@ export async function employed(db: Db, statement: string): Promise<Employed | nu
     return null
   }
   const lines = await db.query<Movement>(
-    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount)::float8 AS amount,
+    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS amount,
        sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
-         OVER (ORDER BY e.date, l.entry, l.n)::float8 AS balance
+         OVER (ORDER BY e.date, l.entry, l.n) AS balance
      FROM transaction.line l
      JOIN transaction.entry e ON e.id = l.entry
      JOIN account.account a ON a.code = l.account AND a.parent = '1013' AND a.holder = $1
      ORDER BY e.date, l.entry, l.n`,
     [s.worker],
   )
-  const capital = Number(s.capital ?? 0)
+  const capital = whole(s.capital ?? 0)
   return {
-    part: Number(s.part),
+    part: whole(s.part),
     shares: s.shares ?? 0,
     capital,
-    cash: Number(s.part) - capital,
+    cash: whole(s.part) - capital,
     until: s.until,
     account: s.account,
     entry: s.entry,
-    movements: lines.rows,
+    movements: lines.rows.map((l) => ({ ...l, amount: whole(l.amount), balance: whole(l.balance) })),
   }
 }
 
@@ -56,7 +56,7 @@ export async function figures(db: Db, distribution: string): Promise<Figure[]> {
   if (!r) {
     return []
   }
-  const n = (k: string) => Number(r[k] ?? 0)
+  const n = (k: string) => whole(r[k] ?? 0)
   const art33 = 'loi n° 78-763, art. 33'
   const unverified = 'asked for by the federation: not verified against its forms'
   return [
@@ -96,14 +96,14 @@ export async function owed(db: Db, member: string, actor: string | null): Promis
     return []
   }
   const { rows } = await db.query<Owed>(
-    `SELECT s.distribution || ':' || s.worker AS id, s.distribution, s.year, s.part::float8 AS part,
-       coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital)::float8 AS capital,
-       (s.part - coalesce(cella.minor(c.amount), s.capital))::float8 AS cash, d.distributed IS NOT NULL AS distributed
+    `SELECT s.distribution || ':' || s.worker AS id, s.distribution, s.year, s.part,
+       coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital) AS capital,
+       s.part - coalesce(cella.minor(c.amount), s.capital) AS cash, d.distributed IS NOT NULL AS distributed
      FROM account_membership_returns.split s
      JOIN returns.distribution d ON d.id = s.distribution
      LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
      WHERE s.worker = $1 ORDER BY s.year DESC`,
     [member],
   )
-  return rows
+  return rows.map((r) => ({ ...r, part: whole(r.part), capital: whole(r.capital), cash: whole(r.cash) }))
 }

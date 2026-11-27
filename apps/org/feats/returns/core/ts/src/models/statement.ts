@@ -9,10 +9,11 @@ export interface Statement {
   distribution: string
   year: number
   worker: string
-  amount: number
-  salary: number
-  hours: number
-  equal: number
+  // None where erasure redacted the parts it sums.
+  amount: number | null
+  salary: number | null
+  hours: number | null
+  equal: number | null
 }
 
 // One basis of a worker's part: what it divides by for them (cents paid,
@@ -21,10 +22,11 @@ export interface Statement {
 export interface Line {
   id: Measure
   basis: Measure
-  quantity: number
+  // Null where erasure redacted it, as it may the part.
+  quantity: number | null
   weight: number
   portion: number
-  amount: number
+  amount: number | null
 }
 
 export interface Sheet extends Statement {

@@ -1,4 +1,4 @@
-import { today, type Db } from '@cella/org-db'
+import { whole, today, type Db } from '@cella/org-db'
 import { offering } from '@cella/org-circle/models'
 import { sitting } from '@cella/org-circle/api'
 import type { Time } from '../models/booking.ts'
@@ -41,8 +41,8 @@ export async function time(db: Db, project: string, actor: string | null = null)
   return {
     hours: Number(r?.hours ?? 0),
     billable: Number(r?.billable ?? 0),
-    spent: Number(r?.spent ?? 0),
-    hourly: rate[0]?.hourly ? Number(rate[0].hourly) : null,
+    spent: whole(r?.spent ?? 0),
+    hourly: whole(rate[0]?.hourly, true),
     members,
     entries,
     today: day,

@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { personal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Ran, Run } from '../models/payslip.ts'
 
@@ -14,7 +14,7 @@ async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran>
      FROM payslip.payslip WHERE month = $1`,
     [month],
   )
-  return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: Number(rows[0].gross), currency: rows[0].currency }
+  return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: whole(rows[0].gross), currency: rows[0].currency }
 }
 
 // Each payslip's figures as the payload commits to them, its member the
@@ -32,7 +32,7 @@ async function figures(tx: Db, month: string): Promise<Figures> {
   return rows.map((p) => ({
     member: p.member,
     currency: p.currency,
-    ...Object.fromEntries(columns.map((c) => [c, personal(`payslip.payslip.${c}`, p.member, Number(p[c]))])),
+    ...Object.fromEntries(columns.map((c) => [c, personal(`payslip.payslip.${c}`, p.member, whole(p[c]))])),
   }))
 }
 

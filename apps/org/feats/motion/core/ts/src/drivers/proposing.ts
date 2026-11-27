@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import { departures, inForce } from '@cella/org-policy'
 import type { Deciding, Held, Issuing, Mandate, Proposing, Revising } from '../models/circles.ts'
 import type { Disclosure } from '../models/disclosure.ts'
@@ -47,7 +47,7 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
   const mandates = await db.query<Omit<Held, 'text'> & { wording: string }>(
     `SELECT m.policy, m.power || ' (' || coalesce(r.name, g.name) || ')' AS label,
             CASE WHEN r.id IS NULL THEN 'circle:' ELSE 'role:' END || m.grantee AS grantee, m.power,
-            (cella.minor(m."limit") / 100.0)::float8 AS "limit", (cella.minor(m.budget) / 100.0)::float8 AS budget, m.per, m.scope,
+            cella.decimal(cella.minor(m."limit"), m.currency) AS "limit", cella.decimal(cella.minor(m.budget), m.currency) AS budget, m.per, m.scope,
             to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, m.issuer,
             coalesce(w.legal, '') AS wording
      FROM circle.mandate m
@@ -101,10 +101,10 @@ export async function revising(db: Db, mandate: string): Promise<Revising | null
 }
 
 // A mandate as a motion's page names it: its power, its grantee and
-// the circle that issued it by name, and its cap, in cents, which the page
-// says in words.
+// the circle that issued it by name, and its cap in minor units, read
+// whole, which the page says in words.
 const mandateColumns = `m.id::text AS id, m.power, coalesce(r.name, g.name, m.grantee) AS grantee, coalesce(i.name, m.issuer) AS issuer,
-  cella.minor(m."limit")::float8 AS "limit", cella.minor(m.budget)::float8 AS budget, m.per`
+  cella.minor(m."limit") AS "limit", cella.minor(m.budget) AS budget, m.per`
 
 // What a motion's actions do to the mandates (`motion.issues`): each
 // grant's mandate and parent, each end's or replacement's mandate and
@@ -122,7 +122,7 @@ export async function issuing(db: Db, motion: string): Promise<{ mandates: Issui
      WHERE m.id = ANY($1::bigint[])`,
     [ids],
   )
-  const by = new Map(named.rows.map((m) => [m.id, m]))
+  const by = new Map(named.rows.map((m) => [m.id, { ...m, limit: whole(m.limit, true), budget: whole(m.budget, true) }]))
   const of = (id: string | null) => (id === null ? null : (by.get(id) ?? null))
   return {
     mandates: rows.map((r) => ({

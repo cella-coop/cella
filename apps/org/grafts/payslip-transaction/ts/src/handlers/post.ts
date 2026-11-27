@@ -1,5 +1,5 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { whole, personal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-payslip/api'
 import type { Ran, Run } from '@cella/org-payslip/models'
 import { logged, record } from '@cella/org-transaction/api'
@@ -36,8 +36,8 @@ async function posted(tx: Db, v: Ran, event: Event): Promise<{ entry: string; po
       ? (await tx.query<{ account: string; side: Line['side']; cents: string; person: string | null }>('SELECT account, side, cents, person FROM payslip_transaction.added($1)', [v.month])).rows
       : []
   const lines = [
-    ...rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) })),
-    ...added.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents), ...(r.person ? { person: r.person } : {}) })),
+    ...rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) })),
+    ...added.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents), ...(r.person ? { person: r.person } : {}) })),
   ]
   const date = event === 'accrual' ? (rows[0]?.day ?? v.day) : v.day
   const label = event === 'accrual' ? `Payroll, ${v.month}` : `Payroll paid, ${v.month}`
@@ -47,7 +47,7 @@ async function posted(tx: Db, v: Ran, event: Event): Promise<{ entry: string; po
   const kept =
     event === 'payment'
       ? (await tx.query<{ field: string; subject: string; cents: string }>('SELECT field, subject, cents FROM payslip_transaction.keep($1, $2)', [v.month, entry])).rows.map(
-          (k) => ({ field: k.field, subject: k.subject, cents: Number(k.cents) }),
+          (k) => ({ field: k.field, subject: k.subject, cents: whole(k.cents) }),
         )
       : []
   return { entry, posting, kept }

@@ -1,9 +1,12 @@
-import type { Db, Read } from '@cella/org-db'
+import { whole, type Db, type Read } from '@cella/org-db'
 import type { Line, Sheet, Statement } from '../models/statement.ts'
 import { basis } from './terms.ts'
 
-const columns = `s.id, s.distribution, s.year, s.worker, s.amount::float8 AS amount, s.salary::float8 AS salary,
-  s.hours::float8 AS hours, s.equal::float8 AS equal`
+const columns = `s.id, s.distribution, s.year, s.worker, s.amount, s.salary, s.hours, s.equal`
+
+// A statement's figures as SQL gives them, minor units as text, read
+// whole, never through a float, or none where erasure redacted its part.
+const figures = <S extends Statement>(s: S): S => ({ ...s, amount: whole(s.amount, true), salary: whole(s.salary, true), hours: whole(s.hours, true), equal: whole(s.equal, true) })
 
 // The statements as the collection lists them, the latest year first,
 // the largest part first, each named by its worker.
@@ -16,7 +19,7 @@ export const parts: Read = {
 // the largest part first.
 export async function statements(db: Db): Promise<Statement[]> {
   const { rows } = await db.query<Statement>(`SELECT ${columns} FROM returns.statement s ORDER BY s.year DESC, s.amount DESC, s.worker`)
-  return rows
+  return rows.map(figures)
 }
 
 // A worker's statement for a year: their part by basis, against the
@@ -28,13 +31,13 @@ export async function statement(db: Db, id: string): Promise<Sheet | null> {
      FROM returns.statement s JOIN returns.distribution d ON d.id = s.distribution WHERE s.id = $1`,
     [id],
   )
-  const s = rows[0]
-  if (!s) {
+  if (!rows[0]) {
     return null
   }
+  const s = figures(rows[0])
   const lines = await db.query<Line>(
-    `SELECT p.basis AS id, p.basis, p.quantity::float8 AS quantity, cella.minor(p.amount)::float8 AS amount,
-       returns.portion(p.distribution, p.basis)::float8 AS portion,
+    `SELECT p.basis AS id, p.basis, p.quantity, cella.minor(p.amount) AS amount,
+       returns.portion(p.distribution, p.basis) AS portion,
        CASE p.basis WHEN 'salary' THEN t.salary WHEN 'hours' THEN t.hours ELSE t.equal END::float8 AS weight
      FROM returns.part p LEFT JOIN returns.terms t ON t.id = $3
      WHERE p.distribution = $1 AND p.worker = $2
@@ -42,5 +45,9 @@ export async function statement(db: Db, id: string): Promise<Sheet | null> {
     [s.distribution, s.worker, s.terms],
   )
   const { terms: ref, ...rest } = s
-  return { ...rest, terms: ref ? await basis(db, ref) : null, lines: lines.rows }
+  return {
+    ...rest,
+    terms: ref ? await basis(db, ref) : null,
+    lines: lines.rows.map((l) => ({ ...l, quantity: whole(l.quantity, true), amount: whole(l.amount, true), portion: whole(l.portion) })),
+  }
 }

@@ -50,3 +50,21 @@ test('the exponents are those the notary holds', () => {
   assert.throws(() => exponent('ZZZ'), /no currency ISO 4217 names/)
   assert.throws(() => exponent('constructor'), /no currency/)
 })
+
+test('money read from SQL is a whole number held exactly, or refused', async () => {
+  const { whole } = await import('../src/money.ts')
+  assert.equal(whole('123456'), 123456)
+  assert.equal(whole('-42'), -42)
+  assert.equal(whole(7), 7)
+  assert.equal(whole(null, true), null)
+  assert.throws(() => whole(null), /missing/)
+  assert.throws(() => whole('12.5'), /no whole amount/)
+  assert.throws(() => whole(0.5), /no whole amount/)
+  assert.throws(() => whole('9007199254740993'), /no whole amount/)
+})
+
+test('a sum of minor units is checked, never rounded past 2^53', async () => {
+  const { plus } = await import('../src/money.ts')
+  assert.equal(plus(1, 2, -3), 0)
+  assert.throws(() => plus(Number.MAX_SAFE_INTEGER, 1), /past what a number holds/)
+})

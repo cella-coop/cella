@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps } from '@cella/org-db'
+import { personal, whole, write, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Approve, Approved } from '../models/distribution.ts'
 
@@ -42,8 +42,8 @@ export async function approve(input: Approve, deps: Deps): Promise<Outcome<(type
       parts: parts.map((p) => ({
         worker: p.worker,
         basis: p.basis,
-        quantity: p.quantity === null ? null : personal('returns.part.quantity', p.worker, Number(p.quantity)),
-        amount: p.cents === null ? null : personal('returns.part.amount', p.worker, Number(p.cents)),
+        quantity: p.quantity === null ? null : personal('returns.part.quantity', p.worker, whole(p.quantity)),
+        amount: p.cents === null ? null : personal('returns.part.amount', p.worker, whole(p.cents)),
       })),
     }),
   })

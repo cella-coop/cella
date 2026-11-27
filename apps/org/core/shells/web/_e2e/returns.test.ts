@@ -212,7 +212,7 @@ test('half of each part buys whole shares at 50 €, blocked until 1 June 2031; 
 test('each member reads their statement, which reconciles with the books; their page shows it to them alone', async () => {
   const listed = await statements(await reading(julien))
   assert.equal(listed.length, 10, 'whoever distributes the surplus reads every statement')
-  assert.equal(listed.reduce((s, x) => s + x.amount, 0), 27_630_00)
+  assert.equal(listed.reduce((s, x) => s + (x.amount ?? 0), 0), 27_630_00)
   assert.deepEqual((await statements(await reading(chloe))).map((s) => s.worker), [chloe], 'a worker reads their own alone')
   assert.equal(await statement(app, `2025:${camille}`), null, 'and not a colleague\'s')
 

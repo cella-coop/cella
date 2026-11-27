@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Account, Drawing } from '../models/draw.ts'
 
 // A member's account on their page: their draws and what is left of their
@@ -16,7 +16,7 @@ export async function account(db: Db, member: string, actor: string | null): Pro
     [member],
   )
   const draws = await db.query<Drawing>(
-    `SELECT d.entry AS id, d.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(d.amount)::float8 AS amount
+    `SELECT d.entry AS id, d.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(d.amount) AS amount
      FROM account_membership_transaction.draw d JOIN transaction.entry e ON e.id = d.entry
      WHERE d.member = $1 ORDER BY e.date DESC, d.entry DESC`,
     [member],
@@ -25,11 +25,11 @@ export async function account(db: Db, member: string, actor: string | null): Pro
   return {
     account: a?.account ?? null,
     frozen: a?.frozen ?? false,
-    allowance: a?.allowance == null ? null : Number(a.allowance),
-    drawn: Number(a?.drawn ?? 0),
-    balance: Number(a?.balance ?? 0),
+    allowance: whole(a?.allowance, true),
+    drawn: whole(a?.drawn ?? 0),
+    balance: whole(a?.balance ?? 0),
     subscribed: a?.subscribed ?? null,
     own: actor === member,
-    draws: draws.rows,
+    draws: draws.rows.map((d) => ({ ...d, amount: whole(d.amount) })),
   }
 }

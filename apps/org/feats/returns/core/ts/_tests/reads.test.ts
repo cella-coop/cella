@@ -8,6 +8,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { statements } from '../src/drivers/statement.ts'
 
 const su = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })
@@ -61,4 +62,14 @@ test('a worker reads their own statement; no one signed in, none; the distributi
 
 test('whoever distributes the surplus reads every worker\'s', async () => {
   assert.deepEqual(await workers(julien), [camille, chloe])
+})
+
+test('a statement whose parts erasure redacted reads with no amount, never a float or a throw', async () => {
+  await su.query('BEGIN')
+  // As a fold replays the redaction erasure made, which the parts' trigger lets through.
+  await su.query('SET LOCAL cella.fold_redacting = on')
+  await su.query(`SELECT cella.redact($1, 'payroll')`, [camille])
+  const read = (await statements(su)).filter((s) => s.distribution === 'pd-1990')
+  assert.deepEqual(read.map((s) => [s.worker, s.amount]), [[camille, null], [chloe, 160000]])
+  await su.query('ROLLBACK')
 })

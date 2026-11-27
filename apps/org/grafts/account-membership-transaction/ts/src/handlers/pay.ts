@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps } from '@cella/org-db'
+import { whole, personal, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry, Line } from '@cella/org-transaction/models'
@@ -35,7 +35,7 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
       posting = {
         date: day,
         label: 'Capital paid in',
-        lines: lines.rows.map((l) => ({ account: l.account, side: l.side, cents: Number(l.cents), person: input.member })),
+        lines: lines.rows.map((l) => ({ account: l.account, side: l.side, cents: whole(l.cents), person: input.member })),
       }
       const { entry } = await record(tx, posting)
       await tx.query(

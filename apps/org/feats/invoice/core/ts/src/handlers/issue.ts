@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, whole, write, type Deps, type Write } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
 import type { actions } from '../models/actions.ts'
 import type { Issue, Issued } from '../models/invoice.ts'
@@ -66,9 +66,9 @@ export const issuing = (input: Issue): Write<Issued> => {
         invoice: r.id,
         issued: r.issued,
         currency: r.currency,
-        net: Number(r.net),
-        vat: r.vat === null ? null : Number(r.vat),
-        total: Number(r.total),
+        net: whole(r.net),
+        vat: whole(r.vat, true),
+        total: whole(r.total),
       }
     },
     // The number, the amounts and what the fold issues again; the name and

@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Posted } from '../models/posting.ts'
 
 // Every line an invoice's issue, payments and void posted, entry by entry.
@@ -12,5 +12,5 @@ export async function postings(db: Db, invoice: string): Promise<Posted[]> {
      WHERE p.invoice = $1 ORDER BY p.entry, l.n`,
     [invoice],
   )
-  return rows.map((r) => ({ ...r, cents: Number(r.cents) }))
+  return rows.map((r) => ({ ...r, cents: whole(r.cents) }))
 }

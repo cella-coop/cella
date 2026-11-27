@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry, Line } from '@cella/org-transaction/models'
@@ -43,10 +43,10 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
                 coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
         [input.member],
       )
-      const owed = held.rows.reduce((sum, r) => sum + Number(r.cents), 0)
-      const cancelled = Number(rows[0].unpaid ?? 0)
+      const owed = held.rows.reduce((sum, r) => sum + whole(r.cents), 0)
+      const cancelled = whole(rows[0].unpaid ?? 0)
       const lines: Line[] = [
-        ...held.rows.map((r) => ({ account: r.account, side: 'debit' as const, cents: Number(r.cents), person: input.member })),
+        ...held.rows.map((r) => ({ account: r.account, side: 'debit' as const, cents: whole(r.cents), person: input.member })),
         ...(owed > 0 ? [{ account: '4567', side: 'credit' as const, cents: owed, person: input.member }] : []),
         ...(cancelled > 0
           ? [
@@ -81,7 +81,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
            FROM account_membership_transaction.repayment WHERE member = $1 ORDER BY n`,
           [input.member],
         )
-      ).rows.map((r) => ({ n: r.n, due: r.due, cents: Number(r.cents) }))
+      ).rows.map((r) => ({ n: r.n, due: r.due, cents: whole(r.cents) }))
       return { member: input.member, currency: rows[0].currency, owed, cancelled, repayments: made.rowCount ?? 0, entry }
     },
     // What the associate held and had not paid is theirs: the log keeps

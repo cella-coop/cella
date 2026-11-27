@@ -1,4 +1,4 @@
-import type { Db, Read } from '@cella/org-db'
+import { whole, type Db, type Read } from '@cella/org-db'
 import type { Detail, Milestone, Offered, Project } from '../models/project.ts'
 
 const columns = `p.id, p.title, p.circle, p.icon, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
@@ -16,7 +16,7 @@ type Row = Omit<Project, 'budget' | 'state'> & { budget: string | null }
 
 const project = (r: Row): Project => ({
   ...r,
-  budget: r.budget === null ? null : Number(r.budget),
+  budget: whole(r.budget, true),
   state: r.total > 0 && r.completed === r.total ? 'done' : 'active',
 })
 

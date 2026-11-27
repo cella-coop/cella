@@ -1,5 +1,5 @@
 import type { Permission } from '@cella/org-actions'
-import type { Db, Judged } from '@cella/org-db'
+import { whole, type Db, type Judged } from '@cella/org-db'
 import { sentences } from '@cella/org-policy'
 import type { Held, Seat } from '@cella/org-circle/models'
 import type { Power } from '../models/power.ts'
@@ -37,7 +37,7 @@ export async function held(db: Db, member: string): Promise<Held[]> {
   )
   // Each mandate reads as its policy's sentence, from the register.
   const read = await sentences(db, rows.map((r) => r.policy))
-  return rows.map((r) => ({ ...r, sentence: read.get(r.policy) ?? r.policy, limit: r.limit === null ? null : Number(r.limit) }))
+  return rows.map((r) => ({ ...r, sentence: read.get(r.policy) ?? r.policy, limit: whole(r.limit, true) }))
 }
 
 // Every power a person holds on the verdict date and what through, as
@@ -69,8 +69,7 @@ export async function powers(db: Db, member: string): Promise<Power[]> {
      ORDER BY power, "right" NULLS FIRST, "circleName", tenure NULLS LAST, mandate`,
     [member],
   )
-  const amount = (v: number | string | null) => (v === null ? null : Number(v))
-  return rows.map((r) => ({ ...r, limit: amount(r.limit), budget: amount(r.budget) }))
+  return rows.map((r) => ({ ...r, limit: whole(r.limit, true), budget: whole(r.budget, true) }))
 }
 
 // The circles each member sits in now, by address.

@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Granted, Held, Pot } from '../models/share.ts'
 
 // What each project has shared out, by project, nothing where it has
@@ -29,12 +29,12 @@ export async function pot(db: Db, project: string): Promise<Pot> {
     [project],
   )
   const r = rows[0]
-  const n = (x: string | null | undefined) => (x === null || x === undefined ? null : Number(x))
+  const n = (x: string | null | undefined) => whole(x, true)
   return {
     budget: n(r?.budget),
-    shared: Number(r?.shared ?? 0),
+    shared: whole(r?.shared ?? 0),
     remaining: n(r?.remaining),
-    shares: shares.map((s) => ({ ...s, amount: Number(s.amount) })),
+    shares: shares.map((s) => ({ ...s, amount: whole(s.amount) })),
     members,
     archived: r?.archived ?? false,
     lead: leads[0] ?? null,
@@ -50,5 +50,5 @@ export async function held(db: Db, member: string): Promise<Held[]> {
      WHERE s.member = $1 ORDER BY s.granted DESC, s.id DESC`,
     [member],
   )
-  return rows.map((r) => ({ ...r, amount: Number(r.amount) }))
+  return rows.map((r) => ({ ...r, amount: whole(r.amount) }))
 }

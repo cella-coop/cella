@@ -38,8 +38,10 @@ units by its `exponent`, `base`, the euro as `cella.base()` gives it,
 unless it names another, refused unless it is more than nothing where
 `positive` holds, as every slice's form reads one; `hundredths(typed)`,
 a percentage, `5,5` or `20`, in whole hundredths of a percent (550,
-2000), as a VAT rate rides in a signed request; the exponents those of
-`cella.currency`, which a slice test checks ([money](../../../../_corpus/doc/architecture.md#money)); and `Done`, a write's outcome made plain:
+2000), as a VAT rate rides in a signed request; `plus(...amounts)`, a sum of them refused past 2^53; `whole(v, nullable?)`, money
+read back from SQL, a `bigint` or a `numeric` sum `pg` gives as text, as a
+number, refused for a fraction or past 2^53, never `Number()`; the
+exponents those of `cella.currency`, which a slice test checks ([money](../../../../_corpus/doc/architecture.md#money)); and `Done`, a write's outcome made plain:
 settled, pending, refused, or failed before any verdict, with its
 effects, settled or forgone, which `done` reads beside the outcome `write`
 returned.

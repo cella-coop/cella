@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Commissioned, For } from '../models/commission.ts'
 
 // The contact each project is for, by project: its name, and its id, by
@@ -23,5 +23,5 @@ export async function commissioned(db: Db, contact: string): Promise<Commissione
      WHERE m.contact = $1 ORDER BY p.started DESC, p.id`,
     [contact],
   )
-  return rows.map((r) => ({ ...r, budget: r.budget === null ? null : Number(r.budget) }))
+  return rows.map((r) => ({ ...r, budget: whole(r.budget, true) }))
 }

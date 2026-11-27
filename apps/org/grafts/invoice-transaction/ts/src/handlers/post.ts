@@ -1,5 +1,5 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { write, type Db, type Deps, type Write } from '@cella/org-db'
+import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { issuing, paying, voiding } from '@cella/org-invoice/api'
 import type { Issue, Issued, Paid, Payment, Void, Voided } from '@cella/org-invoice/models'
 import { logged, record } from '@cella/org-transaction/api'
@@ -18,7 +18,7 @@ async function posted(tx: Db, invoice: string, event: Event, date: string, label
       : 'SELECT account, side, cents FROM invoice_transaction.lines($1, $2)',
     event === 'payment' ? [payment] : [invoice, event],
   )
-  const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
+  const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))
   const { rows: [{ currency }] } = await tx.query<{ currency: string }>('SELECT currency FROM invoice.invoice WHERE id = $1', [invoice])
   const posting = { date, label, lines, currency }
   const { entry } = await record(tx, posting)

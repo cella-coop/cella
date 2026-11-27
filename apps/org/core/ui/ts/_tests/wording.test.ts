@@ -23,6 +23,11 @@ test('a wording reads as its text, each marked value a part of its own in plain 
       ['day', '1 Nov 2026'],
     ],
   )
+  const typed = (literal: string) => parts(`up to {limit: ${literal}}`)[1]
+  const shownOf = (literal: string) => { const p = typed(literal); return 'shown' in p ? p.shown : '' }
+  assert.match(shownOf('5 000 ISK'), /5\D000\DISK/, 'an amount in its own currency, by its exponent')
+  assert.match(shownOf('1,234 KWD'), /1,234\DKWD/)
+  assert.equal(shownOf('1.234 EUR'), '1.234 EUR', 'more decimals than its currency has is shown as written')
   assert.deepEqual(parts('No value here.'), [{ text: 'No value here.' }])
   assert.equal(marked('The {rate: 20 %} rate'), true)
   assert.equal(marked('No value here.'), false)

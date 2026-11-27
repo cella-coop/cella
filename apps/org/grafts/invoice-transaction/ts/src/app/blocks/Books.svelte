@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Section, Table, type Column } from '@cella/org-ui'
+  import { Field, Form, Section, Table, sign, type Column } from '@cella/org-ui'
   import type { Posted } from '../../models/posting.ts'
 
   // The entries the invoice's events posted, and the writes that post
@@ -25,7 +25,7 @@
 <Section title="Record a payment">
   <Form action="payment" submit="Record payment">
     <Field label="Received on" name="at" type="date" required />
-    <Field label="Amount, €" name="amount" required />
+    <Field label="Amount, {sign()}" name="amount" required />
     <Field label="Method" name="method" options={methods} placeholder="How it was paid" required />
     <Field label="Bank reference" name="reference" required />
   </Form>

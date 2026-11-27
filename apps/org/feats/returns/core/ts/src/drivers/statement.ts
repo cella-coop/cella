@@ -2,7 +2,8 @@ import { whole, type Db, type Read } from '@cella/org-db'
 import type { Line, Sheet, Statement } from '../models/statement.ts'
 import { basis } from './terms.ts'
 
-const columns = `s.id, s.distribution, s.year, s.worker, s.amount, s.salary, s.hours, s.equal`
+const columns = `s.id, s.distribution, s.year, s.worker,
+  (SELECT d.currency FROM returns.distribution d WHERE d.id = s.distribution) AS currency, s.amount, s.salary, s.hours, s.equal`
 
 // A statement's figures as SQL gives them, minor units as text, read
 // whole, never through a float, or none where erasure redacted its part.

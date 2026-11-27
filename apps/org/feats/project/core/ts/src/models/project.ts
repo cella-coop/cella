@@ -8,6 +8,8 @@ export interface Project {
   circle: string | null
   started: string
   due: string | null
+  // The currency its budget is in, as minor units.
+  currency: string
   budget: number | null
   // Milestones: how many, and how many are complete.
   total: number

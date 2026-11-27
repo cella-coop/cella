@@ -26,6 +26,8 @@ export interface Listed {
   due: string
   label: string
   category: string
+  // The currency its figures are in, as minor units.
+  currency: string
   net: number
   vat: number | null
   total: number

@@ -20,6 +20,6 @@
   ]
 </script>
 
-<Panel title="Split" icon={icons.ChartPie} meta="of {money(data.surplus)}">
+<Panel title="Split" icon={icons.ChartPie} meta="of {money(data.surplus, data.currency)}">
   <Table dense {columns} rows={data.shares} totals={[{ label: 'Surplus', value: data.surplus, total: true }]} />
 </Panel>

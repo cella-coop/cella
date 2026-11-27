@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Note, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { Field, Form, Note, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
   import type { Account, Drawing } from '../../models/draw.ts'
 
   // A member's capital in the books and their draws on it: what they drew,
@@ -29,7 +29,7 @@
       <Note text="Frozen since this member left: it takes no draw, and what it held is repaid as the statutes say." />
     {:else if data.own && left}
       <Form action="draw" submit="Draw" tone="quiet" inline>
-        <Field label="Amount, €" name="amount" required />
+        <Field label="Amount, {sign()}" name="amount" required />
       </Form>
     {/if}
   </Section>

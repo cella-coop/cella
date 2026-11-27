@@ -1,3 +1,4 @@
+import { base, exponent } from '@cella/org-db'
 import { A4, Pdf, width, wrap, type Page, type Style } from '@cella/org-pdf'
 import type { Printed } from '../models/invoice.ts'
 
@@ -15,12 +16,14 @@ const floor = 110
 
 const nbsp = ' '
 
-// Cents as euros in English: €12,345.67.
-export function euros(cents: number): string {
-  const sign = cents < 0 ? '-' : ''
-  const abs = Math.abs(cents)
-  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-  return `${sign}€${whole}.${String(abs % 100).padStart(2, '0')}`
+// An amount in whole minor units of a currency, in English, by string,
+// never through a float: €12,345.67 in the euro, ISK 5,000 in another.
+export function money(minor: number, currency: string = base): string {
+  const places = exponent(currency)
+  const abs = String(Math.abs(minor)).padStart(places + 1, '0')
+  const whole = abs.slice(0, abs.length - places).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const frac = places ? `.${abs.slice(abs.length - places)}` : ''
+  return `${minor < 0 ? '-' : ''}${currency === 'EUR' ? '€' : `${currency}${nbsp}`}${whole}${frac}`
 }
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -76,7 +79,7 @@ function terms(p: Printed): string[] {
     `Payable by ${day(p.invoice.due)} at the latest. No discount for early payment.`,
     'Late payment incurs penalties at the European Central Bank’s refinancing rate plus 10 points ' +
       '(code de commerce, art. L441-10), due from the day after the due date, and, for a business client, ' +
-      `a fixed indemnity of ${euros(40_00)} for the costs of recovery (art. D441-5).`,
+      `a fixed indemnity of ${money(40_00, 'EUR')} for the costs of recovery (art. D441-5).`,
   ]
 }
 
@@ -144,9 +147,9 @@ export function pdf(p: Printed): Uint8Array {
     }
     text.forEach((t, n) => page.text(columns.description, y - n * 12, t, { size: 9.5 }))
     page.text(columns.quantity, y, decimal(l.quantity), { size: 9.5, align: 'right' })
-    page.text(columns.price, y, euros(l.unit_price), { size: 9.5, align: 'right' })
+    page.text(columns.price, y, money(l.unit_price, i.currency), { size: 9.5, align: 'right' })
     page.text(columns.rate, y, `${decimal(l.vat_rate)}%`, { size: 9.5, align: 'right' })
-    page.text(columns.amount, y, euros(l.amount), { size: 9.5, align: 'right' })
+    page.text(columns.amount, y, money(l.amount, i.currency), { size: 9.5, align: 'right' })
     y -= tall
     page.rule(margin, y + 8, right, y + 8, 0.3, 0.8)
   }
@@ -154,9 +157,9 @@ export function pdf(p: Printed): Uint8Array {
   // The totals: net, the VAT at each rate on its base, and the total due
   // (242 nonies A, I, 10° bis).
   const sums: [string, string, boolean][] = [
-    ['Total excl. VAT', euros(i.net), false],
-    ...p.taxed.map((t): [string, string, boolean] => [`VAT ${decimal(t.rate)}% on ${euros(t.base)}`, euros(t.tax), false]),
-    ['Total incl. VAT', euros(i.total), true],
+    ['Total excl. VAT', money(i.net, i.currency), false],
+    ...p.taxed.map((t): [string, string, boolean] => [`VAT ${decimal(t.rate)}% on ${money(t.base, i.currency)}`, money(t.tax, i.currency), false]),
+    ['Total incl. VAT', money(i.total, i.currency), true],
   ]
   const lines = terms(p).flatMap((t) => wrap(t, room, { size: 8.5 }))
   if (y - sums.length * 16 - 30 - lines.length * 11 < floor) {

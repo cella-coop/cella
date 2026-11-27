@@ -1,16 +1,51 @@
-// Formats for what the shell shows. Amounts are cents and read as euros
-// the French way, as Lanterne writes them; dates are ISO days, shown and
-// typed in the app's locale.
+// Formats for what the shell shows. Amounts are whole minor units of their
+// document's currency, shown the French way, as Lanterne writes them, and
+// formatted from a decimal string, never through a float; dates are ISO
+// days, shown and typed in the app's locale.
 
 // The app's locale: how its days are written, shown and typed alike, so a
 // date field reads 16/10/2026 whatever the browser's own language.
 export const locale = 'en-GB'
 
-const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
+// The coop's base currency, which a document carries unless it says
+// otherwise, as the notary's `cella.base()` gives it.
+export const base = 'EUR'
+
 const days = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-export const money = (cents: unknown) =>
-  cents === null || cents === undefined || cents === '' ? '—' : euros.format(Number(cents) / 100)
+const currencyFormat = (currency: string) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency })
+
+// A currency's minor digits, its ISO 4217 exponent: 2 for EUR, 0 for ISK.
+export const places = (currency: string = base) => currencyFormat(currency).resolvedOptions().maximumFractionDigits ?? 2
+
+// Whole minor units as the decimal string of `exponent` minor digits, by
+// string alone: `-1250` at 2 is `-12.50`.
+export function decimalOf(minor: unknown, exponent: number): string {
+  const s = String(minor).trim()
+  if (!/^-?\d+$/.test(s)) {
+    return s
+  }
+  const neg = s.startsWith('-')
+  const digits = (neg ? s.slice(1) : s).padStart(exponent + 1, '0')
+  const whole = digits.slice(0, digits.length - exponent).replace(/^0+(?=\d)/, '')
+  const frac = exponent ? `.${digits.slice(digits.length - exponent)}` : ''
+  return `${neg ? '-' : ''}${whole}${frac}`
+}
+
+// An amount in whole minor units of `currency`, the base unless it names
+// another: `money(123456)` is 1 234,56 €, `money(5000, 'ISK')` 5 000 ISK.
+// Intl formats the decimal string exactly, so no float holds it.
+export const money = (minor: unknown, currency: string = base) => {
+  if (minor === null || minor === undefined || minor === '') {
+    return '—'
+  }
+  return currencyFormat(currency).format(decimalOf(minor, places(currency)) as unknown as number)
+}
+
+// The sign a label names a currency by: € for the euro, its code where it
+// has no sign of its own in the French way.
+export const sign = (currency: string = base) =>
+  currencyFormat(currency).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency
 
 export const date = (iso: unknown) => {
   if (!iso) {
@@ -150,6 +185,7 @@ export function show(value: unknown, kind?: string): string {
   }
   switch (kind) {
     case 'money':
+      // A value shown with no row has no document to name its currency: the base.
       return money(value)
     case 'date':
       return date(value)

@@ -43,11 +43,12 @@ export interface Posted {
 }
 
 // An entry as the journal lists it: what it moved, the sum of its debits,
-// in cents.
+// in the minor units of its currency.
 export interface Journaled {
   id: string
   date: string
   label: string
+  currency: string
   amount: number
   corrects: string | null
   receipt: number | null

@@ -2890,6 +2890,10 @@ carries the currency of the row it wrote, and a fold reads an entry
 without one as the base of its day, so a log written before the
 currency verifies unchanged and folds to the same rows.
 
+A page shows an amount in its document's currency through the kit's
+`money`, which formats its decimal string, and a form's label names that
+currency by its sign, never the euro written in.
+
 No amount passes through a float. SQL hands money to TypeScript as a
 whole number of minor units, `cella.minor(amount)` or a sum of them,
 never cast to `float8` nor divided down to major units, and TypeScript

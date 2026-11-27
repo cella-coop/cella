@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Note, Section, Stats } from '@cella/org-ui'
+  import { Field, Form, Note, Section, Stats, sign } from '@cella/org-ui'
   import type { Detail } from '../../models/project.ts'
 
   // The pot shares and time are spent against, as a figure. Setting it is
@@ -15,7 +15,7 @@
       <Stats items={[{ label: 'Budget', value: data.budget, kind: 'money' }]} />
     {/if}
     <Form action="budget" submit={data.budget === null ? 'Set budget' : 'Change budget'} tone="quiet" inline>
-      <Field label="Budget, €" name="amount" placeholder="48000" required />
+      <Field label="Budget, {sign(data.currency)}" name="amount" placeholder="48000" required />
     </Form>
   </Section>
 {/if}

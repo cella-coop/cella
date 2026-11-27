@@ -1,7 +1,7 @@
 import { whole, type Db, type Read } from '@cella/org-db'
 import type { Detail, Distribution, Share } from '../models/distribution.ts'
 
-const columns = `d.id, d.year, cella.minor(d.surplus) AS surplus, d.basis,
+const columns = `d.id, d.year, d.currency, cella.minor(d.surplus) AS surplus, d.basis,
   to_char(d.approved, 'YYYY-MM-DD') AS approved, to_char(d.distributed, 'YYYY-MM-DD') AS distributed,
   returns.share_of(d.id, 'work') AS work, returns.share_of(d.id, 'legal') AS legal,
   returns.share_of(d.id, 'development') AS development, returns.share_of(d.id, 'interest') AS interest`

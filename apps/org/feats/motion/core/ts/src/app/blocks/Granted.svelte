@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Note } from '@cella/org-ui'
+  import { Field, Note, sign } from '@cella/org-ui'
   import { usePut } from '../../hooks/usePut.ts'
 
   // What a grant or a change grants, as typed: the power and what it
@@ -18,8 +18,8 @@
 
 <Field label="Power" name="arg.power" placeholder="approve-time" required bind:value={state.power} />
 <Field label="Grants" name="arg.text" placeholder="approve timesheets" wide bind:value={state.text} />
-<Field label="Limit per write, €" name="arg.limit" type="number" bind:value={state.limit} />
-<Field label="Budget, €" name="arg.budget" type="number" bind:value={state.budget} />
+<Field label="Limit per write, {sign()}" name="arg.limit" type="number" bind:value={state.limit} />
+<Field label="Budget, {sign()}" name="arg.budget" type="number" bind:value={state.budget} />
 <Field label="Budget per" name="arg.per" options={pers} placeholder="—" bind:value={state.per} />
 <Field label="Covers" name="arg.scope" options={scopes} placeholder="the whole coop" bind:value={state.scope} />
 <Field label="From" name="arg.from" type="date" bind:value={state.from} />

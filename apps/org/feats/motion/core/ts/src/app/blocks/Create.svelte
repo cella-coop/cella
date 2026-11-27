@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Who } from '@cella/org-ui'
+  import { Field, Form, Who, sign } from '@cella/org-ui'
   import type { Motion, Offered } from '../../models/motion.ts'
   import { useNewMotion } from '../../hooks/useNewMotion.ts'
 
@@ -29,7 +29,7 @@
       {#snippet help()}<Who who={{ kind: 'help', label: f.label, text: f.help }} />{/snippet}
       <Field label={f.label} value={state.choices(f)?.[0]?.label ?? ''} readonly hint={f.help ? help : undefined} />
     {:else}
-      <Field label={f.label} name="arg.{f.name}" type={f.type === 'money' ? 'number' : f.type} options={state.choices(f)} placeholder={state.choices(f) ? 'Choose…' : undefined} required={!f.optional} />
+      <Field label={f.type === 'money' ? `${f.label}, ${sign()}` : f.label} name="arg.{f.name}" type={f.type === 'money' ? 'number' : f.type} options={state.choices(f)} placeholder={state.choices(f) ? 'Choose…' : undefined} required={!f.optional} />
     {/if}
   {/each}
   <Field label="Body" name="body" rows={4} wide />

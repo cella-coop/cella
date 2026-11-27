@@ -1,7 +1,7 @@
 import { numbered, whole, type Db, type Read } from '@cella/org-db'
 import type { Booked, Detail, Journaled } from '../models/transaction.ts'
 
-const listed = `e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, e.corrects, e.receipt::int AS receipt,
+const listed = `e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, e.currency, e.corrects, e.receipt::int AS receipt,
   transaction.amount(e.id) AS amount`
 
 // The journal as the collection lists it, the latest entry first.

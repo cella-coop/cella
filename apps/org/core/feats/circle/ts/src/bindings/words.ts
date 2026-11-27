@@ -1,9 +1,10 @@
 import { money } from '@cella/org-ui'
 import type { Standing } from '../models/circle.ts'
 
-// A mandate's cap in words: a limit a write, a budget a period, or none.
-export const cap = (m: Pick<Standing, 'limit' | 'budget' | 'per'>) =>
-  m.limit !== null ? `up to ${money(m.limit)} a write` : m.budget !== null ? `within ${money(m.budget)} a ${m.per}` : 'uncapped'
+// A mandate's cap in words, in its currency: a limit a write, a budget a
+// period, or none.
+export const cap = (m: Pick<Standing, 'limit' | 'budget' | 'per' | 'currency'>) =>
+  m.limit !== null ? `up to ${money(m.limit, m.currency)} a write` : m.budget !== null ? `within ${money(m.budget, m.currency)} a ${m.per}` : 'uncapped'
 
 // What a mandate covers in words, a circle by its name where it is read.
 export const covers = (m: Pick<Standing, 'scope'> & { scopeName?: string | null }) =>

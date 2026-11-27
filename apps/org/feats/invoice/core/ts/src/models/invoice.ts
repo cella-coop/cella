@@ -20,6 +20,8 @@ export interface Listed {
   due: string
   bill_to: string
   label: string
+  // The currency its amounts are in, as minor units.
+  currency: string
   total: number
   paid: number
   owed: number

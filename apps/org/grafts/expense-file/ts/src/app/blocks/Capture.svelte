@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form } from '@cella/org-ui'
+  import { Field, Form, sign } from '@cella/org-ui'
   import { categories, type Expense } from '@cella/org-expense/models'
 
   // A new expense, the acting member's own, as a draft, with its receipt
@@ -13,7 +13,7 @@
   <Field label="What for" name="label" required wide />
   <Field label="Spent on" name="day" type="date" value={about.today} required />
   <Field label="Category" name="category" {options} value={options[0].value} />
-  <Field label="Amount before VAT, €" name="net" required />
-  <Field label="Deductible VAT, €" name="vat" placeholder="0" />
+  <Field label="Amount before VAT, {sign()}" name="net" required />
+  <Field label="Deductible VAT, {sign()}" name="vat" placeholder="0" />
   <Field label="Receipt" name="file" type="file" accept="image/*,application/pdf" />
 </Form>

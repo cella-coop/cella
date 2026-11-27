@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, verb, Field, Form } from '@cella/org-ui'
+  import { Button, verb, Field, Form, sign } from '@cella/org-ui'
   import type { Issuing, Listed } from '../../models/invoice.ts'
   import { useIssue } from '../../hooks/useIssue.ts'
 
@@ -20,7 +20,7 @@
   {#each issue.lines as line, i (line.key)}
     <Field label="Line {i + 1}" name="description" placeholder="Description" required wide />
     <Field label="Quantity" name="quantity" value="1" required />
-    <Field label="Unit price, €" name="unit_price" placeholder="1200.00" required />
+    <Field label="Unit price, {sign()}" name="unit_price" placeholder="1200.00" required />
     <Field label="VAT %" name="vat_rate" value="20" required />
     {#if issue.lines.length > 1}
       <Button lead={verb('Remove line')} onclick={() => issue.remove(line.key)}>Remove line</Button>

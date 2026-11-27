@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Button, verb, Note, Section, Table, money, type Column } from '@cella/org-ui'
+  import { Button, verb, Note, Section, Table, base, decimalOf, money, places, type Column } from '@cella/org-ui'
   import { verifiedTone, type Figure } from '../../models/returns.ts'
 
   // A year's return to the federation: each figure, the law it answers
   // to and whether that was checked, and the whole as CSV to file.
   let { data, id }: { data: Figure[]; id: string } = $props()
 
-  const shown = (f: Figure) => (f.unit === 'cents' ? money(Number(f.value)) : f.unit === 'percent' ? `${f.value} %` : (f.value ?? ''))
+  const shown = (f: Figure) => (f.unit === 'cents' ? money(f.value) : f.unit === 'percent' ? `${f.value} %` : (f.value ?? ''))
   const columns: Column<Figure>[] = [
     { key: 'label', label: 'Figure', value: (f) => f.label },
     { key: 'value', label: 'Value', value: shown },
@@ -17,7 +17,7 @@
   const csv = $derived(
     [
       ['figure', 'label', 'value', 'unit', 'source', 'checked'],
-      ...data.map((f) => [f.id, f.label, f.unit === 'cents' ? (Number(f.value) / 100).toFixed(2) : f.value, f.unit === 'cents' ? 'EUR' : f.unit, f.source, f.verified ? 'yes' : 'no']),
+      ...data.map((f) => [f.id, f.label, f.unit === 'cents' ? decimalOf(f.value, places(base)) : f.value, f.unit === 'cents' ? base : f.unit, f.source, f.verified ? 'yes' : 'no']),
     ]
       .map((row) => row.map(cell).join(','))
       .join('\r\n'),

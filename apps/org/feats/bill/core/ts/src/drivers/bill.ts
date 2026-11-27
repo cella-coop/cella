@@ -6,7 +6,7 @@ import { categories, type Detail, type Lined, type Listed, type Recording } from
 // day (`cella.verdict_date()`): a read, so no guard depends on it.
 const standing = `CASE WHEN b.status <> 'paid' AND b.due < cella.verdict_date() THEN 'overdue' ELSE b.status END`
 const fields = (category: string) => `b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued,
-  to_char(b.due, 'YYYY-MM-DD') AS due, b.label, ${category} AS category,
+  to_char(b.due, 'YYYY-MM-DD') AS due, b.label, ${category} AS category, b.currency,
   cella.minor(b.net) AS net, cella.minor(b.vat) AS vat, cella.minor(b.total) AS total,
   b.status, ${standing} AS standing, to_char(b.recorded, 'YYYY-MM-DD') AS recorded, b.recorder,
   to_char(b.approved, 'YYYY-MM-DD') AS approved, b.approver, to_char(b.paid, 'YYYY-MM-DD') AS paid`

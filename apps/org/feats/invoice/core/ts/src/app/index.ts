@@ -51,7 +51,7 @@ export const app: App = {
         ],
         related: (i: Detail) => [{ label: 'Download PDF', sub: `${i.id}.pdf`, href: `/invoices/${i.id}/content` }],
         activity: (i: Detail) => [
-          ...i.payments.map((p) => ({ at: p.at, text: `received ${money(p.amount)}, ${p.reference}` })),
+          ...i.payments.map((p) => ({ at: p.at, text: `received ${money(p.amount, i.currency)}, ${p.reference}` })),
           ...(i.voided ? [{ at: i.voided, text: 'voided' }] : []),
           ...(i.sent ? [{ at: i.sent, text: 'sent' }] : []),
           { at: i.issued, text: 'issued' },

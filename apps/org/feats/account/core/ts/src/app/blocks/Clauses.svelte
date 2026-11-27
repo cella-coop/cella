@@ -11,7 +11,7 @@
   const shares = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const figures = $derived([
     { label: 'A share', value: data.share, kind: 'money' as const },
-    { label: 'Least subscription', value: `${shares(data.minimum, 'share', 'shares')} · ${money(data.minimum * data.share)}` },
+    { label: 'Least subscription', value: `${shares(data.minimum, 'share', 'shares')} · ${money(data.minimum * data.share, data.currency)}` },
     { label: 'Paid in', value: `≤ ${shares(data.instalments, 'instalment', 'instalments')}` },
     { label: 'Repaid after leaving', value: `${shares(data.delay, 'month', 'months')}` },
     { label: 'Repaid in', value: `≤ ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}` },
@@ -27,6 +27,6 @@
 >
   <Stats items={figures} />
   <Prose
-    text={`A share is worth ${money(data.share)}. An associate subscribes at least ${shares(data.minimum, 'share', 'shares')}, paid in at most ${shares(data.instalments, 'instalment', 'instalments')}. One who leaves is repaid ${data.delay} months after, in at most ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}.${data.interest === null ? '' : ` The capital earns at most ${data.interest} % interest a year.`}`}
+    text={`A share is worth ${money(data.share, data.currency)}. An associate subscribes at least ${shares(data.minimum, 'share', 'shares')}, paid in at most ${shares(data.instalments, 'instalment', 'instalments')}. One who leaves is repaid ${data.delay} months after, in at most ${shares(data.repayments, 'yearly repayment', 'yearly repayments')}.${data.interest === null ? '' : ` The capital earns at most ${data.interest} % interest a year.`}`}
   />
 </Panel>

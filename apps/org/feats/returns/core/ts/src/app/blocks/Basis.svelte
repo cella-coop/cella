@@ -13,7 +13,7 @@
     l.quantity === null
       ? '—'
       : l.basis === 'salary'
-        ? `${money(l.quantity)} paid`
+        ? `${money(l.quantity, data.currency)} paid`
         : l.basis === 'hours'
           ? `${Math.round(l.quantity / 6) / 10} h approved`
           : 'one part'

@@ -27,7 +27,7 @@
   ])
 </script>
 
-<Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total)}>
+<Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total, data.currency)}>
   <Table dense columns={lines} rows={data.lines} totals={rates.length > 1 ? [] : totals} />
   {#if rates.length > 1}<Table dense columns={taxed} rows={rates} {totals} />{/if}
 </Panel>

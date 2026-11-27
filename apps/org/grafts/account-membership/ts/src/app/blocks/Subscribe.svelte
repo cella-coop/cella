@@ -19,8 +19,8 @@
             state: data.shares > 0 ? 'done' : 'to do',
             detail:
               data.shares > 0
-                ? `${data.shares} shares of ${money(s.share)}, ${money(data.subscribed)}`
-                : `at least ${s.minimum} shares of ${money(s.share)}, ${money(s.minimum * s.share)}, called on admission; up to ${s.instalments} monthly instalments`,
+                ? `${data.shares} shares of ${money(s.share, s.currency)}, ${money(data.subscribed, s.currency)}`
+                : `at least ${s.minimum} shares of ${money(s.share, s.currency)}, ${money(s.minimum * s.share, s.currency)}, called on admission; up to ${s.instalments} monthly instalments`,
           },
         ],
   )

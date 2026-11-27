@@ -20,6 +20,6 @@
   ])
 </script>
 
-<Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total)}>
+<Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total, data.currency)}>
   <Table dense columns={lines} rows={data.lines} {totals} />
 </Panel>

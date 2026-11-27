@@ -18,6 +18,8 @@ export interface Capital {
 // before the first repayment and the yearly repayments.
 export interface Statutes {
   terms: string
+  // The currency the share's value, and so the capital, is in.
+  currency: string
   share: number
   minimum: number
   instalments: number

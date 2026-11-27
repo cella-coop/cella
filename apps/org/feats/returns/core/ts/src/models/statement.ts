@@ -9,6 +9,8 @@ export interface Statement {
   distribution: string
   year: number
   worker: string
+  // Its distribution's currency, which its amounts are minor units of.
+  currency: string
   // None where erasure redacted the parts it sums.
   amount: number | null
   salary: number | null

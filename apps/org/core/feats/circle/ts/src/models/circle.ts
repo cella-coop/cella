@@ -27,12 +27,14 @@ export interface Role {
 
 // A grant of one power to one grantee, here a role of the circle: the
 // values of the mandate policy that grants it, which it names by its id;
-// amounts in cents.
+// its cap in the minor units of its currency, the one its policy writes it
+// in, which a read that leaves it out reads as the base.
 export interface Mandate {
   id: string
   grantee: string
   power: string
   policy: string
+  currency?: string
   limit: number | null
   budget: number | null
   per: 'month' | 'year' | null

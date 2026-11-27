@@ -13,6 +13,6 @@
   ]
 </script>
 
-<Panel title="Lines" icon={icons.ArrowsLeftRight} count={data.lines.length} meta={money(data.amount)}>
+<Panel title="Lines" icon={icons.ArrowsLeftRight} count={data.lines.length} meta={money(data.amount, data.currency)}>
   <Table dense {columns} rows={data.lines} href={(l: Booked) => `/accounts/${l.account}`} />
 </Panel>

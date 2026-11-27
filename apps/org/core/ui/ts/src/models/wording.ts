@@ -1,4 +1,4 @@
-import { date, money, power } from './format.ts'
+import { date, money, places, power } from './format.ts'
 
 // A policy's legal wording as a reader sees it: its text, and each value
 // marked in it, `{role: print-buyer}`, as a part of its own, typed as
@@ -26,8 +26,17 @@ function typed(name: string, literal: string): Extract<Part, { name: string }> {
   if (name === 'particulars_siren' || name === 'particulars_capital') {
     return { name, type: 'text', literal, shown: literal }
   }
-  if (/^[0-9]+([.,][0-9]{1,2})?€$/.test(bare)) {
-    return { name, type: 'amount', literal, shown: money(Math.round(Number(bare.slice(0, -1).replace(',', '.')) * 100)) }
+  const amount = /^([0-9]+)(?:[.,]([0-9]+))?(€|[A-Z]{3})$/.exec(bare)
+  if (amount) {
+    // Shown in its currency from the decimal as written, by string; one
+    // with more decimals than its currency has, which the register refuses,
+    // is shown as written.
+    const currency = amount[3] === '€' ? 'EUR' : amount[3]
+    const frac = amount[2] ?? ''
+    if (frac.length > places(currency)) {
+      return { name, type: 'amount', literal, shown: literal }
+    }
+    return { name, type: 'amount', literal, shown: money(`${amount[1]}${frac.padEnd(places(currency), '0')}`, currency) }
   }
   if (/^[0-9]+([.,][0-9]+)?%$/.test(bare)) {
     return { name, type: 'share', literal, shown: literal }

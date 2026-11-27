@@ -101,7 +101,7 @@ const capped = <T extends Standing>(m: T): T => ({ ...m, limit: whole(m.limit, t
 const held = `m.id::text, m.grantee, coalesce(r.name, g.name, m.grantee) AS "granteeName",
   CASE WHEN r.id IS NULL THEN g.id WHEN r.circle <> '*' THEN r.circle END AS circle,
   m.issuer, coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName", m.parent::text, m.power, m.policy, m.procedure,
-  cella.minor(m."limit") AS "limit", cella.minor(m.budget) AS budget, m.per, m.scope,
+  m.currency, cella.minor(m."limit") AS "limit", cella.minor(m.budget) AS budget, m.per, m.scope,
   to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, to_char(m.revoked, 'YYYY-MM-DD') AS revoked,
   CASE WHEN m.revoked <= cella.verdict_date() AND (m.until IS NULL OR m.revoked <= m.until) THEN 'revoked'
        WHEN m.until <= cella.verdict_date() THEN 'expired'

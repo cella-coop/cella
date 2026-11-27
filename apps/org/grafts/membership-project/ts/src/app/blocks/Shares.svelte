@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { Field, Form, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
   import type { Granted, Pot } from '../../models/share.ts'
 
   // The project's budget split among the members who spend it, what is
@@ -28,7 +28,7 @@
   {#if data.budget !== null && !data.archived}
     <Form action="share" submit="Grant share" tone="quiet" inline>
       <Field label="Member" name="member" {options} placeholder="Choose a member" value="" required />
-      <Field label="Amount, €" name="amount" placeholder="1500" required />
+      <Field label="Amount, {sign()}" name="amount" placeholder="1500" required />
     </Form>
   {/if}
 </Section>

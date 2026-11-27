@@ -237,7 +237,7 @@ it opens on its Lines, its lines with their net, VAT and total ruled off
 under them, then its Payments, what was paid and is owed, its standing
 and due day at the panel's head, then the panels its extenders add and
 its Notes, its body; its postings are its Postings tab. `api/forms.ts` reads the shell's forms into the handlers' inputs,
-amounts typed in euros and VAT rates in percent (`5,5`), so a graft's writes read the same forms:
+amounts typed in the base currency, read by string into its minor units, and VAT rates in percent (`5,5`), so a graft's writes read the same forms:
 `invoice-transaction` replaces issue, payment and void with the writes
 that post them. Whom an invoice bills is `contact-invoice`'s.
 
@@ -254,7 +254,8 @@ the slice's `content` makes on the server from the invoice as issued
 (`printed`, then `pdf`, through [`@cella/org-pdf`](../../core/pdf/index.md))
 and whoever reads the invoice may open. It is in English, since the
 prototype is not bound to French law (the operator, 2026-10-25): its
-amounts read `€1,500.00`, its dates `24 October 2026`, its rates `5.5%`,
+amounts read in the invoice's currency, `€1,500.00` in the euro and
+`ISK 5,000` in another, written from its minor units by string, its dates `24 October 2026`, its rates `5.5%`,
 and its words "Net amount", "VAT 20% on …", "Total incl. VAT", "Payment
 terms". It prints, in English, the mentions a client's accountant
 checks: the list is the customs' control sheet of March 2026, which

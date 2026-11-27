@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Note, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { Field, Form, Note, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
   import { repaidTone, type Called, type Payment, type Repayment } from '../../models/capital.ts'
 
   // A member's capital paid in and out: their subscription, what they paid
@@ -39,7 +39,7 @@
     <Table columns={payments} rows={c.payments} href={(p: Payment) => `/transactions/${p.entry}`} />
     {#if c.unpaid}
       <Form action="pay" submit="Record a payment" tone="quiet" inline>
-        <Field label="Paid in, €" name="amount" required />
+        <Field label="Paid in, {sign()}" name="amount" required />
       </Form>
     {/if}
   </Section>

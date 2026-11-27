@@ -9,6 +9,8 @@ export type Kind = (typeof kinds)[number]
 export interface Distribution {
   id: string
   year: number
+  // The currency its surplus and parts are in, as minor units.
+  currency: string
   surplus: number
   basis: Basis
   approved: string | null

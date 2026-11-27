@@ -53,13 +53,15 @@ export function employing(input: Employ): Write<Credited> {
         ],
       }
       const { entry } = await record(tx, posting)
-      await tx.query(
-        `INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, amount, until, entry)
-         VALUES ($1, $2, $3, $4, cella.amount($5), $6, $7)`,
+      // In the distribution's currency, which its parts are in.
+      const made = await tx.query<{ currency: string }>(
+        `INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, currency, amount, until, entry)
+         VALUES ($1, $2, $3, $4, coalesce((SELECT d.currency FROM returns.distribution d WHERE d.id = $1), cella.base()), cella.amount($5), $6, $7)
+         RETURNING currency`,
         [input.distribution, input.member, p.account, p.shares, cents, p.until, entry],
       )
       const holds = await crediting(tx, input.member, p.shares)
-      return { ...input, account: p.account, shares: p.shares, amount: cents, until: p.until, entry, holds }
+      return { ...input, account: p.account, shares: p.shares, currency: made.rows[0].currency, amount: cents, until: p.until, entry, holds }
     },
     // The shares and their amount are the member's: the log keeps their
     // commitments, and the entry's lines as theirs (`logged`); what they
@@ -70,6 +72,7 @@ export function employing(input: Employ): Write<Credited> {
       entry: v.entry,
       motion: v.motion,
       account: v.account,
+      currency: v.currency,
       shares: personal('account_membership_returns_transaction.credit.shares', v.member, v.shares),
       amount: personal('account_membership_returns_transaction.credit.amount', v.member, v.amount),
       until: v.until,

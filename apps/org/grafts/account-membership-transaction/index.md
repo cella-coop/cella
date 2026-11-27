@@ -15,16 +15,17 @@ it builds on `account-membership` and `account-transaction`. Declared by
 `account_membership_transaction` (`sql/`):
 
 - `subscription`: each member's subscription, their capital account, the
-  shares, what they cost, what the exit cancelled unpaid and the entry
-  that posted them; `called`, each subscription against what is paid in
+  shares, what they cost in the `currency` of the capital terms governing
+  the day, what the exit cancelled unpaid and the entry that posted them; `called`, each subscription against what is paid in
   and left to pay.
-- `paid`: each payment in on a subscription, its member, its entry and
-  whether it came from the bank or was withheld from pay;
+- `paid`: each payment in on a subscription, its member, its entry, its
+  `currency`, the subscription's, and whether it came from the bank or
+  was withheld from pay;
   `paying(account, cents)`, the lines a payment in posts: `512` debited
   and `4562` credited, and `1012` debited and the associate's account
   credited, what it pays moving to their paid-up capital;
-  `pay_in(entry, member, amount, via)`, its published write of a
-  payment in, by which a graft above records one its entry posted, as
+  `pay_in(entry, member, amount, via, currency)`, its published write
+  of a payment in, in that currency, the coop's base where it names none, by which a graft above records one its entry posted, as
   `account-membership-payslip-transaction` records what a run's pay
   withheld.
 - `withdrawal`: each departed associate's withdrawal, its entry, once;
@@ -34,10 +35,12 @@ it builds on `account-membership` and `account-transaction`. Declared by
   as its owner, since whoever closed the motion may read no colleague's
   capital, and says no more than whether.
 - `repayment`: each repayment of a departed associate's capital, its
-  number, the day it falls due, its amount, and the entry and day that
+  number, the day it falls due, its amount in the subscription's
+  `currency`, and the entry and day that
   paid it, which `stays_repaid` keeps once paid; `owed`, each one's
   repayments, repaid and left.
-- `draw`: each draw, its member and its entry; `drawn`, each member's
+- `draw`: each draw, its member, its entry and its `currency`, the
+  member's allowance's, the coop's base where none is granted; `drawn`, each member's
   draws against their limit.
 
 The app role may select and insert, set what a subscription's exit
@@ -167,7 +170,8 @@ the entry it posts by `transaction.fold_record` and a subscription's
 capital account by `account.fold_holding`, as its handler calls
 `record` and `holding`; each payload keeps the entry it posts as
 `logged` gives it, and a subscription the account's label as its
-commitment. A payment in, a draw and a withdrawal post the member's own
+commitment; each carries the currency of the row it wrote, which its fold
+reads, the coop's base for an entry that names none. A payment in, a draw and a withdrawal post the member's own
 figures, each line naming them, so the entry keeps each line's amount as
 its commitment, which the line folds as. A payment in and a draw keep
 their amount as its commitment; a repayment is paid on its entry's day,

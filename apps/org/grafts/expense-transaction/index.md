@@ -7,6 +7,9 @@ An expense's approval and its reimbursement post balanced entries, in the
 same database transaction as the expense write and under the same
 verdict. Declared by `expense`.
 
+Each entry it posts is in the currency of the expense it posts, which the
+entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+
 ## Postings
 
 For a French SCOP's chart:

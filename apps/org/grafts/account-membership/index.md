@@ -17,7 +17,9 @@ member may draw, and the freeze when a member leaves. Declared by
   terms state it.
   The graft keeps no share value of its own.
 - `account_membership.allowance`: what each member may draw on their account,
-  granted in advance; the right `account.draw` spends.
+  granted in advance, in its `currency`, the coop's base unless it says
+  otherwise, its amount in that currency's minor units; the right
+  `account.draw` spends.
 - A capital account's holder is a member: the only write naming one is
   `account-membership-transaction`'s subscription of a member admitted,
   and the fixture check holds the seed's, so no trigger on the account

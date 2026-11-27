@@ -2880,6 +2880,16 @@ its currency, `3 000 €` or `3 000 EUR`, and the register keeps it in
 that currency's minor units beside its code
 ([policies](#policies)).
 
+The **currency belongs to the document**, never to each amount: every
+table holding a `cella.amount` carries `currency char(3) NOT NULL
+DEFAULT cella.base()`, the coop's base currency, the euro until its
+jurisdiction record holds it, or reaches a table that does by its
+foreign key, as an invoice's lines and payments reach the invoice, and
+all its amounts are in that currency. Every payload carrying an amount
+carries the currency of the row it wrote, and a fold reads an entry
+without one as the base of its day, so a log written before the
+currency verifies unchanged and folds to the same rows.
+
 ### Migrations
 
 Migrations cascade down the feat tree: a node's core first, the

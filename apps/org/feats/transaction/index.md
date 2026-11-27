@@ -14,8 +14,8 @@ truth for balances, which are summed from it and never stored.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| entry | `id`, `date`, `label`, `lines[]`, `corrects?` | `date` is the accounting date; `corrects` names an earlier entry of this journal |
-| line | `account`, `debit` or `credit`, `person?` | amounts in positive cents; `account` is a code, as text; `person` names whose own figure the line is, where it is a person's |
+| entry | `id`, `date`, `label`, `currency`, `lines[]`, `corrects?` | `date` is the accounting date; `currency` the entry's, its lines' amounts in its minor units: the document's it posts, or the coop's base, which the entry's payload carries, and always the base, since every balance sums the books' minor units: an entry in another currency is refused (`books_in_base`); `corrects` names an earlier entry of this journal |
+| line | `account`, `debit` or `credit`, `person?` | amounts in positive minor units of its entry's currency; `account` is a code, as text; `person` names whose own figure the line is, where it is a person's |
 
 A line names its account by code and holds no key into `account`; the
 `account-transaction` graft resolves the code and refuses one that does not

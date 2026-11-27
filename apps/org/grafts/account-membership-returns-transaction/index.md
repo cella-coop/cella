@@ -19,8 +19,9 @@ builds on `account-membership-returns` for the split and
 `account_membership_returns_transaction` (`sql/`):
 
 - `credit`: what each associate's part of a distribution's work share
-  bought: the shares, their value, the capital account they credit, the
-  day they are blocked until and the entry that posted them, one per
+  bought: the shares, their value in the distribution's `currency`,
+  which the employing write's payload carries, the capital account they
+  credit, the day they are blocked until and the entry that posted them, one per
   associate and distribution.
 - `employable(distribution)`: the associates whose part of a distributed
   split buys shares and who are not credited yet, in the order of their

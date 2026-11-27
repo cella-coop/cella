@@ -28,8 +28,15 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
         ],
       }
       const { entry } = await record(tx, posting)
-      await tx.query('INSERT INTO account_membership_transaction.draw (entry, member, amount) VALUES ($1, $2, cella.amount($3))', [entry, input.member, input.cents])
-      return { member: input.member, amount: input.cents, entry }
+      // In the currency of the member's allowance, the coop's base where
+      // none is granted.
+      const made = await tx.query<{ currency: string }>(
+        `INSERT INTO account_membership_transaction.draw (entry, member, currency, amount)
+         VALUES ($1, $2, coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $2), cella.base()), cella.amount($3))
+         RETURNING currency`,
+        [entry, input.member, input.cents],
+      )
+      return { member: input.member, currency: made.rows[0].currency, amount: input.cents, entry }
     },
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).

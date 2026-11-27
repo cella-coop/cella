@@ -96,8 +96,11 @@ export interface Archived {
   archived: string | null
 }
 
+// A budget as its entry keeps it: in the project's currency, which it
+// carries.
 export interface Budgeted extends Budget {
   circle: string
+  currency: string
 }
 
 export interface Icon {

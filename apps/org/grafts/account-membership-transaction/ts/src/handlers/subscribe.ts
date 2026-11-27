@@ -25,9 +25,10 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string; shares: number; name: string; value: string | null; flaw: string | null }>(
+      const { rows } = await tx.query<{ day: string; shares: number; name: string; value: string | null; currency: string; flaw: string | null }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day, m.shares, p.name,
                 account_membership.value(cella.verdict_date()) AS value,
+                coalesce((SELECT t.currency FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())), cella.base()) AS currency,
                 account.subscribe_flaw(m.shares, cella.verdict_date()) AS flaw
          FROM membership.member m JOIN person.person p ON p.address = m.address
          WHERE m.address = $1`,
@@ -38,7 +39,7 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
       // them (`account.subscribe_flaw`): nothing is written, and the guard
       // refuses, saying what would let it settle.
       if (!m || m.value === null || m.shares === 0 || m.flaw !== null) {
-        return { member: input.member, account: '', shares: m?.shares ?? 0, amount: 0, entry: '' }
+        return { member: input.member, account: '', shares: m?.shares ?? 0, currency: m?.currency ?? '', amount: 0, entry: '' }
       }
       const cents = m.shares * Number(m.value)
       label = `Capital — ${m.name}`
@@ -52,12 +53,14 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
         ],
       }
       const { entry } = await record(tx, posting)
+      // In the currency of the capital terms governing the day, which
+      // price the shares.
       await tx.query(
-        `INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, amount)
-         VALUES ($1, $2, $3, $4, cella.amount($5))`,
-        [input.member, account, m.shares, entry, cents],
+        `INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, currency, amount)
+         VALUES ($1, $2, $3, $4, $6, cella.amount($5))`,
+        [input.member, account, m.shares, entry, cents, m.currency],
       )
-      return { member: input.member, account, shares: m.shares, amount: cents, entry }
+      return { member: input.member, account, shares: m.shares, currency: m.currency, amount: cents, entry }
     },
     payload: (v) => ({
       ...v,

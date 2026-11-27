@@ -11,6 +11,7 @@ CREATE TABLE account_membership_returns_transaction.credit (
   member text NOT NULL,
   account text NOT NULL,
   shares integer NOT NULL CHECK (shares > 0),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL,
   until date NOT NULL,
   entry text NOT NULL,

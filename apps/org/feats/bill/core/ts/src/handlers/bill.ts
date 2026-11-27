@@ -33,7 +33,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
     op: 'bill:bill:record' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ id: string; circle: string; net: string; vat: string | null; total: string; issued: string; due: string; priced: Kept['priced'] }>(
+      const { rows } = await tx.query<{ id: string; circle: string; currency: string; net: string; vat: string | null; total: string; issued: string; due: string; priced: Kept['priced'] }>(
         `WITH lines AS (${priced('$7')}),
          sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines),
          made AS (
@@ -43,7 +43,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
                   cella.amount(sums.net + sums.vat), cella.verdict_date(), $8, coalesce($9, circle.assembly())
            FROM sums
            ON CONFLICT (supplier, reference) DO NOTHING
-           RETURNING id, circle, issued, due, net, vat, total
+           RETURNING id, circle, currency, issued, due, net, vat, total
          ),
          lined AS (
            INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
@@ -52,7 +52,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
            FROM made, lines
            RETURNING n, description, quantity, unit_price, amount, vat_rate
          )
-         SELECT id, circle, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
+         SELECT id, circle, currency, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
                 to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due,
                 (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
                    'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
@@ -64,8 +64,8 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
       const r = fresh
         ? rows[0]
         : (
-            await tx.query<{ id: string; circle: string; net: string; vat: string | null; total: string }>(
-              `SELECT id, circle, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total
+            await tx.query<{ id: string; circle: string; currency: string; net: string; vat: string | null; total: string }>(
+              `SELECT id, circle, currency, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total
                FROM bill.bill WHERE supplier = $1 AND reference = $2`,
               [input.supplier, input.reference],
             )
@@ -73,7 +73,7 @@ export const recording = (input: Incoming, actor: string): Write<Recorded> => {
       kept = fresh
         ? { supplier: input.supplier, reference: input.reference, issued: rows[0].issued, due: rows[0].due, label: input.label, category: input.category, priced: rows[0].priced }
         : null
-      return { bill: r.id, circle: r.circle, net: Number(r.net), vat: r.vat === null ? null : Number(r.vat), total: Number(r.total), merged: !fresh }
+      return { bill: r.id, circle: r.circle, currency: r.currency, net: Number(r.net), vat: r.vat === null ? null : Number(r.vat), total: Number(r.total), merged: !fresh }
     },
     // The bill's id and amounts, and for a bill not merged what its fold
     // records again. The supplier and the label are the books' mentions
@@ -91,12 +91,12 @@ export async function record(input: Incoming, deps: Deps): Out<'bill:bill:record
 // Moves a bill to a status on the verdict date and returns its owning
 // circle, its total and the day.
 async function move(tx: Db, bill: string, set: string, actor?: string): Promise<Acted> {
-  const { rows } = await tx.query<{ circle: string; total: string; day: string }>(
+  const { rows } = await tx.query<{ circle: string; currency: string; total: string; day: string }>(
     `UPDATE bill.bill SET ${set} WHERE id = $1
-     RETURNING circle, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
+     RETURNING circle, currency, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
     actor ? [bill, actor] : [bill],
   )
-  return { bill, circle: rows[0]?.circle ?? '', amount: Number(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
+  return { bill, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: Number(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
 }
 
 // Approves a recorded bill as the actor. The bill-transaction graft wraps

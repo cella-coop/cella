@@ -102,7 +102,7 @@ test('the credit that follows employs half of Hugo\'s part in whole shares, in a
   const credited = await employing({ distribution: '2025', member: hugo, motion: 'm-1' }).state(db, {} as never)
   assert.deepEqual(
     { ...credited, entry: undefined },
-    { distribution: '2025', member: hugo, motion: 'm-1', account: '101301', shares: 12, amount: 600_00, until: '2031-06-01', entry: undefined, holds: shares + 12 },
+    { distribution: '2025', member: hugo, motion: 'm-1', account: '101301', shares: 12, amount: 600_00, currency: 'EUR', until: '2031-06-01', entry: undefined, holds: shares + 12 },
   )
   const payload = { distribution: '2025', member: hugo, entry: credited.entry }
   assert.equal(await guard('account_membership_returns_transaction.employs', payload), null)

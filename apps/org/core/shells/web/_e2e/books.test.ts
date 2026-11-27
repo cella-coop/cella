@@ -94,7 +94,7 @@ test('issuing F-2026-0059 takes the next number and posts a balanced entry', asy
   assert.deepEqual(issued, {
     state: 'settled',
     entry: 2,
-    value: { invoice: 'F-2026-0059', issued: '2026-10-24', net: 1480_00, vat: 296_00, total: 1776_00, entry: 'je-0048' },
+    value: { invoice: 'F-2026-0059', currency: 'EUR', issued: '2026-10-24', net: 1480_00, vat: 296_00, total: 1776_00, entry: 'je-0048' },
   })
   assert.equal(Number((await one<{ next: number }>(`SELECT next FROM invoice.series WHERE name = 'F-2026'`)).next), 60)
   assert.deepEqual(await lines('je-0048'), [

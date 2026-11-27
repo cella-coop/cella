@@ -9,6 +9,7 @@ CREATE TABLE account_membership_payslip_transaction.plan (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   member text PRIMARY KEY,
   instalments integer NOT NULL CHECK (instalments > 0),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   each cella.amount NOT NULL,
   since date NOT NULL,
   prior integer NOT NULL CHECK (prior >= 0)
@@ -20,6 +21,7 @@ CREATE TABLE account_membership_payslip_transaction.withheld (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   month text NOT NULL,
   member text NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL,
   entry text NOT NULL,
   PRIMARY KEY (month, member)
@@ -70,6 +72,12 @@ BEGIN ATOMIC
   ORDER BY d.account, p.n;
 END;
 
+-- The currency an associate's instalments are in: their plan's, the
+-- coop's base where they have none.
+CREATE FUNCTION account_membership_payslip_transaction.currency_of(member text) RETURNS char(3)
+LANGUAGE sql STABLE
+RETURN coalesce((SELECT pl.currency FROM account_membership_payslip_transaction.plan pl WHERE pl.member = currency_of.member), cella.base());
+
 -- Once the payment's entry is posted, in the write that pays the run,
 -- each instalment it withheld is recorded in this graft's own withheld,
 -- and as paid in through their pay by account-membership-transaction's
@@ -80,10 +88,10 @@ CREATE FUNCTION account_membership_payslip_transaction.keeps(month text, entry t
 RETURNS TABLE (field text, subject text, cents bigint)
 LANGUAGE plpgsql AS $$
 BEGIN
-  INSERT INTO account_membership_payslip_transaction.withheld (month, member, amount, entry)
-  SELECT keeps.month, d.member, cella.amount(d.cents), keeps.entry
+  INSERT INTO account_membership_payslip_transaction.withheld (month, member, currency, amount, entry)
+  SELECT keeps.month, d.member, account_membership_payslip_transaction.currency_of(d.member), cella.amount(d.cents), keeps.entry
   FROM account_membership_payslip_transaction.due(keeps.month) d WHERE d.cents > 0;
-  PERFORM account_membership_transaction.pay_in(keeps.entry, w.member, w.amount, 'pay')
+  PERFORM account_membership_transaction.pay_in(keeps.entry, w.member, w.amount, 'pay', w.currency)
   FROM account_membership_payslip_transaction.withheld w WHERE w.month = keeps.month;
   RETURN QUERY
   SELECT x.field, w.member, cella.minor(w.amount)
@@ -187,4 +195,4 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 GRANT USAGE ON SCHEMA account_membership_payslip_transaction TO cella_app, cella_guards;
 GRANT SELECT ON account_membership_payslip_transaction.plan, account_membership_payslip_transaction.withheld TO cella_app, cella_guards;
 GRANT INSERT ON account_membership_payslip_transaction.plan, account_membership_payslip_transaction.withheld TO cella_app;
-GRANT UPDATE (instalments, each, since, prior) ON account_membership_payslip_transaction.plan TO cella_app;
+GRANT UPDATE (instalments, currency, each, since, prior) ON account_membership_payslip_transaction.plan TO cella_app;

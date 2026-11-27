@@ -47,6 +47,8 @@ export interface Approve {
 
 export interface Approved extends Approve {
   approved: string
+  // The currency its parts are in, its split's.
+  currency: string
 }
 
 // Distributing an approved split: posting it, citing the motion that
@@ -59,7 +61,9 @@ export interface Distribute {
 export interface Distributed extends Distribute {
   distributed: string
   year: number
+  // Its surplus, in the minor units of its currency.
   surplus: number
+  currency: string
 }
 
 // A year's split drafted for the assembly to approve: its surplus in
@@ -76,4 +80,6 @@ export interface Draft {
 
 export interface Drafted extends Draft {
   distribution: string
+  // The split's currency, the coop's base unless it says otherwise.
+  currency: string
 }

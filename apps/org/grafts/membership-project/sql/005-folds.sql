@@ -2,15 +2,17 @@
 -- (architecture.md, "Folds").
 
 -- membership-project:project:share: the share under the id the entry
--- names, of the amount it names, to its member from its project's
--- budget, granted on the day it names; the graft's trigger judges it
+-- names, of the amount it names in the currency it names, the coop's base
+-- where it names none, to its member from its project's budget, granted
+-- on the day it names; the graft's trigger judges it
 -- against the member and the pot again, as it did when it was granted.
 CREATE FUNCTION membership_project.fold_share(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO membership_project.share (id, project, member, amount, granted)
+  INSERT INTO membership_project.share (id, project, member, currency, amount, granted)
   VALUES ((fold_share.entry -> 'payload' ->> 'share')::bigint, fold_share.entry -> 'payload' ->> 'project',
-          fold_share.entry -> 'payload' ->> 'member', cella.amount((fold_share.entry -> 'payload' ->> 'amount')::bigint),
+          fold_share.entry -> 'payload' ->> 'member', coalesce(fold_share.entry -> 'payload' ->> 'currency', cella.base()),
+          cella.amount((fold_share.entry -> 'payload' ->> 'amount')::bigint),
           (fold_share.entry -> 'payload' ->> 'granted')::date);
 END;
 

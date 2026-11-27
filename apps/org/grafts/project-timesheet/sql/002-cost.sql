@@ -5,6 +5,7 @@
 CREATE TABLE project_timesheet.cost (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   since date PRIMARY KEY,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   hourly cella.amount NOT NULL
 );
 

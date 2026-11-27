@@ -12,6 +12,7 @@ CREATE TABLE project.project (
   summary text NOT NULL DEFAULT '',
   started date NOT NULL,
   due date,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   budget cella.amount,
   archived date
 );

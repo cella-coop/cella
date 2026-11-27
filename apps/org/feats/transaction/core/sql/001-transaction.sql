@@ -12,7 +12,11 @@ CREATE TABLE transaction.entry (
   date date NOT NULL,
   label text NOT NULL,
   corrects text REFERENCES transaction.entry,
-  receipt bigint
+  receipt bigint,
+  -- The books are kept in the coop's base currency: every balance sums
+  -- their minor units, so an entry in another is refused until the books
+  -- convert one, with its rate, into the base.
+  currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT books_in_base CHECK (currency = cella.base())
 );
 
 CREATE INDEX ON transaction.entry (corrects);

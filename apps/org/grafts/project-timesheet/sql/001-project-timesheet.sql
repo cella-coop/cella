@@ -17,6 +17,7 @@ CREATE INDEX ON project_timesheet.booking (project);
 CREATE TABLE project_timesheet.rate (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   since date PRIMARY KEY,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   hourly cella.amount NOT NULL
 );
 

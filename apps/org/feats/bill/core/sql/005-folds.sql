@@ -2,6 +2,7 @@
 -- before it (architecture.md, "Folds").
 
 -- bill:bill:record: the bill under the id the entry names, in its circle,
+-- in the currency the entry names, the coop's base where it names none,
 -- recorded on the entry's day by its actor, and its lines, as the entry
 -- keeps them; the feat's trigger puts each line in its bill's circle. A
 -- record that merged into a bill recorded before adds nothing.
@@ -13,9 +14,9 @@ BEGIN
   IF coalesce((p ->> 'merged')::boolean, false) THEN
     RETURN;
   END IF;
-  INSERT INTO bill.bill (id, supplier, reference, issued, due, label, category, net, vat, total, recorded, recorder, circle)
+  INSERT INTO bill.bill (id, supplier, reference, issued, due, label, category, currency, net, vat, total, recorded, recorder, circle)
   VALUES (p ->> 'bill', p ->> 'supplier', p ->> 'reference', (p ->> 'issued')::date, (p ->> 'due')::date, p ->> 'label',
-          p ->> 'category', cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
+          p ->> 'category', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
           cella.amount((p ->> 'total')::bigint), (entry ->> 'date')::date, entry ->> 'actor', p ->> 'circle');
   INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
   SELECT p ->> 'bill', p ->> 'circle', x.n, x.description, x.quantity, cella.amount(x.unit_price), cella.amount(x.amount), x.vat_rate

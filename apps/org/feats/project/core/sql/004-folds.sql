@@ -33,11 +33,13 @@ BEGIN ATOMIC
   WHERE project = fold_complete.entry -> 'payload' ->> 'project' AND n = (fold_complete.entry -> 'payload' ->> 'n')::integer;
 END;
 
--- project:project:budget: the pot set to the amount the entry names.
+-- project:project:budget: the pot set to the amount the entry names, in
+-- the currency it names, the coop's base where it names none.
 CREATE FUNCTION project.fold_budget(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  UPDATE project.project SET budget = cella.amount((fold_budget.entry -> 'payload' ->> 'amount')::bigint)
+  UPDATE project.project SET budget = cella.amount((fold_budget.entry -> 'payload' ->> 'amount')::bigint),
+    currency = coalesce(fold_budget.entry -> 'payload' ->> 'currency', cella.base())
   WHERE id = fold_budget.entry -> 'payload' ->> 'project';
 END;
 

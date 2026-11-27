@@ -9,7 +9,8 @@ type Event = 'issue' | 'payment' | 'void'
 
 // Posts what an invoice event puts in the books: the lines are
 // `invoice_transaction.lines` or `.payment_lines`, asked of the database,
-// recorded through the transaction feat and linked in `posting`.
+// recorded through the transaction feat in the invoice's currency and
+// linked in `posting`.
 async function posted(tx: Db, invoice: string, event: Event, date: string, label: string, payment?: number) {
   const { rows } = await tx.query<{ account: string; side: Line['side']; cents: string }>(
     event === 'payment'
@@ -18,7 +19,8 @@ async function posted(tx: Db, invoice: string, event: Event, date: string, label
     event === 'payment' ? [payment] : [invoice, event],
   )
   const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
-  const posting = { date, label, lines }
+  const { rows: [{ currency }] } = await tx.query<{ currency: string }>('SELECT currency FROM invoice.invoice WHERE id = $1', [invoice])
+  const posting = { date, label, lines, currency }
   const { entry } = await record(tx, posting)
   await tx.query(
     'INSERT INTO invoice_transaction.posting (entry, invoice, event, payment) VALUES ($1, $2, $3, $4)',

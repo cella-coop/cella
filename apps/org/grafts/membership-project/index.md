@@ -12,7 +12,8 @@ a power covers ([circles](#circles)). Declared by `project`.
 
 `membership_project` (`sql/`):
 
-- `membership_project.share`: a project, a member, an amount in cents and the
+- `membership_project.share`: a project, a member, an amount in the minor
+  units of its currency, the project's, which its entry carries, and the
   day it was granted, with no foreign key into either feat. A trigger
   refuses a share to a member who is not active, from a project that is
   archived or has no budget, or beyond what is left of the budget

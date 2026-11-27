@@ -14,9 +14,9 @@ a payroll integration computes them line by line.
 | Entity | Fields | Notes |
 |---|---|---|
 | terms | `employee`, `employer`, `ratio` | the contributions' rates on gross pay, in percent, and the widest ratio between the highest and the lowest salary |
-| salary | `member`, `from`, `until?`, `gross` | a monthly gross salary from a day on, until its last day where it has one; in force on each day between, both included |
+| salary | `member`, `from`, `until?`, `currency`, `gross` | a monthly gross salary from a day on, until its last day where it has one; in force on each day between, both included; `currency` the salary's, the coop's base unless it says otherwise |
 | run | `month`, `generated`, `approved?`, `approver?`, `paid?` | one per month |
-| payslip | `month`, `member`, `minutes?`, `gross`, `employee`, `employer`, `net` | amounts in cents; net is gross less the employee's contributions; minutes are the worker's approved month's |
+| payslip | `month`, `member`, `minutes?`, `currency`, `gross`, `employee`, `employer`, `net` | `currency` its salary's, which the run's entry carries for each payslip and for the run's gross, and its amounts in that currency's minor units; net is gross less the employee's contributions; minutes are the worker's approved month's |
 
 A salary and a payslip name their worker by address, as text, in a
 column still called `member`; that it is a worker's, employed in the

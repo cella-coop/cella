@@ -220,7 +220,7 @@ test('the log commits to pay, time and capital: October\'s payslips, Thomas\'s d
   }
   assert.equal(run.form.gross, 28_200_00, 'the run\'s totals, figures of the books, stay as given')
   const his = (await opened(run.n)).figures.find((f: { member: string }) => f.member === thomas)
-  assert.deepEqual(his, { member: thomas, gross: 250000, employee: 55000, employer: 100000, net: 195000 })
+  assert.deepEqual(his, { member: thomas, currency: 'EUR', gross: 250000, employee: 55000, employer: 100000, net: 195000 })
 
   const drawn = await logged('account:account:draw')
   assert.match(drawn.form.amount.$commit, commitment)

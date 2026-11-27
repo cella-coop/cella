@@ -11,9 +11,9 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF (NEW.id, NEW.series, NEW.number, NEW.issued, NEW.due, NEW.bill_to, NEW.bill_address, NEW.label,
-      cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total))
+      NEW.currency, cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total))
     IS DISTINCT FROM (OLD.id, OLD.series, OLD.number, OLD.issued, OLD.due, OLD.bill_to, OLD.bill_address, OLD.label,
-      cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total))
+      OLD.currency, cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total))
   THEN
     RAISE EXCEPTION '% is issued and never changes; void it and reissue', OLD.id
       USING ERRCODE = 'triggered_action_exception';

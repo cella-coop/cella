@@ -33,8 +33,12 @@ BEGIN ATOMIC
     WHEN v."limit" IS NOT NULL AND v.budget IS NOT NULL THEN 'a mandate caps by a limit per write or by a budget, not both'
     WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
       THEN 'a limit is an amount, as 3 000 €, not ' || v."limit"
+    WHEN v."limit" IS NOT NULL AND (SELECT t.currency FROM policy.typed('limit', v."limit") t) <> cella.base()
+      THEN 'a limit is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
     WHEN v.budget IS NOT NULL AND (SELECT t.type FROM policy.typed('budget', v.budget) t) <> 'amount'
       THEN 'a budget is an amount, as 1 000 €, not ' || v.budget
+    WHEN v.budget IS NOT NULL AND (SELECT t.currency FROM policy.typed('budget', v.budget) t) <> cella.base()
+      THEN 'a budget is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v.budget
     WHEN (v.budget IS NULL) <> (v.per IS NULL) OR v.per NOT IN ('month', 'year') THEN 'a budget runs per month or per year'
     WHEN v.procedure IS NOT NULL AND btrim(v.procedure) !~ '^[a-z][a-z-]*$'
       THEN 'a mandate names its procedure in lower case, as {procedure: ordinary}, not ' || v.procedure
@@ -67,6 +71,8 @@ BEGIN ATOMIC
     WHEN coalesce(v.power, '') !~ '^[a-z][a-z-]*$' THEN 'a right names its power in lower case, as {power: log-time}'
     WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
       THEN 'a limit is an amount, as 3 000 €, not ' || v."limit"
+    WHEN v."limit" IS NOT NULL AND (SELECT t.currency FROM policy.typed('limit', v."limit") t) <> cella.base()
+      THEN 'a limit is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
   END
   FROM (
     SELECT marked ->> 'right' AS "right", marked ->> 'power' AS power, marked ->> 'limit' AS "limit"
@@ -79,10 +85,12 @@ END;
 
 -- A mandate or right policy's values as the register types them: its
 -- grantee, the role or the circle it marks, or its right, its power, its
--- limit or budget in cents and its period, its procedure, its scope, and
--- its days.
+-- limit or budget in the minor units of its currency and its period, its
+-- procedure, its scope, its days, and the currency its limit or budget is
+-- written in, null where it marks neither.
 CREATE FUNCTION circle_policy.mandated(ref text) RETURNS TABLE (
-  grantee text, "right" text, power text, "limit" bigint, budget bigint, per text, procedure text, scope text, "from" date, until date
+  grantee text, "right" text, power text, "limit" bigint, budget bigint, per text, procedure text, scope text, "from" date, until date,
+  currency char(3)
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -94,7 +102,8 @@ BEGIN ATOMIC
          max(v.value #>> '{}') FILTER (WHERE v.name = 'per'),
          max(btrim(v.value #>> '{}')) FILTER (WHERE v.name = 'procedure'),
          max(btrim(v.value #>> '{}')) FILTER (WHERE v.name = 'scope'),
-         p.applies, p.ends
+         p.applies, p.ends,
+         max(v.currency) FILTER (WHERE v.name IN ('limit', 'budget') AND v.type = 'amount')
   FROM policy.policy p
   LEFT JOIN policy.value v ON v.policy = p.id
   WHERE p.id = mandated.ref AND p.kind IN ('mandate', 'right')
@@ -417,11 +426,11 @@ BEGIN
   END IF;
   IF k = 'mandate' THEN
     SELECT circle.issue(ref, m.grantee, p.circle, circle_policy.parent_of(ref), m.power, cella.amount(m."limit"), cella.amount(m.budget),
-                        m.per, m.procedure, m.scope, m."from", m.until) INTO made
+                        m.per, m.procedure, m.scope, m."from", m.until, m.currency) INTO made
     FROM circle_policy.mandated(ref) m
     JOIN policy.policy p ON p.id = ref;
   ELSE
-    PERFORM circle.give(ref, m."right", m.power, cella.amount(m."limit"), m."from", m.until)
+    PERFORM circle.give(ref, m."right", m.power, cella.amount(m."limit"), m."from", m.until, m.currency)
     FROM circle_policy.mandated(ref) m;
   END IF;
   RETURN QUERY SELECT made, gone;

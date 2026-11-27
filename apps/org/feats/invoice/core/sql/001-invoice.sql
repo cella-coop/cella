@@ -25,6 +25,7 @@ CREATE TABLE invoice.invoice (
   due date NOT NULL,
   bill_to text NOT NULL,
   label text NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   net cella.amount NOT NULL,
   vat cella.amount,
   total cella.amount NOT NULL,

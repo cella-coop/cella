@@ -1,11 +1,14 @@
 +++
 title = "payslip-transaction"
-updated = 2026-11-24
+updated = 2026-12-01
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
 database transaction as the run write and under the same verdict.
 Declared by `payslip`.
+
+Each entry it posts is in the currency of the run it posts, its
+payslips', which the entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
 
 ## Postings
 

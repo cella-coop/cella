@@ -17,7 +17,8 @@ and writes the other, through the circles' writes.
 
 `circle_policy` (`sql/`) holds no table, only what reads both:
 
-- `001-circle-policy.sql`: a policy's values as the register types them
+- `001-circle-policy.sql`: a policy's values as the register types them,
+  a mandate's or a right's cap with the currency it is written in
   (`circle_policy.mandated`, `circle_policy.disclosure_of`,
   `circle_policy.publication_of`, `circle_policy.particulars_of`,
   `circle_policy.marks_of`), what is wrong

@@ -17,6 +17,7 @@ CREATE TABLE bill.bill (
   due date NOT NULL,
   label text NOT NULL CHECK (label <> ''),
   category text NOT NULL CHECK (category ~ '^6[0-9]+$'),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   net cella.amount NOT NULL,
   vat cella.amount,
   total cella.amount NOT NULL,
@@ -108,9 +109,9 @@ BEGIN
     RAISE EXCEPTION '% was recorded and is never deleted', OLD.id
       USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF (NEW.id, NEW.supplier, NEW.reference, NEW.issued, NEW.due, NEW.label, NEW.category,
+  IF (NEW.id, NEW.supplier, NEW.reference, NEW.issued, NEW.due, NEW.label, NEW.category, NEW.currency,
       cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total), NEW.recorded, NEW.recorder)
-    IS DISTINCT FROM (OLD.id, OLD.supplier, OLD.reference, OLD.issued, OLD.due, OLD.label, OLD.category,
+    IS DISTINCT FROM (OLD.id, OLD.supplier, OLD.reference, OLD.issued, OLD.due, OLD.label, OLD.category, OLD.currency,
       cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total), OLD.recorded, OLD.recorder)
   THEN
     RAISE EXCEPTION '% was recorded: its figures never change', OLD.id
@@ -128,7 +129,7 @@ BEGIN
 END
 $$;
 
-CREATE TRIGGER moves BEFORE UPDATE OF circle, id, supplier, reference, issued, due, label, category, net, vat, total, status, recorded, recorder, approved, approver, paid OR DELETE ON bill.bill
+CREATE TRIGGER moves BEFORE UPDATE OF circle, id, supplier, reference, issued, due, label, category, currency, net, vat, total, status, recorded, recorder, approved, approver, paid OR DELETE ON bill.bill
   FOR EACH ROW EXECUTE FUNCTION bill.moves();
 CREATE TRIGGER moves BEFORE UPDATE OR DELETE ON bill.line
   FOR EACH ROW EXECUTE FUNCTION bill.moves();

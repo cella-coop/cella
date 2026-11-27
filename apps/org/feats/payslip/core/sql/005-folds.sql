@@ -2,9 +2,9 @@
 -- state before it (architecture.md, "Folds").
 
 -- payslip:run:generate: the run, prepared on the entry's day, and a
--- payslip for each member its figures name, every figure as its
--- commitment, since `payslip.due` reads salaries the log keeps no value
--- of.
+-- payslip for each member its figures name, in the currency they name,
+-- the coop's base where they name none, every figure as its commitment,
+-- since `payslip.due` reads salaries the log keeps no value of.
 CREATE FUNCTION payslip.fold_generate(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -15,7 +15,8 @@ BEGIN
   INSERT INTO payslip.run (month, generated) VALUES (p ->> 'month', (entry ->> 'date')::date);
   FOR f IN SELECT x FROM jsonb_array_elements(p -> 'figures') x LOOP
     PERFORM cella.commits('payslip.payslip.' || c, f ->> 'member', n, f -> c) FROM unnest(ARRAY['gross', 'employee', 'employer', 'net']) c;
-    INSERT INTO payslip.payslip (month, member, gross, employee, employer, net) VALUES (p ->> 'month', f ->> 'member', NULL, NULL, NULL, NULL);
+    INSERT INTO payslip.payslip (month, member, currency, gross, employee, employer, net)
+    VALUES (p ->> 'month', f ->> 'member', coalesce(f ->> 'currency', cella.base()), NULL, NULL, NULL, NULL);
   END LOOP;
 END
 $$;

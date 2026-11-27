@@ -81,10 +81,12 @@ export interface Incoming {
   circle?: string | null
 }
 
-// The bill as recorded, amounts in cents.
+// The bill as recorded: its currency, and its amounts in that currency's
+// minor units.
 export interface Recorded {
   bill: string
   circle: string
+  currency: string
   net: number
   vat: number | null
   total: number
@@ -97,10 +99,12 @@ export interface Act {
   bill: string
 }
 
-// An approval or a payment, for the bill's whole total, on its day.
+// An approval or a payment, for the bill's whole total in its currency, on
+// its day.
 export interface Acted {
   bill: string
   circle: string
+  currency: string
   amount: number
   day: string
 }

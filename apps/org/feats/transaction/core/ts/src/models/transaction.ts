@@ -14,6 +14,9 @@ export interface Entry {
   date: string
   label: string
   lines: Line[]
+  // The currency its lines are in, the document's it posts: the coop's
+  // base where it names none, which recording it names.
+  currency?: string
 }
 
 // A payment to a supplier: the amount leaves the bank, 512, and settles
@@ -35,6 +38,8 @@ export interface Adjust {
 export interface Posted {
   entry: string
   receipt: number
+  // The currency it was recorded in.
+  currency: string
 }
 
 // An entry as the journal lists it: what it moved, the sum of its debits,

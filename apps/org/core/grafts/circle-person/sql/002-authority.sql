@@ -203,7 +203,7 @@ CREATE FUNCTION circle_person.why_not(actor text, power text, cents bigint, abou
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
-    SELECT m.id, m.grantee, m.issuer, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
+    SELECT m.id, m.grantee, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
       p.circle AS seated, p.until AS ended,
       (p.since IS NULL OR p.since <= why_not.day) AND (p.until IS NULL OR p.until > why_not.day) AS sitting,
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
@@ -245,8 +245,8 @@ BEGIN ATOMIC
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing AND h.covering) THEN (
       SELECT 'the actor holds no mandate for ' || w.power
         || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
-        || ' ' || circle.cap(h."limit", h.budget, h.per) || ', issued by ' || h.issuer
-        || '; a motion of ' || h.issuer || ' raising its limit to ' || cella.money(why_not.cents, cella.base())
+        || ' ' || circle.cap(h."limit", h.budget, h.per, h.currency) || ', issued by ' || h.issuer
+        || '; a motion of ' || h.issuer || ' raising its limit to ' || cella.money(why_not.cents, h.currency)
         || coalesce(', or a tenure of a role holding it up to that, ' || o.said || ',', '') || ' would allow it'
       FROM held h, holders o, wanted w
       WHERE h.sitting AND h.standing AND h.covering

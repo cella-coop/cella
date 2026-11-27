@@ -30,7 +30,7 @@ export async function distribute(input: Distribute, deps: Deps): Promise<Settled
         [input.distribution],
       )
       const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
-      posting = { date: value.distributed, label: `Distribution of the ${value.year} surplus`, lines }
+      posting = { date: value.distributed, label: `Distribution of the ${value.year} surplus`, lines, currency: value.currency }
       const { entry } = await record(tx, posting)
       await tx.query('INSERT INTO returns_transaction.distribution (distribution, entry) VALUES ($1, $2)', [input.distribution, entry])
       return { ...value, entry }

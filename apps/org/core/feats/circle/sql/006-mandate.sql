@@ -307,25 +307,28 @@ END;
 
 -- Issues the mandate the policy `ref` grants, with its values, the
 -- circle that adopted it, `issuer`, and the mandate it is issued under,
--- `parent`. Returns it.
+-- `parent`, its cap in `currency`, the policy's, or the coop's base where
+-- it caps nothing. Returns it.
 CREATE FUNCTION circle.issue(
   ref text, grantee text, issuer text, parent bigint, power text, "limit" cella.amount, budget cella.amount,
-  per text, procedure text, scope text, "from" date, until date
+  per text, procedure text, scope text, "from" date, until date, currency text
 ) RETURNS bigint
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, "limit", budget, per, procedure, scope, "from", until)
-  VALUES (issue.grantee, issue.issuer, issue.parent, issue.power, issue.ref, issue."limit", issue.budget, issue.per,
-          issue.procedure, issue.scope, issue."from", issue.until)
+  INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, currency, "limit", budget, per, procedure, scope, "from", until)
+  VALUES (issue.grantee, issue.issuer, issue.parent, issue.power, issue.ref, coalesce(issue.currency, cella.base()),
+          issue."limit", issue.budget, issue.per, issue.procedure, issue.scope, issue."from", issue.until)
   RETURNING id;
 END;
 
--- Gives the right the policy `ref` gives, with its values. Returns it.
-CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date) RETURNS bigint
+-- Gives the right the policy `ref` gives, with its values, its limit in
+-- `currency`, the policy's, or the coop's base where it has none. Returns
+-- it.
+CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date, currency text) RETURNS bigint
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle.right ("right", power, policy, "limit", "from", until)
-  VALUES (give."right", give.power, give.ref, give."limit", give."from", give.until)
+  INSERT INTO circle.right ("right", power, policy, currency, "limit", "from", until)
+  VALUES (give."right", give.power, give.ref, coalesce(give.currency, cella.base()), give."limit", give."from", give.until)
   RETURNING id;
 END;
 

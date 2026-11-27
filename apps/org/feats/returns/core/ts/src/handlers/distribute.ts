@@ -14,13 +14,13 @@ export const distributing = (input: Distribute): Write<Distributed> => ({
   op,
   request: input,
   state: async (tx) => {
-    const { rows } = await tx.query<{ distributed: string; year: number; surplus: string }>(
+    const { rows } = await tx.query<{ distributed: string; year: number; surplus: string; currency: string }>(
       `UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = $1
-       RETURNING to_char(distributed, 'YYYY-MM-DD') AS distributed, year, cella.minor(surplus) AS surplus`,
+       RETURNING to_char(distributed, 'YYYY-MM-DD') AS distributed, year, cella.minor(surplus) AS surplus, currency`,
       [input.distribution],
     )
     const d = rows[0]
-    return { ...input, distributed: d?.distributed ?? '', year: d?.year ?? 0, surplus: Number(d?.surplus ?? 0) }
+    return { ...input, distributed: d?.distributed ?? '', year: d?.year ?? 0, surplus: Number(d?.surplus ?? 0), currency: d?.currency ?? '' }
   },
   payload: (v) => ({ ...v }),
 })

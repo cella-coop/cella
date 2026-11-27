@@ -18,14 +18,15 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string; account: string | null }>(
+      const { rows } = await tx.query<{ day: string; account: string | null; currency: string }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
-                (SELECT c.account FROM account_membership_transaction.called c WHERE c.member = $1) AS account`,
+                (SELECT c.account FROM account_membership_transaction.called c WHERE c.member = $1) AS account,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
         [input.member],
       )
-      const { day, account } = rows[0]
+      const { day, account, currency } = rows[0]
       if (!account) {
-        return { member: input.member, amount: input.cents, entry: '' }
+        return { member: input.member, currency, amount: input.cents, entry: '' }
       }
       const lines = await tx.query<{ account: string; side: Line['side']; cents: string }>(
         'SELECT account, side, cents FROM account_membership_transaction.paying($1, $2)',
@@ -38,10 +39,10 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
       }
       const { entry } = await record(tx, posting)
       await tx.query(
-        `INSERT INTO account_membership_transaction.paid (entry, member, amount, via) VALUES ($1, $2, cella.amount($3), 'bank')`,
-        [entry, input.member, input.cents],
+        `INSERT INTO account_membership_transaction.paid (entry, member, currency, amount, via) VALUES ($1, $2, $4, cella.amount($3), 'bank')`,
+        [entry, input.member, input.cents, currency],
       )
-      return { member: input.member, amount: input.cents, entry }
+      return { member: input.member, currency, amount: input.cents, entry }
     },
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).

@@ -18,15 +18,17 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string; cents: string | null }>(
+      const { rows } = await tx.query<{ day: string; cents: string | null; currency: string }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
                 (SELECT cella.minor(r.amount) FROM account_membership_transaction.repayment r
-                 WHERE r.member = $1 AND r.n = $2 AND r.paid IS NULL) AS cents`,
+                 WHERE r.member = $1 AND r.n = $2 AND r.paid IS NULL) AS cents,
+                coalesce((SELECT r.currency FROM account_membership_transaction.repayment r
+                          WHERE r.member = $1 AND r.n = $2), cella.base()) AS currency`,
         [input.member, input.n],
       )
-      const { day, cents } = rows[0]
+      const { day, cents, currency } = rows[0]
       if (cents === null) {
-        return { ...input, amount: 0, entry: null }
+        return { ...input, currency, amount: 0, entry: null }
       }
       posting = {
         date: day,
@@ -41,7 +43,7 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
         'UPDATE account_membership_transaction.repayment SET entry = $3, paid = cella.verdict_date() WHERE member = $1 AND n = $2',
         [input.member, input.n, entry],
       )
-      return { ...input, amount: Number(cents), entry }
+      return { ...input, currency, amount: Number(cents), entry }
     },
     payload: (v) => ({ ...v, ...(posting ? { posting: logged(posting) } : {}) }),
   })

@@ -16,11 +16,12 @@ to no project is the coop's own time, not invalid. Declared by
   key into either feat. A trigger refuses an entry or a project that does
   not exist, or a project that is archived (SQLSTATE `09000`).
 - `project_timesheet.rate`: the hourly rate billable time spends a budget
-  at, from a day on, in cents. It is a parameter, seeded with the coop's
+  at, from a day on, in the minor units of its `currency`, the coop's base
+  unless it says otherwise. It is a parameter, seeded with the coop's
   rate card; a write to it, and a rate per project or per client, are not
   built.
 - `project_timesheet.cost`: what an hour of the coop's time costs it,
-  from a day on, in cents: pay and the employer's contributions over the
+  from a day on, in the minor units of its `currency`: pay and the employer's contributions over the
   hours worked. A parameter as the rate is; a cost per member, or one
   read from the pay runs, is not built.
 - `project_timesheet.costed`: each booked entry with the rate and the

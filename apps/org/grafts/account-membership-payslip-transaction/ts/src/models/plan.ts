@@ -5,7 +5,9 @@ export interface Spread {
   instalments: number
 }
 
+// Each instalment in the minor units of the subscription's currency.
 export interface Spreading extends Spread {
+  currency: string
   each: number
 }
 

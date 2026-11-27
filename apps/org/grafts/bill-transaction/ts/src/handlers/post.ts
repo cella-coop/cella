@@ -9,8 +9,8 @@ type Event = 'charge' | 'payment'
 
 // Posts what a bill event puts in the books: the lines are
 // `bill_transaction.lines`, asked of the database, recorded through the
-// transaction feat and linked in `posting`. A bill the write did not move
-// posts nothing, and the feat's guard refuses it.
+// transaction feat in the bill's currency and linked in `posting`. A bill
+// the write did not move posts nothing, and the feat's guard refuses it.
 async function posted(tx: Db, v: Acted, event: Event): Promise<{ entry: string; posting: Entry } | null> {
   if (!v.day || !v.amount) {
     return null
@@ -21,7 +21,7 @@ async function posted(tx: Db, v: Acted, event: Event): Promise<{ entry: string; 
   )
   const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: Number(r.cents) }))
   const label = event === 'charge' ? `Bill ${v.bill}` : `Payment of ${v.bill}`
-  const posting = { date: v.day, label, lines }
+  const posting = { date: v.day, label, lines, currency: v.currency }
   const { entry } = await record(tx, posting)
   await tx.query('INSERT INTO bill_transaction.posting (entry, bill, event) VALUES ($1, $2, $3)', [entry, v.bill, event])
   return { entry, posting }

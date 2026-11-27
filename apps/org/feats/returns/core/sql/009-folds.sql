@@ -19,7 +19,8 @@ $$;
 -- returns:distribution:draft: the year's split as its handler drafts
 -- it, from the surplus and the percents the entry keeps: the basis of the
 -- terms governing the year, and each share split from the surplus to the
--- cent.
+-- minor unit, in the currency the entry names, the coop's base where it
+-- names none.
 CREATE FUNCTION returns.fold_draft(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -27,8 +28,8 @@ DECLARE
   kinds text[] := ARRAY['work', 'legal', 'development', 'interest'];
   percents bigint[] := ARRAY[(p ->> 'work')::bigint, (p ->> 'legal')::bigint, (p ->> 'development')::bigint, (p ->> 'interest')::bigint];
 BEGIN
-  INSERT INTO returns.distribution (id, year, surplus, basis)
-  VALUES (p ->> 'distribution', (p ->> 'year')::integer, cella.amount((p ->> 'surplus')::bigint),
+  INSERT INTO returns.distribution (id, year, currency, surplus, basis)
+  VALUES (p ->> 'distribution', (p ->> 'year')::integer, coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'surplus')::bigint),
           coalesce(returns.basis_of(returns.terms_for((p ->> 'year')::integer)), 'mix'))
   ON CONFLICT (year) DO UPDATE SET surplus = excluded.surplus, basis = excluded.basis;
   DELETE FROM returns.share WHERE distribution = p ->> 'distribution';

@@ -18,7 +18,8 @@ END
 $$;
 
 -- account:capital:subscribe: the member's capital account, its label as
--- its commitment, the shares called in the entry, and the subscription.
+-- its commitment, the shares called in the entry, and the subscription,
+-- in the currency the entry names, the coop's base where it names none.
 CREATE FUNCTION account_membership_transaction.fold_subscribe(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -26,13 +27,14 @@ DECLARE
 BEGIN
   PERFORM account.fold_holding((entry ->> 'n')::bigint, p ->> 'account', '1013', p ->> 'member', p -> 'label');
   PERFORM account_membership_transaction.fold_posting(entry);
-  INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, amount)
-  VALUES (p ->> 'member', p ->> 'account', (p ->> 'shares')::integer, p ->> 'entry', cella.amount((p ->> 'amount')::bigint));
+  INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, currency, amount)
+  VALUES (p ->> 'member', p ->> 'account', (p ->> 'shares')::integer, p ->> 'entry', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'amount')::bigint));
 END
 $$;
 
 -- account:capital:pay: the entry, and the payment in, its amount as its
--- commitment.
+-- commitment, in the currency the entry names, the coop's base where it
+-- names none.
 CREATE FUNCTION account_membership_transaction.fold_pay(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -40,12 +42,13 @@ DECLARE
 BEGIN
   PERFORM account_membership_transaction.fold_posting(entry);
   PERFORM cella.commits('account_membership_transaction.paid.amount', p ->> 'member', (entry ->> 'n')::bigint, p -> 'amount');
-  PERFORM account_membership_transaction.pay_in(p ->> 'entry', p ->> 'member', NULL, 'bank');
+  PERFORM account_membership_transaction.pay_in(p ->> 'entry', p ->> 'member', NULL, 'bank', p ->> 'currency');
 END
 $$;
 
 -- account:account:draw: the entry, and the draw, its amount as its
--- commitment.
+-- commitment, in the currency the entry names, the coop's base where it
+-- names none.
 CREATE FUNCTION account_membership_transaction.fold_draw(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -53,7 +56,8 @@ DECLARE
 BEGIN
   PERFORM account_membership_transaction.fold_posting(entry);
   PERFORM cella.commits('account_membership_transaction.draw.amount', p ->> 'member', (entry ->> 'n')::bigint, p -> 'amount');
-  INSERT INTO account_membership_transaction.draw (entry, member, amount) VALUES (p ->> 'entry', p ->> 'member', NULL);
+  INSERT INTO account_membership_transaction.draw (entry, member, currency, amount)
+  VALUES (p ->> 'entry', p ->> 'member', coalesce(p ->> 'currency', cella.base()), NULL);
 END
 $$;
 
@@ -75,7 +79,8 @@ $$;
 -- cancelled of the subscription as its commitment, the repayments as the
 -- entry keeps them, each logged as given, which must fall due as the
 -- terms governing the day the member exited draw them up, and the
--- withdrawal.
+-- withdrawal; the repayments in the currency the entry names, the coop's
+-- base where it names none.
 CREATE FUNCTION account_membership_transaction.fold_withdraw(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -86,8 +91,8 @@ BEGIN
   PERFORM account_membership_transaction.fold_posting(entry);
   PERFORM cella.commits('account_membership_transaction.subscription.cancelled', p ->> 'member', (entry ->> 'n')::bigint, p -> 'cancelled');
   IF jsonb_array_length(p -> 'repayments') > 0 THEN
-    INSERT INTO account_membership_transaction.repayment (member, n, due, amount)
-    SELECT p ->> 'member', r.n, r.due, cella.amount(r.cents)
+    INSERT INTO account_membership_transaction.repayment (member, n, due, currency, amount)
+    SELECT p ->> 'member', r.n, r.due, coalesce(p ->> 'currency', cella.base()), cella.amount(r.cents)
     FROM jsonb_to_recordset(p -> 'repayments') AS r (n integer, due date, cents bigint);
     SELECT string_agg(r.n || ' on ' || r.due, ', ' ORDER BY r.n) INTO dues
     FROM account_membership_transaction.repayment r WHERE r.member = p ->> 'member';

@@ -41,6 +41,7 @@ test('a capital rule marks the five clauses, and repays within five years', asyn
   assert.match((await flaw(capital('50 €', 20, 12, 3) + ', and {account_rate: 2 % | less is stricter}')) ?? '', /not account_rate/)
   assert.match((await flaw(capital('fifty', 20, 12, 3))) ?? '', /account_share is the value of a share, an amount/)
   assert.match((await flaw(capital('50 €', 0, 12, 3))) ?? '', /account_minimum is the fewest shares/)
+  assert.match((await flaw(capital('50 USD', 20, 12, 3))) ?? '', /account_share is in the coop's base currency, EUR/)
   assert.equal(await flaw(capital('50 €', 1, 48, 3)), 'the capital\'s terms repay a departing associate 72 months after the exit: a SCOP repays within five years')
 })
 

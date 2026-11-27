@@ -16,11 +16,13 @@ and on `payslip-transaction`, whose payment it adds lines to. Declared by
 
 `account_membership_payslip_transaction` (`sql/`):
 
-- `plan`: an associate's instalments, how many, the cents of each, the
-  day they chose them and how many their pay had withheld before it;
+- `plan`: an associate's instalments, how many, the `currency`, their
+  subscription's, which the spread's payload carries, the minor units of
+  each, the day they chose them and how many their pay had withheld before it;
   their own register, which spreading again replaces.
-- `withheld`: what a month's pay withheld from each associate and the
-  entry, the run's payment, that posted it.
+- `withheld`: what a month's pay withheld from each associate, in their
+  plan's `currency` (`currency_of(member)`, the coop's base where they
+  have none), and the entry, the run's payment, that posted it.
 - `due(month)`: what a month's run withholds from each associate on a plan
   with a payslip in it, while the plan has instalments left: an
   instalment, and on the plan's last all they still owe, never more than

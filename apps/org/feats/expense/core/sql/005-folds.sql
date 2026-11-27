@@ -2,7 +2,8 @@
 -- state before it (architecture.md, "Folds").
 
 -- expense:expense:capture: the draft under the id the entry names, in its
--- circle, its figures as the entry keeps them, its label and receipt as
+-- circle, in the currency the entry names, the coop's base where it names
+-- none, its figures as the entry keeps them, its label and receipt as
 -- their commitments. Its total must be the entry's.
 CREATE FUNCTION expense.fold_capture(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -11,9 +12,10 @@ DECLARE
   n bigint := (entry ->> 'n')::bigint;
   made bigint;
 BEGIN
-  INSERT INTO expense.expense AS e (circle, id, member, day, label, category, net, vat, receipt)
+  INSERT INTO expense.expense AS e (circle, id, member, day, label, category, currency, net, vat, receipt)
   VALUES (p ->> 'circle', p ->> 'expense', p ->> 'member', (p ->> 'day')::date,
           cella.commits('expense.expense.label', p ->> 'member', n, p -> 'label'), p ->> 'category',
+          coalesce(p ->> 'currency', cella.base()),
           cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
           cella.commits('expense.expense.receipt', p ->> 'member', n, p -> 'receipt'))
   RETURNING expense.total(e) INTO made;

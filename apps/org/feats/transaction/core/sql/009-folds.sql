@@ -9,7 +9,8 @@ BEGIN ATOMIC
   SELECT l.receipt FROM cella.log l WHERE l.n <= receipt_of.n AND l.receipt IS NOT NULL ORDER BY l.n DESC LIMIT 1;
 END;
 
--- An entry and its lines as the log keeps them, `{date, label, lines}`,
+-- An entry and its lines as the log keeps them, `{date, label, currency,
+-- lines}`, its currency the coop's base where it names none,
 -- posted again under the id `id` the entry names, in the write of entry
 -- `n`: what `record` wrote, so a write that posts, this feat's or a
 -- graft's, folds its entry by calling it from its fold. A person's line
@@ -22,8 +23,9 @@ BEGIN
   IF posting ->> 'label' IS NULL OR posting -> 'lines' IS NULL THEN
     RAISE EXCEPTION 'transaction: entry % keeps no label and lines for %, so no fold posts it', n, id;
   END IF;
-  INSERT INTO transaction.entry (id, date, label, corrects, receipt)
-  VALUES (id, (posting ->> 'date')::date, posting ->> 'label', corrects, transaction.receipt_of(n));
+  INSERT INTO transaction.entry (id, date, label, corrects, receipt, currency)
+  VALUES (id, (posting ->> 'date')::date, posting ->> 'label', corrects, transaction.receipt_of(n),
+          coalesce(posting ->> 'currency', cella.base()));
   INSERT INTO transaction.line (entry, n, account, side, amount, person)
   SELECT id, x.n, x.l ->> 'account', x.l ->> 'side',
          CASE WHEN x.l ->> 'person' IS NULL THEN cella.amount((x.l ->> 'cents')::bigint)

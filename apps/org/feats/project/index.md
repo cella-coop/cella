@@ -15,7 +15,7 @@ project` and `cella scaffold comments project` wrote as the task's are
 
 | Entity | Fields | Notes |
 |---|---|---|
-| project | `id`, `title`, `circle?`, `summary`, `started`, `due?`, `budget?`, `archived?`, `body?` | `id` is a slug of the title; `budget` in cents; `body` a Loro snapshot of core body's blocks |
+| project | `id`, `title`, `circle?`, `summary`, `started`, `due?`, `currency`, `budget?`, `archived?`, `body?` | `id` is a slug of the title; `budget` in the minor units of `currency`, the project's, the coop's base unless it says otherwise, which a budget's entry carries; `body` a Loro snapshot of core body's blocks |
 | milestone | `project`, `n`, `title`, `due?`, `completed?` | numbered in the order added |
 | comment | `id`, `project`, `author`, `parent?`, `text`, `posted`, `resolved?` | numbered by its write's receipt; a reply's `parent` is a root of the same project |
 | mention | `comment`, `n`, `person` | each person a comment's text mentions, in order |

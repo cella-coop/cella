@@ -12,8 +12,10 @@
 -- statutes set drawn up; each repayment pays 4567 from the bank.
 
 -- What a subscription cost, the shares at the share's value on the day,
--- and what of it the exit cancelled, unpaid.
+-- in the currency of the capital terms governing it, and what of it the
+-- exit cancelled, unpaid.
 ALTER TABLE account_membership_transaction.subscription
+  ADD COLUMN currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   ADD COLUMN amount cella.amount,
   ADD COLUMN cancelled cella.amount;
 
@@ -23,6 +25,7 @@ CREATE TABLE account_membership_transaction.paid (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text NOT NULL,
   member text NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL,
   via text NOT NULL CHECK (via IN ('bank', 'pay')),
   PRIMARY KEY (entry, member)
@@ -33,12 +36,12 @@ CREATE INDEX ON account_membership_transaction.paid (member);
 -- Records a payment in its entry posted: this graft's published write of
 -- `paid`, by which a graft above records one in the write that posts it,
 -- as an instalment withheld from a member's pay, and never inserts the
--- row itself.
-CREATE FUNCTION account_membership_transaction.pay_in(entry text, member text, amount cella.amount, via text) RETURNS void
+-- row itself; in `currency`, the coop's base where it names none.
+CREATE FUNCTION account_membership_transaction.pay_in(entry text, member text, amount cella.amount, via text, currency text) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO account_membership_transaction.paid (entry, member, amount, via)
-  VALUES (pay_in.entry, pay_in.member, pay_in.amount, pay_in.via);
+  INSERT INTO account_membership_transaction.paid (entry, member, currency, amount, via)
+  VALUES (pay_in.entry, pay_in.member, coalesce(pay_in.currency, cella.base()), pay_in.amount, pay_in.via);
 END;
 
 -- Each subscription: what it cost, what is paid, what the exit cancelled
@@ -100,6 +103,7 @@ CREATE TABLE account_membership_transaction.repayment (
   member text NOT NULL,
   n integer NOT NULL CHECK (n > 0),
   due date NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL,
   entry text,
   paid date,

@@ -81,10 +81,12 @@ export interface Issue {
   lines: Line[]
 }
 
-// The invoice as issued, amounts in cents.
+// The invoice as issued: its currency, and its amounts in that currency's
+// minor units.
 export interface Issued {
   invoice: string
   issued: string
+  currency: string
   net: number
   vat: number | null
   total: number

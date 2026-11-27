@@ -1,7 +1,8 @@
 -- How each action that writes this graft's schema applies to the state
 -- before it (architecture.md, "Folds").
 
--- account:capital:spread: the member's plan, each instalment as its
+-- account:capital:spread: the member's plan, in the currency the entry
+-- names, the coop's base where it names none, each instalment as its
 -- commitment, from the entry's day, counting the instalments their pay
 -- withheld before it, as its handler counts them.
 CREATE FUNCTION account_membership_payslip_transaction.fold_spread(entry jsonb) RETURNS void
@@ -10,17 +11,18 @@ DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
   PERFORM cella.commits('account_membership_payslip_transaction.plan.each', p ->> 'member', (entry ->> 'n')::bigint, p -> 'each');
-  INSERT INTO account_membership_payslip_transaction.plan (member, instalments, each, since, prior)
-  VALUES (p ->> 'member', (p ->> 'instalments')::integer, NULL, (entry ->> 'date')::date,
+  INSERT INTO account_membership_payslip_transaction.plan (member, instalments, currency, each, since, prior)
+  VALUES (p ->> 'member', (p ->> 'instalments')::integer, coalesce(p ->> 'currency', cella.base()), NULL, (entry ->> 'date')::date,
           (SELECT count(*) FROM account_membership_payslip_transaction.withheld w WHERE w.member = p ->> 'member'))
-  ON CONFLICT (member) DO UPDATE SET instalments = EXCLUDED.instalments, each = EXCLUDED.each, since = EXCLUDED.since, prior = EXCLUDED.prior;
+  ON CONFLICT (member) DO UPDATE SET instalments = EXCLUDED.instalments, currency = EXCLUDED.currency, each = EXCLUDED.each, since = EXCLUDED.since, prior = EXCLUDED.prior;
 END
 $$;
 
 -- payslip:run:pay: each instalment the payment withheld, as `keeps`
 -- kept it once payslip-transaction's fold has posted the payment: what
 -- it withheld from each associate and what it paid in through their pay,
--- as the commitments its payload keeps of them.
+-- as the commitments its payload keeps of them, each in the currency of
+-- the associate's plan, as the run's write kept it.
 CREATE FUNCTION account_membership_payslip_transaction.fold_pay(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -34,10 +36,10 @@ BEGIN
            ORDER BY x.field DESC, x.subject LOOP
     PERFORM cella.commits(k.field, k.subject, n, k.cents);
     IF k.field = 'account_membership_payslip_transaction.withheld.amount' THEN
-      INSERT INTO account_membership_payslip_transaction.withheld (month, member, amount, entry)
-      VALUES (p ->> 'month', k.subject, NULL, p ->> 'entry');
+      INSERT INTO account_membership_payslip_transaction.withheld (month, member, currency, amount, entry)
+      VALUES (p ->> 'month', k.subject, account_membership_payslip_transaction.currency_of(k.subject), NULL, p ->> 'entry');
     ELSE
-      PERFORM account_membership_transaction.pay_in(p ->> 'entry', k.subject, NULL, 'pay');
+      PERFORM account_membership_transaction.pay_in(p ->> 'entry', k.subject, NULL, 'pay', account_membership_payslip_transaction.currency_of(k.subject));
     END IF;
   END LOOP;
 END

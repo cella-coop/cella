@@ -91,6 +91,15 @@ test('an entry that names an id other than the next is refused', async () => {
   await db.query('ROLLBACK')
 })
 
+test('an entry in a currency other than the base is refused, since every balance sums the books\' minor units', async () => {
+  await db.query('BEGIN')
+  await assert.rejects(
+    db.query(`INSERT INTO transaction.entry (date, label, currency) VALUES ('2026-10-24', 'krónur', 'ISK')`),
+    /books_in_base/,
+  )
+  await db.query('ROLLBACK')
+})
+
 test('nothing posted changes: a correction is a new entry', async () => {
   for (const sql of [
     `UPDATE transaction.entry SET label = 'edited' WHERE id = 'je-0001'`,

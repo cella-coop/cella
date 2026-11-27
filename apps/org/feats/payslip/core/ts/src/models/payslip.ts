@@ -34,5 +34,7 @@ export interface Run {
 export interface Ran extends Run {
   day: string
   payslips: number
+  // Their gross, in the minor units of their currency.
   gross: number
+  currency: string
 }

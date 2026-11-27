@@ -1,6 +1,7 @@
 import type { Tone } from '@cella/org-ui'
 
-// What an associate pays in on their subscription from the bank, in cents.
+// What an associate pays in on their subscription from the bank, in the
+// minor units of its currency.
 export interface Pay {
   member: string
   cents: number
@@ -8,6 +9,7 @@ export interface Pay {
 
 export interface Paid {
   member: string
+  currency: string
   amount: number
   entry: string
 }
@@ -19,6 +21,7 @@ export interface Repay {
 }
 
 export interface Repaid extends Repay {
+  currency: string
   amount: number
   entry: string | null
 }
@@ -74,6 +77,7 @@ export interface Subscribed {
   member: string
   account: string
   shares: number
+  currency: string
   amount: number
   entry: string
 }
@@ -87,9 +91,10 @@ export interface Withdraw {
 }
 
 // What a withdrawal moved to 4567, what it cancelled of the subscription,
-// in cents, and the repayments it drew up.
+// in the minor units of its currency, and the repayments it drew up.
 export interface Withdrawn {
   member: string
+  currency: string
   owed: number
   cancelled: number
   repayments: number

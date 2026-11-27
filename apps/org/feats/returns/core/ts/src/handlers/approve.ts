@@ -21,9 +21,9 @@ export async function approve(input: Approve, deps: Deps): Promise<Outcome<(type
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ approved: string }>(
+      const { rows } = await tx.query<{ approved: string; currency: string }>(
         `UPDATE returns.distribution SET approved = cella.verdict_date() WHERE id = $1
-         RETURNING to_char(approved, 'YYYY-MM-DD') AS approved`,
+         RETURNING to_char(approved, 'YYYY-MM-DD') AS approved, currency`,
         [input.distribution],
       )
       await tx.query('SELECT returns.divide($1)', [input.distribution])
@@ -33,7 +33,7 @@ export async function approve(input: Approve, deps: Deps): Promise<Outcome<(type
           [input.distribution],
         )
       ).rows
-      return { ...input, approved: rows[0]?.approved ?? '' }
+      return { ...input, approved: rows[0]?.approved ?? '', currency: rows[0]?.currency ?? '' }
     },
     // Each part's quantity and amount are its worker's: the log keeps
     // their commitments.

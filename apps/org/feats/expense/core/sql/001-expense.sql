@@ -15,6 +15,7 @@ CREATE TABLE expense.expense (
   day date NOT NULL,
   label text NOT NULL CHECK (label <> ''),
   category text NOT NULL CHECK (category ~ '^6[0-9]+$'),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   net cella.amount NOT NULL,
   vat cella.amount,
   receipt text,
@@ -47,8 +48,8 @@ BEGIN
     RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status
       USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF OLD.status <> 'draft' AND (expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
-    IS DISTINCT FROM (expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
+  IF OLD.status <> 'draft' AND (NEW.currency, expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
+    IS DISTINCT FROM (OLD.currency, expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
     RAISE EXCEPTION '% was submitted: its figures never change', OLD.id
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -67,7 +68,7 @@ $$;
 -- refusing or reimbursing an expense a second time sets its status to
 -- the one it holds, and is refused as "already". A column
 -- `expense.expense` gains is added to its list.
-CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, net, vat, receipt, status, submitted, decided, decider, reimbursed ON expense.expense
+CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, currency, net, vat, receipt, status, submitted, decided, decider, reimbursed ON expense.expense
   FOR EACH ROW EXECUTE FUNCTION expense.moves();
 
 -- Each guard's WHENs are expense's rules, shared/models/rules.ts,

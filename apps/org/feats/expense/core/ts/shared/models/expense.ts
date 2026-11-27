@@ -49,13 +49,15 @@ export interface Capture {
 }
 
 // A claim as its entry keeps it: its id, circle, claimant, day and
-// category, and its figures in cents, before VAT, the VAT and the total.
+// category, its currency, and its figures in that currency's minor units,
+// before VAT, the VAT and the total.
 export interface Captured {
   expense: string
   circle: string
   member: string
   day: string
   category: string
+  currency: string
   net: number
   vat: number | null
   amount: number
@@ -70,6 +72,7 @@ export interface Acted {
   expense: string
   // Its owning circle, which the guard reads a mandate's scope against.
   circle: string
+  currency: string
   amount: number
   day: string
 }

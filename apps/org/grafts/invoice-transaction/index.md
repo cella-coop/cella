@@ -7,6 +7,9 @@ An issued invoice, its payments and its void post balanced transactions,
 in the same database transaction as the invoice write and under the same
 verdict.
 
+Each entry it posts, for an issue, a payment or a void, is in the
+invoice's currency, which the entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+
 ## Postings
 
 For a French SCOP's chart:

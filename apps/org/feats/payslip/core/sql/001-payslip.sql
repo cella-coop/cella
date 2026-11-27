@@ -21,6 +21,7 @@ CREATE TABLE payslip.salary (
   member text NOT NULL,
   "from" date NOT NULL,
   until date,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   gross cella.amount NOT NULL,
   PRIMARY KEY (member, "from"),
   CHECK (until IS NULL OR until >= "from")
@@ -46,6 +47,7 @@ CREATE TABLE payslip.payslip (
   month text NOT NULL REFERENCES payslip.run,
   member text NOT NULL,
   minutes integer CHECK (minutes >= 0),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   gross cella.amount NOT NULL,
   employee cella.amount NOT NULL,
   employer cella.amount NOT NULL,
@@ -64,18 +66,20 @@ LANGUAGE sql IMMUTABLE
 RETURN (to_date(month || '-01', 'YYYY-MM-DD') + interval '1 month')::date;
 
 -- What each salaried member is due for a month: the salary in force on its
--- first day, and the contributions at the terms' rates, to the cent; a
--- salary that ended before the month is due nothing in it.
+-- first day, and the contributions at the terms' rates, to the minor unit,
+-- in the salary's currency; a salary that ended before the month is due
+-- nothing in it.
 CREATE FUNCTION payslip.due(month text)
-RETURNS TABLE (member text, gross bigint, employee bigint, employer bigint, net bigint)
+RETURNS TABLE (member text, gross bigint, employee bigint, employer bigint, net bigint, currency char(3))
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT s.member, s.gross,
          round(s.gross * t.employee / 100)::bigint,
          round(s.gross * t.employer / 100)::bigint,
-         s.gross - round(s.gross * t.employee / 100)::bigint
+         s.gross - round(s.gross * t.employee / 100)::bigint,
+         s.currency
   FROM (
-    SELECT DISTINCT ON (x.member) x.member, x.until, cella.minor(x.gross) AS gross
+    SELECT DISTINCT ON (x.member) x.member, x.until, x.currency, cella.minor(x.gross) AS gross
     FROM payslip.salary x
     WHERE x."from" <= payslip.first(due.month)
     ORDER BY x.member, x."from" DESC

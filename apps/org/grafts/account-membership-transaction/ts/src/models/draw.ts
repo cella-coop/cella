@@ -1,4 +1,5 @@
-// A member's draw on their own account, in cents.
+// A member's draw on their own account, in the minor units of its
+// allowance's currency.
 export interface Draw {
   member: string
   cents: number
@@ -6,6 +7,7 @@ export interface Draw {
 
 export interface Drawn {
   member: string
+  currency: string
   amount: number
   entry: string
 }

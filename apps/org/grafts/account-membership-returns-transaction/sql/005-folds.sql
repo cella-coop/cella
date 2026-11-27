@@ -4,7 +4,8 @@
 -- the membership feat's `membership.fold_credit`, as its handler calls
 -- `record` and `crediting`.
 
--- returns:part:employ: the entry, the credit as the entry keeps it, its
+-- returns:part:employ: the entry, the credit as the entry keeps it, in
+-- the currency it names, the coop's base where it names none, its
 -- shares and amount as their commitments, and what the member holds once
 -- it credits them, as the register shows it.
 CREATE FUNCTION account_membership_returns_transaction.fold_employ(entry jsonb) RETURNS void
@@ -19,8 +20,8 @@ BEGIN
   PERFORM transaction.fold_record(n, p ->> 'entry', p -> 'posting');
   PERFORM cella.commits('account_membership_returns_transaction.credit.shares', p ->> 'member', n, p -> 'shares');
   PERFORM cella.commits('account_membership_returns_transaction.credit.amount', p ->> 'member', n, p -> 'amount');
-  INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, amount, until, entry)
-  VALUES (p ->> 'distribution', p ->> 'member', p ->> 'account', NULL, NULL, (p ->> 'until')::date, p ->> 'entry');
+  INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, currency, amount, until, entry)
+  VALUES (p ->> 'distribution', p ->> 'member', p ->> 'account', NULL, coalesce(p ->> 'currency', cella.base()), NULL, (p ->> 'until')::date, p ->> 'entry');
   PERFORM membership.fold_credit(p ->> 'member', (p ->> 'holds')::integer);
 END
 $$;

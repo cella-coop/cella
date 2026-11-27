@@ -8,13 +8,13 @@
 -- a cap and a scope no wider and a term no longer. Revoking a mandate revokes every
 -- mandate issued under it, down the tree, on the same day.
 
--- A mandate's cap in words, its amounts in the coop's base currency: up
--- to a limit a write, within a budget a period, or uncapped.
-CREATE FUNCTION circle.cap("limit" cella.amount, budget cella.amount, per text) RETURNS text
+-- A mandate's cap in words, its amounts in its currency: up to a limit
+-- a write, within a budget a period, or uncapped.
+CREATE FUNCTION circle.cap("limit" cella.amount, budget cella.amount, per text, currency text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce('up to ' || cella.money(cella.minor(cap."limit"), cella.base()) || ' a write',
-                  'within ' || cella.money(cella.minor(cap.budget), cella.base()) || ' a ' || cap.per, 'uncapped');
+  SELECT coalesce('up to ' || cella.money(cella.minor(cap."limit"), cap.currency) || ' a write',
+                  'within ' || cella.money(cella.minor(cap.budget), cap.currency) || ' a ' || cap.per, 'uncapped');
 END;
 
 -- How a mandate of these values is wider than the mandate `parent`, as a
@@ -34,8 +34,8 @@ BEGIN ATOMIC
     WHEN (u."limit" IS NOT NULL OR u.budget IS NOT NULL)
       AND NOT coalesce(cella.minor(wider."limit") <= cella.minor(u."limit"), false)
       AND NOT coalesce(wider.per = u.per AND cella.minor(wider.budget) <= cella.minor(u.budget), false)
-      THEN 'its cap, ' || circle.cap(wider."limit", wider.budget, wider.per)
-        || ', is wider than its parent''s, ' || circle.cap(u."limit", u.budget, u.per)
+      THEN 'its cap, ' || circle.cap(wider."limit", wider.budget, wider.per, u.currency)
+        || ', is wider than its parent''s, ' || circle.cap(u."limit", u.budget, u.per, u.currency)
     WHEN u.scope IS NOT NULL AND wider.scope IS DISTINCT FROM u.scope
       THEN 'it covers ' || coalesce(wider.scope, 'the whole coop') || ', wider than its parent, which covers ' || u.scope || ' alone'
     WHEN wider."from" < u."from" THEN 'it applies from ' || wider."from" || ', before its parent, from ' || u."from"

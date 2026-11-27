@@ -27,9 +27,9 @@ BEGIN
   IF (NEW.id, NEW.series, NEW.number, NEW.issued, NEW.due,
       CASE WHEN NEW.bill_to = 'redacted' THEN OLD.bill_to ELSE NEW.bill_to END,
       CASE WHEN NEW.bill_address = 'redacted' THEN OLD.bill_address ELSE NEW.bill_address END, NEW.seller, NEW.label,
-      cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total))
+      NEW.currency, cella.minor(NEW.net), cella.minor(NEW.vat), cella.minor(NEW.total))
     IS DISTINCT FROM (OLD.id, OLD.series, OLD.number, OLD.issued, OLD.due, OLD.bill_to, OLD.bill_address, OLD.seller, OLD.label,
-      cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total))
+      OLD.currency, cella.minor(OLD.net), cella.minor(OLD.vat), cella.minor(OLD.total))
   THEN
     RAISE EXCEPTION '% is issued and never changes; void it and reissue', OLD.id
       USING ERRCODE = 'triggered_action_exception';

@@ -6,28 +6,32 @@ import type { Ran, Run } from '../models/payslip.ts'
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
-// The run's day of this write, how many payslips it holds and their gross.
+// The run's day of this write, how many payslips it holds, their gross and
+// its currency, their salaries', the coop's base for a run of none.
 async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran> {
-  const { rows } = await tx.query<{ payslips: string; gross: string }>(
-    'SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross FROM payslip.payslip WHERE month = $1',
+  const { rows } = await tx.query<{ payslips: string; gross: string; currency: string }>(
+    `SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross, coalesce(min(currency), cella.base()) AS currency
+     FROM payslip.payslip WHERE month = $1`,
     [month],
   )
-  return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: Number(rows[0].gross) }
+  return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: Number(rows[0].gross), currency: rows[0].currency }
 }
 
 // Each payslip's figures as the payload commits to them, its member the
-// subject, so the log keeps a salted digest of every member's pay.
+// subject, so the log keeps a salted digest of every member's pay, and its
+// currency as it is.
 const columns = ['gross', 'employee', 'employer', 'net'] as const
 type Figures = Record<string, unknown>[]
 
 async function figures(tx: Db, month: string): Promise<Figures> {
-  const { rows } = await tx.query<Record<(typeof columns)[number] | 'member', string>>(
-    `SELECT member, cella.minor(gross) AS gross, cella.minor(employee) AS employee, cella.minor(employer) AS employer, cella.minor(net) AS net
+  const { rows } = await tx.query<Record<(typeof columns)[number] | 'member' | 'currency', string>>(
+    `SELECT member, currency, cella.minor(gross) AS gross, cella.minor(employee) AS employee, cella.minor(employer) AS employer, cella.minor(net) AS net
      FROM payslip.payslip WHERE month = $1 ORDER BY member`,
     [month],
   )
   return rows.map((p) => ({
     member: p.member,
+    currency: p.currency,
     ...Object.fromEntries(columns.map((c) => [c, personal(`payslip.payslip.${c}`, p.member, Number(p[c]))])),
   }))
 }
@@ -48,8 +52,8 @@ export const generating = (input: Run): Write<Ran> => {
         [input.month],
       )
       await tx.query(
-        `INSERT INTO payslip.payslip (month, member, gross, employee, employer, net)
-         SELECT $1, d.member, cella.amount(d.gross), cella.amount(d.employee), cella.amount(d.employer), cella.amount(d.net)
+        `INSERT INTO payslip.payslip (month, member, currency, gross, employee, employer, net)
+         SELECT $1, d.member, d.currency, cella.amount(d.gross), cella.amount(d.employee), cella.amount(d.employer), cella.amount(d.net)
          FROM payslip.due($1) d`,
         [input.month],
       )

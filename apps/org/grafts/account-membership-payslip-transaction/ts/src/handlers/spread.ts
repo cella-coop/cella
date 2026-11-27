@@ -18,21 +18,24 @@ export async function spread(input: Spread, deps: Deps): Promise<Outcome<(typeof
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ each: string | null }>(
-        `SELECT (c.unpaid + $2 - 1) / $2 AS each FROM account_membership_transaction.called c WHERE c.member = $1 AND c.unpaid > 0`,
+      // In the currency of the subscription it pays.
+      const { rows } = await tx.query<{ each: string | null; currency: string }>(
+        `SELECT (SELECT (c.unpaid + $2 - 1) / $2 FROM account_membership_transaction.called c WHERE c.member = $1 AND c.unpaid > 0) AS each,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
         [input.member, input.instalments],
       )
-      const each = rows[0]?.each == null ? null : Number(rows[0].each)
+      const { currency } = rows[0]
+      const each = rows[0].each == null ? null : Number(rows[0].each)
       if (each !== null && input.instalments > 0) {
         await tx.query(
-          `INSERT INTO account_membership_payslip_transaction.plan (member, instalments, each, since, prior)
-           VALUES ($1, $2, cella.amount($3), cella.verdict_date(),
+          `INSERT INTO account_membership_payslip_transaction.plan (member, instalments, currency, each, since, prior)
+           VALUES ($1, $2, $4, cella.amount($3), cella.verdict_date(),
                    (SELECT count(*) FROM account_membership_payslip_transaction.withheld w WHERE w.member = $1))
-           ON CONFLICT (member) DO UPDATE SET instalments = EXCLUDED.instalments, each = EXCLUDED.each, since = EXCLUDED.since, prior = EXCLUDED.prior`,
-          [input.member, input.instalments, each],
+           ON CONFLICT (member) DO UPDATE SET instalments = EXCLUDED.instalments, currency = EXCLUDED.currency, each = EXCLUDED.each, since = EXCLUDED.since, prior = EXCLUDED.prior`,
+          [input.member, input.instalments, each, currency],
         )
       }
-      return { ...input, each: each ?? 0 }
+      return { ...input, currency, each: each ?? 0 }
     },
     // Each instalment is what the member owes: the log keeps its commitment.
     payload: (v) => ({ ...v, each: personal('account_membership_payslip_transaction.plan.each', v.member, v.each) }),

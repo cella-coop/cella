@@ -69,12 +69,13 @@ export interface Employ {
   motion: string
 }
 
-// What the credit made: the shares and their value in cents, the capital
-// account they credit, the day they are blocked until, the entry that
+// What the credit made: the shares and their value in the minor units of
+// its currency, the distribution's, the capital account they credit, the day they are blocked until, the entry that
 // posted them and what the member holds after.
 export interface Credited extends Employ {
   account: string
   shares: number
+  currency: string
   amount: number
   until: string
   entry: string

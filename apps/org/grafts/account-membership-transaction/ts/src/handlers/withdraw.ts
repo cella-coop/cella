@@ -37,9 +37,10 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
          ORDER BY a.code`,
         [input.member],
       )
-      const { rows } = await tx.query<{ day: string; unpaid: string | null }>(
+      const { rows } = await tx.query<{ day: string; unpaid: string | null; currency: string }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
-                (SELECT greatest(c.unpaid, 0) FROM account_membership_transaction.called c WHERE c.member = $1) AS unpaid`,
+                (SELECT greatest(c.unpaid, 0) FROM account_membership_transaction.called c WHERE c.member = $1) AS unpaid,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
         [input.member],
       )
       const owed = held.rows.reduce((sum, r) => sum + Number(r.cents), 0)
@@ -64,13 +65,13 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
       }
       const made = owed > 0
         ? await tx.query(
-            `INSERT INTO account_membership_transaction.repayment (member, n, due, amount)
-             SELECT $1, r.n, r.due, cella.amount((cella.allocate(cella.amount($2), array_fill(1::bigint, ARRAY[t.repayments])))[r.n])
+            `INSERT INTO account_membership_transaction.repayment (member, n, due, currency, amount)
+             SELECT $1, r.n, r.due, $3, cella.amount((cella.allocate(cella.amount($2), array_fill(1::bigint, ARRAY[t.repayments])))[r.n])
              FROM membership.member m
              CROSS JOIN LATERAL account.repayments(account.capital_for(m.exited), m.exited) r
              JOIN account.terms t ON t.id = account.capital_for(m.exited)
              WHERE m.address = $1`,
-            [input.member, owed],
+            [input.member, owed, rows[0].currency],
           )
         : { rowCount: 0 }
       await tx.query('INSERT INTO account_membership_transaction.withdrawal (member, entry) VALUES ($1, $2)', [input.member, entry])
@@ -81,7 +82,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
           [input.member],
         )
       ).rows.map((r) => ({ n: r.n, due: r.due, cents: Number(r.cents) }))
-      return { member: input.member, owed, cancelled, repayments: made.rowCount ?? 0, entry }
+      return { member: input.member, currency: rows[0].currency, owed, cancelled, repayments: made.rowCount ?? 0, entry }
     },
     // What the associate held and had not paid is theirs: the log keeps
     // what the exit cancelled as its commitment and the entry's lines as
@@ -90,6 +91,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
     payload: (v) => ({
       member: v.member,
       entry: v.entry,
+      currency: v.currency,
       ...(input.motion ? { motion: input.motion } : {}),
       cancelled: v.cancelled > 0 ? personal('account_membership_transaction.subscription.cancelled', v.member, v.cancelled) : null,
       repayments: drawn,

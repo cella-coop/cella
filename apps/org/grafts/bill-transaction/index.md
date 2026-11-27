@@ -7,6 +7,9 @@ A bill's approval and its payment post balanced entries, in the same
 database transaction as the bill write and under the same verdict.
 Declared by `bill`.
 
+Each entry it posts is in the currency of the bill it posts, which the
+entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
+
 ## Postings
 
 For a French SCOP's chart:

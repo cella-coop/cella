@@ -24,6 +24,8 @@ BEGIN ATOMIC
     WHEN x.other IS NOT NULL THEN 'the capital''s terms mark account_share, account_minimum, account_instalments, account_delay, account_repayments and account_interest, not ' || x.other
     WHEN x.missing IS NOT NULL THEN 'the capital''s terms mark ' || x.missing || ' too'
     WHEN c.share IS NULL OR c.share <= 0 THEN 'account_share is the value of a share, an amount, as 50 €, not ' || (marked ->> 'account_share')
+    WHEN c.currency <> cella.base()
+      THEN 'account_share is in the coop''s base currency, ' || cella.base() || ', which its subscriptions are paid and booked in, not ' || (marked ->> 'account_share')
     WHEN c.minimum IS NULL OR c.minimum = 0 THEN 'account_minimum is the fewest shares, a whole number, not ' || (marked ->> 'account_minimum')
     WHEN c.instalments IS NULL OR c.instalments = 0 THEN 'account_instalments is how many monthly instalments, a whole number, not ' || (marked ->> 'account_instalments')
     WHEN c.delay IS NULL THEN 'account_delay is the months before the first repayment, a whole number, not ' || (marked ->> 'account_delay')
@@ -60,8 +62,8 @@ BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  INSERT INTO account.terms (id, policy, "from", share, minimum, instalments, delay, repayments, interest, adopted)
-  SELECT replace(p.id, '/', '-'), p.id, p.applies, cella.amount(c.share), c.minimum, c.instalments, c.delay, c.repayments,
+  INSERT INTO account.terms (id, policy, "from", currency, share, minimum, instalments, delay, repayments, interest, adopted)
+  SELECT replace(p.id, '/', '-'), p.id, p.applies, coalesce(c.currency, cella.base()), cella.amount(c.share), c.minimum, c.instalments, c.delay, c.repayments,
          account.interest(marked), p.adopted
   FROM policy.policy p, account.capital(marked) c
   WHERE p.id = ref

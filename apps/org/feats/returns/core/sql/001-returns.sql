@@ -78,6 +78,7 @@ CREATE TABLE returns.distribution (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   id text PRIMARY KEY,
   year integer NOT NULL UNIQUE CHECK (year BETWEEN 1900 AND 9999),
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   surplus cella.amount NOT NULL,
   -- How the work share divides among the workers, as the year's terms
   -- say: by salary, by hours worked, equally, or by a mix of these.
@@ -112,7 +113,7 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF OLD.approved IS NOT NULL
-    AND (NEW.approved, NEW.year, cella.minor(NEW.surplus), NEW.basis) IS DISTINCT FROM (OLD.approved, OLD.year, cella.minor(OLD.surplus), OLD.basis) THEN
+    AND (NEW.approved, NEW.year, NEW.currency, cella.minor(NEW.surplus), NEW.basis) IS DISTINCT FROM (OLD.approved, OLD.year, OLD.currency, cella.minor(OLD.surplus), OLD.basis) THEN
     RAISE EXCEPTION 'the % surplus was approved on %', OLD.year, OLD.approved
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -124,7 +125,7 @@ BEGIN
 END
 $$;
 
-CREATE TRIGGER stays_approved BEFORE UPDATE OF circle, id, year, surplus, basis, approved, distributed ON returns.distribution
+CREATE TRIGGER stays_approved BEFORE UPDATE OF circle, id, year, currency, surplus, basis, approved, distributed ON returns.distribution
   FOR EACH ROW EXECUTE FUNCTION returns.stays_approved();
 
 CREATE FUNCTION returns.share_fixed() RETURNS trigger LANGUAGE plpgsql AS $$

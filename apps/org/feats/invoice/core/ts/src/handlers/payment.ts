@@ -11,10 +11,12 @@ const op = 'invoice:invoice:payment' satisfies keyof typeof actions
 // excess as a credit owed to the client.
 export const paying = (input: Payment): Write<Paid> => {
   let receipt: number | null = null
+  let currency: string | null = null
   return {
     op,
     request: input,
     state: async (tx) => {
+      currency = (await tx.query<{ currency: string }>('SELECT currency FROM invoice.invoice WHERE id = $1', [input.invoice])).rows[0]?.currency ?? null
       const fresh = await tx.query<{ id: string; receipt: string }>(
         `INSERT INTO invoice.payment (invoice, receipt, at, amount, method, reference)
          VALUES ($1, cella.receipt(), $2, cella.amount($3), $4, $5)
@@ -33,9 +35,10 @@ export const paying = (input: Payment): Write<Paid> => {
       return { invoice: input.invoice, payment: Number(rows[0].id), at: rows[0].at, merged: true }
     },
     // The payment as its fold records it again, its method, the bank's
-    // reference and its receipt among it.
+    // reference and its receipt among it, and its amount in its invoice's
+    // currency, which the entry names.
     payload: (v) => ({
-      ...v, amount: input.amount, method: input.method ?? 'transfer', reference: input.reference, ...(v.merged ? {} : { receipt }),
+      ...v, currency, amount: input.amount, method: input.method ?? 'transfer', reference: input.reference, ...(v.merged ? {} : { receipt }),
     }),
   }
 }

@@ -15,6 +15,7 @@ CREATE TABLE account_membership_transaction.draw (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text PRIMARY KEY,
   member text NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL
 );
 

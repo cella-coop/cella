@@ -17,6 +17,7 @@ CREATE TABLE account.terms (
   -- The rule they copy, `m-2026-013/1`, by its id in the policy register.
   policy text NOT NULL UNIQUE,
   "from" date NOT NULL,
+  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   share cella.amount NOT NULL,
   minimum integer NOT NULL CHECK (minimum > 0),
   instalments integer NOT NULL CHECK (instalments > 0),
@@ -46,9 +47,10 @@ CREATE TRIGGER stays_adopted BEFORE UPDATE OR DELETE ON account.terms
 
 -- The values a capital rule marks, typed, from its values by name as
 -- written (`{"account_share": "25 €", "account_minimum": "10"}`): the
--- share in cents, the others whole numbers, or null where one is not.
+-- share in the minor units of the currency it is written in, and that
+-- currency, the others whole numbers, or null where one is not.
 CREATE FUNCTION account.capital(marked jsonb) RETURNS TABLE (
-  share bigint, minimum integer, instalments integer, delay integer, repayments integer
+  share bigint, minimum integer, instalments integer, delay integer, repayments integer, currency char(3)
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -61,7 +63,8 @@ BEGIN ATOMIC
     (SELECT (t.value #>> '{}')::integer FROM policy.typed('account_delay', marked ->> 'account_delay') t
      WHERE t.type = 'number' AND (t.value #>> '{}') ~ '^[0-9]+$'),
     (SELECT (t.value #>> '{}')::integer FROM policy.typed('account_repayments', marked ->> 'account_repayments') t
-     WHERE t.type = 'number' AND (t.value #>> '{}') ~ '^[0-9]+$');
+     WHERE t.type = 'number' AND (t.value #>> '{}') ~ '^[0-9]+$'),
+    (SELECT t.currency FROM policy.typed('account_share', marked ->> 'account_share') t WHERE t.type = 'amount');
 END;
 
 -- Whether a rule's values, by name, are this feat's to read: it marks a
@@ -82,6 +85,8 @@ BEGIN ATOMIC
     WHEN x.other IS NOT NULL THEN 'the capital''s terms mark account_share, account_minimum, account_instalments, account_delay and account_repayments, not ' || x.other
     WHEN x.missing IS NOT NULL THEN 'the capital''s terms mark ' || x.missing || ' too'
     WHEN c.share IS NULL OR c.share <= 0 THEN 'account_share is the value of a share, an amount, as 50 €, not ' || (marked ->> 'account_share')
+    WHEN c.currency <> cella.base()
+      THEN 'account_share is in the coop''s base currency, ' || cella.base() || ', which its subscriptions are paid and booked in, not ' || (marked ->> 'account_share')
     WHEN c.minimum IS NULL OR c.minimum = 0 THEN 'account_minimum is the fewest shares, a whole number, not ' || (marked ->> 'account_minimum')
     WHEN c.instalments IS NULL OR c.instalments = 0 THEN 'account_instalments is how many monthly instalments, a whole number, not ' || (marked ->> 'account_instalments')
     WHEN c.delay IS NULL THEN 'account_delay is the months before the first repayment, a whole number, not ' || (marked ->> 'account_delay')
@@ -126,8 +131,8 @@ BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  INSERT INTO account.terms (id, policy, "from", share, minimum, instalments, delay, repayments, adopted)
-  SELECT replace(p.id, '/', '-'), p.id, p.applies, cella.amount(c.share), c.minimum, c.instalments, c.delay, c.repayments, p.adopted
+  INSERT INTO account.terms (id, policy, "from", currency, share, minimum, instalments, delay, repayments, adopted)
+  SELECT replace(p.id, '/', '-'), p.id, p.applies, coalesce(c.currency, cella.base()), cella.amount(c.share), c.minimum, c.instalments, c.delay, c.repayments, p.adopted
   FROM policy.policy p, account.capital(marked) c
   WHERE p.id = ref
   RETURNING id INTO made;

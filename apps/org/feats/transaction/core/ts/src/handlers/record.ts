@@ -5,15 +5,16 @@ import type { Entry, Posted } from '../models/transaction.ts'
 // the journal's sequence and ordered by a receipt. Whether it balances is the
 // feat's deferred trigger's; whether its accounts and period take it, the
 // account-transaction graft's. The writes that post, this feat's own and the
-// grafts', share it.
+// grafts', share it. Its currency is the one the entry names, the coop's
+// base where it names none, which it returns.
 export async function record(tx: Db, entry: Entry, corrects?: string): Promise<Posted> {
-  const { rows } = await tx.query<{ id: string; receipt: string }>(
-    `INSERT INTO transaction.entry (date, label, corrects, receipt)
-     VALUES ($1, $2, $3, cella.receipt())
-     RETURNING id, receipt`,
-    [entry.date, entry.label, corrects ?? null],
+  const { rows } = await tx.query<{ id: string; receipt: string; currency: string }>(
+    `INSERT INTO transaction.entry (date, label, corrects, receipt, currency)
+     VALUES ($1, $2, $3, cella.receipt(), coalesce($4, cella.base()))
+     RETURNING id, receipt, currency`,
+    [entry.date, entry.label, corrects ?? null, entry.currency ?? null],
   )
-  const { id, receipt } = rows[0]
+  const { id, receipt, currency } = rows[0]
   await tx.query(
     `INSERT INTO transaction.line (entry, n, account, side, amount, person)
      SELECT $1, x.n, x.account, x.side, cella.amount(x.cents), x.person
@@ -21,18 +22,19 @@ export async function record(tx: Db, entry: Entry, corrects?: string): Promise<P
        WITH ORDINALITY AS x (account, side, cents, person, n)`,
     [id, JSON.stringify(entry.lines)],
   )
-  return { entry: id, receipt: Number(receipt) }
+  return { entry: id, receipt: Number(receipt), currency }
 }
 
 // What the log keeps of an entry so its fold posts it again
-// (`transaction.fold_record`): its date, its label and its lines, as the
-// journal shows them, but a person's line, whose amount it commits to
+// (`transaction.fold_record`): its date, its label, its currency and its
+// lines, as the journal shows them, but a person's line, whose amount it commits to
 // beside the person, so the vault keeps their figure and no entry shows
 // it. A write that posts, this feat's or a graft's, carries it in its
 // payload.
 export const logged = (entry: Entry) => ({
   date: entry.date,
   label: entry.label,
+  ...(entry.currency ? { currency: entry.currency } : {}),
   lines: entry.lines.map((l) => (l.person ? { ...l, cents: personal('transaction.line.amount', l.person, l.cents) } : { ...l })),
 })
 
@@ -42,5 +44,5 @@ export const logged = (entry: Entry) => ({
 export const committed = (posted: Posted, entry: Entry) => ({
   entry: posted.entry,
   amount: entry.lines.filter((l) => l.side === 'debit').reduce((sum, l) => sum + l.cents, 0),
-  ...logged(entry),
+  ...logged({ ...entry, currency: posted.currency }),
 })

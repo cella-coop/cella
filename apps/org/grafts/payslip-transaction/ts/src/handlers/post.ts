@@ -15,7 +15,8 @@ type Kept = { field: string; subject: string; cents: number }
 // `payslip_transaction.lines`, asked of the database, and on a payment
 // those the grafts above registered beside them, `payslip_transaction.added`,
 // each naming whose figure it is where it is a person's;
-// recorded through the transaction feat and linked in `posting`, after
+// recorded through the transaction feat in the run's currency and linked
+// in `posting`, after
 // which each graft above keeps what it added, `payslip_transaction.keep`,
 // answering the personal figures it kept.
 // The accrual is dated the run's last day, so it lands in the month the
@@ -40,7 +41,7 @@ async function posted(tx: Db, v: Ran, event: Event): Promise<{ entry: string; po
   ]
   const date = event === 'accrual' ? (rows[0]?.day ?? v.day) : v.day
   const label = event === 'accrual' ? `Payroll, ${v.month}` : `Payroll paid, ${v.month}`
-  const posting = { date, label, lines }
+  const posting = { date, label, lines, currency: v.currency }
   const { entry } = await record(tx, posting)
   await tx.query('INSERT INTO payslip_transaction.posting (entry, month, event) VALUES ($1, $2, $3)', [entry, v.month, event])
   const kept =

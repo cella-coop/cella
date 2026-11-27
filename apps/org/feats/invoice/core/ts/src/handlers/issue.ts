@@ -32,7 +32,7 @@ export const issuing = (input: Issue): Write<Issued> => {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ id: string; issued: string; net: string; vat: string | null; total: string; due: string; seller: unknown; priced: Kept['priced'] }>(
+      const { rows } = await tx.query<{ id: string; issued: string; currency: string; net: string; vat: string | null; total: string; due: string; seller: unknown; priced: Kept['priced'] }>(
         `WITH spent AS (SELECT invoice.spend($1) AS number),
          lines AS (${priced('$5')}),
          sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines),
@@ -43,7 +43,7 @@ export const issuing = (input: Issue): Write<Issued> => {
                   cella.amount(sums.net), CASE WHEN sums.vat > 0 THEN cella.amount(sums.vat) END,
                   cella.amount(sums.net + sums.vat)
            FROM spent, sums
-           RETURNING id, issued, due, seller, net, vat, total
+           RETURNING id, issued, due, seller, currency, net, vat, total
          ),
          lined AS (
            INSERT INTO invoice.line (invoice, n, description, quantity, unit_price, amount, vat_rate)
@@ -52,7 +52,7 @@ export const issuing = (input: Issue): Write<Issued> => {
            FROM made, lines
            RETURNING n, description, quantity, unit_price, amount, vat_rate
          )
-         SELECT id, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, seller,
+         SELECT id, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, seller, currency,
                 cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
                 (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
                    'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
@@ -65,6 +65,7 @@ export const issuing = (input: Issue): Write<Issued> => {
       return {
         invoice: r.id,
         issued: r.issued,
+        currency: r.currency,
         net: Number(r.net),
         vat: r.vat === null ? null : Number(r.vat),
         total: Number(r.total),
@@ -76,6 +77,7 @@ export const issuing = (input: Issue): Write<Issued> => {
     payload: (v) => ({
       invoice: v.invoice,
       issued: v.issued,
+      currency: v.currency,
       net: v.net,
       vat: v.vat,
       total: v.total,

@@ -94,11 +94,11 @@ export async function budget(input: Budget, deps: Deps): Out<'project:project:bu
     op: 'project:project:budget' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ circle: string }>(
-        'UPDATE project.project SET budget = cella.amount($2) WHERE id = $1 RETURNING circle',
+      const { rows } = await tx.query<{ circle: string; currency: string }>(
+        'UPDATE project.project SET budget = cella.amount($2) WHERE id = $1 RETURNING circle, currency',
         [input.project, input.amount],
       )
-      return { ...input, circle: rows[0]?.circle ?? '' }
+      return { ...input, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

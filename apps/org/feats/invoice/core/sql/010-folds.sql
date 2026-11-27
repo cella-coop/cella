@@ -3,7 +3,8 @@
 
 -- invoice:invoice:issue: the series' next number spent by the SQL its
 -- handler runs, `invoice.spend`, which must make the invoice the entry
--- names; then the invoice and its lines as the entry keeps them, issued
+-- names; then the invoice and its lines as the entry keeps them, in the
+-- currency the entry names, the coop's base where it names none, issued
 -- on its day, the seller's mentions as they were kept, and the name and
 -- address it bills as their commitments.
 CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void
@@ -18,11 +19,11 @@ BEGIN
     RAISE EXCEPTION 'invoice: entry % issues %, but % spends %', n, p ->> 'invoice', p ->> 'series',
       invoice.number_id(p ->> 'series', spent);
   END IF;
-  INSERT INTO invoice.invoice (id, series, number, issued, due, bill_to, bill_address, seller, label, net, vat, total)
+  INSERT INTO invoice.invoice (id, series, number, issued, due, bill_to, bill_address, seller, label, currency, net, vat, total)
   VALUES (p ->> 'invoice', p ->> 'series', spent, (p ->> 'issued')::date, (p ->> 'due')::date,
           cella.commits('invoice.invoice.bill_to', p ->> 'invoice', n, p -> 'bill_to'),
           cella.commits('invoice.invoice.bill_address', p ->> 'invoice', n, p -> 'bill_address'),
-          p -> 'seller', p ->> 'label', cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
+          p -> 'seller', p ->> 'label', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
           cella.amount((p ->> 'total')::bigint));
   INSERT INTO invoice.line (invoice, n, description, quantity, unit_price, amount, vat_rate)
   SELECT p ->> 'invoice', x.n, x.description, x.quantity, cella.amount(x.unit_price), cella.amount(x.amount), x.vat_rate

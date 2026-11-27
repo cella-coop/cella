@@ -14,6 +14,9 @@ export const rates: Readonly<Record<string, Rates>> = {
   // Ley 37/1992 del IVA, art. 90 and 91: the state's, in the peninsula
   // and the Balearic Islands.
   ES: { standard: '21', reduced: ['10', '4'] },
+  // The United States levies no VAT: a line carries none, and what a sale
+  // owes the state is its sales tax, by its state and locality.
+  US: { standard: '0', reduced: [] },
 }
 
 // A country's standard rate, the build's country's where none is named;

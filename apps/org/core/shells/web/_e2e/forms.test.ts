@@ -2,7 +2,8 @@
 // where it left them, end to end on a seeded Lanterne, through the
 // handlers: its founding motion took the SCOP SARL's defaults, which its
 // circle's page marks, and its statutes leave none; Spain's
-// cooperativa de trabajo asociado is offered beside it; a policy taking a
+// cooperativa de trabajo asociado is offered beside it, and California's
+// worker cooperative corporation; a policy taking a
 // default worded otherwise, or one taken already, is refused as it is
 // proposed; an ordinary assembly's motion ending one default and
 // replacing another with Lanterne's own marks each left, by its action,
@@ -110,7 +111,11 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
   // reviewed yet.
   assert.deepEqual(
     await all(`SELECT form, count(*)::int AS n, count(*) FILTER (WHERE source IS NOT NULL)::int AS sourced, count(*) FILTER (WHERE reviewed IS NOT NULL)::int AS reviewed FROM policy.default GROUP BY form ORDER BY form`),
-    [{ form: 'cta-es', n: 40, sourced: 10, reviewed: 0 }, { form: 'scop-sarl-fr', n: 40, sourced: 13, reviewed: 0 }],
+    [
+      { form: 'cta-es', n: 40, sourced: 10, reviewed: 0 },
+      { form: 'scop-sarl-fr', n: 40, sourced: 13, reviewed: 0 },
+      { form: 'worker-coop-ca', n: 38, sourced: 4, reviewed: 0 },
+    ],
   )
 })
 
@@ -118,6 +123,7 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
   assert.deepEqual(await all(`SELECT id, label, region FROM policy.form ORDER BY id`), [
     { id: 'cta-es', label: 'Cooperativa de trabajo asociado', region: 'Spain' },
     { id: 'scop-sarl-fr', label: 'SCOP SARL', region: 'France' },
+    { id: 'worker-coop-ca', label: 'Worker cooperative corporation', region: 'California' },
   ])
   assert.deepEqual(
     await all(`SELECT key, kind, source FROM policy.default WHERE form = 'cta-es' AND key IN ('ordinary', 'extraordinary', 'reserves', 'education-fund', 'work-share') ORDER BY n`),
@@ -132,6 +138,25 @@ test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembl
   assert.deepEqual(
     await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'cta-es' AND e.source IS NULL`),
     { n: 30 },
+  )
+})
+
+test('California\'s worker cooperative corporation is offered too, its members\' approval and the right to resign the Corporations Code\'s, and no rule on the surplus', async () => {
+  assert.deepEqual(
+    await all(`SELECT key, kind, protected, source FROM policy.default WHERE form = 'worker-coop-ca' AND source IS NOT NULL ORDER BY n`),
+    [
+      { key: 'ordinary', kind: 'procedure', protected: null, source: 'Corporations Code §12224 and §12462' },
+      { key: 'adopt-policy', kind: 'mandate', protected: 'extraordinary', source: 'Corporations Code §12330(b) and §12502(a)' },
+      { key: 'end-policy', kind: 'mandate', protected: 'extraordinary', source: 'Corporations Code §12330(b) and §12502(a)' },
+      { key: 'withdraw-membership', kind: 'right', protected: 'extraordinary', source: 'Corporations Code §12430(a)' },
+    ],
+  )
+  assert.deepEqual(await all(`SELECT key FROM policy.default WHERE form = 'worker-coop-ca' AND kind = 'rule'`), [])
+  // The practice it shares with the SCOP SARL is worded alike, so it
+  // hashes alike; its extraordinary assembly is worded as Spain's.
+  assert.deepEqual(
+    await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'worker-coop-ca' AND e.source IS NULL`),
+    { n: 33 },
   )
 })
 

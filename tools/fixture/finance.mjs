@@ -19,10 +19,11 @@ const iso = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 
 // The terms a closed motion's rules adopted for a feat: each rule marking
 // a value named `<feat>_…`, its values by the rest of their names, typed
-// as the register types them (an amount in cents, a share or a number as
-// written), from the year it applies in and adopted the day the motion
-// closed.
-const number = (literal) => Number(literal.replace(/[\s  ]/g, '').replace(/[€%]$/, '').replace(',', '.'))
+// as the register types them (an amount in cents, named by € or by its
+// currency's code, `100 USD`, a share or a number as written), from the
+// year it applies in and adopted the day the motion closed.
+const amount = /(?:€|[A-Z]{3})$/
+const number = (literal) => Number(literal.replace(/[\s  ]/g, '').replace(/(?:€|%|[A-Z]{3})$/, '').replace(',', '.'))
 export function rules(read, feat) {
   const out = []
   for (const d of (read('motion').motion ?? []).filter((d) => d.closed)) {
@@ -37,7 +38,7 @@ export function rules(read, feat) {
       const t = { id: `${d.id}/${i + 1}`, from: Number((m.args.from ?? iso(d.closed)).slice(0, 4)), adopted: d.closed }
       for (const [, name, literal] of marks) {
         const v = number(literal.trim())
-        t[name.slice(feat.length + 1)] = literal.trim().endsWith('€') ? Math.round(v * 100) : v
+        t[name.slice(feat.length + 1)] = amount.test(literal.trim()) ? Math.round(v * 100) : v
       }
       out.push(t)
     }

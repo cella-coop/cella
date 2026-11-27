@@ -3,7 +3,8 @@
 // the build into the jurisdiction data, the same as `codes` reads for a
 // handler; and a role the data does not map, or data the build does not
 // hold, is refused by name. A build holding Spain's data reads Spain's
-// codes for every role alike. Run by `cella test slice transaction`.
+// codes for every role alike, and one holding the United States' their
+// customary codes. Run by `cella test slice transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,6 +13,7 @@ import { codes } from '@cella/org-transaction/api'
 import { roles } from '@cella/org-transaction/models'
 import es from '../shared/models/jurisdictions/es.ts'
 import fr from '../shared/models/jurisdictions/fr.ts'
+import us from '../shared/models/jurisdictions/us.ts'
 
 const db = new pg.Client()
 
@@ -62,6 +64,19 @@ test('a build holding Spain\'s data reads Spain\'s code for every role, as SQL a
     const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
     assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), es.ES.codes)
     assert.deepEqual(await codes(db, ['supplier', 'bank', 'vat-collected']), { supplier: '400', bank: '572', 'vat-collected': '477' })
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a build holding the United States\' data reads its customary code for every role, as SQL and a handler read it', async () => {
+  assert.deepEqual(Object.keys(us.US.codes).sort(), [...roles].sort())
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'transaction'`, [us.US])
+    const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), us.US.codes)
+    assert.deepEqual(await codes(db, ['supplier', 'bank', 'vat-collected']), { supplier: '2000', bank: '1010', 'vat-collected': '2200' })
   } finally {
     await db.query('ROLLBACK')
   }

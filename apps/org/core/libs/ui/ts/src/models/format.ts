@@ -1,13 +1,23 @@
 // Formats for what the shell shows. Amounts are whole minor units of their
-// document's currency, shown the French way, as Lanterne writes them, and
-// formatted from a decimal string, never through a float; dates are ISO
-// days, shown and typed in the app's locale.
+// document's currency, shown the French way, as Lanterne writes them, or
+// the American way in a coop in the United States, and formatted from a
+// decimal string, never through a float; dates are ISO days, shown and
+// typed in the app's locale.
 
-import { base } from './jurisdiction.ts'
+import { base, country } from './jurisdiction.ts'
 
-// The app's locale: how its days are written, shown and typed alike, so a
-// date field reads 16/10/2026 whatever the browser's own language.
-export const locale = 'en-GB'
+// Whether the build's country, as generated, is the United States.
+const american = (country as string) === 'US'
+
+// The app's locale, by the build's country: how its days are written,
+// shown and typed alike, so a date field reads 16/10/2026 whatever the
+// browser's own language, and 10/16/2026 in the United States, whose
+// English it writes there.
+export const locale = american ? 'en-US' : 'en-GB'
+
+// How an amount is written: the French way, 1 234,50 €, but in the United
+// States, $1,234.50.
+const written = american ? 'en-US' : 'fr-FR'
 
 // The coop's base currency, which a document carries unless it says
 // otherwise, generated from its jurisdiction.
@@ -15,7 +25,7 @@ export { base }
 
 const days = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-const currencyFormat = (currency: string) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency })
+const currencyFormat = (currency: string) => new Intl.NumberFormat(written, { style: 'currency', currency })
 
 // A currency's minor digits, its ISO 4217 exponent: 2 for EUR, 0 for ISK.
 export const places = (currency: string = base) => currencyFormat(currency).resolvedOptions().maximumFractionDigits ?? 2

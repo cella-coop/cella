@@ -1,12 +1,14 @@
 +++
 title = "Legal forms"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 # Legal forms
 
 A **legal form** is a kind of coop the law of a region knows, such as a
-SCOP SARL in France or a cooperativa de trabajo asociado in Spain, and in cella a set of ready-made policies, its
+SCOP SARL in France, a cooperativa de trabajo asociado in Spain or a
+worker cooperative corporation in California, and in cella a set of
+ready-made policies, its
 **default policies**: the rights the law gives, the procedures it asks,
 the rules with the law's floors, and the mandates and rights cella
 suggests where no law speaks. Cella offers the forms; a coop chooses
@@ -20,7 +22,9 @@ n° 47-1775 of 10 September 1947, loi n° 78-763 of 19 July 1978, the Code
 de commerce and the GDPR, through the permission study of 1 November
 2026, with Légifrance and EUR-Lex only partly reachable from the box,
 and of Spain's Ley 27/1999 of 16 July, de Cooperativas, through the
-BOE's consolidated text; each waits on a coop lawyer's review before
+BOE's consolidated text, and of California's Corporations Code, its
+Cooperative Corporation Law (§12200 ff.), through california.public.law,
+the legislature's own site refusing the box; each waits on a coop lawyer's review before
 the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
 reviewed it as it reads, cleared when cella offers it again with
@@ -191,3 +195,63 @@ which no default seats, so the assembly holds both until one does. Not
 yet defaults: the cap on the interest capital earns, the legal rate plus
 six points (art. 48.2), and the repayment of a departed member's
 contributions (art. 51).
+
+## Worker cooperative corporation, California
+
+`worker-coop-ca`, a cooperative corporation under California's
+Cooperative Corporation Law, the Corporations Code from §12200, whose
+articles elect to be governed as a worker cooperative (§12310.5): its
+patrons are its worker-members, its patronage the work they do
+(§12243(b)), and at least 51 % of its workers are worker-members or
+candidates (§12253.5)
+(`core/feats/policy/server/drivers/pg/005-worker-coop-ca.sql`). Its id
+is the building lane's coinage. Its assembly, the members' meeting, is
+the circle `ag`, one member one vote (§12404), none by proxy (§12405).
+Every default stating the law is unreviewed. It offers the SCOP SARL's
+defaults that are cella's practice, worded alike, and these apart:
+
+| Default | Kind | Says | Comes from |
+|---|---|---|---|
+| `ordinary` | procedure | the members' meeting: a majority of the votes cast, a quorum of a third of the members on its roll | Corporations Code §12224 and §12462 |
+| `extraordinary` | procedure | the members' meeting that amends the articles and bylaws: two thirds of the votes cast, a quorum of half | cella |
+| `admit-member` | mandate | the members admit members, by motion | cella |
+| `exclude-member` | mandate | the members expel a member, by motion | cella |
+| `adopt-policy` | mandate, protected | the members adopt policies, the articles' and bylaws' among them | Corporations Code §12330(b) and §12502(a) |
+| `end-policy` | mandate, protected | the members end policies | Corporations Code §12330(b) and §12502(a) |
+| `approve-distribution` | mandate | the members approve a year's distribution | cella |
+| `withdraw-membership` | right, protected | every member resigns at any time by their own action | Corporations Code §12430(a) |
+| `apply-membership` | right, protected | every employee employed a year applies to join, and the members must rule on it | cella |
+| `erase-own-data` | right, protected | every person who has left erases their own personal data | cella |
+| `keep-profile` | right, protected | every person keeps their own profile | cella |
+
+The law's quorum is the lesser of 250 members or a twentieth of the
+voting power, and a bylaw may set another (§12462(a)); where it is under
+a third, a regular meeting that fewer than a third attend votes only on
+matters its notice named (§12462(b)). A motion carries no notice the law
+would count, so the default asks a third, the quorum below which that
+limit binds, stricter than the law by choice; a coop that wants the
+law's adopts its own procedure by motion. The law also asks that the
+votes for make a majority of the quorum (§12224), which no procedure
+marks yet. It asks no more than the members' approval to amend the
+articles, after the board's (§12502(a)), or the bylaws (§12330(b)), so
+two thirds and a half's quorum is cella's practice, worded as Spain's
+extraordinary assembly is, and a coop may adopt the law's.
+
+The law gives the corporation's affairs and powers to its board of
+directors, at least three (§12331(a), §12350), which no default seats:
+the members' meeting holds what the board would decide, admitting
+members, whose consideration the board sets (§12400), and approving a
+year's distribution among them, until a coop seats one. It sets no floor
+on the surplus, so the form offers no rule; what returns to the
+worker-members by their patronage is each coop's (§12201, §12243(b)).
+California's privacy law binds a business only past thresholds a small
+coop does not reach (Civil Code §1798.140(d)), so the rights to erase
+and to keep one's profile are cella's practice, worded as the SCOP
+SARL's. Not yet defaults: the fair procedure the law asks to expel or
+suspend a member, fifteen days' notice and a hearing five days before
+it takes effect (§12431(c)); the notice of a members' meeting, ten days
+or, for one of worker-members alone given in person, 48 hours (§12461(a));
+a capital account cooperative's accounts (§12317); and the ceiling on
+the distributions the capital earns in a year, 15 % of what was
+contributed to it (§12451), which is account's data for `US-CA` and
+not a policy ([account roles](architecture.md#account-roles)).

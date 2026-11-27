@@ -3723,7 +3723,11 @@ calendar year. A fixture coop may name its own record in its own
 `app.toml`, installing the build's feats: `cella db reset --seed` migrates
 its database under that file (`cella migrate --app`), so Telar's holds
 Spain, the euro and a calendar year, and the ledger's data for Spain
-([Telar](../../apps/org/fixtures/telar/index.md)).
+([Telar](../../apps/org/fixtures/telar/index.md)), and Arbor's the
+United States, its state California, `US-CA`, and its locality Oakland,
+the dollar and a calendar year, and the ledger's data for the country
+with California's level merged over it
+([Arbor](../../apps/org/fixtures/arbor/index.md)).
 
 - *enforced* (`cella check registry`, `cella migrate`): a build names its
   jurisdiction, with a country and any state or province in ISO 3166's
@@ -3752,8 +3756,8 @@ pack folder holds a country.
 
 | | |
 |---|---|
-| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's and Spain's today. |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` Spain's, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's and Spain's, and the United States' none. |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` and `us.ts` Spain's and the United States', `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, and its `us.ts`, at its `US-CA` level, the ceiling California's law sets outright, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
@@ -3811,7 +3815,13 @@ keeps or reads a capital account. France's are the plan comptable général's
 codes Lanterne has always posted to: `bank` is `512`, `supplier`
 `401`. Spain's are the Plan General de Contabilidad's (Real Decreto
 1514/2007): `bank` is `572`, `supplier` `400`, and the members'
-capital sits under the capital social, `100`. A role the data leaves out is refused by name, never guessed.
+capital sits under the capital social, `100`. No law sets the United
+States' chart, so its data holds a small business's customary
+four-digit codes: `bank` is `1010`, `supplier` `2000`, `sales` `4000`,
+what the VAT roles mean there sales tax payable, `2200`, and
+receivable, `1250`, the work share the members' patronage dividends
+payable, `2300`, and their capital under `3100`, in the equity's `31`;
+no state's or locality's code differs from the country's. A role the data leaves out is refused by name, never guessed.
 An entry keeps the codes it posted, and a write that opens an account
 under a role's code keeps that code in its payload, so a fold rebuilds
 what was written, whatever the build's data maps today.
@@ -3829,7 +3839,7 @@ build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data. A feat that keeps jurisdiction data and holds none for the coop's country is refused, by the build and by an install by motion alike. |
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data; Arbor's names the United States, California and Oakland, and its database holds the country's data with California's merged over it. A feat that keeps jurisdiction data and holds none for the coop's country is refused, by the build and by an install by motion alike. |
 | Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 

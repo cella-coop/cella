@@ -1,7 +1,7 @@
 // Each country's VAT rates: France's and Spain's standard and reduced
-// rates, the build's country's standard rate where a form leaves a line's
-// rate empty, and a country the library holds no rates for refused by
-// its code. Run by `cella test slice vat`.
+// rates and the United States' none, the build's country's standard rate
+// where a form leaves a line's rate empty, and a country the library holds
+// no rates for refused by its code. Run by `cella test slice vat`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,9 +15,10 @@ const form = (fields: Record<string, string[]>): Form => ({
   file: () => null,
 })
 
-test('France\'s and Spain\'s rates, each its standard first and its reduced ones highest first', () => {
+test('France\'s and Spain\'s rates, each its standard first and its reduced ones highest first, and none in the United States', () => {
   assert.deepEqual(rates.FR, { standard: '20', reduced: ['10', '5.5', '2.1'] })
   assert.deepEqual(rates.ES, { standard: '21', reduced: ['10', '4'] })
+  assert.deepEqual(rates.US, { standard: '0', reduced: [] })
   for (const held of Object.values(rates)) {
     const all = [held.standard, ...held.reduced].map(Number)
     assert.deepEqual(all, [...all].sort((a, b) => b - a))
@@ -27,6 +28,7 @@ test('France\'s and Spain\'s rates, each its standard first and its reduced ones
 test('the standard rate is the build\'s country\'s unless another is named, and a country with none is refused', () => {
   assert.equal(standard(), rates[country].standard)
   assert.equal(standard('ES'), '21')
+  assert.equal(standard('US'), '0')
   assert.throws(() => standard('GB'), /the VAT library holds no rates for GB/)
   assert.throws(() => standard('toString'), /the VAT library holds no rates for toString/)
 })

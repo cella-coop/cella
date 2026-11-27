@@ -1,0 +1,67 @@
+# The journal, amounts in cents. Every entry balances, and each line names
+# its account by its code in the US chart, which the account-transaction
+# graft resolves. The United States levies no VAT, so no line carries any;
+# the sales tax a state and its localities levy is not yet kept.
+
+# Each member pays in their ten shares of 100 USD.
+[[entry]]
+id = "je-0001"
+date = 2026-09-01
+label = "Members' capital paid in at the founding"
+
+[[entry.line]]
+account = "1010"
+debit = 300000
+
+[[entry.line]]
+account = "3101"
+credit = 100000
+
+[[entry.line]]
+account = "3102"
+credit = 100000
+
+[[entry.line]]
+account = "3103"
+credit = 100000
+
+# A website built for 4 000 USD, a service no tax is charged on.
+[[entry]]
+id = "je-0002"
+date = 2026-09-15
+label = "Website for a community land trust"
+
+[[entry.line]]
+account = "1200"
+debit = 400000
+
+[[entry.line]]
+account = "4000"
+credit = 400000
+
+[[entry]]
+id = "je-0003"
+date = 2026-09-30
+label = "The land trust pays for its website"
+
+[[entry.line]]
+account = "1010"
+debit = 400000
+
+[[entry.line]]
+account = "1200"
+credit = 400000
+
+# An illustrator's bill, 600 USD, owed until the coop pays it.
+[[entry]]
+id = "je-0004"
+date = 2026-10-05
+label = "Illustrations for the land trust's website"
+
+[[entry.line]]
+account = "6200"
+debit = 60000
+
+[[entry.line]]
+account = "2000"
+credit = 60000

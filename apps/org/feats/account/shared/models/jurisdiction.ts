@@ -3,7 +3,8 @@
 // chart, for the grafts that join it without the journal.
 // `account.code(role)` reads it from the data the build wrote, and
 // refuses a role it does not map. France's holds the TMO beside them, the
-// rate art. 14's ceiling on the capital's interest is drawn from.
+// rate art. 14's ceiling on the capital's interest is drawn from, and
+// California's the ceiling its law sets outright.
 
 // The roles the chart keeps an account for.
 export const chartRoles = [
@@ -38,10 +39,20 @@ export type TmoYear = {
   second: Published
 }
 
+// A ceiling a law sets outright on what the capital earns in a year, in
+// percent, an exact decimal written as a string (`'15'`), and the law
+// that sets it, by its title and its address.
+export type Statutory = {
+  rate: string
+  law: { title: string; url: string }
+}
+
 // A jurisdiction's data: each role's code in its chart, and, in France,
 // the TMO by civil year (`'2025'`), each year once both its halves are
-// published.
+// published, or, where a law sets the ceiling outright, as California's
+// does, that ceiling.
 export type ChartJurisdiction = {
   codes: Record<ChartRole, string>
   tmo?: Record<string, TmoYear>
+  ceiling?: Statutory
 }

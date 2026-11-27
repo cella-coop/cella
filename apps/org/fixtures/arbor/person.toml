@@ -1,0 +1,29 @@
+# Everyone Arbor knows, by the address they sign with: its three founders,
+# each with one device.
+
+[[person]]
+address = "dana@arbor.example"
+name = "Dana Whitfield"
+
+[[person]]
+address = "mateo@arbor.example"
+name = "Mateo Alvarez"
+
+[[person]]
+address = "keiko@arbor.example"
+name = "Keiko Brennan"
+
+[[device]]
+address = "dana@arbor.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "mateo@arbor.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "keiko@arbor.example"
+label = "phone"
+enrolled = 2026-09-01

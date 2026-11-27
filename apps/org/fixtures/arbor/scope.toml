@@ -1,0 +1,17 @@
+# The scope this database serves: Arbor, a worker cooperative
+# corporation. `seat` is its principal office. It names no SIREN, no trade
+# register and no VAT number: the United States levies no VAT, and a
+# California corporation's number with the Secretary of State is no
+# particular its papers must print. `legal_form` is the form it chose,
+# California's (_corpus/doc/forms.md), whose defaults its founding motion
+# takes; `founding` is that motion. Every name, address and identifier is
+# invented.
+name = "Arbor"
+legal_name = "Arbor Cooperative, Inc."
+form = "Worker cooperative corporation"
+legal_form = "worker-coop-ca"
+founding = "m-2026-001"
+address = "arbor.example"
+seat = "1418 Linden Street, Oakland, CA 94607, United States"
+timezone = "America/Los_Angeles"
+founded = 2026-09-01

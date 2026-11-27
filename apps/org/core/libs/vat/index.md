@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-19
+updated = 2026-12-23
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -36,12 +36,18 @@ first, in percent as a form types them.
 |---|---|---|---|
 | `FR` | 20 | 10, 5.5, 2.1 | Code général des impôts, art. 278 to 281 nonies |
 | `ES` | 21 | 10, 4 | Ley 37/1992 del IVA, art. 90 and 91 |
+| `US` | 0 | none | no federal or state VAT |
 
 Spain's are the state's VAT, in the peninsula and the Balearic Islands;
 the Canary Islands, Ceuta and Melilla levy their own taxes in its place,
 and the library holds none of them. Both countries round a line's VAT
 to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
 11), which is the coop's rounding mode unless its record names another.
+
+The United States levies no VAT, so a line in a coop there carries a
+rate of 0 unless it names another, and its VAT is nothing; what a sale
+owes is its state's and locality's sales tax, which no table of the
+library holds.
 
 ## TypeScript
 

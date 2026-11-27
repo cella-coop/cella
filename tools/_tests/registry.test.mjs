@@ -18,7 +18,9 @@
 // timesheet-employment. It writes the feats the build carries, which migrate
 // holds the installs to, and --check refuses a stale list. The tree's
 // own feats hold France's data and Spain's, each read under its record,
-// and Telar's app.toml makes a build of its own, its country Spain.
+// Telar's app.toml makes a build of its own, its country Spain, and
+// Arbor's one of the United States, California and Oakland, its books in
+// the US codes.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -514,6 +516,24 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
   assert.equal(rates[telar.jurisdiction.country].standard, '21')
+})
+
+test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries\' country the United States and its base the dollar, the ledger\'s data the US codes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/arbor/app.toml'
+  const arbor = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(arbor.coop, 'Arbor')
+  assert.deepEqual(registry(read(repo), arbor, shown).errors, [])
+  assert.deepEqual(judged(arbor.jurisdiction, shown, currencies(repo)), [])
+  assert.deepEqual([arbor.jurisdiction.subdivision, arbor.jurisdiction.locality], ['US-CA', 'Oakland'])
+  const lib = based(arbor.jurisdiction.currency, arbor.jurisdiction.rounding, shown, arbor.jurisdiction.country)
+  assert.match(lib, /^export const country = 'US'$/m)
+  assert.match(lib, /^export const base = 'USD'$/m)
+  const us = jurisdictionData(repo, arbor)
+  assert.deepEqual(us.errors, [])
+  assert.equal(us.data.transaction.codes.bank, '1010')
+  assert.equal(us.data.transaction.codes.supplier, '2000')
+  assert.equal(us.data.account.codes['paid-capital'], '3100')
 })
 
 test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {

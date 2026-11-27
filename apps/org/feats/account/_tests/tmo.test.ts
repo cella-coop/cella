@@ -2,7 +2,8 @@
 // each rate an exact decimal in percent and each citing the notice that
 // published it, on Légifrance, after the half it reports; and the build's
 // data holds them as the file writes them, which `cella migrate` wrote;
-// and art. 14's ceiling drawn from them, exact, or the year missing.
+// and art. 14's ceiling drawn from them, exact, or the year missing; and
+// California's, which its law sets outright, at every assembly.
 // Run by `cella test slice account`.
 
 import { after, before, test } from 'node:test'
@@ -10,6 +11,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { TmoYear } from '@cella/org-account/models'
 import fr from '../shared/models/jurisdictions/fr.ts'
+import us from '../shared/models/jurisdictions/us.ts'
 
 const db = new pg.Client()
 
@@ -72,6 +74,20 @@ test('a jurisdiction whose data holds no TMO gives neither', async () => {
   await db.query('BEGIN')
   try {
     await db.query(`UPDATE cella.jurisdiction_data SET data = data - 'tmo' WHERE slice = 'account'`)
+    assert.deepEqual(await ceiling(2026), { ceiling: null, missing: null })
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a build holding California\'s data, its state\'s level on the country\'s, gives the ceiling its law sets at every assembly', async () => {
+  assert.equal(us['US-CA'].ceiling?.rate, '15')
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [{ ...us.US, ...us['US-CA'] }])
+    assert.deepEqual(await ceiling(2026), { ceiling: '15', missing: null })
+    assert.deepEqual(await ceiling(2040), { ceiling: '15', missing: null })
+    await db.query(`UPDATE cella.jurisdiction_data SET data = $1 WHERE slice = 'account'`, [us.US])
     assert.deepEqual(await ceiling(2026), { ceiling: null, missing: null })
   } finally {
     await db.query('ROLLBACK')

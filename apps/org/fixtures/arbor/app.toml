@@ -1,0 +1,88 @@
+# The US fixture coop, Arbor: a worker cooperative corporation under
+# California's Cooperative Corporation Law. It installs the feats and
+# grafts the tree's coop installs, so it runs on the tree's shell; its
+# jurisdiction record is Oakland's, in California, in the United States,
+# which `cella db reset --seed arbor` migrates its database under, the
+# slices' data the United States' and California's
+# (_corpus/doc/architecture.md, "The jurisdiction record"; its index.md).
+coop = "Arbor"
+
+feats = [
+  "membership",
+  "motion",
+  "document",
+  "meeting",
+  "contact",
+  "project",
+  "task",
+  "timesheet",
+  "employment",
+  "file",
+  "import",
+  "invoice",
+  "account",
+  "returns",
+  "transaction",
+  "expense",
+  "bill",
+  "payslip",
+  "report",
+  "proposal",
+]
+
+grafts = [
+  "employment-membership-motion",
+  "document-membership",
+  "membership-motion",
+  "document-motion",
+  "motion-proposal",
+  "contact-invoice",
+  "contact-project",
+  "invoice-project",
+  "membership-project",
+  "membership-task",
+  "project-task",
+  "project-timesheet",
+  "invoice-transaction",
+  "account-transaction",
+  "account-motion",
+  "account-membership",
+  "account-membership-transaction",
+  "account-membership-payslip-transaction",
+  "account-membership-returns-transaction",
+  "account-membership-returns",
+  "account-returns",
+  "motion-returns",
+  "returns-transaction",
+  "payslip-returns",
+  "returns-timesheet",
+  "expense-membership",
+  "expense-project",
+  "expense-transaction",
+  "bill-transaction",
+  "payslip-timesheet",
+  "payslip-transaction",
+  "meeting-motion",
+  "document-meeting",
+  "meeting-membership",
+  "employment-membership",
+  "employment-payslip",
+  "employment-timesheet",
+  "membership-timesheet",
+  "membership-payslip",
+  "employment-project-timesheet",
+  "expense-file",
+  "expense-invoice-project-timesheet",
+]
+
+# Its jurisdiction record: the United States, the state of California,
+# whose Cooperative Corporation Law it answers to, and the city of
+# Oakland, its seat; the dollar, a calendar year, and money rounded to
+# the cent half away from zero.
+[jurisdiction]
+country = "US"
+subdivision = "US-CA"
+locality = "Oakland"
+currency = "USD"
+fiscal_year = "01-01"
+rounding = "half-away-from-zero"

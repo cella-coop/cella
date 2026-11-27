@@ -1,0 +1,34 @@
+# Arbor's one circle, its assembly, the members' meeting: every
+# worker-member, one vote (Corporations Code §12404), each seated since
+# the founding.
+
+[[circle]]
+id = "ag"
+name = "Assembly"
+icon = "hand-palm"
+assembly = true
+purpose = "every worker-member, one vote: articles and bylaws, admissions, accounts and patronage"
+
+[[member]]
+circle = "ag"
+person = "dana@arbor.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "mateo@arbor.example"
+since = 2026-09-01
+
+[[member]]
+circle = "ag"
+person = "keiko@arbor.example"
+since = 2026-09-01
+
+# The feats it installed at its founding: the books and the payments.
+[install]
+feats = "finance"
+
+# What the assembly enables: the books.
+[[enable]]
+circle = "ag"
+features = "account, transaction"

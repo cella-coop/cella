@@ -6,15 +6,16 @@ updated = 2026-12-01
 The cooperative workspace, for member-governed organisations. One deployment
 serves one scope: a coop, a joint circle of coops, or a federation.
 
-Org is an app, the root node of a tree built by the six axioms of
-[architecture](../../_corpus/doc/architecture.md#the-axioms): a node is
-a core, which cannot be removed, the feats on it and the grafts that
-own the relationships between them. Every slice, a feat or a graft,
-owns its schema; a slice depends only on the cores of its lineage, and
-a graft on the feats it joins and the lower-order grafts, found by
-name; every write is a command the notary logs, with a power and
-a fold; and other slices use only a slice's contract, while only
-shells import its app. Its tree today:
+Org is one coop's app, held by the five axioms of
+[architecture](../../_corpus/doc/architecture.md#the-axioms): core,
+always installed; the feats it installs, each one area of work with
+its own data; the grafts that own what needs two or more of them; and
+the plugins that tie an owner feat into a host and hold no memory. A
+feat reaches only core, and only plugins and grafts name two feats;
+every slice, a feat or a graft, owns its schema, and only its own
+commands write its data, each through the notary, which logs it with
+a power and a fold; and other slices use only a slice's public models
+and its api, while only shells compose. Its tree today:
 
 - `core/` is org's core, never removed. Its **libs** hold shared code
   and no data: `actions` (the commands' labels, permissions and
@@ -42,10 +43,12 @@ shells import its app. Its tree today:
   beside Postgres, reads the views the slices publish for every report
   ([architecture](../../_corpus/doc/architecture.md#the-analytics-shell)).
 
-That tree is today's. The axioms' target, which [the target
-tree](../../_corpus/doc/architecture.md#the-target-tree) maps path by
-path, lays core's libraries out in `core/libs/`; a leaf feat's folders
-as its layers; and the analytics shell in `core/shells/analytics/`.
+That tree is today's. Where the axioms put each part, which [on
+disk](../../_corpus/doc/architecture.md#on-disk) maps path by path,
+lays core's libraries out in `core/libs/` and the analytics shell in
+`core/shells/analytics/`; a feat's code in `shared/`, `server/` and
+`client/`; and the grafts and plugins beside the feats, in `grafts/`
+and `plugins/`.
 
 ## The shell
 

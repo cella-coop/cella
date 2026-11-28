@@ -5,395 +5,311 @@ updated = 2026-12-01
 
 # Architecture
 
-Cella is built by the **Graft Architecture**: an app is a tree of
-**nodes**, each a **core** that cannot be removed, the optional
-**feats** on it and the **grafts** that own the relationships between
-them. It is six axioms, Nesting, Ancestry, Grafting, Ownership, Layering
-and Modularity, the corollaries that follow from them, and the
-definitions they use. Every clause says what holds it: a check that
-refuses a violation, review, or a ruling not yet built. The operator
-settled it on 9 November 2026; the design is the claude.ai page
-`TGBfX9TgH7Ypv7eDq6uwic`, version 65, its text in the workshop's
-`_corpus/graft-architecture.article.md`, and Astra's review of it
-against main, [the review](26-11-09-graft-architecture-review.md), is
-the reference for its findings.
+Feats do the work, [grafts](#grafts) and plugins join them, and core
+carries them all. An app is one coop's: **core**, always installed; the
+**feats** it installs, each one area of work with its own data; the
+**grafts**, the heavy joints that own what needs two or more feats; and
+the **plugins**, the light joints that tie an owner feat into a host
+and hold no memory. Five axioms hold it, Sealing, Grafting, Layering,
+Composition and Evolution, each with the checks that follow from it,
+every check labelled by what holds it. Categories and requirements
+help a coop find and install feats; they are packaging, not
+architecture. The words are [the glossary's](glossary.md#architecture).
+The design is the Cella Architecture page, version 94, its text on the
+box at `/srv/designs/cella-architecture-v94.md`.
 
 The sections after [Open](#open) say how each axiom is built today, in
 the code's own names. This page calls a call that writes a
 **command**; the code and those sections still call it an **action**
 (`models/actions.ts`, `cella:<feat>:<verb>` permissions, `## Actions`
 below), until the layout stream renames them. The tree they describe
-is the current one; [the target tree](#the-target-tree) maps each of
-its paths to where the axioms put it.
+is today's, [the tree](#the-tree); [on disk](#on-disk) is where the
+axioms put each part, and maps today's paths to it.
 
-## Definitions
+## Which feats work together
 
-**Tree**
+The optional feats, by category, the people in a coop who use them:
 
-- **node**: a core, with the feats, grafts and plugins on it. An app is
-  the root node. A node is logical: its directory holds `core/`,
-  `feats/`, `grafts/` and `plugins/`, and a feat that is no node, a
-  **leaf**, holds none of them.
-- **lineage** of a slice or a lib: its node and that node's ancestors. A
-  leaf feat's lineage is the node it sits on and that node's ancestors,
-  the base case; a feat that is a node is in its own lineage's next
-  link only for what sits on it.
-- **core**: a node's libs, core feats and core grafts; never removed.
-- **lib**: shared code with no data.
+| Category | Feats |
+|---|---|
+| governance | `motion`, `proposal` |
+| business | `contact`, `invoice` |
+| operations | `project`, `task`, `timesheet` |
+| people | `employment`, `payslip`, `expense` |
+| finance | `account`, `transaction`, `bill`, `capital`, `surplus` |
+| office | `deck`, `doc`, `event`, `file`, `report`, `sheet` |
 
-**Slices**
+Office is the category everyone shares. A sheet, a deck, a file and
+every feat's card are embeddable everywhere, through core's embed
+socket.
 
-- **feat**: one domain. A feat may itself be a node.
-- **graft**: the relationship between the feats it joins.
-- **slice**: a feat or a graft, in core or not; each owns a schema.
-- **plugin**: a tie from one feat, its **owner**, to another, its
-  **host**, that holds no memory: no SQL, commands, handlers or state.
-  It owns no schema, so it is no slice ([graft or
-  plugin](#graft-or-plugin)).
+Grafts join feats as equals, a pair, a triple or the quad:
+`expense-project` files an expense under a project, `contact-invoice`
+bills a client, `capital-transaction` holds members' subscriptions,
+draws and repayment schedules, and `event-motion` decisions at an
+event and their quorum; [grafts](#grafts) says each. Plugins run from
+an owner to a host, all proposed: `bill-file`, `motion-event`,
+`proposal-event`, `task-doc`, `task-event`, `timesheet-task`, and
+`transaction-bill`, `transaction-expense`, `transaction-invoice` and
+`transaction-payslip`, which post to the books; `timesheet-employment`
+is planned, to replace the `employment-timesheet` graft once that
+graft's view moves into `timesheet`. Where a plugin and a graft would
+share a name, the graft holds the tie, as `expense-file` does.
 
-**Interface**
+## On disk
 
-- **call**: a query or a command a slice offers. A **query** reads.
-- **command**: a call that writes; the notary logs it, with a power and
-  a fold.
-- **api**: a slice's calls.
-- **contract**: what other slices may use of a slice: its models, its
-  calls, its bindings and its published keys.
-- **shell**: an entry point outside the tree that imports every slice
-  and serves its calls.
+```
+apps/org/                      one coop's app
+  app.toml                     the feats this coop installs, and its jurisdiction
+  core/                        always installed, used by every feat
+    feats/                     its own feats
+      circle/                1
+      membership/            1
+      person/                1
+      policy/                1
+      blob/                  3  bytes once, attachments on every record
+    grafts/                    its own grafts
+      circle-person/         1  tenures
+      circle-policy/         1
+    libs/                    2  shared code: actions, analytics, body, crypto, db,
+                                guards, keystore, log, models, pdf, plugins, sign,
+                                sockets, ui, vat; gobl, the invoice codec's
+                                standard (proposed)
+    notary/                  2  the cella Postgres extension: checks and signs every write
+    shells/                  2  every transport, built per coop: analytics, cli,
+                                docs, graphql, mcp, rest, web
+    fields/                  3  the field store and engine: custom fields on every record
+    import/                  2  the import engine: parse, map, preview, dedupe, undo
+    jurisdictions/           2  the jurisdiction record, currencies, rounding modes
+    editor/                  3  the block editor, and its embed socket
+    index/                   3  the reference index: every stored Ref, and its backlinks
+    views/                   3  the view specs: card, collection, page, dashboard
+    registry/                2  the registry and the plugin barrels, generated per build
+    operations/              2  the pipeline: plan, check, build, rehearse, switch, verify
+  feats/                       the feats, by category
+    expense/                   claims for money spent, opened
+      feat.toml                its category and requirements
+      index.md                 its doc
+      shared/models/           the domain, public, imported by client and server
+        expense.ts             state, commands, decide, evolve
+        events.ts              domain events, some public
+        rules.ts               rules, as data
+        sockets/receipts.ts    what expense accepts
+        jurisdictions/fr.ts    France's data and rules, shaken out where fr isn't enabled
+        codecs/                pure mappings to and from standards
+      server/                  what runs on the coop's server
+        api/                   calls, plural, which every shell serves:
+                               commands/submit.ts, queries/mine.ts, importers/expenses.ts
+        handlers/expense.ts    one per command: load, decide, evolve, append
+        ports/index.ts         what a handler needs, as types
+        drivers/               every adapter to the outside
+          pg/                  all of its SQL: schema.sql (tables, row-level security,
+                               compiled rules), views.sql, queries.ts
+          peppol/send.ts       a network, for example: delivery through an access point
+      client/                  what runs in the browser
+        api/plugs/index.ts     what expense offers: a Claims tab on a person's page
+        api/views/             mounted by core's specs: card, collection, dashboard, page
+        components/            its own blocks, from the UI kit
+        hooks/                 screen state, shared through context
+  grafts/                      the heavy joints
+    expense-project/           an expense filed under a project
+      shared/models/rebill.ts  its command and rules
+      server/api/commands/rebill.ts
+      server/drivers/pg/schema.sql   the rebill junction, both sides by id
+      client/api/plugs/index.ts      the project on an expense's page
+  plugins/                     the light joints, owner-host, proposed
+    task-event/                task into the event
+      index.ts                 binds quickCreate into agendaActions, and on agreed calls create
+      @cella/plugin/task-event/client   generated: task's plugs, the event's sockets
+      @cella/plugin/task-event/server   generated: task's api, the event's domain events
+```
 
-**Shipping**
+A number is the test that admits a part of core: **1**, every feat
+needs it; **2**, it is infrastructure, not a domain; **3**, it is a
+generic socket every record gets. Anything failing all three stays a
+feat.
 
-- **module**: a manifest and the nodes, feats and grafts it ships.
+Today's paths differ, and the moves are their own streams', each
+landing its row:
+
+| Today | On disk |
+|---|---|
+| `apps/org/feat.toml` | `apps/org/app.toml` |
+| `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy` | `apps/org/core/feats/<feat>/`, in layers |
+| `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/` | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
+| the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
+
+## Why
+
+- Two joints, five axioms, three kinds of slice.
+- A graft never edits a feat.
+
+## Costs
+
+- Many possible installs: each feat is tested built on its own, and
+  each whole category.
+- Requirements are a second kind of dependency, though only at
+  install.
+- One build per coop, on its own server: each change is planned,
+  checked, built, rehearsed, switched and verified, and rolls itself
+  back on failure.
+
+Two other shapes were set aside: modules that require other modules,
+as most ERPs work, and modules joined by graft modules.
 
 ## Labels
 
-Every clause below carries one label:
+Every check below carries one label:
 
-- **enforced**: a tool refuses a violation. The label names the check
-  and its scope: one of the five `cella check feats` runs
-  (`tools/feat-check.mjs` and, through it, `tools/sql-check.mjs`,
-  `tools/writes.mjs`, `tools/powers.mjs`; `tools/ui-check.mjs`), or
-  where it says so `cella migrate`, `cella check pruned`, the shell's
-  registry as it loads, or the notary at run time. Each has its
-  negative tests in `tools/_tests/`, which `cella test tools` runs.
-- **convention**: review holds it; no tool sees it.
-- **accepted**: ruled, and not yet built; the docs say it, the code does
+- **enforced**: a tool refuses a break. The label names the check: one
+  of the `cella check feats` runs (`tools/feat-check.mjs` and, through
+  it, `tools/sql-check.mjs`, `tools/writes.mjs`, `tools/powers.mjs`;
+  `tools/ui-check.mjs`), or where it says so `cella migrate`, `cella
+  test`, the registry as it loads, or the notary at run time. Each has
+  its negative tests in `tools/_tests/`, which `cella test tools` runs,
+  and [enforcement](enforcement.md) lists them.
+- **accepted**: ruled, not yet built; the docs say it, the code does
   not yet.
 - **proposed**: not yet ruled.
+- **convention**: review holds it; no tool sees it.
 
-A check holds no more than its scope: what it cannot see is said beside
-it, as SQL built at run time is beside `writes`.
+A check names the tool that holds it, or will once it is built; *no
+tool yet* marks one no tool can hold today. A check holds no more than
+its scope: what it cannot see is said beside it, as SQL built at run
+time is beside `writes`.
 
 ## The axioms
 
-### 1. Nesting
+### I. Sealing
 
-**An app is a tree of nodes. A graft sits in a node holding all its
+**A feat reaches only core. Only plugins and grafts name two feats.
+Only a slice's own commands write its data, each through the notary.**
+
+- *enforced* (`feat-check`, `sql-check`): a feat outside core uses only
+  core: its feats, grafts and libs. Every feat sits flat in its app's
+  `feats/`, never one in another's ([feats](#feats)).
+- *enforced* (`feat-check`): a core feat, in `core/feats/`, uses only
+  core's libs and the notary, never another core feat nor a core graft
+  ([core grafts](#core-grafts)); a lib imports no feat.
+- *accepted* (`feat-check`): a core feat has a feat's anatomy and
+  layers.
+- *proposed* (`feat-check`): only plugins and grafts name two feats.
+- *proposed* (`feat-check`): sockets and plugs mention only core's
+  types and their own feat's.
+- *convention*: a feat that stores a generic core Ref, like "about",
+  "against" or "from", makes plugins possible without a link table.
+- *enforced* (`sql-check`): no foreign key crosses a feat.
+- *enforced* (`feat-check`): a requirement is never an import: a feat's
+  package depends on no feat it requires, as on no other feat.
+- *accepted* (no tool yet): a feat requires another only at install,
+  checked when a coop installs feats by motion.
+- *accepted* (no tool yet): core is always installed, and its feats
+  cannot be retired.
+- *enforced* (`writes`, `sql-check`): writes stay home: a slice writes
+  only its own schema ([writes stay home](#writes-stay-home)).
+- *enforced* (`writes`): every write is a command through the notary,
+  and only the notary appends to the log.
+- *proposed* (`feat-check`): a rule's body uses only the builder: no
+  calls, free variables or imports.
+- *proposed* (`cella test`): every driver passes the conformance suite:
+  TypeScript and SQL agree on every generated state and command.
+- *proposed* (`feat-check`): a refusal is a rule's reason and fix, the
+  same words in the preview and from the notary.
+- *proposed* (`feat-check`): a rule that runs only in SQL or only in
+  TypeScript (`sqlOnly`, `tsOnly`) is listed by the checker.
+- *proposed* (the registry): Refs are declared: each feat or plugin
+  lists the kinds and roles of the Refs it creates.
+- *proposed* (no tool yet): a Ref resolves as the viewer: its title and
+  card only if they may read it, otherwise restricted; its backlinks
+  too.
+- *proposed* (the notary): a support mandate is time-limited and
+  revocable.
+- *proposed* (`writes`): only `transaction` writes journal lines.
+- *convention*: something enters core only if every feat needs it, it
+  is infrastructure rather than a domain, or it is a generic socket
+  every record gets. Anything else stays a feat.
+- *proposed* (the registry): every agent has an operator: a person, a
+  role or a circle.
+- *proposed* (the notary): a human-only command refuses an agent, with
+  a reason.
+- *proposed* (no tool yet): an agent's log entry names its operator.
+- *proposed* (`feat-check`): an amount reaches a currency: no
+  `cella.amount` on a table that reaches none.
+- *enforced* (`sql-check`): row-level security decides who reads a
+  row, on every table ([reading](#reading)).
+
+### II. Grafting
+
+**A joint ties feats and exists only when all of them are installed. A
+plugin holds no memory, and a graft holds only what needs all its
 feats.**
 
-- *enforced* (`feat-check`, placing each package by its path,
-  `tools/_tests/tree.test.mjs`): an app holds its feats flat in its
-  `feats/`, never one in another's, so a feat's lineage is itself and
-  its app, and **a feat imports only core**: its app's core libraries,
-  core feats and core grafts, never another feat; a graft joins
-  feats.
-- *enforced* (`feat-check`'s edges for `packages/brand`,
-  `packages/diagrams` and `apps/site`): the brand, the diagrams and the
-  site sit outside the tree; the brand depends on no package of the
-  repository, the diagrams on the brand alone, the site on the brand and
-  the diagrams, and only the site depends on the diagrams.
-- *enforced* (`feat-check`, `tree.test.mjs`; `sql-check` deriving the
-  schema): a feat's name is unique in its app, at any depth, and
-  unhyphenated, and its schema is its name, a graft's its name with
-  underscores ([feats](#feats)). The check compares feats with feats,
-  not with core's feats.
-- *accepted*: a feat's name is unique among the installed modules; its
-  schema derives from its module and its name.
-- *enforced* (`feat-check`, placing each package by its path,
-  `tree.test.mjs`): core holds its feats in `core/feats/`, its grafts
-  in `core/grafts/` and its shells in `core/shells/`, beside the
-  notary and its libraries, `core/<lib>/`; core feats are feats that
-  cannot be removed ([core grafts](#core-grafts)).
-- *proposed*: core's libraries move into `core/libs/`.
-- *proposed*: a leaf feat's folders are its layers; `core/` appears only
-  where a feat is also a node.
-- *proposed*: the manifest names the role: `app.toml` at an app,
-  `feat.toml` on every feat.
-
-### 2. Ancestry
-
-**A slice or a lib depends only on the cores of its lineage.**
-
-- *enforced*: imports, SQL references and UI extensions reach only the
-  cores of the lineage, or from a graft to what it joins. Imports:
-  `feat-check` reads each `package.json` and `cargo metadata` and
-  refuses any edge [the table](#what-may-depend-on-what) does not give,
-  and a relative import leaving its package (`tree.test.mjs`); a bare
-  import it does not read, the manifest being the edge. SQL:
-  `sql-check` refuses a reference outside [the schemas a slice may
-  name](#sql) (`reads.test.mjs`). UI: the shell's registry refuses, as
-  it loads, a slice extending a collection it may not
-  (`apps/org/core/shells/web/src/lib/server/slices.ts`); its reach takes in a
-  slice's joined feats, their ancestors and core's collections.
-- *enforced* (`sql-check`, every foreign key out of a schema): a key
-  never crosses a feat; the keys out of a slice's schema are its
-  record's owning circle, `circle.circle`, a grantee, `circle.grantee`,
-  and core's people, `person.person`, for a feat, a graft and core
-  alike, so a graft's key into a feat it joins is refused too
-  (`powers.test.mjs`). The check reads the keys a `CREATE TABLE`
-  makes; one an `ALTER TABLE` adds it does not.
-- *proposed*: a key may point into any core feat, as an author's into
-  the people.
-- *enforced* (`feat-check` on core's packages, `tree.test.mjs`;
-  `sql-check` on core's SQL, `core.test.mjs`; the shell's registry on
-  core's slices): within a core, as on a node, no feat depends on
-  another: a core feat uses its core's libs, the notary among them, and
-  its ancestors' cores, never a core graft, and a core graft joins core
-  feats, as `circle-policy` does. Ruled by the operator on 9 November:
-  "sideways core deps should not be allowed, its a bug that it ever
-  was".
-- *enforced* (`feat-check`, `tree.test.mjs`): a lib imports no feat: a
-  core library depends on no core feat, no core graft and no feat of
-  its app, only on its core's other libraries and its ancestors' cores.
-
-### 3. Grafting
-
-**A graft also depends on the feats it joins and on the grafts joining
-a proper subset of them.**
-
-- *enforced* (`feat-check`'s graft edges, `sql-check`'s graft schemas,
-  `tree.test.mjs`, `reads.test.mjs`): a graft reads the feats it joins,
-  the cores below them and the lower-order grafts, found by their names
-  wherever they sit, never a graft of equal or higher order ([graft
-  order](#graft-order)).
-- *proposed*: a nested node's core feats can be joined by a graft from
-  above. Today no feat's graft joins a core feat, and `feat-check`
-  refuses one that joins `circle` or `person`.
-- *enforced* (`feat-check`, `sql-check`, `tree.test.mjs`): **A plugin
-  holds no memory.** It sits in `plugins/` beside `grafts/`, named
-  `<owner>-<host>`, and holds no SQL, commands, handlers or state; one
-  that must remember is a graft ([graft or plugin](#graft-or-plugin)).
-- *enforced* (the shell's registry, `plugin.test.ts`): **A plugin hooks
-  only its host's public domain events and plugs only into its host's
-  sockets.** The registry runs its effects after the write they follow,
-  each a write of its own, and puts its plugs in the shell's context; as
-  the shell loads, it refuses a plugin that ties a feat no slice mounts,
-  hooks an event its host does not declare public, or plugs into another
-  feat's socket ([how a plugin acts](#how-a-plugin-acts)).
-- *accepted*: a plugin imports only its two generated barrels, core and
-  its own files.
-
-#### 3.1 Placement
-
-**A graft sits in the lowest node holding all its feats.** It follows
-from 1 and 3: a graft depends on every feat it joins, and the lowest
-node holding them all is the one place each is in reach and no child
-holds the relationship.
-
-- *enforced* (`feat-check`, `tree.test.mjs`): it sits where no child of
-  its node holds all its feats; it is named by its feats in alphabetical
-  order and declared in the `feat.toml` of a feat it joins. The check
-  sees that a joined feat declares it, not which feat extends.
-- *proposed*: it has one owning module.
-- *convention*: prefer pairs; three or more feats only when a concept
-  needs them all.
-
-#### 3.2 Migration
-
-**Migrations run in tree order: core, feats, then grafts by the number
-of feats they join.** It follows from 2 and 3: every dependency points
-to a core of the lineage, a joined feat or a lower-order graft, each of
-which this order applies first.
-
-- *enforced* (`cella migrate`, `tools/migrate.mjs` and
-  `tools/migrations.mjs`, `migrate.test.mjs` and
-  `migrations.test.mjs`): it walks the tree in that order, the notary
-  first, and refuses a database that applied a file since edited or
-  gone. Until launch the files are rewritten in place and every
-  database rebuilt ([migrations](#migrations)); the hashes hold each
-  database to the files it applied, not the repository to its history.
-- *accepted*: from launch an applied file is never edited: an app's
-  `migrations.lock` keeps every migration's hash and `cella check`
-  refuses a locked file edited or gone. No app holds a lock yet.
-
-#### 3.3 Removal
-
-**Removing a feat outside core removes only its subtree and the grafts
-that join it.** It follows from 2 and 3: nothing depends on a feat but
-what sits on it and the grafts joining it.
-
-- *enforced* (`cella check pruned` and `cella test pruned`,
-  `tools/prune.mjs` and `tools/pruned.mjs`, `prune.test.mjs`): no core
-  package depends on a non-core slice, checked by building with every
-  optional slice pruned, migrating core alone and signing in to it
-  ([removing a feat](#removing-a-feat)).
-- *convention*: who may act is core: seats, tenures and the authority
-  check, held by core's `circle` and its graft `circle-person`, which
-  registers the scope's one authority, `cella.authority` holding one
-  row ([circles are core](#circles-are-core)). The pruned build proves
-  core's authority answers with every feat pruned; no check refuses a
-  feat's registering the authority.
-- *proposed*: a motion's roll is core's too. Today it is the motion
-  feat's, which reads core's seats ([graft order](#graft-order)).
-- *proposed*: a module never adds to the app's core.
-- *convention*: nest only for a removable subtree.
-- *convention*: an unlinked record is valid: an invoice with no contact
-  is unbilled, not invalid.
-
-### 4. Ownership
-
-**A slice owns its schema: who reads its rows, and every write to them.
-Every write is a command; only migrations and erasure bypass the
-notary.**
-
-- *enforced* (`sql-check`, `reads.test.mjs`, `core.test.mjs`): a slice
-  creates, alters, indexes, drops and grants only in its own schema; a
-  core graft alters a table of a core feat it joins only to put it under
-  the circles' row-level policies, and only the notary is exempt. Roles,
-  event triggers, extensions, rules and default privileges the check
-  does not read.
-- *enforced* (`writes` on every package's TypeScript and the shell's,
-  `sql-check` on every `sql/` file, `writes.test.mjs`): writes stay
-  home: a graft changes a feat through its published write, reacts
-  through `on`, refuses through a guard; no slice writes, or puts a
-  trigger on, a table outside its schema, nor `cella.*` but to register,
-  and only `@cella/org-db` calls `cella.begin`, `cella.submit` and
-  `cella.follow` ([writes stay home](#writes-stay-home)). The check
-  reads static SQL; SQL built at run time and a target named without
-  its schema are left to review.
-- *enforced* (at run time, by the notary's event trigger binding every
-  table a migration makes, `core/notary/sql/007-notarised.sql`): every
-  table refuses a row written outside a notary transaction. A migration
-  writes with `cella.unbound` set, which only a superuser may set;
-  erasure writes as the vault redacts; the `cella`, `vault` and
-  `migration` schemas are not bound. Its tests are e2e,
-  `apps/org/core/shells/web/_e2e/notarised.test.ts` ([trust](trust.md#current-limits)).
-- *enforced* (`powers`, `powers.test.mjs`): every command names a power
-  its SQL registers in `cella.power`, granted by a mandate, a collective
-  mandate or a right in the fixtures, and a fold, `cella.lets_fold`,
-  that replays its entry; the log's first entry declares `first`
-  instead ([actions](#actions), [folds](#folds)). The check sees a fold
-  registered; that it replays its entry row for row is proved by the e2e
-  scenarios' re-fold ([tests](#tests)).
-- *enforced* (`sql-check`'s row-level policies, `reads.test.mjs`;
-  `cella migrate`'s `circle.unsecured`; `cella test e2e denial`): who
-  may read a row is held by row-level security, the mechanism chosen,
-  every table's enabled and forced and every reading policy of a known
-  pattern ([reading](#reading)). It holds against a reader, not a
-  hostile host ([trust](trust.md#current-limits)).
-- *accepted*: migrations change schemas outside the notary, under the
-  module set a motion or a policy activated; they are not entries.
-- *accepted*: erasure removes a personal value from the vault by the
-  person's right; the entry stays.
-- *enforced* (`writes`, the notary's package alone writing `cella.*`;
-  `sql-check`, `DROP EXTENSION cella` in every `sql/`): the notary is a
-  layer under every slice, its own package,
-  `apps/org/core/notary/rs`, and the `cella` database extension.
-- *proposed*: a setting every slice reads is owned by a circle and
-  offered by a core feat.
-
-#### 4.1 Guards
-
-**A guard lives in the SQL of the slice that owns what it guards, or of
-the graft joining the slices it spans.** It follows from 4 and 3: a
-guard refuses a write, every write is to rows a slice owns, and what
-spans slices is a graft's.
-
-- *enforced* (`sql-check`, every `sql/` file but the notary's,
-  `core.test.mjs`, `policy.test.mjs`): a guard never reads the clock or
-  randomness, since the log must replay, nor a policy's wording
-  ([policies](#policies)); the register's own SQL and the core graft
-  securing it read the wording. The check reads static SQL, and a `DO`
-  block it refuses only outside core; TypeScript it does not read.
-- *enforced* (`circle.enabling` at run time, `amend.test.ts`): a
-  feature's write in a circle that has not enabled it is refused, by
-  core's one guard on every op a feat or a graft registers a power for,
-  which judges each feat the op concerns, a graft's every one it joins,
-  in the circle its payload names, every graft's write naming the circle
-  of the feat's record it attaches to, which is also the circle the
-  power guard judges it over (`circle_person.owning_circle`), so a
-  mandate scoped to that circle covers it and one scoped to another, the
-  root's among them, does not; a write naming none, a feat's of a
-  record that is the root's by default, is not refused by it. Core's
-  writes and the motion feat's own are never refused by it, since a circle decides by motion
-  whatever it enables, by its own setting apart from what it shows; no
-  slice checks it again
-  ([features](../../apps/org/core/feats/circle/index.md#features)).
-- *convention*: the handler checks the permission; the guard is never
-  repeated in TypeScript.
-- *convention*: a guard refuses as early as it can and says what would
-  fix it ([early and actionable](#early-and-actionable)).
-
-### 5. Layering
-
-**A slice's layers import only inward. Other slices use only its
-contract; only shells import its app.**
-
-- *enforced* (`feat-check`, `tree.test.mjs`): a file in a layer imports
-  only its own layer and the layers inside it, by the layer each path
-  names ([inside a package](#inside-a-package)).
-- *enforced* (`feat-check`'s exports, `tree.test.mjs`): a slice's
-  package exports only `./models`, `./api`, `./bindings` and `./app`, a
-  core lib's `.`, each export's target inside the layer its key names,
-  `./api`'s in `src/api/`, a lib's `.` anywhere inside its package.
-- *enforced* (`feat-check`, `tree.test.mjs`): nothing re-exports around
-  the tree. No module re-exports a module of another package of the
-  tree, by `export … from` or by exporting a name it imported, so a
-  slice is reached only through the package that owns it, by the edge
-  its manifest declares. The check resolves each import to the package
-  it names, through a dependency's alias and the package's `imports`,
-  a conditional entry through every target it names, so an import that
-  reaches another slice's app or a re-export by any one of them is
+- *enforced* (`feat-check`): a graft uses its feats and the smaller
+  grafts among them, found by name, never one of equal or higher order
+  ([graft order](#graft-order)); of them it imports only their
+  contract, never a slice's `./app`.
+- *enforced* (`feat-check`): core grafts join core feats ([core
+  grafts](#core-grafts)).
+- *accepted* (the registry): a plugin or a graft exists only when all
+  its feats are installed.
+- *proposed* (review; no tool yet): a feat adds a socket only when a
+  plugin or a graft needs it.
+- *proposed* (review; no tool yet): embeds go through core's embed
+  socket; no graft joins the editor to what it embeds.
+- *proposed* (`sql-check`, `feat-check`): no SQL, commands, handlers or
+  state in `plugins/`.
+- *proposed* (`feat-check`): plugins hook their host's public domain
+  events only.
+- *proposed* (`feat-check`): a plugin in `plugins/<owner>-<host>/`
+  imports only its own barrels, core and its own files.
+- *proposed* (`feat-check`): a plugin writes only through its owner's
+  api.
+- *proposed* (`feat-check`): plugins are named owner-host, grafts by
+  their feats in alphabetical order.
+- *proposed* (the registry): the registry refuses a cycle among
+  plugins' subscriptions.
+- *proposed* (the notary): an effect more than three causes deep is
   refused.
-- *enforced* (`feat-check`, `tree.test.mjs`): **only a shell imports a
-  slice's app.** A feat's, a graft's or a core feat's `./app` is
-  imported by a node's root alone; another slice uses its contract, and
-  a card it draws elsewhere or a word it says the same way everywhere
-  sits in its `./bindings`. A lib holds no data and is no slice, so its
-  subpaths stay open to every package its edges allow.
-- *enforced* (`ui-check`, `ui.test.mjs`; the shell's registry): a
-  slice's UI is its own, mounted through `./api` and `./app`; client
-  code imports no server layer.
-- *enforced* (`ui-check`, `ui.test.mjs`): **a slice draws only the
-  kit's components.** No raw HTML element and no `class=` in a slice's
-  markup, past what a more specific rule already names; no native
-  `<datalist>` anywhere in the tree; no tone written as a literal in a
-  slice's markup, which its feat's `models/` map gives instead, `Form`'s
-  and `Button`'s own tone, a design choice and not a status's,
-  excepted; no `phosphor-svelte` icon or `Intl` format outside
-  `@cella/org-ui`. No slice is exempted
-  ([enforcement](enforcement.md)).
-- *accepted*: a slice's api is its calls. A call is a query or a
-  command, framework-free and validated by a Standard Schema. Built for
-  every read the web shell makes, which `ui-check` holds by refusing a
-  route's `load` (`ui.test.mjs`; [remote functions](#remote-functions)).
-- *enforced* (`sql-check`, `views.test.mjs`; the shell's registry): a
-  query may be written in SQL, as a view in its slice's own schema that
-  reads as its reader; the slice declares it as a call, and the web
-  shell serves it as any query ([queries in SQL](#queries-in-sql)).
-- *proposed*: a slice declares sockets, named and typed slots, in its
-  bindings; a graft or another module fills one with a plug from its own
-  app. A graft shows itself only so, never with pages of its own.
-- *proposed*: a slice's folders are its layers; inside one, files are
-  named by language, and a driver may hold a folder per system, such as
-  `postgres/`.
-- *proposed*: a slice's SQL follows its layers: tables in models, guards
-  and folds in handlers, SQL queries in api.
+- *proposed* (the notary): a plugin along a requirement edge runs in the
+  same transaction as the write that triggered it.
+- *proposed* (`sql-check`): a motion decided at an event is refused
+  where the event is below its circle's quorum; holding an event never
+  needs one.
+- *proposed* (review): a plugin that needs memory is promoted to a
+  graft, in its own commit.
+- *proposed* (`cella test`): each graft and plugin is tested with
+  exactly its feats installed.
+- *enforced* (`cella migrate`): migrations run core first, then feats,
+  then grafts from pairs up ([migrations](#migrations)).
 
-#### 5.1 Composition
+### III. Layering
 
-**Only shells compose: they serve every slice's calls and match every
-plug to its socket.** It follows from 5 and 2: only a shell imports a
-slice's app, and no slice reaches a sibling to compose it.
+**A slice's layers import only the layers below. Other slices use only
+its public models and its api.**
 
-- *accepted*: the web shell serves calls as remote functions and REST,
-  the cli shell as commands, the analytics shell reads the SQL queries;
-  a new transport touches one shell. Ruled by the operator on 9
-  November (the review's finding 3).
-- *enforced* (`feat-check`, `tree.test.mjs`): no slice imports another
-  slice's app ([5. Layering](#5-layering)).
-- *enforced* (`cella check registry`; `registry.test.mjs`): **Each
+- *enforced* (`feat-check`): each layer imports only the layers below
+  it.
+- *proposed* (`feat-check`): other slices reach a feat only through its
+  public models, sockets, plugs and view handles.
+- *enforced* (`feat-check`): the shell mounts a feat's views by core's
+  specs.
+- *enforced* (`feat-check`): client layers import models, never a
+  server layer.
+- *proposed* (`ui-check`): hooks export only `use*` hooks as values,
+  and their state classes as types; a state class's methods are arrow
+  fields.
+- *proposed* (`feat-check`): calls take and return arrays.
+- *proposed* (`feat-check`): every call has one result shape: what
+  applied, and what was refused with its reason and fix.
+
+### IV. Composition
+
+**Only shells compose. Building is installing.**
+
+- *enforced* (`cella check registry`; `registry.test.mjs`): **each
   coop's shell is built from its `app.toml`.** `apps/org/app.toml` is
   the coop this tree serves, Lanterne: the feats it installs and the
   grafts joining them, each list in the order the shell mounts it, core
@@ -413,39 +329,13 @@ slice's app, and no slice reaches a sibling to compose it.
   `cella check registry` refuses a registry its `app.toml` no longer
   makes. `cella migrate` still migrates every feat of the tree, so the
   catalogue holds them all ([installing](../../apps/org/core/feats/circle/index.md#installing)).
-- *proposed*: the registry refuses a missing plug or bridge, an
-  unmatched plug failing the build; no slice declares either yet.
-- *proposed*: a shell is a kit in core and a root at the app.
-
-#### 5.2 Evolution
-
-**A change keeps a slice's contract, adds to it, or removes what nothing
-uses, never changing it in place; so a contract changes by expand,
-migrate, contract, and its dependents change in parallel.** It follows
-from 5 and 3: only the contract is reachable, and its dependents are
-known.
-
-- *proposed*: the checker fingerprints every contract and refuses a
-  change that alters or removes a member a dependent still uses.
-- *proposed*: a contract change is planned as an expand, one migration
-  per dependent, each its own lane, and a contract once all have
-  landed; the graft graph is the schedule.
-- *convention*: a core's contract is the costliest to change, since its
-  whole subtree depends on it; keep core small.
-- *accepted*: after launch, data changes the same way: add, backfill,
-  drop. Until launch, migrations are rewritten in place.
-
-### 6. Modularity
-
-**Each coop chooses the modules its tree is composed of.**
-
-- *accepted*: a module is a manifest and its contributions, named in
-  reverse-DNS by its publisher's domain, which lists the signing key;
-  each part belongs to exactly one.
-- *accepted*: tables are private to their module: everything outside
-  it reaches a slice only through its calls and its published keys.
+- *proposed* (the registry): the registry checks every plug and bridge
+  before deploy, an unmatched plug failing the build; no slice declares
+  either yet.
+- *proposed* (`ui-check`): no string keys: every reference across
+  slices, to a view, a domain event or a socket, is an import.
 - *enforced* (`circle.installs`, `membership_motion.installs`; `cella
-  test e2e install`): **A coop installs a feat, or a whole category, by
+  test e2e install`): **a coop installs a feat, or a whole category, by
   motion.** Installing is core's command `circle:circle:install`, which
   a passed motion carries out (`install-feat`) under the collective
   mandate `install-feats`, ordered, its entry in the log naming the
@@ -455,101 +345,33 @@ known.
   What the build holds is the catalogue, `circle.catalogue`, which
   `cella migrate` writes from each feat's `feat.toml`: a feat in it and
   not installed is available. Core is always installed, and so is a
-  feat its `feat.toml` marks `builtin`; neither is installed by motion,
-  and none is retired. `circle.installed()` reads what is installed
+  feat its `feat.toml` marks `builtin`; neither is installed by motion
   ([installing](../../apps/org/core/feats/circle/index.md#installing)).
-- *accepted*: it is upgraded by a policy adopted by motion.
-- *accepted*: hard requirements form a DAG; a graft onto another
-  module's feat is conditional on that module.
-- *accepted*: two installed feats sharing a name are aliased at
-  install; an unresolved collision is refused.
+- *proposed* (the notary): every pipeline run records the authority it
+  used: a motion, a mandate or an upgrade policy.
+- *proposed* (the registry): an install is refused where an enabled
+  jurisdiction or language lacks data in an installed feat.
 
-#### 6.1 Retirement
+### V. Evolution
 
-**A module is retired, never erased; the log keeps replaying its
-entries.** It follows from 6 and 4: every command's entry folds, and
-the log replays from its first entry.
+**A contract expands, migrates or contracts, never changes in place.**
 
-- *accepted*: retiring is refused while a hard requirement depends on
-  it; conditional grafts onto it retire with it.
-- *accepted*: folds are versioned per release; an entry folds with the
-  release that wrote it.
-- *accepted*: a retired module's tables freeze; its queries stay
-  readable for export, its commands are refused; only vault values are
-  erased.
-- *accepted*: a retired module may be reinstated by motion, at its
-  release or a later one; the log continues.
-- *accepted*: a set of modules is activated by a log entry citing the
-  motion or policy behind it.
-
-## Principles
-
-- **Autonomy.** A feat is one domain: its models, logic, schema and UI.
-  It imports no other feat and holds no foreign key into one.
-- **Composition.** Where two feats meet, a graft owns the meeting. It
-  depends on the feats; they never know it.
-- **Optionality.** Every feat outside core can be removed. What cannot
-  be removed without breaking the platform is a feat in core.
-- **Recursion.** A feat can be a node with its own core, feats and
-  grafts. The rules hold at every level.
-- **Code shared, data home.** Shared behaviour is a core lib; the data
-  it works on lives in each slice's own tables.
-- **Subsidiarity.** A rule, guard or relationship lives at the lowest
-  level that owns it.
-- **Parallel work.** Lanes meet only at contracts. A change inside a
-  slice touches nothing else; a contract changes by expand, migrate,
-  contract, so its dependents move in parallel.
-- **Redundancy.** The handler checks the permission and SQL holds the
-  guard; an ordered command is checked a third time by the notary.
-- **Enforced by tooling.** A rule a tool can see is checked, with a
-  negative test. A rule no tool can see says so.
-
-## The target tree
-
-The axioms place the tree as below; today's paths differ, and this
-table maps each one the target moves. The moves are the layout
-stream's and their own streams', each landing its row; until then the
-sections after [Open](#open) and the checks describe today's paths.
-
-```
-apps/org/
-  app.toml            the app, its scopes and its shells
-  core/
-    notary/           the database extension under every slice
-    libs/             pure code, no schema: ui, blocks, files, crypto, db, …
-    feats/            not optional: log, circle, person, motion, policy
-    grafts/           where two core feats meet: circle-person, circle-policy, …
-    shells/
-      web/            remote functions and REST; mounts every app
-      cli/            the calls as commands of the cella CLI
-      analytics/      reads every slice's SQL queries, read-only
-  feats/
-    task/             a leaf: feat.toml, index.md, package.json and its layers,
-                      app/ bindings/ components/ hooks/ api/ drivers/
-                      handlers/ interfaces/ models/ _tests/
-    finance/          a nested node: feat.toml, core/feats/{account,transaction},
-                      feats/{invoice,bill,expense,payslip}, grafts/
-  grafts/             at the lowest node holding all their feats
-  plugins/            ties that hold no memory, owner-host, beside grafts/
-```
-
-| Today | Target |
-|---|---|
-| `apps/org/feat.toml` | `apps/org/app.toml` |
-| `apps/org/core/<lib>/{ts,rs}`: `actions`, `body`, `crypto`, `db`, `guards`, `keystore`, `log`, `pdf`, `sign`, `ui`, `vat` | `apps/org/core/libs/<lib>/`, its layers as folders; `body` as `blocks`, and the log a core feat, `core/feats/log/` |
-| `apps/org/core/notary/{rs,sql}` | `apps/org/core/notary/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, its layers as folders; `analytics` the analytics shell's kit |
-| `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, its layers as folders |
-| `apps/org/feats/motion/` | `apps/org/core/feats/motion/`, and its graft with the register `core/grafts/motion-policy/` |
-| a leaf's `feats/<feat>/core/ts/src/<layer>/` and `core/sql/` | `feats/<feat>/<layer>/`, its SQL in the layer it belongs to: tables in `models/`, guards and folds in `handlers/`, queries in `api/` |
-| a graft's `grafts/<graft>/{ts,sql}` | `grafts/<graft>/<layer>/`, as a leaf's |
-| `apps/org/feats/{account,transaction}/` | `apps/org/feats/finance/core/feats/{account,transaction}/` |
-| `apps/org/feats/{invoice,bill,expense,payslip}/` | `apps/org/feats/finance/feats/<feat>/`, their grafts among themselves in `finance/grafts/` |
-| the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
-
-Finance nested, motion and the log promoted into core, and a body as
-`blocks` are the design's picture, not yet ruled clauses: each lands
-by its own stream, and the axioms hold whichever way it goes.
+- *proposed* (`feat-check`): every domain event carries a version, and
+  every version ever written is frozen. A public one adds only that
+  other slices may depend on its latest shape, which is fingerprinted.
+- *proposed* (the registry): a feat with entries in the log cannot be
+  left out of the build, only retired.
+- *proposed* (`cella test`): conformance replays a fixture log through
+  every upcaster chain.
+- *accepted* (no tool yet): a feat is available, installed or retired,
+  never erased. Retired, it is built read-only: its evolve and
+  upcasters kept, its commands refused, its queries answering.
+- *accepted* (no tool yet): retiring a feat retires the joints that
+  need it; a feat others require stays installed until they go.
+- *proposed* (no tool yet): saved work degrades: a saved view, sheet
+  relation or circle template that points at a retired or available
+  feat shows it as unavailable, and retiring first lists what it will
+  hide.
 
 ## Open
 
@@ -565,15 +387,12 @@ Unplanned, and answered by no clause yet:
   vets one before its motion.
 - **Per-coop builds**: shells generated from each coop's modules mean
   a build per coop, which a signed native client has to accommodate.
-- **Grafting into a nested core**: adopted in the design, so a root
-  feat's graft can join a nested node's core feat; whether it erodes
-  the nested node's encapsulation is watched.
 - **Manifests**: `app.toml` and `feat.toml`, or one `node.toml`.
 
 ## The tree
 
-The tree as it is today and as the checks read it; [the target
-tree](#the-target-tree) maps each path the axioms move.
+The tree as it is today and as the checks read it; [on
+disk](#on-disk) maps each path the axioms move.
 
 ```mermaid
 flowchart BT
@@ -618,8 +437,6 @@ A node is a directory with a `feat.toml`. It holds:
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
   child of it holds all of ([grafts](#grafts)).
-- `plugins/` — on an app, the ties between two of its feats that hold no
-  memory, placed as a graft is ([graft or plugin](#graft-or-plugin)).
 - `core/shells/` — the node's root, which assembles it: its shells, one
   package each. Only a node that links its feats into a binary or a shell
   has one. Org's `core/shells/cli` is `cella`, the CLI that is the
@@ -795,98 +612,6 @@ their seats and the rights they hold as a person (`circle_person.holds`,
 table of a core feat it joins only so, and `tools/sql-check.mjs`
 refuses any other alteration (`tools/_tests/core.test.mjs`).
 
-### References
-
-A **Ref** is a typed pointer to a record of any feat: its kind, the
-collection it is a row of, and its id, written `<kind>/<id>` as the
-record's address is, `tasks/t-3`. A feat that stores a generic Ref, a
-record that is "about", "against" or "from" another, needs no link
-table and no graft to the feat it points at, so a plugin can build on
-it. **Core keeps a reference index**, one row per stored Ref, from, to,
-role and the entry that stored it (`cella.ref`), beside the notary in
-org's core SQL ([the notary](../../apps/org/core/notary/index.md#references)).
-It is written by the log, never by a handler: an entry whose logged
-payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
-"<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that
-record's Refs in that role, replaces the index's rows for each record
-and role it names as the entry is appended, keeping the entry that first
-stored a Ref that stays, so a command stores its Refs by saying them in
-its payload, and an empty `to` drops them. The index is no state table:
-the log alone makes it, so a fold, copying the log into a fresh
-database, makes it again, entry for entry.
-
-A record carried in by the founding enters the index at its next
-settled write, whose entry states its Refs: the founding carries rows,
-not `refs`, so until then what it links to and embeds is missing from
-the index, and the records it points at show no Linked from for it, as
-Lanterne's rate card and the motion it embeds. A follow-up derives
-Refs from the carried rows.
-
-- *enforced* (the index at run time; `cella test e2e refs`): **Refs are
-  declared.** A slice declares each kind of record it keeps
-  (`cella.lets_refer(kind, owner)`) and each role a record of a kind
-  stores Refs in, with the words the record they point at shows it by
-  (`cella.lets_ref(kind, role, label, owner)`), from its migration; an
-  entry storing a Ref from a record whose kind and role no slice
-  declares, or to a kind none keeps, is refused, naming the Ref and the
-  declaration that would allow it, and the write with it. **A slice
-  stores only its own Refs**: a kind or a role is declared once, by one
-  slice, another's declaration refused and `sql-check` holding the
-  owner a migration names to itself; and an entry storing a Ref in a
-  role is refused unless a slice whose write the entry carries declared
-  it, the op's own or one registering its fold, as a graft extending
-  the op does, or one of them joins the slice that did, as a graft
-  running a feat's published write in its own.
-- *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
-  The app reads the index only through `cella.linking(kind, id)`, the
-  Refs to one record, and the web shell resolves each through its
-  collection's own read of one item, as the reader: a record they read
-  shows by its title and links to its page, and one they do not shows
-  as restricted, by its role alone, never its id, its kind or its
-  title.
-
-Every record's overview ends its panels with **Linked from**, the
-records whose Refs point at it, each by its collection's icon and
-title and, quiet, what it is to this one, its role's words; a list
-longer than seven shows its first five. A record nothing links to shows
-no Linked from ([panels](../../apps/org/core/ui/index.md#panels)).
-
-### Embeds
-
-Core's block editor ([the body](../../apps/org/core/body/index.md#embeds))
-has **one embed socket, typed on a core Ref**: an `embed` block holds a
-Ref, its kind the collection's name and its id the record's, `motions`
-and `m-2026-011`, and nothing else. A feat offers its records to the
-socket by one plug, its collection page's `embed`: the word its
-records are offered by and, where it draws more than core's card, a
-block drawing one record from its collection's own read of one item.
-The file feat plugs a preview, its kind, type and size and opening its
-bytes; the motion feat its card, the meeting feat core's card; a feat
-offers its card by declaring a plug with no block. A sheet's live
-table and a deck's slide plug in the same way once those feats exist.
-The web shell resolves each embed's Ref as the reader, through the
-collection's read, as Linked from does: a record the reader reads
-draws by its plug, one they do not as Restricted, never by its title,
-and a kind no plug offers, its feat retired or pruned, as unavailable,
-by its Ref alone. The slash menu offers each plug once, and its
-picker the records the collection's index names. Only a body whose owner
-stores its embeds as Refs offers them, the document's draft today; a
-record's Notes offer none until its feat stores them, so the index
-misses no stored embed.
-
-The document stores its draft's embeds as its Refs in the role
-`embeds`, "embeds it", every edit and generation restating them whole
-in its turn on the document, so the reference index
-knows where each record is embedded and its Linked from says so; no
-backlink table of its own.
-
-- *enforced* (`ui-check`, `ui.test.mjs`): **No graft joins the editor
-  to what it embeds.** A plug is a feat's own, on its own collection's
-  page; a graft's page offers none, and `ui-check` refuses an `embed`
-  in a graft's or a root's extension of a page. A graft joining a
-  document to another feat is for data the two share beyond display,
-  as a motion adopting a version.
-
 ## What may depend on what
 
 | A package in | may depend on |
@@ -904,7 +629,7 @@ backlink table of its own.
 Nothing is ambient: no global module, no library outside the tree but the
 brand, which depends on nothing in it, and the diagrams, which depend on
 the brand alone; no re-export that reaches around it, which
-`cella check feats` refuses ([5. Layering](#5-layering)). Third-party crates and npm packages are the only other dependencies
+`cella check feats` refuses ([III. Layering](#iii-layering)). Third-party crates and npm packages are the only other dependencies
 from outside. When two apps need the same library, the
 repository's root becomes the top node and the library moves into its core.
 
@@ -1005,92 +730,6 @@ adds the link.
 A graft may also own actions on the relationship it holds, such as who
 holds a seat: its permission is `<graft>:<entity>:<verb>`, served as
 `POST /api/<graft>/<verb>`, the same pattern as a feat's.
-
-### Graft or plugin
-
-A **plugin** ties one feat, its owner, to another, its host, and
-remembers nothing. It binds the owner's plugs into the host's sockets
-and, on the host's domain events, calls the owner's api; it never calls
-the host's commands, so every write it makes lands in the owner's
-slice. Ask what you would delete the tie with: if removing it removes
-data, a link, a total or a status that belongs to the pair, it is a
-graft; if it only shows or reacts, it is a plugin. Two feats that must
-change together in one write are a graft too.
-
-A plugin sits in `plugins/<owner>-<host>/` beside `grafts/`, at the
-lowest node holding both its feats, as a graft does: with every feat
-flat in its app's `feats/`, that is the app's `plugins/`. Its name is
-its two feats, owner first, so both directions between two feats may
-exist as two plugins, each kept by its owner's side; where a plugin
-would share a graft's name, the graft holds the tie. Its packages, `ts/`
-and `rs/`, depend on its owner, its host and its app's core, and on no
-graft; of its owner and host it imports only their contracts, as a graft
-does of its feats ([graft order](#graft-order)), and only a shell depends
-on it. No feat declares it: it binds into what the host offers, and the
-host never names it, so `cella check pruned`, which type-checks each
-feat on core alone, leaves every plugin out with the grafts.
-
-It holds no memory, and the checks refuse what would give it one:
-`sql-check` refuses SQL anywhere in `plugins/`; `feat-check` refuses an
-action declared there, by a `models/actions.ts` or an import of the
-labels (its commands), a `handlers/` layer (its handlers), and a
-`drivers/` layer, a `models/status.ts` or module-level mutable state
-(its state); and `writes` refuses any write its TypeScript makes, as it
-does the shell's. A plugin that must remember is promoted to a graft,
-in its own commit.
-
-#### How a plugin acts
-
-The shell's root lists the plugins beside the slices, each side's in
-the `feats/` module beside its slices' (`plugins`), and the registry
-wires them as the shell loads: `wire` in `@cella/org-db` for the server
-sides, `plugging` in `@cella/org-ui` for the client sides. A host
-declares the domain events others may hook, the ops of its own writes,
-in its slice's `public`; only those can be hooked.
-
-On the server a plugin is its effects, each `on(event, run)`: the op of
-one of its host's public writes, and what to do once an entry of it has
-settled. The shell hears every entry a write settles, the decision's
-and each effect's in its transaction, and once that transaction has
-committed runs each effect hooked to one of them, given the entry, its
-op and the request its writer signed, and `call`, which runs one of the
-owner's published writes as the acting person, named by the owner's
-published api and never given as a function, so an effect reaches its
-owner's published writes and nothing else. An owner's published writes
-are every action of its own op that its collections, the collections it
-extends or its settings pages serve, the writes its pages make; it
-declares no separate list. Each is a write of its own, in
-its own later transaction, which the acting person's device signs
-through the same run as any write, so its guards judge it as they judge
-any decision and it needs no `cella.follows`. Its request names the
-entry it follows as `$cause`, which the device signs; its payload names
-it too, at its top level, and the notary refuses a payload whose
-`$cause` is not the signed request's. The log keeps only the request's
-digest, but the payload's `$cause` stays in the entry's form as it is,
-under the entry's hash, so a page can read what the write was created
-from. Only the registry sets it: a request that carries a `$cause`
-itself is refused before it is signed, and a payload that does is refused
-before it is logged, as is an effect's that names one, which no request
-signs, so no write names a cause of its own choosing. An effect's calls take turns, however it
-makes them, since the person's device signs one write at a time through
-the run. The shell hears every entry a write settles however deep an
-effect it is, even one past which nothing more may react. The host's
-write has committed before any effect runs, so an effect refused or
-failing never touches it; what the effects did is the host's outcome's
-`after`, which the outcome a page shows lists beneath it, each with its
-reason. What an effect's own write settles is hooked in turn, its
-effects' among them where the write was then refused, three causes deep
-at most: a call past that fails, saying so, and writes nothing. An effect never runs again: on replay its write is an entry of
-its own, which folds like any other. A pair that must change together
-in one transaction is a graft.
-
-On the client a plugin is its plugs, each `plug(socket, component)`: a
-socket its host declares in its `./models` with `socket(feat, name)`
-from `@cella/org-ui/models`, and the owner's component that fills it.
-The root puts every plug in Svelte context, keyed by its socket, an
-import and never a string, and the host's component reads a socket's
-plugs with `usePlugins(socket)`, each drawn with the props the socket
-names.
 
 ### Graft order
 
@@ -2324,10 +1963,7 @@ The root lists the slices, server and client: core's in
 `lib/server/slices.ts` and `lib/slices.ts`, and every slice above core,
 with the root's own, in the `feats/` module beside each, its composition
 root above core, which the pruned build empties ([removing a
-feat](#removing-a-feat)); the plugins sit beside them there, and the
-registry runs each one's effects after the write it hooks and puts its
-plugs in the root's context ([how a plugin
-acts](#how-a-plugin-acts)). No other file of the shell imports a feat. It
+feat](#removing-a-feat)). No other file of the shell imports a feat. It
 mounts them on routes that are the same for every collection: `/[collection]`, the one collection
 component, and `/[collection]/[id]`, the one detail view, each reading
 through the `collection` and `item` queries and writing through the

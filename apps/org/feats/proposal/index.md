@@ -20,10 +20,10 @@ between them is the graft `motion-proposal`, which this feat declares.
 - **Not core.** Core holds what every feat builds on, and a coop may run
   without proposals, putting its ideas straight into motions' texts as
   before; so proposals are optional and prunable, and removing them
-  removes only this feat and its graft ([removal](../../../../_corpus/doc/architecture.md#33-removal)).
+  removes only this feat and its graft ([removal](../../../../_corpus/doc/architecture.md#v-evolution)).
   Core depends on no feat, so a core proposal could not know the motion
   feat either: the join would still be a graft, and no feat's graft may
-  join a core feat today ([grafting](../../../../_corpus/doc/architecture.md#3-grafting)).
+  join a core feat today ([grafting](../../../../_corpus/doc/architecture.md#ii-grafting)).
 - **Not inside the motion feat.** A motion's own text, its proposal in
   the motion feat's words, is its proposer's, fixed as it is proposed
   and decided once. A proposal here is a living text with several

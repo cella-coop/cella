@@ -33,7 +33,7 @@ it.
 A **command** is a call that writes; the code still calls it an
 **action** (`models/actions.ts`, `cella:<feat>:<verb>`) until the
 layout stream renames it. The paths below are today's;
-[the target tree](_corpus/doc/architecture.md#the-target-tree) maps
+[on disk](_corpus/doc/architecture.md#on-disk) maps
 each to where the axioms put it.
 
 ### 1. Nesting

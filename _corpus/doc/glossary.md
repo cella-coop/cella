@@ -1,42 +1,103 @@
 +++
 title = "Glossary"
-updated = 2026-11-25
+updated = 2026-11-28
 +++
 
 # Glossary
+
+## Architecture
+
+The words of [architecture](architecture.md), by what they name.
+
+### Structure
+
+| Term | Meaning |
+|---|---|
+| **app** | one coop's app, `apps/org`: core, the feats its `app.toml` installs, and the grafts and plugins joining them |
+| **axioms** | the five the architecture is held by, Sealing, Grafting, Layering, Composition and Evolution, each with its checks; every check is labelled enforced, accepted, proposed or convention ([architecture](architecture.md#the-axioms)) |
+| **core** | the foundation every feat builds on: the notary, its own feats (`blob`, `circle`, `membership`, `person`, `policy`) and grafts (`circle-person`, `circle-policy`), the field store, the reference index, the libs and the shells. Always installed, and its feats and grafts cannot be retired |
+| **feat** | one area of work with its own data, like `invoice` or `project`; named by its record, in the singular, and the app's labels are plural |
+| **graft** | a heavy joint between two or more feats, like `invoice-project`, with its own schema, commands, rules and state; named by its feats in alphabetical order |
+| **plugin** | a light joint from an owner feat to a host, like `task-event`: it binds the owner's plugs into the host's sockets and reacts to the host's public domain events, holding no memory |
+| **owner** | the feat a plugin belongs to: the plugin writes only through the owner's api, and the owner's maintainers keep it |
+| **host** | the feat a plugin binds into: it offers sockets and public domain events, and the plugin never calls its commands |
+| **slice** | a feat or a graft, cut vertically: its own models, server and client, from its tables to its screens; each owns a schema. A plugin is a slice with no server state: its ties alone |
+| **order** | how many feats a graft joins: a pair, a triple or the quad |
+| **spec** | a kind of view core defines, card, collection, page or dashboard, by which the shell mounts any feat's view the same way |
+| **Ref** | a typed pointer to a record of any feat, kept in core's reference index and resolved as the viewer, so a record they may not read shows as restricted |
+| **socket** | what a feat accepts, declared in its models and typed only in core's types and its own |
+| **plug** | what a feat offers, in its api, typed the same way and never naming a peer |
+| **public** | a domain event or command other slices may depend on: subscribe to, guard on, or import through a barrel; only these are fingerprinted |
+| **served** | a domain event, command or query the shells expose through web, rest, graphql and cli; commands and queries are served by default |
+
+### State
+
+| Term | Meaning |
+|---|---|
+| **command** | a request to change records, which decide checks against their state; the notary logs it, with a power and a fold. The code still calls it an **action** |
+| **domain event** | what decide produces and evolve consumes, signed into the log; public ones are what plugins react to |
+| **event (the feat)** | office's Calendar: time, place, attendees, recurrence, invitations and RSVP, with `.ics` import and export; decisions at an event and its quorum live in the `event-motion` graft |
+| **decide** | a pure function from a command and the state to domain events, or a refusal that says what would fix it |
+| **evolve** | a pure function from the state and a domain event to the next state, the same in the browser, the write and the replay |
+| **rule (of a feat)** | a constraint a feat declares once, as data, in its models: decide interprets it, and its driver compiles it to SQL the notary runs |
+| **atomic** | a command's option: all or nothing (the default), each item alone, or the caller's choice |
+| **upcaster** | a pure function that lifts a domain event from one version to the next, so evolve only ever sees the latest |
+
+### Agents
+
+| Term | Meaning |
+|---|---|
+| **agent** | a core person of kind agent, with its own key, acting through the served api like any user, and badged |
+| **operator** | who answers for an agent: a person, a role or a circle; every agent has exactly one |
+| **human-only** | a command declared `{ actor: 'person' }`, which the notary refuses to an agent |
+
+### Packaging
+
+| Term | Meaning |
+|---|---|
+| **category** | a label grouping feats by who in the coop uses them; for now, installing one installs its feats |
+| **requirement (of a feat)** | a feat that must be installed alongside another, like the books for invoicing, checked at install and never an import |
+| **jurisdiction** | the law that governs something, attached to what it governs: the incorporation, each tax registration, each employment |
+| **pack** | a registry view of one jurisdiction's data across feats, not a folder |
+| **formats** | how a person sees and types dates and numbers, from their language: their locale |
+| **codec** | a pure mapping of a domain document to and from a standard, like invoice and UBL, declared by the feat that owns the document |
+| **installed** | a feat in this coop's build, its commands and queries live; before that it is **available**, in the catalogue and not built |
+| **retired** | a feat built read-only: its evolve and upcasters kept, its commands refused, its queries still answering; a motion may reinstate it |
+| **upgrade policy** | a coop's rule, adopted once by motion, for which releases its server applies by itself and which wait for a motion |
+| **support mandate** | a role, time-limited and revocable, a motion grants to named people at a support organisation, who sign in as external identities |
+| **custom field** | an extra field on a record, through its field socket: user-defined in core's field store, or plugged by a slice that keeps its values |
+
+### Analytics
+
+| Term | Meaning |
+|---|---|
+| **fact** | a collection's rows as numbers: its grain, measures and keys, published as a SQL view |
+| **dimension** | a way to slice a fact, like time, circle or project |
+| **bridge** | a graft's junction that a dashboard crosses to reach another feat's dimension, named by its role |
+| **snowflake** | a fact with its dimensions around it, some reached through bridges |
 
 ## Cella
 
 | Term | Meaning |
 |---|---|
-| **app** | the root node of a tree; `org` is the cooperative workspace |
 | **cooperative workspace** | what cella is: the one place a member-governed organisation keeps its books, its work, its decisions and its members, on a server of its own (single-tenant) that federates with other scopes' servers by signed events; never called an ERP |
-| **axioms** | the six the architecture is built by, Nesting, Ancestry, Grafting, Ownership, Layering and Modularity, with their corollaries; every clause is labelled enforced, convention, accepted or proposed ([architecture](architecture.md#the-axioms)) |
-| **node** | a core, with the feats and grafts on it; an app is the root node. A feat that is no node is a **leaf** |
-| **lineage** | of a slice or a lib: its node and that node's ancestors; a slice or a lib depends only on the cores of its lineage |
-| **lib** | shared code with no data, in a core: `crypto`, `db`, `ui` |
-| **feat** | one domain, a collection of things and the code that keeps it, named for the collection: `person`, `invoice`; imports no other feat; a feat may itself be a node, its feats inheriting its core (**nested feat**) |
-| **graft** | the relationship between the feats it joins: its junction, model and handlers, named by those feats in alphabetical order (`contact-invoice`), in the lowest node that holds them all |
-| **slice** | a feat or a graft, in core or not; each owns a schema |
+| **lib** | shared code with no data, in core's `libs/`: `crypto`, `db`, `ui` |
 | **call** | a query or a command a slice offers |
 | **query** | a call that reads; it may be written in SQL, as a view |
-| **command** | a call that writes; the notary logs it, with a power and a fold. The code still calls it an **action** |
 | **api** | a slice's calls |
-| **contract** | what other slices may use of a slice: its models, its calls, its bindings and its published keys; it changes by expand, migrate, contract, never in place |
-| **module** | a manifest and the nodes, feats and grafts it ships; each coop chooses the modules its tree is composed of |
+| **contract** | what other slices may use of a slice: its public models, domain events and commands, its sockets, plugs and view handles, and its api; it expands, migrates or contracts, never changes in place |
 | **slice test** | a test of exactly one slice, in its package's `_tests/`, run by `cella test slice` on a database holding only that slice's part of the tree |
 | **e2e test** | a scenario across slices, in an app root's `_e2e/`, run by `cella test e2e` on a seeded mock coop |
 | **analytical contract** | a slice's `sql/analytics.sql`: the views it agrees to share with the analytics shell, which reads them as `cella_analytics`, the role granted those views and nothing else |
 | **analytics shell** | the DuckDB 2.0 server per scope that attaches its database read-only as `cella_analytics`, serves it on localhost behind a token, and runs every report; `cella analytics` runs it |
 | **analytics port** | `core/feats/analytics`: a report definition checked against the views the slices publish, and the shell's implementation of it, which runs each report on one snapshot stamped with the log's head |
 | **increment** | a chunk of build work; never a slice |
-| **shell** | an entry point outside the tree that imports every slice and serves its calls: the web shell, the org app's SvelteKit root, `apps/org/core/shells/web`, which mounts every slice's collections and pages and holds the routes and no feature of its own; the cli shell; the analytics shell |
+| **shell** | a transport in core's `shells/`, built per coop and the only part that composes, serving every slice's calls: web, rest, graphql, cli, mcp, docs and analytics. Today the web shell, the org app's SvelteKit root, `apps/org/core/shells/web`, which mounts every slice's collections and pages and holds the routes and no feature of its own; the cli shell; the analytics shell |
 | **inbox** | what waits on the acting person, each ask linking to where it is done: stances, approvals, an invitation, meetings to answer, mentions |
 | **home** | the sidebar's group above the sections, the Inbox and Activity; `/` lands on the Inbox, and the coop's dashboard of pinned widgets is retired |
 | **collection** | what a feat holds, as the shell lists it, one route each (`/invoices`); a graft extends the collections of the feats it joins |
 | **state class** | a client's state, `hooks/<Name>State.svelte.ts`, reached through its `use<Name>` hook from context; components hold none of their own |
-| **core** | a node's libs, core feats and core grafts, inherited by its feats and grafts and never removed; no core feat uses another, and a **core graft** joins those that meet (`circle-policy`); org's core holds `actions`, `circle` (the circles, roles, tenures, seats and mandates every feat builds on), `person` (the people, their devices, the keyring, the rights and the inbox, which every feat may name), `crypto`, `log`, `keystore`, `db`, `sign`, `guards`, `ui`, the policy register and the notary |
-| **custom feat** | a coop's own feat with its own schema, enabled by motion: how cella is extended |
+| **custom feat** | a coop's own feat with its own schema, installed by motion: how cella is extended |
 | **subsidiarity** | a guard lives at the lowest level that owns it: a feat, a graft, or a core |
 | **scope** | the unit of ownership: a coop, a joint circle of coops or a federation, with its own server, database, log and notary |
 | **address** | a person's stable name in a scope, `ana@coop-a`; keys rotate under it |
@@ -54,7 +115,6 @@ updated = 2026-11-25
 | **action** | the code's name for a command, kept until the layout stream renames it: one change to the records, voting and closing included: an actor signs an attempt, or a passed motion carries it, signed by whoever closed it, and every attempt passes the guards before it takes effect; declared by its id, `<feat>:<entity>:<verb>`, with its label and what it needs in its feat's `models/actions.ts` |
 | **attempt** | an action as signed and sent, before its guards rule on it |
 | **actor** | whoever signs: a person, an agent or a service, by their address; only people hold rights, and by default only people vote |
-| **agent** | an AI as an actor; named and not built: it holds only limited, termed mandates a motion can revoke, someone is answerable for it, and its seat brings no participant role unless a procedure says so |
 | **service** | automation as an actor, held as an agent is; named and not built |
 | **receipt** | the notary's signed, numbered acknowledgement that an attempt arrived, carrying its actor's signature on it; one per action; order comes from receipts, never from clocks |
 | **nonce** | the single-use random value in an action's signature, so the signature counts once |
@@ -91,7 +151,7 @@ updated = 2026-11-25
 | **retention class** | how long the law keeps a kind of personal data: `profile`, a person's name and records, and `contact`, erased when asked; `payroll`, five years; `expense-receipt` and `books`, ten |
 | **erasure** | an ordered action that deletes a subject's salts, values and keys, redacts their columns and refuses any later value of the class; a restricted class waits for its clock. Erasing one's own personal data, once one has left, is every person's right, by their own action, no motion's (`erase-own-data`) |
 | **restricted** | personal data the law keeps, which erasure leaves in place, unread, until the sweep finds its clock out |
-| **file** | bytes the coop keeps, named by their BLAKE3, which the database computes and the log commits to: its own papers, receipts, employment and member records; a personal file has a retention class and a subject |
+| **blob** | bytes the coop keeps, named by their BLAKE3, which the database computes and the log commits to: its own papers, receipts, employment and member records, core's `blob` feat, attachments on every record; a personal blob has a retention class and a subject. A **file** is the Drive's, office's feat of files, folders and sharing |
 | **receipt (file)** | a file attached to an expense, of class `expense-receipt`; not the notary's receipt |
 | **import** | a file from another tool brought in through the normal signed actions, each record one action as the importing member, judged by the guards; recorded with what each line came to |
 | **dry run** | an import whose actions are each made and rolled back, saying what would be created and what refused |
@@ -149,14 +209,14 @@ updated = 2026-11-25
 | **decision** | a passed motion, in plain speech; no row and no name in the code |
 | **proposal** | a motion put to a circle, with its deadline; it names no procedure, since its requirements fix the one it is decided by |
 | **procedure** | a kind of policy: how a motion is decided, its method, for a majority the share of the votes cast it needs, its quorum, its ballot, and perhaps the roles that vote, those that may veto and the circle it consults, each a value of its sentence (`{quorum: 1/2}`) copied into `motion.procedure` as it is adopted, by which a motion is counted; it rides on a mandate (`{procedure: ordinary}`) and passes down its chain, a circle decides by one where nothing asks another, and a motion keeps the one it was proposed under |
-| **requirement** | a procedure a motion must be decided by: what the chain of each collective mandate it acts under asks, the nearest procedure stated on it, and the procedure protecting each policy it replaces or ends; a motion is decided by the one as strict as all the others, or by its circle's procedure where none asks one, never by one it chooses, and is refused where no one meets them all |
+| **requirement (of a motion)** | a procedure a motion must be decided by: what the chain of each collective mandate it acts under asks, the nearest procedure stated on it, and the procedure protecting each policy it replaces or ends; a motion is decided by the one as strict as all the others, or by its circle's procedure where none asks one, never by one it chooses, and is refused where no one meets them all |
 | **consultation** | a procedure's term naming a circle it consults (`{consult: coordination}`): a motion decided by it closes only once someone seated in that circle has said something on its deliberation, where that circle's seats speak as the motion's own do |
 | **policy** | one binding sentence a circle adopted by motion, a mandate, a right, a rule or a procedure: its legal wording, each value marked in it once (`{rate: 20 %}`), perhaps a friendly wording that never binds; kept in the register, `policy`, with the motion that adopted it and the days it applies; never a row-level policy |
 | **protected policy** | a policy that names a procedure by which alone it is replaced or ended: a motion that replaces or ends it has that procedure among its requirements, so it is decided by it or a stricter one, and is refused otherwise; a policy names none looser than the procedure its own motion is decided by. Rights, and mandates that hand out mandates (granting, revoking, seating), start protected, in Lanterne by the extraordinary assembly's procedure |
 | **legal form** | a kind of coop the law of a region knows, as a SCOP SARL in France, and in cella a set of default policies the register keeps (`policy.form`); cella offers the forms, and a coop chooses one ([legal forms](forms.md)) |
 | **default policy** | a ready-made policy of a legal form: the rights the law gives, the procedures it asks, the rules with its floors and what cella suggests where no law speaks, each naming the law it states, or none, and whether a coop lawyer has reviewed it; a policy **takes** one by being worded and protected as it reads, and a coop **leaves** one by a motion replacing the policy that takes it with one that takes none, or ending it; the circle's page, the motion's and the statutes show each default left and by which motion, and no update of the form restores one |
 | **stricter (procedure)** | a procedure is at least as strict as another when every count that passes by it passes by the other too: the same method and the same roll, a quorum and a share no lower, and every veto the other gives |
-| **rule** | a kind of policy: what else the coop agreed, such as its capital terms, the work share's terms or the solidarity rate; each ordered value declares which way is stricter (`\| more is stricter`, `\| less is stricter`); a value named for a feat (`account_minimum`) is that feat's to read; a rule with no value binds by people's judgement alone |
+| **rule (a policy)** | a kind of policy: what else the coop agreed, such as its capital terms, the work share's terms or the solidarity rate; each ordered value declares which way is stricter (`\| more is stricter`, `\| less is stricter`); a value named for a feat (`account_minimum`) is that feat's to read; a rule with no value binds by people's judgement alone |
 | **register (policy)** | org's core library `policy`: every policy, its wordings, its values, the motion that adopted it, its days and the default it takes, if any, and the legal forms cella offers with their defaults; its policies written only by `policy.adopt` and `policy.end`, inside the write of a motion's action |
 | **statutes** | the coop's policies in order: the document generated from the assembly's policies in force, around the fixed text of its legal form, with the defaults of that form it left, and frozen as a new version, adopted, each time one of them is adopted or ended, the earlier versions kept; never edited by hand |
 | **generated document** | a document generated from a circle's policies around a template, as the statutes are; minutes, contracts and letters are ordinary documents |

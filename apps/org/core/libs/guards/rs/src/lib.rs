@@ -69,6 +69,8 @@ pub enum Error {
     Restated(String),
     #[error("an imported entry's provenance {0}")]
     Provenance(String),
+    #[error("an imported entry's rows {0}")]
+    Writes(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

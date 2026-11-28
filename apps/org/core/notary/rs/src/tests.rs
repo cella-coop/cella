@@ -3336,8 +3336,9 @@ SET cella.unbound = off;
 
     /// What org core makes beside the notary for an import, cut to what
     /// the notary reads: `cella.import`, one per key, and an
-    /// `open_import` granting every key a batch for `operations`; `t.thing`
-    /// and `u.other`, registered state tables; `t:thing:make`, a command of
+    /// `open_import` granting every key a batch for `operations`; `t.thing`,
+    /// `t.part`, whose thing a deferred key holds, and `u.other`,
+    /// registered state tables; `t:thing:make`, a command of
     /// `t` with a guard that refuses every write; and `t.imports`, which
     /// begins an import from `members.csv` into `t`, runs `state` and
     /// appends `batch`, answering the error it raised, if any.
@@ -3351,9 +3352,10 @@ CREATE FUNCTION cella.open_import(key bytea, source text, slices text[]) RETURNS
   INSERT INTO cella.import (key, mandate, actor, source, slices, opened) VALUES ($1, 1, '{IMPORTER}', $2, $3, cella.verdict_date()) RETURNING id
 $f$;
 CREATE TABLE t.thing (id text PRIMARY KEY, cents integer NOT NULL);
+CREATE TABLE t.part (id text PRIMARY KEY, thing text NOT NULL REFERENCES t.thing DEFERRABLE INITIALLY DEFERRED);
 CREATE SCHEMA u;
 CREATE TABLE u.other (id text PRIMARY KEY);
-SELECT cella.notarise('t.thing'), cella.notarise('u.other');
+SELECT cella.notarise('t.thing'), cella.notarise('t.part'), cella.notarise('u.other');
 INSERT INTO cella.power (op, power, amount, owner) VALUES ('{IMPORTED}', 'make-thing', NULL, 't');
 CREATE FUNCTION t.never(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT 'no thing is made today' $f$;
 GRANT USAGE ON SCHEMA t TO cella_guards;
@@ -3373,9 +3375,17 @@ $f$;
         .expect("the import's fixture");
     }
 
-    /// A thing whose every field's author and date are unknown.
+    /// A thing whose every field's author and date are unknown, carrying
+    /// its row.
     fn thing(id: &str, cents: i64) -> Value {
-        json!({ "thing": id, "cents": cents, "provenance": { "at": "Things, row 2", "fields": { "*": { "author": "unknown", "date": "unknown" } } } })
+        json!({ "thing": id, "cents": cents, "provenance": { "at": "Things, row 2", "fields": { "*": { "author": "unknown", "date": "unknown" } } },
+                "writes": [{ "table": "t.thing", "rows": [{ "id": id, "cents": cents }] }] })
+    }
+
+    /// A part of thing `of`, carrying its row.
+    fn part(id: &str, of: &str) -> Value {
+        json!({ "part": id, "of": of, "provenance": { "fields": { "*": { "author": "unknown", "date": "unknown" } } },
+                "writes": [{ "table": "t.part", "rows": [{ "id": id, "thing": of }] }] })
     }
 
     /// A batch entry: `payload` under `op`, its request the payload, signed
@@ -3558,7 +3568,7 @@ $f$;
         );
         let twice = format!(
             "PERFORM cella.submit_import('{}'::jsonb)",
-            json!([entry(&key, IMPORTED, &thing("b", 200), &nonce(2))])
+            json!([entry(&key, IMPORTED, &thing("a", 100), &nonce(2))])
         );
         let state = format!("INSERT INTO t.thing VALUES ('a', 100); DO $d$ BEGIN {twice}; END $d$");
         let batch = [entry(&key, IMPORTED, &thing("a", 100), &nonce(1))];
@@ -3583,5 +3593,106 @@ $f$;
             "{error}"
         );
         assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn a_batch_s_rows_are_bound_to_the_entries_that_sign_them() {
+        beside();
+        importing();
+        let key = import_key();
+        let a = || entry(&key, IMPORTED, &thing("a", 100), &nonce(1));
+        let b = |cents| entry(&key, IMPORTED, &thing("b", cents), &nonce(2));
+        import_refused(
+            MAKE,
+            &[a()],
+            "wrote the row of t.thing b, which no entry of its batch carries",
+        );
+        import_refused(
+            "INSERT INTO t.thing VALUES ('a', 100)",
+            &[a(), b(200)],
+            "entry 1 of import",
+        );
+        import_refused(
+            "INSERT INTO t.thing VALUES ('a', 100)",
+            &[a(), b(200)],
+            "t:thing:make carries the row of t.thing b, which the transaction did not write",
+        );
+        import_refused(
+            "INSERT INTO t.thing VALUES ('a', 100), ('b', 250)",
+            &[a(), b(200)],
+            "carries the row of t.thing b with cents 200, but the transaction wrote 250",
+        );
+        import_refused(
+            MAKE,
+            &[
+                a(),
+                b(200),
+                entry(&key, IMPORTED, &thing("a", 100), &nonce(3)),
+            ],
+            "entry 2 of import",
+        );
+        import_refused(
+            MAKE,
+            &[
+                a(),
+                b(200),
+                entry(&key, IMPORTED, &thing("a", 100), &nonce(3)),
+            ],
+            "carries the row of t.thing a, which entry 0 carries already: an id is written once",
+        );
+        let mut short = thing("b", 200);
+        short["writes"][0]["rows"][0] = json!({ "id": "b" });
+        import_refused(
+            MAKE,
+            &[a(), entry(&key, IMPORTED, &short, &nonce(2))],
+            "carries the row of t.thing b without its cents",
+        );
+        let dangling =
+            "INSERT INTO t.thing VALUES ('a', 100); INSERT INTO t.part VALUES ('p', 'zz')";
+        import_refused(
+            dangling,
+            &[a(), entry(&key, IMPORTED, &part("p", "zz"), &nonce(2))],
+            "carries the row of t.part p, which refers to t.thing zz, a record neither the scope nor the batch holds",
+        );
+        // A row the scope held before the batch is never the batch's to
+        // change, nor any row its to delete.
+        Spi::run("SET LOCAL cella.unbound = on; INSERT INTO t.thing VALUES ('z', 1); SET LOCAL cella.unbound = off")
+            .expect("a row before the batch");
+        for (state, why) in [
+            (
+                "UPDATE t.thing SET cents = 2 WHERE id = 'z'",
+                "changed the row of t.thing z, which the scope held before its batch",
+            ),
+            (
+                "DELETE FROM t.thing WHERE id = 'z'",
+                "deleted the row of t.thing z: an import brings rows in and deletes none",
+            ),
+        ] {
+            let error = imports(&key, state, &[a()]).expect("a refusal");
+            assert!(
+                error.starts_with("09000 ") && error.contains(why),
+                "{error}"
+            );
+        }
+        assert_eq!(head(), 0, "a refused batch appends no entry");
+        // A part of a thing the scope holds, and one of a thing the batch
+        // brings, each with its row as its entry carries it.
+        let state =
+            "INSERT INTO t.thing VALUES ('a', 100); UPDATE t.thing SET cents = 150 WHERE id = 'a';
+                     INSERT INTO t.part VALUES ('p', 'a'), ('q', 'z')";
+        let batch = [
+            entry(&key, IMPORTED, &thing("a", 150), &nonce(1)),
+            entry(&key, IMPORTED, &part("p", "a"), &nonce(2)),
+            entry(&key, IMPORTED, &part("q", "z"), &nonce(3)),
+        ];
+        assert_eq!(imports(&key, state, &batch), None);
+        assert_eq!(head(), 3, "each entry, its rows bound to it");
+        let rows = Spi::get_one::<JsonB>("SELECT form -> 'writes' FROM cella.log WHERE n = 2")
+            .expect("the entry")
+            .expect("its rows");
+        assert_eq!(
+            rows.0,
+            json!([{ "table": "t.part", "rows": [{ "id": "p", "thing": "a" }] }])
+        );
     }
 }

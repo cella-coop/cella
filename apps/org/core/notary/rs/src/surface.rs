@@ -714,13 +714,40 @@ fn writing() -> bool {
 
 /// The notary's trigger on every registered state table, row by row and
 /// on a truncate: refuses a change no begun transaction makes, unless the
-/// notary is redacting or a superuser set `cella.unbound`.
+/// notary is redacting or a superuser set `cella.unbound`; in an import,
+/// keeps what it did to the row, for the batch to be bound to.
 #[pg_trigger]
 fn notarised<'a>(
     trigger: &'a PgTrigger<'a>,
 ) -> Result<Option<PgHeapTuple<'a, AllocatedByPostgres>>, PgTriggerError> {
-    notary::notarised(&trigger.table_schema()?, &trigger.table_name()?);
+    notary::notarised(&trigger.table_schema()?, &trigger.table_name()?, || {
+        changed(trigger)
+    });
     Ok(None)
+}
+
+/// What a statement did to the row its trigger fired on: the row before
+/// and after it, each as its JSON, every column by its name.
+fn changed(trigger: &PgTrigger<'_>) -> notary::Change {
+    let data = trigger.trigger_data();
+    let row = |tuple: pg_sys::HeapTuple| -> serde_json::Value {
+        // SAFETY: an AFTER ROW trigger's tuples are valid while it runs,
+        // and its relation's descriptor describes them.
+        let json = unsafe {
+            let datum = pg_sys::heap_copy_tuple_as_datum(tuple, (*data.tg_relation).rd_att);
+            pgrx::direct_function_call::<String>(pg_sys::row_to_json, &[Some(datum)])
+        };
+        json.and_then(|j| serde_json::from_str(&j).ok())
+            .unwrap_or(serde_json::Value::Null)
+    };
+    match trigger.op() {
+        Ok(PgTriggerOperation::Insert) => notary::Change::Insert(row(data.tg_trigtuple)),
+        Ok(PgTriggerOperation::Update) => {
+            notary::Change::Update(row(data.tg_trigtuple), row(data.tg_newtuple))
+        }
+        Ok(PgTriggerOperation::Delete) => notary::Change::Delete(row(data.tg_trigtuple)),
+        _ => notary::Change::Truncate,
+    }
 }
 
 // The registered state tables: every table whose rows only a write may

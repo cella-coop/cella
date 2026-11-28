@@ -35,6 +35,7 @@ thread_local! {
     static NEXT: Cell<usize> = const { Cell::new(0) };
     static VERDICT: Cell<Option<pg_sys::SubTransactionId>> = const { Cell::new(None) };
     static EFFECTS: RefCell<Vec<pg_sys::SubTransactionId>> = const { RefCell::new(Vec::new()) };
+    static IMPORTED: RefCell<Vec<(String, Change, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The key a call of several items keeps them under in its entry's
@@ -460,9 +461,9 @@ fn opened(write: Context, signed: Option<(String, Vec<u8>)>, whole: bool, import
     ] {
         register_xact_callback(end, forget_begun);
     }
-    // A released savepoint hands the begin, the verdict, the items judged
-    // and the entries appended in it to its parent; one rolled back undoes
-    // them.
+    // A released savepoint hands the begin, the verdict, the items judged,
+    // the entries appended in it and the rows an import changed in it to
+    // its parent; one rolled back undoes them.
     register_subxact_callback(PgSubXactCallbackEvent::CommitSub, |sub, parent| {
         JUDGED.with(|j| {
             j.borrow_mut()
@@ -488,6 +489,12 @@ fn opened(write: Context, signed: Option<(String, Vec<u8>)>, whole: bool, import
                 .filter(|i| i.sub == sub)
                 .for_each(|i| i.sub = parent)
         });
+        IMPORTED.with(|w| {
+            w.borrow_mut()
+                .iter_mut()
+                .filter(|(_, _, s)| *s == sub)
+                .for_each(|(_, _, s)| *s = parent)
+        });
         BEGUN.with(|b| {
             if let Some(b) = b.borrow_mut().as_mut() {
                 if b.sub == sub {
@@ -504,6 +511,7 @@ fn opened(write: Context, signed: Option<(String, Vec<u8>)>, whole: bool, import
         WRITTEN.with(|w| w.borrow_mut().retain(|(_, s)| *s != sub));
         CHANGED.with(|c| c.borrow_mut().retain(|c| c.sub != sub));
         ITEMS.with(|i| i.borrow_mut().retain(|i| i.sub != sub));
+        IMPORTED.with(|w| w.borrow_mut().retain(|(_, _, s)| *s != sub));
         BEGUN.with(|b| {
             let mut held = b.borrow_mut();
             if held.as_ref().is_some_and(|b| b.sub == sub) {
@@ -540,6 +548,7 @@ pub(crate) fn forget_begun() {
     NEXT.set(0);
     VERDICT.set(None);
     EFFECTS.with(|e| e.borrow_mut().clear());
+    IMPORTED.with(|w| w.borrow_mut().clear());
 }
 
 /// The entries this transaction appended and stands to commit.
@@ -724,6 +733,16 @@ fn spanned(write: &[Written]) {
     }
 }
 
+/// What a statement of an import's transaction did to a row of a state
+/// table, each row as its JSON, every column by its name.
+#[derive(Clone)]
+pub enum Change {
+    Insert(Value),
+    Update(Value, Value),
+    Delete(Value),
+    Truncate,
+}
+
 /// The notary's trigger on every registered state table: a row changes
 /// only inside a transaction `cella.begin` opened, while the notary
 /// redacts, or where a superuser set `cella.unbound`. A write's row is
@@ -732,8 +751,15 @@ fn spanned(write: &[Written]) {
 /// until the call is submitted, and one written after its verdict is an
 /// effect's, for `follow` to claim, or the call is refused at commit;
 /// every row is counted by its table's schema, for the span to judge.
-pub fn notarised(schema: &str, tab: &str) {
+/// In an import, it keeps what the statement did to the row, `change`, in
+/// the subtransaction it did it in, for `submit_import` to bind to the
+/// batch.
+pub fn notarised(schema: &str, tab: &str, change: impl FnOnce() -> Change) {
     if let Some((_, import, _)) = importing() {
+        if !vault::redacting() {
+            let changed = (format!("{schema}.{tab}"), change(), subtransaction());
+            IMPORTED.with(|w| w.borrow_mut().push(changed));
+        }
         if !import.slices.iter().any(|s| s == schema) && !vault::redacting() {
             refuse(
                 format!(
@@ -2163,7 +2189,8 @@ struct Imported {
 /// a device signs a write, its actor the grantee the key acts for, its
 /// payload carrying its provenance and restating its request, its op a
 /// command of a slice the batch writes. Each is checked for its shape and
-/// judged by no guard; under one lock of the head, each takes a receipt
+/// judged by no guard, and the rows its payload carries are bound to what
+/// the transaction wrote ([`bound`]); under one lock of the head, each takes a receipt
 /// of its own and an entry naming it, its payload naming its import, its
 /// source and its effective date under `import`, its personal values
 /// committed to as every write's are. A date an entry claims after today
@@ -2273,6 +2300,7 @@ pub fn submit_import(batch: &JsonB) -> Vec<i64> {
             }
         })
         .collect();
+    bound(&checked, import.id);
     Spi::connect_mut(|c| {
         let (mut last, mut prev) = lock_head(c);
         let mut appended = Vec::with_capacity(checked.len());
@@ -2322,6 +2350,322 @@ pub fn submit_import(batch: &JsonB) -> Vec<i64> {
         }
         appended
     })
+}
+
+/// A registered state table, as an import's binding reads it: its name as
+/// SQL names it, its columns and the columns of its key, its primary key's
+/// or, where it has none, every column.
+struct Table {
+    sql: String,
+    columns: Vec<String>,
+    key: Vec<String>,
+}
+
+impl Table {
+    /// A row's id: its key's values, in its key's order.
+    fn id(&self, row: &Value) -> Value {
+        Value::Array(
+            self.key
+                .iter()
+                .map(|k| row.get(k).cloned().unwrap_or(Value::Null))
+                .collect(),
+        )
+    }
+}
+
+/// An id as a refusal names it: a key of one column by its value.
+fn shown(id: &Value) -> String {
+    match id.as_array().map(Vec::as_slice) {
+        Some([Value::String(s)]) => s.clone(),
+        Some([v]) => v.to_string(),
+        _ => id.to_string(),
+    }
+}
+
+/// The registered state table `name`, `<schema>.<table>`, or none.
+fn described(c: &SpiClient<'_>, name: &str) -> Option<Table> {
+    let (schema, tab) = name.split_once('.')?;
+    let rows = spi(c.select(
+        "SELECT c.oid::regclass::text,
+                ARRAY(SELECT a.attname::text FROM pg_attribute a
+                      WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum),
+                ARRAY(SELECT a.attname::text FROM pg_index i
+                      CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY k(n, o)
+                      JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.n
+                      WHERE i.indrelid = c.oid AND i.indisprimary ORDER BY k.o)
+         FROM cella.state s
+         JOIN pg_namespace n ON n.nspname = s.schema
+         JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = s.tab
+         WHERE s.schema = $1 AND s.tab = $2",
+        Some(1),
+        &[schema.into(), tab.into()],
+    ));
+    if rows.is_empty() {
+        return None;
+    }
+    let row = rows.first();
+    let columns: Vec<String> = spi(row.get(2)).unwrap_or_default();
+    let key: Vec<String> = spi(row.get(3)).unwrap_or_default();
+    Some(Table {
+        sql: spi(row.get(1)).unwrap_or_default(),
+        key: if key.is_empty() { columns.clone() } else { key },
+        columns,
+    })
+}
+
+/// A row of `table` as its columns' types read it, so a value the batch
+/// carries and the one the transaction wrote compare as Postgres holds
+/// them: every column by its name, one its JSON does not name null.
+fn normalized(c: &SpiClient<'_>, table: &Table, row: &Value) -> Value {
+    spi(c.select(
+        &format!(
+            "SELECT to_jsonb(jsonb_populate_record(NULL::{}, $1))",
+            table.sql
+        ),
+        Some(1),
+        &[JsonB(row.clone()).into()],
+    ))
+    .first()
+    .get_one::<JsonB>()
+    .ok()
+    .flatten()
+    .map(|j| j.0)
+    .unwrap_or_else(|| fail(format!("cella: a row of {} is unreadable", table.sql)))
+}
+
+/// Binds import `id`'s batch to what its transaction wrote, before any of
+/// it is appended: every row the transaction wrote is carried, column for
+/// column, by the entry that writes it, under `writes`
+/// ([`import::writes`]), and every row an entry carries the transaction
+/// wrote so. It refuses the batch whole, naming the entry and the row, on
+/// a row no entry carries, a row an entry carries that the transaction did
+/// not write or wrote otherwise, an id two entries carry, a row the scope
+/// held before the batch changed or any row deleted, since an import
+/// brings rows in; and a reference by a key Postgres defers to a record
+/// neither the scope nor the batch holds, as Postgres holds every other
+/// key at its statement. No import key can leave state its signed entries
+/// do not say.
+fn bound(entries: &[Imported], id: i64) {
+    let at = || "the batch refused at ingress, before any entry".to_string();
+    let changed: Vec<(String, Change)> = IMPORTED.with(|w| {
+        w.borrow()
+            .iter()
+            .map(|(t, c, _)| (t.clone(), c.clone()))
+            .collect()
+    });
+    Spi::connect(|c| {
+        let mut tables: Vec<(String, Table)> = Vec::new();
+        let table = |tables: &mut Vec<(String, Table)>, name: &str| -> Option<usize> {
+            if let Some(at) = tables.iter().position(|(n, _)| n == name) {
+                return Some(at);
+            }
+            tables.push((name.to_string(), described(c, name)?));
+            Some(tables.len() - 1)
+        };
+        // What the transaction wrote, row by row, as it stands now.
+        let mut written: Vec<(usize, Value, Value)> = Vec::new();
+        for (name, change) in changed {
+            let t = table(&mut tables, &name)
+                .unwrap_or_else(|| fail(format!("cella: {name} is no registered state table")));
+            let id_of = |row: &Value| tables[t].1.id(row);
+            match change {
+                Change::Insert(row) => written.push((t, id_of(&row), row)),
+                Change::Update(old, new) => {
+                    let was = id_of(&old);
+                    let Some(w) = written.iter().position(|(n, k, _)| *n == t && *k == was) else {
+                        refuse(
+                            format!(
+                                "import {id} changed the row of {name} {}, which the scope held before its batch: an import writes only the rows it brings in",
+                                shown(&was)
+                            ),
+                            at(),
+                        );
+                    };
+                    written[w] = (t, id_of(&new), new);
+                }
+                Change::Delete(old) => refuse(
+                    format!(
+                        "import {id} deleted the row of {name} {}: an import brings rows in and deletes none",
+                        shown(&id_of(&old))
+                    ),
+                    at(),
+                ),
+                Change::Truncate => refuse(
+                    format!(
+                        "import {id} truncated {name}: an import brings rows in and deletes none"
+                    ),
+                    at(),
+                ),
+            }
+        }
+        // What the batch's entries carry, row by row.
+        let mut carried: Vec<(usize, usize, Value, Value)> = Vec::new();
+        for (i, e) in entries.iter().enumerate() {
+            let op = &e.op;
+            let rows = import::writes(&e.payload)
+                .unwrap_or_else(|err| refused_entry(i, id, format!("{op}: {err}")));
+            for (name, row) in rows {
+                let t = table(&mut tables, &name).unwrap_or_else(|| {
+                    refused_entry(
+                        i,
+                        id,
+                        format!("{op} carries a row of {name}, which is no state table"),
+                    )
+                });
+                let shape = &tables[t].1;
+                let named = shown(&shape.id(&Value::Object(row.clone())));
+                if let Some(col) = shape.columns.iter().find(|col| !row.contains_key(*col)) {
+                    refused_entry(
+                        i,
+                        id,
+                        format!(
+                            "{op} carries the row of {name} {named} without its {col}: an entry carries every column of each row it writes"
+                        ),
+                    );
+                }
+                if let Some(col) = row.keys().find(|k| !shape.columns.contains(k)) {
+                    refused_entry(
+                        i,
+                        id,
+                        format!(
+                            "{op} carries the row of {name} {named} with {col}, which {name} has no column for"
+                        ),
+                    );
+                }
+                let row = normalized(c, shape, &Value::Object(row));
+                let key = shape.id(&row);
+                if let Some((j, ..)) = carried.iter().find(|(_, n, k, _)| *n == t && *k == key) {
+                    refused_entry(
+                        i,
+                        id,
+                        format!(
+                            "{op} carries the row of {name} {}, which entry {j} carries already: an id is written once",
+                            shown(&key)
+                        ),
+                    );
+                }
+                carried.push((i, t, key, row));
+            }
+        }
+        let written: Vec<(usize, Value, Value)> = written
+            .into_iter()
+            .map(|(t, k, row)| {
+                let row = normalized(c, &tables[t].1, &row);
+                (t, k, row)
+            })
+            .collect();
+        for (t, key, row) in &written {
+            let name = &tables[*t].0;
+            match carried.iter().find(|(_, n, k, _)| n == t && k == key) {
+                None => refuse(
+                    format!(
+                        "import {id} wrote the row of {name} {}, which no entry of its batch carries: an entry carries every row it writes, under writes",
+                        shown(key)
+                    ),
+                    at(),
+                ),
+                Some((i, _, _, said)) if said != row => {
+                    let col = tables[*t]
+                        .1
+                        .columns
+                        .iter()
+                        .find(|col| said.get(*col) != row.get(*col))
+                        .cloned()
+                        .unwrap_or_default();
+                    let value = |r: &Value| r.get(&col).cloned().unwrap_or(Value::Null);
+                    refused_entry(
+                        *i,
+                        id,
+                        format!(
+                            "{} carries the row of {name} {} with {col} {}, but the transaction wrote {}",
+                            entries[*i].op,
+                            shown(key),
+                            value(said),
+                            value(row)
+                        ),
+                    );
+                }
+                Some(_) => {}
+            }
+        }
+        for (i, t, key, _) in &carried {
+            if !written.iter().any(|(n, k, _)| n == t && k == key) {
+                refused_entry(
+                    *i,
+                    id,
+                    format!(
+                        "{} carries the row of {} {}, which the transaction did not write",
+                        entries[*i].op,
+                        tables[*t].0,
+                        shown(key)
+                    ),
+                );
+            }
+        }
+        for (t, key, row) in &written {
+            let deferred = spi(c.select(
+                "SELECT k.confrelid::regclass::text, fn.nspname || '.' || fc.relname,
+                        ARRAY(SELECT a.attname::text FROM unnest(k.conkey) WITH ORDINALITY x(n, o)
+                              JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = x.n ORDER BY x.o),
+                        ARRAY(SELECT a.attname::text FROM unnest(k.confkey) WITH ORDINALITY x(n, o)
+                              JOIN pg_attribute a ON a.attrelid = k.confrelid AND a.attnum = x.n ORDER BY x.o)
+                 FROM pg_constraint k
+                 JOIN pg_class fc ON fc.oid = k.confrelid
+                 JOIN pg_namespace fn ON fn.oid = fc.relnamespace
+                 WHERE k.conrelid = $1::regclass AND k.contype = 'f' AND k.condeferrable
+                 ORDER BY k.conname",
+                None,
+                &[tables[*t].1.sql.clone().into()],
+            ));
+            for k in deferred {
+                let target: String = spi(k.get(1)).unwrap_or_default();
+                let named: String = spi(k.get(2)).unwrap_or_default();
+                let from: Vec<String> = spi(k.get(3)).unwrap_or_default();
+                let to: Vec<String> = spi(k.get(4)).unwrap_or_default();
+                let wants: Vec<Value> = from
+                    .iter()
+                    .map(|f| row.get(f).cloned().unwrap_or(Value::Null))
+                    .collect();
+                if wants.iter().any(Value::is_null) {
+                    continue;
+                }
+                let want: serde_json::Map<String, Value> =
+                    to.iter().cloned().zip(wants.iter().cloned()).collect();
+                let brought = written.iter().any(|(n, _, r)| {
+                    tables[*n].0 == named && want.iter().all(|(col, v)| r.get(col) == Some(v))
+                });
+                let held = brought
+                    || spi(c.select(
+                        &format!("SELECT EXISTS (SELECT FROM {target} f WHERE to_jsonb(f) @> $1)"),
+                        Some(1),
+                        &[JsonB(Value::Object(want.clone())).into()],
+                    ))
+                    .first()
+                    .get_one::<bool>()
+                    .ok()
+                    .flatten()
+                        == Some(true);
+                if !held {
+                    let i = carried
+                        .iter()
+                        .find(|(_, n, k, _)| n == t && k == key)
+                        .map(|(i, ..)| *i)
+                        .unwrap_or_default();
+                    refused_entry(
+                        i,
+                        id,
+                        format!(
+                            "{} carries the row of {} {}, which refers to {named} {}, a record neither the scope nor the batch holds",
+                            entries[i].op,
+                            tables[*t].0,
+                            shown(key),
+                            shown(&Value::Array(wants))
+                        ),
+                    );
+                }
+            }
+        }
+    });
 }
 
 /// Whether `request` is what receipt `n`'s member signed: its digest,

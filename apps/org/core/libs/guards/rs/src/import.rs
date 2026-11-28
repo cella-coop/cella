@@ -16,6 +16,12 @@
 //! log. `at`, where it is given, says where in its source the record was.
 //! The notary names the batch under `import`, which no payload carries,
 //! with the entry's effective date, `effective`.
+//!
+//! The rows an entry writes it carries under `writes`, each table's by
+//! its name with every column of each row, which the notary binds to what
+//! the batch's transaction wrote ([`writes`]). They are what the entry
+//! puts in, not a field of the record, so its provenance names none of
+//! them.
 
 use crate::log::check_date;
 use crate::{Error, Result};
@@ -29,6 +35,8 @@ pub const IMPORT: &str = "import";
 pub const UNKNOWN: &str = "unknown";
 /// The provenance of every field it does not name.
 pub const EVERY: &str = "*";
+/// Where a payload carries the rows it writes.
+pub const WRITES: &str = "writes";
 
 fn bad(why: impl Into<String>) -> Error {
     Error::Provenance(why.into())
@@ -67,22 +75,68 @@ pub fn provenance(payload: &Value) -> Result<()> {
         .and_then(Value::as_object)
         .ok_or_else(|| bad("names its fields, each field's author and date"))?;
     for (name, claim) in claims {
-        if name != EVERY && (name == PROVENANCE || !fields.contains_key(name)) {
+        if name != EVERY && (name == PROVENANCE || name == WRITES || !fields.contains_key(name)) {
             return Err(bad(format!(
                 "names {name}, which the payload does not hold"
             )));
         }
         field(name, claim)?;
     }
-    let unsaid = fields
-        .keys()
-        .find(|f| *f != PROVENANCE && !claims.contains_key(EVERY) && !claims.contains_key(*f));
+    let unsaid = fields.keys().find(|f| {
+        *f != PROVENANCE && *f != WRITES && !claims.contains_key(EVERY) && !claims.contains_key(*f)
+    });
     match unsaid {
         Some(f) => Err(bad(format!(
             "says nothing of {f}: name each field's author and date, {UNKNOWN} where not known, or every other field's under {EVERY}"
         ))),
         None => Ok(()),
     }
+}
+
+/// The rows an imported payload carries under `writes`, each table's
+/// `{"table": "<schema>.<table>", "rows": [{<column>: <value>, …}]}`, in
+/// the order it carries them: each row's table and its columns, a
+/// personal value's marker read as the value it marks, since the table
+/// holds the value and the log its commitment. None for a payload that
+/// writes no row.
+pub fn writes(payload: &Value) -> Result<Vec<(String, Map<String, Value>)>> {
+    let shape = || {
+        Error::Writes(format!(
+            "are a list under {WRITES}, each table's {{table, rows}}, its name <schema>.<table> and each row an object of its columns"
+        ))
+    };
+    let Some(tables) = payload.get(WRITES) else {
+        return Ok(Vec::new());
+    };
+    let mut rows = Vec::new();
+    for t in tables.as_array().ok_or_else(shape)? {
+        let table = t
+            .get("table")
+            .and_then(Value::as_str)
+            .filter(|n| {
+                let parts: Vec<&str> = n.split('.').collect();
+                parts.len() == 2 && parts.iter().all(|p| !p.is_empty())
+            })
+            .ok_or_else(shape)?;
+        for row in t.get("rows").and_then(Value::as_array).ok_or_else(shape)? {
+            let read = row
+                .as_object()
+                .ok_or_else(shape)?
+                .iter()
+                .map(|(k, v)| (k.clone(), marked(v).unwrap_or(v).clone()))
+                .collect();
+            rows.push((table.to_string(), read));
+        }
+    }
+    Ok(rows)
+}
+
+/// The value a personal value's marker marks, `{"$personal": {…, "value"}}`.
+fn marked(v: &Value) -> Option<&Value> {
+    v.as_object()
+        .filter(|o| o.len() == 1)?
+        .get("$personal")?
+        .get("value")
 }
 
 /// An imported entry's effective date, from a payload `provenance` has
@@ -302,5 +356,38 @@ mod tests {
         refused(&p, "says where in its source");
         p["provenance"] = json!({ "fields": {}, "rows": 3 });
         refused(&p, "holds at and fields, not rows");
+    }
+
+    #[test]
+    fn its_rows_are_carried_under_writes_each_table_s_and_named_by_no_provenance() {
+        let mut p = of(
+            json!({ "name": { "author": "unknown", "date": "unknown" }, "id": { "author": "unknown", "date": "unknown" } }),
+        );
+        p["writes"] = json!([{ "table": "person.person", "rows": [
+            { "id": "c-1", "email": { "$personal": { "field": "person.person.email", "subject": "c-1", "value": "lea@example.org" } } },
+        ] }]);
+        provenance(&p).expect("writes are no field of the record");
+        let rows = writes(&p).expect("its rows");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].0, "person.person");
+        assert_eq!(
+            Value::Object(rows[0].1.clone()),
+            json!({ "id": "c-1", "email": "lea@example.org" })
+        );
+        assert!(writes(&of(json!({}))).expect("none").is_empty());
+        for bad in [
+            json!({}),
+            json!([{ "table": "thing", "rows": [] }]),
+            json!([{ "table": "t.thing", "rows": [3] }]),
+        ] {
+            p["writes"] = bad;
+            let e = writes(&p).expect_err("a refusal").to_string();
+            assert!(e.contains("are a list under writes"), "{e}");
+        }
+        let mut named = of(
+            json!({ "*": { "author": "unknown", "date": "unknown" }, "writes": { "author": "unknown", "date": "unknown" } }),
+        );
+        named["writes"] = json!([]);
+        refused(&named, "names writes, which the payload does not hold");
     }
 }

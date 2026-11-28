@@ -837,6 +837,174 @@ const answer = await notary.transaction(tx => call(input, ports(tx, today())))
 for (const p of plugs) sockets.get(p.socket)?.push(p.component)
 ```
 
+## Plugins
+
+Feats name no peers. Each declares **sockets**, what it accepts, and
+**plugs**, what it offers. A plugin goes from an **owner** feat to a
+**host**: it binds the owner's plugs into the host's sockets, writes
+only through the owner's api, and holds no memory. Once it must
+remember, it becomes a [graft](#grafts). Every tie is a folder,
+`plugins/<owner>-<host>/`, so `ls plugins/ grafts/` is the integration
+map. The checks that hold a plugin are under
+[Grafting](#ii-grafting), each labelled; every plugin below is
+*proposed*, and none is built yet.
+
+`task-event`, from task to event, imports only its two generated
+barrels. The client barrel holds the event's `agendaActions` socket and
+task's `quickCreate` plug; the server barrel, the event's `agreed`
+domain event and task's `create` command. The event's commands and
+handlers are out of its reach, and the shell's registry wires the tie
+at build.
+
+| | plugin | graft |
+|---|---|---|
+| Holds | adapters, snippets, and effects that call its owner's api | its own schema, commands, rules and state, and all a plugin holds |
+| Cannot hold | SQL, commands, handlers or state | another slice's rows, or a way into its handlers |
+| Named | owner-host, the owner first, since it has a direction | by its feats, in alphabetical order |
+| Built | only when all its feats are installed | only when all its feats are installed |
+| In the network | a thin, muted dashed arrow, owner to host | a line, or a shape for three or more |
+| Grows | into a graft once it must remember, in its own commit | — |
+
+### First plugins
+
+| Plugin | Owner → host | Moment | Socket | Plug |
+|---|---|---|---|---|
+| `task-event` | task → event | an action item during an event; it calls task's create, the task keeping the event as a core Ref | event `agendaActions` | task `quickCreate` |
+| `proposal-event` | proposal → event | proposals on the agenda | event `agendaItems`, a `Card<Ref>` | proposal `card` and `picker` |
+| `motion-event` | motion → event | put it to a vote, beside the `event-motion` graft, which holds decisions and quorum | event `agendaActions` | motion `propose` |
+| `timesheet-task` | timesheet → task | log time from a task, the entry keeping the task as a Ref | task `recordActions` | timesheet `logTime` |
+| `expense-file` | expense → file | claim a receipt as an expense, held by the `expense-file` graft | file `fileActions` | expense `claimFrom` |
+| `bill-file` | bill → file | record a supplier's PDF as a bill | file `fileActions` | bill `recordFrom` |
+| `timesheet-employment` | timesheet → employment | a worker's hours on their employment; it replaces the `employment-timesheet` graft | employment `panels`, a `Card<PersonRef>` | timesheet `hoursFor` |
+| `task-doc` | task → doc | `/task` in a doc | doc `slashCommands` | task `quickCreate` |
+| `transaction-invoice` | transaction → invoice | an issued invoice, its payments and its void, in the same transaction along a requirement edge | transaction `posting` | invoice `posting` |
+| `transaction-bill` | transaction → bill | an approved bill and its payment, likewise | transaction `posting` | bill `posting` |
+| `transaction-expense` | transaction → expense | an approved expense and its reimbursement, likewise | transaction `posting` | expense `posting` |
+| `transaction-payslip` | transaction → payslip | a pay run's approval and payment, likewise | transaction `posting` | payslip `posting` |
+
+`expense-file`'s tie is held by the graft of that name, which keeps
+data: a graft does all a plugin does. `motion-event` is a plugin beside
+the `event-motion` graft. `timesheet-employment` replaces the
+`employment-timesheet` graft once that graft's view moves into
+timesheet as the `hoursFor` plug.
+
+A feat that stores a generic core Ref, like "about", "against" or
+"from", makes a plugin possible without a link table: core's reference
+index keeps every Ref and its backlinks, and gives every record a
+"Linked from" panel.
+
+### Posting
+
+Transaction declares one `posting` socket: balanced journal lines for a
+domain event. Each finance feat offers a `posting` plug, a pure function
+from its public domain event to lines. The plugins transaction owns tie
+them, react to the host's domain event and call transaction's own
+`post`, so only transaction writes journal lines.
+
+| | |
+|---|---|
+| The plugins | `transaction-bill`, `transaction-expense`, `transaction-invoice` and `transaction-payslip`. Capital and surplus keep their grafts, which hold other data, members' subscriptions and the year's distribution. |
+| Requirement edge | A plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together. Where transaction refuses the posting, a closed period or unbalanced lines, the invoice is refused with it. |
+| Elsewhere | Effects are eventually consistent. |
+
+### How a tie works
+
+| | |
+|---|---|
+| Server | Handlers append domain events as always. The registry subscribes each plugin's `on(event, …)` effects and runs them after the append. |
+| Client | The shell puts the registry in Svelte's context. The host's hook `usePlugins(socket)` gets the snippets, and its component renders `{@render p.snippet(ctx)}`. |
+| Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
+
+### When a plugin acts
+
+| | |
+|---|---|
+| Transaction | An effect is a command to the owner's api, in a later transaction than the write that triggered it, recorded as caused by that entry, so the screen can say "created from the 25 Nov assembly". The host's write commits regardless, but along a requirement edge, where the plugin runs in the same transaction and a refusal refuses both. |
+| As whom | The acting person, with their powers. A plugin gains no authority of its own. |
+| Refused or crashed | A refusal reaches the actor as one notice and is never retried. A crash is retried. |
+| Replay | Effects never run again. The effect's command is its own log entry, and folds like any other. |
+| Loops | The registry refuses a cycle among plugins' subscriptions at build, and a causal depth limit of three catches any that arises at run time. |
+
+Effects are eventually consistent. A pair that needs both writes in one
+transaction is a graft.
+
+### Rules
+
+| | |
+|---|---|
+| Peer-agnostic | A feat's sockets and plugs name only core's types and its own. |
+| Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so sheet, deck, file and every feat's card plug straight in ([embeds](#embeds)). |
+| Joints only | Only plugins and grafts name two feats. |
+| Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
+| Barrels only | It imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, the host's sockets) and `/server` (the owner's api, the host's public domain events), core and its own files. |
+| Owner's writes | It writes only through the owner's api, as the acting person. |
+| Host's sockets | It binds only into the host's sockets, and subscribes only to the host's public domain events. |
+| Public | Only domain events and commands declared public can be subscribed to, guarded on or imported through a barrel, and only they are fingerprinted ([Evolution](#v-evolution)). What the shells expose is a separate flag, served. |
+| No memory | `sql-check` refuses SQL in `plugins/`, and `feat-check` refuses commands, handlers or state there. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+
+### In code
+
+```ts
+// event/shared/models/sockets/agendaActions.ts
+import { socket, type Action, type Ref } from '@cella/core/models'
+
+// Actions on an agenda item: anything that acts on a Ref.
+export const agendaActions = socket<Action<Ref>>()
+```
+
+```ts
+// task/client/api/plugs/quickCreate.ts
+import { plug } from '@cella/core/ui'
+import type { Action, Ref } from '@cella/core/models'
+import QuickCreate from '../../components/QuickCreate.svelte'
+
+// A task from anything, keeping what it came from as a Ref.
+export const quickCreate = plug<Action<Ref>>(QuickCreate)
+```
+
+```ts
+// plugins/task-event/index.ts
+import { tie, on } from '@cella/core/plugins'
+import { agendaActions, quickCreate } from '@cella/plugin/task-event/client'
+import { agreed, create } from '@cella/plugin/task-event/server'
+
+// Task's plug in the event's socket, and an effect that writes only through task's api.
+export default tie(agendaActions, quickCreate, [
+  on(agreed, ({ entry }, call) => call(create, { title: entry.action, about: entry.event })),
+])
+```
+
+```ts
+// event/shared/models/events.ts
+import * as v from 'valibot'
+import { event } from '@cella/core/models'
+
+// Public: other slices may subscribe to it, and its shape is fingerprinted.
+export const agreed = event('agreed',
+  v.object({ event: v.string(), action: v.string() }), { public: true })
+```
+
+### Attachments
+
+Core's `blob` feat stores bytes once, with previews, quotas and
+scanning, and gives every record an attachments socket, as core gives
+every record fields. A file is the Drive's, office's feat: a record with
+a name, a folder and sharing, pointing at a blob. File plugs "Save to
+Drive" and "Attach from Drive" into the attachments socket.
+
+### Custom fields
+
+A field socket is a socket too: a record accepts extra fields of core's
+types, text, number, money, date and Ref. Core's field engine renders
+every field the same way, in forms, list columns, filters, sorts and
+analytics.
+
+| | |
+|---|---|
+| User-defined | Made by people, kept in core's field store. |
+| Field plug | Values a slice keeps in its own schema, keyed by the record's Ref. |
+
 ## Grafts
 
 A graft is a slice that joins specific feats and owns the data of
@@ -938,6 +1106,294 @@ export const rebill = command('rebill',
 // The project an expense is filed under, on the expense's page.
 export const plugs = [plug(panels, Project)]
 ```
+
+## Shells
+
+A shell is core's. It builds one interface from the contracts slices
+declare: commands and queries in the server's api, views and plugs in
+the client's api, and models with their sockets. So a new transport
+touches one shell. Each coop's shells are compiled from its `app.toml`:
+building is installing ([Composition](#iv-composition)). There are
+seven, web, rest, graphql, cli, mcp, docs and analytics, and one
+pipeline, [operations](#operations), changes which slices they compose.
+Today the web shell, the cli shell and the analytics shell run, each in
+today's shape ([the analytics shell](#the-analytics-shell)); what
+follows is the target, *proposed* but where a clause is labelled under
+the axioms.
+
+### Web
+
+The app members use in the browser: a SvelteKit app whose routes and
+server calls are generated. It turns each slice's views into routes,
+matches its plugs to sockets in a registry, turns its commands and
+queries into remote functions, and runs its models in the browser for
+optimistic updates.
+
+| | |
+|---|---|
+| No hand-written routes | Views mount on core's four specs: card, collection, page and dashboard. `ui-check` refuses a route's own `load`. |
+| Typed plugs | Each plug meets its socket at build, matched by type. |
+| Optimistic updates | Decide and evolve from `shared/models` run in the browser, so the screen moves at once. The notary confirms or refuses. |
+| No SQL | The shell writes none. |
+
+```ts
+// expense/client/hooks/ClaimState.svelte.ts
+// Decide runs here first, so the screen moves at once.
+const outcome = decide(input, this.state)
+if (Array.isArray(outcome)) {
+  this.state = outcome.reduce(evolve, this.state)
+}
+// The remote function the shell generated; the notary has the last word.
+const answer = await submit(input)
+```
+
+```
+core/shells/web/        built per coop
+├── index.ts            serves the calls, wires the ports, fits the plugs
+├── routes/             generated: one per view, mounted by spec
+├── remote.ts           generated: a remote function per call
+└── registry.ts         generated: each plug matched to its socket
+expense/client/api/     the views and plugs it mounts
+```
+
+#### Embeds
+
+Core's block editor, shared by doc and deck, offers one embed socket,
+typed on a core Ref. Sheet, deck and file each plug one embed into it,
+a live table, a slide or a preview, and so does every feat's card, so
+nothing needs a plugin. The doc keeps a typed handle, so an embed whose
+feat is retired or only available shows as unavailable
+([Evolution](#v-evolution)). Core's reference index knows where each
+record is embedded. A graft is needed only when two feats share data
+beyond display.
+
+```ts
+// invoice/client/api/plugs/index.ts
+import { plug } from '@cella/core/ui'
+import { embed } from '@cella/core/sockets'
+import { card } from '../views/card.ts'
+
+// Invoice's card, offered to every doc and deck.
+export const plugs = [plug(embed, card)]
+```
+
+### Rest
+
+HTTP for other software: one path per call, described by OpenAPI. Each
+query is a `GET` path and each command a `POST`, both described in
+`openapi.json` from their shapes.
+
+| | |
+|---|---|
+| Refusals | Calls are plural: 200 when anything applied, 422 when nothing did, each refusal with its rule's reason and fix. |
+| Retries | Every command takes an idempotency key, so a retry never writes twice. |
+| No versions | Public contracts only expand ([Evolution](#v-evolution)), so there is no `/v2`. A fingerprint replaces it. |
+| Tokens | Each token is scoped by a circle mandate. |
+
+```
+POST /expense/submit
+Idempotency-Key: 7f3c2a
+{ "expense": "e1" }
+
+422
+{ "reason": "no receipt attached", "fix": "Attach a receipt first." }
+```
+
+```
+core/shells/rest/       built per coop
+├── routes.ts           generated: /<slice>/<call>
+├── openapi.json        generated from the Standard Schema shapes
+└── tokens.ts           each token scoped by a circle mandate
+expense/server/api/     the calls it serves
+```
+
+### GraphQL
+
+One typed graph, for clients that choose their own fields. Models
+become types, queries fields and commands mutations. Feats connect only
+where a graft links them.
+
+| | |
+|---|---|
+| Edges are grafts | A field crosses feats only where a graft declares the link. Without the graft, the field does not exist. |
+| As the reader | Resolvers run in the reader's role, so row-level security holds. They batch, to avoid N+1. |
+| Subscriptions | An open question: from domain events, later. |
+
+```graphql
+# a query across one graft
+expense(id: "e1") {
+  total
+  chargedTo { name }  # only when expense and project are both installed
+}
+```
+
+```
+core/shells/graphql/            built per coop
+├── schema.graphql              generated: types from models, fields from queries
+└── resolvers.ts                generated: batched, read as the reader
+expense-project/server/api/     the link that adds chargedTo
+```
+
+### CLI
+
+One `cella` for everyone: the slices' calls beside admin commands. Each
+command and query is a subcommand, each field of its shape a flag. What
+you see depends only on your powers in this coop and on your build.
+
+| | |
+|---|---|
+| Dry runs | `--dry-run` runs decide without the append, so nothing is written: decide is pure. Rest could offer the same. |
+| One tool | User, admin and developer commands in one `cella`. Your powers in this coop, as a member, an admin or under a support mandate, decide what you see. Developer commands, like check, test and db reset, exist only in a developer build. |
+| Signed | Each command is signed with the person's key. |
+| Plural | Repeat a flag to act on several items. It prints what applied and what was refused. |
+
+```
+$ cella expense submit --expense e1 --dry-run
+refused: no receipt attached
+fix: Attach a receipt first.
+```
+
+```
+core/shells/cli/        built per coop
+└── commands.ts         generated: cella <slice> <call>
+core/libs/sign/         signs each command with the person's key
+expense/server/api/     the calls it runs
+```
+
+### MCP
+
+Tools for agents: the served commands and queries as a few broad MCP
+tools, their descriptions and schemas from the Standard Schema shapes,
+each agent acting as itself ([agents](#agents)).
+
+| | |
+|---|---|
+| Why MCP | It fits cella's case: remote agents, authentication per agent, and the coop in control. A local agent with a shell can use `cella`. Both are generated from the same calls. |
+| Lean | Few broad tools: plural calls and paginated results keep the surface small. |
+| As itself | Each agent signs in with its own key, and the notary checks its mandates and its operator. |
+
+```json
+{
+  "name": "expense_submit",
+  "description": "Submit expenses. Refuses one with no receipt.",
+  "inputSchema": { "type": "object", "properties": { "items": { "type": "array" } } }
+}
+```
+
+```
+core/shells/mcp/        built per coop
+├── tools.ts            generated: a tool per served call
+└── tokens.ts           each agent's token, scoped to its mandates
+expense/server/api/     the calls it serves
+```
+
+### Docs
+
+The reference for what this coop installed, and nothing else: a site
+with a page per slice for people, and `llms.txt` with a text file per
+slice for agents, built from everything an installed slice declares.
+
+| | |
+|---|---|
+| Per coop | Built from this coop's `app.toml`, so it documents only what is installed. |
+| The slice's words | Each slice's `index.md` heads its page. |
+
+```
+# This coop's cella
+- [expense](/docs/expense.txt): commands submit; queries mine; events submitted
+```
+
+```
+core/shells/docs/       built per coop
+├── site/               generated: a page per installed slice
+└── llms.txt            generated: one text file per slice, for agents
+expense/index.md        the slice's own words, at the top of its page
+```
+
+### Analytics
+
+Dashboards over the facts slices publish. Every collection offers one,
+and Reports, office's, holds dashboards over any facts. Each
+collection's fact query becomes a fact and a dimension, each graft's
+bridge query a named join, and each dashboard view a dashboard. How the
+analytics shell runs today is [the analytics
+shell](#the-analytics-shell); what slices publish to it, [analytical
+contracts](#analytical-contracts).
+
+#### A snowflake per fact
+
+A fact, core's dimensions, and the other feats its bridges reach.
+Expense's is the expense fact at the centre, core's time, circle and
+person around it, and project reached through two named bridges. Two
+paths that reach project can disagree, so they stay two dimensions,
+each named by its bridge.
+
+| | |
+|---|---|
+| Engine | DuckDB's Postgres scanner reads the published views as the reader, so row-level security holds. Caches never hold personal data. |
+| Joins in bridges | Joins across feats live only in graft bridges. Installing a graft adds dimensions. |
+| Named paths | Each bridge names its role. The shell refuses a second unnamed path. |
+| Declared splits | A many-to-many bridge declares how a measure splits, or the shell does not sum across it. |
+
+```ts
+// expense/server/api/queries/fact.ts
+import * as v from 'valibot'
+import { query } from '@cella/core/db'
+
+// The expense fact's shape: one row per expense, its measures and its keys.
+export const fact = query('expense:fact', v.array(v.object({
+  expense: v.string(),                   // the grain
+  total: v.number(),                     // a measure
+  person: v.string(), circle: v.string(), // keys to core's dimensions
+  day: v.string(),
+})), { fact: { grain: 'expense', measures: ['total'] } })
+```
+
+```ts
+// expense-project/server/api/queries/bridge.ts
+import * as v from 'valibot'
+import { query } from '@cella/core/db'
+import { fact } from '@cella/org-expense/queries'
+import { project } from '@cella/org-project/queries'
+
+// Its two ends are imports, never names: the build checks both.
+export const bridge = query('expense-project:bridge', v.array(v.object({
+  expense: v.string(), project: v.string(), weight: v.number(),
+})), { bridge: { from: fact, to: project, role: 'charged to' } })
+```
+
+```
+expense/
+├── client/api/views/dashboard/     the default dashboard, on core's spec
+└── server/api/queries/fact.ts      grain, measures and keys
+expense-project/
+└── server/api/queries/bridge.ts    the junction, named "charged to"
+core/shells/analytics/              DuckDB over the published views
+```
+
+### Operations
+
+Every change to a coop's composition runs one pipeline, on the coop's
+own server: plan, check, build, rehearse, switch and verify. Every step
+is logged, and a failure before the switch changes nothing; on a
+failure, verify rolls back to the previous generation and its snapshot.
+
+#### Who may run it
+
+| | |
+|---|---|
+| A motion | Installing or retiring a feat, say. |
+| A technical admin | Holding a scoped mandate granted once by motion: install and upgrade, say, but not retire. |
+| An upgrade policy | Adopted once by motion: security fixes at once, minor releases weekly, major ones by motion. |
+
+The log records which authority each run used. Each is granted once by
+motion and revocable by motion, so no one votes on every detail.
+
+| | |
+|---|---|
+| Security fixes | A signed release arrives, and the coop's server rebuilds its own composition through the same pipeline, as its upgrade policy allows. |
+| Support access | A support mandate, granted by motion: scoped to a role, read-only diagnostics or admin, time-limited and revocable, held by named people at the support organisation, who sign in as external identities. Every action is logged. No backdoor, no shared credentials. |
+| One cella | The pipeline is `cella install`, `cella upgrade` and `cella retire`, beside the slices' calls in the same tool. |
 
 ## Open
 

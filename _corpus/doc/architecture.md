@@ -583,6 +583,362 @@ Outside is the baseline; inside is optional.
 - **Scribe** is the first job: it drafts motions from finalised
   minutes, operated by the secretary role.
 
+## Where code lives
+
+A slice's code lives in its layers, a folder each, from the shared
+models at the bottom to the screens at the top; [on disk](#on-disk)
+shows them in `expense/`. Two arrows reach the client, and they mean
+different things. **Imports** are code: each layer imports only the
+layers below it, and client code imports only the models, never a
+server layer. **Calls** happen at run time: a state class sends one,
+the shell carries it to the server's api, and the answer comes back
+typed. The checks that hold the layers are in
+[Layering](#iii-layering), each labelled; the layers the code has
+today are [inside a package](#inside-a-package).
+
+| Layer | Folder | What it holds |
+|---|---|---|
+| models | `shared/models/` | what a record is and what can happen to it |
+| ports | `server/ports/` | what a handler needs from storage, as types |
+| handlers | `server/handlers/` | one per command: load, decide, evolve, append |
+| drivers | `server/drivers/` | every adapter to the outside, each behind a port |
+| api | `server/api/` | what the server offers, as abstract calls |
+| hooks | `client/hooks/` | screen state, shared through context |
+| components | `client/components/` | the slice's own blocks, from the UI kit |
+| api | `client/api/` | what the shell mounts and other slices reach: views and plugs |
+
+### Models
+
+The model says what a record is and what can happen to it: its state
+and lifecycle, its commands and queries with their schemas, its domain
+events, its rules, the sockets it accepts, and decide and evolve
+([how a record changes](#how-a-record-changes)). Its rules are data,
+declared once in `rules.ts` ([rules, enforced
+twice](#rules-enforced-twice)). Its codecs, in `codecs/`, are pure
+mappings to and from a standard, with no I/O. Its words, its labels
+and tones, live here too.
+
+```ts
+// expense/shared/models/expense.ts
+export type Status = 'draft' | 'submitted' | 'approved' | 'reimbursed'
+export type Expense = {
+  id: string; member: string; total: number
+  status: Status; submitted: string | null; receipt: string | null
+}
+export const submitInput = v.object({ expense: v.string() })
+export const submit = command('submit', submitInput)
+export const submitted = event('submitted',
+  v.object({ expense: v.string(), day: v.string() }), { public: true })
+export type Refusal = { reason: string; fix: string }
+```
+
+- **Public**: a domain event or command declared public may be
+  depended on by other slices, which subscribe to it, guard on it or
+  import it through a barrel. Only these are fingerprinted ([domain
+  events over time](#domain-events-over-time)).
+- **Served**: one declared served is exposed by the shells, through
+  web, rest, graphql and cli, as commands and queries are by default.
+- **Sockets**: a socket lives in the models, not the client, since the
+  layers that fire it sit below the api and must see it. It names no
+  peer.
+- **Small**: the model is public, so it stays small.
+
+```ts
+// expense/shared/models/sockets/receipts.ts
+// The Receipts tab on an expense's page.
+export const receipts = socket<{ data: Expense }>()
+```
+
+### Ports
+
+A port is what a handler needs from storage, written as a type: load a
+record, append its domain events, read a list. Append is atomic and may
+refuse: the notary checks the actor's power and that the state has not
+moved on, and its refusal comes back as decide's does. Enforcing the
+declared rules is part of the contract: a driver is complete only when
+it enforces every one, so porting to another database takes one rule
+compiler and one conformance suite.
+
+```ts
+// expense/server/ports/index.ts
+export interface Expenses {
+  load(id: string): Promise<Expense>
+  append(events: Submitted[], next: Expense): Promise<void | Refusal>
+  read(): Promise<MineRow[]>
+  // and inside append, every rule in rules.ts, compiled: the authority
+}
+export type Ports = { expenses: Expenses; day: string }
+```
+
+### Handlers
+
+A handler loads the state, decides, evolves it and appends the domain
+events, one handler per command; [the pattern](#the-pattern) is
+expense's submit. Whether the next state is kept in a table, or
+queries read views, is [open](#open).
+
+### Drivers
+
+The drivers are every adapter to the outside, each behind a port:
+storage, networks, agencies.
+
+- **SQL**: all of a slice's SQL lives in its pg driver, its tables,
+  views and row-level security, and the mapping between rows and state.
+- **Rules**: the driver compiles each rule in `rules.ts` to SQL, a
+  `CHECK` constraint or a guard, which the notary runs inside the
+  write's transaction.
+- **Append**: a notary transaction, in which the domain events are
+  signed and logged and the next state written together, or not at
+  all.
+- **Databases**: each has its own folder, `pg/` on the server and
+  `sqlite/` for an offline client later, each implementing the same
+  port. The shell checks each view against the shape its api query
+  declares.
+- **Networks**: a network has a driver of its own, as Peppol does for
+  `invoice`, delivering an invoice in UBL through an access point.
+
+```sql
+-- expense/server/drivers/pg/schema.sql
+CREATE TABLE expense.expense (
+  id text PRIMARY KEY, member text NOT NULL, total bigint NOT NULL,
+  status text NOT NULL DEFAULT 'draft', submitted date, receipt text
+);
+ALTER TABLE expense.expense ENABLE ROW LEVEL SECURITY;
+ALTER TABLE expense.expense FORCE ROW LEVEL SECURITY;
+-- Compiled from rules.ts, needsReceipt: nothing past draft without a receipt.
+ALTER TABLE expense.expense ADD CONSTRAINT needs_receipt
+  CHECK (status = 'draft' OR receipt IS NOT NULL);
+CREATE POLICY own ON expense.expense FOR SELECT USING (member = cella.reader());
+```
+
+```ts
+// expense/server/drivers/pg/queries.ts
+export const expenses = (tx: Tx): Expenses => ({
+  load: async (id) => (await tx.query<Expense>(
+    `SELECT id, member, total, status, submitted, receipt
+       FROM expense.expense WHERE id = $1`, [id])).rows[0],
+  append: async (events, next) => {
+    const refusal = await tx.append(events)
+    if (refusal) {
+      return refusal
+    }
+    await tx.query(
+      `UPDATE expense.expense SET status = $2, submitted = $3 WHERE id = $1`,
+      [next.id, next.status, next.submitted])
+  },
+  read: async () => (await tx.query<MineRow>(`SELECT * FROM expense.mine`)).rows,
+})
+```
+
+### The server's api
+
+The api is what the server offers, as abstract calls: commands, each a
+shape and the handler it runs, and queries, each a shape alone, which
+the driver implements. Every call is plural ([plural
+calls](#plural-calls)). Each shell builds its transport from them:
+remote functions in web, endpoints in rest, a schema in graphql,
+subcommands in cli, tools in mcp, reference in docs, views in
+analytics. So a new transport touches one shell, and the api names no
+engine. Its importers map a file's rows to the slice's own commands,
+so an import goes through the notary, and core's import engine parses,
+maps columns, previews, dedupes and undoes a batch.
+
+```ts
+// expense/server/api/commands/submit.ts
+// A command is a shape and the handler it runs. The shell passes the ports.
+export const submit = command('expense:submit', submitInput, handle)
+
+// expense/server/api/queries/mine.ts
+// A query is its shape alone: the driver implements it, here as a view.
+export const mine = query('expense:mine', v.array(mineRow))
+```
+
+### Hooks
+
+A hook gets its state from context, or makes it and shares it with
+everything below. Whichever component asks first owns it and its
+children share it, so a page that wants one shared state asks at the
+top. The layer exports only its `use*` hooks as values, and its state
+classes only as types.
+
+```ts
+// expense/client/hooks/ClaimState.svelte.ts
+import { submit } from '$remote/expense' // generated by the web shell
+
+class ClaimState {
+  refusal = $state<Refusal | null>(null)
+  submit = async (expense: Expense) => {
+    const out = await submit({ expense: expense.id })
+    this.refusal = Array.isArray(out) ? null : out
+  }
+}
+export type { ClaimState }
+const key = Symbol('expense:claim')
+export const useClaim = () => hasContext(key)
+  ? getContext<ClaimState>(key)
+  : setContext(key, new ClaimState())
+```
+
+### Components
+
+A component is one of the slice's blocks, built from the UI kit, which
+holds fields and lists. It draws state and styles nothing.
+
+```svelte
+<!-- expense/client/components/Status.svelte -->
+<script lang="ts">
+  import { Button } from '@cella/core/ui'
+  import { useClaim } from '../hooks/ClaimState.svelte.ts'
+
+  let { data }: { data: Expense } = $props()
+  const claim = useClaim()
+</script>
+
+{#if data.status === 'draft'}
+  <Button tone="primary" refused={claim.refusal?.fix}
+    onclick={() => claim.submit(data)}>Submit</Button>
+{/if}
+```
+
+### The client's api
+
+The client's api is what the shell mounts and other slices reach:
+views and plugs.
+
+- **Views** follow core's specs, card, collection, page and dashboard,
+  so the shell mounts and renders every feat's views the same way.
+- **Plugs** are what the feat offers, typed in core's types and its
+  own, never naming a peer. A feat may plug straight into core's
+  sockets; a plugin or a graft ties it to another feat's.
+- **Private**: another slice imports a view only as a typed handle for
+  the shell to render; components and hooks stay private.
+
+```ts
+// expense/client/api/views/collection/expenses.ts
+export const expenses = collection('expense', {
+  page: { actions: Status, tabs: [{ id: 'receipts', socket: receipts }] },
+})
+
+// expense/client/api/plugs/index.ts
+// A Claims tab on core's person page, listing that person's claims.
+export const plugs = [plug(personTabs, ClaimsTab, { label: 'Claims' })]
+```
+
+### The shell
+
+The shell serves the api as calls, builds each call's ports from the
+slice's drivers on a notary transaction, and fits plugs into sockets.
+It is core's code, and no slice's layer.
+
+```ts
+// core/shells/web/index.ts, in outline
+for (const [name, call] of Object.entries(api)) serve(`/call/${name}`, call)
+const answer = await notary.transaction(tx => call(input, ports(tx, today())))
+for (const p of plugs) sockets.get(p.socket)?.push(p.component)
+```
+
+## Grafts
+
+A graft is a slice that joins specific feats and owns the data of
+their relationship. It exists only while all of them are installed.
+The checks that hold it are under [Grafting](#ii-grafting), each
+labelled; where grafts sit in today's tree is [where a graft
+sits](#where-a-graft-sits).
+
+| | feat | graft | plugin |
+|---|---|---|---|
+| Is | a domain | a heavy joint | a light joint |
+| Holds | its records | its relationship's schema, commands, rules and state | no memory |
+| Direction | — | none: it joins its feats as equals | from an owner to a host |
+| Named | by its record | by its feats, in alphabetical order | owner-host |
+| Exists | once installed | only while all its feats are installed | only while all its feats are installed |
+
+### Graft or plugin
+
+Ask what you would delete it with: if removing the relationship
+removes data, it is a graft.
+
+| | |
+|---|---|
+| Data | A link, a total or a status that belongs to the pair: a graft. |
+| Atomic writes | Two feats that must change together: a graft, unless one only posts along a requirement edge, as `transaction`'s plugins do. |
+| Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+
+### Anatomy
+
+A graft has the layers of any slice ([where code
+lives](#where-code-lives)), and imports only what it joins.
+
+| | |
+|---|---|
+| Its feats | Their public models, commands, domain events, sockets and plugs. |
+| Smaller grafts | Those joining a proper subset of its feats, never one of equal or higher order. |
+| Core | Its libs, its feats and its grafts. |
+| Its schema | Holds the junction. No foreign key crosses a feat: both sides are kept by id. |
+
+`expense-file` claims an expense from a receipt in one write, a command
+of its own, so it is a graft, and a graft does all a plugin does. Its
+client's api fills expense's Receipts socket and shows an expense's
+card through a typed handle the shell renders. On the server it
+imports expense's model and calls its public api, never its handlers
+or its driver. Who runs a graft's own decide step is [open](#open).
+
+```ts
+// grafts/expense-file/client/api/plugs/receipts.ts
+// Receipts.svelte shows the files; its hook renders an expense's card through the shell.
+export const plugs = [plug(receipts, Receipts)]
+```
+
+### Order
+
+Grafts compose upward: pairs, triples and the quad, each using only
+what sits below it among its own feats.
+
+| | |
+|---|---|
+| Pairs, triples, the quad | How many feats a graft joins, its order. Prefer pairs, and use more only when a concept needs them all. |
+| Migrations | In tree order: core, then feats, then grafts from pairs up ([migrations](#migrations)). |
+| One joint per pair | Where a plugin and a graft would share a name, the graft holds the tie, as `expense-file` does. |
+
+### Grafts in the system
+
+Grafts carry the analytics joins, and the joins that must hold data or
+change atomically.
+
+| | |
+|---|---|
+| Bridges | A graft's junction is the bridge a dashboard crosses to reach another feat's dimension, named by its role, like "charged to" ([analytical contracts](#analytical-contracts)). |
+| Posting | The grafts that only posted to the books are plugins owned by `transaction`, running in the writer's transaction along a requirement edge. `capital-transaction` stays a graft, holding members' subscriptions, draws and repayment schedules, and so does `surplus-transaction`, holding the year's distribution and the legal reserve. |
+| Held ties | `expense-file` holds its "claim as expense" tie, with its one-write claim from a receipt. `event-motion` keeps decisions at an event and its quorum, while `motion-event`, a plugin, puts an item to a vote. |
+
+### A worked example
+
+`expense-project` files an expense under a project, to bill it on to
+the project's client. The last filing wins. Its junction, `rebill`,
+holds an expense and its project, both by id; its view, `spent`, says
+what each project spent.
+
+```sql
+-- grafts/expense-project/server/drivers/pg/schema.sql
+CREATE TABLE expense_project.rebill (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  expense text PRIMARY KEY, -- by id, with no foreign key into expense
+  project text NOT NULL     -- nor into project
+);
+```
+
+```ts
+// grafts/expense-project/shared/models/rebill.ts
+// File an expense under a project. The last filing wins.
+export const rebill = command('rebill',
+  v.object({ expense: v.string(), project: v.string() }))
+
+// grafts/expense-project/client/api/plugs/index.ts
+// The project an expense is filed under, on the expense's page.
+export const plugs = [plug(panels, Project)]
+```
+
 ## Open
 
 Unplanned, and answered by no clause yet:
@@ -598,6 +954,10 @@ Unplanned, and answered by no clause yet:
 - **Per-coop builds**: shells generated from each coop's modules mean
   a build per coop, which a signed native client has to accommodate.
 - **Manifests**: `app.toml` and `feat.toml`, or one `node.toml`.
+- **Where the next state lives**: whether queries read SQL views
+  through the drivers, or tables that evolve keeps up to date.
+- **A graft's decide step**: whether the shell runs it, chaining the
+  steps from sockets, or the feat's handler, calling a socket.
 
 ## The tree
 
@@ -646,7 +1006,7 @@ A node is a directory with a `feat.toml`. It holds:
 - `feats/` — on an app, its feats, flat, each a node of the same shape
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
-  child of it holds all of ([grafts](#grafts)).
+  child of it holds all of ([where a graft sits](#where-a-graft-sits)).
 - `core/shells/` — the node's root, which assembles it: its shells, one
   package each. Only a node that links its feats into a binary or a shell
   has one. Org's `core/shells/cli` is `cella`, the CLI that is the
@@ -914,7 +1274,7 @@ sources, so the feat's code is type-checked against core and nothing
 else; four feats at a time. `prune.test.mjs` holds its negative test, a
 feat kept alone that imports another feat and a graft.
 
-## Grafts
+## Where a graft sits
 
 A graft owns a relationship between feats: its model, its junction table
 with keys into each, and the handlers that react on either side. It is

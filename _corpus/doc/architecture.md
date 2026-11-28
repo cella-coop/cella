@@ -373,6 +373,216 @@ its public models and its api.**
   feat shows it as unavailable, and retiring first lists what it will
   hide.
 
+## How a record changes
+
+Every change starts as a command. **Decide** checks it against the
+current state and returns domain events, or a refusal that says what
+would fix it. **Evolve** applies the domain events to make the next
+state, and the notary signs them into the log. The words are [the
+glossary's](glossary.md#state); the checks that hold them are in
+[Sealing](#i-sealing), [Layering](#iii-layering) and
+[Evolution](#v-evolution), each labelled. Today's code calls a command
+an action and runs each one's evolve in SQL, as its fold:
+[actions](#actions) and [folds](#folds) say how the notary holds it now.
+
+### The pattern
+
+Decide and evolve are two functions in the feat's model,
+`shared/models/<record>.ts`. Neither reads a database, a clock or
+randomness: the day a command is decided on is in the command.
+
+```ts
+// expense/server/handlers/expense.ts
+const state = await expenses.load(input.expense)
+const out = decide({ type: 'submit', expense: input.expense, day }, state)
+if (!Array.isArray(out)) {
+  return out // a refusal
+}
+const next = out.reduce(evolve, state)
+return (await expenses.append(out, next)) ?? out
+```
+
+A command has one handler, in `server/handlers/`, which loads, decides,
+evolves and appends. Append is atomic and may refuse, as decide does:
+the notary checks that the actor holds the power and that the state has
+not moved on since it was loaded.
+
+### One command
+
+A command may span slices. Admitting a member spans two: membership, in
+core, and capital.
+
+| Step | What happens |
+|---|---|
+| Load | The two share typed data, never each other's tables. |
+| Decide | Membership decides. Capital adds its own decide step, plugged into admission, which opens the member's capital account. |
+| Evolve | Each applies only its own domain events. |
+| Append | The notary signs both slices' domain events into the log in one append. |
+
+### One evolve, four places
+
+The same evolve serves every place that needs the next state:
+
+| Where | When |
+|---|---|
+| the browser | optimistically, before the append |
+| the live write | with the append |
+| the log's replay | rebuilding the state from the first entry |
+| an offline client | later |
+
+### Rules, enforced twice
+
+A feat declares its rules once, as data, in `shared/models/rules.ts`.
+Decide interprets them wherever it runs: on the server, in the browser,
+in a dry run and in a test. The feat's driver compiles them to SQL the
+notary runs, which is the authority; its refusal says the same words as
+the preview.
+
+```ts
+// expense/shared/models/rules.ts
+export const needsReceipt = rule({
+  on: submit,
+  when: s => s.status.eq('draft').and(s.receipt.exists()),
+  refuse: { reason: 'no receipt attached', fix: 'Attach a receipt first.' },
+})
+```
+
+`s` is a proxy: the arrow runs once, at build, to capture an expression
+tree, and never during decide.
+
+| A rule about | decide, in TypeScript | SQL and the notary |
+|---|---|---|
+| one record, or its lifecycle | enforces | enforces |
+| several records, as a budget or a quorum | previews, from a read set the rule declares | enforces natively |
+| concurrency | previews | enforces, alone |
+| authority | previews | the notary enforces, alone |
+
+- **Builder only.** A rule's body uses only the builder: no calls, free
+  variables or imports.
+- **Conformance.** Property tests generate states and commands and check
+  that TypeScript and SQL agree on each.
+- **Visible gaps.** A rule marked `sqlOnly` or `tsOnly` is listed by the
+  checker, so every gap stays in sight.
+- **CEL.** The builder's tree follows CEL, the Common Expression
+  Language, so a rule a coop adopts by motion can later be written in
+  CEL and share the same evaluator, SQL compiler and conformance suite.
+
+### Plural calls
+
+Every command and query takes and returns arrays. Decide and evolve stay
+singular, one record at a time, and the handler maps them over the
+batch, so a bulk import, a multi-select action and a single edit share
+one path and none makes a query per item.
+
+```ts
+// expense/shared/models/expense.ts
+export const approve = command('approve', Approve, { public: true }) // all or nothing
+export const importRow = command('import', Row, { atomic: false }) // each item alone
+export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { atomic: false })
+```
+
+| | |
+|---|---|
+| Result | One shape in every mode: `{ applied, refused: [{ item, reason, fix }] }`. Atomic, any refusal means nothing applied, and `refused` names the items that caused it. |
+| Transaction | One in every mode. Item by item, each runs under its own Postgres savepoint. |
+| Effects | They fire once for the applied set, with one caused-by link. |
+| Transports | Rest answers 200 where anything applied and 422 where nothing did; the cli prints both lists; the screen says "28 approved, 2 refused", each with its reason and fix. |
+
+### Domain events over time
+
+Every domain event carries a version, and every version ever written is
+frozen, since the replay needs it.
+
+- **A new shape** is a new version, never an edit.
+- **Upcasters**, one pure function per step, v1 to v2, sit in the
+  slice's `shared/models`. Evolve only ever sees the latest shape, and
+  the replay runs old entries through the chain.
+- **Public** adds only that other slices may depend on the latest shape,
+  which is fingerprinted. An internal domain event may gain versions
+  freely, and never changes an old one.
+- **A feat's states**: available, in the catalogue and not built;
+  installed; retired, built read-only, its evolve and upcasters kept,
+  its commands refused and its queries still answering. A motion may
+  reinstate a retired feat.
+
+### Lifecycles
+
+A lifecycle is the commonest rule. A record's statuses are declared
+once, and Cella writes the decide and evolve that move between them and
+the SQL that holds them, so a lifecycle is enforced twice as any rule
+is.
+
+### The notary and the log
+
+The notary is the only path that appends to the log: one append is one
+Postgres transaction, holding the state and the signed entry, its
+domain events each with its version
+([trust](trust.md#one-server)). It refuses an append whose actor holds
+no power for the command, whose state has moved on, or that a rule's
+SQL refuses, each with the rule's reason and fix. Whether a command is
+confluent, bounded or ordered follows from which commands conflict
+([conflicts](conflicts.md)). The replay folds the log, entry by entry,
+into an empty database and rebuilds every slice's state, and it reaches
+the same state the live writes did, which `cella test e2e` checks for
+every scenario ([folds](#folds)).
+
+## Agents
+
+### An agent is a user
+
+An agent fits the normal user model and is told apart: a core person of
+kind `agent`, with its own key, badged wherever it appears. It is never
+a slice, a plugin or a graft.
+
+| | |
+|---|---|
+| Served api | It acts through the served api under its own identity, like any user. |
+| Rules | They are enforced twice, as for anyone, with the same reason and fix. |
+| Dry runs | Decide previews a change before it acts. |
+| Plural calls | With `atomic`, as for anyone. |
+| Reads | Row-level security holds, so what reaches a model provider is limited by design, and the vault's personal data never leaves. |
+| The log | Every entry names the agent and its operator. |
+
+### Every agent has an operator
+
+An agent cannot exist without one, and holds no more than its operator
+gives it.
+
+| Operator | Who answers on a day | What the agent may hold | A typical agent |
+|---|---|---|---|
+| a person | that person | a subset of the person's own powers, delegated, never more | a member's personal assistant |
+| a role | whoever holds the role's tenure that day, so succession is automatic | the role's mandates, or fewer | Scribe, operated by the secretary role |
+| a circle | the circle, together; any seat can pause it | mandates the circle grants by motion | a finance circle's bookkeeping agent |
+
+### Human-only commands
+
+Some decisions are people's alone. A command says so, and the notary
+holds it.
+
+```ts
+// membership/shared/models/membership.ts
+export const admit = command('admit', Admit, { actor: 'person' }) // the notary refuses an agent
+```
+
+- **Which**: votes, approvals, payments, and anything on employment or
+  membership.
+- **Refused**: the notary refuses an agent there, with a reason.
+- **Listed**: the checker lists every human-only command.
+- **Why**: it keeps agents out of the AI Act's high-risk areas and the
+  automated decisions of GDPR Article 22.
+
+### Where agents run
+
+Outside is the baseline; inside is optional.
+
+- **Outside, in core**: core gives an agent its identity, its operator
+  and its mandates, and the mcp shell, and a coop brings any MCP client.
+- **Inside, optional**: an `agent` feat runs built-in jobs, each
+  triggered by a public domain event and run by a runner with a model
+  provider the coop chooses by motion.
+- **Scribe** is the first job: it drafts motions from finalised
+  minutes, operated by the secretary role.
+
 ## Open
 
 Unplanned, and answered by no clause yet:
@@ -2435,10 +2645,11 @@ Every change to the records is an action: one change, voting and closing
 included, that an actor signs as an attempt, or that a passed motion
 carries, and that passes the guards before it takes effect. Whoever signs
 is an actor, by their address (`cella.actor()`): a person, the one kind
-built. An agent, an AI, and a service, automation, are actors too, named
-and not built: each would hold only limited, termed mandates a motion
-can revoke, with someone answerable for it, and no participant role
-unless a procedure says so.
+built. An agent, an AI, is a person of kind `agent` with an operator
+who answers for it, holding no more than its operator gives it
+([agents](#agents)); a service, automation, is held as an agent is.
+Neither is built, and neither holds a participant role unless a
+procedure says so.
 
 Every action is `POST /api/<feat>/<verb>` and maps to one permission, its
 id `<feat>:<entity>:<verb>`, declared in the feat's `models/actions.ts`
@@ -2715,7 +2926,9 @@ them ([writes stay home](#writes-stay-home)).
 
 ### Folds
 
-Every action says how its entry applies to the state before it: its
+A fold is the replay's evolve as the notary runs it today, in SQL
+([one evolve, four places](#one-evolve-four-places)). Every action says
+how its entry applies to the state before it: its
 **fold**, beside its handler in its slice's `sql/`, a function of the
 entry alone, `<schema>.<name>(entry jsonb) RETURNS void`, so the log
 folded entry by entry into an empty database rebuilds the scope's

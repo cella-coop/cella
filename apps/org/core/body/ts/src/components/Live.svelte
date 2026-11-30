@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BodyBanner, Note, type Embeds } from '@cella/org-ui'
+  import { BodyBanner, Note } from '@cella/org-ui'
   import Editor from './Editor.svelte'
   import Reader from './Reader.svelte'
   import { useBody } from '../hooks/useBody.ts'
@@ -17,8 +17,7 @@
   let {
     data,
     collection,
-    embeds = {},
-  }: { data: Bodied & { id: string; title: string }; id: string; collection: string; embeds?: Embeds } = $props()
+  }: { data: Bodied & { id: string; title: string }; id: string; collection: string } = $props()
 
   const body = useBody(() => collection, () => data)
   const canon = $derived(body.canon ?? { v: 1 as const, blocks: [] })
@@ -51,9 +50,9 @@
   <Note text={banner ?? ''} />
 </BodyBanner>
 {#if body.doc && body.live?.writable}
-  <Editor doc={body.doc} name={data.title} {embeds} />
+  <Editor doc={body.doc} name={data.title} />
 {:else}
-  <Reader {canon} label={data.title} {embeds} readonly={!!body.live?.joined} />
+  <Reader {canon} label={data.title} readonly={!!body.live?.joined} />
 {/if}
 {#if body.live?.writable}
   <Note text={saved} subtle end />

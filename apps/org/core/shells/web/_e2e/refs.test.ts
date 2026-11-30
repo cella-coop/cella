@@ -98,7 +98,7 @@ test('a write stores the Refs its payload carries, restated by record and role, 
 
     // What else is refused, each naming what would allow it.
     for (const [refs, pattern] of [
-      [[{ from: `tasks/${task.id}`, role: 'about', to: ['meetings/mt-1'] }], /stores a Ref to meetings\/mt-1, a kind no slice keeps; cella.lets_refer\('meetings', <owner>\)/],
+      [[{ from: `tasks/${task.id}`, role: 'about', to: ['widgets/w-1'] }], /stores a Ref to widgets\/w-1, a kind no slice keeps; cella.lets_refer\('widgets', <owner>\)/],
       [[{ from: `tasks/${task.id}`, role: 'about', to: ['projects'] }], /stores the Ref projects, which names no kind or no id; a Ref is written <kind>\/<id>/],
       [[{ from: `tasks/${task.id}`, role: 'about', to: [7] }], /stores the Ref 7, which is no text/],
       [[{ from: `tasks/${task.id}`, to: [] }], /which name no role or no list to/],

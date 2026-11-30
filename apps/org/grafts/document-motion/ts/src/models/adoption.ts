@@ -1,4 +1,3 @@
-import type { Summary } from '@cella/org-motion/models'
 import type { Canon } from '@cella/org-body/models'
 
 // A document a motion asks to adopt, named by its canonical hash, the
@@ -28,13 +27,10 @@ export interface Adopting extends Asked {
 // discussion links, by the reference each message gives.
 export interface OnMotion {
   adopting: Adopting[]
-  motions: Summary[]
   linked: Record<string, { document: string; title: string }>
 }
 
-// The graft's data on a document's page: the motions adopting it, and
-// the motions it may embed.
+// The graft's data on a document's page: the motions adopting it.
 export interface OnDocument {
   asked: Asked[]
-  motions: Summary[]
 }

@@ -23,11 +23,10 @@ export { default as Threads } from '../components/Threads.svelte'
 export type { SyncState, Where } from '../hooks/SyncState.svelte.ts'
 
 import type { Component } from 'svelte'
-import type { Embeds } from '@cella/org-ui'
 import type { Anchor, LoroDoc } from '../models/body.ts'
 import type { SyncState as Sync, Where } from '../hooks/SyncState.svelte.ts'
 
-type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: Embeds }
+type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[] }
 
 // The block editor's component, fetched only once `DraftLive.svelte` (or
 // a like slice) is already mounted, so it and the Loro it carries never

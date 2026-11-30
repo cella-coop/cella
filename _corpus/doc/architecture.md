@@ -837,6 +837,38 @@ title and, quiet, what it is to this one, its role's words; a list
 longer than seven shows its first five. A record nothing links to shows
 no Linked from ([panels](../../apps/org/core/ui/index.md#panels)).
 
+### Embeds
+
+Core's block editor ([the body](../../apps/org/core/body/index.md#embeds))
+has **one embed socket, typed on a core Ref**: an `embed` block holds a
+Ref, its kind the collection's name and its id the record's, `motions`
+and `m-2026-011`, and nothing else. A feat offers its records to the
+socket by one plug, its collection page's `embed`: the word its
+records are offered by and, where it draws more than core's card, a
+block drawing one record from its collection's own read of one item.
+The file feat plugs a preview, its kind, type and size and opening its
+bytes; the motion feat its card, the meeting feat core's card; a feat
+offers its card by declaring a plug with no block. A sheet's live
+table and a deck's slide plug in the same way once those feats exist.
+The web shell resolves each embed's Ref as the reader, through the
+collection's read, as Linked from does: a record the reader reads
+draws by its plug, one they do not as Restricted, never by its title,
+and a kind no plug offers, its feat retired or pruned, as unavailable,
+by its Ref alone. The slash menu offers each plug once, and its
+picker the records the collection's index names.
+
+The document stores its draft's embeds as its Refs in the role
+`embeds`, "embeds it", every edit restating them, so the reference index
+knows where each record is embedded and its Linked from says so; no
+backlink table of its own.
+
+- *enforced* (`ui-check`, `ui.test.mjs`): **No graft joins the editor
+  to what it embeds.** A plug is a feat's own, on its own collection's
+  page; a graft's page offers none, and `ui-check` refuses an `embed`
+  in a graft's or a root's extension of a page. A graft joining a
+  document to another feat is for data the two share beyond display,
+  as a motion adopting a version.
+
 ## What may depend on what
 
 | A package in | may depend on |

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Note, type Embeds } from '@cella/org-ui'
+  import { Note } from '@cella/org-ui'
   import { Reader } from '@cella/org-body/app'
   import { LazyState } from '../../hooks/LazyState.svelte.ts'
   import type { Page } from '../../models/document.ts'
@@ -11,7 +11,7 @@
   // document, its live sync and the block editor, and attaches it over
   // this same reader, with no layout shift, after hydration. A
   // generated document is read, never edited, so it never fetches it.
-  type Props = { data: Page; id: string; embeds?: Embeds }
+  type Props = { data: Page; id: string }
   let props: Props = $props()
 
   const live = new LazyState<Props>(
@@ -32,7 +32,7 @@
     subtle
     end
   />
-  <Reader canon={props.data.draft} label={props.data.title} embeds={props.embeds ?? {}} />
+  <Reader canon={props.data.draft} label={props.data.title} />
 {:else if live.component}
   {const Live = $derived(live.component)}
   <Live {...props} />
@@ -40,5 +40,5 @@
   <!-- The server's own output, and the browser's until `DraftLive`
        attaches: same markup, so nothing shifts when it does. -->
   <Note text="Draft · {stands} · edits opening" subtle end data-sync="off" data-hash={props.data.hash} data-state="opening" />
-  <Reader canon={props.data.draft} label={props.data.title} embeds={props.embeds ?? {}} readonly={false} />
+  <Reader canon={props.data.draft} label={props.data.title} readonly={false} />
 {/if}

@@ -2,6 +2,7 @@ import { bytes, icons, type App } from '@cella/org-ui'
 import { classTone, kinds, type File, type Listed } from '../models/file.ts'
 import Upload from './blocks/Upload.svelte'
 import Kept from './blocks/Kept.svelte'
+import Preview from '../components/Preview.svelte'
 import { Body } from '@cella/org-body/app'
 
 // The feat's client side: the files the coop keeps, a file of its own
@@ -39,6 +40,8 @@ export const app: App = {
         body: Body,
         blocks: [Kept],
         eyebrow: 'File',
+        // Its preview inside any body, through core's embed socket.
+        embed: { label: 'File', block: Preview },
         title: (f: File) => f.name,
         subtitle: (f: File) => `${f.id}, ${kinds[f.class]}`,
         properties: (f: File) => [

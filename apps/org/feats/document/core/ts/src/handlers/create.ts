@@ -3,6 +3,7 @@ import { write, type Deps, type Write } from '@cella/org-db'
 import { canonical, createDoc, edits } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Create, Created } from '../models/document.ts'
+import { embedding } from './loro.ts'
 
 const op = 'document:document:create' satisfies keyof typeof actions
 
@@ -25,9 +26,11 @@ export const slug = (title: string) =>
 // runs this in its own write, and folds it by `document.fold_creating`.
 // Its entry carries the document's title and circle, and the opening
 // update's number and bytes, in hex: the coop's text, which the fold
-// rebuilds row for row.
+// rebuilds row for row; and its opening blocks' embeds as its Refs, which
+// core's reference index restates. A graft running it in its own write
+// carries them as its own entry's `refs`.
 export const creating = (input: Create, author: string): Write<Created> => {
-  let made: { title: string; circle: string; appended: number | null; update: string | null } | undefined
+  let made: { title: string; circle: string; appended: number | null; update: string | null; refs?: Awaited<ReturnType<typeof embedding>> } | undefined
   return {
     op,
     request: input,
@@ -51,14 +54,14 @@ export const creating = (input: Create, author: string): Write<Created> => {
       const doc = createDoc()
       edits.paste(doc, undefined, 0, input.blocks)
       doc.commit()
-      canonical(doc)
+      const canon = canonical(doc)
       const { rows } = await tx.query<{ receipt: string; digest: string; n: string; update: string }>(
         `INSERT INTO document.update (receipt, document, author, at, bytes)
          VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
          RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update`,
         [id, author, doc.export({ mode: 'update' })],
       )
-      made = { ...made, appended: Number(rows[0].n), update: rows[0].update }
+      made = { ...made, appended: Number(rows[0].n), update: rows[0].update, refs: await embedding(tx, id, canon) }
       return { document: id, receipt: Number(rows[0].receipt), digest: rows[0].digest }
     },
     payload: (v) => ({ ...v, ...made }),

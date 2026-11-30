@@ -6,6 +6,7 @@ import Discussion from './blocks/Discussion.svelte'
 import Effects from './blocks/Effects.svelte'
 import Text from './blocks/Text.svelte'
 import Vote from './blocks/Vote.svelte'
+import Card from '../components/Card.svelte'
 
 // The feat's client side: the motions, open first, a new one with what
 // it decides, and a motion's page with its body and then its Vote widget,
@@ -34,6 +35,8 @@ export const app: App = {
       },
       page: {
         eyebrow: 'Motion',
+        // Its card inside any body, through core's embed socket.
+        embed: { label: 'Motion', block: Card },
         title: (d: Detail) => d.title,
         subtitle: (d: Detail) => d.id,
         // Its deadline and its close are the Vote panel's header's, so the

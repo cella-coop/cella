@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte'
 import { Cursor, UndoManager, type Delta, type LoroDoc, type LoroEventBatch } from 'loro-crdt'
-import { usePresent, type DragState, type Embeds, type PresenceState } from '@cella/org-ui'
+import { usePresent, type DragState, type Embedding, type PresenceState } from '@cella/org-ui'
 import { atomic, exists, kind, order, props, text, type Kind, type Props, type TreeID } from '../models/blocks.ts'
 import * as ops from '../models/edits.ts'
 import { b64, type Anchor } from '../models/body.ts'
@@ -45,8 +45,8 @@ export class EditorState {
   readonly chosen: ChoiceState
   readonly menu: MenuState
   readonly clip: Clipboard
-  // What the page's slices draw inside the document, by kind.
-  readonly embeds: () => Embeds
+  // Core's embed socket, as the page's shell set it.
+  readonly embedding: Embedding
 
   views: Map<TreeID, View> = $state.raw(new Map())
   rows: View[] = $state.raw([])
@@ -94,10 +94,10 @@ export class EditorState {
   // one; none where it does not, as a document's own page may not.
   readonly #present: PresenceState | null
 
-  constructor(doc: LoroDoc, drag: DragState, anchors: Anchor[] = [], embeds: () => Embeds = () => ({})) {
+  constructor(doc: LoroDoc, drag: DragState, embedding: Embedding, anchors: Anchor[] = []) {
     this.doc = doc
     this.drag = drag
-    this.embeds = embeds
+    this.embedding = embedding
     this.#present = usePresent()
     this.#anchor(anchors)
     // The undo stack holds this peer's commits only; a remote edit is never

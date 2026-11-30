@@ -107,5 +107,5 @@ test('a body is blank where no one wrote in it: none, or empty text blocks; a di
   assert.ok(blank({ v: 1, blocks: [{ type: 'paragraph' }, { type: 'heading', runs: [{ text: '  ' }], children: [{ type: 'bullet' }] }] }))
   assert.ok(!blank({ v: 1, blocks: [{ type: 'paragraph' }, { type: 'bullet', children: [{ type: 'paragraph', runs: [{ text: 'a note' }] }] }] }))
   assert.ok(!blank({ v: 1, blocks: [{ type: 'divider' }] }))
-  assert.ok(!blank({ v: 1, blocks: [{ type: 'embed', embed: 'motion', ref: 'm-1' }] }))
+  assert.ok(!blank({ v: 1, blocks: [{ type: 'embed', embed: 'motions', ref: 'm-1' }] }))
 })

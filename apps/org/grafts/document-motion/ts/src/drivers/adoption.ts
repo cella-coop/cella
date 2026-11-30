@@ -1,5 +1,4 @@
 import type { Db } from '@cella/org-db'
-import { summaries } from '@cella/org-motion/api'
 import { shown } from '@cella/org-document/api'
 import type { Adopting, Asked, OnMotion, OnDocument } from '../models/adoption.ts'
 
@@ -32,7 +31,7 @@ export async function versions(db: Db): Promise<{ value: string; label: string }
 }
 
 export async function onDocument(db: Db, document: string): Promise<OnDocument> {
-  return { asked: await asked(db, { document }), motions: await summaries(db) }
+  return { asked: await asked(db, { document }) }
 }
 
 // A motion's adoptions, each version in full and the version it would
@@ -50,7 +49,7 @@ export async function onMotion(db: Db, motion: string): Promise<OnMotion> {
       adopting.push({ ...a, name: rows[0].title, canonical: v.canonical, current: rows[0].current })
     }
   }
-  return { adopting, motions: await summaries(db), linked: await linked(db, motion) }
+  return { adopting, linked: await linked(db, motion) }
 }
 
 // The documents a motion's messages link, by the reference each gives:

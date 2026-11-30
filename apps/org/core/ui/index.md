@@ -1847,10 +1847,15 @@ scrolls, so the arrows scroll it (`scroller` in `models/keys.ts`).
 ## Types
 
 `App`, `Owned`, `Added`, `View`, `Page`, `Column`, `Prop`, `Link`, `Event`,
-`Block` and `Embed` describe a slice's client side; an `Embed` is what a
-slice draws inside another's item (a motion inside a document), which a
-graft declares on the page it extends and the detail view hands every
-block as `embeds`; `Viewer` who looks, the signed-in person and the
+`Block`, `Embed` and `EmbedPlug` describe a slice's client side; an `Embed` is what a
+slice draws inside another's item outside its body (a document a
+motion's message links), which a graft declares on the page it extends
+and the detail view hands every block as `embeds`; an `EmbedPlug` is a feat's
+plug into core's one embed socket, its own collection page's `embed`,
+which no extension offers, and `Embedding` the socket itself, which
+`EmbedSocket` sets around a record's page and `useEmbedding` reads
+([embeds](../../../../_corpus/doc/architecture.md#embeds)), each Ref
+`Resolved` as the reader; `Viewer` who looks, the signed-in person and the
 device their session signs with, which the detail view hands every block
 as `viewer`, for what only the viewer may do on the page; `Done` a write's outcome as
 the page receives it. `MenuEntry` is an item of a `ContextMenu` or the

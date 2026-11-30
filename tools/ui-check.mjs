@@ -61,6 +61,10 @@
 // - A computed figure is no property (`figures`): a slice's `properties`
 //   holding a `money` or `number` value is refused; it declares it in
 //   `figures`, a `Stat` on the overview's Figures panel.
+// - No graft joins the editor to what it embeds (`plugs`): an `embed`
+//   plug is a feat's own, on its own collection's page, and one in an
+//   app's `extends`, a graft's or a root's extension of another's page,
+//   is refused.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
@@ -437,7 +441,8 @@ export function problems(path, text, ui) {
     if (!drawn.includes('Detail')) {
       out.push(`${path}: draws no <Detail>; every record opens on the UI core's one record page`)
     }
-    for (const tag of new Set(drawn.filter((t) => t !== 'Detail' && t !== 'Collection' && !t.includes('.') && !bounded.has(t)))) {
+    // Core's embed socket wraps it and draws nothing of its own.
+    for (const tag of new Set(drawn.filter((t) => t !== 'Detail' && t !== 'Collection' && t !== 'EmbedSocket' && !t.includes('.') && !bounded.has(t)))) {
       out.push(`${path}: renders <${tag}> beside the Detail; a record's page is the Detail and its slices' blocks`)
     }
   }
@@ -886,6 +891,29 @@ export function figures(path, text) {
   return []
 }
 
+// An `embed` plug inside an app's `extends`: core's editor has one embed
+// socket, which a feat plugs into from its own collection's page, so no
+// graft joins the editor to what it embeds (architecture.md, "Embeds").
+export function plugs(path, text) {
+  if (!/(^|\/)src\/app\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+    return []
+  }
+  const at = text.search(/\bextends:\s*\{/)
+  if (at < 0) {
+    return []
+  }
+  let end = text.indexOf('{', at)
+  for (let depth = 0; end < text.length; end++) {
+    depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0
+    if (depth === 0) {
+      break
+    }
+  }
+  return /\bembed:/.test(text.slice(at, end))
+    ? [`${path}: offers an embed plug on a page it extends; a plug is a feat's own, on its own collection's page, so no graft joins the editor to what it embeds`]
+    : []
+}
+
 // A phosphor-svelte icon a module import names, by its default export's
 // path, `phosphor-svelte/lib/<Name>`.
 const phosphorIcon = (spec) => spec.match(/^phosphor-svelte\/lib\/([A-Za-z]+)$/)?.[1]
@@ -953,6 +981,7 @@ export function checkUi(repo, dirs) {
       out.push(...problems(path, text, ui))
       out.push(...panels(path, text))
       out.push(...figures(path, text))
+      out.push(...plugs(path, text))
       sources.push({ path, text })
       if (ui) {
         core.add(path)

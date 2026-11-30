@@ -16,7 +16,7 @@ export interface Tabled {
 
 
 // The graft's data on a meeting's page: the items that table motions,
-// the motions it may table or its minutes embed, and whether its
+// the motions it may table, and whether its
 // agenda is still open.
 export interface OnMeeting {
   tabled: Tabled[]

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Note, type Embeds } from '@cella/org-ui'
+  import { Note } from '@cella/org-ui'
   import { Reader, editor, liveSync } from '@cella/org-body/app'
   import { createDoc, type Anchor, type LoroDoc } from '@cella/org-body/models'
   import { LazyState } from '../../hooks/LazyState.svelte.ts'
@@ -16,9 +16,9 @@
   // line at the top right. Loaded only by `Draft.svelte`, once mounted. A
   // generated document is read, never edited: it changes only as its
   // circle's policies do, so it never loads this at all.
-  let { data, embeds = {} }: { data: Page; id: string; embeds?: Embeds } = $props()
+  let { data }: { data: Page; id: string } = $props()
 
-  type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: Embeds }
+  type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[] }
   const editorLazy = new LazyState<EditorProps>(editor)
 
   const draft = useDraft(() => data, createDoc, liveSync)
@@ -42,13 +42,13 @@
 </script>
 {#if data.generated}
   <Note text="Generated from the policies of {data.generated} at each adoption · {data.adopted ? `adopted as ${data.adopted}` : 'not adopted'} · not edited by hand" subtle end />
-  <Reader canon={data.draft} label={data.title} {embeds} />
+  <Reader canon={data.draft} label={data.title} />
 {:else}
   <Note text="Draft · {stands} · edits {state}" subtle end data-sync={draft.sync?.online ? 'live' : 'off'} data-hash={hash} data-state={state} />
   {#if draft.doc && editorLazy.component}
     {const Editor = $derived(editorLazy.component)}
-    <Editor doc={draft.doc} name={data.title} {anchors} {embeds} />
+    <Editor doc={draft.doc} name={data.title} {anchors} />
   {:else}
-    <Reader canon={data.draft} label={data.title} {embeds} readonly={false} />
+    <Reader canon={data.draft} label={data.title} readonly={false} />
   {/if}
 {/if}

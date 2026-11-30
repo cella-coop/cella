@@ -1,0 +1,3 @@
+-- A motion is a kind of record a Ref may name, as a body embeds its card
+-- (architecture.md, "Embeds").
+SELECT cella.lets_refer('motions', 'motion');

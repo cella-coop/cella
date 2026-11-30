@@ -1,20 +1,26 @@
 <script lang="ts">
   import { browser } from '$app/env'
   import { page as here } from '$app/state'
-  import { Collection, Detail, Failed, recordIcon, Skeleton, usePresence, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
+  import { Collection, Detail, EmbedSocket, Failed, recordIcon, Skeleton, usePresence, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
   import { stamps } from '@cella/org-ui/models'
   import { blank, type Canon } from '@cella/org-body/models'
   import { offersWithin, within } from '#lib/remote/collection.remote.ts'
   import { item as read } from '#lib/remote/item.remote.ts'
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
+  import { embeddable, embedded } from '#lib/remote/embed.remote.ts'
   import { caret, here as arrive, point } from '#lib/remote/presence.remote.ts'
-  import { collection, columns, extensions } from '#lib/slices.ts'
+  import { collection, columns, embedPlugs, extensions } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
   const name = $derived(here.params.collection ?? '')
   const id = $derived(here.params.id ?? '')
   // Its writes post to the item's.
   useWrites().serve(() => onCollection(() => name, () => id))
+  // Core's embed socket for the page's bodies: every feat's plug, and a Ref
+  // picked since the server resolved the page's, or a picker's records,
+  // read as the reader once a block asks.
+  const plugged = embedPlugs()
+  const reads = { resolve: (kind: string, id: string) => embedded({ kind, id }), choices: (kind: string) => embeddable({ kind }) }
   // What the skeleton names while the item loads.
   const opening = $derived(collection(name))
   // The item as the address asks for it, read by its query, which a write
@@ -165,111 +171,113 @@
 {#snippet content()}
   {const data = $derived(await one)}
   {const v = $derived(shown(data))}
-  {#if v.mounted && v.page}
-    {const mounted = $derived(v.mounted)}
-    {const page = $derived(v.page)}
-    {#snippet header()}
-      {#each v.writes as w}
-        <w.block data={w.data} id={data.id} viewer={data.viewer} />
-      {/each}
-    {/snippet}
+  <EmbedSocket plugs={plugged} given={data.embedded} {reads}>
+    {#if v.mounted && v.page}
+      {const mounted = $derived(v.mounted)}
+      {const page = $derived(v.page)}
+      {#snippet header()}
+        {#each v.writes as w}
+          <w.block data={w.data} id={data.id} viewer={data.viewer} />
+        {/each}
+      {/snippet}
 
-    {#snippet setting()}
-      {#each v.fields as f}
-        <f.block data={f.data} id={data.id} viewer={data.viewer} />
-      {/each}
-    {/snippet}
+      {#snippet setting()}
+        {#each v.fields as f}
+          <f.block data={f.data} id={data.id} viewer={data.viewer} />
+        {/each}
+      {/snippet}
 
-    {#snippet bodied()}
-      {#if v.body}
-        <v.body.block data={v.body.data} id={data.id} collection={data.name} embeds={v.embeds} viewer={data.viewer} />
-      {/if}
-    {/snippet}
+      {#snippet bodied()}
+        {#if v.body}
+          <v.body.block data={v.body.data} id={data.id} collection={data.name} viewer={data.viewer} />
+        {/if}
+      {/snippet}
 
-    {#snippet commenting()}
-      {#if v.comment}
-        <!-- Keyed by the record shown, so a box reused for the next record
-             starts afresh and fetches that record's readers, never keeps the last. -->
-        {#key `${data.name}/${data.id}`}
-          <v.comment.block data={v.comment.data} id={data.id} embeds={v.embeds} viewer={data.viewer} readers={() => readRecordReaders({ name: data.name, id: data.id })} />
-        {/key}
-      {/if}
-    {/snippet}
-
-    <Detail
-      eyebrow={page.eyebrow}
-      title={page.title(data.item)}
-      icon={v.icon}
-      subtitle={v.subtitle}
-      summary={page.summary?.(data.item)}
-      back={{ href: `/${data.name}`, label: mounted.view.title, icon: mounted.view.icon }}
-      tabs={v.tabs}
-      tab={v.tab}
-      layout={v.layout}
-      wide={!!v.scope}
-      body={v.body ? bodied : undefined}
-      blank={v.blank}
-      record="{data.name}/{data.id}"
-      properties={v.properties}
-      figures={v.figures}
-      history={v.history}
-      related={v.related}
-      linking={data.linking}
-      activity={v.activity}
-      actions={v.writes.length ? header : undefined}
-      comment={v.comment ? commenting : undefined}
-      fields={v.fields.length ? setting : undefined}
-      refused={data.refused}
-      present={present.people}
-    >
-      {#if v.scope}
-        <!-- The collection the open tab lists, scoped to the record, as
-             its own page shows it, under the record's header; its
-             writes are the record's, so it offers no New and moves no
-             card. -->
-        {const listed = $derived(await within({ name: v.scope.collection, search, of: data.name, id: data.id }))}
-        {const shows = $derived(collection(listed.name))}
-        {#if shows}
-          {#key `${data.name}/${data.id}/${listed.name}`}
-            <Collection
-              tab={v.tab}
-              title={shows.view.title}
-              icon={shows.view.icon}
-              columns={columns(listed.name)}
-              rows={listed.rows}
-              kept={listed.kept}
-              matched={listed.matched}
-              about={listed.about}
-              href={shows.page && shows.view.linked !== false ? (row: { id: string }) => `/${listed.name}/${encodeURIComponent(row.id)}` : undefined}
-              empty={shows.view.empty}
-              name={listed.name}
-              views={listed.views}
-              view={listed.view}
-              spec={listed.spec}
-              errors={listed.errors}
-              today={listed.today}
-              look={listed.look}
-              shifts={[]}
-              values={listed.values}
-              offers={() => offersWithin({ name: listed.name, search, of: data.name, id: data.id })}
-              groups={listed.groups}
-              cells={listed.cells}
-              sorted={listed.sorted}
-              declared={listed.declared}
-              whole={listed.whole}
-            />
+      {#snippet commenting()}
+        {#if v.comment}
+          <!-- Keyed by the record shown, so a box reused for the next record
+               starts afresh and fetches that record's readers, never keeps the last. -->
+          {#key `${data.name}/${data.id}`}
+            <v.comment.block data={v.comment.data} id={data.id} embeds={v.embeds} viewer={data.viewer} readers={() => readRecordReaders({ name: data.name, id: data.id })} />
           {/key}
         {/if}
-      {/if}
-      <!-- Keyed by the collection shown, so a block of one kind of record
-           is never handed another kind's data while the page moves on. -->
-      {#key data.name}
-        {#each v.blocks as b}
-          <b.block data={b.data} id={data.id} embeds={v.embeds} viewer={data.viewer} />
-        {/each}
-      {/key}
-    </Detail>
-  {/if}
+      {/snippet}
+
+      <Detail
+        eyebrow={page.eyebrow}
+        title={page.title(data.item)}
+        icon={v.icon}
+        subtitle={v.subtitle}
+        summary={page.summary?.(data.item)}
+        back={{ href: `/${data.name}`, label: mounted.view.title, icon: mounted.view.icon }}
+        tabs={v.tabs}
+        tab={v.tab}
+        layout={v.layout}
+        wide={!!v.scope}
+        body={v.body ? bodied : undefined}
+        blank={v.blank}
+        record="{data.name}/{data.id}"
+        properties={v.properties}
+        figures={v.figures}
+        history={v.history}
+        related={v.related}
+        linking={data.linking}
+        activity={v.activity}
+        actions={v.writes.length ? header : undefined}
+        comment={v.comment ? commenting : undefined}
+        fields={v.fields.length ? setting : undefined}
+        refused={data.refused}
+        present={present.people}
+      >
+        {#if v.scope}
+          <!-- The collection the open tab lists, scoped to the record, as
+               its own page shows it, under the record's header; its
+               writes are the record's, so it offers no New and moves no
+               card. -->
+          {const listed = $derived(await within({ name: v.scope.collection, search, of: data.name, id: data.id }))}
+          {const shows = $derived(collection(listed.name))}
+          {#if shows}
+            {#key `${data.name}/${data.id}/${listed.name}`}
+              <Collection
+                tab={v.tab}
+                title={shows.view.title}
+                icon={shows.view.icon}
+                columns={columns(listed.name)}
+                rows={listed.rows}
+                kept={listed.kept}
+                matched={listed.matched}
+                about={listed.about}
+                href={shows.page && shows.view.linked !== false ? (row: { id: string }) => `/${listed.name}/${encodeURIComponent(row.id)}` : undefined}
+                empty={shows.view.empty}
+                name={listed.name}
+                views={listed.views}
+                view={listed.view}
+                spec={listed.spec}
+                errors={listed.errors}
+                today={listed.today}
+                look={listed.look}
+                shifts={[]}
+                values={listed.values}
+                offers={() => offersWithin({ name: listed.name, search, of: data.name, id: data.id })}
+                groups={listed.groups}
+                cells={listed.cells}
+                sorted={listed.sorted}
+                declared={listed.declared}
+                whole={listed.whole}
+              />
+            {/key}
+          {/if}
+        {/if}
+        <!-- Keyed by the collection shown, so a block of one kind of record
+             is never handed another kind's data while the page moves on. -->
+        {#key data.name}
+          {#each v.blocks as b}
+            <b.block data={b.data} id={data.id} embeds={v.embeds} viewer={data.viewer} />
+          {/each}
+        {/key}
+      </Detail>
+    {/if}
+  </EmbedSocket>
 {/snippet}
 
 <svelte:boundary pending={browser ? loading : undefined}>

@@ -1,7 +1,6 @@
 import type { Canon } from '@cella/org-body/models'
 
-// A meeting as an embed draws it inside a document, and as the slash menu
-// offers it.
+// A meeting as a document's page names the one it minutes.
 export interface Summary {
   id: string
   title: string
@@ -22,18 +21,15 @@ export interface Minutes {
 }
 
 // The graft's data on a meeting's page: its minutes, if begun, whether
-// they may still be, and the meetings its minutes may embed.
+// they may still be.
 export interface OnMeeting {
   minutes: Minutes | null
   cancelled: boolean
-  meetings: Summary[]
 }
 
-// The graft's data on a document's page: the meeting it minutes, if any,
-// and the meetings it may embed.
+// The graft's data on a document's page: the meeting it minutes, if any.
 export interface OnDocument {
   of: Summary | null
-  meetings: Summary[]
 }
 
 export interface Minute {

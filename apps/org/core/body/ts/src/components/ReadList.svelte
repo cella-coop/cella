@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { blocks, type Embeds } from '@cella/org-ui'
+  import { blocks } from '@cella/org-ui'
   import type { Block } from '../models/canonical.ts'
   import ReadList from './ReadList.svelte'
   import ReadEmbed from './ReadEmbed.svelte'
 
   // Sibling blocks as a reader shows them, drawing the kit's own block
   // components, the editor's without its editing: numbers counted among
-  // siblings, embeds drawn by the slice that knows their kind.
-  let { blocks: list, depth = 0, embeds = {} }: { blocks: Block[]; depth?: number; embeds?: Embeds } = $props()
+  // siblings, embeds drawn through core's embed socket.
+  let { blocks: list, depth = 0 }: { blocks: Block[]; depth?: number } = $props()
 
   const numbers = $derived.by(() => {
     let n = 0
@@ -44,7 +44,7 @@
         {:else if b.type === 'divider'}
           <blocks.Divider />
         {:else if b.type === 'embed'}
-          <ReadEmbed kind={String(b.embed ?? '')} ref={String(b.ref ?? '')} {embeds} />
+          <ReadEmbed kind={String(b.embed ?? '')} ref={String(b.ref ?? '')} />
         {:else}
           <blocks.Paragraph>
             <blocks.Text runs={b.runs ?? []} />
@@ -54,7 +54,7 @@
     </blocks.Line>
     {#if b.children?.length}
       <blocks.Children>
-        <ReadList blocks={b.children} depth={depth + 1} {embeds} />
+        <ReadList blocks={b.children} depth={depth + 1} />
       </blocks.Children>
     {/if}
   </blocks.Block>

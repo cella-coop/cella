@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { Button, Empty, Form, icons, Panel, type Embeds } from '@cella/org-ui'
+  import { Button, Empty, Form, icons, Panel } from '@cella/org-ui'
   import { Reader } from '@cella/org-body/app'
   import type { OnMeeting } from '../../models/minutes.ts'
 
   // A meeting's minutes, a document written in the block editor: read
-  // here from its draft, with the embeds the meeting's slices draw, and
+  // here from its draft, its embeds drawn through core's embed socket, and
   // written on the document's page, which its footer opens. Until they
   // are begun, beginning them, its footer's action, starts the document,
   // opening on the meeting's card and its agenda. A panel after the
   // meeting's body.
-  let { data, embeds = {} }: { data: OnMeeting; id: string; embeds?: Embeds } = $props()
+  let { data }: { data: OnMeeting; id: string } = $props()
 
   const m = $derived(data.minutes)
   const stands = $derived(
@@ -27,7 +27,7 @@
 
 <Panel title="Minutes" icon={icons.FileText} meta={stands} actions={data.cancelled && !m ? undefined : write}>
   {#if m}
-    <Reader canon={m.draft} label={m.title} {embeds} />
+    <Reader canon={m.draft} label={m.title} />
   {:else if data.cancelled}
     <Empty text="Cancelled: it has no minutes." />
   {:else}

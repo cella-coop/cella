@@ -170,10 +170,10 @@ const check = (name) => {
       fail(e.message)
       continue
     }
-    const drawn = { motion: motions, meeting: meetingIds(read) }
+    const drawn = { motions, meetings: meetingIds(read) }
     for (const e of embedded(outlines.get(v.id))) {
       if (!drawn[e.embed]) {
-        fail(`${v.id}: embeds a ${e.embed}, which nothing draws`)
+        fail(`${v.id}: embeds a Ref of ${e.embed}, which no feat plugs into the embed socket`)
       } else {
         has(drawn[e.embed], e.ref, e.embed, `${v.id}'s embed`)
       }

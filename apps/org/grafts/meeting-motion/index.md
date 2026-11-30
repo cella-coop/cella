@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-11-13
+updated = 2026-12-01
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -46,13 +46,11 @@ line names the motion in the log as it does on the page.
 
 Under a meeting's agenda, the motions it tables, each by its item and
 where it stands, open until its deadline or closed, and tabling an open
-one while the meeting is scheduled; the `motion` embed, so the
-meeting's page reads its minutes' motions as their document does; on
-a motion's page, the meetings it is tabled at.
-
-The embed's card is the motion feat's `Card`, from its `./bindings`, the one
-`document-motion` draws too, over the motions the feat's
-`summaries` reads.
+one while the meeting is scheduled; on a motion's page, the meetings it
+is tabled at. The minutes' motions draw through core's embed socket, by
+the motion feat's own plug
+([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
+draws no embed.
 
 ## Lanterne
 

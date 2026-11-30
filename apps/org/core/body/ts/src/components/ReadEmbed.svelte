@@ -1,14 +1,10 @@
 <script lang="ts">
-  import { blocks, type Embeds } from '@cella/org-ui'
+  import { blocks } from '@cella/org-ui'
+  import Embedded from './Embedded.svelte'
 
-  let { kind, ref, embeds }: { kind: string; ref: string; embeds: Embeds } = $props()
-  const found = $derived(embeds[kind])
+  let { kind, ref }: { kind: string; ref: string } = $props()
 </script>
 
 <blocks.Embed>
-  {#if found}
-    <found.embed.block {ref} data={found.data} />
-  {:else}
-    <blocks.Unknown>{kind} {ref}</blocks.Unknown>
-  {/if}
+  <Embedded {kind} {ref} />
 </blocks.Embed>

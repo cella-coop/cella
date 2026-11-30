@@ -1,4 +1,4 @@
-import { plugging, type Added, type App, type Column, type Look, type Nav, type Owned, type Preset, type SettingsPage, type Shift } from '@cella/org-ui'
+import { plugging, type Added, type App, type Column, type Look, type Nav, type Owned, type EmbedPlug, type Preset, type SettingsPage, type Shift } from '@cella/org-ui'
 import { logged, logging, presets } from '@cella/org-ui/models'
 import { app as log } from '@cella/org-log/app'
 import { app as person } from '@cella/org-person/app'
@@ -107,3 +107,8 @@ export const counted = (): string[] =>
 
 // A settings page, by the name in its address.
 export const settings = (name: string): SettingsPage | undefined => apps.find((a) => a.settings?.[name])?.settings?.[name]
+
+// Every feat's plug into core's embed socket, by its collection's name:
+// each its own page's `embed`, which no extension offers.
+export const embedPlugs = (): Record<string, EmbedPlug> =>
+  Object.fromEntries(apps.flatMap((a) => Object.entries(a.collections ?? {}).flatMap(([name, o]) => (o.page?.embed ? [[name, o.page.embed]] : []))))

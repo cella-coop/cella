@@ -46,7 +46,7 @@ const service = (name: string, unit: string, standard: string, solidarity: strin
 const card: Fragment[] = [
   { type: 'heading', level: 1, runs: p('Rate card 2027'), children: [] },
   { type: 'paragraph', runs: p('Day rates and project floors for ', { text: '2027', marks: { italic: true } }, '. Small coops pay the ', b('solidarity'), ' rate.'), children: [] },
-  { type: 'embed', embed: 'motion', ref: 'm-2026-011', runs: [], children: [] },
+  { type: 'embed', embed: 'motions', ref: 'm-2026-011', runs: [], children: [] },
   { type: 'heading', level: 2, runs: p('Services'), children: [] },
   service('Day of work', 'day', '560 €', '380 €'),
   service('Brand identity', 'project', 'from 6 500 €', 'from 3 300 €'),
@@ -210,6 +210,7 @@ eachBrowser((name, launch) => {
     bo = await context.newPage()
     await open(a, id)
     await open(bo, id)
+    return id
   }
 
   before(async () => {
@@ -296,8 +297,8 @@ eachBrowser((name, launch) => {
       assert.equal(await menu.count(), 0)
     })
 
-    it('embeds a motion from the slash menu, which the graft draws', async () => {
-      await fresher()
+    it("embeds a motion from the slash menu, which the motion feat's plug draws, and the reference index keeps where", async () => {
+      const id = await fresher()
       await end(1)
       await a.keyboard.press('Enter')
       await a.keyboard.type('/motion')
@@ -307,9 +308,18 @@ eachBrowser((name, launch) => {
       await choose(a.getByRole('combobox', { name: 'Which motion this block shows' }), 'm-2026-007')
       const r = await rows()
       assert.equal(r[2].kind, 'embed')
-      assert.deepEqual(r[2].props, { embed: 'motion', ref: 'm-2026-007' })
-      assert.match((await line(2).textContent()) ?? '', /Adopt the internal rules, version 3/)
+      assert.deepEqual(r[2].props, { embed: 'motions', ref: 'm-2026-007' })
+      await line(2).getByText('Adopt the internal rules, version 3').waitFor()
       await converged()
+      const { rows: refs } = await su.query(`SELECT role, to_kind, to_id FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 ORDER BY to_id`, [id])
+      assert.deepEqual(
+        refs,
+        [
+          { role: 'embeds', to_kind: 'motions', to_id: 'm-2026-007' },
+          { role: 'embeds', to_kind: 'motions', to_id: 'm-2026-011' },
+        ],
+        "the document embeds the motion beside the rate card's own, as its Linked from says",
+      )
     })
 
     it('nests and unnests with Tab and Shift-Tab', async () => {

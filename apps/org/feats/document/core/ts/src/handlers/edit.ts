@@ -1,9 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
-import { canonical } from '@cella/org-body/models'
+import { canonical, type Canon } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Edit, Edited } from '../models/document.ts'
-import { merged } from './loro.ts'
+import { embedding, merged } from './loro.ts'
 
 const op = 'document:document:edit' satisfies keyof typeof actions
 
@@ -19,13 +19,15 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
   } catch {
     throw new Error(`${input.document}: the edit is not a Loro update`)
   }
+  let canon: Canon
   try {
-    canonical(doc)
+    canon = canonical(doc)
   } catch (e) {
     throw new Error(`${input.document}: the edit leaves ${(e as Error).message}`)
   }
   let appended = 0
   let update = ''
+  let refs: Awaited<ReturnType<typeof embedding>> = []
   return write(deps, {
     op,
     request: input,
@@ -38,10 +40,12 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
       )
       appended = Number(rows[0].n)
       update = rows[0].update
+      refs = await embedding(tx, input.document, canon)
       return { document: input.document, receipt: Number(rows[0].receipt), digest: rows[0].digest }
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its
-    // number, so the fold rebuilds it row for row.
-    payload: (v) => ({ ...v, appended, update }),
+    // number, so the fold rebuilds it row for row, and the draft's embeds
+    // as its Refs, which core's reference index restates.
+    payload: (v) => ({ ...v, appended, update, refs }),
   })
 }

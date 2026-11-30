@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BodyBanner, Note, type Embeds } from '@cella/org-ui'
+  import { BodyBanner, Note } from '@cella/org-ui'
   import Reader from './Reader.svelte'
   import { LazyState } from '../hooks/LazyState.svelte.ts'
   import type { Bodied } from '../models/body.ts'
@@ -16,7 +16,7 @@
   // personal body its subject's erasure took reads as erased, and
   // fetches no editor: there is nothing left to edit, and the vault
   // refuses any later save of it.
-  type Props = { data: Bodied & { id: string; title: string }; id: string; collection: string; embeds?: Embeds }
+  type Props = { data: Bodied & { id: string; title: string }; id: string; collection: string }
   let props: Props = $props()
 
   const live = new LazyState<Props>(
@@ -39,5 +39,5 @@
   <BodyBanner writable={false} state="opening">
     <Note text="Opening the body" />
   </BodyBanner>
-  <Reader {canon} label={props.data.title} embeds={props.embeds ?? {}} readonly={false} />
+  <Reader {canon} label={props.data.title} readonly={false} />
 {/if}

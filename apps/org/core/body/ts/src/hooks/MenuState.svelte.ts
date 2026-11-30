@@ -5,7 +5,7 @@ import type { EditorState, Located } from './EditorState.svelte.ts'
 
 export type Item = { label: string; hint: string; kind: Kind; props?: Props }
 
-// What `/` turns a block into; the embeds a page offers follow.
+// What `/` turns a block into; the plugs core's embed socket offers follow.
 export const items: Item[] = [
   { label: 'Text', hint: 'paragraph', kind: 'paragraph' },
   { label: 'Heading 1', hint: '#', kind: 'heading', props: { level: 1 } },
@@ -40,12 +40,11 @@ export class MenuState {
     this.#ed = ed
   }
 
-  // The embeds the page offers, one item a kind: choosing one inserts the
-  // kind's block empty, and the block asks which record it shows.
+  // The plugs core's embed socket offers, one item a kind: choosing one
+  // inserts the kind's block empty, and the block asks which record it
+  // shows.
   offers: Item[] = $derived.by(() =>
-    Object.entries(this.#ed.embeds())
-      .filter(([, e]) => (e.embed.choices?.(e.data) ?? []).length > 0)
-      .map(([embed, e]) => ({ label: e.embed.label, hint: 'embed', kind: 'embed' as const, props: { embed } })),
+    this.#ed.embedding.offered.map((o) => ({ label: o.label, hint: 'embed', kind: 'embed' as const, props: { embed: o.kind } })),
   )
 
   // An embed block inserted empty takes the record its picker chose, and

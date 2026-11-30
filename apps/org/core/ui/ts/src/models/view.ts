@@ -151,19 +151,45 @@ export interface Event {
   body?: string
 }
 
-// A thing of one slice drawn inside another's item, such as a motion
-// inside a document: the slice that knows the kind of thing draws it by
-// its `ref`, from its own data on the item, and offers the things it may
-// embed. A graft declares it on the page of the feat it extends.
+// A thing of one slice drawn inside another's item outside its body, as a
+// document a motion's message links: the slice that knows the kind of
+// thing draws it by its `ref`, from its own data on the item. A graft
+// declares it on the page of the feat it extends. A body's embeds go
+// through core's embed socket instead (`EmbedPlug`, `Embedding`).
 export interface Embed<E = any> {
   label: string
   block: Component<{ ref: string; data: E }>
-  choices?: (data: E) => { ref: string; label: string }[]
 }
 
 // The embeds a page's blocks may draw, by kind, each with its slice's
 // data on the item.
 export type Embeds = Record<string, { embed: Embed; data: unknown }>
+
+// A feat's plug into core's one embed socket, on its own collection's
+// page: the word its records are offered by in the slash menu, and the
+// block drawing one from its collection's read of one item, as the
+// reader reads it; with no block, core draws its card, its title
+// linking to its page. A graft offers none (architecture.md, "Embeds").
+export interface EmbedPlug<T = any> {
+  label: string
+  block?: Component<{ ref: string; item: T }>
+}
+
+// A Ref as its reader resolves it, through its collection's read of one
+// item: its title, its page and what that read gives, or Restricted,
+// which says nothing more of it.
+export type Resolved = { title: string; href: string; item: unknown } | { restricted: true }
+
+// Core's embed socket, which the web shell sets for every body on a
+// page: the plugs the slash menu offers, each kind once; a kind's plug,
+// none where no feat offers it; a Ref resolved as the reader, undefined
+// until it is; and the records a kind's picker offers, none until read.
+export interface Embedding {
+  offered: { kind: string; label: string }[]
+  plug(kind: string): EmbedPlug | undefined
+  resolve(kind: string, id: string): Resolved | undefined
+  choices(kind: string): { ref: string; label: string }[]
+}
 
 // Who looks at a page: the signed-in person, and the device their
 // session signs with.
@@ -184,7 +210,7 @@ export type Comment<T = any> = Component<{ data: T; id: string; embeds?: Embeds;
 
 // The record's body: a block that also reads its own collection, since
 // one `Body` in core body mounts every slice's, named by it alone.
-export type BodyBlock<T = any> = Component<{ data: T; id: string; collection: string; embeds?: Embeds; viewer?: Viewer | null }>
+export type BodyBlock<T = any> = Component<{ data: T; id: string; collection: string; viewer?: Viewer | null }>
 
 // A block in a tab of the item's page: a bare block sits in the first,
 // the overview, where it is a panel.
@@ -265,8 +291,11 @@ export interface Page<T = any> {
   // as the collection's page shows them, declared by the slice that joins
   // the two, as a project's Tasks.
   scoped?: Scoped[]
-  // What this slice draws inside the item's blocks, by kind.
+  // What this slice draws inside the item's blocks, by kind, as a
+  // motion's discussion draws the documents its messages link.
   embeds?: Record<string, Embed<T>>
+  // Its records' plug into core's embed socket, the owner's alone.
+  embed?: EmbedPlug<T>
   // Writes on the item, in the header.
   actions?: Block<T>
 }
@@ -374,7 +403,7 @@ export interface Added<E = any> {
   // What it adds to the item's page, its blocks in the tabs the owner's
   // page declares; its subtitle stands where the owner's page gives none,
   // as a mandate reads as its policy's sentence.
-  page?: Omit<Partial<Page<E>>, 'eyebrow' | 'title' | 'summary' | 'tabs' | 'layout' | 'body'>
+  page?: Omit<Partial<Page<E>>, 'eyebrow' | 'title' | 'summary' | 'tabs' | 'layout' | 'body' | 'embed'>
 }
 
 // The sidebar's navigation, by group, `home`, `feature` and `platform`: a

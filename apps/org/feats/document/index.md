@@ -33,9 +33,16 @@ named by the BLAKE3 of the blocks' canonical form
 which the database computes from the version's snapshot
 (`cella.document_canonical`, `cella.document_hash`,
 `cella.document_text`). The server never takes a hash from a client. An
-embed in a document shows a motion through `document-motion` and a
-meeting through `document-meeting`; this feat knows no motions and no
-meetings.
+embed in a document shows a record of any feat by its Ref, through
+core's embed socket ([embeds](../../core/body/index.md#embeds)): a
+motion by the motion feat's card, a meeting by core's, a file by its
+preview; this feat knows no motions, meetings or files. The draft's
+embeds are the document's Refs in the role `embeds`, "embeds it"
+(`sql/008-refs.sql`): every edit's entry, and a create's with opening
+blocks, carries them as `refs`, the whole set the merged draft holds,
+which core's reference index restates, so a record's Linked from names
+the documents embedding it; an embed with no record chosen yet, or of a
+kind no slice keeps, is none.
 
 ## Generated documents
 

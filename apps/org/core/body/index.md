@@ -40,7 +40,7 @@ text. A block's id is its node's; nesting is the tree's.
 | `todo` | `checked` | yes |
 | `code` | `language` | yes |
 | `divider` | none | no: atomic |
-| `embed` | `embed`, the kind of thing, and `ref`, which one | no: atomic |
+| `embed` | a Ref: `embed`, its kind, the collection's name (`motions`), and `ref`, the record's id | no: atomic |
 
 Marks are Loro's: `bold`, `italic` and `code` expand after the text they
 cover, `link` (its address) does not. Every client configures the same
@@ -51,13 +51,26 @@ fragments, and `patch`, which makes a list of blocks read as an outline
 while keeping the blocks that already do. One user action is one commit:
 one undo step and one update.
 
-An embed shows a thing of another slice inside the blocks: the
-blocks hold only its kind and ref, and the slice that knows the kind
-draws it, through the page's `embeds` (in a document, a motion is
-`document-motion`'s, a meeting `document-meeting`'s). This library knows
-no slice's records. The slash menu offers each kind once; the
-block it inserts has a kind and no ref yet, and asks, from the kind's
-choices, which record it shows.
+## Embeds
+
+An embed shows a record of any feat inside the blocks, through core's
+one embed socket, typed on a core Ref
+([embeds](../../../../_corpus/doc/architecture.md#embeds)): the blocks
+hold only its kind and id, and the feat whose collection the kind names
+draws it, by the plug its page offers (`EmbedPlug`, `/org-ui`), from
+what its collection's read of one item gives the reader. This library
+knows no feat's records and no graft draws an embed. The web shell sets
+the socket around a record's page (`EmbedSocket`, read by
+`useEmbedding`): the plugs, and every Ref the page's data embeds,
+resolved as the reader with the page, so the server renders them whole;
+a Ref picked since is read in the browser once its block asks.
+`Embedded` draws one: by its plug's block, or core's card, `<Kind> ·
+<id>` over its title linking to its page, where the plug has none;
+Restricted, by its kind's word alone, where the reader does not read
+it; unavailable, by its Ref, where no feat offers its kind, retired or
+pruned. The slash menu offers each plug once; the block it inserts has
+a kind and no id yet, and asks which record it shows, its picker
+offering the records its collection's index names to the reader.
 
 ## The canonical form
 
@@ -165,8 +178,8 @@ again from Loro. Its parts:
   the choice, and text selected and copied or cut anywhere else on the
   page, a comment's under Activity or a field's, is that text's, never
   the chosen blocks', which stay in the draft;
-- `MenuState`: the slash menu, the embeds the page offers among its
-  items, the toolbar over a selection, and Ctrl-K's link in the UI core's
+- `MenuState`: the slash menu, the plugs the embed socket offers among
+  its items, the toolbar over a selection, and Ctrl-K's link in the UI core's
   popover; the menu and the toolbar follow their caret as the window is
   resized or scrolled, and the menu opens above the caret where below it
   would pass the window's edge; an embed's picker, the UI core's `Select`, takes the

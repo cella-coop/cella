@@ -278,8 +278,30 @@ export const item = {
       made: (await made(db, [id]))[id] ?? null,
       jumps: await jumps(db, name, id, who),
       linking: await linking(db, name, id),
+      embedded: await embedding(db, [found, ...added.map(([, a]) => a)]),
     }
   },
+}
+
+// Every Ref the page's bodies embed, its item's own and its extensions'
+// alike, a draft, a version or a meeting's minutes, each resolved as the
+// reader by `<kind>/<id>`, so the page renders its embeds whole.
+async function embedding(db: Db, data: unknown[]): Promise<Record<string, Awaited<ReturnType<typeof embedded.run>>>> {
+  const refs = new Set<string>()
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) {
+      x.forEach(walk)
+    } else if (x && typeof x === 'object') {
+      const b = x as Record<string, unknown>
+      if (b.type === 'embed' && typeof b.embed === 'string' && typeof b.ref === 'string' && b.ref) {
+        refs.add(`${b.embed}/${b.ref}`)
+      }
+      Object.values(b).forEach(walk)
+    }
+  }
+  walk(data)
+  const kinds = [...refs].map((r) => [r, r.slice(0, r.indexOf('/')), r.slice(r.indexOf('/') + 1)] as const).filter(([, kind]) => owned(kind)?.page?.embed)
+  return Object.fromEntries(await Promise.all(kinds.map(async ([r, kind, id]) => [r, await embedded.run(db, { kind, id })] as const)))
 }
 
 // What links to a record, its Linked from: the Refs to it the reference
@@ -300,6 +322,30 @@ export async function linking(db: Db, name: string, id: string): Promise<{ label
         : { label: 'Restricted', sub: r.label }
     }),
   )
+}
+
+// A Ref a body embeds, resolved as its reader, through its collection's
+// own read of one item, as Linked from resolves one: a record they read
+// by its title, its page and what that read gives, for its plug to draw;
+// one they do not, or of a collection pruned away, as Restricted, which
+// says nothing more of it.
+export const embedded = {
+  schema: texts(['kind', 'id']),
+  async run(db: Db, { kind, id }: { kind: string; id: string }): Promise<{ title: string; href: string; item: unknown } | { restricted: true }> {
+    const one = mounted(kind)?.collection.item
+    const found = one ? await one(db, id, new URLSearchParams()) : null
+    return found ? { title: owned(kind)?.page?.title(found) || id, href: `/${kind}/${encodeURIComponent(id)}`, item: found } : { restricted: true }
+  },
+}
+
+// The records an embed of a kind may show, as its picker offers them:
+// those its collection's index names to the reader, by id and title.
+export const embeddable = {
+  schema: texts(['kind']),
+  async run(db: Db, { kind }: { kind: string }): Promise<{ ref: string; label: string }[]> {
+    const index = owned(kind)?.page?.embed ? mounted(kind)?.collection.index : undefined
+    return (index ? await index(db) : []).map((e) => ({ ref: e.id, label: e.title }))
+  },
 }
 
 // Whether the reader reads a record, as its page's own read judges it:

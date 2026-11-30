@@ -657,11 +657,14 @@ with its marks and a circle's or a role's terms from the value they
 replace, by `membership-motion`; a policy's text is the next. Who put it, by what procedure and in which
 circle are its properties.
 
-A motion drawn elsewhere is one card, the feat's `Card` (`./bindings`, since only a shell imports its `./app`), composed of the
+A motion drawn inside a body is one card, the feat's plug into core's
+embed socket, its page's `embed` (`components/Card.svelte`;
+[embeds](../../../../_corpus/doc/architecture.md#embeds)), composed of the
 UI core's own `Card`, `Chip`, `Value` and `Meta` ([the UI](../../core/ui/index.md#components)):
-its title a `Chip` linking to its page, the circle it is put in and who put it, each by name (the circle's name or the role's name), method and where it stands, over
-the motions `summaries` (`./api`) reads, including each motion's author and its readable name. `document-motion` embeds
-it in documents, `meeting-motion` in a meeting's minutes.
+its title a `Chip` linking to its page, the circle it is put in and who put it, each by name (the circle's name or the role's name), method and where it stands, from
+the motion as its reader reads it. A document or a meeting's minutes
+embed it by its Ref, `motions/<id>` (`sql/016-refs.sql`), and no graft
+draws it.
 
 Its pages and blocks draw only the UI core's own components: Discussion's
 thread is the UI core's `Conversation`, by its own `id`, and its reply

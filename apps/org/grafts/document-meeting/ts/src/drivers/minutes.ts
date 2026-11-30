@@ -2,8 +2,8 @@ import type { Db } from '@cella/org-db'
 import { draft } from '@cella/org-document/api'
 import type { OnDocument, OnMeeting, Summary } from '../models/minutes.ts'
 
-// Every meeting of the scope, the latest first, as an embed draws it and
-// the slash menu offers it.
+// Every meeting of the scope, the latest first, as a document's page
+// names the one it minutes.
 export async function summaries(db: Db): Promise<Summary[]> {
   const { rows } = await db.query<Summary>(
     `SELECT id, title, circle, to_char(at, 'YYYY-MM-DD"T"HH24:MI') AS at, status FROM meeting.meeting ORDER BY at DESC`,
@@ -28,13 +28,12 @@ export async function onMeeting(db: Db, meeting: string): Promise<OnMeeting> {
   return {
     minutes: kept ? { ...kept, draft: await draft(db, kept.document) } : null,
     cancelled: status.rows[0]?.status === 'cancelled',
-    meetings: await summaries(db),
   }
 }
 
-// The meeting a document minutes, if any, and the meetings it may embed.
+// The meeting a document minutes, if any.
 export async function onDocument(db: Db, document: string): Promise<OnDocument> {
   const meetings = await summaries(db)
   const { rows } = await db.query<{ meeting: string }>('SELECT meeting FROM document_meeting.minutes WHERE document = $1', [document])
-  return { of: meetings.find((m) => m.id === rows[0]?.meeting) ?? null, meetings }
+  return { of: meetings.find((m) => m.id === rows[0]?.meeting) ?? null }
 }

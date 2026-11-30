@@ -13,7 +13,7 @@ const text = (t: string) => (t ? [{ text: t }] : [])
 function opening(meeting: string, title: string, items: string[]): Fragment[] {
   return [
     { type: 'heading', level: 1, runs: text(`Minutes, ${title}`), children: [] },
-    { type: 'embed', embed: 'meeting', ref: meeting, runs: [], children: [] },
+    { type: 'embed', embed: 'meetings', ref: meeting, runs: [], children: [] },
     { type: 'heading', level: 2, runs: text('Present'), children: [] },
     { type: 'paragraph', runs: [], children: [] },
     ...items.flatMap((item, i): Fragment[] => [
@@ -53,6 +53,8 @@ export async function minute(input: Minute, deps: Deps): Promise<Settled<Minuted
       await tx.query('INSERT INTO document_meeting.minutes (meeting, document) VALUES ($1, $2)', [m.id, started.document])
       return { ...minuted, document: started.document, digest: started.digest }
     },
-    payload: (v) => ({ ...w.payload(v), document: v.document, digest: v.digest, created }),
+    // The minutes' opening embeds, the meeting's card, are the document's
+    // Refs, which core's reference index restates from the entry's `refs`.
+    payload: (v) => ({ ...w.payload(v), document: v.document, digest: v.digest, created, ...(created?.refs ? { refs: created.refs } : {}) }),
   })
 }

@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import { canonical, createDoc, type Canon, type LoroDoc } from '@cella/org-body/models'
+import { canonical, createDoc, type Block, type Canon, type LoroDoc } from '@cella/org-body/models'
 import type { Frontier } from '../models/document.ts'
 
 // The draft: every update the document holds, merged. Loro merges updates
@@ -26,4 +26,23 @@ export function snapshot(doc: LoroDoc, frontier?: Frontier): Uint8Array {
 // The draft's canonical form, merged from every update.
 export async function draft(db: Db, document: string): Promise<Canon> {
   return canonical(await merged(db, document))
+}
+
+// The draft's embeds as the document's Refs in the role `embeds`, each
+// once, as its entry restates them in core's reference index
+// (architecture.md, "Embeds"): an embed with no record chosen yet is
+// none, nor one of a kind no slice keeps, its feat retired or pruned,
+// which stays in the draft and draws as unavailable.
+export async function embedding(db: Db, document: string, canon: Canon): Promise<{ from: string; role: 'embeds'; to: string[] }[]> {
+  const kept = new Set((await db.query<{ kind: string }>('SELECT kind FROM cella.ref_kind')).rows.map((r) => r.kind))
+  const to = new Set<string>()
+  const walk = (bs: Block[]) =>
+    bs.forEach((b) => {
+      if (b.type === 'embed' && b.ref && kept.has(String(b.embed))) {
+        to.add(`${b.embed}/${b.ref}`)
+      }
+      walk(b.children ?? [])
+    })
+  walk(canon.blocks)
+  return [{ from: `documents/${document}`, role: 'embeds', to: [...to] }]
 }

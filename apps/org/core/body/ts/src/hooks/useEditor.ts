@@ -1,6 +1,6 @@
 import { createContext } from 'svelte'
 import type { LoroDoc } from 'loro-crdt'
-import { useDrag, type Embeds } from '@cella/org-ui'
+import { useDrag, useEmbedding } from '@cella/org-ui'
 import type { Anchor } from '../models/body.ts'
 import { EditorState } from './EditorState.svelte.ts'
 
@@ -9,7 +9,6 @@ const [get, set, has] = createContext<EditorState>()
 export interface Start {
   doc: LoroDoc
   anchors?: Anchor[]
-  embeds?: () => Embeds
 }
 
 // The editor's state: the one an editor put in context, which its blocks
@@ -22,5 +21,5 @@ export function useEditor(start?: () => Start): EditorState {
     throw new Error('useEditor: no editor above, and no document to start one')
   }
   const s = start()
-  return set(new EditorState(s.doc, useDrag(), s.anchors, s.embeds))
+  return set(new EditorState(s.doc, useDrag(), useEmbedding(), s.anchors))
 }

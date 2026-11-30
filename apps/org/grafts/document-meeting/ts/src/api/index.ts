@@ -10,8 +10,7 @@ export { minute } from '../handlers/minute.ts'
 export { onDocument, onMeeting, summaries } from '../drivers/minutes.ts'
 
 // A meeting's minutes and beginning them, which replaces the meeting
-// feat's own; on a document's page, the meeting it minutes and the
-// meetings it may embed.
+// feat's own; on a document's page, the meeting it minutes.
 export const slice: Slice = {
   name: 'document-meeting',
   queries: contract,

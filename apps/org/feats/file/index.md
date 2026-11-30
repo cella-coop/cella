@@ -67,6 +67,16 @@ holds a power over expenses, pay or members. The shell serves the bytes at
 `/files/<id>/content` only where one of them opens it, as an attachment
 unless it is a picture, a PDF or plain text, and sandboxed.
 
+## Embed
+
+A file is previewed inside any body by its Ref, `files/<id>`
+(`sql/006-refs.sql`): the feat's plug into core's embed socket, its
+page's `embed` (`components/Preview.svelte`;
+[embeds](../../../../_corpus/doc/architecture.md#embeds)), a card of the
+UI core's own `Card`, `Chip`, `Value` and `Meta`: its name linking to
+its page, its kind, its type and size, and Open in its header, opening
+its bytes, or that they were erased.
+
 ## Body
 
 A file keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `file:body:save` (`sql/005-body.sql`), through its own update policy, `changes`, on the terms of `reads`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`file.legible`), and `based` refuses one that did not merge the body it replaces.

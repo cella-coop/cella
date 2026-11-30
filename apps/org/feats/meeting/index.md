@@ -175,6 +175,13 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
 
 ## Shell
 
+A meeting is drawn inside any body by its Ref, `meetings/<id>`
+(`sql/008-refs.sql`), as core's card, `Meeting · <id>` over its title
+linking to its page: the feat's plug into core's embed socket, its
+page's `embed`, declares no block of its own
+([embeds](../../../../_corpus/doc/architecture.md#embeds)). A meeting's
+minutes open on it.
+
 The `meetings` collection, in Governance, opens as a calendar of the
 month by the day each meeting meets (the UI core's calendar layout,
 `look.on = 'at'`), each entry tinted by its circle, which the legend

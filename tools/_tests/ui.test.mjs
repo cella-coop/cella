@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figures, inlineCreates, layouts, loose, pageSaves, panels, problems, recordIconOverlap } from '../ui-check.mjs'
+import { figures, inlineCreates, layouts, loose, pageSaves, panels, plugs, problems, recordIconOverlap } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
@@ -543,6 +543,13 @@ test("a sum or a count among a slice's properties is refused; its figures hold i
   assert.deepEqual(figures(app, page("properties: (p) => [{ label: 'Due', value: p.due, kind: 'date' }],\n        figures: (p) => [{ label: 'Budget', value: p.budget, kind: 'money' }],")), [])
   assert.deepEqual(figures('apps/org/feats/project/core/ts/src/app/blocks/Budget.svelte', "properties: (p) => [{ kind: 'money' }]"), [], 'only an app module declares properties')
   assert.match(figures(app, page("properties: p => [{ label: 'Budget', value: p.budget, kind: 'money' }],"))[0], /lists a sum or a count among its properties/, 'an unparenthesised param is still caught')
+})
+
+test("an embed plug on a page an app extends is refused; a feat offers one on its own page", () => {
+  const graft = 'apps/org/grafts/document-motion/ts/src/app/index.ts'
+  assert.match(plugs(graft, "export const app = { name: 'document-motion', extends: { documents: { page: { embed: { label: 'Motion', block: Card } } } } }\n")[0], /offers an embed plug on a page it extends/)
+  assert.deepEqual(plugs('apps/org/feats/motion/core/ts/src/app/index.ts', "export const app = { collections: { motions: { page: { embed: { label: 'Motion', block: Card } } } }, extends: { meetings: { page: { blocks: [Tabled] } } } }\n"), [])
+  assert.deepEqual(plugs("apps/org/feats/motion/core/ts/src/app/blocks/Card.svelte", "extends: { embed: 1 }"), [], "only an app module declares plugs")
 })
 
 test('a panels page opens on its panels, its body a Notes panel, and each block on its overview is a Panel', () => {

@@ -37,6 +37,8 @@ export const app: App = {
       },
       page: {
         eyebrow: 'Meeting',
+        // Core's card inside any body, through its embed socket.
+        embed: { label: 'Meeting' },
         title: (m: Detail) => m.title,
         subtitle: (m: Detail) => m.id,
         properties: (m: Detail) => [

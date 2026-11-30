@@ -168,7 +168,7 @@ runs = [
 
 [[document.version.block]]
 type = "embed"
-embed = "motion"
+embed = "motions"
 ref = "m-2026-011"
 
 [[document.version.block]]
@@ -266,7 +266,7 @@ saved = 2026-06-22
 
 [[document.version.block]]
 type = "embed"
-embed = "meeting"
+embed = "meetings"
 ref = "ag-2026-06-20"
 
 [[document.version.block]]
@@ -291,7 +291,7 @@ runs = [
 
 [[document.version.block]]
 type = "embed"
-embed = "motion"
+embed = "motions"
 ref = "m-2026-006"
 
 [[document.version.block]]
@@ -304,7 +304,7 @@ text = "Camille presented version 3, which adds remote work days and the solidar
 
 [[document.version.block]]
 type = "embed"
-embed = "motion"
+embed = "motions"
 ref = "m-2026-007"
 
 [[document.version.block]]
@@ -414,7 +414,7 @@ runs = [
 
 [[document.version.block]]
 type = "embed"
-embed = "motion"
+embed = "motions"
 ref = "m-2026-017"
 
 [[document.version.block]]
@@ -502,7 +502,7 @@ text = "Every link says where it goes"
 
 [[document.version.block]]
 type = "embed"
-embed = "motion"
+embed = "motions"
 ref = "m-2026-015"
 
 [[document.comment]]

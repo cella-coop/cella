@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LoroDoc } from 'loro-crdt'
-  import { Blocks, Carets, sortable, type Embeds } from '@cella/org-ui'
+  import { Blocks, Carets, sortable } from '@cella/org-ui'
   import { useEditor } from '../hooks/useEditor.ts'
   import type { Anchor } from '../models/body.ts'
   import type { TreeID } from '../models/blocks.ts'
@@ -13,8 +13,8 @@
   // blocks are its textboxes; the keys it handles itself are for blocks
   // chosen whole. Blocks reorder by their grips, with the UI core's
   // sortable, by pointer or by keyboard.
-  let { doc, name, anchors = [], embeds = {} }: { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: Embeds } = $props()
-  const ed = useEditor(() => ({ doc, anchors, embeds: () => embeds }))
+  let { doc, name, anchors = [] }: { doc: LoroDoc; name: string; anchors?: Anchor[] } = $props()
+  const ed = useEditor(() => ({ doc, anchors }))
   // A comment posted refreshes the page's anchors; its quote is
   // highlighted then, not at the next reload.
   const highlight = () => {

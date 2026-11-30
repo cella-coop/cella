@@ -13,8 +13,8 @@
 //
 // `--slice <name>` applies one slice's part of the tree alone, for its
 // slice tests: the app's core and the cores of the feats a slice nests in,
-// then a feat's own tree, or a graft's feats, its lower-order grafts at or
-// below its node and itself; a library of the app's core, `circle`, its
+// then a feat's own tree, or a graft's feats, its lower-order grafts,
+// found by name wherever they sit, and itself; a library of the app's core, `circle`, its
 // core alone. A slice whose SQL reaches past what it may read fails to
 // migrate here.
 //
@@ -116,7 +116,7 @@ const part = (app, name) => {
     return null
   }
   const joined = name.split('-').map((f) => below(app).find((n) => basename(n) === f))
-  const lower = byOrder(held(graft.node).map((x) => x.g).filter((g) => order(g) < joined.length && g.split('-').every((f) => name.split('-').includes(f))))
+  const lower = byOrder(held(app).map((x) => x.g).filter((g) => order(g) < joined.length && g.split('-').every((f) => name.split('-').includes(f))))
   return [...new Set([
     ...core(app),
     ...joined.flatMap((f) => [...nest(app, f).flatMap(core), ...tree(f)]),

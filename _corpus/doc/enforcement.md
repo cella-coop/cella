@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-11-25
+updated = 2026-11-30
 +++
 
 # Enforcement
@@ -37,12 +37,12 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 
 | Rule | Stated | Refused by | Negative test |
 |---|---|---|---|
-| A package depends only on what the tree allows | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, the tree's edges | `T/tree.test.mjs`: a parent never builds on its child; a graft reads no core of a feat it does not join, nor a graft above its node; none for a feat on its sibling |
+| A package depends only on what the tree allows | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, the tree's edges | `T/tree.test.mjs`: a parent never builds on its child; a graft reads no core of a feat it does not join, nor a graft joining a feat it does not; none for a feat on its sibling |
 | A core feat uses no other core feat, in code or in SQL; a core graft joins them | [core grafts](architecture.md#core-grafts) | fc, on core's packages; sc, on core's SQL | `T/tree.test.mjs`: a core feat never builds on another core feat; a core library builds on no core feat; a core graft builds on no core feat it does not join; `T/core.test.mjs`: a core feat acting in another core feat; a core feat reads no other core feat's schema; a core graft reads no core feat it does not join |
 | A core graft makes only in its own schema, and alters a core feat it joins only to put it under the circles' row-level policies | [core grafts](architecture.md#core-grafts) | sc | `T/core.test.mjs`: a core graft creating, altering or granting anything else in a core feat it joins; a core graft binds the owning circle of a core feat it joins, and alters nothing else of it |
 | Core and the shell stand with every feat removed | [removing a feat](architecture.md#removing-a-feat) | `cella check pruned` (`tools/prune.mjs`) and `cella test pruned` (`tools/pruned.mjs`) | `T/prune.test.mjs`: a core package importing a feat; the shell importing a feat outside its composition root |
 | The brand, the diagrams and the site sit outside the tree | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, the outside packages | `T/tree.test.mjs`: any package may depend on the brand, which depends on none of the tree; the site depends on the brand alone, and no package on the site; none for the diagrams |
-| A graft reads only the feats it joins, their cores, and the grafts at or below its node that join a proper subset of them | [graft order](architecture.md#graft-order) | fc, the tree's edges, in code; sc, "is outside", in SQL | `T/tree.test.mjs`: a graft reads no core of a feat it does not join, nor a graft above its node; none for a graft of equal order, nor in SQL |
+| A graft reads only the feats it joins, their cores, and the grafts that join a proper subset of them, found by name wherever they sit | [graft order](architecture.md#graft-order) | fc, the tree's edges, in code; sc, "is outside", in SQL; `cella migrate --slice` by the same names | `T/tree.test.mjs`: a graft reads no core of a feat it does not join, nor a graft joining a feat it does not, and finds a smaller graft outside its node by name; none for a graft of equal order, nor in SQL |
 | A package's relative imports stay inside it | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, "outside its package" | `T/tree.test.mjs`: an import that climbs out of its package |
 | A package exports only its surface, each export's target in the layer its key names | [5. Layering](architecture.md#5-layering), [inside a package](architecture.md#inside-a-package) | fc, the exports and their targets | `T/tree.test.mjs`: an export of `./internal`; an export whose target leaves its layer |
 | Nothing re-exports around the tree | [5. Layering](architecture.md#5-layering) | fc, "re-exports", each import resolved through the dependency's alias and the package's `imports`, a conditional entry through every target it names | `T/tree.test.mjs`: a module that re-exports another package, by `export … from` or by exporting a name it imported; a re-export through an aliased dependency; a re-export through a conditional `#` import whose later target names another package |

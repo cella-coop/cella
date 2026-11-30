@@ -1,7 +1,7 @@
 // The feat check's tree with a nested feat: a child's core builds on its
 // parent's and never the other way; a graft sits at the lowest node that
 // holds every feat it joins, reads the cores those feats nest in and the
-// lower grafts at or below its node, and never joins a feat with one
+// lower grafts, found by name wherever they sit, and never joins a feat with one
 // nested in it; a graft is named in order and declared by a feat it
 // joins; a feat's name is unique in its app and has no hyphen. In a
 // node's core, no core feat builds on another, nor a core library on one:
@@ -100,7 +100,7 @@ test('a graft never joins a core feat, which every feat reads already', () => {
   assert.doesNotMatch(errors, /joins person, which is not a feat below/)
 })
 
-test('a graft reads no core of a feat it does not join, nor a graft above its node', () => {
+test('a graft reads no core of a feat it does not join, nor a graft joining a feat it does not', () => {
   const errors = tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
@@ -109,6 +109,18 @@ test('a graft reads no core of a feat it does not join, nor a graft above its no
   })
   assert.match(errors, /graft employment-membership .* may not depend on core apps\/org\/feats\/motion/)
   assert.match(errors, /graft employment-membership .* may not depend on graft membership-motion/)
+})
+
+test('a graft finds its smaller grafts by name, not by the folder holding them', () => {
+  const errors = tree({
+    extra: [['apps/org/feats/party/feats/tenure', 'tenure']],
+    grafts: {
+      'employment-membership': { at: org, by: 'employment' },
+      'employment-membership-tenure': { at: party, by: 'tenure', deps: ['employment', 'membership', 'tenure', 'employment-membership'] },
+    },
+  })
+  assert.match(errors, /apps\/org\/grafts\/employment-membership: every feat it joins is below apps\/org\/feats\/party/)
+  assert.doesNotMatch(errors, /graft employment-membership-tenure .* may not depend on graft employment-membership/)
 })
 
 // Org's core: the library `db`, the core feats `circle`, `policy` and

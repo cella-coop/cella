@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-11-24
+updated = 2026-11-30
 +++
 
 # Architecture
@@ -151,8 +151,9 @@ a proper subset of them.**
 
 - *enforced* (`feat-check`'s graft edges, `sql-check`'s graft schemas,
   `tree.test.mjs`, `reads.test.mjs`): a graft reads the feats it joins,
-  the cores below them and the lower-order grafts at or below its node,
-  never a graft of equal or higher order ([graft order](#graft-order)).
+  the cores below them and the lower-order grafts, found by their names
+  wherever they sit, never a graft of equal or higher order ([graft
+  order](#graft-order)).
 - *proposed*: a nested node's core feats can be joined by a graft from
   above. Today no feat's graft joins a core feat, and `feat-check`
   refuses one that joins `circle` or `person`.
@@ -735,7 +736,7 @@ refuses any other alteration (`tools/_tests/core.test.mjs`).
 | a core feat | its core's libraries; its ancestors' cores; never another core feat ([core grafts](#core-grafts)) |
 | a core graft | its core's libraries; the core feats it joins; its ancestors' cores |
 | a feat's core | the other packages of its own core; its ancestors' cores, a nested feat's parent's among them, and so org's core's circles |
-| a graft | the cores of the feats it joins and of their ancestors, its node's among them; the grafts at or below its node that join a proper subset of its feats ([graft order](#graft-order)) |
+| a graft | the cores of the feats it joins and of their ancestors, its node's among them; the grafts of its app that join a proper subset of its feats, found by name ([graft order](#graft-order)) |
 | a node's root | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it |
 | the brand, `packages/brand` | no package of the repository; and any package may depend on it |
 | the diagrams, `packages/diagrams` | the brand alone; and only the site depends on them |
@@ -845,9 +846,13 @@ holds a seat: its permission is `<graft>:<entity>:<verb>`, served as
 
 A graft's order is the number of feats it joins. A graft that joins N
 feats may read, in code and in SQL, the feats it joins, the cores below
-them, and the grafts at or below its node that join a proper subset of its
-feats, as `employment-membership-motion` reads `person`'s
-`employment-membership`.
+them, and the grafts of its app that join a proper subset of its feats,
+as `employment-membership-motion` reads `person`'s
+`employment-membership`. A graft's feats are read from its name, so the
+checks and `cella migrate` find its smaller grafts by name wherever they
+sit, never by the folder holding them: placement puts each at or below
+the larger's node today, and the tree moving them changes no graft's
+reach.
 Nothing else: no graft of equal or higher order, and no graft that joins a
 feat it does not. Relationships compose upward, so a higher graft builds on
 lower ones and no lower graft ever depends on one above it. Migrations run
@@ -1190,7 +1195,7 @@ motion. Custom feats are how cella is extended.
 |---|---|
 | a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
 | a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
-| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, at or below its node; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
 
 Every record names its **owning circle**: each table of a feat or a graft
 has a `circle` column, text, never null, a foreign key into core's

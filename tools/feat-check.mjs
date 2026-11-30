@@ -12,8 +12,9 @@
 //                     core feat nor core library, and by a core graft
 //                     only if it joins it
 //   a graft           the cores of the feats it joins and of their
-//                     ancestors; the grafts at or below its node that join
-//                     a proper subset of its feats (the graft order)
+//                     ancestors; the grafts that join a proper subset of
+//                     its feats, found by name wherever they sit (the
+//                     graft order)
 //   a node's root     its own core and ancestors' cores, the cores and
 //                     roots of the feats below it, the grafts at or below
 //                     it
@@ -130,12 +131,12 @@ const coreFeats = (node) => {
 
 const describe = (p, dir) => (p ? `${p.kind} ${p.name ?? p.node ?? ''}`.trim() : 'unplaced') + ` (${dir})`
 
-// A graft of lower order: at its node or below, a proper subset of the
-// feats.
+// A graft of lower order: one joining a proper subset of the feats, found
+// by its name wherever it sits, never by the folder holding it.
 const lower = (from, to) => {
   const mine = from.name.split('-')
   const theirs = to.name.split('-')
-  return below(to.node, from.node) && theirs.length < mine.length && theirs.every((f) => mine.includes(f))
+  return theirs.length < mine.length && theirs.every((f) => mine.includes(f))
 }
 
 const allowed = (from, to) => {

@@ -16,8 +16,8 @@
 //                     catalog
 //   a graft           its own schema; the schemas of the feats it joins and
 //                     of the feats they nest in; the schemas of the grafts
-//                     at or below its node that join a proper subset of its
-//                     feats; cella.*; core's circles; core's people; the
+//                     that join a proper subset of its feats, found by name
+//                     wherever they sit; cella.*; core's circles; core's people; the
 //                     policy register; the grafts of its node's and its
 //                     ancestors' cores; the catalog
 //
@@ -145,14 +145,17 @@ const schemaOf = (name) => name.replaceAll('-', '_')
 const strings = (list) => (list ?? []).map((n) => n.String?.sval).filter((s) => s !== undefined)
 
 // Every sql/ directory on the tree and whose it is. A feat carries the
-// feats it nests in, outermost first; a graft, the grafts at or below its
-// node and, by feat, the feats each nests in.
+// feats it nests in, outermost first; a graft, every graft of its app, of
+// which it reads those its name holds the feats of, and, by feat, the feats
+// each nests in.
 export function owners(repo, apps) {
   const out = []
   const list = (dir) => (existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : [])
   // An app's core SQL is the core's; a feat's core SQL is the feat's own.
   // `cored`, the schemas of the grafts of the cores on the way down.
-  const visit = (node, feat, lineage, nests, cored) => {
+  // Every graft at a node or below, by name.
+  const under = (n) => [...list(join(n, 'grafts')), ...list(join(n, 'feats')).flatMap((f) => under(join(n, 'feats', f)))]
+  const visit = (node, feat, lineage, nests, cored, all) => {
     const core = join(node, 'core')
     const joins = list(join(core, 'grafts')).filter((g) => existsSync(join(repo, core, 'grafts', g, 'sql')))
     cored = [...cored, ...joins.map(schemaOf)]
@@ -171,16 +174,15 @@ export function owners(repo, apps) {
     const inner = feat ? [...lineage, feat] : []
     for (const f of list(join(node, 'feats'))) {
       nests.set(f, inner)
-      visit(join(node, 'feats', f), f, inner, nests, cored)
+      visit(join(node, 'feats', f), f, inner, nests, cored, all)
     }
-    const under = (n) => [...list(join(n, 'grafts')), ...list(join(n, 'feats')).flatMap((f) => under(join(n, 'feats', f)))]
     for (const g of list(join(node, 'grafts'))) {
       if (existsSync(join(repo, node, 'grafts', g, 'sql'))) {
-        out.push({ dir: join(node, 'grafts', g, 'sql'), kind: 'graft', node, name: g, grafts: under(node), nests, cored })
+        out.push({ dir: join(node, 'grafts', g, 'sql'), kind: 'graft', node, name: g, grafts: all, nests, cored })
       }
     }
   }
-  apps.forEach((app) => visit(app, null, [], new Map(), []))
+  apps.forEach((app) => visit(app, null, [], new Map(), [], under(app)))
   return out
 }
 

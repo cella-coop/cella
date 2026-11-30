@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-11-24
+updated = 2026-11-30
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -11,8 +11,8 @@ Org is an app, the root node of a tree built by the six axioms of
 a core, which cannot be removed, the feats on it and the grafts that
 own the relationships between them. Every slice, a feat or a graft,
 owns its schema; a slice depends only on the cores of its lineage, and
-a graft on the feats it joins and the lower-order grafts at or below
-its node; every write is a command the notary logs, with a power and
+a graft on the feats it joins and the lower-order grafts, found by
+name; every write is a command the notary logs, with a power and
 a fold; and other slices use only a slice's contract, while only
 shells import its app. Its tree today:
 

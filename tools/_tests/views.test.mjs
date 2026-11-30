@@ -117,7 +117,7 @@ test('a contract\'s views are the contract rule\'s, never this one\'s', async ()
 test('a view core\'s migrations make keeps the same rule, since the app role reads it as a slice\'s', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-views-'))
   const core = async (sql) => {
-    const dir = join(repo, 'apps/org/core/ledger/sql')
+    const dir = join(repo, 'apps/org/core/feats/ledger/sql')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     writeFileSync(join(dir, '001.sql'), `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (member text, amount bigint);\nALTER TABLE ledger.line ENABLE ROW LEVEL SECURITY;\n${sql}`)

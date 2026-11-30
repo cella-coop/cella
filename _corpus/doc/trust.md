@@ -725,12 +725,12 @@ views, and nothing else on the host.
 A page reads it only through the port, which takes a report, never SQL,
 checks every view, field, join and value against the catalog of what the
 role reads, and refuses a personal field the report does not declare
-([the port](../../apps/org/core/analytics/index.md#the-check)). A report on a scoped view
+([the port](../../apps/org/core/feats/analytics/index.md#the-check)). A report on a scoped view
 reads for its reader alone: the server asks Postgres which circles the
 reader's mandates cover, by the row-level policies' own test, and the
 port filters the view to those circles' rows and the reader's own, and
 refuses a report on a scoped view that names no reader
-([the reader](../../apps/org/core/analytics/index.md#the-reader)). A
+([the reader](../../apps/org/core/feats/analytics/index.md#the-reader)). A
 custom report a member saves names no reader: it is a definition, and
 each run of it on its page asks Postgres again as whoever opens it, so a member whose mandate to read a circle ends reads no more
 of that circle's rows through a report they saved under it, and their
@@ -739,7 +739,7 @@ shared total of members' own figures is read only as the cells open
 books' disclosure values share with every member and those the reader's
 own permission opens, each other cell left out before the report sums
 it, so no total a run shows is had less a withheld cell
-([what is withheld](../../apps/org/core/analytics/index.md#what-is-withheld));
+([what is withheld](../../apps/org/core/feats/analytics/index.md#what-is-withheld));
 suppression stops that arithmetic, not a difference across two views
 over the same people or across time, nor inference from what a reader
 knows outside the books. Each run
@@ -804,7 +804,7 @@ What the build does not yet do, and what lifts each:
   only what Lanterne seeds: a table it leaves empty, such as a payroll
   plan's or a capital call's, is named unproven, not passed.
 - **A member of the scope is read from the seat alone.** Core's
-  structure is its members' ([circle](../../apps/org/core/circle/index.md#who-reads-the-structure)):
+  structure is its members' ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)):
   a member holds the member role, seated in the assembly by a tenure
   running on the verdict date. Core knows no feat, so it asks no
   membership whether the seat counts: a suspended member whose tenure
@@ -813,7 +813,7 @@ What the build does not yet do, and what lifts each:
   contract shares the structure by id to the analytics shell, read as
   its owner, as the shared-view rules allow.
 - **A published part is published whole.** What the coop publishes by
-  motion ([what the coop publishes](../../apps/org/core/circle/index.md#what-the-coop-publishes))
+  motion ([what the coop publishes](../../apps/org/core/feats/circle/index.md#what-the-coop-publishes))
   every person signed in reads, every row of the part, never a chosen
   circle's: a coop that publishes its seats shows who sits where by
   the address each seat keeps, and no name or other value the person

@@ -33,10 +33,10 @@ let
   # As the cluster's superuser, over its socket.
   as = cmd: "sudo -u postgres env PGHOST=/run/postgresql NODE_OPTIONS=${nodeOptions} ${cmd}";
   psql = db: sql: as ''psql -X -q -t -A -v ON_ERROR_STOP=1 -d ${db} -c "${sql}"'';
-  probe = db: port: as "PGDATABASE=${db} PGUSER=postgres node ${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/ts/_e2e/probe.ts http://127.0.0.1:${toString port}";
+  probe = db: port: as "PGDATABASE=${db} PGUSER=postgres node ${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/core/shells/web/_e2e/probe.ts http://127.0.0.1:${toString port}";
   scope = if kind == "scope" then "scope" else "demo";
-  probeTs = "${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/ts/_e2e/probe.ts";
-  sessionProbeTs = "${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/ts/_e2e/session-probe.ts";
+  probeTs = "${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/core/shells/web/_e2e/probe.ts";
+  sessionProbeTs = "${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/core/shells/web/_e2e/session-probe.ts";
   notice = "This is a prototype environment for demo purposes and can't be used for real work.";
   port = 3000;
 in

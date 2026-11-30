@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -127,7 +127,7 @@ arrives at rung 3.
   mark none; `seller`'s default, so an invoice keeps what the
   particulars said the moment it issued, and a motion replacing them
   changes the invoices issued once it applies and no invoice issued
-  before ([the coop's particulars](../../core/circle/index.md#the-coops-particulars)).
+  before ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
 - `invoice.payment`: received `at`, amount, method and the bank's
   reference, with a receipt; unique by invoice and reference.
 - `invoice.spend(series)`: the bounded write's spend. It takes the next

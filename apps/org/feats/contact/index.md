@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -22,7 +22,7 @@ role's lifecycle, and no client once the role is cleared.
 | address | `street`, `city`, `region?`, `postal_code`, `country` | `country` is ISO 3166-1 alpha-2 |
 
 A contact of kind `person` is a core person
-([person](../../core/person/index.md)), as a member or a worker is:
+([person](../../core/feats/person/index.md)), as a member or a worker is:
 `contact.contact.person` is a foreign key into `person.person`, the
 person's name, email and phone are core's, and the contact keeps what
 the coop knows of them as a CRM, their company, tags, address, client

@@ -1,4 +1,4 @@
-# The fold's scale tier each night (apps/org/rs/index.md, Gates): the
+# The fold's scale tier each night (apps/org/core/shells/cli/index.md, Gates): the
 # forge's server runs it over main's head every 24 hours, at a million
 # entries, and records the run as its own. Its full size, ten million
 # entries and about 44 GB, runs by hand, since it takes hours.

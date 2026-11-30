@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 # Lanterne
@@ -97,7 +97,7 @@ open motion on a quiet first hour; Tools' hosting move and its passed
 motion on a password manager.
 
 The coop lays its features out once
-([features](../../core/circle/index.md#features)), the founding's
+([features](../../core/feats/circle/index.md#features)), the founding's
 `[layout]` in `circle.toml`, the root's listing of menu items, each a
 collection of a feature, `feature.collection`, placed as the coop
 arranges it apart from the feature that provides it, under one of five
@@ -324,7 +324,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   least `{disclosure_contributors: 5 | more is stricter}` people put into
   it, none more than `{disclosure_largest: 50 % | less is stricter}` and
   no two more than `{disclosure_two: 80 % | less is stricter}`
-  ([open books](../../core/circle/index.md#open-books)); and its last
+  ([open books](../../core/feats/circle/index.md#open-books)); and its last
   two, `/83` and `/84`, the assembly's and coordination's collective
   `adopt-proposal`, Lanterne's own, by which a motion of either adopts
   a proposal. The internal
@@ -351,7 +351,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   VAT number and logo are `scope.toml`'s, which `cella seed` words as its
   particulars, a rule of the assembly the founding motion adopts as its
   last action, protected by the extraordinary assembly's procedure
-  ([the coop's particulars](../../core/circle/index.md#the-coops-particulars)):
+  ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)):
   its invoices print them, and the shell calls it Lanterne and draws its
   logo, a lantern whose amber glass glows on a teal tile, in the
   selector, the sign-in card and the gate. Its capital
@@ -440,7 +440,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   rent, 1 080 €, the assembly's and outside Brand's.
 - **Bills, a chain of mandates (ordered).** Who approves a supplier's
   bill below the manager is handed down three mandates deep, each
-  narrower than the one above ([circle](../../core/circle/index.md#lanterne)):
+  narrower than the one above ([circle](../../core/feats/circle/index.md#lanterne)):
   the annual assembly's m-2026-008, on 20 June 2026, grants coordination
   `approve-bill` up to 3 000 € a write; coordination's m-2026-009, on
   28 September, grants Operations, which keeps the suppliers,
@@ -503,7 +503,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
 ## The authority walk
 
 The authority model, walked in the running app from one scenario,
-`authority-walk` (`apps/org/ts/_e2e/authority-walk.test.ts`). Seed it
+`authority-walk` (`apps/org/core/shells/web/_e2e/authority-walk.test.ts`). Seed it
 and serve it:
 
 ```sh

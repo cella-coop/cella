@@ -13,7 +13,7 @@
 //
 // Prerequisites, once, in this checkout:
 //   nix develop -c cella db start   # builds the extension under .data/ext
-//   nix develop -c cella build      # the shell this serves, apps/org/ts/build
+//   nix develop -c cella build      # the shell this serves, apps/org/core/shells/web/build
 //
 // Then:
 //   nix develop -c node tools/qa/rooms.mjs
@@ -61,7 +61,7 @@ const ROOM_C = ['chloe@lanterne.example', 'malik@lanterne.example', 'sofia@lante
 // purpose, to prove the ejection itself without the same trade-off.
 const MAIN_BROWSER_IDLE_S = 90
 
-// The demo banner's own markup, as apps/org/ts/_e2e/demo.test.ts reads it.
+// The demo banner's own markup, as apps/org/core/shells/web/_e2e/demo.test.ts reads it.
 const strip = (html) => html.match(/<div class="demo[^>]*>[\s\S]*?<\/div>/)?.[0] ?? ''
 
 const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -329,7 +329,7 @@ async function main() {
   const mainPs = execFileSync('ps', ['-o', 'pid,rss,args', '--ppid', String(front.pid)], { encoding: 'utf8' })
     .split('\n')
     .slice(1)
-    .filter((l) => l.includes('apps/org/ts/build'))
+    .filter((l) => l.includes('apps/org/core/shells/web/build'))
   const roomRssMiB = mainPs.map((l) => Number(l.trim().split(/\s+/)[1]) / 1024)
   const frontRss = Number(execFileSync('ps', ['-o', 'rss=', '-p', String(front.pid)], { encoding: 'utf8' }).trim()) / 1024
   const roomsUp = mainPs.length

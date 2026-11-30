@@ -121,8 +121,8 @@
       lib = nixpkgs.lib;
       cargoToml = file: (builtins.fromTOML (builtins.readFile file)).package;
 
-      # The Rust workspace alone, its manifests and every `rs/` package under
-      # apps/ (the workspace's `apps/**/rs`), so a change elsewhere never
+      # The Rust workspace alone, its manifests and every package under
+      # apps/ with a Cargo.toml (the workspace's members), so a change elsewhere never
       # rebuilds the extension or the CLI.
       rsDirs =
         let
@@ -130,7 +130,7 @@
             lib.concatLists (lib.mapAttrsToList
               (name: type:
                 if type != "directory" || builtins.elem name [ "ts" "sql" "node_modules" "fixtures" "_tests" "_e2e" ] then [ ]
-                else if name == "rs" && builtins.pathExists (dir + "/rs/Cargo.toml") then [ (dir + "/rs") ]
+                else if builtins.pathExists (dir + "/${name}/Cargo.toml") then [ (dir + "/${name}") ]
                 else walk (dir + "/${name}"))
               (builtins.readDir dir));
         in
@@ -144,8 +144,8 @@
       # targets are stubbed empty for cargo to load the workspace.
       pgSrc = lib.fileset.toSource {
         root = ./.;
-        fileset = lib.fileset.unions ([ ./Cargo.toml ./Cargo.lock ./apps/org/rs/Cargo.toml ]
-          ++ lib.filter (d: d != ./apps/org/rs) rsDirs);
+        fileset = lib.fileset.unions ([ ./Cargo.toml ./Cargo.lock ./apps/org/core/shells/cli/Cargo.toml ]
+          ++ lib.filter (d: d != ./apps/org/core/shells/cli) rsDirs);
       };
 
       # The notary's version before this one: the one its upgrade script
@@ -171,8 +171,8 @@
         src = pgSrc;
         cargoLock.lockFile = ./Cargo.lock;
         postPatch = ''
-          mkdir -p apps/org/rs/src
-          touch apps/org/rs/src/lib.rs apps/org/rs/src/main.rs
+          mkdir -p apps/org/core/shells/cli/src
+          touch apps/org/core/shells/cli/src/lib.rs apps/org/core/shells/cli/src/main.rs
         '';
         cargo-pgrx = cargoPgrx pkgs;
         postgresql = pkgs.postgresql_18;
@@ -223,7 +223,7 @@
           (lib.fileset.fileFilter (f: f.hasExt "md") ./tools)
           (lib.fileset.fileFilter
             (f: lib.hasSuffix ".test.ts" f.name && !builtins.elem (lib.removeSuffix ".test.ts" f.name) stories)
-            ./apps/org/ts/_e2e)
+            ./apps/org/core/shells/web/_e2e)
         ]);
 
       # The org app's source as a host runs it: the npm workspace, the
@@ -271,7 +271,7 @@
           nativeBuildInputs = [ pkgs.nodejs pkgs.pnpm pkgs.pnpmConfigHook pkgs.makeWrapper ];
           buildPhase = ''
             runHook preBuild
-            (cd apps/org/ts && pnpm exec vite build)
+            (cd apps/org/core/shells/web && pnpm exec vite build)
             runHook postBuild
           '';
           installPhase = ''
@@ -284,7 +284,7 @@
               --unset CELLA_DEV \
               --prefix PATH : ${lib.makeBinPath runtime}
             makeWrapper ${pkgs.nodejs}/bin/node $out/bin/cella-server \
-              --add-flags $out/share/cella/apps/org/ts/build \
+              --add-flags $out/share/cella/apps/org/core/shells/web/build \
               --set-default HOST 127.0.0.1 \
               --set-default PORT 3000 \
               --set-default PROTOCOL_HEADER x-forwarded-proto \

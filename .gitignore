@@ -4,6 +4,6 @@ result
 .data/
 .pgrx/
 .svelte-kit/
-apps/org/ts/build/
+apps/org/core/shells/web/build/
 apps/site/dist/
 apps/site/.astro/

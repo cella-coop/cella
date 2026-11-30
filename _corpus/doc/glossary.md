@@ -28,9 +28,9 @@ updated = 2026-11-25
 | **e2e test** | a scenario across slices, in an app root's `_e2e/`, run by `cella test e2e` on a seeded mock coop |
 | **analytical contract** | a slice's `sql/analytics.sql`: the views it agrees to share with the analytics shell, which reads them as `cella_analytics`, the role granted those views and nothing else |
 | **analytics shell** | the DuckDB 2.0 server per scope that attaches its database read-only as `cella_analytics`, serves it on localhost behind a token, and runs every report; `cella analytics` runs it |
-| **analytics port** | `core/analytics`: a report definition checked against the views the slices publish, and the shell's implementation of it, which runs each report on one snapshot stamped with the log's head |
+| **analytics port** | `core/feats/analytics`: a report definition checked against the views the slices publish, and the shell's implementation of it, which runs each report on one snapshot stamped with the log's head |
 | **increment** | a chunk of build work; never a slice |
-| **shell** | an entry point outside the tree that imports every slice and serves its calls: the web shell, the org app's SvelteKit root, `apps/org/ts`, which mounts every slice's collections and pages and holds the routes and no feature of its own; the cli shell; the analytics shell |
+| **shell** | an entry point outside the tree that imports every slice and serves its calls: the web shell, the org app's SvelteKit root, `apps/org/core/shells/web`, which mounts every slice's collections and pages and holds the routes and no feature of its own; the cli shell; the analytics shell |
 | **inbox** | what waits on the acting person, each ask linking to where it is done: stances, approvals, an invitation, meetings to answer, mentions |
 | **home** | the sidebar's group above the sections, the Inbox and Activity; `/` lands on the Inbox, and the coop's dashboard of pinned widgets is retired |
 | **collection** | what a feat holds, as the shell lists it, one route each (`/invoices`); a graft extends the collections of the feats it joins |

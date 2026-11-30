@@ -12,7 +12,7 @@
 // the hyphenated word is not.
 //
 // The site and the diagrams are the site's check's, which the org's never
-// reads (apps/org/rs/index.md, Gates), so each reads its own half: by
+// reads (apps/org/core/shells/cli/index.md, Gates), so each reads its own half: by
 // default every path but apps/site/ and packages/diagrams/, with --site
 // those alone.
 //

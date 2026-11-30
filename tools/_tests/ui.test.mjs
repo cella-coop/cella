@@ -49,8 +49,8 @@ test('a const holding an empty, mutable container is refused too, wherever it si
 
 test('a slice\'s own models, and the shell\'s lib past its server, are read for module-level mutable state too; the shell\'s server keeps a pool or a cache on purpose', () => {
   assert.match(problems('apps/org/feats/invoice/core/ts/src/models/invoice.ts', 'let seen = null\n', false)[0], /module-level mutable state/)
-  assert.match(problems('apps/org/ts/src/lib/writes.ts', 'const seen = new Map()\n', false)[0], /module-level mutable state/)
-  assert.deepEqual(problems('apps/org/ts/src/lib/server/db.ts', 'const pool = new Map()\n', false), [])
+  assert.match(problems('apps/org/core/shells/web/src/lib/writes.ts', 'const seen = new Map()\n', false)[0], /module-level mutable state/)
+  assert.deepEqual(problems('apps/org/core/shells/web/src/lib/server/db.ts', 'const pool = new Map()\n', false), [])
 })
 
 test('a client layer importing a server layer is refused', () => {
@@ -119,7 +119,7 @@ test('legacy Svelte and SvelteKit forms are refused, wherever they are written',
     assert.equal(found.length, 1, `${text}: ${found}`)
     assert.match(found[0], message)
   }
-  assert.match(problems('apps/org/ts/src/routes/theme/+server.ts', "import { invalidateAll } from '$app/navigation'\n", false)[0], /uses invalidateAll; use refreshAll/)
+  assert.match(problems('apps/org/core/shells/web/src/routes/theme/+server.ts', "import { invalidateAll } from '$app/navigation'\n", false)[0], /uses invalidateAll; use refreshAll/)
 })
 
 test('the forms that replace them pass, and prose that names them does not trip the check', () => {
@@ -131,7 +131,7 @@ test('the forms that replace them pass, and prose that names them does not trip 
 })
 
 test('a collection page renders the Collection alone', () => {
-  const path = 'apps/org/ts/src/routes/[collection]/+page.svelte'
+  const path = 'apps/org/core/shells/web/src/routes/[collection]/+page.svelte'
   const only = component("  import { Collection } from '@cella/org-ui'", '{#snippet loading()}<Skeleton title="x" />{/snippet}\n<svelte:boundary pending={loading}>\n  {#snippet failed(e)}<Failed error={e} />{/snippet}\n  {#if mounted}\n  <!-- one view -->\n  {#key data.name}\n    <Collection title="x" status={[a].filter((s) => s !== undefined)} />\n  {/key}\n  {/if}\n</svelte:boundary>')
   assert.deepEqual(problems(path, only, false), [])
   const beside = component("  import { Collection, Stats } from '@cella/org-ui'", '<Stats items={[]} />\n<Collection title="x" />\n<div>totals</div>')
@@ -142,7 +142,7 @@ test('a collection page renders the Collection alone', () => {
 })
 
 test('an item page renders the Detail and its slices\' blocks alone', () => {
-  const path = 'apps/org/ts/src/routes/[collection]/[id]/+page.svelte'
+  const path = 'apps/org/core/shells/web/src/routes/[collection]/[id]/+page.svelte'
   const only = component("  import { Detail } from '@cella/org-ui'", '<svelte:boundary>\n  {#snippet failed(e)}<Failed error={e} />{/snippet}\n{#snippet header()}\n  <w.block data={d} />\n{/snippet}\n{#if page}\n  <Detail title="x">\n    {#each blocks as b}<b.block data={d} />{/each}\n  </Detail>\n{/if}\n</svelte:boundary>')
   assert.deepEqual(problems(path, only, false), [])
   const listing = component("  import { Collection, Detail } from '@cella/org-ui'", '<Detail title="x">\n  {#if scope}<Collection tab="tasks" />{/if}\n</Detail>')
@@ -202,19 +202,19 @@ test('a rule that sets outline: none without the focus ring is refused, in a sty
 
 test('a route\'s server load or actions, or a universal load, is refused; an endpoint passes', () => {
   for (const file of ['+page.server.ts', '+layout.server.ts', 'sign-in/+page.server.ts', '[collection]/[id]/+layout.server.ts']) {
-    const path = `apps/org/ts/src/routes/${file}`
+    const path = `apps/org/core/shells/web/src/routes/${file}`
     const found = problems(path, 'export const load = () => ({})\n', false)
     assert.equal(found.length, 1, `${found}`)
     assert.match(found[0], /is a route's server load or actions; read through a query/)
     assert.match(problems(path, 'export const actions = { default: () => {} }\n', false)[0], /server load or actions/)
   }
   for (const text of ['export const load = () => ({})\n', 'export async function load() {\n  return {}\n}\n', 'const load = () => ({})\nexport { load }\n']) {
-    assert.match(problems('apps/org/ts/src/routes/settings/[page]/+page.ts', text, false)[0], /exports a load; read through a query/)
-    assert.match(problems('apps/org/ts/src/routes/+layout.ts', text, false)[0], /exports a load/)
+    assert.match(problems('apps/org/core/shells/web/src/routes/settings/[page]/+page.ts', text, false)[0], /exports a load; read through a query/)
+    assert.match(problems('apps/org/core/shells/web/src/routes/+layout.ts', text, false)[0], /exports a load/)
   }
-  assert.deepEqual(problems('apps/org/ts/src/routes/+layout.ts', 'export const ssr = true\n', false), [], 'a route option is no load')
-  assert.deepEqual(problems('apps/org/ts/src/routes/search/+server.ts', "export const GET = () => new Response('[]')\n", false), [])
-  assert.deepEqual(problems('apps/org/ts/src/lib/server/load.ts', 'export const load = () => ({})\n', false), [], 'only a route file is a route')
+  assert.deepEqual(problems('apps/org/core/shells/web/src/routes/+layout.ts', 'export const ssr = true\n', false), [], 'a route option is no load')
+  assert.deepEqual(problems('apps/org/core/shells/web/src/routes/search/+server.ts', "export const GET = () => new Response('[]')\n", false), [])
+  assert.deepEqual(problems('apps/org/core/shells/web/src/lib/server/load.ts', 'export const load = () => ({})\n', false), [], 'only a route file is a route')
 })
 
 test('never native components: a native select, date or time input, checkbox, radio or visible file input in the org app is refused by name; the UI core\'s pass', () => {
@@ -259,7 +259,7 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   // the kit itself, the UI core, draws its own elements and classes
   assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Card.svelte', component('', '<div class="card" />'), true), [])
   // a shell's own root composes a slice's app; it is no slice itself
-  assert.deepEqual(problems('apps/org/ts/src/routes/specimens/blocks/+page.svelte', component('', '<div class="block" />'), false), [])
+  assert.deepEqual(problems('apps/org/core/shells/web/src/routes/specimens/blocks/+page.svelte', component('', '<div class="block" />'), false), [])
   // core body's own editing chrome and a mention's card draw only the
   // kit's components now: the same markup there is refused like any
   // other slice's

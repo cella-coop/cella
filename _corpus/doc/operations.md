@@ -8,7 +8,7 @@ updated = 2026-11-21
 What a host does to run a scope and keep it: the server's settings, its
 analytics shell, its two keys and their rotation, backups and a restore,
 and upgrades. Every
-task is a `cella` command ([the CLI](../../apps/org/rs/index.md)) or a
+task is a `cella` command ([the CLI](../../apps/org/core/shells/cli/index.md)) or a
 Postgres one. A NixOS host runs its scopes by the flake's module
 ([packaging](#packaging)); the rest of its configuration, its proxy, its
 TLS and its own backup, lives with the host, not here.
@@ -33,7 +33,7 @@ with `ALTER DATABASE … SET`. Nothing else of the coop is a host's: its
 name, its legal name and the mentions its invoices print are its
 particulars, a policy its assembly adopts by motion, which `cella seed`
 carries in by the founding motion from the fixture's `scope.toml`
-([the coop's particulars](../../apps/org/core/circle/index.md#the-coops-particulars)).
+([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-coops-particulars)).
 An invoice keeps the mentions as they stand when it issues, so a seat
 that moves changes the invoices issued after the move and never the PDF
 of one issued before
@@ -242,7 +242,7 @@ until its lock moves.
 
 A release is judged before it deploys, not when it merges. A merge waits
 on the org's check, the e2e scenarios its change reaches in Chromium and
-the site's check ([the CLI's gates](../../apps/org/rs/index.md#gates));
+the site's check ([the CLI's gates](../../apps/org/core/shells/cli/index.md#gates));
 the whole suite in Chromium, Firefox and WebKit runs on each push of
 main, where a red is fixed first, and again on the release's commit
 before it deploys, with cella's module, demo and visitors VM tests and
@@ -279,7 +279,7 @@ built with adapter-node, its node modules (a fixed-output fetch of the
 pnpm store the lockfile names, whose hash the flake holds and a change
 to the lockfile changes), the tree it migrates and seeds from, and the
 `cella` CLI, which runs from that tree as from a checkout built already
-([the CLI](../../apps/org/rs/index.md#on-the-path)), with Postgres 18's
+([the CLI](../../apps/org/core/shells/cli/index.md#on-the-path)), with Postgres 18's
 client binaries, node and DuckDB with the extensions the analytics shell
 loads. Its tree leaves out what it never reads, at build or at run
 time: the slices' and the tools' unit tests, the markdown docs, and
@@ -459,7 +459,7 @@ front hands the room's server each browser's id, a one-way hash of its
 cookie, never the cookie itself (`x-cella-browser`), which its member
 leases are bound to, gated on being in a room at all, never a shared
 demo's single copy, which has none to hand: a fixture member is one
-browser's at a time there (`apps/org/ts/src/lib/server/leases.ts`), a
+browser's at a time there (`apps/org/core/shells/web/src/lib/server/leases.ts`), a
 sign-in naming no browser id refused outright rather than let through
 unleased, a second browser's refused it until the first signs out or
 goes 15 minutes unseen, when the lease is freed and that browser counts

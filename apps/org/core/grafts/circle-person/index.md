@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -9,8 +9,8 @@ that know nothing of each other
 Every person and every device names its owning circle, `circle`, as
 every record does, and is read by it ([owning
 circle](../../../../../_corpus/doc/architecture.md#sql)); the people
-([person](../../person/index.md)), knowing no circle, name it as text,
-and this graft binds it to the circles ([circle](../../circle/index.md))
+([person](../../feats/person/index.md)), knowing no circle, name it as text,
+and this graft binds it to the circles ([circle](../../feats/circle/index.md))
 and puts the people's tables under the circles' row-level policies. And
 it holds who may act ([who may act](#who-may-act)), since that reads
 the seats and the people both.
@@ -26,7 +26,7 @@ is:
   device enrolled with no circle named is the assembly's; and the
   people's tables under row-level security, enabled and forced, with the
   policies the circles put a slice's table under as it is made
-  (`circle.scoped`, [reading](../../circle/index.md#reading)): a person
+  (`circle.scoped`, [reading](../../feats/circle/index.md#reading)): a person
   and a device under `circle`, read by their owning circle, and
   `person.rights`, a registry, under `registry`, which every reader
   reads. The circles' event trigger passes the people's schema by, as it
@@ -46,8 +46,8 @@ row-level policies or to bind its `circle` to its owning circle
 
 Whether a seat counts on a day, and so who may use a power: the seats
 and the mandates are the circles'
-([circle](../../circle/index.md#seats)), the people and the rights they
-hold as such the people's ([person](../../person/index.md)), and what
+([circle](../../feats/circle/index.md#seats)), the people and the rights they
+hold as such the people's ([person](../../feats/person/index.md)), and what
 reads both is here, in core, so no feat outside it holds the authority
 and removing one changes no other slice's authorization.
 
@@ -72,7 +72,7 @@ and removing one changes no other slice's authorization.
   every seat holds, has a mandate in force for the power, not revoked
   by the day, whose scope covers `about`, the owning circle of the
   record a write concerns (`circle.covers`, [core's
-  scope](../../circle/index.md#mandates)), within its `limit` when the
+  scope](../../feats/circle/index.md#mandates)), within its `limit` when the
   write carries an amount. A mandate marking no scope covers every
   circle's records; one on a circle (`{scope: web}`) that circle's
   alone; one on `own` those of the circle of the seat it is held by, so
@@ -100,7 +100,7 @@ and removing one changes no other slice's authorization.
   (`cella.authority`, which this graft registers): on the verdict date
   it says in which circles the reader holds `read`, or a power a feat
   names as reading its rows in `cella.reading`
-  ([reading](../../circle/index.md#reading)), and it finds no right.
+  ([reading](../../feats/circle/index.md#reading)), and it finds no right.
 - `circle_person.rights(person, day)`: the rights in force in
   `circle.right` the person holds on the day, where core's person says
   they are one of the people each names (`person.holds`). It is the one
@@ -114,7 +114,7 @@ and removing one changes no other slice's authorization.
   the power by a right, with no seat: a right `rights` gives them on the
   day, within its `limit`. A right lets each act on what is their own,
   which the feat's guard checks, so it opens no one else's rows to read
-  ([rights](../../circle/index.md#rights)). A right reaches the whole
+  ([rights](../../feats/circle/index.md#rights)). A right reaches the whole
   coop.
 - `circle_person.register_owning(op, fn, owner)`: a slice registers in
   `circle_person.owning` how an action of its reads the owning circle of

@@ -114,3 +114,12 @@ test('the run that mends it applies the migration and publishes the views again'
   assert.equal((await query('SELECT id FROM migration.applied')).length, 3)
   assert.deepEqual(await query('SELECT amount FROM ledger.total', 'cella_analytics'), [{ amount: '151' }])
 })
+
+test('a core feat publishes its contract from core/feats/<feat>/sql/, as the analytics port does the log\'s head', async () => {
+  const core = join(tree, 'apps/org/core/feats/pulse/sql')
+  write(join(core, '001-pulse.sql'), "CREATE SCHEMA pulse;\nCREATE TABLE pulse.beat (n int);\nINSERT INTO pulse.beat VALUES (7);\n")
+  write(join(core, 'analytics.sql'), 'CREATE VIEW pulse.head AS SELECT max(b.n) AS n FROM pulse.beat b;\n')
+  const run = migrate()
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(await query('SELECT n FROM pulse.head', 'cella_analytics'), [{ n: 7 }])
+})

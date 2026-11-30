@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-11-19
+updated = 2026-12-01
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -9,8 +9,8 @@ core feats that know nothing of each other
 A mandate, a right, open books' disclosure values, the publication and
 the coop's particulars are each a policy's: a sentence a circle adopted by motion, its values
 marked in it. The circles keep them in their own tables by the policy's
-id ([circle](../../circle/index.md#mandates)), and the register keeps
-the policy ([policy](../../policy/index.md)); this graft reads the one
+id ([circle](../../feats/circle/index.md#mandates)), and the register keeps
+the policy ([policy](../../feats/policy/index.md)); this graft reads the one
 and writes the other, through the circles' writes.
 
 ## Schema
@@ -31,7 +31,7 @@ and writes the other, through the circles' writes.
   them under: a member of the scope, a write's transaction and anyone
   signed in while the coop publishes its register read every policy,
   its wordings and its values ([who reads the
-  structure](../../circle/index.md#who-reads-the-structure)), and the
+  structure](../../feats/circle/index.md#who-reads-the-structure)), and the
   forms and their defaults are registries every reader reads. And
   `circle_policy.says(id)`, a policy's legal wording as it reads, to
   whoever reads the register, by the register's own `policy.says`, which

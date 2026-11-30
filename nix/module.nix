@@ -538,7 +538,7 @@ in
             WorkingDirectory = "/run/cella-${name}";
             ExecStart = lib.concatStringsSep " " ([
               "${cella} demo serve --template ${template s}"
-              "--server ${cfg.package}/share/cella/apps/org/ts/build --"
+              "--server ${cfg.package}/share/cella/apps/org/core/shells/web/build --"
               "--port ${toString s.port}"
               "--sockets /run/cella-${name}"
               "--trust-proxy"

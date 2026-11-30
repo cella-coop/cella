@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -87,7 +87,7 @@ membership feat checks it.
 | Power | Lanterne |
 |---|---|
 | `edit-task` | every member, through the `member` role's mandate |
-| `discuss` | the participants of the task's circle, every seat in it ([circle](../../core/circle/index.md#the-participant-role)) |
+| `discuss` | the participants of the task's circle, every seat in it ([circle](../../core/feats/circle/index.md#the-participant-role)) |
 
 ## Invariants
 
@@ -163,7 +163,7 @@ first, in core body's `Thread`, with the box that posts a comment and
 its mention picker; one who may not discuss the task reads the threads
 and has no box. A mention of a person is a row of their Inbox until
 they reply in its thread or it is resolved ([the
-inbox](../../core/person/index.md#shell)). Its page is laid out as
+inbox](../../core/feats/person/index.md#shell)). Its page is laid out as
 `body` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)), and
 it has no tab of its own.

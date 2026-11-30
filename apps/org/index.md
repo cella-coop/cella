@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-11-30
+updated = 2026-12-01
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -24,30 +24,29 @@ shells import its app. Its tree today:
   `sign` (a device's signature on a command), `vat`, `pdf` and `ui`
   (the shell's tokens and components, [its doc](core/ui/index.md)).
   `notary` is the layer under every slice, the `cella` Postgres
-  extension over them. Its **core feats** each own a schema: `circle`,
-  `person`, `policy` and `analytics` (the port reports are read
-  through, [its doc](core/analytics/index.md)); no core feat uses
-  another, and the **core grafts** in `core/grafts/`, `circle-person`
-  and `circle-policy`, join those that meet.
+  extension over them; no lib imports a feat. Its **core feats**, in
+  `core/feats/`, each own a schema: `circle`, `person`, `policy` and
+  `analytics` (the port reports are read through, [its
+  doc](core/feats/analytics/index.md)); a core feat uses only core's libs
+  and the notary, and the **core grafts** in `core/grafts/`,
+  `circle-person` and `circle-policy`, join those that meet. Its
+  **shells**, in `core/shells/`, are the node's root: `cli` is `cella`,
+  the CLI that runs every development and production task ([its
+  doc](core/shells/cli/index.md)), and `web` the web shell, the
+  SvelteKit 3 app that mounts every slice and serves its calls.
 - `feats/` holds the feats on org's node, one domain each; none imports
   another, and each can be removed with its subtree and the grafts that
   join it.
 - `grafts/` holds the grafts joining them, each in the lowest node that
   holds all its feats.
-- `rs/` is `cella`, the CLI that runs every development and production
-  task ([its doc](rs/index.md)).
-- `ts/` is the web shell, the SvelteKit 3 app that mounts every slice
-  and serves its calls.
 - The analytics shell, a DuckDB 2.0 server that `cella analytics` runs
   beside Postgres, reads the views the slices publish for every report
   ([architecture](../../_corpus/doc/architecture.md#the-analytics-shell)).
 
 That tree is today's. The axioms' target, which [the target
 tree](../../_corpus/doc/architecture.md#the-target-tree) maps path by
-path, lays core out as a node, `core/libs/`, `core/feats/` and
-`core/grafts/`; a leaf feat's folders as its layers; and the shells
-under `shells/`, `ts/` as `shells/web/`, `rs/` as `shells/cli/` and the
-analytics shell as `shells/analytics/`.
+path, lays core's libraries out in `core/libs/`; a leaf feat's folders
+as its layers; and the analytics shell in `core/shells/analytics/`.
 
 ## The shell
 
@@ -55,7 +54,7 @@ analytics shell as `shells/analytics/`.
 is the Inbox, what waits on the acting person, its count beside it,
 where `/` lands, and Activity, the log. Each feat's collection is a page
 in the sidebar where the circle the member is in enabled its feature,
-under the circle's accordions ([features](core/circle/index.md#features));
+under the circle's accordions ([features](core/feats/circle/index.md#features));
 the platform's are Settings', the member's Devices
 under Personal and the coop's Imports under Organization, and Files is
 reached by the command menu ([the shell](core/ui/index.md#components)).
@@ -152,15 +151,15 @@ markup whose script has not run yet.
 ## Feats
 
 Circles, roles, tenures and mandates are core, as groups are in standard
-RBAC: `core/circle`, which every feat builds on, holds the circles, their
+RBAC: `core/feats/circle`, which every feat builds on, holds the circles, their
 roles, the seats read from their members and the tenures of each role,
 and the mandates and rights, and their page in the sidebar
-([circle](core/circle/index.md)).
+([circle](core/feats/circle/index.md)).
 
-People are core too: `core/person` holds everyone the coop knows, by
+People are core too: `core/feats/person` holds everyone the coop knows, by
 the address they sign with, their devices and the keyring, the rights
 registry, and the Inbox, what waits on the acting person
-([person](core/person/index.md)). Every feat's rows may name a core
+([person](core/feats/person/index.md)). Every feat's rows may name a core
 person, as they name a circle.
 
 Org's feats sit under `feats/`, every one top-level: a person is a

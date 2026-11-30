@@ -22,7 +22,7 @@
 // the same per-address and host limits a copy made does. A room holds
 // more than one browser at once; its member leases, one fixture member a
 // browser at a time, are the server behind its socket's
-// (`apps/org/ts/src/lib/server/leases.ts`), told each browser by an id
+// (`apps/org/core/shells/web/src/lib/server/leases.ts`), told each browser by an id
 // the front derives from its cookie, a one-way hash, never the cookie
 // itself. A browser unseen 15 minutes counts as gone from its room, for
 // its cap and for Reset now, and its server's own idle sweep frees the
@@ -111,7 +111,7 @@ const IDENT = /^[a-z_][a-z0-9_]{0,40}$/
 const template = flag('--template')
 const server = flag('--server')
 if (!template || !IDENT.test(template) || !server) {
-  throw new Error('demo serve: --template NAME (the template database) and --server DIR (the built shell, apps/org/ts/build)')
+  throw new Error('demo serve: --template NAME (the template database) and --server DIR (the built shell, apps/org/core/shells/web/build)')
 }
 const prefix = flag('--prefix', `${template.replace(/_template$/, '')}_v`)
 if (!IDENT.test(prefix)) {
@@ -1201,7 +1201,7 @@ async function handle(req, res) {
   }
   // Which browser this is, to the room's server alone: a one-way hash of
   // its cookie, which member leases are bound to
-  // (`apps/org/ts/src/lib/server/leases.ts`), never the cookie itself.
+  // (`apps/org/core/shells/web/src/lib/server/leases.ts`), never the cookie itself.
   headers['x-cella-browser'] = createHash('sha256').update(cookie).digest('hex')
   // Its own scheme, so the copy's server, which trusts this header alone
   // for its origin (`PROTOCOL_HEADER`), never assumes the `https` its kit

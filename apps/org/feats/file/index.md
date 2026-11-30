@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'
@@ -120,7 +120,7 @@ how an upload and a stored personal file fold.
 
 ## Reads
 
-Who reads a file at all, its name, class and bytes, is `file.opens`'s guard made a row-level policy (`sql/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. The parts are read only through `file.file`, so its policy holds. A write's transaction reads every file.
+Who reads a file at all, its name, class and bytes, is `file.opens`'s guard made a row-level policy (`sql/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. The parts are read only through `file.file`, so its policy holds. A write's transaction reads every file.
 
 ## Shell
 

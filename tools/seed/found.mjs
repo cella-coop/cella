@@ -29,7 +29,7 @@
 
 import { anchor, createDoc, edits, outline } from '../../apps/org/core/body/ts/src/models/index.ts'
 import { fill } from '../../apps/org/feats/document/core/ts/src/models/index.ts'
-import { departures, inOrder } from '../../apps/org/core/policy/ts/src/index.ts'
+import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/src/index.ts'
 import { fixture, signer } from '../../apps/org/core/sign/ts/src/index.ts'
 import { found } from '../../apps/org/grafts/membership-motion/ts/src/handlers/found.ts'
 import { snapshot, work } from './work.mjs'
@@ -46,7 +46,7 @@ const receipt = `nextval('cella.receipt_seq')`
 // The coop's particulars as a rule of its assembly, worded from
 // scope.toml: what it is called, and its legal name, form, capital, seat,
 // SIREN, registry, VAT number and logo where it names them, each marked once
-// ([the coop's particulars](../../apps/org/core/circle/index.md#the-coops-particulars)).
+// ([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-coops-particulars)).
 // The founding motion adopts it as its last action, protected by the
 // procedure that amends the statutes where the motion adopts one
 // (`{procedure: extraordinary}`), as Lanterne's does. Answers the

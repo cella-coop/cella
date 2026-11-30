@@ -98,7 +98,7 @@ function buildTemplate(socketDir) {
 
 async function startFront(socketDir, port, flags) {
   const base = `http://127.0.0.1:${port}`
-  const child = spawn('cella', ['demo', 'serve', '--template', 'demo_template', '--server', join(repo, 'apps/org/ts/build'), '--port', String(port), '--host', '127.0.0.1', ...flags], {
+  const child = spawn('cella', ['demo', 'serve', '--template', 'demo_template', '--server', join(repo, 'apps/org/core/shells/web/build'), '--port', String(port), '--host', '127.0.0.1', ...flags], {
     cwd: repo,
     env: { ...process.env, PGHOST: socketDir, PGUSER: 'postgres', PGDATABASE: 'postgres' },
     stdio: ['ignore', 'pipe', 'pipe'],

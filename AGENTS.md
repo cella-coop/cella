@@ -66,11 +66,13 @@ feats.**
   out of a slice's schema are its record's owning circle, a grantee and
   core's people; the graft's schema holds the junction.
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
-  core feat uses no other core feat.** It uses its core's libs and its
-  ancestors' cores; core feats that use one another are joined by a
-  core graft in `core/grafts/`, as `circle-policy` joins the circles to
-  the policy register
-  ([core grafts](_corpus/doc/architecture.md#core-grafts)).
+  core feat uses no other core feat.** A core feat, in `core/feats/`,
+  uses only its core's libs, the notary among them, and its ancestors'
+  cores; core feats that use one another are joined by a core graft in
+  `core/grafts/`, as `circle-policy` joins the circles to the policy
+  register, and a lib imports no feat
+  ([core grafts](_corpus/doc/architecture.md#core-grafts)). The shells
+  sit in `core/shells/`.
 
 ### 3. Grafting
 
@@ -119,9 +121,9 @@ that join it.**
   every optional slice pruned.
 - *convention*: who may act is core. **Circles, roles, tenures and
   mandates are core**, as groups are in standard RBAC:
-  `apps/org/core/circle`, a core feat, never one of `feats/`
+  `apps/org/core/feats/circle`, a core feat, never one of `feats/`
   ([circles are core](_corpus/doc/architecture.md#circles-are-core)).
-  **People are core** too: `apps/org/core/person`, a core feat, never
+  **People are core** too: `apps/org/core/feats/person`, a core feat, never
   one of `feats/`; a membership, an employment or a comment names a
   core person as a feat's row names a circle ([people are
   core](_corpus/doc/architecture.md#people-are-core)).
@@ -209,7 +211,7 @@ a node's core only when it spans everything below.
   judges each feat it concerns, a graft's every one it joins, enabled
   in the circle its payload names; core's writes and the motion's own
   are never refused by it, and no slice checks it again
-  ([features](apps/org/core/circle/index.md#features)).
+  ([features](apps/org/core/feats/circle/index.md#features)).
 - *convention*: the handler checks the permission; never re-implement a
   guard in TypeScript.
 - *convention*: **A guard refuses as early as it can and says what
@@ -366,7 +368,7 @@ entries.**
 ## Workflow
 
 - `cella` is the one entry point for every development and production task
-  ([the CLI](apps/org/rs/index.md)); add a task to it, never a script
+  ([the CLI](apps/org/core/shells/cli/index.md)); add a task to it, never a script
   beside it. `cella check` runs the feat check, the fixture check, the type
   check, `cargo check` and clippy. Keep it green before a commit; never
   `--no-verify`.

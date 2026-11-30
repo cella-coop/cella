@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-11-19
+updated = 2026-12-01
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -9,7 +9,7 @@ members, 70 to 85 % of them, but not all: a new hire works a year before
 they may apply to join by right, and some never ask to.
 Employment is a feat of the app whose rows name a core person, as a
 feat's rows name a circle: who a worker is, their name and their
-devices, is core's person's ([person](../../core/person/index.md)).
+devices, is core's person's ([person](../../core/feats/person/index.md)).
 Membership is the `membership` feat's, which it knows nothing of; pay is the `payslip` feat's and time the
 `timesheet` feat's. This feat holds what makes someone a worker, so the
 time they log and the pay they draw rest on their employment, not on
@@ -84,7 +84,7 @@ which the `payslip` feat holds, so the power has no limit.
   logs their own time, claims their expenses and, once employed a year,
   applies to join, from the first day of
   their contract to its last
-  ([rights](../../core/circle/index.md#rights)).
+  ([rights](../../core/feats/circle/index.md#rights)).
 
 ## Schema
 

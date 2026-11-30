@@ -3,14 +3,18 @@
 // pnpm already read, never a list kept by hand.
 //
 // A node's core holds its libraries, one package each (core/<lib>/rs|ts),
-// or is one package itself (core/rs|ts); it is what its feats inherit.
+// or is one package itself (core/rs|ts); its feats, core/feats/<feat>/ts;
+// the grafts joining them, core/grafts/<graft>/ts; and its shells,
+// core/shells/<shell>, which are its root. It is what its feats inherit.
 //
 //   a package in      may depend on
-//   a node's core     its own core's packages; its ancestors' cores; but
-//                     a core feat, a core package with SQL of its own
-//                     (the notary's aside), is depended on by no other
-//                     core feat nor core library, and by a core graft
-//                     only if it joins it
+//   a core library    its own core's libraries; its ancestors' cores; never
+//                     a feat, nor a core graft
+//   a core feat       its own core's libraries, the notary among them; its
+//                     ancestors' cores; never another core feat, nor a core
+//                     graft
+//   a core graft      its own core's libraries, the core feats it joins
+//                     and its ancestors' cores
 //   a graft           the cores of the feats it joins and of their
 //                     ancestors; the grafts that join a proper subset of
 //                     its feats, found by name wherever they sit (the
@@ -101,6 +105,14 @@ const below = (node, under) => node === under || ancestors(node).includes(under)
 // Where a package sits on the tree, from the directory holding its manifest.
 const place = (dir) => {
   const up = dirname(dir)
+  // A shell, `core/shells/<shell>`: the node's root.
+  if (basename(up) === 'shells' && basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
+    return { kind: 'root', node: dirname(dirname(up)), shell: basename(dir) }
+  }
+  // A core feat, `core/feats/<feat>/<lang>`.
+  if (basename(dirname(up)) === 'feats' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
+    return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up), feat: true }
+  }
   if (basename(up) === 'core' && isNode(dirname(up))) {
     return { kind: 'core', node: dirname(up) }
   }
@@ -120,13 +132,13 @@ const place = (dir) => {
   return null
 }
 
-// A core feat: a core package whose directory holds SQL of its own, the
-// notary's aside, which is the layer under every slice and no feat.
-const coreFeat = (p) => p.kind === 'core' && p.lib && p.lib !== 'notary' && existsSync(join(repo, p.node, 'core', p.lib, 'sql'))
+// A core feat: a package in its core's feats/. The notary, the layer
+// under every slice, is a core library and no feat.
+const coreFeat = (p) => p.kind === 'core' && Boolean(p.feat)
 // A node's core feats, by name.
 const coreFeats = (node) => {
-  const dir = join(repo, node, 'core')
-  return existsSync(dir) ? readdirSync(dir).filter((l) => l !== 'grafts' && l !== 'notary' && existsSync(join(dir, l, 'sql'))) : []
+  const dir = join(repo, node, 'core', 'feats')
+  return existsSync(dir) ? readdirSync(dir).filter((f) => statSync(join(dir, f)).isDirectory()) : []
 }
 
 const describe = (p, dir) => (p ? `${p.kind} ${p.name ?? p.node ?? ''}`.trim() : 'unplaced') + ` (${dir})`
@@ -142,10 +154,14 @@ const lower = (from, to) => {
 const allowed = (from, to) => {
   const lineage = [from.node, ...ancestors(from.node)]
   if (from.kind === 'core') {
-    // Core feats sit side by side: none builds on another, nor does a core
-    // library, and a core graft builds on the core feats it joins.
-    if (to.node === from.node && coreFeat(to) && to.lib !== from.lib) {
-      return Boolean(from.graft) && from.graft.split('-').includes(to.lib)
+    // Core feats sit side by side on core's libraries: none builds on
+    // another, nor on a core graft, nor does a core library build on
+    // either; a core graft builds on the core feats it joins.
+    if (to.kind === 'core' && to.node === from.node && !from.graft && (to.graft || (coreFeat(to) && to.lib !== from.lib))) {
+      return false
+    }
+    if (to.node === from.node && coreFeat(to)) {
+      return !from.graft || from.graft.split('-').includes(to.lib)
     }
     return to.kind === 'core' && lineage.includes(to.node)
   }
@@ -161,14 +177,15 @@ const allowed = (from, to) => {
     || (to.kind === 'graft' && below(to.node, from.node))
 }
 
-// Every package directory: rs/ or ts/ under apps/.
+// Every package directory: rs/ or ts/ under apps/, and each shell in a
+// core's shells/.
 const walk = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
-    if (['node_modules', 'target', '.git'].includes(name) || !statSync(join(repo, path)).isDirectory()) {
+    if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || !statSync(join(repo, path)).isDirectory()) {
       continue
     }
-    if (name === 'rs' || name === 'ts') {
+    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core')) {
       out.push(path)
     }
     walk(path, out)
@@ -220,7 +237,7 @@ if (existsSync(join(repo, 'Cargo.toml'))) {
 
 for (const dir of dirs) {
   if (!place(dir)) {
-    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/ or core/grafts/<graft>/, a graft or a node's root`)
+    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft or a node's root`)
   }
 }
 for (const [a, b] of edges) {
@@ -248,8 +265,8 @@ for (const [a, b] of edges) {
   const from = place(a)
   const to = place(b)
   if (from && to && !allowed(from, to)) {
-    from.kind === 'core' && to.node === from.node && coreFeat(to)
-      ? fail(`${a}: depends on ${b}, the core feat ${to.lib}; ${from.graft ? `core graft ${from.graft} joins no ${to.lib}` : `no core feat nor core library builds on another core feat: a core graft joins them`} (architecture.md, "Core grafts")`)
+    from.kind === 'core' && to.kind === 'core' && to.node === from.node && (coreFeat(to) || to.graft)
+      ? fail(`${a}: depends on ${b}, the core ${to.graft ? `graft ${to.graft}` : `feat ${to.lib}`}; ${from.graft ? `core graft ${from.graft} joins no ${to.lib}` : coreFeat(from) ? 'a core feat uses only core\'s libraries and the notary: a core graft joins core feats' : 'a core library imports no feat'} (architecture.md, "Core grafts")`)
       : fail(`${describe(from, a)} may not depend on ${describe(to, b)}`)
   }
 }
@@ -321,7 +338,7 @@ for (const app of apps) {
   // scenario that drives the shell, importing `./browser.ts` or
   // `./serve.ts` itself or through a helper beside it, has one, since its
   // imports do not say whose pages it drives (architecture.md, "Tests").
-  const e2e = join(app, 'ts/_e2e')
+  const e2e = join(app, 'core/shells/web/_e2e')
   const slices = new Set([...held, ...descendants(app).map((d) => basename(d)), 'all', 'core'])
   const helpers = (file) => [...readFileSync(join(repo, e2e, file), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([^'"]+)['"]/g)].map((m) => m[1])
   const drives = (file, seen = new Set()) => {
@@ -540,14 +557,10 @@ if (sql) {
     for (const g of existsSync(gdir) ? readdirSync(gdir) : []) {
       known.add(schemaName(g))
     }
-    // A core library's schema, which its SQL names: org's circle; and a
-    // core graft's: org's circle_policy.
+    // A core feat's schema, which its SQL names: org's circle; and a core
+    // graft's: org's circle_policy.
     const cdir = join(repo, node, 'core')
-    for (const l of existsSync(cdir) ? readdirSync(cdir) : []) {
-      if (existsSync(join(cdir, l, 'sql'))) {
-        known.add(l)
-      }
-    }
+    coreFeats(node).forEach((f) => known.add(f))
     for (const g of existsSync(join(cdir, 'grafts')) ? readdirSync(join(cdir, 'grafts')) : []) {
       known.add(schemaName(g))
     }

@@ -20,7 +20,7 @@ CREATE TABLE policy.value (policy text REFERENCES policy.policy, name text, valu
 async function check(guard) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-policy-'))
   try {
-    const core = join(repo, 'apps/org/core/policy/sql')
+    const core = join(repo, 'apps/org/core/feats/policy/sql')
     mkdirSync(core, { recursive: true })
     writeFileSync(join(core, '001.sql'), register)
     const feat = join(repo, 'apps/org/feats/pricing/core/sql')

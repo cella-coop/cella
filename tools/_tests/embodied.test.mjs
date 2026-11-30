@@ -81,7 +81,7 @@ test('any other kind of document, motion or returns is refused as any feat\'s is
 test('a feat with no app/index.ts (a core collection, membership and employment, which only extend one) is skipped', () => {
   const repo = mkdtempSync(join(tmpdir(), 'embodied-'))
   try {
-    assert.deepEqual(embodied(repo, [{ name: 'circle', dir: 'apps/org/core/circle/ts' }]), [])
+    assert.deepEqual(embodied(repo, [{ name: 'circle', dir: 'apps/org/core/feats/circle/ts' }]), [])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

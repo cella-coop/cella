@@ -63,7 +63,7 @@ try {
 if (scenarios.length) {
   process.env.CELLA_STORY = '1'
   for (const name of scenarios) {
-    const { story } = await import(`../apps/org/ts/_e2e/${name}.test.ts`)
+    const { story } = await import(`../apps/org/core/shells/web/_e2e/${name}.test.ts`)
     await story()
     console.log(`seed: ${name} story played`)
   }

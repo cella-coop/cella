@@ -318,8 +318,8 @@ async function core({ ledger = '', notary = '' }) {
     }
     mkdirSync(join(repo, 'apps/org'), { recursive: true })
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
-    write('apps/org/core/circle/sql', 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);')
-    write('apps/org/core/policy/sql', 'CREATE SCHEMA policy;\nCREATE TABLE policy.policy (id text PRIMARY KEY);')
+    write('apps/org/core/feats/circle/sql', 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);')
+    write('apps/org/core/feats/policy/sql', 'CREATE SCHEMA policy;\nCREATE TABLE policy.policy (id text PRIMARY KEY);')
     write('apps/org/core/ledger/sql', `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (id text PRIMARY KEY);\n${ledger}`)
     if (notary) {
       write('apps/org/core/notary/sql', notary)
@@ -417,7 +417,7 @@ test('the shell\'s TypeScript that writes a table or calls the notary is refused
     'await db.query(`UPDATE invoice.invoice SET due = $1`)',
     'const reason = "a handler writes through write, which calls cella.submit"',
   ]
-  const shell = await scanned('apps/org/ts', '@cella/org', null, lines)
+  const shell = await scanned('apps/org/core/shells/web', '@cella/org', null, lines)
   assert.deepEqual(shell.what, ['src/handler.ts calls cella.submit', 'src/handler.ts writes cella.entry', 'src/handler.ts writes invoice.invoice'])
   assert.match(shell.refused[1], /@cella\/org src\/handler\.ts writes cella\.entry, the notary's: only the notary writes cella\.\*/)
   assert.match(shell.refused[2], /@cella\/org src\/handler\.ts writes invoice\.invoice: the shell owns no schema and writes no SQL/)

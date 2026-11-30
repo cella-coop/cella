@@ -12,7 +12,7 @@
 //
 // Prerequisites, once, in this checkout:
 //   nix develop -c cella db start   # builds the extension under .data/ext
-//   nix develop -c cella build      # the shell this serves, apps/org/ts/build
+//   nix develop -c cella build      # the shell this serves, apps/org/core/shells/web/build
 //
 // Then:
 //   nix develop -c node tools/qa/idle.mjs

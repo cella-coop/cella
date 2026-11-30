@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -142,7 +142,7 @@ day their rule applies.
 No role is hard-coded. A write needs a power held through a mandate, and
 the holder is whoever holds the role the mandate is granted to, the
 circle whose motion carries it, or every member, by a right
-([rights](../../core/circle/index.md#rights)).
+([rights](../../core/feats/circle/index.md#rights)).
 
 | Action | Power | Lanterne |
 |---|---|---|

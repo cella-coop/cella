@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -118,7 +118,7 @@ loads it once, the first time a body or a draft mounts, without
 blocking its main thread. The shell's Vite config resolves every
 browser import of `loro-crdt` to the package's `bundler` entry, never its
 `browser` one, which its exports list first
-(`cella:loro-crdt-bundler`, `apps/org/ts/vite.config.ts`). The
+(`cella:loro-crdt-bundler`, `apps/org/core/shells/web/vite.config.ts`). The
 `browser` entry reads the file by a synchronous request, which blocks
 the main thread while the file is fetched and compiled. It also takes a
 request a navigation cut off, status 0 with an empty body, for a file
@@ -480,7 +480,7 @@ read and reopened there. Reactions are a fixed set of six, 👍 ❤️ 😄 🎉
 👀 🙏, drawn only once given, a chip each under the comment's text with
 its count, the reader's own tinted and toggled by a click, where the
 record's circle has `reactions` on, the default
-([settings](../circle/index.md#settings)). Under the threads, the box
+([settings](../feats/circle/index.md#settings)). Under the threads, the box
 that starts one; in every box the mention picker, which offers the
 people who may read the record and puts in a mention as a chip, a
 reference to a core person by address, `@[address]` in the comment's
@@ -494,7 +494,7 @@ on, read from the record by `<feat>.owning_comment`, never from the
 ([circle-person](../grafts/circle-person/index.md)).
 
 A feat gains a body or threads by `cella scaffold body|comments <feat>`
-([the CLI](../../rs/index.md#commands)), which writes them into its own
+([the CLI](../shells/cli/index.md#commands)), which writes them into its own
 folder, as the project feat's were; then `cella check feats` holds them
 whole: a feat whose table keeps a `body` of core body's, a `bytea`,
 declares `<feat>:body:save` with `discuss`, its fold, its guard on the

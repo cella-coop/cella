@@ -13,8 +13,8 @@
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import pg from 'pg'
-import { kinds, imported } from '../apps/org/ts/src/lib/server/feats/import.ts'
-import { signing } from '../apps/org/ts/src/lib/server/fixture.ts'
+import { kinds, imported } from '../apps/org/core/shells/web/src/lib/server/feats/import.ts'
+import { signing } from '../apps/org/core/shells/web/src/lib/server/fixture.ts'
 
 const [kind, file, actor] = process.argv.slice(2)
 const dry = process.argv.includes('--dry-run')

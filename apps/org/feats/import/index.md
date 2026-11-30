@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -24,7 +24,7 @@ owns a write is the one that knows its fields:
 | `projects` | `project` | a project created | CSV: title, circle, summary, due |
 | `tasks` | `project-task` | a task, in the project it names | CSV, or Asana's task export |
 
-The root runs an import across them (`apps/org/ts/src/lib/server/feats/import.ts`):
+The root runs an import across them (`apps/org/core/shells/web/src/lib/server/feats/import.ts`):
 it reads the file as the kind's slice says, makes each record's write as
 the importing member, in the file's order, signed and judged by the guards
 like any write, and records the run here. A line the slice cannot read is
@@ -110,7 +110,7 @@ panel of its lines, each with its write, its outcome and its entry or
 reason, then its Notes, its body (`panels`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)). `cella import <kind> <file>
 --as <address> [--dry-run]` runs the same from the command line
-([the CLI](../../rs/index.md)).
+([the CLI](../../core/shells/cli/index.md)).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.

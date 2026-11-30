@@ -1,5 +1,6 @@
 packages:
   - "apps/**/ts"
+  - "apps/*/core/shells/web"
   - "apps/site"
   - "packages/*"
 minimumReleaseAgeExclude:

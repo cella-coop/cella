@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -60,7 +60,7 @@ this feat's `approving` and `reimbursing` specs.
 
 `002-powers.sql` registers them in `cella.power`; the membership
 feat checks the power and the limit, a right's for a claim
-([rights](../../core/circle/index.md#rights)), and the `expense-membership`
+([rights](../../core/feats/circle/index.md#rights)), and the `expense-membership`
 graft the budget.
 
 ## Invariants
@@ -136,7 +136,7 @@ carries, expense-project the project an expense is filed under.
 ## Reads
 
 An expense reads by core's row-level policy, by its owning circle
-([reading](../../core/circle/index.md#reading)): whoever holds `read`
+([reading](../../core/feats/circle/index.md#reading)): whoever holds `read`
 over its circle, and whoever holds `approve-expense` or
 `reimburse-expense` over it (`sql/004-reads.sql`), since what a mandate
 acts on its holder reads. At Lanterne Inès, in Web and no member, reads

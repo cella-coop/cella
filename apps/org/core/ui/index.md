@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -183,7 +183,7 @@ draws.
   so is the pin, and deleted, it goes. With none pinned, Pinned says
   where a view is pinned from. The middle holds the menu items the
   circle the member is in shows, in the layout's order
-  ([features](../circle/index.md#features)): the shell's read spells
+  ([features](../feats/circle/index.md#features)): the shell's read spells
   the circle's listing as menu items, `feature.collection`, a feature
   listed whole as the items its feat owns (`itemised`), and the middle
   draws one entry an item, that collection of its feat, whichever feat
@@ -204,7 +204,7 @@ draws.
   circle holds; the command menu still reaches every collection. Last
   in the middle, More…, quiet and right-aligned with a + before it,
   opens the circle's features page in Settings
-  ([the circle's shell](../circle/index.md#shell)). A collection the
+  ([the circle's shell](../feats/circle/index.md#shell)). A collection the
   view declares `counted` shows how many rows it holds for the acting
   member, in the circle the member is in, the count its
   page heads with, in a small quiet pill. Several accordions may be
@@ -243,7 +243,7 @@ draws.
   sign-in card and the gate, `sm` in the selector's menu: the logo its
   particulars mark, an SVG drawn as an image from a `data:` URL and
   never inlined, so no script in it runs and nothing outside it loads
-  ([the coop's particulars](../circle/index.md#the-coops-particulars));
+  ([the coop's particulars](../feats/circle/index.md#the-coops-particulars));
   with none, its name's initial on the accent fill.
 - `Gate`: what a person reaches before signing in, alone on the page,
   the coop's mark and name above one panel, in a demo build the same
@@ -635,7 +635,7 @@ draws.
   of the viewer's own views is saved to the circle the member is in
   from its chip's menu, Save to the circle or Publish to the coop, the
   circle's write `circle:view:save` under its `arrange-features`
-  ([views](../circle/index.md#views)): every member in that circle
+  ([views](../feats/circle/index.md#views)): every member in that circle
   finds it as a tab after the presets, and one published, a dashboard
   or a report, is a tab in the assembly too, where every member finds
   it and may pin it. Such a tab reads its own circle's rows wherever it
@@ -1442,7 +1442,7 @@ one to drag choices into, which the listing holds once one is in it.
 Its value is one listing (`models/arrange.ts`): the choices on, in
 order, separated by commas, an accordion's run after its name and a
 colon, the runs separated by semicolons, as a circle's features are
-written ([features](../circle/index.md#features)). One declared
+written ([features](../feats/circle/index.md#features)). One declared
 `grouped`, as the coop's layout is, puts every choice on show in an
 accordion, called a group: a choice lands in a group only, never at the
 top level, a group named blank keeps its name, New group makes one, and
@@ -1455,7 +1455,7 @@ under the setting before it on a guide line, and `disabled` it waits, as
 a feature's switch waits on its group's. One declaring `post` posts the
 fields it gives for its value in place of its own, and alone, one write
 in flight of its own, so a circle's switches each save one row
-([features](../circle/index.md#features)).
+([features](../feats/circle/index.md#features)).
 
 A record's page draws a field it saves in the same way: its block draws
 `Settings` with that one setting, its write posted with the record's id
@@ -1574,7 +1574,7 @@ Organization, the coop's own, comes first under Organization at
 name, legal form, capital, seat, SIREN, trade register and VAT number,
 none saved by anyone's write, since only a motion of the assembly
 adopts them ([the coop's
-particulars](../circle/index.md#the-coops-particulars)). A value's
+particulars](../feats/circle/index.md#the-coops-particulars)). A value's
 edit, as it commits, joins the changes to propose to the assembly, and
 the motion proposing them carries one Adopt a policy replacing the
 particulars with every value changed, its procedure the one their
@@ -1792,14 +1792,14 @@ year of the scope's day), its grouping, its order and its fields. A
 view's layout is a list, a table, a gallery, a board or a calendar; the
 dashboard layout and its widgets are retired, and a view saved in it opens in
 its collection's own layout; a dashboard is a view a circle
-publishes ([views](../circle/index.md#views)). `Bars` draws a bar chart, each value a row
+publishes ([views](../feats/circle/index.md#views)). `Bars` draws a bar chart, each value a row
 with its label, its bar beside the largest and its figure as text, so it
 reads without the bars, as a custom report's chart does; the panel that
 holds it gives its heading.
 
 ## Accessibility
 
-The `a11y` e2e scenario (`apps/org/ts/_e2e/a11y.test.ts`) scans, with
+The `a11y` e2e scenario (`apps/org/core/shells/web/_e2e/a11y.test.ts`) scans, with
 axe-core through Playwright, the sign-in page and, signed in as
 Camille on Lanterne, the Inbox `/` lands on, every collection the sidebar mounts in
 its default view, the first item each lists and its form open on

@@ -3,13 +3,13 @@
 [drift]
 uncited = "warn"
 
-# The site, the brand and the diagrams are decoupled (apps/org/rs/index.md,
+# The site, the brand and the diagrams are decoupled (apps/org/core/shells/cli/index.md,
 # Gates): a release counts a change's gates past main moving only in them,
 # where the change touches none of them.
 [review]
 decoupled = ["apps/site/**", "packages/brand/**", "packages/diagrams/**"]
 
-# The gates (apps/org/rs/index.md, Gates): the org's check, `cella check
+# The gates (apps/org/core/shells/cli/index.md, Gates): the org's check, `cella check
 # org`, then `cella test`, and the site's check, `cella check site`, each
 # in the devshell (`nix develop -c`), which carries the toolchain, the C
 # compiler cargo links with and pgrx's settings, so they run alike from a
@@ -42,7 +42,7 @@ reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/
 # 20000 to 28999 and each worker 100 past it.
 #
 # A lane's `cella-test` runs the e2e scenarios its change reaches
-# (apps/org/rs/index.md, Gates): `--since` main as the lane fetched it,
+# (apps/org/core/shells/cli/index.md, Gates): `--since` main as the lane fetched it,
 # `origin/main`, or `main` where the checkout has no remote, so the diff
 # from where the branch leaves main picks them; a checkout with neither
 # runs them all. It drives Chromium alone (`BROWSERS=chromium`), the
@@ -74,9 +74,9 @@ reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/
 name = "site-check"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check site"]
 kind = "check"
-reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/rs", "apps/org/core/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
+reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/core/shells/cli", "apps/org/core/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
 
-# The fold's scale tier (apps/org/rs/index.md, Gates), which the
+# The fold's scale tier (apps/org/core/shells/cli/index.md, Gates), which the
 # `scale` flow runs each night at a tenth of its size, about a million
 # entries; its full size runs by hand. Like `cella-test`, it fetches the lockfile's
 # packages for the offline install and runs on a dev cluster of its own
@@ -86,7 +86,7 @@ name = "cella-scale"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)); cella db start && cella test scale --members 1000; status=$?; cella db stop; exit $status"]
 kind = "check"
 
-# The integrator's pass (apps/org/rs/index.md, Gates): `merge` is corpus's
+# The integrator's pass (apps/org/core/shells/cli/index.md, Gates): `merge` is corpus's
 # own merge pass, an action run by its name (`corpus flow run merge`), and
 # its needs are what it judges each version by over its train: the org's
 # check, the e2e scenarios the train's change reaches in Chromium,

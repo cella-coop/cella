@@ -1,0 +1,409 @@
+// The analytics shell and its port on a seeded Lanterne: `cella analytics`
+// starts a DuckDB server on the test database, read-only as
+// cella_analytics; the port's catalog is the views the slices publish; a
+// report joins them in the shell and reconciles with what the slices
+// say, stamped with the log's head on the snapshot it read, which a write
+// landing meanwhile does not move; and the port refuses every report
+// that reads past the catalog, before the shell sees it. The catalog is
+// the queries the slices publish, declared once, which the web shell
+// serves through the port as their reader reads them there. Run by
+// `cella test` on a fresh database.
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import pg from 'pg'
+import { DuckDBInstance } from '@duckdb/node-api'
+import { check, compile, Invalid, scoped, type Analytics, type Catalog, type Report } from '@cella/org-analytics'
+import { shell } from '@cella/org-analytics/api'
+import { profile } from '@cella/org-person/api'
+import { ask, type Deps, type Query } from '@cella/org-db'
+import { reader, sign } from './lanterne.ts'
+import { own } from './port.ts'
+import { queried, slices } from '../src/lib/server/slices.ts'
+import { published } from '../src/lib/server/published.ts'
+
+const repo = new URL('../../../../../../', import.meta.url).pathname
+const bin = process.env.CELLA_BIN ?? 'cella'
+const db = process.env.PGDATABASE ?? 'cella'
+// A port of its own, apart from the dev shell's and the run's others.
+const port = own(10)
+const url = `quack:127.0.0.1:${port}`
+const extensions = process.env.CELLA_DUCKDB_EXTENSIONS ?? ''
+const cella = (...args: string[]) => spawnSync(bin, [...args, '--port', port], { cwd: repo, encoding: 'utf8' })
+
+const su = new pg.Client()
+let app: pg.Client
+let analytics: Analytics & { close: () => void }
+let catalog: Catalog
+// The port as Camille, a member who reads every circle by open books.
+let camilles: Analytics
+const hugo = 'hugo@lanterne.example'
+const camille = 'camille@lanterne.example'
+const ines = 'ines@lanterne.example'
+const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+
+before(async () => {
+  await su.connect()
+  app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  execFileSync(bin, ['analytics', 'stop', '--port', port], { cwd: repo })
+  execFileSync(bin, ['analytics', 'start', '--db', db, '--port', port], { cwd: repo })
+  const token = readFileSync(join(repo, '.data/analytics', port, 'token'), 'utf8')
+  analytics = await shell({ url, token, extensions })
+  catalog = await analytics.catalog()
+  camilles = scoped(analytics, reader(app, camille))
+})
+
+after(async () => {
+  analytics?.close()
+  execFileSync(bin, ['analytics', 'stop', '--port', port], { cwd: repo })
+  await app.end()
+  await su.end()
+})
+
+const rows = async <R>(sql: string) => (await su.query(sql)).rows as R[]
+
+test('cella analytics runs the shell read-only, as cella_analytics, and nothing outside the views', () => {
+  const status = cella('analytics', 'status')
+  assert.equal(status.status, 0)
+  assert.match(status.stdout, new RegExp(`running on ${url}`))
+  const who = cella('analytics', 'query', '--json', "SELECT * FROM postgres_query('scope', 'SELECT current_user::text AS role')")
+  assert.equal(who.status, 0, who.stderr)
+  assert.deepEqual(JSON.parse(who.stdout), [{ role: 'cella_analytics' }])
+  const refused: [string, RegExp][] = [
+    ['CREATE TABLE scope.project.x (a int)', /read-only/],
+    ["SELECT * FROM read_csv('/etc/passwd')", /disabled by configuration/],
+    [`ATTACH 'dbname=${db} user=postgres' AS su (TYPE postgres)`, /disabled through configuration/],
+    ['SET lock_configuration = false', /locked/],
+    ['SELECT count(*) FROM scope.transaction.line', /permission denied/],
+    ["SELECT * FROM postgres_query('scope', 'SELECT n FROM cella.log')", /permission denied/],
+  ]
+  for (const [sql, why] of refused) {
+    const r = cella('analytics', 'query', sql)
+    assert.notEqual(r.status, 0, sql)
+    assert.match(r.stdout + r.stderr, why, sql)
+  }
+})
+
+test('a running shell is reused on the database it attaches and refused for any other, untouched', () => {
+  const pid = () => readFileSync(join(repo, '.data/analytics', port, 'pid'), 'utf8')
+  const before = pid()
+  const status = cella('analytics', 'status')
+  assert.match(status.stdout, new RegExp(`attaching .*dbname=${db} `))
+  const again = cella('analytics', 'start', '--db', db)
+  assert.equal(again.status, 0, again.stderr)
+  assert.match(again.stdout, /runs already/)
+  const other = cella('analytics', 'start', '--db', `${db}_other`)
+  assert.notEqual(other.status, 0)
+  assert.match(other.stderr, new RegExp(`on ${url} .*attaches .*dbname=${db} .*not .*dbname=${db}_other .*analytics stop --port ${port}.*another --port`))
+  const elsewhere = cella('analytics', 'start', '--url', 'postgresql://cella_analytics:s3cret@db.example/scope')
+  assert.notEqual(elsewhere.status, 0)
+  assert.match(elsewhere.stderr, /not postgresql:\/\/cella_analytics@db\.example\/scope/)
+  assert.ok(!elsewhere.stderr.includes('s3cret'), 'a refusal never says a password')
+  assert.equal(pid(), before)
+  assert.equal(cella('analytics', 'status').status, 0)
+})
+
+test('the catalog is the views the slices publish, with their plain types and personal columns', async () => {
+  const granted = await rows<{ view: string }>(`
+    SELECT format('%s.%s', n.nspname, c.relname) AS view FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind = 'v' AND n.nspname <> 'analytics' AND has_table_privilege('cella_analytics', c.oid, 'SELECT')
+      AND has_schema_privilege('cella_analytics', n.oid, 'USAGE') AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+    ORDER BY 1`)
+  assert.deepEqual(Object.keys(catalog).sort(), granted.map((g) => g.view))
+  assert.ok(Object.keys(catalog).length >= 50)
+  assert.deepEqual(catalog['person.people'], {
+    audience: { kind: 'scoped', circle: 'circle', whose: 'address' },
+    columns: { address: { type: 'text', personal: false }, circle: { type: 'text', personal: false }, name: { type: 'text', personal: true } },
+  })
+  assert.deepEqual(catalog['account_transaction.movements'].audience, { kind: 'shared', by: ['code', 'day'] })
+  assert.equal(catalog['account_transaction.movements'].columns.debit.type, 'bigint')
+  assert.ok(!Object.keys(catalog).some((v) => v.startsWith('analytics.')), 'the head stamps a run; no report reads it')
+})
+
+test('the catalog is the queries the slices publish, each declared once with its columns and its personal columns', () => {
+  const declared = slices.flatMap((s) => Object.values(s.queries ?? {})).filter((q) => q.published)
+  const counted = Object.entries(catalog).filter(([, v]) => v.audience.kind === 'contributions')
+  assert.ok(counted.length > 0)
+  assert.deepEqual(
+    declared.map((q) => q.view).sort(),
+    Object.keys(catalog).filter((v) => catalog[v].audience.kind !== 'contributions').sort(),
+    'every view the role reads but a contributions view is a published query, and no published query is outside the catalog',
+  )
+  for (const q of declared) {
+    const columns = catalog[q.view].columns
+    assert.deepEqual([...q.columns].sort(), Object.keys(columns).sort(), `${q.view} declares every column it shares`)
+    assert.deepEqual(
+      [...(q.personal ?? [])].sort(),
+      Object.keys(columns).filter((c) => columns[c].personal).sort(),
+      `${q.view} declares the columns its contract comments personal`,
+    )
+  }
+})
+
+test('the web shell serves a published query through the port, as its reader reads it there, and a connection refuses it', async () => {
+  const projects = queried('project', 'projects') as Query
+  assert.equal(projects?.published, true, 'the project feat declares its contract\'s view as a query')
+  const through = async (actor: string) => {
+    const rows = (await published(scoped(analytics, reader(app, actor)), projects, {})) as { id: string; circle: string }[]
+    return rows.map((r) => `${r.circle}/${r.id}`).sort()
+  }
+  const all = (await rows<{ id: string; circle: string }>('SELECT id, circle FROM project.projects')).map((r) => `${r.circle}/${r.id}`).sort()
+  const web = await through(ines)
+  assert.ok(web.some((p) => p.startsWith('web/')), 'Inès, in Web, reads Web\'s projects')
+  assert.ok(!web.some((p) => p.startsWith('marketing/')), 'and none of Marketing\'s')
+  assert.deepEqual(web, all.filter((p) => /^(web|care|tools|ag)\//.test(p)), 'only the rows of the circles she reads it in, as the report reads them')
+  assert.deepEqual(await through(camille), all, 'Camille reads every circle\'s by open books')
+
+  // A shared view reads whole, by its declared names; a person's name only
+  // as its query declares it.
+  const people = queried('person', 'people') as Query
+  assert.deepEqual(people.personal, ['name'])
+  const own = (await published(scoped(analytics, reader(app, hugo)), people, {})) as { address: string; name: string }[]
+  assert.ok(own.some((p) => p.address === hugo && 'name' in p), 'Hugo reads his own row, his name with it')
+  const months = (await published(analytics, queried('transaction', 'months') as Query, {})) as { month: string }[]
+  assert.ok(months.length > 0 && months.every((m) => 'month' in m))
+
+  // Its view reads as its owner, so no reader's connection reads it.
+  await assert.rejects(ask(reader(app, ines), projects, {}), /project.projects is published .* read through the analytics port/)
+})
+
+test('a report joins slices in the shell and reconciles with the books to the cent, stamped with the head', async () => {
+  const [head] = await rows<{ n: string; hash: string }>(`SELECT n::text, encode(hash, 'hex') AS hash FROM cella.head`)
+  const books = await analytics.run({
+    from: { m: 'account_transaction.movements' },
+    measures: { debit: { fn: 'sum', of: 'm.debit' }, credit: { fn: 'sum', of: 'm.credit' }, lines: { fn: 'count' } },
+  })
+  assert.deepEqual(books.head, { n: Number(head.n), hash: head.hash })
+  const [sums] = await rows<{ debit: string; credit: string }>(`SELECT sum(debit)::text AS debit, sum(credit)::text AS credit FROM account_transaction.movements`)
+  assert.equal(String(books.rows[0].debit), sums.debit)
+  assert.equal(String(books.rows[0].credit), sums.credit)
+  assert.equal(books.rows[0].debit, books.rows[0].credit, 'the books balance')
+
+  const time = await camilles.run({
+    from: { p: 'project.projects', m: 'project_timesheet.months' },
+    join: [['m.project', 'p.id']],
+    fields: ['p.title'],
+    measures: { minutes: { fn: 'sum', of: 'm.minutes' } },
+    where: [{ field: 'p.archived', op: 'null' }],
+    order: ['-minutes', 'p.title'],
+  })
+  const expected = await rows<{ title: string; minutes: string }>(`
+    SELECT p.title, sum(m.minutes)::text AS minutes FROM project.projects p JOIN project_timesheet.months m ON m.project = p.id
+    WHERE p.archived IS NULL GROUP BY p.title ORDER BY sum(m.minutes) DESC, p.title`)
+  assert.ok(expected.length > 0)
+  assert.deepEqual(time.rows.map((r) => [r['p.title'], String(r.minutes)]), expected.map((r) => [r.title, r.minutes]))
+  assert.equal(time.more, false)
+
+  const two = await camilles.run({ from: { p: 'project.projects' }, fields: ['p.title'], order: ['p.title'], limit: 2 })
+  assert.equal(two.rows.length, 2)
+  assert.equal(two.more, true)
+  // A value is a literal of its column's type, never SQL.
+  const odd = await camilles.run({ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.title', op: '=', value: "x' OR '1'='1" }] })
+  assert.deepEqual(odd.rows, [])
+  const runs = await Promise.all([1, 2, 3, 4, 5].map(() => camilles.run({ from: { p: 'project.projects' }, measures: { n: { fn: 'count' } } })))
+  assert.ok(runs.every((r) => r.rows[0].n === runs[0].rows[0].n && r.head.n === Number(head.n)))
+})
+
+test('a run reads one snapshot: a write landing meanwhile moves neither its rows nor its head', async () => {
+  const instance = await DuckDBInstance.create(':memory:')
+  const c = await instance.connect()
+  const [{ v, p }] = (await c.runAndReadAll('SELECT version() AS v, (SELECT platform FROM pragma_platform()) AS p')).getRowObjectsJson() as { v: string; p: string }[]
+  for (const ext of ['httpfs', 'quack']) {
+    await c.run(`LOAD '${join(extensions, v, p, `${ext}.duckdb_extension`)}'`)
+  }
+  const token = readFileSync(join(repo, '.data/analytics', port, 'token'), 'utf8')
+  await c.run(`ATTACH '${url}' AS shell (TYPE quack, TOKEN '${token}', CLIENT_ID '${randomUUID()}')`)
+  await c.run('CONNECT shell')
+  const read = async () => {
+    const [h] = (await c.runAndReadAll('SELECT n FROM scope.analytics.head')).getRowObjectsJson() as { n: string }[]
+    const [r] = (await c.runAndReadAll(`SELECT name FROM scope.person.people WHERE address = '${hugo}'`)).getRowObjectsJson() as { name: string }[]
+    return { n: Number(h.n), name: r.name }
+  }
+  await c.run('BEGIN TRANSACTION')
+  const before = await read()
+  const written = await profile({ person: hugo, name: 'Hugo L. (renamed)' }, as(hugo))
+  assert.equal(written.state, 'settled', JSON.stringify(written))
+  const [{ n }] = await rows<{ n: string }>('SELECT n::text FROM cella.head')
+  assert.equal(Number(n), before.n + 1, 'the write is logged')
+  assert.deepEqual(await read(), before, 'the snapshot holds')
+  await c.run('COMMIT')
+  assert.deepEqual(await read(), { n: before.n + 1, name: 'Hugo L. (renamed)' })
+  await c.run('DISCONNECT')
+  c.closeSync()
+  instance.closeSync()
+  const after = await camilles.run({ from: { x: 'person.people' }, fields: ['x.name'], where: [{ field: 'x.address', op: '=', value: hugo }], personal: ['x.name'] })
+  assert.equal(after.head.n, before.n + 1)
+  assert.deepEqual(after.rows, [{ 'x.name': 'Hugo L. (renamed)' }])
+})
+
+test('the port refuses a report that reads past the catalog, with every reason, before the shell sees it', async () => {
+  const shown = Object.entries(catalog).flatMap(([view, v]) => Object.entries(v.columns).filter(([, c]) => c.type === 'jsonb' || c.type === 'text[]').map(([col]) => [view, col]))[0]
+  const bad: [Report, RegExp][] = [
+    [{ from: {}, fields: [] }, /at least one view/],
+    [{ from: { l: 'transaction.line' }, fields: ['l.amount'] }, /transaction.line is no view the slices publish/],
+    [{ from: { h: 'analytics.head' }, fields: ['h.n'] }, /analytics.head is no view/],
+    [{ from: { p: 'project.projects' }, fields: ['p.secret'] }, /shares no column secret/],
+    [{ from: { p: 'project.projects' }, fields: ['q.title'] }, /no view of the report is named q/],
+    [{ from: { p: 'project.projects' }, fields: ['title'] }, /no view of the report is named title/],
+    [{ from: { 'p; DROP': 'project.projects' }, fields: ['p; DROP.title'] }, /lowercase letters/],
+    [{ from: { p: 'project.projects', m: 'project.milestones' }, fields: ['p.title', 'm.title'] }, /m \(project.milestones\) joins no view before it/],
+    [{ from: { p: 'project.projects', m: 'project.milestones' }, join: [['m.due', 'p.budget']], fields: ['p.title'] }, /date and bigint are not one kind/],
+    [{ from: { p: 'project.projects', q: 'project.projects' }, join: [['p.id', 'p.id']], fields: ['p.title'] }, /not one with itself/],
+    [{ from: { p: 'project.projects' }, measures: { s: { fn: 'sum', of: 'p.title' } } }, /sum of p.title, a text, which is no number/],
+    [{ from: { p: 'project.projects' }, measures: { s: { fn: 'median' as 'sum', of: 'p.budget' } } }, /median is no measure/],
+    [{ from: { p: 'project.projects' }, measures: { s: { fn: 'avg' } } }, /avg measures a field/],
+    [{ from: { p: 'project.projects' }, measures: { 'S"': { fn: 'count' } } }, /a measure's name/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.budget', op: '>', value: '1; DROP TABLE x' }] }, /not a bigint/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.budget', op: '>', value: 1.5 }] }, /not a bigint/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.due', op: '<', value: 'tomorrow' }] }, /not a date/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.title', op: 'like' as '=', value: '%' }] }, /like is no comparison/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.title', op: 'in', value: [] }] }, /a list of 1 to/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.due', op: 'null', value: '2026-01-01' }] }, /takes no value/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.title', op: '=', value: 'a\0b' }] }, /not a text/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], order: ['p.budget'] }, /orders by a field it shows/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], limit: 0 }, /limit 0/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'], limit: 10_001 }, /limit 10001/],
+    [{ from: { x: 'person.people' }, fields: ['x.name'] }, /x.name is personal/],
+    [{ from: { x: 'person.people' }, measures: { n: { fn: 'count', of: 'x.name' } } }, /x.name is personal/],
+    [{ from: { x: 'person.people' }, fields: ['x.address'], where: [{ field: 'x.name', op: '=', value: 'Hugo' }] }, /x.name is personal/],
+    [{ from: { x: 'person.people' }, fields: ['x.address'], personal: ['x.address'] }, /personal x.address: no personal column/],
+    [{ from: { p: 'project.projects' }, fields: ['p.title'] }, /p \(project\.projects\) is scoped: a report reading it names its reader/],
+    [
+      { from: { m: 'account_transaction.movements', p: 'project.projects' }, join: [['p.id', 'm.code']], fields: ['p.title'], reader: { person: null, circles: { 'account_transaction.movements': [] } } },
+      /p \(project\.projects\) is scoped: the reader's circles in it are not given/,
+    ],
+    [
+      { from: { m: 'account_transaction.movements' }, measures: { n: { fn: 'count' } }, where: [{ field: 'm.debit', op: '>', value: 0 }] },
+      /filter m\.debit: account_transaction\.movements is shared by code, day, and no report filters it finer/,
+    ],
+  ]
+  const flag = Object.entries(catalog).flatMap(([view, v]) => Object.entries(v.columns).filter(([, c]) => c.type === 'boolean').map(([col]) => [view, col]))[0]
+  assert.ok(flag, 'a view shares a flag')
+  bad.push([{ from: { f: flag[0] }, measures: { s: { fn: 'max', of: `f.${flag[1]}` } } }, /has no order/])
+  bad.push([{ from: { f: flag[0] }, measures: { n: { fn: 'count' } }, where: [{ field: `f.${flag[1]}`, op: '<', value: true }] }, /a boolean is equal or not/])
+  if (shown) {
+    const [view, col] = shown
+    bad.push([{ from: { a: view }, fields: [`a.${col}`], where: [{ field: `a.${col}`, op: '=', value: '[]' }] }, /only shown, never compared/])
+  }
+  for (const [report, why] of bad) {
+    const reasons = check(report, catalog)
+    assert.ok(reasons.some((r) => why.test(r)), `${JSON.stringify(report)}: ${reasons.join('; ') || 'allowed'}`)
+    await assert.rejects(analytics.run(report), (e: unknown) => e instanceof Invalid && e.reasons.some((r) => why.test(r)))
+  }
+  // Every reason at once, not the first alone.
+  assert.equal(check({ from: { p: 'project.projects' }, fields: ['p.secret'], limit: 0, order: ['x'] }, catalog, true).length, 3)
+  // What is declared reads.
+  assert.deepEqual(check({ from: { x: 'person.people' }, fields: ['x.name'], personal: ['x.name'] }, catalog, true), [])
+  assert.deepEqual(check({ from: { x: 'person.people' }, fields: ['x.name'], personal: ['x.name'], reader: { person: hugo, circles: { 'person.people': [] } } }, catalog), [])
+  // A saved definition names no reader: whoever runs it reads it.
+  assert.deepEqual(check({ from: { x: 'person.people' }, fields: ['x.address'], reader: { person: hugo, circles: {} } }, catalog, true), [
+    'a saved report names no reader: whoever runs it reads it',
+  ])
+})
+
+test('a report reads a scoped view for its reader alone: the rows of the circles they read it in, and their own', async () => {
+  const titles = async (reader: Report['reader']) =>
+    (await analytics.run({ from: { p: 'project.projects' }, fields: ['p.title'], order: ['p.title'], reader })).rows.map((r) => r['p.title'])
+  const web = await rows<{ title: string }>(`SELECT title FROM project.projects WHERE circle = 'web' ORDER BY title`)
+  assert.ok(web.length > 0)
+  // The two orders collate accents differently, so the titles compare as sets in one order.
+  assert.deepEqual([...(await titles({ person: hugo, circles: { 'project.projects': ['web'] } }))].sort(), web.map((r) => r.title).sort())
+  assert.deepEqual(await titles({ person: hugo, circles: { 'project.projects': [] } }), [], 'a reader whose mandates cover nothing reads no row')
+  const own = await analytics.run({ from: { x: 'person.people' }, fields: ['x.address'], reader: { person: hugo, circles: { 'person.people': [] } } })
+  assert.deepEqual(own.rows, [{ 'x.address': hugo }], 'and their own row, whatever circle it is of')
+
+  // A view joined outer keeps its rows to the reader in the join that
+  // meets it, so the view before it keeps its own.
+  const { sql } = compile(
+    {
+      from: { p: 'project.projects', m: 'project.milestones' },
+      join: [['m.project', 'p.id']],
+      outer: ['m'],
+      fields: ['p.title', 'm.title'],
+      reader: { person: null, circles: { 'project.projects': ['web'], 'project.milestones': [] } },
+    },
+    catalog,
+  )
+  assert.match(sql, /LEFT JOIN \S+ AS "m" ON "m"\."project" = "p"\."id" AND FALSE WHERE \("p"\."circle" IN \('web'\)\)/)
+
+  // The server asks Postgres which circles: Camille's are every circle's.
+  const circles = (await rows<{ circle: string }>('SELECT DISTINCT circle FROM project.projects ORDER BY circle')).map((r) => r.circle)
+  const all = await camilles.run({ from: { p: 'project.projects' }, fields: ['p.circle'], measures: { n: { fn: 'count' } }, order: ['p.circle'] })
+  assert.deepEqual(all.rows.map((r) => r['p.circle']), circles)
+})
+
+test('a counted view withholds a cell below open books\' values from a reader outside it, reads it to its circle\'s readers, and no two reports differ by it', async () => {
+  // Marketing's time on the Nuvola retainer in September 2026 is Chloé's
+  // and Malik's alone, two people, fewer than the five Lanterne's
+  // disclosure rule asks.
+  const [cell] = await rows<{ n: number; minutes: string }>(`
+    SELECT count(*)::int AS n, (SELECT minutes::text FROM project_timesheet.months WHERE project = 'nuvola-retainer' AND month = '2026-09') AS minutes
+    FROM project_timesheet.months_contributions WHERE project = 'nuvola-retainer' AND month = '2026-09'`)
+  assert.equal(cell.n, 2)
+  assert.deepEqual(await rows('SELECT contributors, largest::int, two::int FROM circle.disclosed(cella.verdict_date())'), [{ contributors: 5, largest: 50, two: 80 }])
+  const month = (actor: string, where: Report['where'] = []) =>
+    scoped(analytics, reader(app, actor)).run({
+      from: { m: 'project_timesheet.months' },
+      fields: ['m.project'],
+      measures: { minutes: { fn: 'sum', of: 'm.minutes' } },
+      where: [{ field: 'm.month', op: '=', value: '2026-09' }, ...where],
+      order: ['m.project'],
+    })
+  const nuvola = (r: { rows: Record<string, unknown>[] }) => r.rows.find((x) => x['m.project'] === 'nuvola-retainer')
+
+  // Hugo, Brand's lead, is in no Marketing cell and reads no Marketing time.
+  const hugos = await month(hugo)
+  assert.equal(nuvola(hugos), undefined, 'withheld from a member outside it')
+  assert.ok(hugos.withheld > 0)
+  // Malik, Marketing's lead, reads its time by approve-time: it is his to read.
+  assert.equal(String(nuvola(await month('malik@lanterne.example'))?.minutes), cell.minutes, 'read whole by its circle\'s reader')
+  // Chloé is in it, and reads her own time, not Malik's: it is withheld.
+  assert.equal(nuvola(await month('chloe@lanterne.example')), undefined, 'a contributor reads no one else\'s part')
+  // Hugo's own cell, his time alone on Ferrand in October, is his.
+  const own = await scoped(analytics, reader(app, hugo)).run({
+    from: { m: 'project_timesheet.months' },
+    fields: ['m.project'],
+    where: [{ field: 'm.month', op: '=', value: '2026-10' }],
+  })
+  assert.ok(own.rows.some((r) => r['m.project'] === 'ferrand-packaging'), 'a reader\'s own cell reads')
+
+  // Differencing: the month's total less every project but Nuvola is no
+  // withheld cell, since the total sums only the cells Hugo may read.
+  const total = async (where: Report['where']) =>
+    Number(
+      (
+        await scoped(analytics, reader(app, hugo)).run({
+          from: { m: 'project_timesheet.months' },
+          measures: { minutes: { fn: 'sum', of: 'm.minutes' } },
+          where: [{ field: 'm.month', op: '=', value: '2026-09' }, ...(where ?? [])],
+        })
+      ).rows[0].minutes,
+    )
+  const whole = await total([])
+  const rest = await total([{ field: 'm.project', op: '<>', value: 'nuvola-retainer' }])
+  assert.equal(whole - rest, 0, 'the difference is no withheld cell')
+  const [truth] = await rows<{ d: string }>(`SELECT sum(minutes) FILTER (WHERE project = 'nuvola-retainer')::text AS d FROM project_timesheet.months WHERE month = '2026-09'`)
+  assert.ok(Number(truth.d) > 0, 'though the books hold one')
+
+  // With no disclosure rule, a reader reads only their own cells; and a
+  // counted view is read only with all of it given.
+  const bare = await analytics.run({
+    from: { m: 'project_timesheet.months' },
+    measures: { n: { fn: 'count' } },
+    reader: { person: null, circles: {}, opens: {}, disclosure: null },
+  })
+  assert.equal(bare.rows[0].n, 0)
+  const counted = { from: { m: 'project_timesheet.months' }, measures: { n: { fn: 'count' as const } } }
+  assert.match(check({ ...counted, reader: { person: hugo, circles: {} } }, catalog).join('; '), /m \(project_timesheet\.months\) is counted: the circles the reader's powers over timesheet cover are not given/)
+  assert.match(check({ ...counted, reader: { person: hugo, circles: {}, opens: {} } }, catalog).join('; '), /open books' disclosure values are not given/)
+  assert.match(check({ ...counted }, catalog).join('; '), /is counted: a report reading it names its reader/)
+  assert.match(
+    check({ from: { c: 'project_timesheet.months_contributions' }, measures: { n: { fn: 'count' } } }, catalog, true).join('; '),
+    /project_timesheet\.months_contributions is the contributions to project_timesheet\.months, which only the port reads/,
+  )
+})

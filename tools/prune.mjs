@@ -6,9 +6,9 @@
 // leaves out:
 //
 //   apps/org/feats/, apps/org/grafts/   every feat and graft of the app
-//   apps/org/ts/_e2e/                   the scenarios across them
-//   apps/org/ts/src/lib/server/feats/   the shell's composition root above
-//   apps/org/ts/src/lib/feats/          core, each emptied to a list of none
+//   apps/org/core/shells/web/_e2e/                   the scenarios across them
+//   apps/org/core/shells/web/src/lib/server/feats/   the shell's composition root above
+//   apps/org/core/shells/web/src/lib/feats/          core, each emptied to a list of none
 //
 // It drops every workspace dependency on a package it left out from each
 // manifest it copies, and refuses a package it keeps that still imports
@@ -30,14 +30,14 @@ if (!repo || !into) {
 
 // What the org app is built from, and what of it is above core.
 const KEPT = ['apps/org', 'packages/brand', 'tools']
-const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/ts/_e2e', 'apps/org/ts/src/lib/server/feats', 'apps/org/ts/src/lib/feats']
+const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
 // What no build reads: installs, builds and the dev cluster's data.
 const SKIPPED = new Set(['node_modules', 'target', '.data', '.git', '.svelte-kit', 'build', 'dist'])
 const SOURCE = /\.(ts|mts|js|mjs|svelte)$/
 
 // The composition root's halves above core, emptied.
 const EMPTIED = {
-  'apps/org/ts/src/lib/server/feats/index.ts': [
+  'apps/org/core/shells/web/src/lib/server/feats/index.ts': [
     "import type { Slice } from '@cella/org-db'",
     '',
     '// Pruned: no slice above core (tools/prune.mjs).',
@@ -45,7 +45,7 @@ const EMPTIED = {
     'export const feats: Slice[] = []',
     '',
   ],
-  'apps/org/ts/src/lib/feats/index.ts': [
+  'apps/org/core/shells/web/src/lib/feats/index.ts': [
     "import type { App } from '@cella/org-ui'",
     '',
     '// Pruned: no slice above core (tools/prune.mjs).',

@@ -61,7 +61,7 @@ const port = await free()
 const base = `http://127.0.0.1:${port}`
 const env = { ...process.env, PORT: String(port), HOST: '127.0.0.1', PROTOCOL_HEADER: 'x-forwarded-proto', CELLA_DEV: '1' }
 delete env.DATABASE_URL
-const server = spawn(process.execPath, [join(tree, 'apps/org/ts/build/index.js')], { env, stdio: ['ignore', 'ignore', 'pipe'] })
+const server = spawn(process.execPath, [join(tree, 'apps/org/core/shells/web/build/index.js')], { env, stdio: ['ignore', 'ignore', 'pipe'] })
 let said = ''
 server.stderr.on('data', (d) => (said += d.toString()))
 

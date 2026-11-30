@@ -1,7 +1,8 @@
 [workspace]
 resolver = "2"
-# Every rs/ package at any depth: a package in a core, a graft or a node's root.
-members = ["apps/**/rs"]
+# Every rs/ package at any depth, a package in a core or a graft, and the
+# cli shell.
+members = ["apps/**/rs", "apps/*/core/shells/cli"]
 
 [workspace.package]
 version = "0.1.0-alpha"

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { problems } from '../tabs.mjs'
 
 const owner = (tabs) => ({
-  file: 'apps/org/core/person/ts/src/app/index.ts',
+  file: 'apps/org/core/feats/person/ts/src/app/index.ts',
   text: `import type { App } from '@cella/org-ui'
 import Devices from './blocks/Devices.svelte'
 export const app: App = {

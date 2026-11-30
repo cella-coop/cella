@@ -62,8 +62,9 @@ async function check(contracts, extra = {}) {
         declare(dir, contracts[feat], extra.declared)
       }
     }
+    // Core's libraries, `vat`, sit in core/; its feats in core/feats/.
     for (const [lib, sql] of Object.entries(extra.core ?? {})) {
-      const dir = join(repo, 'apps/org/core', lib, 'sql')
+      const dir = join(repo, 'apps/org/core', lib === 'vat' ? lib : join('feats', lib), 'sql')
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, '001.sql'), sql.migration)
       writeFileSync(join(dir, 'analytics.sql'), sql.contract)
@@ -208,11 +209,11 @@ test('no core publishes a contract but the analytics port, the circles and the p
   const other = await check({}, { core: { vat: { migration: 'SELECT 1;', contract: 'CREATE VIEW cella.rates AS SELECT 1 AS one;' } } })
   assert.match(other, /core\/vat\/sql\/analytics.sql: an analytical contract is a feat's or a graft's, never a core's but the analytics port's, the circles' and the people's/)
   const outside = await check({}, { core: { analytics: { migration: 'CREATE SCHEMA analytics;', contract: 'CREATE VIEW cella.log_view AS SELECT n FROM cella.log;' } } })
-  assert.match(outside, /log_view: a core library publishes only in its own schema, analytics/)
+  assert.match(outside, /log_view: a core feat publishes only in its own schema, analytics/)
   const circles = await check({}, { core: { circle: { migration: 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);', contract: 'CREATE VIEW circle.circles AS SELECT c.id FROM circle.circle c;' + as('circle.circles', 'shared by id') } } })
   assert.equal(circles, '')
   const astray = await check({}, { core: { circle: { migration: 'CREATE SCHEMA circle;', contract: 'CREATE VIEW cella.circles AS SELECT n FROM cella.log;' } } })
-  assert.match(astray, /circles: a core library publishes only in its own schema, circle/)
+  assert.match(astray, /circles: a core feat publishes only in its own schema, circle/)
   const reached = await check({}, { person: `${migrations.person}\nCREATE VIEW person.stamp AS SELECT n FROM analytics.head;` })
   assert.match(reached, /analytics is outside/, 'a slice reads no head')
 })

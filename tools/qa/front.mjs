@@ -58,7 +58,7 @@ export const stop = async (code) => {
 process.on('SIGINT', () => stop(130))
 process.on('SIGTERM', () => stop(143))
 
-// --- a throwaway Postgres cluster, as apps/org/ts/_e2e/cluster.ts makes
+// --- a throwaway Postgres cluster, as apps/org/core/shells/web/_e2e/cluster.ts makes
 // one for a scenario: a private Unix socket, never a TCP port, so "port
 // 5432" below names only that socket's filename, not a host-wide bind.
 export function startCluster() {
@@ -105,7 +105,7 @@ export function buildTemplate(socketDir) {
 // too, so a run that fails partway still stops it.
 export async function startFront(socketDir, port, flags) {
   const base = `http://127.0.0.1:${port}`
-  const child = spawn('cella', ['demo', 'serve', '--template', 'demo_template', '--server', join(repo, 'apps/org/ts/build'), '--port', String(port), '--host', '127.0.0.1', ...flags], {
+  const child = spawn('cella', ['demo', 'serve', '--template', 'demo_template', '--server', join(repo, 'apps/org/core/shells/web/build'), '--port', String(port), '--host', '127.0.0.1', ...flags], {
     cwd: repo,
     env: { ...process.env, PGHOST: socketDir, PGUSER: 'postgres', PGDATABASE: 'postgres' },
     stdio: ['ignore', 'pipe', 'pipe'],

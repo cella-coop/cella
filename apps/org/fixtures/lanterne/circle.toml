@@ -70,7 +70,7 @@ purpose = "the studio's own stack: hosting, accounts, licences and internal tool
 # `feature.collection`, in its order, each under a group, a group's run
 # after its name and a colon, placed apart from the feature that provides
 # it. Each group's id is minted from its name
-# (`apps/org/core/circle/index.md#features`). It is the menu alone: what
+# (`apps/org/core/feats/circle/index.md#features`). It is the menu alone: what
 # a circle may write is what it enables, below.
 
 [layout]

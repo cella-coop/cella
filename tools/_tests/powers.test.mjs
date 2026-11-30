@@ -145,10 +145,10 @@ CREATE TABLE circle.seat (circle text, member text);
 INSERT INTO cella.power (op, power, amount, owner) VALUES ('circle:circle:message', 'discuss', NULL, 'circle');`
   const reads = `CREATE FUNCTION invoice.sits(payload jsonb) RETURNS text LANGUAGE sql STABLE RETURN (SELECT min(s.member) FROM circle.seat s);
 INSERT INTO cella.guard (op, fn, owner) VALUES ('circle:circle:message', 'invoice.sits(jsonb)', 'invoice');`
-  const both = await check({ 'core/circle': lib, invoice: reads })
+  const both = await check({ 'core/feats/circle': lib, invoice: reads })
   assert.deepEqual(both.errors, [])
   assert.deepEqual(both.powers, [row('circle:circle:message', 'discuss', null, 'circle')])
-  const policy = await check({ 'core/circle': `CREATE SCHEMA circle;\nCREATE VIEW circle.v AS SELECT 1 AS one FROM policy.policy;` })
+  const policy = await check({ 'core/feats/circle': `CREATE SCHEMA circle;\nCREATE VIEW circle.v AS SELECT 1 AS one FROM policy.policy;` })
   assert.match(policy.errors.join('\n'), /policy is outside/, 'a core library reads the libraries its package depends on, and none here')
 })
 
@@ -283,7 +283,7 @@ test('a power no mandate, collective mandate or right a fixture adopts grants is
 
 test('every table of a feat or a graft names its owning circle, keyed into core\'s circles, or is a registry', async () => {
   const owned = 'CREATE TABLE invoice.invoice (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);'
-  const ok = await check({ 'core/circle': 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);', invoice: owned })
+  const ok = await check({ 'core/feats/circle': 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);', invoice: owned })
   assert.deepEqual([ok.errors, unowned(ok.found)], [[], []])
   const bare = await check({ invoice: 'CREATE TABLE invoice.invoice (id text PRIMARY KEY); CREATE TABLE invoice.part PARTITION OF invoice.invoice FOR VALUES IN (\'x\');' })
   assert.deepEqual(unowned(bare.found), [
@@ -302,7 +302,7 @@ test('every table of a feat or a graft names its owning circle, keyed into core\
 
 test('a feat and a graft name a core person as they name a circle, and reach no further into the people', async () => {
   const people = 'CREATE SCHEMA person; CREATE TABLE person.person (address text PRIMARY KEY); CREATE TABLE person.device (key bytea PRIMARY KEY);'
-  const core = { 'core/circle': 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);', 'core/person': people }
+  const core = { 'core/feats/circle': 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);', 'core/feats/person': people }
   const named = await check({ ...core,
     invoice: 'CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, author text REFERENCES person.person);\nCREATE FUNCTION invoice.named(who text) RETURNS boolean LANGUAGE sql STABLE RETURN EXISTS (SELECT FROM person.person p WHERE p.address = who);',
     'invoice-member': 'CREATE SCHEMA invoice_member; CREATE TABLE invoice_member.payer (circle text NOT NULL REFERENCES circle.circle, invoice text, payer text REFERENCES person.person);' })
@@ -392,7 +392,7 @@ test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ direc
     assert.deepEqual(placed(repo, ['apps/org']).sort(), [
       'apps/org/feats/invoice/core/sql/old/001.sql: SQL sits in a sql/ directory, where the SQL check reads it',
       'apps/org/feats/invoice/core/ts/src/models/schema.sql: SQL sits in a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/sql: SQL sits in a node\'s core/sql/, a feat\'s core/sql/ or a graft\'s sql/',
+      'apps/org/feats/invoice/sql: SQL sits in a node\'s core/sql/, a core feat\'s core/feats/<feat>/sql/, a feat\'s core/sql/ or a graft\'s sql/',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })

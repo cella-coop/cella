@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -67,7 +67,7 @@ of those seated in their circle is `membership-timesheet`'s.
 `log-time` is every employee's right, held with no seat from the first
 day of their contract to its last, member or not: what a worker logs is
 their own, and a right opens no one else's time to read, as a seat's
-mandate would ([rights](../../core/circle/index.md#rights)). Whose time an entry
+mandate would ([rights](../../core/feats/circle/index.md#rights)). Whose time an entry
 is on its day, within the worker's employment and no suspended or former
 member's, is `employment-timesheet`'s and `membership-timesheet`'s.
 
@@ -186,7 +186,7 @@ a lead's `approve-time` holds on their own circle alone.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 

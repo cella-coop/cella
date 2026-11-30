@@ -44,7 +44,7 @@ importers:
 
   apps/org/core/actions/ts: {}
 
-  apps/org/core/analytics/ts:
+  apps/org/core/feats/analytics/ts:
     dependencies:
       '@duckdb/node-api':
         specifier: 2.0.0-r.1
@@ -72,24 +72,24 @@ importers:
         specifier: workspace:*
         version: link:../../sign/ts
 
-  apps/org/core/circle/ts:
+  apps/org/core/feats/circle/ts:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../actions/ts
+        version: link:../../../actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../db/ts
+        version: link:../../../db/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../ui/ts
+        version: link:../../../ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../sign/ts
+        version: link:../../../sign/ts
 
   apps/org/core/db/ts:
     dependencies:
@@ -104,13 +104,13 @@ importers:
     dependencies:
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../circle/ts
+        version: link:../../../feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../db/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../policy/ts
+        version: link:../../../feats/policy/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../ui/ts
@@ -132,26 +132,26 @@ importers:
 
   apps/org/core/pdf/ts: {}
 
-  apps/org/core/person/ts:
+  apps/org/core/feats/person/ts:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../actions/ts
+        version: link:../../../actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../db/ts
+        version: link:../../../db/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../ui/ts
+        version: link:../../../ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/core/policy/ts:
+  apps/org/core/feats/policy/ts:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../db/ts
+        version: link:../../../db/ts
 
   apps/org/core/sign/ts: {}
 
@@ -237,7 +237,7 @@ importers:
         version: link:../../../../core/db/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/person/ts
+        version: link:../../../../core/feats/person/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../../core/ui/ts
@@ -262,7 +262,7 @@ importers:
         version: link:../../../../core/db/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/policy/ts
+        version: link:../../../../core/feats/policy/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../../core/ui/ts
@@ -280,7 +280,7 @@ importers:
         version: link:../../../../core/db/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/person/ts
+        version: link:../../../../core/feats/person/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../../core/ui/ts
@@ -388,7 +388,7 @@ importers:
         version: link:../../../../core/body/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/circle/ts
+        version: link:../../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
@@ -406,16 +406,16 @@ importers:
         version: link:../../../../core/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/circle/ts
+        version: link:../../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/person/ts
+        version: link:../../../../core/feats/person/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/policy/ts
+        version: link:../../../../core/feats/policy/ts
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../../../../core/sign/ts
@@ -433,7 +433,7 @@ importers:
         version: link:../../../../core/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/circle/ts
+        version: link:../../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
@@ -442,7 +442,7 @@ importers:
         version: link:../../../../core/grafts/circle-policy/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/policy/ts
+        version: link:../../../../core/feats/policy/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../../core/ui/ts
@@ -511,7 +511,7 @@ importers:
         version: link:../../../../core/actions/ts
       '@cella/org-analytics':
         specifier: workspace:*
-        version: link:../../../../core/analytics/ts
+        version: link:../../../../core/feats/analytics/ts
       '@cella/org-body':
         specifier: workspace:*
         version: link:../../../../core/body/ts
@@ -1002,7 +1002,7 @@ importers:
     dependencies:
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/circle/ts
+        version: link:../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
@@ -1081,7 +1081,7 @@ importers:
         version: link:../../../feats/membership/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/person/ts
+        version: link:../../../core/feats/person/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts
@@ -1216,7 +1216,7 @@ importers:
         version: link:../../../core/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/circle/ts
+        version: link:../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
@@ -1228,7 +1228,7 @@ importers:
         version: link:../../../feats/membership/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/person/ts
+        version: link:../../../core/feats/person/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts
@@ -1264,7 +1264,7 @@ importers:
         version: link:../../../core/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/circle/ts
+        version: link:../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
@@ -1276,7 +1276,7 @@ importers:
         version: link:../../../feats/motion/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/person/ts
+        version: link:../../../core/feats/person/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts
@@ -1294,7 +1294,7 @@ importers:
         version: link:../../../feats/membership/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/person/ts
+        version: link:../../../core/feats/person/ts
 
   apps/org/grafts/membership-project/ts:
     dependencies:
@@ -1352,7 +1352,7 @@ importers:
         version: link:../../../feats/membership/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/person/ts
+        version: link:../../../core/feats/person/ts
 
   apps/org/grafts/motion-proposal/ts:
     dependencies:
@@ -1485,7 +1485,7 @@ importers:
         version: link:../../../core/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/circle/ts
+        version: link:../../../core/feats/circle/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
@@ -1541,224 +1541,224 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/ts:
+  apps/org/core/shells/web:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../feats/account/core/ts
+        version: link:../../../feats/account/core/ts
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../core/actions/ts
+        version: link:../../actions/ts
       '@cella/org-analytics':
         specifier: workspace:*
-        version: link:../core/analytics/ts
+        version: link:../../feats/analytics/ts
       '@cella/org-bill':
         specifier: workspace:*
-        version: link:../feats/bill/core/ts
+        version: link:../../../feats/bill/core/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../core/body/ts
+        version: link:../../body/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../core/circle/ts
+        version: link:../../feats/circle/ts
       '@cella/org-contact':
         specifier: workspace:*
-        version: link:../feats/contact/core/ts
+        version: link:../../../feats/contact/core/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../core/db/ts
+        version: link:../../db/ts
       '@cella/org-document':
         specifier: workspace:*
-        version: link:../feats/document/core/ts
+        version: link:../../../feats/document/core/ts
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../feats/employment/core/ts
+        version: link:../../../feats/employment/core/ts
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../feats/expense/core/ts
+        version: link:../../../feats/expense/core/ts
       '@cella/org-file':
         specifier: workspace:*
-        version: link:../feats/file/core/ts
+        version: link:../../../feats/file/core/ts
       '@cella/org-graft-account-membership':
         specifier: workspace:*
-        version: link:../grafts/account-membership/ts
+        version: link:../../../grafts/account-membership/ts
       '@cella/org-graft-account-membership-payslip-transaction':
         specifier: workspace:*
-        version: link:../grafts/account-membership-payslip-transaction/ts
+        version: link:../../../grafts/account-membership-payslip-transaction/ts
       '@cella/org-graft-account-membership-returns':
         specifier: workspace:*
-        version: link:../grafts/account-membership-returns/ts
+        version: link:../../../grafts/account-membership-returns/ts
       '@cella/org-graft-account-membership-returns-transaction':
         specifier: workspace:*
-        version: link:../grafts/account-membership-returns-transaction/ts
+        version: link:../../../grafts/account-membership-returns-transaction/ts
       '@cella/org-graft-account-membership-transaction':
         specifier: workspace:*
-        version: link:../grafts/account-membership-transaction/ts
+        version: link:../../../grafts/account-membership-transaction/ts
       '@cella/org-graft-account-motion':
         specifier: workspace:*
-        version: link:../grafts/account-motion/ts
+        version: link:../../../grafts/account-motion/ts
       '@cella/org-graft-account-transaction':
         specifier: workspace:*
-        version: link:../grafts/account-transaction/ts
+        version: link:../../../grafts/account-transaction/ts
       '@cella/org-graft-bill-transaction':
         specifier: workspace:*
-        version: link:../grafts/bill-transaction/ts
+        version: link:../../../grafts/bill-transaction/ts
       '@cella/org-graft-circle-policy':
         specifier: workspace:*
-        version: link:../core/grafts/circle-policy/ts
+        version: link:../../grafts/circle-policy/ts
       '@cella/org-graft-contact-invoice':
         specifier: workspace:*
-        version: link:../grafts/contact-invoice/ts
+        version: link:../../../grafts/contact-invoice/ts
       '@cella/org-graft-contact-project':
         specifier: workspace:*
-        version: link:../grafts/contact-project/ts
+        version: link:../../../grafts/contact-project/ts
       '@cella/org-graft-document-meeting':
         specifier: workspace:*
-        version: link:../grafts/document-meeting/ts
+        version: link:../../../grafts/document-meeting/ts
       '@cella/org-graft-document-membership':
         specifier: workspace:*
-        version: link:../grafts/document-membership/ts
+        version: link:../../../grafts/document-membership/ts
       '@cella/org-graft-document-motion':
         specifier: workspace:*
-        version: link:../grafts/document-motion/ts
+        version: link:../../../grafts/document-motion/ts
       '@cella/org-graft-employment-file':
         specifier: workspace:*
-        version: link:../grafts/employment-file/ts
+        version: link:../../../grafts/employment-file/ts
       '@cella/org-graft-employment-membership':
         specifier: workspace:*
-        version: link:../grafts/employment-membership/ts
+        version: link:../../../grafts/employment-membership/ts
       '@cella/org-graft-employment-membership-motion':
         specifier: workspace:*
-        version: link:../grafts/employment-membership-motion/ts
+        version: link:../../../grafts/employment-membership-motion/ts
       '@cella/org-graft-employment-payslip':
         specifier: workspace:*
-        version: link:../grafts/employment-payslip/ts
+        version: link:../../../grafts/employment-payslip/ts
       '@cella/org-graft-employment-project-timesheet':
         specifier: workspace:*
-        version: link:../grafts/employment-project-timesheet/ts
+        version: link:../../../grafts/employment-project-timesheet/ts
       '@cella/org-graft-employment-timesheet':
         specifier: workspace:*
-        version: link:../grafts/employment-timesheet/ts
+        version: link:../../../grafts/employment-timesheet/ts
       '@cella/org-graft-expense-file':
         specifier: workspace:*
-        version: link:../grafts/expense-file/ts
+        version: link:../../../grafts/expense-file/ts
       '@cella/org-graft-expense-membership':
         specifier: workspace:*
-        version: link:../grafts/expense-membership/ts
+        version: link:../../../grafts/expense-membership/ts
       '@cella/org-graft-expense-project':
         specifier: workspace:*
-        version: link:../grafts/expense-project/ts
+        version: link:../../../grafts/expense-project/ts
       '@cella/org-graft-expense-transaction':
         specifier: workspace:*
-        version: link:../grafts/expense-transaction/ts
+        version: link:../../../grafts/expense-transaction/ts
       '@cella/org-graft-file-membership':
         specifier: workspace:*
-        version: link:../grafts/file-membership/ts
+        version: link:../../../grafts/file-membership/ts
       '@cella/org-graft-invoice-project':
         specifier: workspace:*
-        version: link:../grafts/invoice-project/ts
+        version: link:../../../grafts/invoice-project/ts
       '@cella/org-graft-invoice-transaction':
         specifier: workspace:*
-        version: link:../grafts/invoice-transaction/ts
+        version: link:../../../grafts/invoice-transaction/ts
       '@cella/org-graft-meeting-membership':
         specifier: workspace:*
-        version: link:../grafts/meeting-membership/ts
+        version: link:../../../grafts/meeting-membership/ts
       '@cella/org-graft-meeting-motion':
         specifier: workspace:*
-        version: link:../grafts/meeting-motion/ts
+        version: link:../../../grafts/meeting-motion/ts
       '@cella/org-graft-membership-motion':
         specifier: workspace:*
-        version: link:../grafts/membership-motion/ts
+        version: link:../../../grafts/membership-motion/ts
       '@cella/org-graft-membership-payslip':
         specifier: workspace:*
-        version: link:../grafts/membership-payslip/ts
+        version: link:../../../grafts/membership-payslip/ts
       '@cella/org-graft-membership-project':
         specifier: workspace:*
-        version: link:../grafts/membership-project/ts
+        version: link:../../../grafts/membership-project/ts
       '@cella/org-graft-membership-task':
         specifier: workspace:*
-        version: link:../grafts/membership-task/ts
+        version: link:../../../grafts/membership-task/ts
       '@cella/org-graft-membership-timesheet':
         specifier: workspace:*
-        version: link:../grafts/membership-timesheet/ts
+        version: link:../../../grafts/membership-timesheet/ts
       '@cella/org-graft-motion-proposal':
         specifier: workspace:*
-        version: link:../grafts/motion-proposal/ts
+        version: link:../../../grafts/motion-proposal/ts
       '@cella/org-graft-motion-returns':
         specifier: workspace:*
-        version: link:../grafts/motion-returns/ts
+        version: link:../../../grafts/motion-returns/ts
       '@cella/org-graft-payslip-returns':
         specifier: workspace:*
-        version: link:../grafts/payslip-returns/ts
+        version: link:../../../grafts/payslip-returns/ts
       '@cella/org-graft-payslip-timesheet':
         specifier: workspace:*
-        version: link:../grafts/payslip-timesheet/ts
+        version: link:../../../grafts/payslip-timesheet/ts
       '@cella/org-graft-payslip-transaction':
         specifier: workspace:*
-        version: link:../grafts/payslip-transaction/ts
+        version: link:../../../grafts/payslip-transaction/ts
       '@cella/org-graft-project-task':
         specifier: workspace:*
-        version: link:../grafts/project-task/ts
+        version: link:../../../grafts/project-task/ts
       '@cella/org-graft-project-timesheet':
         specifier: workspace:*
-        version: link:../grafts/project-timesheet/ts
+        version: link:../../../grafts/project-timesheet/ts
       '@cella/org-graft-returns-timesheet':
         specifier: workspace:*
-        version: link:../grafts/returns-timesheet/ts
+        version: link:../../../grafts/returns-timesheet/ts
       '@cella/org-graft-returns-transaction':
         specifier: workspace:*
-        version: link:../grafts/returns-transaction/ts
+        version: link:../../../grafts/returns-transaction/ts
       '@cella/org-import':
         specifier: workspace:*
-        version: link:../feats/import/core/ts
+        version: link:../../../feats/import/core/ts
       '@cella/org-invoice':
         specifier: workspace:*
-        version: link:../feats/invoice/core/ts
+        version: link:../../../feats/invoice/core/ts
       '@cella/org-log':
         specifier: workspace:*
-        version: link:../core/log/ts
+        version: link:../../log/ts
       '@cella/org-meeting':
         specifier: workspace:*
-        version: link:../feats/meeting/core/ts
+        version: link:../../../feats/meeting/core/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../feats/membership/core/ts
+        version: link:../../../feats/membership/core/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../feats/motion/core/ts
+        version: link:../../../feats/motion/core/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../feats/payslip/core/ts
+        version: link:../../../feats/payslip/core/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../core/person/ts
+        version: link:../../feats/person/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../feats/project/core/ts
+        version: link:../../../feats/project/core/ts
       '@cella/org-proposal':
         specifier: workspace:*
-        version: link:../feats/proposal/core/ts
+        version: link:../../../feats/proposal/core/ts
       '@cella/org-report':
         specifier: workspace:*
-        version: link:../feats/report/core/ts
+        version: link:../../../feats/report/core/ts
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../feats/returns/core/ts
+        version: link:../../../feats/returns/core/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../core/sign/ts
+        version: link:../../sign/ts
       '@cella/org-task':
         specifier: workspace:*
-        version: link:../feats/task/core/ts
+        version: link:../../../feats/task/core/ts
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../feats/timesheet/core/ts
+        version: link:../../../feats/timesheet/core/ts
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../feats/transaction/core/ts
+        version: link:../../../feats/transaction/core/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../core/ui/ts
+        version: link:../../ui/ts
       '@duckdb/node-api':
         specifier: 2.0.0-r.1
         version: 2.0.0-r.1

@@ -11,8 +11,11 @@ export const idOf = (path) => {
   const [, app, ...rest] = path.split('/')
   const file = rest.pop()
   const dirs = rest.at(-1) === 'sql' ? rest.slice(0, -1) : rest
-  const at = dirs.findLastIndex((_, i) => i > 0 && (dirs[i - 1] === 'feats' || dirs[i - 1] === 'grafts'))
-  const owner = at < 0 ? dirs : [dirs[at], ...dirs.slice(at + 1).filter((d, i) => i > 0 || d !== 'core')]
+  // A core feat keeps the id it had beside core's libraries,
+  // `org:core/circle/…`, now that core holds it in its feats/.
+  const own = dirs[0] === 'core' && dirs[1] === 'feats' ? ['core', ...dirs.slice(2)] : dirs
+  const at = own.findLastIndex((_, i) => i > 0 && (own[i - 1] === 'feats' || own[i - 1] === 'grafts'))
+  const owner = at < 0 ? own : [own[at], ...own.slice(at + 1).filter((d, i) => i > 0 || d !== 'core')]
   return `${app}:${[...owner, file].join('/')}`
 }
 

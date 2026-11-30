@@ -12,7 +12,7 @@ the rules with the law's floors, and the mandates and rights cella
 suggests where no law speaks. Cella offers the forms; a coop chooses
 one, and cella makes keeping to it easy without choosing for it. The
 register keeps each form and its defaults (`policy.form`,
-`policy.default`, [the register](../../apps/org/core/policy/index.md)).
+`policy.default`, [the register](../../apps/org/core/feats/policy/index.md)).
 
 **Every sentence here that states the law is the building lane's
 reading, not settled law.** The sources below are its reading of loi
@@ -70,7 +70,7 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 
 `scop-sarl-fr`, a société coopérative et participative that is a société
 à responsabilité limitée à capital variable, in France
-(`core/policy/sql/002-scop-sarl-fr.sql`). Its assembly is the circle
+(`core/feats/policy/sql/002-scop-sarl-fr.sql`). Its assembly is the circle
 `ag`. Every default stating the law is unreviewed.
 
 | Default | Kind | Says | Comes from |

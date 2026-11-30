@@ -92,7 +92,7 @@ one and the browser signs as them with a test-only key. `cella db stop`
 stops the database.
 
 `cella` is the one entry point for every task. [The CLI's
-doc](apps/org/rs/index.md) lists them all.
+doc](apps/org/core/shells/cli/index.md) lists them all.
 
 ## How it works
 
@@ -151,8 +151,8 @@ The tree:
 | `apps/org/core/` | what every coop has: circles, people, policies, the notary, crypto, the log and the UI kit |
 | `apps/org/feats/` | the optional feats: motions, membership, accounts, invoices, projects, documents and more |
 | `apps/org/grafts/` | the grafts joining them, named by their feats, such as `invoice-project` |
-| `apps/org/rs/` | `cella`, the CLI |
-| `apps/org/ts/` | the web shell, a SvelteKit app that mounts every slice |
+| `apps/org/core/shells/cli/` | `cella`, the CLI |
+| `apps/org/core/shells/web/` | the web shell, a SvelteKit app that mounts every slice |
 | `apps/org/fixtures/lanterne/` | Lanterne, the mock coop |
 | `apps/site/` | the landing site at [cella.coop](https://cella.coop), built with Astro |
 | `packages/brand/` | the house style: tokens, fonts, mark and wordmark |

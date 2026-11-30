@@ -71,7 +71,7 @@ const client = /(^|\/)src\/(app|hooks|components)\//
 // no import rule of its own: a slice's own models, framework-free but
 // still read for the life of the process, and the shell's lib, never
 // its own `server/`, which legitimately keeps a pool or a cache for it.
-const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)ts\/src\/lib\/(?!server\/)/
+const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)shells\/web\/src\/lib\/(?!server\/)/
 const server = /(^|\/)(api|drivers|handlers|interfaces)(\/|\.ts$|$)/
 
 // Legacy forms and what replaces each: in a component's markup, in its
@@ -199,12 +199,12 @@ const mutable = (path, text) => {
 // page's own markup. The tags its markup opens, past control blocks; the
 // boundary its content sits in, with the UI core's Skeleton and Failed in
 // its snippets, is the page's frame, as on an item's page.
-const collectionPage = /(^|\/)ts\/src\/routes\/\[collection\]\/\+page\.svelte$/
+const collectionPage = /(^|\/)shells\/web\/src\/routes\/\[collection\]\/\+page\.svelte$/
 // A shell's item page renders the UI core's one Detail, and in it only
 // the blocks its slices declare (`b.block`) and, in a tab listing a
 // collection scoped to the record, the one Collection: no page frames a
 // record itself.
-const itemPage = /(^|\/)ts\/src\/routes\/\[collection\]\/\[id\]\/\+page\.svelte$/
+const itemPage = /(^|\/)shells\/web\/src\/routes\/\[collection\]\/\[id\]\/\+page\.svelte$/
 // The boundary a page's queries are awaited in, and what it draws while
 // they load and when one throws.
 const bounded = new Set(['svelte:boundary', 'Skeleton', 'Failed'])
@@ -225,13 +225,13 @@ const inputs = [
 ]
 
 // A slice: outside the kit (`ui`, `core/ui/ts`) and outside a shell's
-// own root, `apps/<app>/ts/` or `apps/<app>/rs/`, the node's root a
+// own root, `apps/<app>/core/shells/<shell>/`, the node's root a
 // shell alone imports a slice's app from. A path `kitBound` lists is a
 // slice a stream has not yet moved to the kit; the rules below do not
 // yet refuse it, and the list shrinks as each stream lands, never
 // grows (the operator, 19 Nov: a slice draws only components with no
 // exemption, but the streams that make it so land one at a time).
-const shellRoot = /^apps\/[^/]+\/(ts|rs)\//
+const shellRoot = /^apps\/[^/]+\/core\/shells\/[^/]+\//
 const kitBound = new Set([
   // empty: every slice now draws only the kit's components; a path
   // is added here only with the stream that clears it named beside it.

@@ -17,11 +17,11 @@ const pruner = new URL('../prune.mjs', import.meta.url).pathname
 const READ = [
   'apps/org/feats/motion/feat.toml',
   'apps/org/grafts/meeting-motion/ts/package.json',
-  'apps/org/ts/_e2e/motion.test.ts',
-  'apps/org/ts/src/lib/feats/index.ts',
-  'apps/org/ts/src/lib/server/feats/index.ts',
-  'apps/org/ts/package.json',
-  'apps/org/core/circle/ts/src/index.ts',
+  'apps/org/core/shells/web/_e2e/motion.test.ts',
+  'apps/org/core/shells/web/src/lib/feats/index.ts',
+  'apps/org/core/shells/web/src/lib/server/feats/index.ts',
+  'apps/org/core/shells/web/package.json',
+  'apps/org/core/feats/circle/ts/src/index.ts',
 ]
 
 // A throwaway app: core's circle, a feat motion and a graft of it, and
@@ -38,17 +38,17 @@ function pruned(files = {}) {
     write(join(dir, 'package.json'), JSON.stringify({ name, dependencies: Object.fromEntries(deps.map((d) => [d, 'workspace:*'])) }))
   write('package.json', '{}')
   write('apps/org/feat.toml', 'name = "org"\n')
-  pkg('apps/org/core/circle/ts', '@t/circle')
-  write('apps/org/core/circle/ts/src/index.ts', 'export const circle = 1\n')
+  pkg('apps/org/core/feats/circle/ts', '@t/circle')
+  write('apps/org/core/feats/circle/ts/src/index.ts', 'export const circle = 1\n')
   write('apps/org/feats/motion/feat.toml', 'name = "motion"\ngrafts = []\n')
   pkg('apps/org/feats/motion/core/ts', '@t/motion', ['@t/circle'])
   write('apps/org/feats/motion/core/ts/src/index.ts', "import { circle } from '@t/circle'\nexport const motion = circle\n")
   pkg('apps/org/grafts/meeting-motion/ts', '@t/graft-meeting-motion', ['@t/motion'])
-  pkg('apps/org/ts', '@t/org', ['@t/circle', '@t/motion', '@t/graft-meeting-motion'])
-  write('apps/org/ts/src/lib/slices.ts', "import { circle } from '@t/circle'\nimport { feats } from './feats/index.ts'\nexport const apps = [circle, ...feats]\n")
-  write('apps/org/ts/src/lib/feats/index.ts', "import { motion } from '@t/motion'\nexport const feats = [motion]\n")
-  write('apps/org/ts/src/lib/server/feats/index.ts', "import { motion } from '@t/motion'\nexport const feats = [motion]\n")
-  write('apps/org/ts/_e2e/motion.test.ts', "import { motion } from '@t/motion'\n")
+  pkg('apps/org/core/shells/web', '@t/org', ['@t/circle', '@t/motion', '@t/graft-meeting-motion'])
+  write('apps/org/core/shells/web/src/lib/slices.ts', "import { circle } from '@t/circle'\nimport { feats } from './feats/index.ts'\nexport const apps = [circle, ...feats]\n")
+  write('apps/org/core/shells/web/src/lib/feats/index.ts', "import { motion } from '@t/motion'\nexport const feats = [motion]\n")
+  write('apps/org/core/shells/web/src/lib/server/feats/index.ts', "import { motion } from '@t/motion'\nexport const feats = [motion]\n")
+  write('apps/org/core/shells/web/_e2e/motion.test.ts', "import { motion } from '@t/motion'\n")
   for (const [path, text] of Object.entries(files)) {
     write(path, text)
   }
@@ -68,21 +68,21 @@ test('core and the shell stand without the slices above core, which the copy lea
   assert.equal(code, 0)
   assert.equal(read('apps/org/feats/motion/feat.toml'), null)
   assert.equal(read('apps/org/grafts/meeting-motion/ts/package.json'), null)
-  assert.equal(read('apps/org/ts/_e2e/motion.test.ts'), null)
-  assert.match(read('apps/org/ts/src/lib/feats/index.ts'), /export const feats: App\[\] = \[\]/)
-  assert.match(read('apps/org/ts/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\]/)
-  assert.deepEqual(JSON.parse(read('apps/org/ts/package.json')).dependencies, { '@t/circle': 'workspace:*' })
-  assert.ok(read('apps/org/core/circle/ts/src/index.ts'))
+  assert.equal(read('apps/org/core/shells/web/_e2e/motion.test.ts'), null)
+  assert.match(read('apps/org/core/shells/web/src/lib/feats/index.ts'), /export const feats: App\[\] = \[\]/)
+  assert.match(read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\]/)
+  assert.deepEqual(JSON.parse(read('apps/org/core/shells/web/package.json')).dependencies, { '@t/circle': 'workspace:*' })
+  assert.ok(read('apps/org/core/feats/circle/ts/src/index.ts'))
 })
 
 test('a core package importing a feat fails the pruned build', () => {
-  const { code, errors } = pruned({ 'apps/org/core/circle/ts/src/index.ts': "export { motion } from '@t/motion/api'\n" })
+  const { code, errors } = pruned({ 'apps/org/core/feats/circle/ts/src/index.ts': "export { motion } from '@t/motion/api'\n" })
   assert.equal(code, 1)
-  assert.match(errors, /apps\/org\/core\/circle\/ts\/src\/index\.ts imports @t\/motion, a slice above core: @t\/circle must stand without it/)
+  assert.match(errors, /apps\/org\/core\/feats\/circle\/ts\/src\/index\.ts imports @t\/motion, a slice above core: @t\/circle must stand without it/)
 })
 
 test('the shell importing a feat outside its composition root fails the pruned build', () => {
-  const { code, errors } = pruned({ 'apps/org/ts/src/routes/join/+page.server.ts': "import { accept } from '@t/motion'\n" })
+  const { code, errors } = pruned({ 'apps/org/core/shells/web/src/routes/join/+page.server.ts': "import { accept } from '@t/motion'\n" })
   assert.equal(code, 1)
-  assert.match(errors, /apps\/org\/ts\/src\/routes\/join\/\+page\.server\.ts imports @t\/motion, a slice above core: @t\/org must stand without it/)
+  assert.match(errors, /apps\/org\/core\/shells\/web\/src\/routes\/join\/\+page\.server\.ts imports @t\/motion, a slice above core: @t\/org must stand without it/)
 })

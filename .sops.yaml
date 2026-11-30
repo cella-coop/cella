@@ -1,4 +1,4 @@
-# The repository's secrets (apps/org/rs/index.md, secrets): sops files
+# The repository's secrets (apps/org/core/shells/cli/index.md, secrets): sops files
 # under secrets/, their values encrypted to these age recipients. A new
 # recipient reads every version of every file, so one is added on purpose
 # and the files re-encrypted with `sops updatekeys`.

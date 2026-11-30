@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-11-30
+updated = 2026-12-01
 +++
 
 # Architecture
@@ -102,11 +102,12 @@ feats.**
   not with core's feats.
 - *accepted*: a feat's name is unique among the installed modules; its
   schema derives from its module and its name.
-- *proposed*: core holds libs, feats and grafts, `core/libs/`,
-  `core/feats/`, `core/grafts/`; core feats are feats that cannot be
-  removed. Today core's libraries and core feats sit side by side in
-  `core/`, told apart by whether the directory holds a `sql/`, and its
-  grafts in `core/grafts/` ([core grafts](#core-grafts)).
+- *enforced* (`feat-check`, placing each package by its path,
+  `tree.test.mjs`): core holds its feats in `core/feats/`, its grafts
+  in `core/grafts/` and its shells in `core/shells/`, beside the
+  notary and its libraries, `core/<lib>/`; core feats are feats that
+  cannot be removed ([core grafts](#core-grafts)).
+- *proposed*: core's libraries move into `core/libs/`.
 - *proposed*: a leaf feat's folders are its layers; `core/` appears only
   where a feat is also a node.
 - *proposed*: the manifest names the role: `app.toml` at an app,
@@ -125,7 +126,7 @@ feats.**
   `sql-check` refuses a reference outside [the schemas a slice may
   name](#sql) (`reads.test.mjs`). UI: the shell's registry refuses, as
   it loads, a slice extending a collection it may not
-  (`apps/org/ts/src/lib/server/slices.ts`); its reach takes in a
+  (`apps/org/core/shells/web/src/lib/server/slices.ts`); its reach takes in a
   slice's joined feats, their ancestors and core's collections.
 - *enforced* (`sql-check`, every foreign key out of a schema): a key
   never crosses a feat; the keys out of a slice's schema are its
@@ -139,10 +140,14 @@ feats.**
 - *enforced* (`feat-check` on core's packages, `tree.test.mjs`;
   `sql-check` on core's SQL, `core.test.mjs`; the shell's registry on
   core's slices): within a core, as on a node, no feat depends on
-  another: a core feat uses its core's libs and its ancestors' cores,
-  and a core graft joins core feats, as `circle-policy` does. Ruled by
-  the operator on 9 November: "sideways core deps should not be
-  allowed, its a bug that it ever was".
+  another: a core feat uses its core's libs, the notary among them, and
+  its ancestors' cores, never a core graft, and a core graft joins core
+  feats, as `circle-policy` does. Ruled by the operator on 9 November:
+  "sideways core deps should not be allowed, its a bug that it ever
+  was".
+- *enforced* (`feat-check`, `tree.test.mjs`): a lib imports no feat: a
+  core library depends on no core feat, no core graft and no feat of
+  its app, only on its core's other libraries and its ancestors' cores.
 
 ### 3. Grafting
 
@@ -242,7 +247,7 @@ notary.**
   writes with `cella.unbound` set, which only a superuser may set;
   erasure writes as the vault redacts; the `cella`, `vault` and
   `migration` schemas are not bound. Its tests are e2e,
-  `apps/org/ts/_e2e/notarised.test.ts` ([trust](trust.md#current-limits)).
+  `apps/org/core/shells/web/_e2e/notarised.test.ts` ([trust](trust.md#current-limits)).
 - *enforced* (`powers`, `powers.test.mjs`): every command names a power
   its SQL registers in `cella.power`, granted by a mandate, a collective
   mandate or a right in the fixtures, and a fold, `cella.lets_fold`,
@@ -293,7 +298,7 @@ spans slices is a graft's.
   writes and the motion feat's own are never refused by it, since a circle decides by motion
   whatever it enables, by its own setting apart from what it shows; no
   slice checks it again
-  ([features](../../apps/org/core/circle/index.md#features)).
+  ([features](../../apps/org/core/feats/circle/index.md#features)).
 - *convention*: the handler checks the permission; the guard is never
   repeated in TypeScript.
 - *convention*: a guard refuses as early as it can and says what would
@@ -459,6 +464,10 @@ apps/org/
     libs/             pure code, no schema: ui, blocks, files, crypto, db, …
     feats/            not optional: log, circle, person, motion, policy
     grafts/           where two core feats meet: circle-person, circle-policy, …
+    shells/
+      web/            remote functions and REST; mounts every app
+      cli/            the calls as commands of the cella CLI
+      analytics/      reads every slice's SQL queries, read-only
   feats/
     task/             a leaf: feat.toml, index.md, package.json and its layers,
                       app/ bindings/ components/ hooks/ api/ drivers/
@@ -466,10 +475,6 @@ apps/org/
     finance/          a nested node: feat.toml, core/feats/{account,transaction},
                       feats/{invoice,bill,expense,payslip}, grafts/
   grafts/             at the lowest node holding all their feats
-  shells/
-    web/              remote functions and REST; mounts every app
-    cli/              the calls as commands of the cella CLI
-    analytics/        reads every slice's SQL queries, read-only
 ```
 
 | Today | Target |
@@ -477,16 +482,14 @@ apps/org/
 | `apps/org/feat.toml` | `apps/org/app.toml` |
 | `apps/org/core/<lib>/{ts,rs}`: `actions`, `body`, `crypto`, `db`, `guards`, `keystore`, `log`, `pdf`, `sign`, `ui`, `vat` | `apps/org/core/libs/<lib>/`, its layers as folders; `body` as `blocks`, and the log a core feat, `core/feats/log/` |
 | `apps/org/core/notary/{rs,sql}` | `apps/org/core/notary/` |
-| `apps/org/core/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`; `analytics` the analytics shell's kit |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, its layers as folders; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, its layers as folders |
 | `apps/org/feats/motion/` | `apps/org/core/feats/motion/`, and its graft with the register `core/grafts/motion-policy/` |
 | a leaf's `feats/<feat>/core/ts/src/<layer>/` and `core/sql/` | `feats/<feat>/<layer>/`, its SQL in the layer it belongs to: tables in `models/`, guards and folds in `handlers/`, queries in `api/` |
 | a graft's `grafts/<graft>/{ts,sql}` | `grafts/<graft>/<layer>/`, as a leaf's |
 | `apps/org/feats/{account,transaction}/` | `apps/org/feats/finance/core/feats/{account,transaction}/` |
 | `apps/org/feats/{invoice,bill,expense,payslip}/` | `apps/org/feats/finance/feats/<feat>/`, their grafts among themselves in `finance/grafts/` |
-| `apps/org/ts/` | `apps/org/shells/web/` |
-| `apps/org/rs/` | `apps/org/shells/cli/` |
-| the analytics shell, run by `cella analytics` | `apps/org/shells/analytics/` |
+| the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 Finance nested, motion and the log promoted into core, and a body as
 `blocks` are the design's picture, not yet ruled clauses: each lands
@@ -524,7 +527,7 @@ flowchart BT
   membership["feats/membership/core"]
   motion["feats/motion/core"]
   graft["grafts/membership-motion"]
-  root["apps/org/ts: the shell"]
+  root["apps/org/core/shells/web: the shell"]
   membership --> core
   motion --> core
   graft --> membership
@@ -546,8 +549,10 @@ A node is a directory with a `feat.toml`. It holds:
   Postgres extension over them), `db` (an action's transaction), `sign` (a device's
   signature on an action), `vat` (a document's lines, their amounts and
   VAT, which invoices and bills share), `pdf`, `ui` (the shell's tokens
-  and components) and later `auth`. Its **core feats** each own a schema,
-  as a feat does: `circle` (the circles, their roles, tenures, seats and
+  and components) and later `auth`. Its **core feats**, in its
+  `feats/` (`core/feats/<feat>/ts`, `core/feats/<feat>/sql`), each own a
+  schema, as a feat does, and use only core's libraries and the notary:
+  `circle` (the circles, their roles, tenures, seats and
   mandates, [circles are core](#circles-are-core)), `person` (the people,
   their devices, the keyring and the inbox, [people are
   core](#people-are-core)), `policy` (the register of the policies
@@ -558,16 +563,19 @@ A node is a directory with a `feat.toml`. It holds:
 - `feats/` — its child feats, the same shape.
 - `grafts/` — the joins between the feats below it, at any depth, that no
   child of it holds all of ([grafts](#grafts)).
-- `rs/`, `ts/` — the node's root, which assembles it. Only a node that links
-  its feats into a binary or a shell has one. Org's `rs/` root is `cella`,
-  the CLI that is the repository's one entry point for every development and
-  production task ([the CLI](../../apps/org/rs/index.md)); its `ts/` root is
-  the shell.
+- `core/shells/` — the node's root, which assembles it: its shells, one
+  package each. Only a node that links its feats into a binary or a shell
+  has one. Org's `core/shells/cli` is `cella`, the CLI that is the
+  repository's one entry point for every development and production task
+  ([the CLI](../../apps/org/core/shells/cli/index.md)); its
+  `core/shells/web` is the web shell.
 
 Every package is an ordinary package in its ecosystem: a crate in `rs/`, an
-npm package in `ts/`, one to a directory. The workspaces find them by glob
-(`apps/**/ts`, `apps/**/rs`, `packages/*` for the brand and `apps/site`
-for the site), so cargo, pnpm and editors work unchanged.
+npm package in `ts/`, one to a directory, and a shell a crate or an npm
+package at its own directory. The workspaces find them by glob
+(`apps/**/ts`, `apps/**/rs`, `apps/*/core/shells/*` for the shells,
+`packages/*` for the brand and `apps/site` for the site), so cargo, pnpm
+and editors work unchanged.
 
 Two packages stand outside the tree. The brand, `packages/brand`
 (`@cella/brand`), is the house style the app, a docs shell and the site
@@ -612,7 +620,7 @@ one.
 
 Circles, roles, tenures and mandates are core, as groups are in standard
 RBAC: every feat builds on them, so none is a feat of `feats/`.
-`apps/org/core/circle` is a core feat of org's core, with SQL, a shell
+`apps/org/core/feats/circle` is a core feat of org's core, with SQL, a shell
 slice and actions of its own: the circles and their roles, the grantees, mandates and rights, and
 the members of each circle and the tenures of each role, with the seats
 read from them. Its tables are in the `circle` schema, which every feat's
@@ -645,7 +653,7 @@ register, `circle-policy` ([core grafts](#core-grafts)).
 
 People are core as circles are: every feat comes to name them, as a
 comment's author, a mention, a task's assignee or an expense's claimant,
-so none holds them. `apps/org/core/person` is a core feat of org's core
+so none holds them. `apps/org/core/feats/person` is a core feat of org's core
 with SQL, a shell slice and actions of its own: the people, their
 devices and the keyring that checks every signature, the rights
 registry, and the inbox, what waits on the acting person. Its tables are
@@ -656,7 +664,7 @@ them; its actions are named for it and declared in its
 feats of the app whose rows name a core person, as a feat's rows name a
 circle, and membership and employment each register the right their
 people hold
-([person](../../apps/org/core/person/index.md)). No graft joins
+([person](../../apps/org/core/feats/person/index.md)). No graft joins
 `person`, and `cella check feats` refuses one that does
 (`tools/_tests/tree.test.mjs`); what joins the people to the circles
 is core's graft `circle-person` ([core grafts](#core-grafts)).
@@ -670,9 +678,9 @@ its database to another host, which arrives at rung 6
 
 ### Core grafts
 
-A core feat uses only its core's libraries and its ancestors' cores,
-never another core feat: core feats sit side by side, as a node's feats
-do, and what joins two of them is a **core graft**, in its core's
+A core feat, in its core's `feats/`, uses only its core's libraries,
+the notary among them, and its ancestors' cores, never another core feat
+nor a core graft: core feats sit side by side, as a node's feats do, and what joins two of them is a **core graft**, in its core's
 `grafts/` (`apps/org/core/grafts/<graft>/sql`, `…/ts`). It is named by
 the core feats it joins, hyphenated in alphabetical order, and owns the
 schema named for it, as any graft does. It reads, in code and in SQL,
@@ -686,17 +694,18 @@ in any order, then its grafts, lowest order first
 ([migrations](#migrations)).
 
 `cella check feats` holds a core to it, the core feats' packages, SQL and
-slices alike. A core feat is a core package whose directory holds a
-`sql/` of its own, the notary's aside, and a core library one that holds
-none. `tools/feat-check.mjs` refuses a core feat's package or a core
-library's depending on a core feat's, and a core graft's depending on a
-core feat it does not join (`tools/_tests/tree.test.mjs`);
+slices alike. A core feat is a package in its core's `feats/`, its SQL
+beside it, and a core library one in `core/<lib>/`, the notary among
+them with its SQL. `tools/feat-check.mjs` refuses a core feat's package
+or a core library's depending on a core feat's or a core graft's, a core
+library's depending on a feat of its app, and a core graft's depending
+on a core feat it does not join (`tools/_tests/tree.test.mjs`);
 `tools/sql-check.mjs` refuses a core feat's SQL that names another core
 feat's schema, whatever its package depends on, and a core graft's that
 names a core feat it does not join (`tools/_tests/core.test.mjs`); and
 the shell's registry refuses, as the shell loads, a core feat's slice
 extending another core feat's collections, which only a core graft
-joining both may (`apps/org/ts/src/lib/server/slices.ts`).
+joining both may (`apps/org/core/shells/web/src/lib/server/slices.ts`).
 
 Org's core holds two. `circle-policy`
 ([its doc](../../apps/org/core/grafts/circle-policy/index.md)), joining
@@ -732,12 +741,12 @@ refuses any other alteration (`tools/_tests/core.test.mjs`).
 
 | A package in | may depend on |
 |---|---|
-| a core library | the other libraries of its core; its ancestors' cores |
-| a core feat | its core's libraries; its ancestors' cores; never another core feat ([core grafts](#core-grafts)) |
+| a core library | the other libraries of its core; its ancestors' cores; never a feat, a core feat or a core graft |
+| a core feat | its core's libraries, the notary among them; its ancestors' cores; never another core feat nor a core graft ([core grafts](#core-grafts)) |
 | a core graft | its core's libraries; the core feats it joins; its ancestors' cores |
 | a feat's core | the other packages of its own core; its ancestors' cores, a nested feat's parent's among them, and so org's core's circles |
 | a graft | the cores of the feats it joins and of their ancestors, its node's among them; the grafts of its app that join a proper subset of its feats, found by name ([graft order](#graft-order)) |
-| a node's root | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it |
+| a node's root, its shells in `core/shells/` | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it |
 | the brand, `packages/brand` | no package of the repository; and any package may depend on it |
 | the diagrams, `packages/diagrams` | the brand alone; and only the site depends on them |
 | the site, `apps/site` | the brand and the diagrams; and no package depends on it |
@@ -1034,12 +1043,12 @@ makes is held to it by tooling, never by hand:
   the assembly, reads every row, and anyone else signed in only their
   own seats, the circles and roles they name and the mandates on those
   roles
-  ([circle](../../apps/org/core/circle/index.md#who-reads-the-structure)),
+  ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
   and the parts of it the coop publishes by a rule of the assembly,
   as open books' values are set: its circles, roles, mandates, seats or
   register, which core copies into its own rows at adoption and its
   policies read by a function, never the rule's wording
-  ([what the coop publishes](../../apps/org/core/circle/index.md#what-the-coop-publishes)).
+  ([what the coop publishes](../../apps/org/core/feats/circle/index.md#what-the-coop-publishes)).
   A slice's policy, view or invoker function that reads core reads it
   as its reader; a guard reads it whole, as the guards role, and so
   does a write's transaction. What a reader needs of core before a
@@ -1149,7 +1158,7 @@ can see, and review holds it.
   which is also the circle the power guard judges it over, and refuses
   neither a write naming none, core's writes nor the motion
   feat's own
-  ([features](../../apps/org/core/circle/index.md#features)).
+  ([features](../../apps/org/core/feats/circle/index.md#features)).
 
 A guard is SQL in its owner's schema (see [SQL](#sql)). The notary runs
 every guard that attaches to an ordered write, those of the feat and of the
@@ -1275,7 +1284,7 @@ Reading follows the mandates. Every record table is under row-level
 security for the app role, forced, by its owning circle
 ([reading](#reading)): core's circles put a
 row-level policy, `circle`, on each table of a feat or a graft that
-names one, as it is made (`circle.scoped`, `core/circle/sql/009-reads.sql`),
+names one, as it is made (`circle.scoped`, `core/feats/circle/sql/009-reads.sql`),
 which lets a reader see a row whose circle is among those they read
 in, `circle = ANY ((SELECT circle.reads(<feats>))::text[])`, asked once per
 query: the circles a mandate of theirs for `read`, the read group's
@@ -1466,7 +1475,7 @@ comment, one of two:
   reads a scoped view only through its reader: the rows of the circles
   their mandates cover for `read` or for a power the slice's feat names
   in `cella.reading`, the row-level policies' own test, and the rows
-  that are their own ([the port](../../apps/org/core/analytics/index.md#the-reader)).
+  that are their own ([the port](../../apps/org/core/feats/analytics/index.md#the-reader)).
   Every view that shows the rows of a record a circle owns is scoped, and
   so is a sum kept per record, as a bill's VAT by rate is.
 - **shared**, `audience: shared by <columns>`: only sums and counts,
@@ -1495,10 +1504,10 @@ No report reads a contributions view: the port reads it to withhold a
 cell of the view it counts from a reader who could not read every row in
 it, where too few people are in the cell or one or two of them make most
 of it, by the disclosure values open books holds
-([open books](../../apps/org/core/circle/index.md#open-books)). A
+([open books](../../apps/org/core/feats/circle/index.md#open-books)). A
 withheld cell is left out before any report sums it, so a total over
 the view is the sum of the cells it shows, and no difference between
-two reports is a withheld cell ([the port](../../apps/org/core/analytics/index.md#what-is-withheld)).
+two reports is a withheld cell ([the port](../../apps/org/core/feats/analytics/index.md#what-is-withheld)).
 `payslip.months`, `timesheet.months`, `project_timesheet.months` and
 `.forecasts`, `returns.parts`,
 `account_membership_returns_transaction.credits`,
@@ -1674,7 +1683,7 @@ slice's, and so are core's circles and its register of policies, which
 show the person with no mandate no row, since they sit nowhere, but the
 forms and their defaults, registries; and read as a member of the
 scope, core's show every row
-([circle](../../apps/org/core/circle/index.md#who-reads-the-structure)). A table or a view Lanterne leaves
+([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)). A table or a view Lanterne leaves
 empty denies nothing, and the test names it unproven rather than
 passing it.
 
@@ -2428,7 +2437,7 @@ any other is: it reads its own records, those the assembly owns, and
 none of another circle's. No row of the selector reads every circle,
 and none leaves the member in no circle. The circle the member is in,
 the code's lens, shows its enabled features in the sidebar
-([features](../../apps/org/core/circle/index.md#features)). It is the
+([features](../../apps/org/core/feats/circle/index.md#features)). It is the
 member's view and never a write: a cookie of the scope's, which `/lens`
 writes, a sign-in clears and the root layout reads, as `/theme` and the
 drawer's are, naming one circle the member reads; where it names none,
@@ -2475,9 +2484,9 @@ It is no third root and no package: a node's roots assemble packages
 into a binary or a shell, and the analytics shell assembles nothing. It
 is DuckDB itself, the flake's DuckDB 2.0 with the extensions it loads,
 run by the CLI beside the Postgres cluster as a process with its
-settings ([`cella analytics`](../../apps/org/rs/index.md#commands)). Its
+settings ([`cella analytics`](../../apps/org/core/shells/cli/index.md#commands)). Its
 one piece of code is the port's implementation, which the org app's
-server holds through `core/analytics` ([the port](../../apps/org/core/analytics/index.md)).
+server holds through `core/feats/analytics` ([the port](../../apps/org/core/feats/analytics/index.md)).
 
 The server attaches the scope's database read-only, logging in as
 `cella_analytics` (`ATTACH … (TYPE postgres, READ_ONLY)`), with its
@@ -2492,7 +2501,7 @@ pushdown, which ships a whole query to Postgres, is a `CONNECT` to
 Postgres and not an attach, so the shell does not use it: the joins
 stay in the shell.
 
-A feat or a page reads through **the port**, `core/analytics`: it hands
+A feat or a page reads through **the port**, `core/feats/analytics`: it hands
 the port a report, the views it reads, how they join, the fields, the
 filters, the groupings and the measures, never SQL. The port checks it
 against the catalog, the views the role reads and their columns, refuses
@@ -2581,7 +2590,7 @@ the assembly adopts, since `participant` is a role every circle has
 (`*`). `circle_person.may` finds them on any seat the actor holds,
 and the guard of the slice that knows which circle the action concerns
 narrows them to a seat in that circle
-([circle](../../apps/org/core/circle/index.md#the-participant-role)).
+([circle](../../apps/org/core/feats/circle/index.md#the-participant-role)).
 
 **A mandate is individual or collective.** An individual mandate is on
 a role, and whoever holds a seat with that role uses it. A collective
@@ -2652,7 +2661,7 @@ ended; one that applies only from a later day keeps nothing until then
 refuses a grant its issuer holds nothing to issue under, or one wider
 than its parent, and an end that leaves a mandate issued under one
 that no longer stands
-([circle](../../apps/org/core/circle/index.md#authority)), and
+([circle](../../apps/org/core/feats/circle/index.md#authority)), and
 `motion.passes_down` one stating a procedure looser than the one
 its parent's chain asks ([requirements](#policies)).
 
@@ -2662,7 +2671,7 @@ circle's core that a mandate's `grantee` references, so circles and
 roles share one namespace of ids. A person never holds a mandate
 directly: they hold a role by a tenure, and the role holds the mandate, so
 `circle_policy.mandate_flaw` refuses a mandate policy that names a person
-([circle](../../apps/org/core/circle/index.md#entities)). A procedure's
+([circle](../../apps/org/core/feats/circle/index.md#entities)). A procedure's
 parties, the roles that vote and veto and the circle it consults, are
 grantees by the same key, `motion.party`
 ([motion](../../apps/org/feats/motion/index.md#schema)).
@@ -2699,7 +2708,7 @@ spreads what they owe (`spread-capital`), marks their attendance
 (`mark-attendance`) and saves a report (`save-report`); an employee
 logs, corrects and submits their own time (`log-time`), on a project or
 not, and claims their expenses (`claim-expense`)
-([circle](../../apps/org/core/circle/index.md#rights)).
+([circle](../../apps/org/core/feats/circle/index.md#rights)).
 
 **A person holds a role by a tenure, and a role that is a member of a
 circle seats whoever holds it.** A circle's members are people and
@@ -2711,7 +2720,7 @@ circle as its member, by a tenure of one of its roles, or by a tenure
 of a role that is its member (the double link). So a handover, one
 tenure ending as the next begins, moves every seat the role brings to
 the new holder and ends no mandate
-([circle](../../apps/org/core/circle/index.md#seats)).
+([circle](../../apps/org/core/feats/circle/index.md#seats)).
 
 **Any person may hold a seat.** A seat is a person's place in a circle,
 member of the coop or not, and only the assembly's seats ask an active membership:
@@ -2782,7 +2791,7 @@ coop can grant, and a fixture shows who holds it. That a guard does
 what its check or its power says is its owner's and its tests'. An
 action not yet built is not declared: recovering a key from guardian
 shares comes with the power it needs and the mandate that grants it
-([person](../../apps/org/core/person/index.md#powers)).
+([person](../../apps/org/core/feats/person/index.md#powers)).
 
 Every critical invariant is enforced twice: the handler checks the
 permission and the feat's row-level policies and triggers back it up. An
@@ -2872,7 +2881,7 @@ fold one log to the same state; an engine lacking a version an entry is
 under refuses to fold it.
 
 `cella fold` folds a database's log into a fresh one migrated as the
-scope's ([the CLI](../../apps/org/rs/index.md)), one write per
+scope's ([the CLI](../../apps/org/core/shells/cli/index.md)), one write per
 transaction, by `cella.fold_log`, as the superuser under
 `cella.unbound`. Every so many entries, at the end of a write, it records
 a **checkpoint** in `cella.checkpoint`: the entry, its hash and the
@@ -2985,8 +2994,8 @@ Each associate subscribes at least {account_minimum: 20 | more is stricter} shar
 A rule may mark no value, and then binds by people's judgement alone: no
 guard reads it.
 
-**The register** is org's core library `policy` (`core/policy`), with
-its schema `policy` ([its doc](../../apps/org/core/policy/index.md)). It
+**The register** is org's core library `policy` (`core/feats/policy`), with
+its schema `policy` ([its doc](../../apps/org/core/feats/policy/index.md)). It
 keeps every policy: its circle and kind, its wordings, its values, the
 motion and the action of it that adopted it, by which it is named
 (`m-2026-013/1`), the day it applies from, the day it ends, the
@@ -3096,7 +3105,7 @@ circle's, and a right policy's right, power and limit into
 `circle.right`, which `circle_person.entitled` reads, through the motion feat, whose adoption
 and ending of a policy are the motion feat's with core's copy
 in the same write
-([mandates](../../apps/org/core/circle/index.md#mandates)). A new
+([mandates](../../apps/org/core/feats/circle/index.md#mandates)). A new
 circle's default mandate bundle is read from the same rows: the mandate
 policies of the assembly on the roles every circle has (`*`), whose
 members read their circle's records and whose roles act on them by
@@ -3104,13 +3113,13 @@ members read their circle's records and whose roles act on them by
 such policies, and a circle created by motion holds the bundle in force
 that day, which its creation's entry names. Open books is one mandate
 policy of the assembly, `read` on the member role with no scope
-([the default bundle](../../apps/org/core/circle/index.md#the-default-bundle)),
+([the default bundle](../../apps/org/core/feats/circle/index.md#the-default-bundle)),
 and one rule of the assembly marking its disclosure values,
 `disclosure_contributors`, `disclosure_largest` and `disclosure_two`,
 which core copies into `circle.disclosure` in the same write, as it does
 a mandate's, and the analytics port reads: what of the totals of
 members' figures every member reads, and what is withheld
-([open books](../../apps/org/core/circle/index.md#open-books)). No
+([open books](../../apps/org/core/feats/circle/index.md#open-books)). No
 contract fixes those values; a coop that adopts no such rule shares no
 such total beyond its readers' own rights.
 
@@ -3179,7 +3188,7 @@ changes by a rule the circle adopts by motion, its value marked as
 every rule's is, and core's graft joining the circles to the register,
 circle-policy, copies it into the circle's row at adoption, so a guard
 reads `circle.setting_of(circle, name)` and never a policy's wording
-([circle](../../apps/org/core/circle/index.md#settings)). A slice
+([circle](../../apps/org/core/feats/circle/index.md#settings)). A slice
 offers a setting only where the operator ruled one; a preference of one
 person is no setting.
 

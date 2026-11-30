@@ -163,10 +163,14 @@ export function owners(repo, apps) {
     if (existsSync(join(repo, core, 'sql'))) {
       out.push({ dir: join(core, 'sql'), ...owner })
     }
+    // Its libraries' SQL, the notary's, then its feats', `core/feats/<feat>/sql`.
     for (const lib of existsSync(join(repo, core)) ? readdirSync(join(repo, core)) : []) {
       if (existsSync(join(repo, core, lib, 'sql'))) {
         out.push({ dir: join(core, lib, 'sql'), ...owner, ...(feat ? {} : { lib, peers: lib === NOTARY ? [] : peers(repo, core).filter((f) => f !== lib) }) })
       }
+    }
+    for (const lib of peers(repo, core)) {
+      out.push({ dir: join(core, 'feats', lib, 'sql'), ...owner, ...(feat ? {} : { lib, peers: peers(repo, core).filter((f) => f !== lib) }) })
     }
     for (const g of feat ? [] : joins) {
       out.push({ dir: join(core, 'grafts', g, 'sql'), kind: 'core', node, lib: g, peers: peers(repo, core).filter((f) => !g.split('-').includes(f)), joins: g.split('-') })
@@ -186,11 +190,11 @@ export function owners(repo, apps) {
   return out
 }
 
-// A core's feats, by name: each core package with SQL of its own, the
-// notary's aside. None reads another; a core graft joins them.
+// A core's feats, by name: each in its `feats/` with SQL of its own. None
+// reads another; a core graft joins them.
 function peers(repo, core) {
-  return existsSync(join(repo, core))
-    ? readdirSync(join(repo, core)).filter((d) => d !== NOTARY && d !== 'grafts' && existsSync(join(repo, core, d, 'sql')))
+  return existsSync(join(repo, core, 'feats'))
+    ? readdirSync(join(repo, core, 'feats')).filter((d) => existsSync(join(repo, core, 'feats', d, 'sql')))
     : []
 }
 
@@ -1500,10 +1504,10 @@ function published(repo, o) {
 // owner, and comments on them; personal columns shown only where
 // declared, and a secured table's rows only as sums.
 const CONTRACT = 'analytics.sql'
-// The analytics port's own SQL, org's core library beside the slices: its
+// The analytics port's own SQL, org's core feat beside the slices: its
 // schema, `analytics`, and its contract, the log's head each run of the
 // shell is stamped with. No other core publishes a contract.
-const PORT = /(^|\/)core\/analytics\/sql$/
+const PORT = /(^|\/)core\/feats\/analytics\/sql$/
 const aggregates = new Set(['sum', 'count', 'avg', 'min', 'max', 'bool_and', 'bool_or', 'every', 'array_agg', 'string_agg', 'jsonb_agg', 'jsonb_object_agg'])
 
 // The tables and views a query reads, qualified, its subqueries' and CTEs'
@@ -1716,7 +1720,7 @@ function contract(tree, o, fail, found, queries) {
     const own = PORT.test(o.dir) ? 'analytics' : o.lib
     for (const { stmt } of tree.stmts ?? []) {
       if (stmt.ViewStmt && stmt.ViewStmt.view?.schemaname !== own) {
-        fail(`${stmt.ViewStmt.view?.relname}: a core library publishes only in its own schema, ${own}`)
+        fail(`${stmt.ViewStmt.view?.relname}: a core feat publishes only in its own schema, ${own}`)
       }
     }
   }
@@ -2092,7 +2096,7 @@ export function placed(repo, apps) {
         continue
       }
       if (name.name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
-        errors.push(`${path}: SQL sits in a node's core/sql/, a feat's core/sql/ or a graft's sql/`)
+        errors.push(`${path}: SQL sits in a node's core/sql/, a core feat's core/feats/<feat>/sql/, a feat's core/sql/ or a graft's sql/`)
       }
       visit(path)
     }

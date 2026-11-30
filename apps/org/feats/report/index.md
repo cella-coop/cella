@@ -1,10 +1,10 @@
 +++
 title = "Report"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The coop's reports: what the books and the work add up to, read through
-the [analytics port](../../core/analytics/index.md) and drawn with core/ui's
+the [analytics port](../../core/feats/analytics/index.md) and drawn with core/ui's
 sheets, tables and charts. A report only describes: it reads the views the
 slices publish in their analytical contracts, joined in the analytics
 shell, on one snapshot stamped with the log's head, and no write waits on
@@ -105,14 +105,14 @@ returns feat's statements, read under its row-level policy.
 
 A custom report is a port report as JSON: the views it reads, how they
 join, its fields, filters, measures and order
-([a report](../../core/analytics/index.md#a-report)), and, to chart it,
+([a report](../../core/feats/analytics/index.md#a-report)), and, to chart it,
 `chart`: the field its bars run over and the measure or field they
 measure. Its page runs it and draws its rows as a table and its chart,
 the kit's `Bars`;
 what the port refuses it shows with every reason. It runs for whoever
 opens it, never for whoever saved it: where it reads a scoped view, the
 server hands the port that reader and their circles
-([the reader](../../core/analytics/index.md#the-reader)), so two members
+([the reader](../../core/feats/analytics/index.md#the-reader)), so two members
 running one report each read the rows their own mandates open. Saving
 one checks it against the catalog; reading its rows is the run's
 reader's alone.

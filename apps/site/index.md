@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-11-22
+updated = 2026-12-01
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -716,7 +716,7 @@ anything, and each new one costs two requests, its credit and the
 download its guidelines ask to be told of. The two credit links carry
 `utm_source=cella` and `utm_medium=referral`. With an Unsplash access key in
 `UNSPLASH_ACCESS_KEY` or, unset, the development secrets'
-`unsplash_access_key` ([secrets](../org/rs/index.md#secrets)), the task reads the photographer through
+`unsplash_access_key` ([secrets](../org/core/shells/cli/index.md#secrets)), the task reads the photographer through
 Unsplash's API and calls the photo's download endpoint, as the API's
 guidelines ask; with none, it reads the page's public image and asks
 for the name and the profile's URL on the terminal. A page that refuses
@@ -811,7 +811,7 @@ of it, the site's with them. Its paths are decoupled, so main moving
 only outside them, as an org landing does, leaves a site change's green
 gates standing, and main moving only in them holds back no change that
 touches none of them; a change touching both rebases and gates again
-where main moved before it lands ([gates](../org/rs/index.md#gates)).
+where main moved before it lands ([gates](../org/core/shells/cli/index.md#gates)).
 
 It lands once the operator approves it. Their push of a version is
 that approval, said by record on the version, in their words, by the
@@ -851,6 +851,6 @@ no file of the text.
 | `cella site dev [--port PORT]` | Astro's dev server on `http://localhost:4321` by default, reloading on every change to the site and to the brand's generated files; a change to the brand's model, `packages/brand/src/`, as its clusters, takes a restart, since Vite keeps the package's modules it loaded |
 | `cella site build [--release]` | the static site into `apps/site/dist`, its pages, its styles, its engravings and the brand's fonts and images, ready for any static host; `--release` refuses any text a draft still supplies |
 | `cella site release` | the release build of main's head live at `https://cella.coop`, in a directory of its own with the `current` link swapped to it, or nothing where cella.coop serves the same site already ([how it lands](#how-it-lands)) |
-| `cella check site` | the text check (`tools/site-text-check.mjs`, each commit since main that changes `src/content/` the operator's own, carrying no `Assisted-by:` trailer, [whose words](#whose-words)), the copy check (`tools/site-copy.mjs`, each page, layout and component read by Astro's parser), the diagram registry and metadata check (`tools/site-diagrams.mjs`, also checking every diagram the text or its drafts name, and the diagrams' vendored glyphs against Phosphor's), `astro check`, the type check of its `.astro` files and scripts, then its build into a temporary directory and the figure fixture's, then the diagrams' type check, by their own `tsconfig.json`, and the site's tools' tests, `tools/_tests/site-*.test.mjs`; a part of `cella check`, and the gates' check of the site, apart from the org's, so a change to the site alone gates in minutes ([gates](../org/rs/index.md#gates)) |
+| `cella check site` | the text check (`tools/site-text-check.mjs`, each commit since main that changes `src/content/` the operator's own, carrying no `Assisted-by:` trailer, [whose words](#whose-words)), the copy check (`tools/site-copy.mjs`, each page, layout and component read by Astro's parser), the diagram registry and metadata check (`tools/site-diagrams.mjs`, also checking every diagram the text or its drafts name, and the diagrams' vendored glyphs against Phosphor's), `astro check`, the type check of its `.astro` files and scripts, then its build into a temporary directory and the figure fixture's, then the diagrams' type check, by their own `tsconfig.json`, and the site's tools' tests, `tools/_tests/site-*.test.mjs`; a part of `cella check`, and the gates' check of the site, apart from the org's, so a change to the site alone gates in minutes ([gates](../org/core/shells/cli/index.md#gates)) |
 
 `dist/` and Astro's `.astro/` are ignored by git.

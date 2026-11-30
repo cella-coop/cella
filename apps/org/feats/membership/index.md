@@ -1,13 +1,13 @@
 +++
 title = "Membership"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
 Membership records who belongs; it decides nothing. It is a feat of
 the app whose rows name a core person, as a feat's rows name a circle:
 who a member is, their name and their devices, is core's person's
-([person](../../core/person/index.md)), and the membership holds only
+([person](../../core/feats/person/index.md)), and the membership holds only
 what belonging adds.
 
 ## Actions
@@ -98,7 +98,7 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   lifted, reads as active. It is who holds every
   member's right: `009-active.sql` registers it with core's person as
   `member`, by `person.register_right`
-  ([rights](../../core/circle/index.md#rights)).
+  ([rights](../../core/feats/circle/index.md#rights)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -205,7 +205,7 @@ it.
 ## Seats
 
 Who may act is core's: the seats and the mandates are core's circles'
-([circle](../../core/circle/index.md#seats)), and whether a seat
+([circle](../../core/feats/circle/index.md#seats)), and whether a seat
 counts, who holds a power and the guard on every power are core's
 graft `circle-person`'s ([who may
 act](../../core/grafts/circle-person/index.md#who-may-act)), which
@@ -344,7 +344,7 @@ or the seat alone for the participant's, and the mandate, with its
 limit per write, or its budget and its period, said to be unchecked,
 since `may` checks no budget yet, and what it covers, the whole coop,
 a circle or the seat's own circle, each mandate linking to its page and
-its chain ([the shell](../../core/circle/index.md#shell)). A power
+its chain ([the shell](../../core/feats/circle/index.md#shell)). A power
 held twice, by two seats or two mandates, lists each. A power held by a
 right names what the person is, person, member or employee, that gives
 it, and covers what is their own. It reads `circle_person.holds` and
@@ -356,7 +356,7 @@ rights the person reads on their own page, member or not, by
 `circle_person.rights`, and a member reads them on anyone's, while a
 non-member reading another's page reads none, and no reader learns
 from the tab a right they neither hold nor read as a member ([who
-reads it](../../core/circle/index.md#who-reads-the-structure)).
+reads it](../../core/feats/circle/index.md#who-reads-the-structure)).
 A tab with no line says "No power you may read on this day", which is
 true of a person who holds none and of a reader who may read none of
 another's.

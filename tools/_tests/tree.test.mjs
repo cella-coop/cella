@@ -94,7 +94,7 @@ test('a graft never joins a feat with one nested in it', () => {
 test('a graft never joins a core feat, which every feat reads already', () => {
   const errors = tree({
     grafts: { 'motion-person': { at: org, by: 'motion' } },
-    files: { 'apps/org/core/person/ts/package.json': JSON.stringify({ name: '@t/person' }), 'apps/org/core/person/sql/001.sql': '' },
+    files: { 'apps/org/core/feats/person/ts/package.json': JSON.stringify({ name: '@t/person' }), 'apps/org/core/feats/person/sql/001.sql': '' },
   })
   assert.match(errors, /apps\/org\/grafts\/motion-person: joins person, a core feat, which every feat and graft reads already; no graft joins core/)
   assert.doesNotMatch(errors, /joins person, which is not a feat below/)
@@ -124,37 +124,56 @@ test('a graft finds its smaller grafts by name, not by the folder holding them',
 })
 
 // Org's core: the library `db`, the core feats `circle`, `policy` and
-// `ledger`, each with SQL of its own, and the notary, with SQL and no
-// feat; each package depending on those `deps` names, and core's graft
-// joining the circles to the register on `graft`'s.
+// `ledger` in its feats/, each with SQL of its own, the notary, a library
+// with SQL and no feat, and the web shell in its shells/; each package
+// depending on those `deps` names, and core's graft joining the circles
+// to the register on `graft`'s.
 function core(deps = {}, graft = ['circle', 'policy', 'db']) {
   const pkg = (dir, name) => ({ [`${dir}/package.json`]: JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries((deps[name] ?? []).map((d) => [`@t/${d}`, 'workspace:*'])) }) })
   const files = { ...pkg('apps/org/core/db/ts', 'db'), ...pkg('apps/org/core/notary/ts', 'notary'), 'apps/org/core/notary/sql/001.sql': '' }
   for (const f of ['circle', 'policy', 'ledger']) {
-    Object.assign(files, pkg(`apps/org/core/${f}/ts`, f), { [`apps/org/core/${f}/sql/001.sql`]: '' })
+    Object.assign(files, pkg(`apps/org/core/feats/${f}/ts`, f), { [`apps/org/core/feats/${f}/sql/001.sql`]: '' })
   }
+  Object.assign(files, pkg('apps/org/core/shells/web', 'web'))
   deps['circle-policy'] = graft
   Object.assign(files, pkg('apps/org/core/grafts/circle-policy/ts', 'circle-policy'))
   return tree({ files })
 }
 
-test('a core feat builds on its core\'s libraries and the notary, and a core graft on the core feats it joins', () => {
-  assert.equal(core({ circle: ['db', 'notary'], policy: ['db'], db: ['notary'] }), '')
+test('a core feat builds on its core\'s libraries and the notary, a core graft on the core feats it joins, and a shell on them all', () => {
+  assert.equal(core({ circle: ['db', 'notary'], policy: ['db'], db: ['notary'], web: ['circle', 'circle-policy', 'db', 'motion'] }), '')
 })
 
 test('a core feat never builds on another core feat, its package depending on it', () => {
   const errors = core({ circle: ['policy'] })
-  assert.match(errors, /apps\/org\/core\/circle\/ts: depends on apps\/org\/core\/policy\/ts, the core feat policy; no core feat nor core library builds on another core feat: a core graft joins them/)
+  assert.match(errors, /apps\/org\/core\/feats\/circle\/ts: depends on apps\/org\/core\/feats\/policy\/ts, the core feat policy; a core feat uses only core's libraries and the notary: a core graft joins core feats/)
+})
+
+test('a core feat builds on no core graft, nor on a shell', () => {
+  const errors = core({ ledger: ['circle-policy', 'web'] })
+  assert.match(errors, /apps\/org\/core\/feats\/ledger\/ts: depends on apps\/org\/core\/grafts\/circle-policy\/ts, the core graft circle-policy; a core feat uses only core's libraries and the notary/)
+  assert.match(errors, /core apps\/org \(apps\/org\/core\/feats\/ledger\/ts\) may not depend on root apps\/org \(apps\/org\/core\/shells\/web\)/)
+})
+
+test('a core library imports no feat: no core feat, no core graft and no feat of the app', () => {
+  const errors = core({ db: ['circle-policy', 'motion'] })
+  assert.match(errors, /apps\/org\/core\/db\/ts: depends on apps\/org\/core\/grafts\/circle-policy\/ts, the core graft circle-policy; a core library imports no feat/)
+  assert.match(errors, /core apps\/org \(apps\/org\/core\/db\/ts\) may not depend on core apps\/org\/feats\/motion \(apps\/org\/feats\/motion\/core\/ts\)/)
+})
+
+test('core holds its feats in feats/, so a package of core/<lib>/ with SQL is a library and no feat', () => {
+  const errors = core({ circle: ['notary'] })
+  assert.doesNotMatch(errors, /the core feat notary/)
 })
 
 test('a core library builds on no core feat, so none routes one core feat to another', () => {
   const errors = core({ circle: ['db'], db: ['policy'] })
-  assert.match(errors, /apps\/org\/core\/db\/ts: depends on apps\/org\/core\/policy\/ts, the core feat policy; no core feat nor core library builds on another core feat/)
+  assert.match(errors, /apps\/org\/core\/db\/ts: depends on apps\/org\/core\/feats\/policy\/ts, the core feat policy; a core library imports no feat/)
 })
 
 test('a core graft builds on no core feat it does not join', () => {
   const errors = core({}, ['circle', 'policy', 'ledger'])
-  assert.match(errors, /apps\/org\/core\/grafts\/circle-policy\/ts: depends on apps\/org\/core\/ledger\/ts, the core feat ledger; core graft circle-policy joins no ledger/)
+  assert.match(errors, /apps\/org\/core\/grafts\/circle-policy\/ts: depends on apps\/org\/core\/feats\/ledger\/ts, the core feat ledger; core graft circle-policy joins no ledger/)
 })
 
 test('any package may depend on one outside the tree, the brand, which depends on none of the tree', () => {
@@ -302,8 +321,8 @@ test('only a shell imports a slice\'s app; another slice uses its contract, and 
   const ok = tree({
     deps: { membership: ['party', 'body'] },
     files: {
-      'apps/org/ts/package.json': manifest('org', { '@t/motion': 'workspace:*', '@t/membership-motion': 'workspace:*' }),
-      'apps/org/ts/src/slices.ts': "import { app } from '@t/motion/app'\nimport { app as joined } from '@t/membership-motion/app'\n",
+      'apps/org/core/shells/web/package.json': manifest('org', { '@t/motion': 'workspace:*', '@t/membership-motion': 'workspace:*' }),
+      'apps/org/core/shells/web/src/slices.ts': "import { app } from '@t/motion/app'\nimport { app as joined } from '@t/membership-motion/app'\n",
       'apps/org/core/body/ts/package.json': manifest('body', {}, { exports: { './app': './src/app/index.ts' } }),
       [`${membership}/src/app/blocks/Member.svelte`]: "<script lang=\"ts\">\n  import { Reader } from '@t/body/app'\n  import { Card } from '@t/party/bindings'\n</script>\n",
     },
@@ -351,7 +370,7 @@ test('a package\'s imports stay inside it', () => {
 })
 
 test('an e2e scenario covers slices the tree holds, and one driving the shell names them', () => {
-  const e2e = 'apps/org/ts/_e2e'
+  const e2e = 'apps/org/core/shells/web/_e2e'
   const errors = tree({
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'party'] } },
     files: {

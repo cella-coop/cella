@@ -1,4 +1,4 @@
-// The SQL check holds a core library's SQL to the rules a slice's keeps:
+// The SQL check holds a core feat's SQL to the rules a slice's keeps:
 // it creates and grants only in its own schema, named for it, never
 // reads the clock in a guard and never a policy's wording, and only
 // core's circles read the role a session runs as. The notary's
@@ -18,7 +18,7 @@ const register = `CREATE SCHEMA policy;
 CREATE TABLE policy.policy (id text PRIMARY KEY, kind text);
 CREATE TABLE policy.wording (policy text PRIMARY KEY REFERENCES policy.policy, legal text);`
 
-// Org's core with the register, the notary's SQL and one core library,
+// Org's core with the register, the notary's SQL and one more core feat,
 // `ledger`, its package depending on the libraries named; given
 // `graft`, the SQL of core's graft joining the circles to the register,
 // or to another core feat named by `joins`; given `circle`, the circles'
@@ -31,15 +31,15 @@ async function check(sql, { notary = '', uses = [], graft = '', joins = 'circle-
       writeFileSync(join(repo, dir, file), text)
     }
     write('apps/org', 'feat.toml', 'name = "org"\n')
-    write('apps/org/core/policy/sql', '001.sql', register)
+    write('apps/org/core/feats/policy/sql', '001.sql', register)
     if (notary) {
       write('apps/org/core/notary/sql', '001.sql', notary)
     }
-    write('apps/org/core/ledger/sql', '001.sql', `CREATE SCHEMA ledger;\n${sql}`)
+    write('apps/org/core/feats/ledger/sql', '001.sql', `CREATE SCHEMA ledger;\n${sql}`)
     const dependencies = Object.fromEntries(uses.map((u) => [`@cella/org-${u}`, 'workspace:*']))
-    write('apps/org/core/ledger/ts', 'package.json', JSON.stringify({ name: '@cella/org-ledger', dependencies }))
+    write('apps/org/core/feats/ledger/ts', 'package.json', JSON.stringify({ name: '@cella/org-ledger', dependencies }))
     if (graft || circle) {
-      write('apps/org/core/circle/sql', '001.sql', `CREATE SCHEMA circle;\nCREATE FUNCTION circle.inside() RETURNS boolean LANGUAGE sql STABLE RETURN true;\n${circle}`)
+      write('apps/org/core/feats/circle/sql', '001.sql', `CREATE SCHEMA circle;\nCREATE FUNCTION circle.inside() RETURNS boolean LANGUAGE sql STABLE RETURN true;\n${circle}`)
     }
     if (slice) {
       write('apps/org/feats/pricing', 'feat.toml', 'name = "pricing"\n')
@@ -54,7 +54,7 @@ async function check(sql, { notary = '', uses = [], graft = '', joins = 'circle-
   }
 }
 
-test('a core library making, granting and guarding in its own schema passes', async () => {
+test('a core feat making, granting and guarding in its own schema passes', async () => {
   const errors = await check(`CREATE TABLE ledger.line (id text PRIMARY KEY, day date);
 CREATE FUNCTION ledger.late(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -66,7 +66,7 @@ GRANT EXECUTE ON FUNCTION ledger.late(jsonb) TO cella_app;`)
   assert.equal(errors, '')
 })
 
-test('a core library creating or granting in cella.* is refused by name', async () => {
+test('a core feat creating or granting in cella.* is refused by name', async () => {
   const errors = await check(`CREATE FUNCTION cella.line_amount(quantity numeric, price bigint) RETURNS bigint
 LANGUAGE sql IMMUTABLE RETURN round(quantity * price)::bigint;
 GRANT EXECUTE ON FUNCTION cella.line_amount(numeric, bigint) TO cella_app;`)
@@ -80,7 +80,7 @@ test('a core feat acting in another core feat is refused', async () => {
   assert.match(errors, /alters policy\.policy: core ledger creates and grants only in its own schema, ledger/)
 })
 
-test('a core library reading the clock in a guard is refused', async () => {
+test('a core feat reading the clock in a guard is refused', async () => {
   const guard = (expr) => `CREATE FUNCTION ledger.late(day date) RETURNS text
 LANGUAGE sql STABLE RETURN CASE WHEN day < ${expr} THEN 'past its day' END;`
   assert.match(await check(guard('now()::date')), /calls now\(\): guards read cella\.verdict_date\(\), never the clock/)
@@ -97,7 +97,7 @@ test('core\'s circles read the role a session runs as', async () => {
   assert.equal(await check('', { circle: whole('circle', 'current_user') }), '')
 })
 
-test('a core library other than the circles reading the role is refused', async () => {
+test('a core feat other than the circles reading the role is refused', async () => {
   assert.match(await check(whole('ledger')), /reads session_user: only core's circles read the role; a slice reads whom it reads for by cella\.reader\(\)/)
   assert.match(await check(whole('ledger', 'current_user')), /reads current_user: only core's circles read the role/)
 })
@@ -119,7 +119,7 @@ LANGUAGE sql STABLE RETURN CASE WHEN day < ${expr} THEN 'the tenure has lapsed' 
   assert.doesNotMatch(errors, /only core's circles read the role/)
 })
 
-test('a core library reading a policy\'s wording is refused', async () => {
+test('a core feat reading a policy\'s wording is refused', async () => {
   const errors = await check(`CREATE FUNCTION ledger.solidarity(ref text) RETURNS boolean
 LANGUAGE sql STABLE RETURN EXISTS (SELECT FROM policy.wording w WHERE w.policy = ref AND w.legal ~ 'solidarity');`)
   assert.match(errors, /reads policy\.wording: a guard reads a policy's values from its own columns, never its wording/)

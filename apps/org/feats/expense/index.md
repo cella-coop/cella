@@ -127,6 +127,18 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
 - `expense.reimburses`, on `expense:expense:reimburse`: reimbursed by this
   write, for its total.
 
+Each guard's conditions are expense's rules, declared once as data in
+`shared/models/rules.ts` ([the builder,
+built](../../../../_corpus/doc/architecture.md#the-builder-built)): the
+expense exists; its member is the actor, for a claim and a submission;
+it was spent on a day that has come; the write submitted, decided or
+reimbursed it on the verdict date, a decision by its actor; no member
+decides their own; and the payload names its whole amount. The guards
+stay hand-written SQL, the authority, and say the refusal's words; the
+pg driver, `server/drivers/pg/rules.ts`, compiles each rule to the
+`WHEN` its guard refuses under, over the guard's columns, and the tests
+hold the two equal.
+
 ## Folds
 
 Each action folds by `core/sql/005-folds.sql`
@@ -173,10 +185,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the expense, its body, its actions and its lifecycle; `./models` |
+| `shared/models/` | models | the expense, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port |
-| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, and its reads of `expense.*` and its body's |
+| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
 | `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |
@@ -191,6 +203,10 @@ figures once submitted, and the guards refuse a write that did not do what
 it says. `core/ts/_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.
+`core/ts/_tests/rules.test.ts`: each guard's `WHEN`s are its rules
+compiled, token for token and in order, and over generated states the
+compiled SQL, run by Postgres, refuses and allows as `decide` does, by
+the same rule.
 
 ## Shell
 

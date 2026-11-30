@@ -323,6 +323,55 @@ test('a laid-out package\'s handlers reach the database only through its ports',
   assert.doesNotMatch(errors, /src\/handlers\/task\.ts: a handler calls a query/)
 })
 
+test('a rule\'s body uses only the builder: the state, its methods and literals', () => {
+  const rules = (text) => tree({ files: { [`${laid}/shared/models/rules.ts`]: text } })
+  const ok = rules(`import { rule } from '@cella/org-models'
+import type { Status } from './motion.ts'
+export const rules = [
+  rule<{ status: Status; votes: number }>({ on: 'motion:motion:close', when: (s) => s.status.eq('open').and(s.votes.ge(-1)).or(s.status.in(['a', 'b']).not()), refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.doesNotMatch(ok, /rules\.ts/)
+  const errors = rules(`import { rule } from '@cella/org-models'
+import { today } from '@cella/org-db'
+const limit = 3
+export const rules = [
+  rule({ on: 'a', when: (s) => s.votes.le(limit), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.day.eq(today()), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s['day'].exists(), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: check, refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.match(errors, /rules\.ts:2: imports @cella\/org-db; a rules file imports only @cella\/org-models and its own models/)
+  assert.match(errors, /rules\.ts:5: limit, a name not the state's, in a rule's when; a rule's body uses only the builder/)
+  assert.match(errors, /rules\.ts:6: today\(\), a call of a function, in a rule's when/)
+  assert.match(errors, /rules\.ts:7: s\['day'\] in a rule's when/)
+  assert.match(errors, /rules\.ts:8: a rule's when is an arrow over the state, returning its condition/)
+  const aliased = rules(`import { rule as define } from '@cella/org-models'
+import * as models from '@cella/org-models'
+export const rules = [
+  define({ on: 'a', when: (s) => s.day.eq(new Date().toISOString()), refuse: { reason: 'r', fix: 'f' } }),
+  models.rule({ on: 'a', when: (s) => s.day.eq(limit), refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.match(aliased, /rules\.ts:4: toISOString\(\), no method of the builder, in a rule's when/)
+  assert.match(aliased, /rules\.ts:5: limit, a name not the state's, in a rule's when/)
+  const kept = rules(`import { rule } from '@cella/org-models'
+import * as models from '@cella/org-models'
+const define = rule
+const also = models.rule
+export const rules = [
+  define({ on: 'a', when: (s) => s.amount.le(limit), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.amount.eq(s.amount.eq.constructor('return 1').call(null)), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.amount.value.eq(1), refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.match(kept, /rules\.ts:3: rule is the builder's rule, which a rules file only calls/)
+  assert.match(kept, /rules\.ts:4: models, the builder's namespace, is read only to call its rule/)
+  assert.match(kept, /rules\.ts:7: call\(\), no method of the builder, in a rule's when/)
+  assert.match(kept, /rules\.ts:8: s\.amount\.value in a rule's when; a field is the state's own/)
+})
+
 test('a laid-out package\'s export sits in the folder of the layer its key names', () => {
   const pkg = (exports) => ({ [`${laid}/package.json`]: JSON.stringify({ name: '@t/motion', exports }), [`${laid}/shared/models/index.ts`]: '' })
   assert.equal(tree({ files: pkg({ './models': './shared/models/index.ts', './api': './server/api/index.ts', './bindings': './client/api/index.ts', './app': './client/api/views/index.ts' }) }), '')

@@ -79,6 +79,7 @@ import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
+import { builderOnly } from './rules.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -490,6 +491,10 @@ for (const dir of byName.values()) {
     const own = layerOf(laid, at)
     if (laid && !own && roots.some((r) => at.startsWith(`${r}/`))) {
       fail(`${file}: sits in no layer; a laid-out package's file sits in its layer's folder, ${layers.map((l) => home(join(repo, dir), l) + '/').join(', ')}`)
+    }
+    // A slice's rules use only the builder (tools/rules.mjs).
+    if (own === 'models' && basename(at) === 'rules.ts') {
+      builderOnly(file, text).forEach((p) => fail(p))
     }
     if (laid && own === 'handlers' && /\.query\s*[<(]/.test(text)) {
       fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers")`)

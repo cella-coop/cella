@@ -70,6 +70,9 @@ $$;
 CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, net, vat, receipt, status, submitted, decided, decider, reimbursed ON expense.expense
   FOR EACH ROW EXECUTE FUNCTION expense.moves();
 
+-- Each guard's WHENs are expense's rules, shared/models/rules.ts,
+-- compiled by its pg driver; core/ts/_tests/rules.test.ts holds them equal.
+
 -- expense:expense:capture — an expense is the actor's own, spent on a day
 -- that has come.
 CREATE FUNCTION expense.captures(payload jsonb) RETURNS text
@@ -108,7 +111,7 @@ BEGIN ATOMIC
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
     WHEN e.status <> x.status OR e.decided IS DISTINCT FROM cella.verdict_date() OR e.decider IS DISTINCT FROM cella.actor()
       THEN e.id || ' was not ' || x.status || ' by this write'
-    WHEN e.decider = e.member THEN e.member || ' may not decide their own expense'
+    WHEN e.decider IS NOT DISTINCT FROM e.member THEN e.member || ' may not decide their own expense'
     WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || expense.total(e) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
   END
   FROM (

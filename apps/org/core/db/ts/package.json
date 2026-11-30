@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@cella/org-actions": "workspace:*",
+    "@cella/org-models": "workspace:*",
     "@cella/org-sign": "workspace:*"
   }
 }

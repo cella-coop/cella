@@ -78,9 +78,13 @@ Only a slice's own commands write its data, each through the notary.**
   core](_corpus/doc/architecture.md#people-are-core)).
 - *convention*: nest only for a removable subtree; an unlinked record
   is valid.
-- *proposed* (`feat-check`): a rule's body uses only the builder, no
-  calls, free variables or imports, and a refusal is its rule's reason
-  and fix, the same words in the preview and from the notary.
+- *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
+  only the builder, `@cella/org-models`: no calls but the builder's,
+  no free variables, no imports but the builder and the slice's own
+  models ([rules, enforced
+  twice](_corpus/doc/architecture.md#rules-enforced-twice)).
+- *proposed* (`feat-check`): a refusal is its rule's reason and fix,
+  the same words in the preview and from the notary.
 - *proposed* (`cella test`): every driver passes the conformance suite:
   TypeScript and SQL agree on every generated state and command.
 - *proposed* (`writes`): only `transaction` writes journal lines.
@@ -181,10 +185,12 @@ a node's core only when it spans everything below.
   are never refused by it, and no slice checks it again
   ([features](apps/org/core/feats/circle/index.md#features)).
 - *convention*: the handler checks the permission; never re-implement a
-  guard in TypeScript by hand. *proposed*: a rule written once as data
-  runs in both, compiled to SQL for the notary and interpreted in
-  TypeScript for the preview ([rules, enforced
-  twice](_corpus/doc/architecture.md#rules-enforced-twice)).
+  guard in TypeScript by hand. A rule written once as data runs in
+  both, compiled to SQL for the notary and interpreted in TypeScript
+  for the preview ([rules, enforced
+  twice](_corpus/doc/architecture.md#rules-enforced-twice)); expense's
+  are the first, and its guards stay hand-written SQL, the authority,
+  held equal to its rules compiled.
 - *convention*: **A guard refuses as early as it can and says what
   would fix it.** Where a write's terms are known before it is made, as
   a motion's at its proposal, the same SQL judges them then and again

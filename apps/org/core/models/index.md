@@ -1,0 +1,26 @@
++++
+title = "Models"
+updated = 2026-12-02
++++
+
+What every slice's models build on (`@cella/org-models`), shared by
+the server and the browser, with no I/O. Today, the rule builder
+([rules, enforced
+twice](../../../../_corpus/doc/architecture.md#rules-enforced-twice)):
+`rule({ on, when, refuse })` builds a rule over a state, its `when`
+an arrow run once, at build, on a proxy of the state, to capture an
+expression tree that follows CEL's operators. A term compares (`eq`,
+`ne`, `lt`, `le`, `gt`, `ge`), tests a list of values (`in`) or
+presence (`exists`, CEL's `has()`) and measures a string (`size`); a
+list the state declares gives `count` and `sum`; conditions join by
+`and`, `or` and `not`. `truth` reads a condition over a state in
+SQL's three-valued logic, `eq` and `ne` CEL's, missing equal to
+missing, and `decide` names the first rule on a command that refuses:
+one whose condition is false, never unknown. A number a rule reads is
+whole, as cents are, so TypeScript and SQL compare and sum it alike;
+any other is refused. Core's db library compiles
+the same tree to SQL ([db](../db/index.md)).
+
+`ts/_tests/rule.test.ts`: a rule's arrow runs once, to a tree; the
+three-valued reading; `size`, `count` and `sum`; and `decide`'s
+first refusal; a number not whole refused.

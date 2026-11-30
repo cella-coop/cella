@@ -215,8 +215,9 @@ Only a slice's own commands write its data, each through the notary.**
   only its own schema ([writes stay home](#writes-stay-home)).
 - *enforced* (`writes`): every write is a command through the notary,
   and only the notary appends to the log.
-- *proposed* (`feat-check`): a rule's body uses only the builder: no
-  calls, free variables or imports.
+- *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
+  only the builder: no calls, free variables or imports
+  ([rules, enforced twice](#rules-enforced-twice)).
 - *proposed* (`cella test`): every driver passes the conformance suite:
   TypeScript and SQL agree on every generated state and command.
 - *proposed* (`feat-check`): a refusal is a rule's reason and fix, the
@@ -516,6 +517,37 @@ tree, and never during decide.
 - **CEL.** The builder's tree follows CEL, the Common Expression
   Language, so a rule a coop adopts by motion can later be written in
   CEL and share the same evaluator, SQL compiler and conformance suite.
+
+#### The builder, built
+
+Core's models library, `@cella/org-models`, holds the builder:
+`rule({ on, when, refuse })` over a state, its terms' `eq`, `ne`,
+`lt`, `le`, `gt`, `ge`, `in`, `exists` (CEL's `has()`) and `size`,
+the conditions' `and`, `or` and `not`, and `count` and `sum` over a
+list the state declares. A rule's `when` is what must hold: it refuses
+when that is false. Its logic is SQL's, three-valued: an order or a list
+test over a missing value is unknown, and an unknown condition refuses
+nothing; `eq` and `ne` are CEL's, missing equal to missing. `decide`
+interprets a list of rules over a state and names the first that
+refuses.
+
+Core's db library compiles a rule to SQL (`refusing`): the negation of
+what must hold, pushed down to its comparisons, so it reads as a
+guard's `WHEN` is written. A driver maps each field to a column; one
+never null compares with `=`, one that may be null with `IS NOT
+DISTINCT FROM`.
+
+Expense is the first feat with rules (L3, [layers and
+state](#layers-and-state)). Its guards stay hand-written SQL, the
+authority; its pg driver compiles its rules over the guards' columns,
+and its slice tests hold each guard's `WHEN`s equal to its rules
+compiled, token for token and in order, and, over generated states,
+the compiled SQL run by Postgres refusing and allowing as `decide`
+does, by the same rule. A guard judges the record as the write leaves
+it, so expense's rules read that, with the payload and the actor, until
+evolve runs before the append (L4). The conformance suite for every
+driver, the other feats' guards and the gaps' listing are steps 17 and
+18.
 
 ### Plural calls
 
@@ -1751,7 +1783,7 @@ stay as they are. Grouped, with where each stands:
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
-| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | not yet ([rules, enforced twice](#rules-enforced-twice)) |
+| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, expense's rules held to its guards ([the builder, built](#the-builder-built)); not yet: every feat's guards from rules, the conformance suite, lifecycles |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
@@ -1774,9 +1806,10 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-L1 and L2 are done for expense alone: its package is laid out
+L1 to L3 are done for expense alone: its package is laid out
 ([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
-laid out](#ports-and-drivers-laid-out)). Every other feat still keeps its code under `core/ts/src/`
+laid out](#ports-and-drivers-laid-out)), and its guards written as
+rules ([the builder, built](#the-builder-built)). Every other feat still keeps its code under `core/ts/src/`
 and `core/sql/`.
 
 ### Today to target

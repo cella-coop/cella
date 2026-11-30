@@ -8,6 +8,7 @@ export * from './read.ts'
 export * from './schema.ts'
 export * from './query.ts'
 export * from './plugin.ts'
+export * from './rules.ts'
 
 // The one thing a handler needs of a connection; a `pg` Client or pool
 // client fits it.

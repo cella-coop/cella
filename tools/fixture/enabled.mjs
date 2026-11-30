@@ -51,7 +51,6 @@ const kinds = [
   { file: 'graft.motion-proposal', key: 'consideration', needs: ['proposal'], name: (r) => `consideration of ${r.proposal} by ${r.motion}`, circle: (r, of) => of.motion(r.motion) },
   { file: 'graft.project-task', key: 'filing', needs: ['project', 'task'], name: (r) => `filing of ${r.task} in ${r.project}`, circle: (r, of) => of.task(r.task) },
   { file: 'graft.file-membership', key: 'record', needs: ['file'], name: (r) => `record ${r.file} of ${r.member}` },
-  { file: 'graft.employment-file', key: 'record', needs: ['employment', 'file'], name: (r) => `record ${r.file} of ${r.worker}` },
   { file: 'graft.employment-membership', key: 'candidacy', needs: ['employment'], name: (r) => `candidacy of ${r.worker}` },
 ]
 

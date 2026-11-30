@@ -8,6 +8,7 @@
     "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
+    "@cella/org-blob": "workspace:*",
     "@cella/org-db": "workspace:*",
     "@cella/org-models": "workspace:*",
     "@cella/org-person": "workspace:*",

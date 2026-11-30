@@ -16,4 +16,9 @@ export const postgres: Open = (tx: Db): Staff => ({
     )
     return rows[0].hired
   },
+
+  async circle(address) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM employment.worker WHERE address = $1', [address])
+    return rows[0]?.circle ?? null
+  },
 })

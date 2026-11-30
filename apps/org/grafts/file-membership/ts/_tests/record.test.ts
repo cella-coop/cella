@@ -47,8 +47,8 @@ test('a member files a record of their own, committed to in the log', async () =
   assert.equal(out.state, 'settled', reason(out))
   const held = await records(db, camille)
   assert.deepEqual(held.map((r) => [r.name, r.uploader]), [['bulletin.pdf', camille]])
-  const { rows } = await db.query(`SELECT tableoid::regclass::text AS part FROM file.file WHERE id = $1`, [held[0].id])
-  assert.equal(rows[0].part, 'file.record')
+  const { rows } = await db.query(`SELECT b.tableoid::regclass::text AS part FROM file.file f JOIN blob.blob b ON b.id = f.blob WHERE f.id = $1`, [held[0].id])
+  assert.equal(rows[0].part, 'blob.record')
   const logged = (await db.query<{ form: Record<string, any> }>(`SELECT form FROM cella.log WHERE op = 'file-membership:member:attach'`)).rows[0].form
   assert.match(logged.name.$commit, /^[0-9a-f]{64}$/)
 })

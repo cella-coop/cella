@@ -19,9 +19,9 @@ const bytes = 'cd'.repeat(32)
 
 const replayed = (): Map<string, Evolved> =>
   new Map<string, Evolved>([
-    ['fi-0001', { id: 'fi-0001', class: 'none', subject: null, name: 'statutes.pdf', type: 'application/pdf', size: 2, bytes: '0102', uploader: malik, uploaded: '2041-01-10' }],
+    ['fi-0001', { id: 'fi-0001', blob: 'bl-0001', class: 'none', subject: null, name: 'statutes.pdf', type: 'application/pdf', size: 2, bytes: '0102', uploader: malik, uploaded: '2041-01-10' }],
     ['fi-0002', {
-      id: 'fi-0002', class: 'expense-receipt', subject: malik, name: { commitment: name, n: 4 }, type: 'image/png', size: 9, bytes: { commitment: bytes, n: 4 },
+      id: 'fi-0002', blob: 'bl-0002', class: 'expense-receipt', subject: malik, name: { commitment: name, n: 4 }, type: 'image/png', size: 9, bytes: { commitment: bytes, n: 4 },
       uploader: malik, uploaded: '2041-01-11',
     }],
   ])
@@ -34,7 +34,7 @@ const files = () => [...replayed().values()].map((f) => ({
   name: typeof f.name === 'string' ? f.name : 'redacted',
   bytes: typeof f.bytes === 'string' ? md5(f.bytes) : null,
 })) as Record<string, unknown>[]
-const commitments = () => [{ c: `file.receipt.name ${malik} 4 ${name}` }, { c: `file.receipt.bytes ${malik} 4 ${bytes}` }]
+const commitments = () => [{ c: `blob.receipt.name ${malik} 4 ${name}` }, { c: `blob.receipt.bytes ${malik} 4 ${bytes}` }]
 
 // A connection answering `against`'s read of the files with `held`, and
 // its read of the commitments with `applied`.
@@ -51,8 +51,8 @@ test('a file the replay misses is named as folded and evolved from no entry', as
   state.delete('fi-0002')
   assert.deepEqual(await against(folded(), state), [
     'file fi-0002: folded, and evolved from no entry',
-    `commitment file.receipt.name ${malik} 4 ${name}: folded, and evolved from no entry`,
-    `commitment file.receipt.bytes ${malik} 4 ${bytes}: folded, and evolved from no entry`,
+    `commitment blob.receipt.name ${malik} 4 ${name}: folded, and evolved from no entry`,
+    `commitment blob.receipt.bytes ${malik} 4 ${bytes}: folded, and evolved from no entry`,
   ])
 })
 
@@ -60,8 +60,8 @@ test('a file the replay holds and the fold does not is named as evolved, folded 
   const differ = await against(folded(files().filter((f) => f.id !== 'fi-0002'), []), replayed())
   assert.equal(differ.length, 3)
   assert.match(differ[0], /^file fi-0002: evolved \{.*\}, folded nothing$/)
-  assert.match(differ[1], /^commitment file\.receipt\.name malik@lanterne\.example 4 (ab)+: evolved, and not folded$/)
-  assert.match(differ[2], /^commitment file\.receipt\.bytes malik@lanterne\.example 4 (cd)+: evolved, and not folded$/)
+  assert.match(differ[1], /^commitment blob\.receipt\.name malik@lanterne\.example 4 (ab)+: evolved, and not folded$/)
+  assert.match(differ[2], /^commitment blob\.receipt\.bytes malik@lanterne\.example 4 (cd)+: evolved, and not folded$/)
 })
 
 test('a column changed on one file is named with both its rows', async () => {

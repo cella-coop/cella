@@ -87,6 +87,7 @@ import { marked, unruled } from './guards.mjs'
 import { personal } from './reasons.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
+import { linksOnly, opsOf } from './linking.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -352,6 +353,19 @@ for (const node of nodes) {
     const cores = new Set([node, ...ancestors(node)].flatMap((n) => coreFeats(n)))
     parts.filter((part, i) => !joined[i] && cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, a core feat, which every feat and graft reads already; no graft joins core (architecture.md, "People are core")`))
     parts.filter((part, i) => !joined[i] && !cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, which is not a feat below ${node}`))
+    // No graft only links a record to a file: a record's files are its
+    // attachments, core blob's (tools/linking.mjs).
+    const gpath = join(gdir, g)
+    const actionsFile = [join(gpath, 'ts', 'src', 'models', 'actions.ts'), join(gpath, 'ts', 'shared', 'models', 'actions.ts')].find(existsSync)
+    const sqlDir = join(gpath, 'sql')
+    const linked = linksOnly({
+      name: g,
+      ops: actionsFile ? opsOf(readFileSync(actionsFile, 'utf8')) : [],
+      sql: existsSync(sqlDir) ? readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(sqlDir, f), 'utf8')).join('\n') : '',
+    })
+    if (linked) {
+      fail(`${node}/grafts/${linked}`)
+    }
     const found = joined.filter(Boolean)
     for (const a of found) {
       for (const b of found.filter((b) => b !== a && below(b, a))) {

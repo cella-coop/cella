@@ -1,3 +1,5 @@
+import type { Attachment } from '@cella/org-blob/models'
+
 export const contracts = ['permanent', 'fixed-term', 'apprenticeship'] as const
 export type Contract = (typeof contracts)[number]
 
@@ -49,7 +51,29 @@ export interface Hired {
   key: string
 }
 
-// A person's employment on their page, if they hold one.
+// A person's employment on their page, if they hold one, and the
+// employment records attached to them, read behind the worker's own read.
 export interface Employment {
   worker: Worker | null
+  attachments?: Attachment[]
 }
+
+// An employment record attached to a worker: its name, type and bytes,
+// stored as a blob of class payroll about them.
+export interface Attach {
+  worker: string
+  record: { name: string; type: string; bytes: Uint8Array }
+}
+
+// What attaching it came to: the attachment, its blob, and the worker's
+// record and circle it is tied to.
+export interface Attached {
+  worker: string
+  attachment: string
+  blob: string
+  circle: string
+}
+
+// A worker's record as a Ref names it, which their attachments are tied
+// to: `workers/<address>`.
+export const workerRef = (address: string) => `workers/${address}`

@@ -49,9 +49,10 @@ Only a slice's own commands write its data, each through the notary.**
   feat imports no other feat.** Imports, SQL references and UI
   extensions reach only the cores of the lineage, or from a graft to
   what it joins. A feat's SQL references only its own schema,
-  `cella.*`, core's circles, `circle.*`, and core's people, `person.*`;
-  a graft's, its own, those of the feats it joins, those of its
-  lower-order grafts, `circle.*` and `person.*`.
+  `cella.*`, core's circles, `circle.*`, core's people, `person.*`, and
+  core's blobs, `blob.*`; a graft's, its own, those of the feats it
+  joins, those of its lower-order grafts, `circle.*`, `person.*` and
+  `blob.*`.
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   core feat uses no other core feat.** A core feat, in `core/feats/`,
   uses only its core's libs, the notary among them, and its ancestors'
@@ -248,6 +249,9 @@ feats.**
   of its owner's published writes, a write of its own naming the entry
   it follows ([how a plugin
   acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+- *enforced* (`feat-check`): **No graft only links a record to a
+  file.** A record's files are its attachments, core's blob's, written
+  by the record's own feat ([attachments](_corpus/doc/architecture.md#attachments)).
 - *enforced* (`ui-check`): **No graft joins the editor to what it
   embeds.** An embed plug is a feat's own, its collection page's
   `embed`, on core's one embed socket

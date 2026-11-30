@@ -135,7 +135,7 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
@@ -1276,11 +1276,30 @@ export const plugin: Plugin = {
 
 ### Attachments
 
-Core's `blob` feat stores bytes once, with previews, quotas and
-scanning, and gives every record an attachments socket, as core gives
-every record fields. A file is the Drive's, office's feat: a record with
-a name, a folder and sharing, pointing at a blob. File plugs "Save to
-Drive" and "Attach from Drive" into the attachments socket.
+Core's `blob` feat stores bytes once, and gives every record an
+attachments socket, as core gives every record fields
+([blob](../../apps/org/core/feats/blob/index.md)). A blob holds an
+upload's name, type, size and bytes, of a retention class and about a
+subject, in a table split by class so erasure finds it; previews,
+quotas and scanning are later. A file is the Drive's, office's feat: a
+record pointing at a blob, with a folder and sharing to come. File
+plugs "Save to Drive" and "Attach from Drive" into the attachments
+socket.
+
+An attachment ties a blob to any record by its Ref, written by the
+record's own feat: a feat whose records take attachments calls blob's
+published write, `attaching`, from a command of its own, under its own
+power and guard, the retention class riding on the attachment, as
+employment attaches a worker's employment records. Attachments are
+read behind the record's own read, as a Ref is: a function that runs as
+its owner serves them only after the record's collection has read the
+record as the viewer, so one rule decides both, with no read power of
+their own.
+
+- *enforced* (`feat-check`): **No graft only links a record to a
+  file.** A graft joining `file` whose every op attaches and whose SQL
+  makes no function but its guards and folds is refused: a record's
+  files are its attachments.
 
 ### Custom fields
 
@@ -3053,9 +3072,9 @@ motion. Custom feats are how cella is extended.
 
 | SQL in | may reference |
 |---|---|
-| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
-| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
-| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `blob`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
+| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
 
 Every record names its **owning circle**: each table of a feat or a graft
 has a `circle` column, text, never null, a foreign key into core's

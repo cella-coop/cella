@@ -3,14 +3,12 @@ import type { Files, Open } from '../../ports/index.ts'
 
 // The Files port over `file.file`, on a write's transaction.
 export const postgres: Open = (tx: Db): Files => ({
-  async store(input, actor) {
-    const { rows } = await tx.query<{ id: string; hash: string }>(
-      `INSERT INTO file.file (class, subject, name, type, size, bytes, uploader, uploaded)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, cella.verdict_date())
-       RETURNING id, encode(hash, 'hex') AS hash`,
-      [input.class, input.subject, input.name, input.type, input.bytes.length, Buffer.from(input.bytes), actor],
+  async store(blob, input, actor) {
+    const { rows } = await tx.query<{ id: string }>(
+      'INSERT INTO file.file (blob, class, subject, uploader) VALUES ($1, $2, $3, $4) RETURNING id',
+      [blob, input.class, input.subject, actor],
     )
-    return rows[0]
+    return rows[0].id
   },
 
   async lock(file) {

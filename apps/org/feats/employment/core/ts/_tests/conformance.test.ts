@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Carrying, type Hiring } from '../shared/models/index.ts'
+import { rules, type Attaching, type Carrying, type Hiring } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -79,8 +79,19 @@ const carrying: Parameters<typeof vary<Carrying>>[0] = {
   others: { key: [null] },
 }
 
+// `attaches` judges an attachment by the worker and the attachment the
+// write left.
+const attaching: Parameters<typeof vary<Attaching>>[0] = {
+  fitting: { worker: 'ines@lanterne.example', attached: 'at-0001' },
+  others: { worker: [null], attached: [null] },
+}
+
 const states = (fn: string) => (op: string) =>
-  (fn === 'employment.carries' ? vary(carrying, 400, seedOf(op)) : vary(near[op], 400, seedOf(op))) as readonly object[]
+  (fn === 'employment.carries'
+    ? vary(carrying, 400, seedOf(op))
+    : fn === 'employment.attaches'
+      ? vary(attaching, 400, seedOf(op))
+      : vary(near[op], 400, seedOf(op))) as readonly object[]
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
   for (const g of guards) {

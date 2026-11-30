@@ -26,11 +26,11 @@ after(async () => {
 test('a member\'s record folds stored about them, of class profile, and kept on their file', async () => {
   await db.query(`SELECT file_membership.fold_attach($1)`, [{
     n: 1, op: 'file-membership:member:attach', actor: sacha, date: '2041-02-03', cause: null,
-    payload: { file: 'fi-9001', class: 'profile', subject: sacha, type: 'application/pdf', size: 9, hash: commitment('a'), name: commitment('b'), member: sacha },
+    payload: { file: 'fi-9001', blob: 'bl-9001', class: 'profile', subject: sacha, type: 'application/pdf', size: 9, hash: commitment('a'), name: commitment('b'), member: sacha },
   }])
-  assert.deepEqual((await db.query(`SELECT f.id, f.name, f.bytes, f.uploader, to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded, r.member
-                                    FROM file.record f JOIN file_membership.record r ON r.file = f.id WHERE f.id = 'fi-9001'`)).rows, [
+  assert.deepEqual((await db.query(`SELECT f.id, b.name, b.bytes, f.uploader, to_char(b.uploaded, 'YYYY-MM-DD') AS uploaded, r.member
+                                    FROM file.file f JOIN blob.record b ON b.id = f.blob JOIN file_membership.record r ON r.file = f.id WHERE f.id = 'fi-9001'`)).rows, [
     { id: 'fi-9001', name: 'redacted', bytes: null, uploader: sacha, uploaded: '2041-02-03', member: sacha },
   ])
-  assert.equal((await db.query(`SELECT FROM cella.commitment WHERE subject = $1 AND field LIKE 'file.record.%'`, [sacha])).rowCount, 2)
+  assert.equal((await db.query(`SELECT FROM cella.commitment WHERE subject = $1 AND field LIKE 'blob.record.%'`, [sacha])).rowCount, 2)
 })

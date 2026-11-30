@@ -60,7 +60,6 @@ import { slice as employmentPayslip } from '@cella/org-graft-employment-payslip/
 import { slice as membershipTimesheet } from '@cella/org-graft-membership-timesheet/api'
 import { slice as membershipPayslip } from '@cella/org-graft-membership-payslip/api'
 import { slice as employmentProjectTimesheet } from '@cella/org-graft-employment-project-timesheet/api'
-import { slice as employmentFile } from '@cella/org-graft-employment-file/api'
 import { slice as fileMembership } from '@cella/org-graft-file-membership/api'
 import { slice as expenseFile } from '@cella/org-graft-expense-file/api'
 
@@ -128,7 +127,6 @@ export const installed: Slice[] = [
   membershipTimesheet,
   membershipPayslip,
   employmentProjectTimesheet,
-  employmentFile,
   fileMembership,
   expenseFile,
 ]

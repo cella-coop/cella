@@ -3,13 +3,12 @@
 // expenses' New form, and the receipt is a file about him, logged only as
 // commitments. Who opens a file: the coop's statutes anyone; Sofia's
 // receipt Sofia and Julien, whose finance seat reimburses expenses, and
-// not Inès or Thomas; Inès's contract Inès and Camille, who hires, and
-// not Thomas. Léa attaches a receipt to her own expense and not to
-// Sofia's; Camille files Inès's amended contract on her worker page and
-// Thomas may not; Camille files a record of her own and not of Hugo's;
-// and Thomas uploads a paper of the coop's own from the Files page. Run
-// by `cella test e2e files`.
-// covers: employment employment-file expense expense-file file file-membership
+// not Inès or Thomas. Léa attaches a receipt to her own expense and not
+// to Sofia's; Camille files a record of her own and not of Hugo's; and
+// Thomas uploads a paper of the coop's own from the Files page. A
+// worker's employment records are attachments, `attachments.test.ts`.
+// Run by `cella test e2e files`.
+// covers: expense expense-file file file-membership
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -51,7 +50,10 @@ test('Thomas claims his train with its receipt in one write, the receipt a file 
   const e = await one<{ id: string; file: string }>(
     `SELECT e.id, r.file FROM expense.expense e JOIN expense_file.receipt r ON r.expense = e.id WHERE e.label = 'Train to Clairval, second visit'`,
   )
-  const f = await one<{ class: string; subject: string; uploader: string; name: string }>('SELECT class, subject, uploader, name FROM file.file WHERE id = $1', [e.file])
+  const f = await one<{ class: string; subject: string; uploader: string; name: string }>(
+    'SELECT f.class, f.subject, f.uploader, b.name FROM file.file f JOIN blob.blob b ON b.id = f.blob WHERE f.id = $1',
+    [e.file],
+  )
   assert.deepEqual(f, { class: 'expense-receipt', subject: thomas, uploader: thomas, name: 'sncf-1023.pdf' })
   const logged = await one<{ form: Record<string, any> }>(`SELECT form FROM cella.log WHERE n = $1`, [done.entry])
   assert.equal(logged.form.file, e.file)
@@ -75,10 +77,6 @@ test('who opens a file: the person it concerns, who uploaded it, and a power ove
   // even its name and that it exists.
   assert.equal(await opens('fi-0004', ines), 404)
   assert.equal(await opens('fi-0004', thomas), 404)
-  // fi-0003, Inès's contract.
-  assert.equal(await opens('fi-0003', ines), 200)
-  assert.equal(await opens('fi-0003', camille), 200, 'the manager hires')
-  assert.equal(await opens('fi-0003', thomas), 404)
   assert.equal((await shell.page('/files/fi-0099/content', camille)).status, 404)
 })
 
@@ -91,14 +89,7 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
 })
 
-test('whoever hires files a worker\'s records, and a member their own', async () => {
-  const amended = await shell.upload(`/people/${ines}`, 'contract', {}, { file: pdf('avenant 1') }, camille)
-  assert.equal(amended.state, 'settled', amended.reason)
-  const refused = await shell.upload(`/people/${ines}`, 'contract', {}, { file: pdf('avenant 2') }, thomas)
-  assert.equal(refused.state, 'refused')
-  const page = await shell.page(`/people/${ines}?tab=work`, camille)
-  assert.match(page.text, /employment-contract-ines-haddad\.pdf/)
-  assert.match(page.text, /avenant-1\.pdf/)
+test('a member files a record of their own, and not of another', async () => {
   const own = await shell.upload(`/people/${camille}`, 'record', {}, { file: pdf('rib') }, camille)
   assert.equal(own.state, 'settled', own.reason)
   const other = await shell.upload('/people/hugo@lanterne.example', 'record', {}, { file: pdf('rib hugo') }, camille)
@@ -108,7 +99,9 @@ test('whoever hires files a worker\'s records, and a member their own', async ()
 test('Thomas uploads a paper of the coop\'s own, which every member opens', async () => {
   const done = await shell.upload('/files', 'upload', {}, { file: pdf('reglement interieur v3') }, thomas)
   assert.equal(done.state, 'settled', done.reason)
-  const f = await one<{ id: string; class: string }>(`SELECT id, class FROM file.file WHERE name = 'reglement-interieur-v3.pdf'`)
+  const f = await one<{ id: string; class: string }>(
+    `SELECT f.id, f.class FROM file.file f JOIN blob.blob b ON b.id = f.blob WHERE b.name = 'reglement-interieur-v3.pdf'`,
+  )
   assert.equal(f.class, 'none')
   assert.equal((await shell.page(`/files/${f.id}/content`, sofia)).status, 200)
   const list = await shell.page('/files', thomas)

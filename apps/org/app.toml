@@ -69,7 +69,6 @@ grafts = [
   "membership-timesheet",
   "membership-payslip",
   "employment-project-timesheet",
-  "employment-file",
   "file-membership",
   "expense-file",
   "expense-invoice-project-timesheet",

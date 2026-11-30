@@ -13,7 +13,8 @@
 // holds a log folded by them and replayed by this evolve equal, row for
 // row, as every e2e scenario folded holds its log (`_e2e/fold.ts`).
 
-import { parts, type Class } from './file.ts'
+import { parts } from '@cella/org-blob/models'
+import type { Class } from './file.ts'
 
 // An entry of the log, as evolve reads it.
 export interface Entry {
@@ -37,11 +38,13 @@ export interface Committed {
   n: number
 }
 
-// A file as evolve holds it: the coop's own with its name and its bytes,
-// in hex; a personal file with its name and bytes as their commitments.
+// A file as evolve holds it, with its blob's name, type, size, bytes and
+// day: the coop's own with its name and its bytes, in hex; a personal
+// file with its name and bytes as their commitments.
 // Not its hash, its circle or its body.
 export interface Evolved {
   id: string
+  blob: string
   class: Class
   subject: string | null
   name: string | Committed
@@ -111,7 +114,7 @@ export function event(entry: Entry, storing: Stores = () => null): Event | null 
 function store(n: number, actor: string, date: string, p: Record<string, unknown>): Evolved {
   const id = String(p.file)
   const c = classed(p.class, n, id)
-  const row = { id, class: c, type: String(p.type), size: Number(p.size), uploader: actor, uploaded: date }
+  const row = { id, blob: String(p.blob), class: c, type: String(p.type), size: Number(p.size), uploader: actor, uploaded: date }
   if (c === 'none') {
     return { ...row, subject: null, name: String(p.name), bytes: fromBase64(String(p.bytes)) }
   }
@@ -147,7 +150,8 @@ export function evolve(before: Map<string, Evolved>, e: Event): Map<string, Evol
   }
 }
 
-// The files the log's founding, its first entry, carries in each part, as
+// The files the log's founding, its first entry, carries, each with the
+// blob it points at from its class's part, as
 // evolve holds them: the coop's own with their name and bytes, a personal
 // one's name and bytes the commitments the founding keeps; none for any
 // other entry.
@@ -160,18 +164,23 @@ export function carried(entry: Entry): Map<string, Evolved> | null {
     return null
   }
   const s = new Map<string, Evolved>()
-  for (const part of Object.values(parts)) {
-    for (const r of tables.find((t) => t.table === `file.${part}`)?.rows ?? []) {
-      const id = String(r.id)
-      const c = classed(r.class, entry.n, id)
-      const row = { id, class: c, subject: text(r.subject), type: String(r.type), size: Number(r.size), uploader: String(r.uploader), uploaded: String(r.uploaded) }
-      s.set(
-        id,
-        c === 'none'
-          ? { ...row, name: String(r.name), bytes: r.bytes === null || r.bytes === undefined ? null : hex(r.bytes) }
-          : { ...row, name: committed(r.name, entry.n, 'name', id), bytes: committed(r.bytes, entry.n, 'bytes', id) },
-      )
+  const blobs = new Map(
+    Object.values(parts).flatMap((part) => (tables.find((t) => t.table === `blob.${part}`)?.rows ?? []).map((r) => [String(r.id), r] as const)),
+  )
+  for (const f of tables.find((t) => t.table === 'file.file')?.rows ?? []) {
+    const id = String(f.id)
+    const r = blobs.get(String(f.blob))
+    if (!r) {
+      throw new Error(`file: the founding carries ${id}, pointing at ${f.blob}, which it does not carry`)
     }
+    const c = classed(f.class, entry.n, id)
+    const row = { id, blob: String(f.blob), class: c, subject: text(f.subject), type: String(r.type), size: Number(r.size), uploader: String(f.uploader), uploaded: String(r.uploaded) }
+    s.set(
+      id,
+      c === 'none'
+        ? { ...row, name: String(r.name), bytes: r.bytes === null || r.bytes === undefined ? null : hex(r.bytes) }
+        : { ...row, name: committed(r.name, entry.n, 'name', id), bytes: committed(r.bytes, entry.n, 'bytes', id) },
+    )
   }
   return s
 }

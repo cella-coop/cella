@@ -10,20 +10,14 @@ export type Class = (typeof classes)[number]
 // warning, held longest, and a member's profile positive.
 export const classTone: Record<Class, Tone> = { none: 'neutral', 'expense-receipt': 'accent', payroll: 'warning', profile: 'positive' }
 
-// The part of the file table each class keeps its files in, which names
-// its personal columns in `cella.personal`.
-export const parts: Record<Class, string> = { none: 'shared', 'expense-receipt': 'receipt', payroll: 'contract', profile: 'record' }
-
 // What each class is, in words.
 export const kinds: Record<Class, string> = { none: 'the coop’s', 'expense-receipt': 'receipt', payroll: 'employment record', profile: 'personal record' }
 
-// The most a file may hold, as `file.largest()` says: 10 MiB.
-export const largest = 10 * 1024 * 1024
-
-// A file the coop keeps, without its bytes: `hash` is their BLAKE3 in
-// hex, null once erased.
+// A file the coop keeps, without its bytes: its blob's name, type, size
+// and day, and `hash`, their BLAKE3 in hex, null once erased.
 export interface File {
   id: string
+  blob: string
   class: Class
   subject: string | null
   name: string
@@ -51,9 +45,11 @@ export interface Store {
   bytes: Uint8Array
 }
 
-// What storing it came to: the file and its BLAKE3, in hex.
+// What storing it came to: the file, the blob it points at and its
+// BLAKE3, in hex.
 export interface Stored {
   file: string
+  blob: string
   class: Class
   subject: string | null
   type: string

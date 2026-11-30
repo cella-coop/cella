@@ -132,7 +132,7 @@ guard's reason:
   departed associate's next repayment paid from the bank, once it falls
   due;
 - an expense claimed with its receipt, or a receipt attached to one
-  later; a worker's employment record filed by whoever hires, a member's
+  later; a worker's employment record attached by whoever hires, a member's
   own record, and a paper of the coop's own uploaded, each opening at
   `/files/<id>/content` to whom it concerns, who uploaded it and whoever
   holds a power over what it records;
@@ -228,7 +228,6 @@ and admit a member by vote (ordered).
 | `motion-returns` | a year's distribution and the motion that approves its split; the work share's terms and the motion that adopts them |
 | `document-meeting` | a meeting's minutes, written as a document |
 | `document-membership` | who has read the coop's adopted texts |
-| `employment-file` | a worker's employment records, filed by whoever hires |
 | `employment-membership` | a worker's candidacy and probation, and each person's path from hired to member |
 | `employment-payslip` | whose a salary and a payslip are: a worker's, member or not |
 | `employment-project-timesheet` | a worker's time booked to a project by their employment, and the week they enter it in |

@@ -2,62 +2,35 @@ CREATE SCHEMA file;
 
 CREATE SEQUENCE file.number;
 
--- The most a file may hold: 10 MiB, a scanned receipt or a signed
--- contract many times over.
-CREATE FUNCTION file.largest() RETURNS integer
-LANGUAGE sql IMMUTABLE
-RETURN 10485760;
-
--- A file the coop keeps: its name and media type as they were uploaded,
--- its size and its bytes, named by their BLAKE3, which anyone holding the
--- file can compute again; who uploaded it and on what day. `class` is the
--- retention class of the personal data it holds, `none` for the coop's
--- own, and `subject` whose data it is. A file never changes: only the
--- notary's redaction empties its name and bytes, and its hash with them.
--- What it is attached to is the graft's that attaches it.
+-- A file the coop keeps: a record pointing at its blob, core's, which
+-- holds its name, media type, size and bytes, named by their BLAKE3, and
+-- who uploaded it on what day. `class` is the retention class of the
+-- personal data its blob holds, `none` for the coop's own, `subject` whose
+-- data it is, and `uploader` who uploaded it: whom the file is shared
+-- with, which its row-level policy reads. What it is attached to is the
+-- graft's that attaches it.
 CREATE TABLE file.file (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
-  id text NOT NULL DEFAULT 'fi-' || to_char(nextval('file.number'), 'FM9999999999999990000'),
+  id text PRIMARY KEY DEFAULT 'fi-' || to_char(nextval('file.number'), 'FM9999999999999990000'),
+  blob text NOT NULL UNIQUE,
   class text NOT NULL CHECK (class IN ('none', 'expense-receipt', 'payroll', 'profile')),
   subject text,
-  name text NOT NULL CHECK (name <> ''),
-  type text NOT NULL CHECK (type ~ '^[a-z]+/[a-z0-9.+-]+$'),
-  size integer NOT NULL CHECK (size > 0 AND size <= file.largest()),
-  bytes bytea,
-  hash bytea GENERATED ALWAYS AS (cella.digest(bytes)) STORED,
   uploader text NOT NULL,
-  uploaded date NOT NULL,
-  PRIMARY KEY (id, class),
-  CHECK ((class = 'none') = (subject IS NULL)),
-  CHECK (bytes IS NULL OR octet_length(bytes) = size)
-) PARTITION BY LIST (class);
+  CHECK ((class = 'none') = (subject IS NULL))
+);
 
--- One part for each class, so that each registers its personal columns
--- under its own class and erasure redacts them by it: the coop's own
--- files, receipts, employment records and member records.
-CREATE TABLE file.shared PARTITION OF file.file FOR VALUES IN ('none');
-CREATE TABLE file.receipt PARTITION OF file.file FOR VALUES IN ('expense-receipt');
-CREATE TABLE file.contract PARTITION OF file.file FOR VALUES IN ('payroll');
-CREATE TABLE file.record PARTITION OF file.file FOR VALUES IN ('profile');
-
-CREATE INDEX ON file.file (hash);
 CREATE INDEX ON file.file (subject);
 
--- A file never changes, but by the notary's redaction. Its body, a
--- free-form discussion, is not the file: an update that changes no other
--- column, its key included, passes, so a save repeated does too. Its
--- `hash`, generated from its bytes, which are compared, is not yet
--- computed in NEW while this runs, so it is left out.
+-- A file never changes; its blob, by the notary's redaction alone. Its
+-- body, a free-form discussion, is not the file: an update that changes
+-- no other column, its key included, passes, so a save repeated does too.
 CREATE FUNCTION file.fixed() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF to_jsonb(NEW) - 'body' - 'hash' = to_jsonb(OLD) - 'body' - 'hash' THEN
+  IF to_jsonb(NEW) - 'body' = to_jsonb(OLD) - 'body' THEN
     RETURN NEW;
   END IF;
-  IF NOT cella.redacting() THEN
-    RAISE EXCEPTION '% never changes once uploaded', OLD.id
-      USING ERRCODE = 'triggered_action_exception';
-  END IF;
-  RETURN NEW;
+  RAISE EXCEPTION '% never changes once uploaded', OLD.id
+    USING ERRCODE = 'triggered_action_exception';
 END
 $$;
 
@@ -75,20 +48,16 @@ BEGIN ATOMIC
   FROM file.file f WHERE f.id = opens.id;
 END;
 
--- Why a file is not the one a write says it stored, or null: uploaded by
--- the actor on the verdict date, of the class and about the subject the
--- write names, and holding its bytes. Each graft that attaches a file
--- checks it so.
+-- Why a file is not the one a write says it stored, or null: no such
+-- file, or its blob's reason, `blob.stored`: uploaded by the actor on the
+-- verdict date, of the class and about the subject the write names, and
+-- holding its bytes. Each graft that attaches a file checks it so.
 CREATE FUNCTION file.stored(id text, class text, subject text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN f.id IS NULL THEN 'no file ' || coalesce(x.id, 'is named')
-    WHEN f.uploader IS DISTINCT FROM cella.actor() OR f.uploaded IS DISTINCT FROM cella.verdict_date()
-      THEN f.id || ' was not uploaded by this write'
-    WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
-    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns another person than the write names: attach a file about the person it names'
-    WHEN f.bytes IS NULL THEN f.id || ' holds nothing'
+    ELSE blob.stored(f.blob, x.class, x.subject)
   END
   FROM (SELECT stored.id, stored.class, stored.subject) x
   LEFT JOIN file.file f ON f.id = x.id;
@@ -106,14 +75,15 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN f.id IS NULL THEN 'no file ' || coalesce(x.id, 'is named')
-    WHEN f.uploader IS DISTINCT FROM cella.actor() OR f.uploaded IS DISTINCT FROM cella.verdict_date()
+    WHEN b.uploader IS DISTINCT FROM cella.actor() OR b.uploaded IS DISTINCT FROM cella.verdict_date()
       THEN f.id || ' was not uploaded by this write'
     WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
     WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns another person than the write names: attach a file about the person it names'
-    WHEN f.bytes IS NULL THEN f.id || ' holds nothing'
+    WHEN b.bytes IS NULL THEN f.id || ' holds nothing'
   END
   FROM (SELECT payload ->> 'file' AS id, 'none' AS class, NULL::text AS subject) x
-  LEFT JOIN file.file f ON f.id = x.id;
+  LEFT JOIN file.file f ON f.id = x.id
+  LEFT JOIN blob.blob b ON b.id = f.blob;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -129,6 +99,6 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 SELECT circle.register_rootward('file:file:upload', 'file');
 
 GRANT USAGE ON SCHEMA file TO cella_app, cella_guards;
-GRANT SELECT ON file.file, file.shared, file.receipt, file.contract, file.record TO cella_app, cella_guards;
+GRANT SELECT ON file.file TO cella_app, cella_guards;
 GRANT INSERT ON file.file TO cella_app;
 GRANT USAGE ON SEQUENCE file.number TO cella_app;

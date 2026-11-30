@@ -24,9 +24,12 @@ before(async () => {
   await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('finance', 'ag', 'reimburse-expense', 'm-2026-001/1', '2026-01-01'), ('manager', 'ag', 'hire-worker', 'm-2026-001/2', '2026-01-01')`)
   await db.query(`INSERT INTO circle.tenure (circle, holder, role, until) VALUES ('ag', $1, 'finance', NULL), ('ag', $2, 'manager', NULL)`, [julien, camille])
   await db.query(
-    `INSERT INTO file.file (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES
-       ('fi-9001', 'expense-receipt', $1, 'ticket.pdf', 'application/pdf', 1, '\\x00', $1, '2026-10-20'),
-       ('fi-9002', 'payroll', 'ines@lanterne.example', 'contrat.pdf', 'application/pdf', 1, '\\x00', $2, '2025-08-25')`,
+    `WITH b AS (INSERT INTO blob.blob (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES
+       ('bl-9001', 'expense-receipt', $1, 'ticket.pdf', 'application/pdf', 1, '\\x00', $1, '2026-10-20'),
+       ('bl-9002', 'payroll', 'ines@lanterne.example', 'contrat.pdf', 'application/pdf', 1, '\\x00', $2, '2025-08-25'))
+     INSERT INTO file.file (id, blob, class, subject, uploader) VALUES
+       ('fi-9001', 'bl-9001', 'expense-receipt', $1, $1),
+       ('fi-9002', 'bl-9002', 'payroll', 'ines@lanterne.example', $2)`,
     [sofia, camille],
   )
 })

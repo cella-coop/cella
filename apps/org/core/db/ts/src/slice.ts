@@ -289,4 +289,9 @@ export interface Slice {
   // Its queries written in SQL, by name, each a view of its own schema,
   // which the shell serves as any query.
   queries?: Record<string, Query>
+  // The records it keeps that no collection of its own lists, by the kind
+  // a Ref names them by, each kind's read of one as the viewer, null for
+  // one they cannot read: a worker, `workers/<address>`, whose
+  // attachments are served only behind that read.
+  records?: Record<string, (db: Db, id: string) => Promise<unknown | null>>
 }

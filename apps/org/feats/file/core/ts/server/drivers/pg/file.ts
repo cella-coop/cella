@@ -1,36 +1,42 @@
 import { literal, numbered, type Content, type Db, type Read } from '@cella/org-db'
 import { kinds, type File } from '../../../shared/models/file.ts'
 
-const columns = `f.id, f.class, f.subject, f.name, f.type, f.size, encode(f.hash, 'hex') AS hash, f.uploader,
-  to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded`
+// A file's blob, read by `blob.held` for each file its reader reads under
+// file's row-level policy, and so behind the file's own read.
+const held = `LEFT JOIN LATERAL (SELECT blob.held(f.blob) AS h) b ON true`
+const shown = `b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size')::integer AS size, b.h ->> 'hash' AS hash, f.uploader,
+  b.h ->> 'uploaded' AS uploaded`
+const columns = `f.id, f.blob, f.class, f.subject, ${shown}`
 
 // Every file the coop keeps as the collection lists them, the latest
 // first, without its bytes: its class in words, as its chip shows it, and
 // as it is under `retention`.
 export const listing: Read = {
-  sql: `SELECT f.id, CASE f.class ${Object.entries(kinds).map(([c, kind]) => `WHEN ${literal(c)} THEN ${literal(kind)}`).join(' ')} END AS class,
-          f.class AS retention, f.subject, f.name, f.type, f.size, encode(f.hash, 'hex') AS hash, f.uploader,
-          to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded, f.circle
-        FROM file.file f`,
+  sql: `SELECT f.id, f.blob, CASE f.class ${Object.entries(kinds).map(([c, kind]) => `WHEN ${literal(c)} THEN ${literal(kind)}`).join(' ')} END AS class,
+          f.class AS retention, f.subject, ${shown}, f.circle
+        FROM file.file f ${held}`,
   order: `uploaded DESC, ${numbered('id', 'DESC')}`,
 }
 
 // Every file the coop keeps, the latest first, without its bytes.
 export async function files(db: Db): Promise<File[]> {
-  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ORDER BY f.uploaded DESC, ${numbered('f.id', 'DESC')}`)
+  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ${held} ORDER BY b.h ->> 'uploaded' DESC, ${numbered('f.id', 'DESC')}`)
   return rows
 }
 
 export async function file(db: Db, id: string): Promise<File | null> {
-  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f WHERE f.id = $1`, [id])
+  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ${held} WHERE f.id = $1`, [id])
   return rows[0] ?? null
 }
 
-// A file's bytes, and whether `file.opens` opens them to the acting
-// member; none once erased.
+// A file's bytes, its blob's by `blob.content`, for a file its reader
+// reads, and whether `file.opens` opens them to the acting member; none
+// once erased.
 export async function content(db: Db, id: string, actor: string | null): Promise<Content | null> {
   const { rows } = await db.query<{ name: string; type: string; bytes: Uint8Array; open: boolean }>(
-    'SELECT f.name, f.type, f.bytes, file.opens(f.id, $2) AS open FROM file.file f WHERE f.id = $1 AND f.bytes IS NOT NULL',
+    `SELECT b.h ->> 'name' AS name, b.h ->> 'type' AS type, c.bytes, file.opens(f.id, $2) AS open
+     FROM file.file f ${held}, LATERAL (SELECT blob.content(f.blob) AS bytes) c
+     WHERE f.id = $1 AND c.bytes IS NOT NULL`,
     [id, actor],
   )
   const r = rows[0]

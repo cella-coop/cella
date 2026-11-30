@@ -40,8 +40,10 @@ after(async () => {
 })
 
 // The schemas of the feats and the grafts: every one the migrations
-// made but core's, the notary's and the catalog's.
-const slices = `n.nspname NOT IN ('cella', 'vault', 'circle', 'policy', 'analytics', 'migration', 'public', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%'`
+// made but core's, the notary's and the catalog's. Core's blobs are no
+// record of their own: an attachment names its record's circle as text,
+// since blob migrates before the circles and names none of them.
+const slices = `n.nspname NOT IN ('cella', 'vault', 'circle', 'policy', 'analytics', 'blob','migration', 'public', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%'`
 
 test('every table of a feat or a graft names its owning circle, never null, keyed into core\'s circles, or is a registry', async () => {
   const tables = await all<{ table: string; circle: boolean; required: boolean; keyed: boolean; fallback: string | null; registry: boolean }>(

@@ -10,6 +10,9 @@ export interface Staff {
   // Records the worker and their contract, with the register's copy of
   // their name, hired on the verdict date, and returns that day.
   hire(input: Hire): Promise<string>
+  // A worker's owning circle, or null for an address the coop employs
+  // under no contract.
+  circle(address: string): Promise<string | null>
 }
 
 // Opens the port on the transaction a write hands its state, so its

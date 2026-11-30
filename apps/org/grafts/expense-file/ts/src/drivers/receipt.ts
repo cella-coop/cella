@@ -14,8 +14,8 @@ export const receipted = `SELECT e.id, count(r.file)::int AS receipts
 // The receipts attached to an expense, the first attached first.
 export async function receipts(db: Db, expense: string): Promise<Receipt[]> {
   const { rows } = await db.query<Receipt>(
-    `SELECT f.id, f.name, f.type, f.size, to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded
-     FROM expense_file.receipt r JOIN file.file f ON f.id = r.file
+    `SELECT f.id, b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size')::integer AS size, b.h ->> 'uploaded' AS uploaded
+     FROM expense_file.receipt r JOIN file.file f ON f.id = r.file, LATERAL (SELECT blob.held(f.blob) AS h) b
      WHERE r.expense = $1 ORDER BY ${numbered('f.id')}`,
     [expense],
   )

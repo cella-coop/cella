@@ -1,4 +1,4 @@
-import type { Slice } from '@cella/org-db'
+import type { Plugin, Slice } from '@cella/org-db'
 import { installed } from './registry.ts'
 import { kinds, run } from './import.ts'
 
@@ -21,3 +21,8 @@ export const root: Slice = {
 }
 
 export const feats: Slice[] = [...installed, root]
+
+// The plugins' server sides, each its effects on its host's public
+// domain events, which the registry runs after the write they follow
+// (architecture.md, "How a plugin acts").
+export const plugins: readonly Plugin[] = Object.freeze([])

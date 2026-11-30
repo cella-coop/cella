@@ -1,0 +1,44 @@
+// The plugins' client sides, wired as the shell loads: each plug keyed by
+// the socket it fills, and refused where it fills a socket its tie's host
+// does not declare, or where a tie is misnamed or named twice. Run by
+// `cella test slice ui`.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Component } from 'svelte'
+import { plug, plugging, socket } from '../src/models/plugins.ts'
+
+const component = (name: string) => ({ name }) as unknown as Component<any>
+const hours = socket<{ person: string }>('employment', 'hours')
+const tabs = socket<{ person: string }>('employment', 'tabs')
+
+test('each plug is keyed by the socket it fills, in the order its plugins are listed', () => {
+  const a = plug(hours, component('A'), 'Hours')
+  const b = plug(hours, component('B'))
+  const c = plug(tabs, component('C'))
+  const plugs = plugging([
+    { name: 'timesheet-employment', plugs: [a, c] },
+    { name: 'payslip-employment', plugs: [b] },
+  ])
+  assert.deepEqual(plugs.get(hours), [a, b])
+  assert.deepEqual(plugs.get(tabs), [c])
+  assert.equal(plugs.get(socket('employment', 'hours')), undefined, 'a socket is its import, never its name')
+})
+
+test("a plug into a socket its tie's host does not declare is refused", () => {
+  const other = socket('task', 'actions')
+  assert.throws(
+    () => plugging([{ name: 'timesheet-employment', plugs: [plug(other, component('A'))] }]),
+    /timesheet-employment plugs into task's socket actions; a plugin plugs only into its host's, employment's/,
+  )
+})
+
+test('a tie is named by two feats, owner then host, and no two share a name', () => {
+  assert.throws(() => plugging([{ name: 'timesheet', plugs: [] }]), /not named <owner>-<host>/)
+  assert.throws(() => plugging([{ name: 'a-b-c', plugs: [] }]), /not named <owner>-<host>/)
+  assert.throws(() => plugging([{ name: 'task-task', plugs: [] }]), /not named <owner>-<host>/)
+  assert.throws(
+    () => plugging([{ name: 'timesheet-employment', plugs: [] }, { name: 'timesheet-employment', plugs: [] }]),
+    /two plugins are named timesheet-employment/,
+  )
+})

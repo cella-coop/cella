@@ -1,16 +1,21 @@
-import { malformed, type Action, type Collection, type Db, type Deps, type Done, type Extension, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
+import { malformed, wire, type Action, type Collection, type Db, type Deps, type Done, type Extension, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
 import type { Permission } from '@cella/org-actions'
 import { slice as log } from '@cella/org-log/api'
 import { slice as person } from '@cella/org-person/api'
 import { slice as circle } from '@cella/org-circle/api'
 import { slice as circlePolicy } from '@cella/org-graft-circle-policy/api'
-import { feats, root } from './feats/index.ts'
+import { feats, plugins, root } from './feats/index.ts'
 
 // The server sides the shell mounts: core's, the people, the circles, the
 // register their policies join and the log, then every slice above core
 // (`feats/`), each feat's collections, each graft's extensions of the
 // feats it joins and the root's own.
 export const slices: Slice[] = [person, circle, circlePolicy, log, ...feats]
+
+// The effects every plugin hooks, refused as the shell loads where one
+// ties a feat no slice mounts or hooks an event its host does not declare
+// public; `perform` runs them after the write they follow.
+export const registry = wire(slices, plugins)
 
 export interface Mounted {
   owner: Slice

@@ -23,6 +23,9 @@ export interface Done {
   // while the decision it follows stands.
   forgone?: boolean
   then: Done[]
+  // What plugins' effects did once its transaction had committed, each a
+  // write of its own citing it (architecture.md, "How a plugin acts").
+  after?: Done[]
   // The form's fields already written by a write of several that stopped
   // part-way, such as the cells of a week before its first refusal: the
   // form empties them, so trying again sends only the rest.
@@ -297,6 +300,9 @@ export interface Slice {
   collections?: Record<string, Collection>
   extends?: Record<string, Extension>
   on?: Partial<Record<Permission, Reaction>>
+  // Its public domain events: the ops of its own writes a plugin may hook
+  // (architecture.md, "How a plugin acts").
+  public?: Permission[]
   imports?: Record<string, Importer>
   settings?: Record<string, SettingsPage>
   joins?: Joining

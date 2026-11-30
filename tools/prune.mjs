@@ -52,18 +52,20 @@ const SOURCE = /\.(ts|mts|js|mjs|svelte)$/
 // The composition root's halves above core, emptied.
 const EMPTIED = {
   'apps/org/core/shells/web/src/lib/server/feats/index.ts': [
-    "import type { Slice } from '@cella/org-db'",
+    "import type { Plugin, Slice } from '@cella/org-db'",
     '',
-    '// Pruned: no slice above core (tools/prune.mjs).',
+    '// Pruned: no slice or plugin above core (tools/prune.mjs).',
     'export const root: Slice | undefined = undefined',
     'export const feats: Slice[] = []',
+    'export const plugins: Plugin[] = []',
     '',
   ],
   'apps/org/core/shells/web/src/lib/feats/index.ts': [
-    "import type { App } from '@cella/org-ui'",
+    "import type { App, Tie } from '@cella/org-ui'",
     '',
-    '// Pruned: no slice above core (tools/prune.mjs).',
+    '// Pruned: no slice or plugin above core (tools/prune.mjs).',
     'export const feats: App[] = []',
+    'export const plugins: Tie[] = []',
     '',
   ],
 }

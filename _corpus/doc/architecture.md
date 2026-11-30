@@ -174,9 +174,15 @@ a proper subset of them.**
   holds no memory.** It sits in `plugins/` beside `grafts/`, named
   `<owner>-<host>`, and holds no SQL, commands, handlers or state; one
   that must remember is a graft ([graft or plugin](#graft-or-plugin)).
-- *accepted*: the registry runs a plugin's effects on its host's public
-  domain events and puts its plugs in the shell's context; a plugin
-  imports only its two generated barrels, core and its own files.
+- *enforced* (the shell's registry, `plugin.test.ts`): **A plugin hooks
+  only its host's public domain events and plugs only into its host's
+  sockets.** The registry runs its effects after the write they follow,
+  each a write of its own, and puts its plugs in the shell's context; as
+  the shell loads, it refuses a plugin that ties a feat no slice mounts,
+  hooks an event its host does not declare public, or plugs into another
+  feat's socket ([how a plugin acts](#how-a-plugin-acts)).
+- *accepted*: a plugin imports only its two generated barrels, core and
+  its own files.
 
 #### 3.1 Placement
 
@@ -940,6 +946,43 @@ labels (its commands), a `handlers/` layer (its handlers), and a
 (its state); and `writes` refuses any write its TypeScript makes, as it
 does the shell's. A plugin that must remember is promoted to a graft,
 in its own commit.
+
+#### How a plugin acts
+
+The shell's root lists the plugins beside the slices, each side's in
+the `feats/` module beside its slices' (`plugins`), and the registry
+wires them as the shell loads: `wire` in `@cella/org-db` for the server
+sides, `plugging` in `@cella/org-ui` for the client sides. A host
+declares the domain events others may hook, the ops of its own writes,
+in its slice's `public`; only those can be hooked.
+
+On the server a plugin is its effects, each `on(event, run)`: the op of
+one of its host's public writes, and what to do once an entry of it has
+settled. The shell hears every entry a write settles, the decision's
+and each effect's in its transaction, and once that transaction has
+committed runs each effect hooked to one of them, given the entry, its
+op and the request its writer signed, and `call`, which runs one of the
+owner's published writes as the acting person: a write of its own, in
+its own later transaction, which the acting person's device signs
+through the same run as any write, so its guards judge it as they judge
+any decision and it needs no `cella.follows`. Its request names the
+entry it follows as `$cause`, which the device signs and the log keeps
+with the entry, so a page can say what it was created from. The host's
+write has committed before any effect runs, so an effect refused or
+failing never touches it; what the effects did is the host's outcome's
+`after`. What an effect's own write settles is hooked in turn, three
+causes deep at most: a call past that fails, saying so, and writes
+nothing. An effect never runs again: on replay its write is an entry of
+its own, which folds like any other. A pair that must change together
+in one transaction is a graft.
+
+On the client a plugin is its plugs, each `plug(socket, component)`: a
+socket its host declares in its `./models` with `socket(feat, name)`
+from `@cella/org-ui/models`, and the owner's component that fills it.
+The root puts every plug in Svelte context, keyed by its socket, an
+import and never a string, and the host's component reads a socket's
+plugs with `usePlugins(socket)`, each drawn with the props the socket
+names.
 
 ### Graft order
 
@@ -2173,7 +2216,10 @@ The root lists the slices, server and client: core's in
 `lib/server/slices.ts` and `lib/slices.ts`, and every slice above core,
 with the root's own, in the `feats/` module beside each, its composition
 root above core, which the pruned build empties ([removing a
-feat](#removing-a-feat)). No other file of the shell imports a feat. It
+feat](#removing-a-feat)); the plugins sit beside them there, and the
+registry runs each one's effects after the write it hooks and puts its
+plugs in the root's context ([how a plugin
+acts](#how-a-plugin-acts)). No other file of the shell imports a feat. It
 mounts them on routes that are the same for every collection: `/[collection]`, the one collection
 component, and `/[collection]/[id]`, the one detail view, each reading
 through the `collection` and `item` queries and writing through the

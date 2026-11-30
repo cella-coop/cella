@@ -1,14 +1,18 @@
-import { type Added, type App, type Column, type Look, type Nav, type Owned, type Preset, type SettingsPage, type Shift } from '@cella/org-ui'
+import { plugging, type Added, type App, type Column, type Look, type Nav, type Owned, type Preset, type SettingsPage, type Shift } from '@cella/org-ui'
 import { logged, logging, presets } from '@cella/org-ui/models'
 import { app as log } from '@cella/org-log/app'
 import { app as person } from '@cella/org-person/app'
 import { app as circle } from '@cella/org-circle/app'
 import { app as circlePolicy } from '@cella/org-graft-circle-policy/app'
-import { feats } from './feats/index.ts'
+import { feats, plugins } from './feats/index.ts'
 
 // The client sides the shell mounts, matching the server's slices by
 // name: core's, then every slice above core (`feats/`).
 export const apps: App[] = [person, circle, circlePolicy, log, ...feats]
+
+// The plugs every plugin offers, keyed by the socket each fills, refused
+// as the shell loads where one fills a socket its host does not declare.
+export const plugs = plugging(plugins)
 
 export const collection = (name: string): Owned | undefined => apps.find((a) => a.collections?.[name])?.collections?.[name]
 

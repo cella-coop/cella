@@ -7,6 +7,7 @@ export * from './import.ts'
 export * from './read.ts'
 export * from './schema.ts'
 export * from './query.ts'
+export * from './plugin.ts'
 
 // The one thing a handler needs of a connection; a `pg` Client or pool
 // client fits it.
@@ -85,6 +86,11 @@ export interface Deps {
   // Set while a write's transaction is open, for the reactions to it: a
   // write made under it is an effect, not a decision of its own.
   effect?: Effect
+  // The entry a plugin's effect follows, set while it runs one of its
+  // owner's writes in a transaction of its own: `write` names it in the
+  // request the actor signs, `$cause`, so the log keeps what caused it
+  // (architecture.md, "How a plugin acts").
+  cause?: number
 }
 
 // Where an effect is written: the transaction of the decision it follows,
@@ -177,7 +183,7 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
   if (deps.effect) {
     return effect(deps, deps.effect, w)
   }
-  const request = plain(w.request)
+  const request = plain(caused(w.request, deps.cause))
   const proof = await deps.sign(w.op, request)
   const borrow = deps.borrow ?? holding(deps.db)
   try {
@@ -190,6 +196,15 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
     const { rows } = await borrow((db) => db.query<{ n: string }>('SELECT n FROM cella.head'))
     return { state: 'refused', verdict: Number(rows[0].n), reason: (e as Error).message }
   }
+}
+
+// A request naming the entry a plugin's effect follows, beside what it
+// asks; one that is no object is carried under `request`.
+function caused(request: unknown, cause: number | undefined): unknown {
+  if (cause === undefined) {
+    return request
+  }
+  return request !== null && typeof request === 'object' && !Array.isArray(request) ? { $cause: cause, ...request } : { $cause: cause, request }
 }
 
 async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, proof: Proof): Promise<Settled<T>> {

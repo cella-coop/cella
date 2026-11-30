@@ -3,7 +3,7 @@ import { words } from '@cella/org-actions'
 // A write's outcome as the page receives it from its action: settled with
 // its log entry, refused with its reason, pending on its receipt, failed
 // before any verdict, or unknown when no answer came back; what reacted
-// to it; and, for a write of several stopped part-way, the fields of
+// to it, and what plugins' effects did once it had committed; and, for a write of several stopped part-way, the fields of
 // those it wrote first, which stand.
 export interface Outcome {
   op: string
@@ -13,6 +13,7 @@ export interface Outcome {
   receipt?: number
   reason?: string
   then: Outcome[]
+  after?: Outcome[]
   spent?: string[]
 }
 

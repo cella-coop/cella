@@ -1,9 +1,9 @@
-import { lent, type Action, type Done, type Form, type Upload } from '@cella/org-db'
+import { ensue, heard, lent, type Action, type Done, type Form, type Upload } from '@cella/org-db'
 import { about, scope } from '@cella/org-log/api'
 import { using } from './db.ts'
 import { changed, watched } from './presence.ts'
 import { answered, proof, relay, type Ask } from './relay.ts'
-import { reacting } from './slices.ts'
+import { reacting, registry } from './slices.ts'
 
 // What a write's post is answered with: what the device is to sign, or
 // the write's outcome with the status a plain HTTP answer would carry, a
@@ -67,7 +67,10 @@ export interface Poster {
 // waits on the signature: its reads borrow one each, and its write one
 // for its transaction once it is signed. The post that starts it, and the
 // `prove` carrying the proof back, is answered with the run's next step:
-// what the device is to sign, or the outcome.
+// what the device is to sign, or the outcome. Once the write has
+// committed, the plugins' effects hooked to what it settled run as the
+// same member, each a write of its own their device signs through the
+// same run, and are the outcome's `after`.
 export async function perform(who: Poster | null, write: Action, data: Fields, id?: string): Promise<Answer> {
   if (!who) {
     return failed(401, 'sign in first', write.op)
@@ -79,13 +82,18 @@ export async function perform(who: Poster | null, write: Action, data: Fields, i
   }
   const started = relay(owner(who), { scope: address, actor: who.actor, device: who.device }, async (sign): Promise<Answer> => {
     const deps = reacting({ ...lent((fn) => using(who.actor, fn)), actor: who.actor, sign })
+    const hearing = heard(deps)
     let result: Awaited<ReturnType<typeof write.run>>
     try {
-      result = await write.run(form, deps, id)
+      result = await write.run(form, hearing.deps, id)
     } catch (e) {
       return failed(400, reason(e), write.op)
     }
     const { done } = result
+    const after = await ensue(registry, done, hearing.events(), deps)
+    if (after.length) {
+      done.after = after
+    }
     if (done.state === 'settled' && watched()) {
       void told(who, done)
     }
@@ -97,9 +105,10 @@ export async function perform(who: Poster | null, write: Action, data: Fields, i
   return step(started)
 }
 
-// The entries a settled write appended, its own and its effects', but an
-// effect forgone, which changed nothing.
-const appended = (d: Done): number[] => [...(d.state === 'settled' && d.entry !== undefined ? [d.entry] : []), ...d.then.flatMap(appended)]
+// The entries a settled write appended, its own, its effects' and those
+// of the plugins' effects after it, but an effect forgone, which changed
+// nothing.
+const appended = (d: Done): number[] => [...(d.state === 'settled' && d.entry !== undefined ? [d.entry] : []), ...d.then.flatMap(appended), ...(d.after ?? []).flatMap(appended)]
 
 // Tells every open page of a record a settled write is
 // about, as the log names them (`about`), that it changed: the log is

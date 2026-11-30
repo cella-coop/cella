@@ -1661,6 +1661,21 @@ slice's block reaches it through `useShell`, as a circle's View as
 this circle reads the lens. `useSection` hands a `Section`'s title down, so an empty
 `Table` in it says "No roles" in one quiet line, with no headers.
 
+## Plugins
+
+A host declares a socket in its `./models` with `socket<Props>(feat,
+name)` from `@cella/org-ui/models`, a plain value its plugs are keyed
+by, never a string ([how a plugin
+acts](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
+plugin's client side, a `Tie` named `<owner>-<host>`, holds its plugs,
+each `plug(socket, component, label?)`: the owner's component that
+fills the socket, drawn with the socket's props. `plugging(ties)` makes
+the plugs the root holds, keyed by socket, refusing as the shell loads
+a plug into a socket its tie's host does not declare and two ties of
+one name. The root's layout hands them down with `providePlugins(plugs)`,
+and a host's component reads a socket's with `usePlugins(socket)`, none
+where nothing fills it or no root handed any down.
+
 ## Presence
 
 A record's page shows who else is on it and reads the record again as

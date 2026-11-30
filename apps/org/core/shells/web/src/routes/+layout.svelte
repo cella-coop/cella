@@ -2,10 +2,10 @@
   import { onMount } from 'svelte'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
-  import { Gate, Shell, useWrites } from '@cella/org-ui'
+  import { Gate, Shell, providePlugins, useWrites } from '@cella/org-ui'
   import { index } from '#lib/remote/collection.remote.ts'
   import { shell } from '#lib/remote/session.remote.ts'
-  import { nav } from '#lib/slices.ts'
+  import { nav, plugs } from '#lib/slices.ts'
 
   let { children } = $props()
   const sign = $derived(page.route.id === '/sign-in')
@@ -24,6 +24,9 @@
   // The last write's outcome, from whichever write the page posted, until
   // the next page; its context is set before the script awaits.
   const writes = useWrites()
+
+  // Every plugin's plugs, for a host's socket to read (`usePlugins`).
+  providePlugins(plugs)
   afterNavigate(({ type }) => {
     if (type !== 'enter') {
       writes.dismiss()

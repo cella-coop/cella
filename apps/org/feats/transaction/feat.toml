@@ -1,4 +1,6 @@
 name = "transaction"
+category = "finance"
+requires = []
 group = "ledger"
 builtin = false
 rung = 1

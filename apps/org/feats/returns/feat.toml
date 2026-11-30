@@ -1,4 +1,6 @@
 name = "returns"
+category = "finance"
+requires = ["account", "transaction"]
 group = "equity"
 builtin = false
 rung = 1

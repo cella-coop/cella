@@ -1,4 +1,6 @@
 name = "account"
+category = "finance"
+requires = []
 group = "ledger"
 builtin = false
 rung = 1

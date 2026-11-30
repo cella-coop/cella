@@ -1,4 +1,6 @@
 name = "payslip"
+category = "people"
+requires = ["account", "transaction"]
 group = "payments"
 builtin = false
 rung = 1

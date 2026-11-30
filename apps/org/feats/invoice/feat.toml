@@ -1,4 +1,6 @@
 name = "invoice"
+category = "business"
+requires = ["account", "transaction"]
 group = "payments"
 builtin = false
 rung = 1

@@ -16,7 +16,8 @@
 //   a core graft      its own core's libraries, the core feats it joins
 //                     and its ancestors' cores
 //   a feat            its own packages and its app's core: core's libraries,
-//                     feats and grafts; never another feat
+//                     feats and grafts; never another feat, a feat it requires
+//                     least of all: a requirement is checked at install
 //   a graft           the cores of the feats it joins and of their
 //                     ancestors; the grafts that join a proper subset of
 //                     its feats, found by name wherever they sit (the
@@ -78,11 +79,18 @@ const errors = []
 const fail = (msg) => errors.push(msg)
 
 const isNode = (dir) => existsSync(join(repo, dir, 'feat.toml'))
-const grafted = (dir) => {
+// A list a feat.toml names, by its key: `grafts = ["a-b"]`.
+const listed = (dir, key) => {
   const text = readFileSync(join(repo, dir, 'feat.toml'), 'utf8')
-  const m = text.match(/^grafts\s*=\s*\[([^\]]*)\]/m)
+  const m = text.match(new RegExp(`^${key}\\s*=\\s*\\[([^\\]]*)\\]`, 'm'))
   return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : []
 }
+const grafted = (dir) => listed(dir, 'grafts')
+// The feats a feat must be installed with, checked at install and never
+// an import: `requires = ["account"]`.
+const required = (dir) => listed(dir, 'requires')
+// The category a feat.toml names: `category = "finance"`.
+const category = (dir) => readFileSync(join(repo, dir, 'feat.toml'), 'utf8').match(/^category\s*=\s*"([^"]*)"/m)?.[1] ?? ''
 
 // The node above a node: nodes nest as <parent>/feats/<child>.
 const parentOf = (node) => {
@@ -272,6 +280,10 @@ for (const [a, b] of edges) {
   const from = place(a)
   const to = place(b)
   if (from && to && !allowed(from, to)) {
+    if (feat(from) && to.node !== from.node && to.kind !== 'graft' && feat(to) && required(from.node).includes(basename(to.node))) {
+      fail(`${a}: depends on ${b}, of the feat ${basename(to.node)} it requires; a requirement is checked at install, never an import (architecture.md, "Feat flags")`)
+      continue
+    }
     if (feat(from) && to.node !== from.node && to.kind !== 'graft' && feat(to)) {
       fail(`${a}: depends on ${b}, of the feat ${basename(to.node)}; a feat imports only core: a graft joins feats (architecture.md, "What may depend on what")`)
       continue
@@ -327,6 +339,16 @@ for (const node of nodes) {
 const apps = existsSync(join(repo, 'apps')) ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter(isNode) : []
 for (const app of apps) {
   const seen = new Map()
+  for (const d of descendants(app)) {
+    if (!category(d)) {
+      fail(`${d}/feat.toml: names no category; each feat names the category a coop finds it in (architecture.md, "Feat flags")`)
+    }
+    for (const r of required(d)) {
+      if (r === basename(d) || !descendants(app).some((x) => basename(x) === r)) {
+        fail(`${d}/feat.toml: requires ${r}, which is no other feat of ${app}; a feat requires only its app's other feats`)
+      }
+    }
+  }
   for (const d of descendants(app).filter((d) => parentOf(d) !== app)) {
     fail(`${d}: a feat sits flat in its app's feats/, never in another feat's, ${parentOf(d)}: a feat imports only core (architecture.md, "Feats")`)
   }

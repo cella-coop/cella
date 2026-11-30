@@ -1,4 +1,6 @@
 name = "meeting"
+category = "office"
+requires = []
 group = "office"
 builtin = false
 rung = 1

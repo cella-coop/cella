@@ -1,4 +1,6 @@
 name = "task"
+category = "operations"
+requires = []
 group = "work"
 builtin = false
 rung = 1

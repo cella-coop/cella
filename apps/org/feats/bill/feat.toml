@@ -1,4 +1,6 @@
 name = "bill"
+category = "finance"
+requires = ["account", "transaction"]
 group = "payments"
 builtin = false
 rung = 1

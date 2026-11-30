@@ -1,4 +1,6 @@
 name = "membership"
+category = "governance"
+requires = []
 group = "governance"
 builtin = true
 rung = 1

@@ -1,4 +1,6 @@
 name = "file"
+category = "office"
+requires = []
 group = "platform"
 builtin = true
 rung = 1

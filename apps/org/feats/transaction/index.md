@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-11-25
+updated = 2026-12-01
 +++
 
 The journal: every movement of money in the coop, as balanced

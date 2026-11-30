@@ -1,4 +1,6 @@
 name = "contact"
+category = "business"
+requires = []
 group = "work"
 builtin = false
 rung = 1

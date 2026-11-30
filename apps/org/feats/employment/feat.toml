@@ -1,4 +1,6 @@
 name = "employment"
+category = "people"
+requires = []
 group = "work"
 builtin = false
 rung = 1

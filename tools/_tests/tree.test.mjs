@@ -1,6 +1,7 @@
 // The feat check's tree: every feat sits flat in its app's feats/ and
-// imports only core; a graft reads the feats it joins and the lower
-// grafts, found by name wherever they sit; a graft is named in order and
+// imports only core, names its category and imports no feat it requires;
+// a graft reads the feats it joins and the lower grafts, found by name
+// wherever they sit in its app; a graft is named in order and
 // declared by a feat it joins; a feat's name is unique in its app and has
 // no hyphen. In a node's core, no core feat builds on another, nor a core
 // library on one: a core graft joins them. A package's relative imports
@@ -19,10 +20,11 @@ const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 
 // A throwaway tree: org with motion, party, membership and employment, flat
 // in its feats/, and a core library, kin; each package named by its slice,
-// depending on `deps`. `grafts` places each graft by the node it sits at and
+// depending on `deps`, each feat in the category `categories` names, office
+// unless named, and requiring the feats `requires` names. `grafts` places each graft by the node it sits at and
 // names what it declares and depends on; `extra` adds feats; `files` writes
 // each file by its path.
-function tree({ grafts = {}, deps = {}, extra = [], files = {} }) {
+function tree({ grafts = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {} }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   const pkg = (dir, name, needs = []) => {
     mkdirSync(join(repo, dir), { recursive: true })
@@ -31,7 +33,8 @@ function tree({ grafts = {}, deps = {}, extra = [], files = {} }) {
   }
   const feat = (node, name, declares = []) => {
     mkdirSync(join(repo, node), { recursive: true })
-    writeFileSync(join(repo, node, 'feat.toml'), `name = "${name}"\ngrafts = [${declares.map((g) => `"${g}"`).join(', ')}]\n`)
+    const list = (xs) => `[${xs.map((x) => `"${x}"`).join(', ')}]`
+    writeFileSync(join(repo, node, 'feat.toml'), `name = "${name}"\ncategory = "${categories[name] ?? 'office'}"\nrequires = ${list(requires[name] ?? [])}\ngrafts = ${list(declares)}\n`)
     pkg(join(node, 'core/ts'), name, deps[name])
   }
   const declared = (f) => Object.entries(grafts).filter(([g, x]) => x.by === f).map(([g]) => g)
@@ -81,6 +84,20 @@ test('a feat imports only core, never another feat', () => {
 test('a feat sits flat in its app\'s feats/, never in another feat\'s', () => {
   const errors = tree({ deps: { tenure: ['party'] }, extra: [['apps/org/feats/party/feats/tenure', 'tenure']] })
   assert.match(errors, /apps\/org\/feats\/party\/feats\/tenure: a feat sits flat in its app's feats\/, never in another feat's, apps\/org\/feats\/party: a feat imports only core/)
+})
+
+test('each feat names its category, and requires only its app\'s other feats', () => {
+  assert.equal(tree({ requires: { motion: ['party', 'membership'] } }), '')
+  const errors = tree({ categories: { party: '' }, requires: { motion: ['motion', 'ledger'] } })
+  assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: names no category; each feat names the category a coop finds it in/)
+  assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires motion, which is no other feat of apps\/org/)
+  assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
+})
+
+test('a requirement is checked at install, never an import', () => {
+  const errors = tree({ requires: { motion: ['party'] }, deps: { motion: ['party'] } })
+  assert.match(errors, /apps\/org\/feats\/motion\/core\/ts: depends on apps\/org\/feats\/party\/core\/ts, of the feat party it requires; a requirement is checked at install, never an import/)
+  assert.doesNotMatch(errors, /a feat imports only core: a graft joins feats/)
 })
 
 test('a graft never joins a core feat, which every feat reads already', () => {

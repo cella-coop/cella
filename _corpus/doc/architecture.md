@@ -375,7 +375,28 @@ slice's app, and no slice reaches a sibling to compose it.
   November (the review's finding 3).
 - *enforced* (`feat-check`, `tree.test.mjs`): no slice imports another
   slice's app ([5. Layering](#5-layering)).
-- *proposed*: an unmatched plug fails the build.
+- *enforced* (`cella check registry`; `registry.test.mjs`): **Each
+  coop's shell is built from its `app.toml`.** `apps/org/app.toml` is
+  the coop this tree serves, Lanterne: the feats it installs and the
+  grafts joining them, each list in the order the shell mounts it, core
+  built always and never named. `cella registry` writes the shell's
+  registry from it, the client's `lib/feats/registry.ts` and the
+  server's `lib/server/feats/registry.ts`: each slice's own app and
+  slice, and those its contract exports beside them as namespaces, as
+  membership's `seats`; a slice whose contract exports its slice as a
+  function of the shell's analytics port, as report's, is called with
+  it. The composition root's `index.ts` adds the root's own slice
+  after them. The registry refuses an `app.toml` naming a feat or a
+  graft the tree does not hold, or one twice; leaving out a feat its
+  `feat.toml` marks `builtin`; naming a graft without every feat it
+  joins; or leaving out a graft whose feats it installs every one of,
+  a graft of SQL alone with them, which the shell mounts nothing of.
+  So building is installing: every install costs the coop a build, and
+  `cella check registry` refuses a registry its `app.toml` no longer
+  makes. `cella migrate` still migrates every feat of the tree, so the
+  catalogue holds them all ([installing](../../apps/org/core/feats/circle/index.md#installing)).
+- *proposed*: the registry refuses a missing plug or bridge, an
+  unmatched plug failing the build; no slice declares either yet.
 - *proposed*: a shell is a kit in core and a root at the app.
 
 #### 5.2 Evolution
@@ -2558,7 +2579,7 @@ which the port publishes as `analytics.head`, the catalog and the report
 on one snapshot, and stamps the result with that head. The org app's
 server makes the implementation at assembly from what `cella` hands it,
 and a feat calls the port it is handed: the `report` feat's server side
-is made with it (`reporting(port)`). Where `cella` hands no shell, a run
+is made with it (`slice(port)`). Where `cella` hands no shell, a run
 fails with why and a report's page says so.
 
 In development `cella db start` starts the shell on the dev database at

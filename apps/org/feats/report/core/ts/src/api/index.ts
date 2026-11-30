@@ -42,9 +42,10 @@ const definition = (text: string): Saved => {
   return parsed as Saved
 }
 
-// The saved reports, each drawn on its page through the port, and saving
-// a member's own.
-export function reporting(port: Analytics): Slice {
+// Its slice, a function of the shell's analytics port, which the registry
+// calls with it: the saved reports, each drawn on its page through the
+// port, and saving a member's own.
+export function slice(port: Analytics): Slice {
   return {
     name: 'report',
     queries: contract,

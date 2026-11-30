@@ -110,6 +110,10 @@ pub fn build(repo: &Repo, steps: &Steps) -> Result {
         return Ok(());
     }
     repo.install(steps)?;
+    // A build carries only the registry its coop's app.toml makes.
+    let mut registry = repo.node("registry.mjs");
+    registry.arg("--check").arg(&repo.root);
+    steps.run("registry", &mut [registry], last_line)?;
     let mut vite = repo.shell("vite");
     vite.arg("build");
     steps.run("build", &mut [vite], last_line)?;

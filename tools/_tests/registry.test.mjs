@@ -1,0 +1,123 @@
+// The registry: a coop's `app.toml` names the feats it installs and the
+// grafts joining them, and the shell's registry is written from it. It
+// refuses a feat or a graft the tree lacks, one named twice, a `builtin`
+// feat left out, a graft named without a feat it joins and a graft whose
+// feats are all installed left out, SQL alone or not, each naming what
+// fixes it; it writes a slice's namespace parts after it, calls a slice
+// that takes the analytics port with it, and keeps a graft with no client
+// side off the client's registry.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { CLIENT, SERVER, parse, read, registry } from '../registry.mjs'
+
+const tool = new URL('../registry.mjs', import.meta.url).pathname
+
+// A throwaway tree: the feats motion (builtin, with a `circles` part on
+// both sides), task and report (its slice a function of the port), the
+// grafts motion-task, with both sides, report-task, with a server side
+// alone, and motion-report, SQL alone.
+function tree() {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-registry-'))
+  const write = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  const pkg = (dir, name, layers) => {
+    write(join(dir, 'package.json'), JSON.stringify({ name, exports: Object.fromEntries(Object.keys(layers).map((l) => [`./${l}`, `./src/${l}/index.ts`])) }))
+    for (const [layer, text] of Object.entries(layers)) {
+      write(join(dir, `src/${layer}/index.ts`), text)
+    }
+  }
+  write('apps/org/feats/motion/feat.toml', 'name = "motion"\ngroup = "governance"\nbuiltin = true\n')
+  pkg('apps/org/feats/motion/core/ts', '@cella/org-motion', {
+    api: "export { slice } from './slice.ts'\nexport * as circles from './circles.ts'\nexport * as forms from './forms.ts'\n",
+    app: "export const app = {}\nexport * as circles from './circles.ts'\n",
+  })
+  write('apps/org/feats/motion/core/ts/src/api/circles.ts', 'export const slice = {}\n')
+  write('apps/org/feats/motion/core/ts/src/api/forms.ts', 'export const kinds = []\n')
+  write('apps/org/feats/motion/core/ts/src/app/circles.ts', 'export const app = {}\n')
+  write('apps/org/feats/task/feat.toml', 'name = "task"\ngroup = "work"\nbuiltin = false\n')
+  pkg('apps/org/feats/task/core/ts', '@cella/org-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
+  write('apps/org/feats/report/feat.toml', 'name = "report"\ngroup = "office"\nbuiltin = false\n')
+  pkg('apps/org/feats/report/core/ts', '@cella/org-report', { api: 'export function slice(port) {\n  return {}\n}\n', app: 'export const app = {}\n' })
+  pkg('apps/org/grafts/motion-task/ts', '@cella/org-graft-motion-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
+  pkg('apps/org/grafts/report-task/ts', '@cella/org-graft-report-task', { api: 'export const slice = {}\n' })
+  write('apps/org/grafts/motion-report/sql/001-motion-report.sql', '')
+  return repo
+}
+
+const app = (feats, grafts) => ({ coop: 'Test', feats, grafts })
+const refusals = (feats, grafts) => registry(read(tree()), app(feats, grafts)).errors
+
+test('an app.toml parses its coop and its two lists, over lines and past comments', () => {
+  assert.deepEqual(parse('# Test\ncoop = "Test"\nfeats = [\n  "motion", # builtin\n  "task",\n]\ngrafts = ["motion-task"]\n'), {
+    coop: 'Test',
+    feats: ['motion', 'task'],
+    grafts: ['motion-task'],
+  })
+})
+
+test('a whole app.toml writes both registries, parts after their slice and the port passed', () => {
+  const made = registry(read(tree()), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report']))
+  assert.deepEqual(made.errors, [])
+  assert.match(made.server, /import \{ slice as motion, circles as motionCircles \} from '@cella\/org-motion\/api'/)
+  assert.doesNotMatch(made.server, /forms/, 'a namespace holding no slice is no part')
+  assert.match(made.server, /import \{ port \} from '\.\.\/analytics\.ts'/)
+  assert.match(made.server, /installed: Slice\[\] = \[\n {2}motion,\n {2}motionCircles\.slice,\n {2}task,\n {2}report\(port\),\n {2}motionTask,\n {2}reportTask,\n\]/)
+  assert.match(made.client, /installed: App\[\] = \[\n {2}motion,\n {2}motionCircles\.app,\n {2}task,\n {2}report,\n {2}motionTask,\n\]/)
+  assert.doesNotMatch(made.client, /report-task|reportTask|\(port\)/, 'a graft with no client side stays off the client')
+})
+
+test('a feat or a graft the tree lacks is refused, core named as a feat with it', () => {
+  const errors = refusals(['motion', 'circle'], ['motion-meeting'])
+  assert.ok(errors.some((e) => /names the feat circle, which apps\/org\/feats\/ does not hold: remove it, or name a feat above core/.test(e)))
+  assert.ok(errors.some((e) => /names the graft motion-meeting, which apps\/org\/grafts\/ does not hold: remove it/.test(e)))
+})
+
+test('a name given twice is refused', () => {
+  assert.ok(refusals(['motion', 'task', 'motion'], ['motion-task']).some((e) => /names motion twice: name it once/.test(e)))
+})
+
+test('a builtin feat left out is refused', () => {
+  assert.deepEqual(refusals(['task'], []), ["motion is builtin, in every coop's build: add it to apps/org/app.toml's feats"])
+})
+
+test('a graft named without a feat it joins is refused', () => {
+  assert.deepEqual(refusals(['motion'], ['motion-task']), [
+    'the graft motion-task joins task, which apps/org/app.toml does not install: install it, or remove the graft',
+  ])
+})
+
+test('a graft whose feats are all installed is refused left out, one of SQL alone too', () => {
+  assert.deepEqual(refusals(['motion', 'task', 'report'], ['motion-task', 'report-task']), [
+    'the graft motion-report joins motion, report, every one installed, and apps/org/app.toml leaves it out: add it to its grafts',
+  ])
+  assert.deepEqual(refusals(['motion', 'task'], []), [
+    'the graft motion-task joins motion, task, every one installed, and apps/org/app.toml leaves it out: add it to its grafts',
+  ])
+})
+
+test('--check fails on a registry its app.toml no longer makes, and passes once written', () => {
+  const repo = tree()
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n')
+  mkdirSync(join(repo, dirname(CLIENT)), { recursive: true })
+  mkdirSync(join(repo, dirname(SERVER)), { recursive: true })
+  writeFileSync(join(repo, CLIENT), '')
+  const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /apps\/org\/core\/shells\/web\/src\/lib\/feats\/registry\.ts is not what apps\/org\/app\.toml makes: run `cella registry`/)
+  const wrote = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(wrote.status, 0, wrote.stderr)
+  assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
+  assert.match(readFileSync(join(repo, SERVER), 'utf8'), /^\/\/ Generated by `cella registry` from apps\/org\/app\.toml, Test's build/)
+  const other = join(repo, 'other.toml')
+  writeFileSync(other, 'coop = "Other"\nfeats = ["task"]\ngrafts = []\n')
+  const refused = spawnSync(process.execPath, [tool, '--app', other, repo], { encoding: 'utf8' })
+  assert.equal(refused.status, 1)
+  assert.match(refused.stderr, /motion is builtin, in every coop's build: add it to other\.toml's feats/)
+})

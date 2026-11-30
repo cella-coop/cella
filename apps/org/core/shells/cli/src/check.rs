@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::cli::Part;
 use crate::pruned;
 use crate::repo::Repo;
@@ -12,6 +14,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
         let mut parts = vec![
             Part::Feats,
             Part::Fixtures,
+            Part::Registry,
             Part::Types,
             Part::Shell,
             Part::Pruned,
@@ -46,6 +49,11 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 let mut cmd = repo.node("fixture-check.mjs");
                 cmd.arg(&repo.root);
                 steps.run("fixtures", &mut [cmd], last_line)?;
+            }
+            Part::Registry => {
+                let mut cmd = repo.node("registry.mjs");
+                cmd.arg("--check").arg(&repo.root);
+                steps.run("registry", &mut [cmd], last_line)?;
             }
             Part::Types => {
                 let mut cmd = repo.cmd("tsc");
@@ -140,6 +148,17 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
         }
     }
     Ok(())
+}
+
+/// Writes the shell's registry from a coop's `app.toml`, `apps/org/app.toml`
+/// unless `app` names another.
+pub fn registry(repo: &Repo, steps: &Steps, app: Option<&Path>) -> Result {
+    let mut cmd = repo.node("registry.mjs");
+    if let Some(app) = app {
+        cmd.arg("--app").arg(app);
+    }
+    cmd.arg(&repo.root);
+    steps.run("registry", &mut [cmd], last_line)
 }
 
 /// Writes the brand's generated files from its house.json.

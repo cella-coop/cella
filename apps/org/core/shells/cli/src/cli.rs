@@ -164,6 +164,14 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
+    /// Write the shell's registry from a coop's app.toml, refusing one that names what the tree lacks, leaves out a builtin feat, names a graft without its feats or leaves out a graft whose feats it installs
+    Registry {
+        /// The coop's app.toml, apps/org/app.toml unless given
+        #[arg(long)]
+        app: Option<PathBuf>,
+    },
+
+    #[cfg(feature = "dev")]
     /// Write the brand's tokens, fonts, mark, wordmark and icons from packages/brand/house.json
     Brand,
 
@@ -244,6 +252,8 @@ pub enum Part {
     Feats,
     /// The mock coops balance, their links resolve, and they show every feature and every circle a slice of its own
     Fixtures,
+    /// The shell's registry is what apps/org/app.toml makes, and the registry refuses nothing in it
+    Registry,
     /// The TypeScript type check of the server layers and tools
     Types,
     /// svelte-check over the shell and every slice's client layers

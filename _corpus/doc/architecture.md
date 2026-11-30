@@ -88,8 +88,11 @@ it, as SQL built at run time is beside `writes`.
 feats.**
 
 - *enforced* (`feat-check`, placing each package by its path,
-  `tools/_tests/tree.test.mjs`): apps hold feats, feats hold feats, to
-  any depth; a node's core is inherited by its descendants.
+  `tools/_tests/tree.test.mjs`): an app holds its feats flat in its
+  `feats/`, never one in another's, so a feat's lineage is itself and
+  its app, and **a feat imports only core**: its app's core libraries,
+  core feats and core grafts, never another feat; a graft joins
+  feats.
 - *enforced* (`feat-check`'s edges for `packages/brand`,
   `packages/diagrams` and `apps/site`): the brand, the diagrams and the
   site sit outside the tree; the brand depends on no package of the
@@ -560,7 +563,8 @@ A node is a directory with a `feat.toml`. It holds:
   port reports are read through). Core feats that use one another are
   joined by **core grafts**, in `core/grafts/` ([core
   grafts](#core-grafts)). A leaf feat's core is all of it.
-- `feats/` — its child feats, the same shape.
+- `feats/` — on an app, its feats, flat, each a node of the same shape
+  that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
   child of it holds all of ([grafts](#grafts)).
 - `core/shells/` — the node's root, which assembles it: its shells, one
@@ -596,10 +600,11 @@ members' capital accounts, reserves and funds, and their periods and
 balances; `transaction` holds the journal's entries, a collection in its own
 right. A federation-facing name more specific than these may come later.
 
-What is a top-level feat is decided case by case, and every one of org's
-feats is top-level today: they sit flat under `apps/org/feats/`. A feat
-nests under another only when it is a genuine sub-feature of that one
-feat, whose core it inherits. A person is who someone is, their name,
+Every feat sits flat in its app's `feats/`, `apps/org/feats/<feat>/`,
+and none nests in another: a feat imports only core, so it inherits no
+other feat's code, and what two feats share is either core's or a
+graft's. `cella check feats` refuses a feat inside another's `feats/`
+and a feat's package depending on another feat's. A person is who someone is, their name,
 their contact details and their devices, and is core ([people are
 core](#people-are-core)); a membership and an employment are what they
 may hold, each with its own days, `membership` and `employment` feats of
@@ -744,7 +749,7 @@ refuses any other alteration (`tools/_tests/core.test.mjs`).
 | a core library | the other libraries of its core; its ancestors' cores; never a feat, a core feat or a core graft |
 | a core feat | its core's libraries, the notary among them; its ancestors' cores; never another core feat nor a core graft ([core grafts](#core-grafts)) |
 | a core graft | its core's libraries; the core feats it joins; its ancestors' cores |
-| a feat's core | the other packages of its own core; its ancestors' cores, a nested feat's parent's among them, and so org's core's circles |
+| a feat's core | the other packages of its own core; its app's core, its libraries, core feats and core grafts, and so org's circles and people; never another feat |
 | a graft | the cores of the feats it joins and of their ancestors, its node's among them; the grafts of its app that join a proper subset of its feats, found by name ([graft order](#graft-order)) |
 | a node's root, its shells in `core/shells/` | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it |
 | the brand, `packages/brand` | no package of the repository; and any package may depend on it |
@@ -829,17 +834,12 @@ feats; a graft may join more where the relationship needs it, but avoid it
 where two-way grafts will do. The feat that extends the others declares it
 in its `feat.toml`. A graft has no pages of its own.
 
-A graft sits at the lowest node that holds every feat it joins: under that
-node's `grafts/`, where no child of the node holds them all. A graft
-joining two of org's feats sits in `apps/org/grafts/`, and so does one
-joining a nested feat to another of org's, as `membership-motion` joins
-`motion` and `membership`, and as `employment-membership`, a worker's
-candidacy for membership, joins `employment` and `membership`; one
-joining two children of a feat would sit in that feat's `grafts/`. A
-graft names the feats it joins whatever their depth, and never a feat
-with one nested in it: a child already reads its parent. A graft that
-joins a nested feat reads its parent's core too, as the feat does. No
-graft joins a core feat, which every slice reads already:
+A graft sits at the lowest node that holds every feat it joins: with
+every feat flat in its app's `feats/`, that is the app's `grafts/`. A
+graft joining two of org's feats sits in `apps/org/grafts/`, as
+`membership-motion` joins `motion` and `membership`, and as
+`employment-membership`, a worker's candidacy for membership, joins
+`employment` and `membership`. No graft joins a core feat, which every slice reads already:
 `membership-motion` reads the member's name from core's `person`, as it
 reads their seats from core's `circle`.
 

@@ -1,14 +1,12 @@
-// The feat check's tree with a nested feat: a child's core builds on its
-// parent's and never the other way; a graft sits at the lowest node that
-// holds every feat it joins, reads the cores those feats nest in and the
-// lower grafts, found by name wherever they sit, and never joins a feat with one
-// nested in it; a graft is named in order and declared by a feat it
-// joins; a feat's name is unique in its app and has no hyphen. In a
-// node's core, no core feat builds on another, nor a core library on one:
-// a core graft joins them. A package's relative imports stay inside it and
-// point inward through its layers, and it exports only its surface, each
-// export's target in its layer; nothing re-exports another package of the
-// tree, and only a shell imports a slice's app.
+// The feat check's tree: every feat sits flat in its app's feats/ and
+// imports only core; a graft reads the feats it joins and the lower
+// grafts, found by name wherever they sit; a graft is named in order and
+// declared by a feat it joins; a feat's name is unique in its app and has
+// no hyphen. In a node's core, no core feat builds on another, nor a core
+// library on one: a core graft joins them. A package's relative imports
+// stay inside it and point inward through its layers, and it exports only
+// its surface, each export's target in its layer; nothing re-exports
+// another package of the tree, and only a shell imports a slice's app.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,11 +17,11 @@ import { join } from 'node:path'
 
 const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 
-// A throwaway tree: org with motion and party, party with membership
-// and employment; each package named by its slice, depending on `deps`.
-// `grafts` places each graft by the node it sits at and names what it
-// declares and depends on; `extra` adds feats; `files` writes each file by
-// its path.
+// A throwaway tree: org with motion, party, membership and employment, flat
+// in its feats/, and a core library, kin; each package named by its slice,
+// depending on `deps`. `grafts` places each graft by the node it sits at and
+// names what it declares and depends on; `extra` adds feats; `files` writes
+// each file by its path.
 function tree({ grafts = {}, deps = {}, extra = [], files = {} }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   const pkg = (dir, name, needs = []) => {
@@ -39,10 +37,10 @@ function tree({ grafts = {}, deps = {}, extra = [], files = {} }) {
   const declared = (f) => Object.entries(grafts).filter(([g, x]) => x.by === f).map(([g]) => g)
   mkdirSync(join(repo, 'apps/org'), { recursive: true })
   writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
-  feat('apps/org/feats/motion', 'motion', declared('motion'))
-  feat('apps/org/feats/party', 'party', declared('party'))
-  feat('apps/org/feats/party/feats/membership', 'membership', declared('membership'))
-  feat('apps/org/feats/party/feats/employment', 'employment', declared('employment'))
+  pkg('apps/org/core/kin/ts', 'kin', deps.kin)
+  for (const f of ['motion', 'party', 'membership', 'employment']) {
+    feat(`apps/org/feats/${f}`, f, declared(f))
+  }
   for (const [node, name] of extra) {
     feat(node, name, declared(name))
   }
@@ -62,33 +60,27 @@ function tree({ grafts = {}, deps = {}, extra = [], files = {} }) {
 }
 
 const org = 'apps/org'
-const party = 'apps/org/feats/party'
 
-test('a child builds on its parent, and a graft at the lowest node reads the cores its feats nest in and the lower grafts below it', () => {
+test('a feat builds on core, and a graft reads the feats it joins and the lower grafts', () => {
   const errors = tree({
-    deps: { membership: ['party'], employment: ['party'] },
+    deps: { membership: ['kin'], employment: ['kin'] },
     grafts: {
-      'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'party'] },
-      'employment-membership': { at: party, by: 'employment', deps: ['employment', 'membership', 'party'] },
-      'employment-membership-motion': { at: org, by: 'employment', deps: ['motion', 'employment-membership', 'party'] },
+      'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'kin'] },
+      'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership', 'kin'] },
+      'employment-membership-motion': { at: org, by: 'employment', deps: ['motion', 'employment-membership', 'membership-motion'] },
     },
   })
   assert.equal(errors, '')
 })
 
-test('a parent never builds on its child', () => {
+test('a feat imports only core, never another feat', () => {
   const errors = tree({ deps: { party: ['membership'] } })
-  assert.match(errors, /core apps\/org\/feats\/party .* may not depend on core apps\/org\/feats\/party\/feats\/membership/)
+  assert.match(errors, /apps\/org\/feats\/party\/core\/ts: depends on apps\/org\/feats\/membership\/core\/ts, of the feat membership; a feat imports only core: a graft joins feats/)
 })
 
-test('a graft sits at the lowest node that holds every feat it joins', () => {
-  const errors = tree({ grafts: { 'employment-membership': { at: org, by: 'employment' } } })
-  assert.match(errors, /apps\/org\/grafts\/employment-membership: every feat it joins is below apps\/org\/feats\/party; a graft sits at the lowest node that holds them all/)
-})
-
-test('a graft never joins a feat with one nested in it', () => {
-  const errors = tree({ grafts: { 'membership-party': { at: org, by: 'membership' } } })
-  assert.match(errors, /joins party and membership, nested in it; a child inherits its parent's core/)
+test('a feat sits flat in its app\'s feats/, never in another feat\'s', () => {
+  const errors = tree({ deps: { tenure: ['party'] }, extra: [['apps/org/feats/party/feats/tenure', 'tenure']] })
+  assert.match(errors, /apps\/org\/feats\/party\/feats\/tenure: a feat sits flat in its app's feats\/, never in another feat's, apps\/org\/feats\/party: a feat imports only core/)
 })
 
 test('a graft never joins a core feat, which every feat reads already', () => {
@@ -104,7 +96,7 @@ test('a graft reads no core of a feat it does not join, nor a graft joining a fe
   const errors = tree({
     grafts: {
       'membership-motion': { at: org, by: 'membership' },
-      'employment-membership': { at: party, by: 'employment', deps: ['motion', 'membership-motion'] },
+      'employment-membership': { at: org, by: 'employment', deps: ['motion', 'membership-motion'] },
     },
   })
   assert.match(errors, /graft employment-membership .* may not depend on core apps\/org\/feats\/motion/)
@@ -113,14 +105,24 @@ test('a graft reads no core of a feat it does not join, nor a graft joining a fe
 
 test('a graft finds its smaller grafts by name, not by the folder holding them', () => {
   const errors = tree({
-    extra: [['apps/org/feats/party/feats/tenure', 'tenure']],
+    extra: [['apps/org/feats/tenure', 'tenure']],
     grafts: {
-      'employment-membership': { at: org, by: 'employment' },
-      'employment-membership-tenure': { at: party, by: 'tenure', deps: ['employment', 'membership', 'tenure', 'employment-membership'] },
+      'employment-membership': { at: 'apps/org/feats/party', by: 'employment' },
+      'employment-membership-tenure': { at: org, by: 'tenure', deps: ['employment', 'membership', 'tenure', 'employment-membership'] },
     },
   })
-  assert.match(errors, /apps\/org\/grafts\/employment-membership: every feat it joins is below apps\/org\/feats\/party/)
+  assert.match(errors, /apps\/org\/feats\/party\/grafts\/employment-membership: joins employment, which is not a feat below apps\/org\/feats\/party/)
   assert.doesNotMatch(errors, /graft employment-membership-tenure .* may not depend on graft employment-membership/)
+})
+test('a graft finds its smaller grafts in its own app alone', () => {
+  const errors = tree({
+    grafts: { 'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'hub-employment-membership'] } },
+    files: {
+      'apps/hub/feat.toml': 'name = "hub"\n',
+      'apps/hub/grafts/employment-membership/ts/package.json': JSON.stringify({ name: '@t/hub-employment-membership' }),
+    },
+  })
+  assert.match(errors, /graft employment-membership-motion \(apps\/org\/grafts\/employment-membership-motion\/ts\) may not depend on graft employment-membership \(apps\/hub\/grafts\/employment-membership\/ts\)/)
 })
 
 // Org's core: the library `db`, the core feats `circle`, `policy` and
@@ -197,7 +199,7 @@ test('the site depends on the brand alone, and no package depends on the site', 
   assert.match(errors, /apps\/org\/feats\/party\/core\/ts: depends on apps\/site; no package depends on the site/)
 })
 
-test('a feat\'s name is unique in its app, at any depth', () => {
+test('a feat\'s name is unique in its app', () => {
   const errors = tree({ extra: [['apps/org/feats/motion/feats/membership', 'membership']] })
   assert.match(errors, /a feat's name is unique in its app/)
 })
@@ -273,7 +275,7 @@ test('a feat\'s name has no hyphen', () => {
   assert.match(errors, /apps\/org\/feats\/motion-plan: a feat's name has no hyphen; hyphens join feats in a graft's name/)
 })
 
-const membership = 'apps/org/feats/party/feats/membership/core/ts'
+const membership = 'apps/org/feats/membership/core/ts'
 const manifest = (name, deps = {}, more = {}) => JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries(Object.entries(deps).map(([k, v]) => [k, v])), ...more })
 
 test('an export\'s target sits in the layer its key names', () => {
@@ -286,10 +288,10 @@ test('an export\'s target sits in the layer its key names', () => {
 
 test('nothing re-exports another package of the tree, by export from or by exporting a name it imported', () => {
   const ok = tree({
-    deps: { membership: ['party'] },
+    deps: { membership: ['kin'] },
     files: {
       [`${membership}/src/models/index.ts`]: "export * from './member.ts'\nexport { brand } from '@t/brand'\n",
-      [`${membership}/src/models/member.ts`]: "import type { Party } from '@t/party/models'\nexport type Member = { party: Party }\n",
+      [`${membership}/src/models/member.ts`]: "import type { Kin } from '@t/kin'\nexport type Member = { kin: Kin }\n",
       'packages/brand/package.json': JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts' } }),
     },
   })
@@ -317,21 +319,22 @@ test('a re-export through an aliased dependency is refused as any', () => {
   assert.doesNotMatch(errors, /not in the workspace/)
 })
 
-test('only a shell imports a slice\'s app; another slice uses its contract, and a library\'s app is open', () => {
+test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and a library\'s app is open', () => {
   const ok = tree({
-    deps: { membership: ['party', 'body'] },
+    deps: { membership: ['body'] },
     files: {
       'apps/org/core/shells/web/package.json': manifest('org', { '@t/motion': 'workspace:*', '@t/membership-motion': 'workspace:*' }),
       'apps/org/core/shells/web/src/slices.ts': "import { app } from '@t/motion/app'\nimport { app as joined } from '@t/membership-motion/app'\n",
       'apps/org/core/body/ts/package.json': manifest('body', {}, { exports: { './app': './src/app/index.ts' } }),
-      [`${membership}/src/app/blocks/Member.svelte`]: "<script lang=\"ts\">\n  import { Reader } from '@t/body/app'\n  import { Card } from '@t/party/bindings'\n</script>\n",
+      [`${membership}/src/app/blocks/Member.svelte`]: "<script lang=\"ts\">\n  import { Reader } from '@t/body/app'\n</script>\n",
+      'apps/org/grafts/membership-motion/ts/src/app/Motion.svelte': "<script lang=\"ts\">\n  import { Card } from '@t/motion/bindings'\n</script>\n",
     },
-    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'party'] } },
+    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
   })
   assert.equal(ok, '')
   const errors = tree({
     deps: { membership: ['party'] },
-    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'party'] } },
+    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
     files: {
       [`${membership}/src/app/blocks/Member.svelte`]: "<script lang=\"ts\">\n  import { Card } from '@t/party/app'\n</script>\n",
       'apps/org/grafts/membership-motion/ts/package.json': manifest('membership-motion', { '@t/motion': 'workspace:*' }, { imports: { '#motion': '@t/motion/app' } }),
@@ -372,7 +375,7 @@ test('a package\'s imports stay inside it', () => {
 test('an e2e scenario covers slices the tree holds, and one driving the shell names them', () => {
   const e2e = 'apps/org/core/shells/web/_e2e'
   const errors = tree({
-    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership', 'party'] } },
+    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
     files: {
       [`${e2e}/browser.ts`]: '// the browsers\n',
       [`${e2e}/walk.ts`]: "import { open } from './browser.ts'\n",

@@ -15,6 +15,8 @@
 //                     graft
 //   a core graft      its own core's libraries, the core feats it joins
 //                     and its ancestors' cores
+//   a feat            its own packages and its app's core: core's libraries,
+//                     feats and grafts; never another feat
 //   a graft           the cores of the feats it joins and of their
 //                     ancestors; the grafts that join a proper subset of
 //                     its feats, found by name wherever they sit (the
@@ -29,9 +31,10 @@
 // The site, apps/site, stands outside it too: it depends on the brand and
 // the diagrams alone, and no package depends on it.
 //
-// A graft sits at the lowest node whose feats, at any depth, hold every
-// feat it joins, and never joins a feat with one nested in it: a child
-// inherits its parent's core. Nor does it join a core feat, the circles
+// Every feat sits flat in its app's feats/, never in another feat's, so a
+// feat imports only core. A graft sits at the lowest node whose feats hold
+// every feat it joins, the app's, and never joins a feat with one nested in
+// it. Nor does it join a core feat, the circles
 // or the people, which every slice reads already. A feat's name is unique in its app, since it
 // names its schema and the grafts that join it.
 //
@@ -101,6 +104,10 @@ const descendants = (node) => childrenOf(node).flatMap((c) => [c, ...descendants
 // The feat below a node a graft's name part names, at any depth.
 const named = (node, part) => descendants(node).find((d) => basename(d) === part)
 const below = (node, under) => node === under || ancestors(node).includes(under)
+// The app a node is in: the top of its lineage.
+const appOf = (node) => [node, ...ancestors(node)].at(-1)
+// A feat's package: one on a node below its app, a feat's core or root.
+const feat = (p) => Boolean(p.node) && ancestors(p.node).length > 0 && (p.kind === 'core' || p.kind === 'root')
 
 // Where a package sits on the tree, from the directory holding its manifest.
 const place = (dir) => {
@@ -144,7 +151,7 @@ const coreFeats = (node) => {
 const describe = (p, dir) => (p ? `${p.kind} ${p.name ?? p.node ?? ''}`.trim() : 'unplaced') + ` (${dir})`
 
 // A graft of lower order: one joining a proper subset of the feats, found
-// by its name wherever it sits, never by the folder holding it.
+// by its name wherever it sits in its app, never by the folder holding it.
 const lower = (from, to) => {
   const mine = from.name.split('-')
   const theirs = to.name.split('-')
@@ -169,7 +176,7 @@ const allowed = (from, to) => {
     const joined = from.name.split('-').map((f) => named(from.node, f)).filter(Boolean)
     const cores = joined.flatMap((j) => [j, ...ancestors(j)])
     return (to.kind === 'core' && (lineage.includes(to.node) || cores.includes(to.node)))
-      || (to.kind === 'graft' && lower(from, to))
+      || (to.kind === 'graft' && appOf(to.node) === appOf(from.node) && lower(from, to))
   }
   const under = descendants(from.node)
   return (to.kind === 'core' && (lineage.includes(to.node) || under.includes(to.node)))
@@ -265,6 +272,10 @@ for (const [a, b] of edges) {
   const from = place(a)
   const to = place(b)
   if (from && to && !allowed(from, to)) {
+    if (feat(from) && to.node !== from.node && to.kind !== 'graft' && feat(to)) {
+      fail(`${a}: depends on ${b}, of the feat ${basename(to.node)}; a feat imports only core: a graft joins feats (architecture.md, "What may depend on what")`)
+      continue
+    }
     from.kind === 'core' && to.kind === 'core' && to.node === from.node && (coreFeat(to) || to.graft)
       ? fail(`${a}: depends on ${b}, the core ${to.graft ? `graft ${to.graft}` : `feat ${to.lib}`}; ${from.graft ? `core graft ${from.graft} joins no ${to.lib}` : coreFeat(from) ? 'a core feat uses only core\'s libraries and the notary: a core graft joins core feats' : 'a core library imports no feat'} (architecture.md, "Core grafts")`)
       : fail(`${describe(from, a)} may not depend on ${describe(to, b)}`)
@@ -316,6 +327,9 @@ for (const node of nodes) {
 const apps = existsSync(join(repo, 'apps')) ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter(isNode) : []
 for (const app of apps) {
   const seen = new Map()
+  for (const d of descendants(app).filter((d) => parentOf(d) !== app)) {
+    fail(`${d}: a feat sits flat in its app's feats/, never in another feat's, ${parentOf(d)}: a feat imports only core (architecture.md, "Feats")`)
+  }
   for (const d of descendants(app)) {
     if (basename(d).includes('-')) {
       fail(`${d}: a feat's name has no hyphen; hyphens join feats in a graft's name`)

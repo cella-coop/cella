@@ -41,9 +41,11 @@ each to where the axioms put it.
 **An app is a tree of nodes. A graft sits in a node holding all its
 feats.**
 
-- *enforced* (`feat-check`): apps hold feats, feats hold feats, to any
-  depth; a node's core is inherited by its descendants. A feat's name
-  is unique in its app and unhyphenated, and its schema is its name.
+- *enforced* (`feat-check`): an app holds its feats flat in its
+  `feats/`, never one in another's, and **a feat imports only core**:
+  its app's core libraries, core feats and core grafts, never another
+  feat. A feat's name is unique in its app and unhyphenated, and its
+  schema is its name.
 - *enforced* (`feat-check`'s edges): the brand, the diagrams and the
   site sit outside the tree: the brand depends on no package of the
   repository, the diagrams on the brand alone, the site on the brand

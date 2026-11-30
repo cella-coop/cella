@@ -34,11 +34,10 @@ shells import its app. Its tree today:
   the CLI that runs every development and production task ([its
   doc](core/shells/cli/index.md)), and `web` the web shell, the
   SvelteKit 3 app that mounts every slice and serves its calls.
-- `feats/` holds the feats on org's node, one domain each; none imports
-  another, and each can be removed with its subtree and the grafts that
-  join it.
-- `grafts/` holds the grafts joining them, each in the lowest node that
-  holds all its feats.
+- `feats/` holds org's feats, flat, one domain each; none nests in
+  another, each imports only core, and each can be removed with the
+  grafts that join it.
+- `grafts/` holds the grafts joining them.
 - The analytics shell, a DuckDB 2.0 server that `cella analytics` runs
   beside Postgres, reads the views the slices publish for every report
   ([architecture](../../_corpus/doc/architecture.md#the-analytics-shell)).

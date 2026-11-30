@@ -42,7 +42,7 @@ CREATE FUNCTION circle.judged() RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT i FROM circle.installed() i
-  WHERE i NOT IN ('circle', 'person', 'policy', 'motion', 'membership')
+  WHERE i NOT IN ('circle', 'person', 'policy', 'field', 'motion', 'membership')
   ORDER BY i;
 END;
 
@@ -66,7 +66,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT f FROM cella.power p
   CROSS JOIN LATERAL string_to_table(p.owner, '-') WITH ORDINALITY x(f, i)
-  WHERE p.op = concerns.op AND f NOT IN ('circle', 'person', 'policy', 'motion', 'membership')
+  WHERE p.op = concerns.op AND f NOT IN ('circle', 'person', 'policy', 'field', 'motion', 'membership')
   ORDER BY x.i;
 END;
 

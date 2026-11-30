@@ -176,6 +176,12 @@
   "expense:expense:reimburse": {
     "expense": "58a0704250a1db0d"
   },
+  "field:field:define": {
+    "circle": "51c1583386809e63",
+    "kind": "adcdfaa0096f4c01",
+    "name": "268027adc231a696",
+    "type": "65d35a87b798e3b8"
+  },
   "invoice:invoice:issue": {
     "bill_address": "88706b0dcfee6fdb",
     "bill_to": "b65d0bd3cfc06894",

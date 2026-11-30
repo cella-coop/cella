@@ -12,6 +12,7 @@
     "@cella/org-models": "workspace:*",
     "@cella/org-actions": "workspace:*",
     "@cella/org-body": "workspace:*",
+    "@cella/org-field": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2"
   },

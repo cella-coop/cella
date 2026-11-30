@@ -1,0 +1,17 @@
+{
+  "name": "@cella/org-field",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./models": "./src/models/index.ts",
+    "./api": "./src/api/index.ts",
+    "./bindings": "./src/bindings/index.ts"
+  },
+  "dependencies": {
+    "@cella/org-db": "workspace:*",
+    "@cella/org-actions": "workspace:*",
+    "@cella/org-models": "workspace:*",
+    "@cella/org-ui": "workspace:*",
+    "svelte": "5.57.2"
+  }
+}

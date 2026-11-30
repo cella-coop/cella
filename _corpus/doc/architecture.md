@@ -67,6 +67,7 @@ apps/org/                      one coop's app
       person/                1
       policy/                1
       blob/                  3  bytes once, attachments on every record
+      field/                 3  the field store and engine: custom fields on every record
     grafts/                    its own grafts
       circle-person/         1  tenures
       circle-policy/         1
@@ -77,7 +78,6 @@ apps/org/                      one coop's app
     notary/                  2  the cella Postgres extension: checks and signs every write
     shells/                  2  every transport, built per coop: analytics, cli,
                                 docs, graphql, mcp, rest, web
-    fields/                  3  the field store and engine: custom fields on every record
     import/                  2  the import engine: parse, map, preview, dedupe, undo
     jurisdictions/           2  the jurisdiction record, currencies, rounding modes
     editor/                  3  the block editor, and its embed socket
@@ -135,7 +135,7 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
@@ -1304,14 +1304,33 @@ their own.
 ### Custom fields
 
 A field socket is a socket too: a record accepts extra fields of core's
-types, text, number, money, date and Ref. Core's field engine renders
-every field the same way, in forms, list columns, filters, sorts and
-analytics.
+types, text, number, money, date and Ref. Core's `field` feat is the
+field store and the field engine
+([field](../../apps/org/core/feats/field/index.md)). A feat whose
+records want custom fields declares a field socket in its models,
+`fields(kind, types)`, the kind its records are named by and the types
+they accept; task's is the first. Whoever holds `arrange-features` over
+a circle defines a field on a kind of its records, core's command
+`field:field:define`; its values are set by the record's own feat,
+which calls field's published write, `filling`, from a command of its
+own, under its own power and guard, as `task:task:fill` does. Fields
+and their values are read behind the record's own read, as attachments
+are: a function that runs as its owner serves them only once the
+record's own read has found it as the viewer, so one rule decides both.
+
+Core's field engine draws every field the same way: on a record's page,
+each a property under the record's own, drawn and edited by its type.
+List columns, filters, sorts and analytics over custom fields are
+*accepted*, not yet built.
 
 | | |
 |---|---|
 | User-defined | Made by people, kept in core's field store. |
-| Field plug | Values a slice keeps in its own schema, keyed by the record's Ref. |
+| Field plug | Values a slice keeps in its own schema, keyed by the record's Ref; *accepted*, none yet. |
+
+- *enforced* (`feat-check`): **A field socket names only core's field
+  types**, as a list of words: a socket naming another type, or its
+  types other than as words, is refused.
 
 ## Grafts
 
@@ -2056,7 +2075,7 @@ stay as they are. Grouped, with where each stands:
 | 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
-| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
@@ -3072,9 +3091,9 @@ motion. Custom feats are how cella is extended.
 
 | SQL in | may reference |
 |---|---|
-| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `blob`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
-| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
-| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `blob`, `field`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
+| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; core's fields, `field.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; core's fields, `field.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
 
 Every record names its **owning circle**: each table of a feat or a graft
 has a `circle` column, text, never null, a foreign key into core's

@@ -1,7 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { filling } from '@cella/org-field/api'
 import type { actions } from '../../shared/models/actions.ts'
-import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
+import type { Change, Changed, Complete, Create, Created, Fill, Filled, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { OpenTasks } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -72,6 +73,26 @@ export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'t
         changed.due = input.due
       }
       return changed
+    },
+    payload: (v) => ({ ...v }),
+  })
+}
+
+// Fills a custom field on a task, core field's, by `filling` inside this
+// write, on the task's Ref in its circle, which the handler reads from
+// it; a value of null clears it. The payload names the circle, which the
+// guards read, and the fill made, which `task.fills` judges.
+export async function fill(input: Fill, deps: Deps, open: OpenTasks): Out<'task:task:fill', Filled> {
+  return write(deps, {
+    op: 'task:task:fill' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const circle = await open(tx).circle(input.task)
+      if (!circle) {
+        throw refusal(`no task ${input.task}`)
+      }
+      const made = await filling(tx, { field: input.field, record: `tasks/${input.task}`, circle, value: input.value })
+      return { ...input, circle, record: made.record, filled: made.filled }
     },
     payload: (v) => ({ ...v }),
   })

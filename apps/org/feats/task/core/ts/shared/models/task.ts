@@ -1,3 +1,4 @@
+import type { Defined, Value } from '@cella/org-field/models'
 import type { Canon, Comment } from '@cella/org-body/models'
 import { status } from './status.ts'
 
@@ -62,6 +63,9 @@ export interface Page extends Task {
   comments: Comment[]
   discuss: boolean
   reactions: boolean
+  // Its custom fields, each with its value, read behind its own read by
+  // its slice's item, none where a page is read alone.
+  fields?: Defined[]
 }
 
 // An editor's save of a task's body: the merged snapshot as its browser
@@ -92,4 +96,20 @@ export interface Changed {
   circle: string
   priority?: Priority
   due?: string | null
+}
+
+// A custom field's value to set on a task, by the field's id, null
+// clearing it, and its type, as the page's property posts it.
+export interface Fill {
+  task: string
+  field: string
+  value: Value
+}
+
+// A fill made: the task's circle, the task's Ref and the fill core field
+// made of it.
+export interface Filled extends Fill {
+  circle: string
+  record: string
+  filled: string
 }

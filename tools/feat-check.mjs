@@ -87,6 +87,7 @@ import { marked, unruled } from './guards.mjs'
 import { personal } from './reasons.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
+import { coreTypes, socketed } from './fields.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 
 const args = process.argv.slice(2)
@@ -501,6 +502,10 @@ const sources = (dir, out = []) => {
   }
   return out
 }
+// Core's field types, as core field's models list them, none in a tree
+// without core field.
+const fieldModels = join(repo, 'apps/org/core/feats/field/ts/src/models/field.ts')
+const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels, 'utf8')) : []
 for (const dir of byName.values()) {
   const laid = laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
@@ -516,6 +521,10 @@ for (const dir of byName.values()) {
     // A slice's rules use only the builder (tools/rules.mjs).
     if (own === 'models' && basename(at) === 'rules.ts') {
       builderOnly(file, text).forEach((p) => fail(p))
+    }
+    // A field socket names only core's field types (tools/fields.mjs).
+    if (own === 'models') {
+      socketed(file, text, fieldTypes).forEach((p) => fail(p))
     }
     if (laid && own === 'handlers' && /\.query\s*[<(]/.test(text)) {
       fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers")`)

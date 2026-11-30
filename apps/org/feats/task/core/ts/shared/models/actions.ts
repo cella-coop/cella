@@ -9,6 +9,8 @@ export const actions = {
   'task:task:complete': confluent({ power: 'edit-task' }),
   // the priority and the due day are registers: the last writer wins
   'task:task:set': confluent({ power: 'edit-task' }),
+  // a custom field's value on the task is a register: the last writer wins
+  'task:task:fill': confluent({ power: 'edit-task' }),
   // each save carries the whole merged snapshot, so the later receipt holds every edit before it
   'task:body:save': confluent({ power: 'discuss' }),
   // a fact: comments are appended, each numbered by receipt

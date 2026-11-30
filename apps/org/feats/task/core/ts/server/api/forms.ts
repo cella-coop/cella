@@ -1,6 +1,7 @@
 import type { Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import { priorities, statuses, type Change, type Create, type Move, type Priority, type Save } from '../../shared/models/task.ts'
+import { parsed } from '@cella/org-field/models'
+import { priorities, statuses, type Change, type Create, type Fill, type Move, type Priority, type Save } from '../../shared/models/task.ts'
 import type { Post, React, Resolve } from '../../shared/models/comment.ts'
 
 // What the shell's forms send, read into the handlers' inputs.
@@ -87,3 +88,9 @@ export function change(form: Form, task: string): Change {
   }
   throw new Error(`a task changes its priority or its due day, not “${set}”`)
 }
+
+// A custom field's value, as its property posts it: the field, its type
+// and the value typed, read as that type, empty clearing it. What does
+// not read as its type is sent as typed, for core field's check to
+// refuse in its words.
+export const fill = (form: Form, task: string): Fill => ({ task, field: form.get('field'), value: parsed(form.get('type'), form.get('value')) })

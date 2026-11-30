@@ -1,0 +1,130 @@
++++
+title = "Field"
+updated = 2026-12-10
++++
+
+Core's field store and field engine: custom fields on every record that
+wants them. A custom field is an extra field on the records of one
+kind, one of core's types, defined by people in a circle and kept here,
+its values tied to each record by its Ref. A feat whose records take
+custom fields declares a field socket in its models, the types its
+records accept; the engine draws every field of every socket the same
+way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
+
+## Types
+
+Core's field types, and no others: `text`, `number`, `money`, `date`
+and `ref` (`types`, `ts/src/models/field.ts`). A value is held as JSON,
+as its type says (`field.fits`):
+
+| Type | A value | Drawn as |
+|---|---|---|
+| `text` | a string of at most 2000 characters, not blank | its text |
+| `number` | a JSON number | the number |
+| `money` | `{ "amount": <minor units>, "currency": "<ISO 4217>" }`, the amount whole, in cents for euros | the sum in its currency; typed in its major units, with its code after it or in euros |
+| `date` | a day, `YYYY-MM-DD` | the day |
+| `ref` | a Ref, `<kind>/<id>` | *accepted*: resolved as the viewer, as Linked from resolves; no socket names it yet |
+
+## Entities
+
+| Entity | Fields | Notes |
+|---|---|---|
+| field | `id`, `circle`, `kind`, `name`, `type`, `definer`, `defined` | `id` is `fd-0001` and up; `kind` the kind of record it is on, as a Ref names it, `tasks`; `circle` the circle whose records of that kind show it, as text: field migrates before the circles and, a core feat, names none of them; its name is unique among its kind's in its circle |
+| value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's; `value` JSON of its field's type |
+
+A value is a register: a fill sets it, the last writer wins, and a fill
+of null clears it. A field's value is the coop's, never a person's
+personal data: a field holds no personal value, and a feat whose
+records are people offers no socket until the vault holds them.
+
+## Field socket
+
+A feat's records take custom fields through a **field socket**, one
+`fields(kind, types)` in its models (`shared/models/fields.ts`), naming
+the kind its records are named by and the types they accept, each one
+of core's: `feat-check` refuses a socket naming any other, or naming its
+types other than as a list of words (`tools/fields.mjs`). Task's is the
+first: `fields('tasks', ['text', 'number', 'money', 'date'])`.
+
+## Writes
+
+`field:field:define` is field's own command: whoever holds
+`arrange-features` over a circle, the power its features, its icon and
+its views are arranged under, defines a field on a kind of its records,
+by its name and type, from a record's page.
+It is confluent, a fact: each define adds a field of its own id. Its
+guard, `field.defines`, refuses a define naming no circle, a kind no
+Ref could name, a blank name or one longer than 80 characters, and a
+type not core's. Two fields of one name may stand, since each define
+adds its own, so a define never waits on another.
+
+A value is set by the feat whose record it is, as an attachment is:
+field publishes a write, `filling(tx, fill)`, a fill naming the field,
+the record's Ref, its circle and the value, which a feat's own command
+calls inside its own transaction, under its own power and guard, as
+`task:task:fill` does under `edit-task`. `field.unfit(filled, record,
+circle)` says why the fill a write made is wrong, or null: none made on
+that record in that circle, a field not defined on the record's kind in
+its circle, or a value not of its type. The guard of every command that
+fills calls it.
+
+## Reads
+
+A field and its values are read behind the read of the record they are
+on, as a Ref and an attachment are (the operator, 7 Dec: "Behind the
+record's own read"): one rule, and no read power of their own.
+`field.field` and `field.value` grant the app no select; it reads them
+only through one function that runs as its owner, commented with its
+audience: `field.fields(record, circle)`, the fields defined on the
+record's kind in its circle, in the order they were defined, each with
+its value on that record or null. The feat's read of one record calls it
+only once that read has found the record as the viewer, with the circle
+it read, as task's page does; a record the viewer cannot read has no
+fields to them. `_e2e/custom-fields.test.ts` (`cella test e2e
+custom-fields`) shows a viewer who cannot read a task reads neither the
+task nor its fields.
+
+## Engine
+
+Core's field engine is `properties(fields, write)` in field's models:
+every field of a record as a property of its page, under the record's
+own, its value drawn by its type, and edited in the property's popover,
+text, a number, a sum or a day, posted to the feat's fill command, named
+by `write`, with the field it fills. A feat with a socket adds them to
+its page's properties; a field defined since shows there at once, with
+no value. Its form `Define` (`./bindings`) defines a field on the
+page's kind, offering the types its socket accepts. *accepted*: list
+columns, filters, sorts and analytics over custom fields, and field
+plugs, a slice's own values keyed by the record's Ref, drawn the same
+way.
+
+## Folds
+
+`field.fold_define(entry)` folds a define as its entry names it, by the
+entry's actor and day ([folds](../../../../../_corpus/doc/architecture.md#folds)).
+`field.fold_filling(payload)` sets or clears a value as its entry
+names it; the command that fills calls it from its own fold, as
+task's `task.fold_fill` does.
+
+## Schema
+
+`field` (`sql/`): `field.field`, numbered from `field.number`;
+`field.value`; `field.types()`, `field.fits`, `field.unfit`,
+`field.defines`, `field.fields`, `field.fold_define`,
+`field.fold_filling`. A feat's and a graft's SQL may reference `field.*`
+as they reference `blob.*` ([SQL](../../../../../_corpus/doc/architecture.md#sql));
+only field's own code writes its tables.
+
+## Tests
+
+`ts/_tests/field.test.ts` (`cella test slice field`): each type's
+values, fitting and not; what `field.defines` and `field.unfit` refuse;
+a value set, replaced and cleared; the app reads no field and no value
+but through `field.fields`; and how a define and a fill fold.
+`ts/_tests/conformance.test.ts` holds `field.defines`'s WHENs equal to
+its rules compiled.
+
+## Lanterne
+
+None of its own: Lanterne defines no custom field. The e2e scenario
+defines Web's estimate on its tasks.

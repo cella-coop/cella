@@ -3,6 +3,7 @@ import { status } from '../../../shared/models/status.ts'
 import { priorities, statuses, type Page, type Priority, type Task } from '../../../shared/models/task.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
+import { properties } from '@cella/org-field/models'
 
 // Its components, each fetched only by a route that draws it.
 const Comments = lazy(() => import('../../components/Comments.svelte'))
@@ -42,7 +43,7 @@ export const app: App = {
         eyebrow: 'Task',
         title: (t: Page) => t.title,
         subtitle: (t: Task) => t.id,
-        properties: (t: Task) => [
+        properties: (t: Page) => [
           {
             label: 'Status',
             value: t.status,
@@ -74,6 +75,9 @@ export const app: App = {
           { label: 'Due', value: t.due, kind: 'date', edit: { kind: 'date' as const, write: 'set', field: 'due', extra: [['set', 'due']], current: t.due } },
           { label: 'Created', value: t.created, kind: 'date' },
           { label: 'Completed', value: t.completed, kind: 'date' },
+          // Its custom fields, core field's engine's, each filled in its
+          // popover.
+          ...properties(t.fields ?? [], 'fill'),
         ],
         activity: (t: Task) => [...(t.completed ? [{ at: t.completed, text: 'completed' }] : []), { at: t.created, text: 'created' }],
         layout: 'body',

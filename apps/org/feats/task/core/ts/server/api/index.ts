@@ -3,13 +3,15 @@
 // slice, which the shell mounts, its bodies handed to core body's session
 // and the mentions waiting on a person to their Inbox.
 import { action, type Slice } from '@cella/org-db'
-import { change, complete, create, move, post, react, resolve, save } from './writes.ts'
+import { define, fields } from '@cella/org-field/api'
+import { change, complete, create, fill, move, post, react, resolve, save } from './writes.ts'
 import { circleOf, listing, page, saved, tasks } from '../drivers/pg/task.ts'
 import { mentions, readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
+import { socket } from '../../shared/models/fields.ts'
 import { contract } from './contract.ts'
 
-export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
+export { change, complete, create, creating, fill, move, post, react, resolve, save } from './writes.ts'
 export { task, tasks } from '../drivers/pg/task.ts'
 export { comments, mentions } from '../drivers/pg/comment.ts'
 export { against } from '../drivers/pg/replay.ts'
@@ -24,7 +26,13 @@ export const slice: Slice = {
   collections: {
     tasks: {
       list: listing,
-      item: page,
+      // The task as its viewer reads it, and only then its custom fields,
+      // read behind that read, in the circle it read.
+      item: async (db, id) => {
+        const t = await page(db, id)
+        const circle = t ? await circleOf(db, id) : null
+        return t ? { ...t, fields: circle ? await fields(db, `tasks/${id}`, circle) : [] } : null
+      },
       readers,
       index: async (db) => (await tasks(db)).map((t) => ({ id: t.id, title: t.title, sub: `${t.id}, ${t.status}` })),
       actions: {
@@ -32,6 +40,13 @@ export const slice: Slice = {
         move: action('task:task:move', (form, id) => forms.move(form, id ?? ''), move),
         complete: action('task:task:complete', (_, id) => ({ task: id ?? '' }), complete),
         set: action('task:task:set', (form, id) => forms.change(form, id ?? ''), change),
+        fill: action('task:task:fill', (form, id) => forms.fill(form, id ?? ''), fill),
+        // A custom field on its circle's tasks, core field's own command.
+        define: action(
+          'field:field:define',
+          async (form, id, deps) => ({ circle: (await circleOf(deps.db, id ?? '')) ?? '', kind: socket.kind, name: form.get('name').trim(), type: form.get('type') }),
+          define,
+        ),
         save: action('task:body:save', (form, id) => forms.save(form, id ?? ''), save),
         post: action('task:comment:post', (form, id) => forms.post(form, id ?? ''), post),
         resolve: action('task:comment:resolve', (form) => forms.resolve(form), resolve),

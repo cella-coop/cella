@@ -215,7 +215,7 @@ function scope(o) {
     return { own: o.lib ? schemaOf(o.lib) : null, peers: new Set((o.peers ?? []).map(schemaOf)), allowed: new Set(['cella', 'vault', ...catalog, ...(o.lib ? [o.lib] : [])]), feats: [], ops: [] }
   }
   if (o.kind === 'feat') {
-    return { own: o.name, allowed: new Set([o.name, ...o.lineage, 'cella', CIRCLES, PEOPLE, BLOBS, REGISTER, ...(o.cored ?? []), ...catalog]), feats: [o.name], ops: [o.name, CIRCLES] }
+    return { own: o.name, allowed: new Set([o.name, ...o.lineage, 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats: [o.name], ops: [o.name, CIRCLES] }
   }
   const feats = o.name.split('-')
   const outer = feats.flatMap((f) => o.nests.get(f) ?? [])
@@ -223,7 +223,7 @@ function scope(o) {
     const parts = g.split('-')
     return parts.length < feats.length && parts.every((p) => feats.includes(p))
   })
-  return { own: schemaOf(o.name), allowed: new Set([schemaOf(o.name), ...feats, ...outer, ...lower.map(schemaOf), 'cella', CIRCLES, PEOPLE, BLOBS, REGISTER, ...(o.cored ?? []), ...catalog]), feats, ops: [o.name, ...feats, ...lower, CIRCLES] }
+  return { own: schemaOf(o.name), allowed: new Set([schemaOf(o.name), ...feats, ...outer, ...lower.map(schemaOf), 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats, ops: [o.name, ...feats, ...lower, CIRCLES] }
 }
 
 // The notary, the `cella` extension in org's core: the layer under every
@@ -256,6 +256,12 @@ const PEOPLE = 'person'
 // as it references the people: a guard calls `blob.stored`, a query
 // `blob.held`; only blob's own code writes its tables.
 const BLOBS = 'blob'
+
+// Core's fields, org's core feat `field`: every record's custom fields,
+// which every feat and graft may reference, as it references the blobs: a
+// guard calls `field.unfit`, a fold `field.fold_filling`; only field's
+// own code writes its tables.
+const FIELDS = 'field'
 
 const walk = (node, visit, key = null) => {
   if (Array.isArray(node)) {

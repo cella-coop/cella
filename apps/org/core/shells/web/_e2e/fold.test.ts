@@ -1,6 +1,7 @@
 // Lanterne's year: from its seed of 24 October 2026, a year of writes
 // through the handlers and the reactions the shell runs, every action the
-// tree declares at least once. People keep their profiles and devices and
+// tree declares at least once but an install, since Lanterne installed
+// every category at its founding. People keep their profiles and devices and
 // are invited; the books take an import, invoices, bills, expenses, a
 // payroll and the capital paid in, drawn on, repaid and withdrawn; the
 // projects, each with a body, a thread and its crew, their tasks with theirs and
@@ -535,11 +536,15 @@ test('no entry the year writes carries a personal figure in plain beside its com
   assert.deepEqual(found, [])
 })
 
-test('its log names every op cella.fold registers, and folds from its founding into a fresh scope, every state table exactly', async () => {
+test('its log names every op cella.fold registers but the install, and folds from its founding into a fresh scope, every state table exactly', async () => {
   const { rows: [first] } = await su.query<{ op: string }>('SELECT op FROM cella.log WHERE n = 1')
   assert.equal(first.op, 'membership-motion:scope:found')
-  const missed = await all<{ op: string }>('SELECT DISTINCT op FROM cella.fold EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op')
-  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares')
+  // Lanterne installed every category at its founding, so the year has no
+  // feat left to install: an install's fold is core circle's slice test's.
+  const missed = await all<{ op: string }>(
+    `SELECT DISTINCT op FROM cella.fold WHERE op <> 'circle:circle:install' EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
+  )
+  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install, which its founding left nothing to')
   try {
     const t = performance.now()
     assert.match(folded(db), /matches .* row for row, state [0-9a-f]+/)

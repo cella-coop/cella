@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Db, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
-import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
+import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -155,6 +155,30 @@ export async function enable(input: Enable, deps: Deps): Out<'circle:circle:enab
       return { ...input, was: rows[0]?.was ?? false }
     },
     payload: (v) => ({ circle: v.circle, feature: v.feature, enabled: v.enabled, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+  })
+}
+
+// Installs feats, or whole categories, in the coop, by the motion it
+// cites: those the names name not installed yet, read with those
+// installed before it in the write's transaction, which its entry
+// carries; ordered, as an install changes what every later write of the
+// layout judges installed. Its guards judge the names
+// (`circle.installs`) and that the motion carries them.
+export async function install(input: Install, deps: Deps): Out<'circle:circle:install', Installed> {
+  return write(deps, {
+    op: 'circle:circle:install' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const { rows } = await tx.query<{ was: string[]; feats: string[] }>(
+        `SELECT ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat) AS was,
+                ARRAY(SELECT f FROM circle.named($1) f WHERE f NOT IN (SELECT i.feat FROM circle.installed_feat i) ORDER BY f) AS feats`,
+        [input.names],
+      )
+      const { was, feats } = rows[0]
+      await tx.query(`SELECT circle.install($1)`, [feats])
+      return { ...input, feats, was }
+    },
+    payload: (v) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion }),
   })
 }
 

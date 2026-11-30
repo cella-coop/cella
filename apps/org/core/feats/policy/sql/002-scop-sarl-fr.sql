@@ -66,6 +66,9 @@ SELECT policy.offer('scop-sarl-fr', 'amend-circle', 'mandate',
 SELECT policy.offer('scop-sarl-fr', 'arrange-features', 'mandate',
   'The {circle: ag} circle holds {power: arrange-features}, to arrange any circle''s features, by motion',
   NULL, NULL, NULL);
+SELECT policy.offer('scop-sarl-fr', 'install-feats', 'mandate',
+  'The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion',
+  NULL, NULL, NULL);
 SELECT policy.offer('scop-sarl-fr', 'withdraw-membership', 'right',
   'Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership',
   NULL, 'extraordinary', 'Code de commerce art. L231-6');

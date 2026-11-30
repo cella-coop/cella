@@ -59,6 +59,7 @@ test('circles never nest, and one circle only is the assembly', async () => {
     { op: 'circle:circle:enable', fn: 'circle.enabled_as(jsonb)' },
     { op: 'circle:circle:hide-item', fn: 'circle.hid(jsonb)' },
     { op: 'circle:circle:icon', fn: 'circle_person.empowered(jsonb)' },
+    { op: 'circle:circle:install', fn: 'circle.installs(jsonb)' },
     { op: 'circle:circle:show', fn: 'circle.showed(jsonb)' },
   ])
 })
@@ -416,5 +417,37 @@ test('two slices registering one new setting at once: the later is refused in wo
     await later
     await db.query(`DELETE FROM circle.setting WHERE name = 'pinning'`)
     await other.end()
+  }
+})
+
+test('an install names feats and categories of the catalogue, and folds the feats its entry names from those it says were installed', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO circle.catalogue (feat, category, builtin) VALUES ('project', 'work', false), ('task', 'work', false), ('motion', 'governance', true)`)
+    const set = async (sql: string, args: unknown[] = []) => (await db.query<{ f: string }>(sql, args)).rows.map((r) => r.f)
+    const flaw = async (names: string, installed: string[] = []) =>
+      (await db.query<{ f: string | null }>('SELECT circle.install_flaw($1, $2) AS f', [names, installed])).rows[0].f
+    assert.deepEqual(await set('SELECT f FROM circle.available() f'), ['project', 'task'])
+    assert.deepEqual(await set('SELECT f FROM circle.categories() f'), ['work'])
+    assert.deepEqual(await set('SELECT f FROM circle.named($1) f', [' work ']), ['project', 'task'], 'a category names each of its feats')
+    assert.ok((await set('SELECT f FROM circle.installed() f')).includes('motion'), 'a builtin feat is always installed')
+    assert.equal(await flaw('work'), null)
+    assert.equal(await flaw('task', ['project']), null)
+    assert.equal(await flaw('motion'), 'motion is always installed: install one of project, task, or a category, work')
+    assert.equal(await flaw('policy, task'), 'policy is always installed: install one of project, task, or a category, work')
+    assert.equal(await flaw('garden'), 'garden is no feat or category the build holds: install one of project, task, or a category, work')
+    assert.equal(await flaw(''), 'name a feat or a category to install: install one of project, task, or a category, work')
+    assert.equal(await flaw('work', ['project', 'task']), 'work is installed already: every feat the build holds is installed')
+
+    const fold = (payload: object) => db.query('SELECT circle.fold_install($1)', [{ n: 7, date: '2026-11-14', payload: { motion: 'm-1', ...payload } }])
+    await fold({ names: 'task', feats: ['task'], was: [] })
+    await db.query('SAVEPOINT stale')
+    await assert.rejects(fold({ names: 'work', feats: ['project', 'task'], was: [] }), /entry 7 says the coop had \[\] installed before it, where the fold has \{task\}/)
+    await db.query('ROLLBACK TO SAVEPOINT stale')
+    await fold({ names: 'work', feats: ['project'], was: ['task'] })
+    assert.deepEqual(await set('SELECT f FROM circle.available() f'), [])
+    assert.ok((await set('SELECT f FROM circle.installed() f')).includes('project'))
+  } finally {
+    await db.query('ROLLBACK')
   }
 })

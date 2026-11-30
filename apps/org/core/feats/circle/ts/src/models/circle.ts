@@ -168,6 +168,19 @@ export interface Enable {
   motion?: string
 }
 
+// Feats and categories the coop installs, separated by commas, by the
+// motion it cites.
+export interface Install {
+  names: string
+  motion: string
+}
+
+// The feats an install installed, and those installed before it.
+export interface Installed extends Install {
+  feats: string[]
+  was: string[]
+}
+
 // A feature enabled or not, and whether the circle enabled it before.
 export interface Enabled extends Enable {
   was: boolean

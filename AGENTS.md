@@ -307,8 +307,13 @@ migrate, contract, and its dependents change in parallel.**
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,
   reached from outside only through its calls and published keys; it is
-  installed by motion and upgraded by a policy adopted by motion; two
-  installed feats sharing a name are aliased at install.
+  upgraded by a policy adopted by motion; two installed feats sharing a
+  name are aliased at install.
+- *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
+  installs a feat, or a whole category, by motion**, core's
+  `circle:circle:install`, its entry in the log; core and a feat its
+  `feat.toml` marks `builtin` are always installed, and none is retired
+  ([installing](apps/org/core/feats/circle/index.md#installing)).
 
 #### 6.1 Retirement
 

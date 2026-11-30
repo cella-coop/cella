@@ -764,3 +764,55 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'membership_motion.role_making_asks(jsonb)', 'membership-motion'),
   ('circle:role:make', 'membership_motion.makes(jsonb)', 'membership-motion'),
   ('circle:role:amend', 'membership_motion.remakes(jsonb)', 'membership-motion');
+
+-- Feats a motion installs in the coop, or whole categories, carried out
+-- by core's circle:circle:install under the collective mandate
+-- `install-feats` over the root: `feats`, feats and categories
+-- separated by commas. That the motion's circle holds the power is the
+-- motion feat's guard (`motion.empowers`).
+SELECT motion.register_cite('circle:circle:install', 'install-feats', 'membership-motion');
+SELECT motion.register_carries('install-feat', 'Install feats or categories', '[{"name": "feats", "label": "Feats or categories, separated by commas", "type": "text"}]', 'circle:circle:install', 'membership-motion');
+
+-- motion:motion:propose — an install is sound and installs a feat not
+-- installed yet (`circle.install_flaw`), against the coop's installs as
+-- it stands; a motion carries one install, which may name several feats
+-- and categories, since a second could only repeat it or be named in it.
+CREATE FUNCTION membership_motion.install_asks(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r FROM (
+    SELECT coalesce(
+      CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
+        THEN 'the motion installs feats twice: name them all in one install-feat' END,
+      circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT i.feat FROM circle.installed_feat i))) AS r
+    FROM motion.action m
+    WHERE m.motion = payload ->> 'motion' AND m.kind = 'install-feat'
+    ORDER BY m.n
+  ) x
+  WHERE r IS NOT NULL
+  LIMIT 1;
+END;
+
+-- circle:circle:install — the names the write installs are those the
+-- cited motion's install-feat carries, compared as written. That they are
+-- sound and the coop has them installed is core's guard
+-- (`circle.installs`); that the motion's circle holds the power still,
+-- the motion feat's.
+CREATE FUNCTION membership_motion.installs(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN NOT EXISTS (
+      SELECT FROM motion.action m
+      WHERE m.motion = d.id AND m.kind = 'install-feat' AND m.args ->> 'feats' = payload ->> 'names'
+    )
+      THEN d.id || ' does not install ' || coalesce(payload ->> 'names', 'any feat')
+  END
+  FROM (SELECT) one
+  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES
+  ('motion:motion:propose', 'membership_motion.install_asks(jsonb)', 'membership-motion'),
+  ('circle:circle:install', 'membership_motion.installs(jsonb)', 'membership-motion');

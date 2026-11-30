@@ -1,7 +1,7 @@
 import { done, write, type Deps, type Done } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
 import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
-import { add, amend, arrange, create, enable, hide, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
+import { add, amend, arrange, create, enable, hide, install, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
 import { circles } from '@cella/org-motion/api'
 
 type Args = Record<string, string | number | null | undefined>
@@ -82,6 +82,11 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   'enable-feature': {
     op: 'circle:circle:enable',
     run: (a, motion, deps) => enable({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }, deps),
+  },
+  // Feats and categories the coop installs, as the motion names them.
+  'install-feat': {
+    op: 'circle:circle:install',
+    run: (a, motion, deps) => install({ names: String(a.feats ?? ''), motion }, deps),
   },
   role: {
     op: 'circle:role:make',

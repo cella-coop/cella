@@ -41,6 +41,10 @@ export const actions = {
   // a feature a circle enables or not, at once by whoever holds
   // `arrange-features` over it by a seat; ordered on its one row
   'circle:feature:enable': ordered({ power: 'arrange-features' }),
+  // feats, or whole categories, the coop installs, by the motion it cites;
+  // ordered, since an install changes what every later write of the
+  // layout judges installed
+  'circle:circle:install': ordered({ power: 'install-feats' }),
   // a new role in a circle, or a `*` role every working circle has, by the
   // motion it cites; ordered, since the same motion's later actions seat
   // people in it

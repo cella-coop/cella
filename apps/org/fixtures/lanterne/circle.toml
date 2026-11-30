@@ -124,6 +124,12 @@ circle = "tools"
 groups = "work, payments"
 hides = "contact.contacts, invoice.invoices, bill.bills, payslip.payslips"
 
+# The feats the coop installed at its founding: every category the build
+# holds, so each of their feats; core, the register, the motions, files
+# and imports are always installed.
+[install]
+feats = "equity, governance, ledger, office, payments, work"
+
 # What each circle enables, the root among them: its own setting, apart
 # from what it shows. A feature's write in a circle that has not enabled
 # it is refused; core's collections, motions and membership need none.

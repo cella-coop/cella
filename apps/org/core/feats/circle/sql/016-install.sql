@@ -1,0 +1,113 @@
+-- A coop installs a feat, or a whole category, by motion: an
+-- `install-feat` action of a motion of a circle holding `install-feats`
+-- over the root, carried out at its close by `circle:circle:install`,
+-- which membership-motion registers with its power. Core is always
+-- installed, and so is a feat of the catalogue marked `builtin`; neither
+-- is installed by motion, and none is retired. Ordered: an install
+-- changes what every later write of the layout judges installed.
+
+-- The feats `names` names, feats and categories separated by commas, in
+-- the order of their names: a name is a feat of the catalogue first, not
+-- `builtin`, else a category, every feat of it not `builtin`.
+CREATE FUNCTION circle.named(names text) RETURNS SETOF text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT DISTINCT c.feat
+  FROM unnest(string_to_array(coalesce(named.names, ''), ',')) n(raw)
+  JOIN circle.catalogue c ON NOT c.builtin
+    AND (c.feat = btrim(n.raw)
+      OR (c.category = btrim(n.raw) AND NOT EXISTS (SELECT FROM circle.catalogue f WHERE f.feat = btrim(n.raw))))
+  ORDER BY c.feat;
+END;
+
+-- What is wrong with installing `names` where the feats `installed` are
+-- installed, or null: something named, each name a feat or a category of
+-- the catalogue, none a feat always installed, and a feat among them not
+-- installed. Judged as a motion proposes it, against the coop's installs
+-- then, and as it is written, against those its entry says there were.
+CREATE FUNCTION circle.install_flaw(names text, installed text[]) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  WITH n AS (
+    SELECT btrim(x) AS name, i FROM unnest(string_to_array(coalesce(install_flaw.names, ''), ',')) WITH ORDINALITY u(x, i)
+    WHERE btrim(x) <> ''
+  ),
+  avail AS (
+    SELECT c.feat FROM circle.catalogue c
+    WHERE NOT c.builtin AND c.feat <> ALL (coalesce(install_flaw.installed, '{}'))
+  ),
+  offer AS (
+    SELECT coalesce(nullif(
+      coalesce('install one of ' || (SELECT string_agg(a.feat, ', ' ORDER BY a.feat) FROM avail a), '')
+        || coalesce(', or a category, ' || (SELECT string_agg(DISTINCT c.category, ', ' ORDER BY c.category) FROM circle.catalogue c JOIN avail a ON a.feat = c.feat), ''),
+      ''), 'every feat the build holds is installed') AS o
+  )
+  SELECT CASE
+    WHEN NOT EXISTS (SELECT FROM n)
+      THEN 'name a feat or a category to install: ' || (SELECT o FROM offer)
+    WHEN EXISTS (SELECT FROM n WHERE n.name IN ('circle', 'person', 'policy')
+                 OR n.name IN (SELECT c.feat FROM circle.catalogue c WHERE c.builtin))
+      THEN (SELECT n.name FROM n WHERE n.name IN ('circle', 'person', 'policy')
+              OR n.name IN (SELECT c.feat FROM circle.catalogue c WHERE c.builtin) ORDER BY n.i LIMIT 1)
+        || ' is always installed: ' || (SELECT o FROM offer)
+    WHEN EXISTS (SELECT FROM n WHERE n.name NOT IN (SELECT c.feat FROM circle.catalogue c)
+                 AND n.name NOT IN (SELECT c.category FROM circle.catalogue c))
+      THEN (SELECT n.name FROM n WHERE n.name NOT IN (SELECT c.feat FROM circle.catalogue c)
+              AND n.name NOT IN (SELECT c.category FROM circle.catalogue c) ORDER BY n.i LIMIT 1)
+        || ' is no feat or category the build holds: ' || (SELECT o FROM offer)
+    WHEN NOT EXISTS (SELECT FROM circle.named(install_flaw.names) f WHERE f IN (SELECT a.feat FROM avail a))
+      THEN (SELECT string_agg(n.name, ', ' ORDER BY n.i) FROM n) || ' is installed already: ' || (SELECT o FROM offer)
+  END;
+END;
+
+-- Installs the feats `feats`: its handler and its fold write it alike.
+CREATE FUNCTION circle.install(feats text[]) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.installed_feat (feat) SELECT DISTINCT f FROM unnest(install.feats) f ON CONFLICT DO NOTHING;
+END;
+
+-- circle:circle:install — the names its entry carries are sound against
+-- the feats it says were installed before it (`was`, `install_flaw`), its
+-- `feats` those the names name that `was` lacks, and the coop's installs
+-- now `was` and `feats` together, as its entry says. That the motion
+-- it cites carries it is membership-motion's guard.
+CREATE FUNCTION circle.installs(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT coalesce(
+    CASE WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
+      THEN 'an install says the feats it installs and those installed before it: feats and was, each a list' END,
+    circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))),
+    CASE WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
+        IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
+                               WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
+      THEN 'the install of ' || (payload ->> 'names') || ' installs '
+        || coalesce((SELECT string_agg(f, ', ' ORDER BY f) FROM circle.named(payload ->> 'names') f
+                     WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say' END,
+    CASE WHEN ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
+        IS DISTINCT FROM ARRAY(SELECT f FROM (SELECT jsonb_array_elements_text(payload -> 'was') UNION SELECT jsonb_array_elements_text(payload -> 'feats')) x(f) ORDER BY f)
+      THEN 'the coop does not have installed what its entry says was installed, and ' || (payload ->> 'names') END
+  );
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES
+  ('circle:circle:install', 'circle.installs(jsonb)', 'circle');
+
+-- circle:circle:install: the feats its entry names installed, from those
+-- it says were installed before it.
+CREATE FUNCTION circle.fold_install(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+BEGIN
+  IF ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
+      IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(p -> 'was') f ORDER BY f) THEN
+    RAISE EXCEPTION 'circle: entry % says the coop had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
+      ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat);
+  END IF;
+  PERFORM circle.install(ARRAY(SELECT jsonb_array_elements_text(p -> 'feats')));
+END
+$$;
+
+SELECT cella.lets_fold('circle:circle:install', 1, 'circle.fold_install(jsonb)', 'circle');

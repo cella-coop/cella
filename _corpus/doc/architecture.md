@@ -405,8 +405,20 @@ known.
   each part belongs to exactly one.
 - *accepted*: tables are private to their module: everything outside
   it reaches a slice only through its calls and its published keys.
-- *accepted*: it is installed by motion and upgraded by a policy
-  adopted by motion.
+- *enforced* (`circle.installs`, `membership_motion.installs`; `cella
+  test e2e install`): **A coop installs a feat, or a whole category, by
+  motion.** Installing is core's command `circle:circle:install`, which
+  a passed motion carries out (`install-feat`) under the collective
+  mandate `install-feats`, ordered, its entry in the log naming the
+  feats it installs and the motion it cites; a category, the `group` of
+  a feat's `feat.toml`, installs each of its feats not yet installed.
+  What the build holds is the catalogue, `circle.catalogue`, which
+  `cella migrate` writes from each feat's `feat.toml`: a feat in it and
+  not installed is available. Core is always installed, and so is a
+  feat its `feat.toml` marks `builtin`; neither is installed by motion,
+  and none is retired. `circle.installed()` reads what is installed
+  ([installing](../../apps/org/core/feats/circle/index.md#installing)).
+- *accepted*: it is upgraded by a policy adopted by motion.
 - *accepted*: hard requirements form a DAG; a graft onto another
   module's feat is conditional on that module.
 - *accepted*: two installed feats sharing a name are aliased at

@@ -35,6 +35,8 @@ so no action of it is declared.
 | hidden | `circle`, `feat` | a menu item of the layout a circle other than the root hides |
 | known | `feat` | a feature the coop had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
 | enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
+| catalogue | `feat`, `category`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `group` as `category`, and `builtin` ([installing](#installing)) |
+| installed_feat | `feat` | a feat of the catalogue the coop installed by motion |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
 
 A **power** is the id of something a write needs, such as `issue-invoice`
@@ -549,6 +551,52 @@ motion of the assembly, and says beside each value, as it is typed,
 whether it exposes personal data and why, in the disclosure study's
 words ([the circles in the shell](../../../feats/motion/index.md#the-circles-in-the-shell)).
 
+## Installing
+
+A coop installs a feat, or a whole category, by motion. A feat is
+**available** where the build holds it and the coop has not installed
+it, and **installed** once it has; core is always installed, and so is
+a feat its `feat.toml` marks `builtin`, the coop's register and its
+motions, its files and its imports, so neither is installed by motion
+and none is retired. What the build holds is the **catalogue**,
+`circle.catalogue`, a registry `cella migrate` writes whole from the
+`feat.toml` of each feat it migrates: the feat, its `group` as its
+**category**, and whether it is `builtin`. What the coop installed is
+`circle.installed_feat`, a row a feat. `circle.installed()` reads both:
+core's three, and every feat of the catalogue `builtin` or installed;
+`circle.available()` the feats of the catalogue not installed, and
+`circle.categories()` the categories of the catalogue's feats not
+`builtin`, each in the order of its name.
+
+An install names feats and categories, separated by commas,
+`circle.named(names)` reading them into feats: a name is a feat of the
+catalogue first, else a category, every feat of it not `builtin`. It
+installs those of them not installed. `circle.install_flaw(names,
+installed)` judges it against the feats installed: something named,
+each name a feat or a category of the catalogue, none a feat always
+installed, and a feat among them available; refused, it names what
+would fix it, `report is installed already: install one of meeting,
+proposal, or a category, office, governance`. It is decided by motion
+alone: an `install-feat` action of a motion of a circle holding
+`install-feats` over the root, carried out at its close by
+`circle:circle:install`, ordered, since an install changes what every
+later write of the layout judges ([features](#features)). Its entry
+carries the names, the feats it installed, `feats`, and those installed
+before it, `was`, which its handler reads in the write's transaction;
+`circle.installs` judges it as written, `install_flaw` against `was`,
+its `feats` those the names name that `was` lacks, and the coop's
+installed now `was` and `feats` together; it folds by
+`circle.fold_install`. Membership-motion registers the action, judges
+it at the proposal and again as it is written, that the cited motion
+carries it ([membership-motion](../../../grafts/membership-motion/index.md#circles)).
+
+A feat installed since the layout was last arranged waits in the
+layout's default group until the arranger places it, as every feature
+the layout does not know does; and a circle enables it as any other
+([features](#features)). A feat available is enabled in no circle, so
+its write naming a circle is refused by the guard of enabling. Lanterne
+installs every category at its founding (`circle.toml`'s `install`).
+
 ## Features
 
 The coop lays its features out once, and each circle shows what it
@@ -556,8 +604,9 @@ uses of that layout. A **feature** is a feat the coop has installed,
 named by its schema, or one of core's own collections, which are no
 feat: `circle`, its circles and mandates, `person`, its people, and
 `policy`, its register. Which are installed `circle.installed()` reads:
-core's three, and every feat that owns a power in `cella.power`, which
-every feat the composition root lists does; a graft is never one. So
+core's three, and every feat of the catalogue the coop installed or
+its `feat.toml` marks `builtin` ([installing](#installing)); a graft is
+never one. So
 there are two things a circle says of a feature, apart: what its
 sidebar shows, and what it enables. The coop's **layout** is its menu:
 it lists **menu items**, each one collection of a feature,
@@ -1056,6 +1105,7 @@ tenure changes who holds the role, never what it holds.
 | `POST /api/circle/show` | ordered | a group a circle shows or not, by motion: one row, from what it was |
 | `POST /api/circle/hide-item` | ordered | a menu item a circle hides or not, by motion: one row, from what it was |
 | `POST /api/circle/enable` | ordered | a feature a circle enables or not, by motion: one row, from what it was |
+| `POST /api/circle/install` | ordered | feats, or a category, the coop installs, by motion: what was installed changes what the layout knows |
 | `POST /api/circle/group.show` | ordered | a group a circle shows or not, at once, by whoever holds `arrange-features` over it |
 | `POST /api/circle/item.hide` | ordered | a menu item a circle hides or not, at once, by whoever holds `arrange-features` over it |
 | `POST /api/circle/feature.enable` | ordered | a feature a circle enables or not, at once, by whoever holds `arrange-features` over it |
@@ -1148,6 +1198,7 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
 | arrange | `arrange-features`, a collective mandate covering the root: the motion it cites arranges the coop's layout so | the assembly, by motion |
 | feature.arrange | `arrange-features`, a mandate on a seat covering the root | none in Lanterne: the assembly arranges it by motion |
 | show, hide-item, enable | `arrange-features`, a collective mandate covering the circle: the motion it cites sets this row so | the circle itself, by its own motion, for every circle but Hiring, whose coordination does; the assembly any |
+| install | `install-feats`, a collective mandate covering the root: the motion it cites installs these feats | the assembly, by motion |
 | group.show, item.hide, feature.enable | `arrange-features`, a mandate on a seat covering the circle | a circle's lead, their own circle's |
 | role.make, role.amend | `amend-circle`, a collective mandate: the motion it cites makes or changes this role so | the assembly, by motion |
 | message | `discuss`, held in the circle | the circle's participants |
@@ -1310,6 +1361,8 @@ the state before it (`sql/011-folds.sql`,
   (`circle.fold_enable`) set whether the circle enables the feature
   its entry names; each refuses where what its entry says the row was
   is not the circle's.
+- `circle:circle:install` (`circle.fold_install`) installs the feats
+  its entry names; it refuses where one of them is installed already.
 - `circle:seat:add` (`circle.fold_seat_add`) inserts the seat by the id
   its entry carries, from the entry's day: a tenure of the role it
   names, or a membership of the circle where it names none, so a seat

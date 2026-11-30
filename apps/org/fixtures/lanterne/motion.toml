@@ -442,6 +442,12 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adop
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
 
+# The feats the coop runs are installed by the assembly, by motion: one
+# at a time or a whole category at once.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion", takes = "scop-sarl-fr:install-feats" }
+
 # The founders decided it: the four members since 1 March 2021, each
 # seated in the assembly that day, consented, Paul among them.
 [[motion.vote]]

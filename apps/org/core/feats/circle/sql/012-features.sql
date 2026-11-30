@@ -54,6 +54,24 @@ CREATE TABLE circle.hidden (
   PRIMARY KEY (circle, feat)
 );
 
+-- The catalogue: the feats the build holds, a registry `cella migrate`
+-- writes whole from the `feat.toml` of each feat it migrates, its `group`
+-- as its category, and whether it is `builtin`, always installed. A feat
+-- of it the coop has not installed is available.
+CREATE TABLE circle.catalogue (
+  feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$'),
+  category text NOT NULL CHECK (category ~ '^[a-z]+$'),
+  builtin boolean NOT NULL
+);
+
+COMMENT ON TABLE circle.catalogue IS 'registry: the feats the build holds, written by cella migrate from each feat.toml, the same in every scope';
+
+-- A feat of the catalogue the coop installed, by motion
+-- (`016-install.sql`).
+CREATE TABLE circle.installed_feat (
+  feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$')
+);
+
 -- A feature the coop had installed when its layout was last arranged:
 -- one the layout lists, or leaves out and so enables nowhere. One
 -- installed since, which it does not hold, waits in the default group.
@@ -70,19 +88,37 @@ RETURN 'New';
 
 -- The features the coop installed: core's collections a circle shows
 -- or not, its circles and mandates, its people and its register, and
--- every feat, each owning a power in `cella.power`, as a graft's
--- hyphenated name never is one.
+-- every feat of the catalogue `builtin` or installed by motion, in the
+-- order of their names; a graft is never one.
 CREATE FUNCTION circle.installed() RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT f FROM (
     SELECT unnest(ARRAY['circle', 'person', 'policy'])
     UNION
-    SELECT p.owner FROM cella.power p WHERE p.owner ~ '^[a-z]+$'
+    SELECT c.feat FROM circle.catalogue c
+    WHERE c.builtin OR c.feat IN (SELECT i.feat FROM circle.installed_feat i)
   ) x(f)
   ORDER BY f;
 END;
 
+-- The feats of the catalogue the coop has not installed, in the order of
+-- their names.
+CREATE FUNCTION circle.available() RETURNS SETOF text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT c.feat FROM circle.catalogue c
+  WHERE NOT c.builtin AND c.feat NOT IN (SELECT i.feat FROM circle.installed_feat i)
+  ORDER BY c.feat;
+END;
+
+-- The categories of the catalogue's feats a motion installs, those not
+-- `builtin`, in the order of their names.
+CREATE FUNCTION circle.categories() RETURNS SETOF text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT DISTINCT c.category FROM circle.catalogue c WHERE NOT c.builtin ORDER BY c.category;
+END;
 -- The feature a menu item `feature.collection` is a collection of, as
 -- `circle` is of `circle.mandates`.
 CREATE FUNCTION circle.feature_of(entry text) RETURNS text
@@ -549,6 +585,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 GRANT SELECT ON circle.feature_group, circle.feature, circle.shown, circle.hidden, circle.known TO cella_app, cella_guards;
 GRANT INSERT, UPDATE, DELETE ON circle.feature_group, circle.feature TO cella_app;
 GRANT INSERT, DELETE ON circle.known TO cella_app;
+GRANT SELECT ON circle.catalogue, circle.installed_feat TO cella_app, cella_guards;
+GRANT INSERT ON circle.installed_feat TO cella_app;
 GRANT INSERT, DELETE ON circle.shown, circle.hidden TO cella_app;
 
 -- The layout is the coop's, read by everyone in it, as every sidebar
@@ -567,6 +605,12 @@ CREATE POLICY registry_guards ON circle.feature FOR SELECT TO cella_guards USING
 ALTER TABLE circle.known ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY registry ON circle.known TO cella_app USING (true) WITH CHECK (true);
 CREATE POLICY registry_guards ON circle.known FOR SELECT TO cella_guards USING (true);
+ALTER TABLE circle.catalogue ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.catalogue TO cella_app USING (true) WITH CHECK (true);
+CREATE POLICY registry_guards ON circle.catalogue FOR SELECT TO cella_guards USING (true);
+ALTER TABLE circle.installed_feat ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.installed_feat TO cella_app USING (true) WITH CHECK (true);
+CREATE POLICY registry_guards ON circle.installed_feat FOR SELECT TO cella_guards USING (true);
 ALTER TABLE circle.shown ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.shown TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR circle = ANY ((SELECT circle.own())::text[])

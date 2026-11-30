@@ -158,6 +158,23 @@ effect a row requires of it. An effect whose actor is not its
 decision's breaks the log at that entry, as one whose cause hash is
 altered does.
 
+## References
+
+Org's core keeps the reference index beside the notary
+(`sql/021-refs.sql`), one row per Ref a record stores
+([architecture](../../../../_corpus/doc/architecture.md#references)):
+
+| SQL | What |
+|---|---|
+| `cella.ref_kind`, `cella.lets_refer(kind, owner)` | the kinds of record a Ref may name or be stored on, each a collection by the name its address takes, `tasks`, and the slice keeping it, declared by that slice from its migration, a superuser's |
+| `cella.ref_role`, `cella.lets_ref(kind, role, label, owner)` | the roles a record of a kind stores Refs in, each with the words the record a Ref points at shows the one storing it by in its Linked from, "embeds it", declared by the slice storing them from its migration, a superuser's |
+| `cella.ref` | one row per stored Ref, `(from_kind, from_id, role, to_kind, to_id, entry)`, `entry` the one that first stored it, indexed by what it points at; no role reads it but its owner's |
+| `cella.refs()`, `cella.restate_refs(n, refs)` | the log's trigger and what it runs: a settled entry whose logged payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role": "<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that record's Refs in that role, restates them as it is appended, by `submit`, by `follow` or copied into a fold's database, dropping those it no longer lists and adding those it does, each kept with the entry that first stored it. A Ref of no `<kind>/<id>` shape, from a kind and role no slice declares, or to a kind none keeps, raises SQLSTATE `09000` naming it and the declaration that would allow it, so the write is refused |
+| `cella.linking(kind, id)` | the Refs to one record, newest first, each by the record storing it, its role, the role's words and its entry; the app's, which the web shell asks only of a record its reader has read, resolving each record it names as the reader |
+
+The index is no state table: the log alone writes it, so a fold makes it
+again entry for entry, and no fold registers it.
+
 ## Bound
 
 A write's state lands only inside a transaction `cella.begin` opened and `cella.submit` settled, its effects' state with it. `begin(op, actor, device)` opens it, once per transaction, before any state: a second is refused, and `submit` refuses a write not begun or begun as another op, actor or device. Until the transaction ends, it may write the registered state tables; at commit (and at `PREPARE TRANSACTION`) it is refused unless its verdict was appended, so a handler that skips `submit` commits nothing. Both follow savepoints: one rolled back past the begin undoes it, and one rolled back past the verdict undoes the verdict, so the commit is refused; a released one hands both to its parent.

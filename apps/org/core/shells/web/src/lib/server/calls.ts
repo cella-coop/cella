@@ -277,8 +277,29 @@ export const item = {
       refused: who.actor ? await judging(db, name, await owning(db, name, id, found)) : {},
       made: (await made(db, [id]))[id] ?? null,
       jumps: await jumps(db, name, id, who),
+      linking: await linking(db, name, id),
     }
   },
+}
+
+// What links to a record, its Linked from: the Refs to it the reference
+// index keeps, each resolved through its collection's own read of one
+// item as the reader, so a record they read shows by its title and links
+// to its page, and one they do not, or of a collection pruned away, shows
+// as Restricted by its role's words alone, never its id, kind or title.
+// Asked only of a record the reader has read.
+export async function linking(db: Db, name: string, id: string): Promise<{ label: string; sub: string; href?: string; collection?: string }[]> {
+  const { rows } = await db.query<{ from_kind: string; from_id: string; label: string }>('SELECT from_kind, from_id, label FROM cella.linking($1, $2)', [name, id])
+  return Promise.all(
+    rows.map(async (r) => {
+      const one = mounted(r.from_kind)?.collection.item
+      const found = one ? await one(db, r.from_id, new URLSearchParams()) : null
+      const page = owned(r.from_kind)?.page
+      return found
+        ? { label: page?.title(found) || r.from_id, sub: r.label, href: `/${r.from_kind}/${encodeURIComponent(r.from_id)}`, collection: r.from_kind }
+        : { label: 'Restricted', sub: r.label }
+    }),
+  )
 }
 
 // Whether the reader reads a record, as its page's own read judges it:

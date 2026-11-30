@@ -12,7 +12,8 @@
   // holds, or what a record is to this one (`sub`), quiet. A record
   // wears its collection's icon in its own ink, its collection read from
   // its link where it names none. A long list shows its first few and
-  // Show N more.
+  // Show N more. A record the reader does not read links nowhere,
+  // quiet: Restricted, by what it is to this one alone.
   let { items }: { items: Link[] } = $props()
   const shell = useShell()
   const state = useRelated()
@@ -78,6 +79,12 @@
   a:hover,
   .more:hover {
     background: var(--hover);
+  }
+  a:not([href]) {
+    color: var(--text-muted);
+  }
+  a:not([href]):hover {
+    background: none;
   }
   .more {
     width: 100%;

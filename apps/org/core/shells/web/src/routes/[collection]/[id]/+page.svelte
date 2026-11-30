@@ -214,6 +214,7 @@
       figures={v.figures}
       history={v.history}
       related={v.related}
+      linking={data.linking}
       activity={v.activity}
       actions={v.writes.length ? header : undefined}
       comment={v.comment ? commenting : undefined}

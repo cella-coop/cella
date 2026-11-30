@@ -787,7 +787,16 @@ draws.
   body's `canon` says, is no panel and no heading but only a quiet "Add
   a note", a subtle button at the column's inset, and is the editor in
   its panel once someone writes or presses it), as an invoice's Lines,
-  Payments and Project, then its Notes; then the Activity. **A heading
+  Payments and Project, then its Notes; then the Activity. After
+  its slices' panels, in either layout, comes **Linked from**
+  (`linking`), the records whose Refs point at this one as the
+  reference index keeps them
+  ([references](../../../../_corpus/doc/architecture.md#references)):
+  one line each, as Related draws its records, its collection's icon
+  and its title linking to its page, and quiet at its end its role's
+  words, "embeds it"; a record the reader does not read is one line,
+  Restricted, by its role's words alone, linking nowhere. A record
+  nothing links to shows no Linked from. **A heading
   heads content** (the operator, 19 Nov): the Activity's shows only
   over an event or a thread, the comment box standing alone where there
   is neither; Related, a drawer's section and the Figures panel draw

@@ -795,6 +795,48 @@ their seats and the rights they hold as a person (`circle_person.holds`,
 table of a core feat it joins only so, and `tools/sql-check.mjs`
 refuses any other alteration (`tools/_tests/core.test.mjs`).
 
+### References
+
+A **Ref** is a typed pointer to a record of any feat: its kind, the
+collection it is a row of, and its id, written `<kind>/<id>` as the
+record's address is, `tasks/t-3`. A feat that stores a generic Ref, a
+record that is "about", "against" or "from" another, needs no link
+table and no graft to the feat it points at, so a plugin can build on
+it. **Core keeps a reference index**, one row per stored Ref, from, to,
+role and the entry that stored it (`cella.ref`), beside the notary in
+org's core SQL ([the notary](../../apps/org/core/notary/index.md#references)).
+It is written by the log, never by a handler: an entry whose logged
+payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
+"<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that
+record's Refs in that role, replaces the index's rows for each record
+and role it names as the entry is appended, keeping the entry that first
+stored a Ref that stays, so a command stores its Refs by saying them in
+its payload, and an empty `to` drops them. The index is no state table:
+the log alone makes it, so a fold, copying the log into a fresh
+database, makes it again, entry for entry.
+
+- *enforced* (the index at run time; `cella test e2e refs`): **Refs are
+  declared.** A slice declares each kind of record it keeps
+  (`cella.lets_refer(kind, owner)`) and each role a record of a kind
+  stores Refs in, with the words the record they point at shows it by
+  (`cella.lets_ref(kind, role, label, owner)`), from its migration; an
+  entry storing a Ref from a record whose kind and role no slice
+  declares, or to a kind none keeps, is refused, naming the Ref and the
+  declaration that would allow it, and the write with it.
+- *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
+  The app reads the index only through `cella.linking(kind, id)`, the
+  Refs to one record, and the web shell resolves each through its
+  collection's own read of one item, as the reader: a record they read
+  shows by its title and links to its page, and one they do not shows
+  as restricted, by its role alone, never its id, its kind or its
+  title.
+
+Every record's overview ends its panels with **Linked from**, the
+records whose Refs point at it, each by its collection's icon and
+title and, quiet, what it is to this one, its role's words; a list
+longer than seven shows its first five. A record nothing links to shows
+no Linked from ([panels](../../apps/org/core/ui/index.md#panels)).
+
 ## What may depend on what
 
 | A package in | may depend on |

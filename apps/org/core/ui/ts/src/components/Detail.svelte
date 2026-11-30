@@ -12,6 +12,7 @@
   import Frame from './PageFrame.svelte'
   import Icon from './Icon.svelte'
   import ChartBar from 'phosphor-svelte/lib/ChartBar'
+  import LinkIcon from 'phosphor-svelte/lib/Link'
   import Heading from './Heading.svelte'
   import Notes from './Notes.svelte'
   import Panel from './Panel.svelte'
@@ -59,6 +60,7 @@
     figures = [],
     history = [],
     related = [],
+    linking = [],
     activity = [],
     actions,
     comment,
@@ -101,6 +103,10 @@
     // keeps them out of its properties: its own History, at the foot.
     history?: Prop[]
     related?: Link[]
+    // What links to the record, the reference index's Refs to it as the
+    // reader resolves them: Linked from, after its slices' panels on the
+    // overview.
+    linking?: Link[]
     activity?: Event[]
     actions?: Snippet
     // The box that adds a comment, under the Activity.
@@ -191,6 +197,11 @@
       </Panel>
     {/if}
     {@render children?.()}
+    {#if first && linking.length}
+      <Panel title="Linked from" icon={LinkIcon} count={linking.length}>
+        <Related items={linking} />
+      </Panel>
+    {/if}
     {#if first && layout === 'panels' && body}
       {#key record}
         <Notes {record} {blank}>{@render body()}</Notes>

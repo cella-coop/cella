@@ -132,11 +132,12 @@ export interface Prop {
 // A line of the drawer's Related: a record it links to, or a jump to the
 // collection `collection` names, filtered to the rows that name the
 // record, wearing that collection's icon and `count`, how many of them
-// the reader sees.
+// the reader sees. A record of Linked from the reader does not read has
+// no `href`: Restricted, linking nowhere.
 export interface Link {
   label: string
   sub?: string
-  href: string
+  href?: string
   collection?: string
   count?: number
 }

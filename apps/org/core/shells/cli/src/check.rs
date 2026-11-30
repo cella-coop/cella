@@ -69,6 +69,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             }
             Part::Pruned => {
                 pruned::build(repo, steps)?;
+                pruned::alone(repo)?;
             }
             Part::Brand => {
                 let mut cmd = repo.node("brand.mjs");

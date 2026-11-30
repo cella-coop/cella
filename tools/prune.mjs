@@ -17,14 +17,27 @@
 // SQL that reaches past core fails the pruned tree's migration, and a
 // registration or a required effect only a feat makes, its sign-in.
 //
-// node tools/prune.mjs <repo> <into>
+// With `--keep <feat>` it keeps that one feat, `apps/org/feats/<feat>`,
+// and still leaves out every other feat and every graft, so the tree is
+// core and that feat alone: a feat that imports another feat or a graft
+// is refused, and `cella check pruned` type-checks each feat on its own
+// (architecture.md, "Removing a feat").
+//
+// node tools/prune.mjs <repo> <into> [--keep <feat>]
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
-const [repo, into] = process.argv.slice(2)
-if (!repo || !into) {
-  console.error('usage: node tools/prune.mjs <repo> <into>')
+const args = process.argv.slice(2)
+const at = args.indexOf('--keep')
+const keep = at < 0 ? null : args.splice(at, 2)[1]
+const [repo, into] = args
+if (!repo || !into || (at >= 0 && !keep)) {
+  console.error('usage: node tools/prune.mjs <repo> <into> [--keep <feat>]')
+  process.exit(2)
+}
+if (keep && !existsSync(join(repo, 'apps/org/feats', keep, 'feat.toml'))) {
+  console.error(`prune: no feat ${keep} in apps/org/feats`)
   process.exit(2)
 }
 
@@ -55,7 +68,8 @@ const EMPTIED = {
 }
 
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
-const pruned = (rel) => PRUNED.some((p) => rel === p || rel.startsWith(`${p}/`))
+const kept = keep ? `apps/org/feats/${keep}` : null
+const pruned = (rel) => !(kept && (rel === kept || rel.startsWith(`${kept}/`))) && PRUNED.some((p) => rel === p || rel.startsWith(`${p}/`))
 
 function walk(dir, out, keep) {
   for (const name of readdirSync(dir).sort()) {
@@ -137,4 +151,4 @@ if (errors.length) {
   console.error(`${errors.length} import(s) of a pruned slice; core and the shell stand without every slice above core`)
   process.exit(1)
 }
-console.log(`pruned ${gone.size} packages, kept ${after.size}`)
+console.log(`pruned ${gone.size} packages, kept ${after.size}${keep ? `, ${keep} among them` : ''}`)

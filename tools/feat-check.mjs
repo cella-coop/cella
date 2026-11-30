@@ -89,6 +89,8 @@ const grafted = (dir) => listed(dir, 'grafts')
 // The feats a feat must be installed with, checked at install and never
 // an import: `requires = ["account"]`.
 const required = (dir) => listed(dir, 'requires')
+// The categories a feat may name, by who in the coop uses it.
+const categories = ['governance', 'business', 'operations', 'people', 'finance', 'office']
 // The category a feat.toml names: `category = "finance"`.
 const category = (dir) => readFileSync(join(repo, dir, 'feat.toml'), 'utf8').match(/^category\s*=\s*"([^"]*)"/m)?.[1] ?? ''
 
@@ -340,8 +342,8 @@ const apps = existsSync(join(repo, 'apps')) ? readdirSync(join(repo, 'apps')).ma
 for (const app of apps) {
   const seen = new Map()
   for (const d of descendants(app)) {
-    if (!category(d)) {
-      fail(`${d}/feat.toml: names no category; each feat names the category a coop finds it in (architecture.md, "Feat flags")`)
+    if (!categories.includes(category(d))) {
+      fail(`${d}/feat.toml: names ${category(d) ? `the category ${category(d)}, none of ${categories.join(', ')}` : 'no category'}; each feat names the category a coop finds it in (architecture.md, "Feat flags")`)
     }
     for (const r of required(d)) {
       if (r === basename(d) || !descendants(app).some((x) => basename(x) === r)) {
@@ -502,12 +504,22 @@ const reach = (dir, pkg, spec) =>
     const to = name && byName.get(name)
     return to && onTree.includes(to) ? [{ name, to, sub: `.${m[2] ?? ''}` }] : []
   })
+// A slice's contract, what a graft may import of the feats it joins and
+// of its smaller grafts: what its package exports, `./models`, `./api` and
+// `./bindings`, and a core feat's `.` too, never its app nor a path past
+// these; a package declaring no exports, a slice's three.
+const contract = (dir) => {
+  const exports = manifest(dir).exports ?? { './models': '', './api': '', './bindings': '' }
+  const root = coreFeat(place(dir) ?? {})
+  return Object.keys(typeof exports === 'string' ? { '.': exports } : exports).filter((k) => k !== './app' && (k !== '.' || root))
+}
 // The local names an import clause binds: `X`, `{ a, b as c }`, `* as N`.
 const bound = (clause) =>
   clause.replace(/[{}]/g, ',').split(',').map((s) => s.trim().replace(/^type\s+/, '').replace(/^\*\s+as\s+/, '').split(/\s+as\s+/).pop()).filter((s) => /^[\w$]+$/.test(s))
 for (const dir of onTree) {
   const pkg = manifest(dir)
   const shell = place(dir)?.kind === 'root'
+  const grafting = place(dir)?.kind === 'graft' || Boolean(place(dir)?.graft)
   for (const [key, value] of Object.entries(pkg.imports ?? {})) {
     for (const target of leaves(value).filter((t) => t.startsWith('.'))) {
       if (relative(join(repo, dir), resolve(join(repo, dir), target)).startsWith('..')) {
@@ -522,6 +534,8 @@ for (const dir of onTree) {
       for (const r of foreign(spec)) {
         if (!shell && slice(place(r.to)) && (r.sub === './app' || r.sub.startsWith('./app/'))) {
           fail(`${file}: imports ${spec}, the app of ${r.name}; only a shell imports a slice's app, so use its contract, what it shares in ./bindings`)
+        } else if (grafting && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
+          fail(`${file}: imports ${spec}, past the contract of ${r.name}; a graft imports only the contracts of its feats and of its smaller grafts, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft order")`)
         }
       }
     }

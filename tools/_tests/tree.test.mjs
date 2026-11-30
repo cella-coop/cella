@@ -88,13 +88,14 @@ test('a feat sits flat in its app\'s feats/, never in another feat\'s', () => {
 
 test('each feat names its category, and requires only its app\'s other feats', () => {
   assert.equal(tree({ requires: { motion: ['party', 'membership'] } }), '')
-  const errors = tree({ categories: { party: '' }, requires: { motion: ['motion', 'ledger'] } })
+  const errors = tree({ categories: { party: '', employment: 'finanse' }, requires: { motion: ['motion', 'ledger'] } })
   assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: names no category; each feat names the category a coop finds it in/)
+  assert.match(errors, /apps\/org\/feats\/employment\/feat\.toml: names the category finanse, none of governance, business, operations, people, finance, office/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires motion, which is no other feat of apps\/org/)
   assert.match(errors, /apps\/org\/feats\/motion\/feat\.toml: requires ledger, which is no other feat of apps\/org/)
 })
 
-test('a requirement is checked at install, never an import', () => {
+test('a requirement is never an import', () => {
   const errors = tree({ requires: { motion: ['party'] }, deps: { motion: ['party'] } })
   assert.match(errors, /apps\/org\/feats\/motion\/core\/ts: depends on apps\/org\/feats\/party\/core\/ts, of the feat party it requires; a requirement is checked at install, never an import/)
   assert.doesNotMatch(errors, /a feat imports only core: a graft joins feats/)
@@ -360,6 +361,53 @@ test('only a shell imports a slice\'s app; a graft uses a feat\'s contract, and 
   })
   assert.match(errors, /membership\/core\/ts\/src\/app\/blocks\/Member\.svelte: imports @t\/party\/app, the app of @t\/party; only a shell imports a slice's app/)
   assert.match(errors, /membership-motion\/ts\/src\/app\/index\.ts: imports #motion, the app of @t\/motion; only a shell imports a slice's app/)
+})
+
+test('a graft imports only the contracts of its feats and of its smaller grafts', () => {
+  const g = 'apps/org/grafts/employment-membership-motion/ts/src/api/index.ts'
+  const ok = tree({
+    grafts: {
+      'membership-motion': { at: org, by: 'membership' },
+      'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
+    },
+    files: { [g]: "import { m } from '@t/motion/models'\nimport { a } from '@t/membership/api'\nimport { b } from '@t/employment/bindings'\nimport { j } from '@t/membership-motion/api'\n" },
+  })
+  assert.equal(ok, '')
+  const errors = tree({
+    grafts: {
+      'membership-motion': { at: org, by: 'membership' },
+      'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'membership-motion'] },
+    },
+    files: { [g]: "import { m } from '@t/motion'\nimport { h } from '@t/membership/src/handlers/admit.ts'\nimport { j } from '@t/membership-motion/src/drivers/seat.ts'\nimport { x } from '@t/motion/application/private'\n" },
+  })
+  assert.match(errors, /imports @t\/motion, past the contract of @t\/motion; a graft imports only the contracts of its feats and of its smaller grafts, here \.\/models, \.\/api, \.\/bindings/)
+  assert.match(errors, /imports @t\/membership\/src\/handlers\/admit\.ts, past the contract of @t\/membership/)
+  assert.match(errors, /imports @t\/membership-motion\/src\/drivers\/seat\.ts, past the contract of @t\/membership-motion/)
+  assert.match(errors, /imports @t\/motion\/application\/private, past the contract of @t\/motion/)
+})
+
+test('a feat\'s root export is no contract a graft may import', () => {
+  const errors = tree({
+    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
+    files: {
+      'apps/org/feats/motion/core/ts/package.json': JSON.stringify({ name: '@t/motion', exports: { '.': './src/index.ts', './models': './src/models/index.ts' } }),
+      'apps/org/grafts/membership-motion/ts/src/api/index.ts': "import { x } from '@t/motion'\n",
+    },
+  })
+  assert.match(errors, /membership-motion\/ts\/src\/api\/index\.ts: imports @t\/motion, past the contract of @t\/motion; .* here \.\/models/)
+})
+
+test('a core graft imports only the contracts of the core feats it joins, a library-shaped one\'s `.`', () => {
+  const files = (imports) => ({
+    'apps/org/core/feats/circle/ts/package.json': JSON.stringify({ name: '@t/circle', exports: { './models': './src/models/index.ts', './app': './src/app/index.ts' } }),
+    'apps/org/core/feats/policy/ts/package.json': JSON.stringify({ name: '@t/policy', exports: { '.': './src/index.ts' } }),
+    'apps/org/core/grafts/circle-policy/ts/package.json': JSON.stringify({ name: '@t/circle-policy', dependencies: { '@t/circle': 'workspace:*', '@t/policy': 'workspace:*' } }),
+    'apps/org/core/grafts/circle-policy/ts/src/drivers/mandate.ts': imports,
+  })
+  assert.equal(tree({ files: files("import { c } from '@t/circle/models'\nimport { p } from '@t/policy'\n") }), '')
+  const errors = tree({ files: files("import { c } from '@t/circle'\nimport { p } from '@t/policy/src/index.ts'\n") })
+  assert.match(errors, /circle-policy\/ts\/src\/drivers\/mandate\.ts: imports @t\/circle, past the contract of @t\/circle; .* here \.\/models/)
+  assert.match(errors, /circle-policy\/ts\/src\/drivers\/mandate\.ts: imports @t\/policy\/src\/index\.ts, past the contract of @t\/policy; .* here \./)
 })
 
 test('a conditional `#` import is resolved through every target it names', () => {

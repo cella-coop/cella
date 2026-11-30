@@ -824,6 +824,16 @@ effect only a feat makes, fails one or the other; `tools/_tests/prune.test.mjs`
 holds the negative tests, a core package and the shell each importing a
 feat.
 
+Each feat also stands on core alone, the case that proves it imports
+no other feat and no graft. `cella check pruned` then prunes the app
+once for each feat, keeping that feat and leaving out every other and
+every graft (`tools/prune.mjs --keep <feat>`), refusing the feat's
+package where it still imports one, then installs that tree and
+svelte-checks its shell, whose `tsconfig.json` takes in every package's
+sources, so the feat's code is type-checked against core and nothing
+else; four feats at a time. `prune.test.mjs` holds its negative test, a
+feat kept alone that imports another feat and a graft.
+
 ## Grafts
 
 A graft owns a relationship between feats: its model, its junction table
@@ -863,7 +873,12 @@ sit, never by the folder holding them: placement puts each at or below
 the larger's node today, and the tree moving them changes no graft's
 reach.
 Nothing else: no graft of equal or higher order, and no graft that joins a
-feat it does not. Relationships compose upward, so a higher graft builds on
+feat it does not. Of the feats it joins and of its smaller grafts, a
+graft, a core graft among them, imports only their contract, what
+their package exports but its app, `./models`, `./api` and `./bindings`,
+or a library-shaped core feat's `.`: never a slice's `./app`, which
+only a shell imports, nor a path past those; `cella check feats`
+refuses any other import, as `tree.test.mjs` holds. Relationships compose upward, so a higher graft builds on
 lower ones and no lower graft ever depends on one above it. Migrations run
 a node's grafts lowest order first, after every node below it, so a lower
 graft at a nested node is in before the graft above that reads it.

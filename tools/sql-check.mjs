@@ -2086,16 +2086,25 @@ const extension = (repo, dir) =>
 export function placed(repo, apps) {
   const dirs = new Set(owners(repo, apps).map((o) => o.dir))
   const errors = []
+  // A plugin holds no memory, so no SQL sits anywhere in it, in a sql/
+  // directory or not (architecture.md, "Graft or plugin").
+  const inPlugin = (path) => {
+    const m = path.match(/^(.*)\/plugins\/[^/]+\//)
+    return Boolean(m) && existsSync(join(repo, m[1], 'feat.toml'))
+  }
+  const noSql = (path) => `${path}: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")`
   const visit = (dir) => {
     for (const name of readdirSync(join(repo, dir), { withFileTypes: true })) {
       const path = join(dir, name.name)
       if (name.isFile() && name.name.endsWith('.sql') && basename(dir) !== 'sql') {
-        errors.push(`${path}: SQL sits in a sql/ directory, where the SQL check reads it`)
+        errors.push(inPlugin(path) ? noSql(path) : `${path}: SQL sits in a sql/ directory, where the SQL check reads it`)
       }
       if (!name.isDirectory() || ['node_modules', 'target'].includes(name.name)) {
         continue
       }
-      if (name.name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
+      if (name.name === 'sql' && inPlugin(`${path}/`)) {
+        errors.push(noSql(path))
+      } else if (name.name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
         errors.push(`${path}: SQL sits in a node's core/sql/, a core feat's core/feats/<feat>/sql/, a feat's core/sql/ or a graft's sql/`)
       }
       visit(path)

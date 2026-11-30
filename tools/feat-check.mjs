@@ -22,9 +22,12 @@
 //                     ancestors; the grafts that join a proper subset of
 //                     its feats, found by name wherever they sit (the
 //                     graft order)
+//   a plugin          the contracts of its owner and its host and its
+//                     app's core, and no graft; only a node's root depends
+//                     on it
 //   a node's root     its own core and ancestors' cores, the cores and
-//                     roots of the feats below it, the grafts at or below
-//                     it
+//                     roots of the feats below it, the grafts and plugins
+//                     at or below it
 //
 // The packages in packages/ stand outside the tree. The brand depends on
 // no package of the repository, and any package may depend on it; the
@@ -67,7 +70,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { checkSql, placed, schemaName, undeclared, unowned, unread, definers, executes, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
-import { checkUi } from './ui-check.mjs'
+import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
@@ -143,6 +146,10 @@ const place = (dir) => {
   if (basename(dirname(up)) === 'grafts' && isNode(dirname(dirname(up)))) {
     return { kind: 'graft', node: dirname(dirname(up)), name: basename(up) }
   }
+  // A plugin, `plugins/<owner>-<host>/<lang>`: a tie that holds no memory.
+  if (basename(dirname(up)) === 'plugins' && isNode(dirname(dirname(up)))) {
+    return { kind: 'plugin', node: dirname(dirname(up)), name: basename(up) }
+  }
   if (isNode(up)) {
     return { kind: 'root', node: up }
   }
@@ -188,10 +195,16 @@ const allowed = (from, to) => {
     return (to.kind === 'core' && (lineage.includes(to.node) || cores.includes(to.node)))
       || (to.kind === 'graft' && appOf(to.node) === appOf(from.node) && lower(from, to))
   }
+  if (from.kind === 'plugin') {
+    // Its owner's and host's cores and their ancestors', and no graft.
+    const tied = from.name.split('-').map((f) => named(from.node, f)).filter(Boolean)
+    const cores = tied.flatMap((t) => [t, ...ancestors(t)])
+    return to.kind === 'core' && (lineage.includes(to.node) || cores.includes(to.node))
+  }
   const under = descendants(from.node)
   return (to.kind === 'core' && (lineage.includes(to.node) || under.includes(to.node)))
     || (to.kind === 'root' && under.includes(to.node))
-    || (to.kind === 'graft' && below(to.node, from.node))
+    || ((to.kind === 'graft' || to.kind === 'plugin') && below(to.node, from.node))
 }
 
 // Every package directory: rs/ or ts/ under apps/, and each shell in a
@@ -254,7 +267,7 @@ if (existsSync(join(repo, 'Cargo.toml'))) {
 
 for (const dir of dirs) {
   if (!place(dir)) {
-    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft or a node's root`)
+    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft, a plugin or a node's root`)
   }
 }
 for (const [a, b] of edges) {
@@ -329,6 +342,32 @@ for (const node of nodes) {
       fail(`${node}/grafts/${g}: no feat it joins declares it in its feat.toml`)
     }
   }
+  // Plugins: named by their owner and their host, two feats below the
+  // node, at the lowest node that holds both, and never where a graft
+  // holds the same tie. No feat declares one.
+  const pdir = join(repo, node, 'plugins')
+  for (const t of existsSync(pdir) ? readdirSync(pdir) : []) {
+    const parts = t.split('-')
+    if (parts.length !== 2 || parts[0] === parts[1]) {
+      fail(`${node}/plugins/${t}: a plugin is named by its owner and its host, two feats, <owner>-<host>`)
+      continue
+    }
+    const tied = parts.map((part) => named(node, part))
+    parts.filter((part, i) => !tied[i]).forEach((part) => fail(`${node}/plugins/${t}: ties ${part}, which is not a feat below ${node}`))
+    if (tied.every(Boolean)) {
+      const [a, b] = tied
+      if (below(a, b) || below(b, a)) {
+        fail(`${node}/plugins/${t}: ties ${basename(a)} and ${basename(b)}, nested in it; a child inherits its parent's core`)
+      }
+      const lowest = kids.find((k) => below(a, k) && below(b, k))
+      if (lowest) {
+        fail(`${node}/plugins/${t}: both feats it ties are below ${lowest}; a plugin sits at the lowest node that holds them, as a graft does`)
+      }
+    }
+    if (present.includes(t)) {
+      fail(`${node}/plugins/${t}: the graft ${t} holds this tie; where a plugin would share a graft's name, the graft holds it (architecture.md, "Graft or plugin")`)
+    }
+  }
   for (const kid of kids) {
     for (const g of grafted(kid).filter((g) => !g.split('-').includes(basename(kid)))) {
       fail(`${kid}: declares ${g}, which does not join it; the feat that extends declares a graft`)
@@ -377,7 +416,11 @@ for (const app of apps) {
   // `./serve.ts` itself or through a helper beside it, has one, since its
   // imports do not say whose pages it drives (architecture.md, "Tests").
   const e2e = join(app, 'core/shells/web/_e2e')
-  const slices = new Set([...held, ...descendants(app).map((d) => basename(d)), 'all', 'core'])
+  const tied = [app, ...descendants(app)].flatMap((n) => {
+    const d = join(repo, n, 'plugins')
+    return existsSync(d) ? readdirSync(d) : []
+  })
+  const slices = new Set([...held, ...tied, ...descendants(app).map((d) => basename(d)), 'all', 'core'])
   const helpers = (file) => [...readFileSync(join(repo, e2e, file), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([^'"]+)['"]/g)].map((m) => m[1])
   const drives = (file, seen = new Set()) => {
     seen.add(file)
@@ -505,7 +548,7 @@ const reach = (dir, pkg, spec) =>
     return to && onTree.includes(to) ? [{ name, to, sub: `.${m[2] ?? ''}` }] : []
   })
 // A slice's contract, what a graft may import of the feats it joins and
-// of its smaller grafts: what its package exports, `./models`, `./api` and
+// of its smaller grafts, and a plugin of its owner and its host: what its package exports, `./models`, `./api` and
 // `./bindings`, and a core feat's `.` too, never its app nor a path past
 // these; a package declaring no exports, a slice's three.
 const contract = (dir) => {
@@ -520,6 +563,7 @@ for (const dir of onTree) {
   const pkg = manifest(dir)
   const shell = place(dir)?.kind === 'root'
   const grafting = place(dir)?.kind === 'graft' || Boolean(place(dir)?.graft)
+  const plugging = place(dir)?.kind === 'plugin'
   for (const [key, value] of Object.entries(pkg.imports ?? {})) {
     for (const target of leaves(value).filter((t) => t.startsWith('.'))) {
       if (relative(join(repo, dir), resolve(join(repo, dir), target)).startsWith('..')) {
@@ -534,6 +578,8 @@ for (const dir of onTree) {
       for (const r of foreign(spec)) {
         if (!shell && slice(place(r.to)) && (r.sub === './app' || r.sub.startsWith('./app/'))) {
           fail(`${file}: imports ${spec}, the app of ${r.name}; only a shell imports a slice's app, so use its contract, what it shares in ./bindings`)
+        } else if (plugging && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
+          fail(`${file}: imports ${spec}, past the contract of ${r.name}; a plugin imports only the contracts of its owner and its host, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft or plugin")`)
         } else if (grafting && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
           fail(`${file}: imports ${spec}, past the contract of ${r.name}; a graft imports only the contracts of its feats and of its smaller grafts, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft order")`)
         }
@@ -573,7 +619,7 @@ const declares = (text) =>
     names.split(',').some((n) => ['confluent', 'bounded', 'ordered', 'Actions'].includes(n.replace(/^\s*type\s+/, '').trim())))
 for (const dir of byName.values()) {
   const p = place(dir)
-  if (!p || (appCore(p) && !acts(dir))) {
+  if (!p || p.kind === 'plugin' || (appCore(p) && !acts(dir))) {
     continue
   }
   const own = join(dir, 'src', 'models', 'actions.ts')
@@ -591,6 +637,28 @@ for (const dir of byName.values()) {
   for (const [, action] of readFileSync(join(repo, own), 'utf8').matchAll(/^\s*'([^']+)':/gm)) {
     if (action.split(':').length !== 3 || action.split(':')[0] !== name) {
       fail(`${own}: ${action} is not an action of ${name}, <${name}>:<entity>:<verb>`)
+    }
+  }
+}
+
+// A plugin holds no memory: no commands, no action declared by its
+// `models/actions.ts` or by an import of the labels; no handlers, no
+// `handlers/` layer; and no state, no `drivers/` layer, no
+// `models/status.ts` and no module-level mutable state. Its SQL is
+// sql-check's to refuse (architecture.md, "Graft or plugin").
+for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin')) {
+  const why = `a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft (architecture.md, "Graft or plugin")`
+  for (const file of sources(dir)) {
+    const rel = relative(join(repo, dir), join(repo, file))
+    const text = readFileSync(join(repo, file), 'utf8')
+    if (rel === 'src/models/actions.ts' || rel === 'src/models/ops.ts' || declares(text)) {
+      fail(`${file}: declares a command; ${why}`)
+    } else if (layer(rel) === 'handlers') {
+      fail(`${file}: is a handler; ${why}`)
+    } else if (layer(rel) === 'drivers' || rel === 'src/models/status.ts') {
+      fail(`${file}: keeps state; ${why}`)
+    } else if (mutable(file, text)) {
+      fail(`${file}: keeps module-level mutable state; ${why}`)
     }
   }
 }
@@ -631,6 +699,10 @@ if (sql) {
     } else if (p?.kind === 'core') {
       const lib = basename(dirname(dir)) === 'core' ? basename(p.node) : basename(dirname(dir))
       found.foreign.push(...await scanTs(repo, dir, lib, schemaName(lib), { notary: lib === 'notary', writer }))
+    } else if (p?.kind === 'plugin') {
+      // A plugin holds no memory and writes no SQL: every write in its
+      // src is refused, as the shell's is.
+      found.foreign.push(...await scanTs(repo, dir, p.name, null))
     } else if (p?.kind === 'root') {
       // The shell owns no schema and writes no SQL: every write in its
       // src is refused, of a slice's table or of cella.*.

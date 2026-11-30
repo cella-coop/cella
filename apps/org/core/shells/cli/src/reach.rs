@@ -33,7 +33,7 @@ pub enum Reach {
 }
 
 /// The slices of the app at `app`, from its `feat.toml`s and its nodes'
-/// `grafts/`, at every depth.
+/// `grafts/` and `plugins/`, at every depth.
 pub fn tree(app: &Path) -> Tree {
     let mut out = Tree::new();
     node(app, &[], &mut out);
@@ -50,7 +50,10 @@ fn node(dir: &Path, lineage: &[String], out: &mut Tree) {
         out.insert(name, mine.iter().cloned().collect());
         node(&path, &mine, out);
     }
-    for (name, _) in entries(&dir.join("grafts")) {
+    for (name, _) in entries(&dir.join("grafts"))
+        .into_iter()
+        .chain(entries(&dir.join("plugins")))
+    {
         let feats = joined(&name, lineage);
         out.insert(name, feats);
     }
@@ -214,7 +217,7 @@ pub fn touched(rel: &str) -> Reach {
                     lineage.push(parts[i + 1].to_owned());
                     i += 2;
                 }
-                "grafts" => {
+                "grafts" | "plugins" => {
                     return Reach::Slices([parts[i + 1].to_owned()].into());
                 }
                 _ => break,
@@ -364,6 +367,14 @@ mod tests {
         );
         assert_eq!(
             touched("apps/org/feats/party/grafts/a-b/sql/x.sql"),
+            slices(&["a-b"])
+        );
+        assert_eq!(
+            touched("apps/org/plugins/task-event/ts/src/index.ts"),
+            slices(&["task-event"])
+        );
+        assert_eq!(
+            touched("apps/org/feats/party/plugins/a-b/ts/x.ts"),
             slices(&["a-b"])
         );
     }

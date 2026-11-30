@@ -98,6 +98,11 @@ a proper subset of them.**
   order and declared in the `feat.toml` of the feat that extends.
 - *convention*: prefer pairs; three or more feats only when a concept
   needs them all.
+- *enforced* (`feat-check`, `sql-check`): **A plugin holds no
+  memory.** A tie from an owner feat to a host that only shows or
+  reacts sits in `plugins/<owner>-<host>/` beside `grafts/` and holds
+  no SQL, commands, handlers or state; one that must remember is a
+  graft ([graft or plugin](_corpus/doc/architecture.md#graft-or-plugin)).
 
 #### 3.2 Migration
 

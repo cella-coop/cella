@@ -30,9 +30,10 @@ its paths to where the axioms put it.
 
 **Tree**
 
-- **node**: a core, with the feats and grafts on it. An app is the root
-  node. A node is logical: its directory holds `core/`, `feats/` and
-  `grafts/`, and a feat that is no node, a **leaf**, holds none of them.
+- **node**: a core, with the feats, grafts and plugins on it. An app is
+  the root node. A node is logical: its directory holds `core/`,
+  `feats/`, `grafts/` and `plugins/`, and a feat that is no node, a
+  **leaf**, holds none of them.
 - **lineage** of a slice or a lib: its node and that node's ancestors. A
   leaf feat's lineage is the node it sits on and that node's ancestors,
   the base case; a feat that is a node is in its own lineage's next
@@ -45,6 +46,10 @@ its paths to where the axioms put it.
 - **feat**: one domain. A feat may itself be a node.
 - **graft**: the relationship between the feats it joins.
 - **slice**: a feat or a graft, in core or not; each owns a schema.
+- **plugin**: a tie from one feat, its **owner**, to another, its
+  **host**, that holds no memory: no SQL, commands, handlers or state.
+  It owns no schema, so it is no slice ([graft or
+  plugin](#graft-or-plugin)).
 
 **Interface**
 
@@ -165,6 +170,13 @@ a proper subset of them.**
 - *proposed*: a nested node's core feats can be joined by a graft from
   above. Today no feat's graft joins a core feat, and `feat-check`
   refuses one that joins `circle` or `person`.
+- *enforced* (`feat-check`, `sql-check`, `tree.test.mjs`): **A plugin
+  holds no memory.** It sits in `plugins/` beside `grafts/`, named
+  `<owner>-<host>`, and holds no SQL, commands, handlers or state; one
+  that must remember is a graft ([graft or plugin](#graft-or-plugin)).
+- *accepted*: the registry runs a plugin's effects on its host's public
+  domain events and puts its plugs in the shell's context; a plugin
+  imports only its two generated barrels, core and its own files.
 
 #### 3.1 Placement
 
@@ -512,6 +524,7 @@ apps/org/
     finance/          a nested node: feat.toml, core/feats/{account,transaction},
                       feats/{invoice,bill,expense,payslip}, grafts/
   grafts/             at the lowest node holding all their feats
+  plugins/            ties that hold no memory, owner-host, beside grafts/
 ```
 
 | Today | Target |
@@ -599,6 +612,8 @@ A node is a directory with a `feat.toml`. It holds:
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
   child of it holds all of ([grafts](#grafts)).
+- `plugins/` — on an app, the ties between two of its feats that hold no
+  memory, placed as a graft is ([graft or plugin](#graft-or-plugin)).
 - `core/shells/` — the node's root, which assembles it: its shells, one
   package each. Only a node that links its feats into a binary or a shell
   has one. Org's `core/shells/cli` is `cella`, the CLI that is the
@@ -892,6 +907,39 @@ adds the link.
 A graft may also own actions on the relationship it holds, such as who
 holds a seat: its permission is `<graft>:<entity>:<verb>`, served as
 `POST /api/<graft>/<verb>`, the same pattern as a feat's.
+
+### Graft or plugin
+
+A **plugin** ties one feat, its owner, to another, its host, and
+remembers nothing. It binds the owner's plugs into the host's sockets
+and, on the host's domain events, calls the owner's api; it never calls
+the host's commands, so every write it makes lands in the owner's
+slice. Ask what you would delete the tie with: if removing it removes
+data, a link, a total or a status that belongs to the pair, it is a
+graft; if it only shows or reacts, it is a plugin. Two feats that must
+change together in one write are a graft too.
+
+A plugin sits in `plugins/<owner>-<host>/` beside `grafts/`, at the
+lowest node holding both its feats, as a graft does: with every feat
+flat in its app's `feats/`, that is the app's `plugins/`. Its name is
+its two feats, owner first, so both directions between two feats may
+exist as two plugins, each kept by its owner's side; where a plugin
+would share a graft's name, the graft holds the tie. Its packages, `ts/`
+and `rs/`, depend on its owner, its host and its app's core, and on no
+graft; of its owner and host it imports only their contracts, as a graft
+does of its feats ([graft order](#graft-order)), and only a shell depends
+on it. No feat declares it: it binds into what the host offers, and the
+host never names it, so `cella check pruned`, which type-checks each
+feat on core alone, leaves every plugin out with the grafts.
+
+It holds no memory, and the checks refuse what would give it one:
+`sql-check` refuses SQL anywhere in `plugins/`; `feat-check` refuses an
+action declared there, by a `models/actions.ts` or an import of the
+labels (its commands), a `handlers/` layer (its handlers), and a
+`drivers/` layer, a `models/status.ts` or module-level mutable state
+(its state); and `writes` refuses any write its TypeScript makes, as it
+does the shell's. A plugin that must remember is promoted to a graft,
+in its own commit.
 
 ### Graft order
 

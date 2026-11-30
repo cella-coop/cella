@@ -185,7 +185,7 @@ const depths = (text) => {
 // the line itself is indented.
 const declares = /^\s*(export\s+)?(let|var)\s|^\s*(export\s+)?const\s+[\w$]+\s*(?::[^=\n]+)?=\s*(new\s+(Map|Set|WeakMap|WeakSet)\s*\(\s*\)|\[\s*\]|\{\s*\})(?![\w$(])/gm
 
-const mutable = (path, text) => {
+export const mutable = (path, text) => {
   const scope = path.endsWith('.svelte') ? text.match(/<script[^>]*\smodule[^>]*>([\s\S]*?)<\/script>/)?.[1] : text
   if (!scope) {
     return false

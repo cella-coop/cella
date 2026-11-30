@@ -5,7 +5,8 @@
 // from, the root's manifests, `apps/org`, the brand and the tools, but
 // leaves out:
 //
-//   apps/org/feats/, apps/org/grafts/   every feat and graft of the app
+//   apps/org/feats/, apps/org/grafts/   every feat and graft of the app,
+//   apps/org/plugins/                   and every plugin
 //   apps/org/core/shells/web/_e2e/                   the scenarios across them
 //   apps/org/core/shells/web/src/lib/server/feats/   the shell's composition root above
 //   apps/org/core/shells/web/src/lib/feats/          core, each emptied to a list of none
@@ -18,7 +19,7 @@
 // registration or a required effect only a feat makes, its sign-in.
 //
 // With `--keep <feat>` it keeps that one feat, `apps/org/feats/<feat>`,
-// and still leaves out every other feat and every graft, so the tree is
+// and still leaves out every other feat, every graft and every plugin, so the tree is
 // core and that feat alone: a feat that imports another feat or a graft
 // is refused, and `cella check pruned` type-checks each feat on its own
 // (architecture.md, "Removing a feat").
@@ -43,7 +44,7 @@ if (keep && !existsSync(join(repo, 'apps/org/feats', keep, 'feat.toml'))) {
 
 // What the org app is built from, and what of it is above core.
 const KEPT = ['apps/org', 'packages/brand', 'tools']
-const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
+const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/plugins', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
 // What no build reads: installs, builds and the dev cluster's data.
 const SKIPPED = new Set(['node_modules', 'target', '.data', '.git', '.svelte-kit', 'build', 'dist'])
 const SOURCE = /\.(ts|mts|js|mjs|svelte)$/

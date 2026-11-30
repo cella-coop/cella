@@ -22,9 +22,10 @@ const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 // in its feats/, and a core library, kin; each package named by its slice,
 // depending on `deps`, each feat in the category `categories` names, office
 // unless named, and requiring the feats `requires` names. `grafts` places each graft by the node it sits at and
-// names what it declares and depends on; `extra` adds feats; `files` writes
+// names what it declares and depends on; `plugins` places each plugin by
+// its node and names what it depends on; `extra` adds feats; `files` writes
 // each file by its path.
-function tree({ grafts = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {} }) {
+function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {} }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   const pkg = (dir, name, needs = []) => {
     mkdirSync(join(repo, dir), { recursive: true })
@@ -49,6 +50,9 @@ function tree({ grafts = {}, deps = {}, extra = [], files = {}, requires = {}, c
   }
   for (const [g, x] of Object.entries(grafts)) {
     pkg(join(x.at, 'grafts', g, 'ts'), g, x.deps)
+  }
+  for (const [t, x] of Object.entries(plugins)) {
+    pkg(join(x.at, 'plugins', t, 'ts'), t, x.deps)
   }
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(repo, path, '..'), { recursive: true })
@@ -435,6 +439,86 @@ test('a conditional `#` import is resolved through every target it names', () =>
 test('a package\'s imports stay inside it', () => {
   const errors = tree({ files: { [`${membership}/package.json`]: manifest('membership', {}, { imports: { '#party/*': '../../../../core/ts/src/*' } }) } })
   assert.match(errors, /membership\/core\/ts\/package\.json: imports #party\/\* as \.\.\/\.\.\/\.\.\/\.\.\/core\/ts\/src\/\*, outside its package/)
+})
+
+const shell = (needs) => ({ 'apps/org/core/shells/web/package.json': JSON.stringify({ name: '@t/shell', dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }) })
+
+test('a plugin depends on its owner\'s and host\'s contracts and core, a shell on the plugin, and a plugin sits beside the graft of its feats in the other order', () => {
+  const errors = tree({
+    plugins: { 'motion-membership': { at: org, deps: ['membership', 'motion', 'kin'] } },
+    grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['membership', 'motion'] } },
+    files: { ...shell(['motion-membership']), 'apps/org/plugins/motion-membership/ts/src/index.ts': "import { Card } from '@t/motion/bindings'\nimport type { Member } from '@t/membership/models'\n" },
+  })
+  assert.equal(errors, '')
+})
+
+test('a plugin is named by two distinct feats of its app, owner first', () => {
+  const errors = tree({
+    plugins: {
+      motion: { at: org },
+      'motion-motion': { at: org },
+      'motion-ghost': { at: org },
+    },
+  })
+  assert.match(errors, /apps\/org\/plugins\/motion: a plugin is named by its owner and its host, two feats, <owner>-<host>/)
+  assert.match(errors, /apps\/org\/plugins\/motion-motion: a plugin is named by its owner and its host/)
+  assert.match(errors, /apps\/org\/plugins\/motion-ghost: ties ghost, which is not a feat below apps\/org/)
+})
+
+test('a plugin shares no graft\'s name: the graft holds that tie', () => {
+  const errors = tree({
+    plugins: { 'membership-motion': { at: org } },
+    grafts: { 'membership-motion': { at: org, by: 'membership' } },
+  })
+  assert.match(errors, /apps\/org\/plugins\/membership-motion: the graft membership-motion holds this tie/)
+})
+
+test('a plugin depends on no graft and no feat it does not tie, imports only their contracts, and no feat depends on it', () => {
+  const errors = tree({
+    deps: { motion: ['membership-motion'] },
+    plugins: { 'membership-motion': { at: org, deps: ['motion', 'employment', 'employment-membership'] } },
+    grafts: { 'employment-membership': { at: org, by: 'employment' } },
+    files: { 'apps/org/plugins/membership-motion/ts/src/index.ts': "import { app } from '@t/motion/app'\n" },
+  })
+  assert.match(errors, /plugin membership-motion \(apps\/org\/plugins\/membership-motion\/ts\) may not depend on core apps\/org\/feats\/employment/)
+  assert.match(errors, /plugin membership-motion \(apps\/org\/plugins\/membership-motion\/ts\) may not depend on graft employment-membership/)
+  assert.match(errors, /core apps\/org\/feats\/motion \(apps\/org\/feats\/motion\/core\/ts\) may not depend on plugin membership-motion/)
+  assert.match(errors, /plugins\/membership-motion\/ts\/src\/index\.ts: imports @t\/motion\/app, the app of @t\/motion; only a shell imports a slice's app/)
+})
+
+test('a plugin imports no path past its feats\' contracts', () => {
+  const errors = tree({
+    plugins: { 'membership-motion': { at: org, deps: ['motion', 'membership'] } },
+    files: { 'apps/org/plugins/membership-motion/ts/src/index.ts': "import { x } from '@t/motion/src/handlers/x.ts'\n" },
+  })
+  assert.match(errors, /plugins\/membership-motion\/ts\/src\/index\.ts: imports @t\/motion\/src\/handlers\/x\.ts, past the contract of @t\/motion; a plugin imports only the contracts of its owner and its host/)
+})
+
+test('a plugin holds no commands, handlers or state', () => {
+  const at = 'apps/org/plugins/motion-party/ts/src'
+  const ok = tree({
+    plugins: { 'motion-party': { at: org } },
+    files: { [`${at}/index.ts`]: "const label = 'agenda'\n\nexport const tie = () => label\n", [`${at}/models/plugs.ts`]: 'export const plugs = () => []\n' },
+  })
+  assert.doesNotMatch(ok, /plugin holds no/)
+  const errors = tree({
+    plugins: { 'motion-party': { at: org } },
+    files: {
+      [`${at}/models/actions.ts`]: 'export const actions = {}\n',
+      [`${at}/api/propose.ts`]: declaring,
+      [`${at}/handlers/propose.ts`]: 'export const propose = () => 1\n',
+      [`${at}/drivers/db.ts`]: 'export const db = () => 1\n',
+      [`${at}/models/status.ts`]: 'export const status = () => 1\n',
+      [`${at}/index.ts`]: 'export let seen = 0\n',
+    },
+  })
+  const why = /a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft/
+  assert.match(errors, new RegExp(`${at}/models/actions\\.ts: declares a command; ${why.source}`))
+  assert.match(errors, new RegExp(`${at}/api/propose\\.ts: declares a command`))
+  assert.match(errors, new RegExp(`${at}/handlers/propose\\.ts: is a handler`))
+  assert.match(errors, new RegExp(`${at}/drivers/db\\.ts: keeps state`))
+  assert.match(errors, new RegExp(`${at}/models/status\\.ts: keeps state`))
+  assert.match(errors, new RegExp(`${at}/index\\.ts: keeps module-level mutable state`))
 })
 
 test('an e2e scenario covers slices the tree holds, and one driving the shell names them', () => {

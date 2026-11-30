@@ -399,6 +399,30 @@ test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ direc
   }
 })
 
+test('a plugin holds no SQL, in a sql/ directory or anywhere else in it', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-placed-'))
+  const put = (path, text = 'SELECT 1;') => {
+    mkdirSync(join(repo, path, '..'), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  try {
+    put('apps/org/feat.toml', 'name = "org"\n')
+    put('apps/org/feats/task/feat.toml', 'name = "task"\n')
+    put('apps/org/feats/event/feat.toml', 'name = "event"\n')
+    put('apps/org/plugins/task-event/ts/src/index.ts', 'export {}\n')
+    assert.deepEqual(placed(repo, ['apps/org']), [])
+
+    put('apps/org/plugins/task-event/sql/001.sql')
+    put('apps/org/plugins/task-event/ts/src/seed.sql')
+    assert.deepEqual(placed(repo, ['apps/org']).sort(), [
+      'apps/org/plugins/task-event/sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")',
+      'apps/org/plugins/task-event/ts/src/seed.sql: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")',
+    ])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
 test('a slice reads neither a peer feat\'s schema nor a graft\'s of equal or higher order', async () => {
   const reads = (schema, what) => `CREATE FUNCTION ${schema}.seen() RETURNS boolean LANGUAGE sql STABLE RETURN EXISTS (SELECT FROM ${what});`
   const peer = await check({ invoice: reads('invoice', 'member.member') })

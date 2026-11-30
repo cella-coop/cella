@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
+import { home } from './layers.mjs'
 
 // The most tabs a record's page shows.
 export const MOST = 4
@@ -174,7 +175,8 @@ export function problems(sources) {
   return out
 }
 
-// The modules of a package's client app: every `.ts` under `src/app/`
+// The modules of a package's client app: every `.ts` under its app layer,
+// `src/app/` or a laid-out package's `client/api/views/`,
 // but a state class.
 const modules = (repo, dir, out = []) => {
   let names
@@ -197,7 +199,7 @@ const modules = (repo, dir, out = []) => {
 // The check over every package's client app, `dirs` the packages.
 export function checkTabs(repo, dirs) {
   const sources = dirs.flatMap((dir) =>
-    modules(repo, join(dir, 'src', 'app')).map((path) => ({ file: relative(repo, join(repo, path)), text: readFileSync(join(repo, path), 'utf8') })),
+    modules(repo, join(dir, home(join(repo, dir), 'app'))).map((path) => ({ file: relative(repo, join(repo, path)), text: readFileSync(join(repo, path), 'utf8') })),
   )
   return problems(sources)
 }

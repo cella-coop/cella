@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import * as pg from 'libpg-query'
+import { code } from './layers.mjs'
 
 // Visit statements and data-modifying CTEs. Only a qualified target can
 // be checked without knowing the connection's search path.
@@ -196,7 +197,7 @@ const sources = (dir) => {
 export async function scanTs(repo, dir, owner, own, { notary = false, writer = false } = {}) {
   await pg.loadModule?.()
   const out = []
-  for (const file of sources(join(repo, dir, 'src'))) {
+  for (const file of code(join(repo, dir)).flatMap((c) => sources(join(repo, dir, c)))) {
     const at = relative(repo, file)
     const where = relative(join(repo, dir), file)
     for (const sql of literals(readFileSync(file, 'utf8'), file)) {

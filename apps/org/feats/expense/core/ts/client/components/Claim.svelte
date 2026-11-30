@@ -1,6 +1,6 @@
 <script lang="ts">
   import { date, icons, Panel, Table, type Total } from '@cella/org-ui'
-  import type { Expense } from '../../models/expense.ts'
+  import type { Expense } from '../../shared/models/expense.ts'
 
   // What the member spent and claims back, its VAT ruled off under it,
   // and how far the claim has come: the overview's first panel.

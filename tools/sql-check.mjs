@@ -135,6 +135,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { home } from './layers.mjs'
 
 const catalog = new Set(['pg_catalog', 'pg_temp', 'information_schema'])
 const clock = new Set([
@@ -1534,11 +1535,12 @@ function registers(b, o, s, fail, found) {
 
 // The views a slice declares as published queries, each `view:
 // '<schema>.<view>', published: true` in a source of its server slice,
-// `ts/src/api/`, beside its sql/ directory: its analytical contract is its
-// SQL queries (architecture.md, "Analytical contracts").
+// `ts/src/api/` or a laid-out package's `ts/server/api/`, beside its sql/
+// directory: its analytical contract is its SQL queries (architecture.md,
+// "Analytical contracts").
 const DECLARED = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)',\s*published: true\b/g
 function published(repo, o) {
-  const api = join(repo, dirname(o.dir), 'ts/src/api')
+  const api = join(repo, dirname(o.dir), 'ts', home(join(repo, dirname(o.dir), 'ts'), 'api'))
   const views = new Set()
   for (const f of existsSync(api) ? readdirSync(api).filter((f) => f.endsWith('.ts')) : []) {
     for (const m of readFileSync(join(api, f), 'utf8').matchAll(DECLARED)) {

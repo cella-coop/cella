@@ -78,6 +78,7 @@ import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
+import { home, laidOut, layerOf, layers, roots } from './layers.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -456,12 +457,13 @@ for (const app of apps) {
 
 // A package's relative imports stay inside it: no reaching into another
 // package's files around its manifest. Inside it, a file in a layer,
-// src/<layer>/, imports only its own layer and the layers inside it,
-// server then client, innermost first; a client layer's import of a
-// server one is ui-check's to refuse. A file in no layer, or an import of
-// one, is held by no layer's rule.
-const layers = ['models', 'interfaces', 'handlers', 'drivers', 'api', 'hooks', 'components', 'bindings', 'app']
-const layer = (path) => path.match(/^src\/([^/]+)\//)?.[1]
+// src/<layer>/ or a laid-out package's folder for it (layers.mjs),
+// imports only its own layer and the layers inside it, server then
+// client, innermost first; a client layer's import of a server one is
+// ui-check's to refuse. A file in no layer, or an import of one, is held
+// by no layer's rule, but a laid-out package holds none: each of its
+// files under client/, server/ or shared/ sits in a layer, and it keeps
+// no src/.
 const sources = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
@@ -477,12 +479,20 @@ const sources = (dir, out = []) => {
   return out
 }
 for (const dir of byName.values()) {
+  const laid = laidOut(join(repo, dir))
+  if (laid && existsSync(join(repo, dir, 'src'))) {
+    fail(`${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`)
+  }
   for (const file of sources(dir)) {
     const text = readFileSync(join(repo, file), 'utf8')
-    const own = layer(relative(join(repo, dir), join(repo, file)))
+    const at = relative(join(repo, dir), join(repo, file))
+    const own = layerOf(laid, at)
+    if (laid && !own && roots.some((r) => at.startsWith(`${r}/`))) {
+      fail(`${file}: sits in no layer; a laid-out package's file sits in its layer's folder, ${layers.map((l) => home(join(repo, dir), l) + '/').join(', ')}`)
+    }
     for (const [, spec] of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const target = relative(join(repo, dir), resolve(join(repo, dirname(file)), spec))
-      const to = layer(target)
+      const to = layerOf(laid, target)
       if (target.startsWith('..')) {
         fail(`${file}: imports ${spec}, outside its package ${dir}; depend on the package instead`)
       } else if (layers.includes(own) && layers.indexOf(to) > layers.indexOf(own)) {
@@ -506,7 +516,8 @@ errors.push(...checkTabs(repo, onTree))
 // A package's exports are its public surface: a library's `.`, a slice's
 // `./models`, `./api` (its writes, reads and server slice), `./bindings`
 // and `./app` (its client slice), each export's target inside the layer
-// its key names, `src/<layer>/`, and a library's anywhere inside it.
+// its key names, `src/<layer>/` or a laid-out package's folder for it,
+// and a library's anywhere inside it.
 const surface = new Set(['.', './models', './api', './bindings', './app'])
 // The paths a manifest's value names, through its conditions.
 const leaves = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [])
@@ -527,11 +538,12 @@ for (const dir of onTree) {
       fail(`${dir}/package.json: exports ${key}; a package exports only ${[...surface].join(', ')}`)
       continue
     }
-    const home = key === '.' ? '' : `src/${key.slice(2)}/`
+    const folder = key === '.' ? '' : `${home(join(repo, dir), key.slice(2))}/`
+    const laid = laidOut(join(repo, dir))
     for (const target of leaves(value)) {
       const at = relative(join(repo, dir), resolve(join(repo, dir), target))
-      if (at.startsWith('..') || !at.startsWith(home)) {
-        fail(`${dir}/package.json: exports ${key} as ${target}, outside ${home || 'the package'}; an export's target sits in the layer its key names`)
+      if (at.startsWith('..') || !at.startsWith(folder) || (folder && laid && layerOf(laid, at) !== key.slice(2))) {
+        fail(`${dir}/package.json: exports ${key} as ${target}, outside ${folder || 'the package'}; an export's target sits in the layer its key names`)
       }
     }
   }
@@ -654,7 +666,8 @@ for (const dir of onTree) {
 // no `models/ops.ts` is left. Each action is its own,
 // `<feat>:<entity>:<verb>`. A library of the app's core that has actions,
 // as `circle` does, is held to the same, its actions named for it.
-const acts = (dir) => existsSync(join(repo, dir, 'src', 'models', 'actions.ts'))
+const declaring = (dir) => join(dir, home(join(repo, dir), 'models'), 'actions.ts')
+const acts = (dir) => existsSync(join(repo, declaring(dir)))
 const appCore = (p) => p?.kind === 'core' && !parentOf(p.node)
 const labels = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@cella\/org-actions['"]/g
 const declares = (text) =>
@@ -665,9 +678,9 @@ for (const dir of byName.values()) {
   if (!p || p.kind === 'plugin' || (appCore(p) && !acts(dir))) {
     continue
   }
-  const own = join(dir, 'src', 'models', 'actions.ts')
+  const own = declaring(dir)
   for (const file of sources(dir).filter((f) => f !== own)) {
-    if (file === join(dir, 'src', 'models', 'ops.ts')) {
+    if (file === join(dir, home(join(repo, dir), 'models'), 'ops.ts')) {
       fail(`${file}: actions are declared in models/actions.ts`)
     } else if (declares(readFileSync(join(repo, file), 'utf8'))) {
       fail(`${file}: declares an action outside ${own}`)
@@ -691,14 +704,16 @@ for (const dir of byName.values()) {
 // sql-check's to refuse (architecture.md, "Graft or plugin").
 for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin')) {
   const why = `a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft (architecture.md, "Graft or plugin")`
+  const laid = laidOut(join(repo, dir))
+  const models = home(join(repo, dir), 'models')
   for (const file of sources(dir)) {
     const rel = relative(join(repo, dir), join(repo, file))
     const text = readFileSync(join(repo, file), 'utf8')
-    if (rel === 'src/models/actions.ts' || rel === 'src/models/ops.ts' || declares(text)) {
+    if (rel === `${models}/actions.ts` || rel === `${models}/ops.ts` || declares(text)) {
       fail(`${file}: declares a command; ${why}`)
-    } else if (layer(rel) === 'handlers') {
+    } else if (layerOf(laid, rel) === 'handlers') {
       fail(`${file}: is a handler; ${why}`)
-    } else if (layer(rel) === 'drivers' || rel === 'src/models/status.ts') {
+    } else if (layerOf(laid, rel) === 'drivers' || rel === `${models}/status.ts`) {
       fail(`${file}: keeps state; ${why}`)
     } else if (mutable(file, text)) {
       fail(`${file}: keeps module-level mutable state; ${why}`)
@@ -771,14 +786,14 @@ if (sql) {
     .map((d) => [d, place(d)])
     .filter(([, p]) => p?.kind === 'core' && parentOf(p.node) && !p.lib && !p.graft)
     .map(([d, p]) => {
-      const api = join(repo, d, 'src', 'api')
+      const api = join(repo, d, home(join(repo, d), 'api'))
       // A feat mounts one body per kind it keeps one for; several where
       // more than one of its collections does, as account's and
       // returns' do.
       const mounts = existsSync(api)
-        ? readdirSync(api).reduce((n, f) => n + (readFileSync(join(api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
+        ? readdirSync(api).filter((f) => statSync(join(api, f)).isFile()).reduce((n, f) => n + (readFileSync(join(api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
         : 0
-      return { name: basename(p.node), dir: d, file: join(d, 'src', 'models', 'actions.ts'), mounts }
+      return { name: basename(p.node), dir: d, file: declaring(d), mounts }
     })
   errors.push(...whole(feats, ops, found))
   errors.push(...embodied(repo, feats))

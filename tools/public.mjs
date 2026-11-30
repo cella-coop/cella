@@ -146,7 +146,7 @@ const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 
 // in its feat's own slices.
 export function read(repo) {
   const ts = compiler()
-  const files = walk(join(repo, 'apps/org'), (p) => /\/ts\/src\/api\/.*\.ts$/.test(p.split(sep).join('/')))
+  const files = walk(join(repo, 'apps/org'), (p) => /\/ts\/(src|server)\/api\/.*\.ts$/.test(p.split(sep).join('/')))
   const config = ts.readConfigFile(join(repo, 'tsconfig.json'), ts.sys.readFile)
   const options = ts.parseJsonConfigFileContent(config.config ?? {}, ts.sys, repo).options
   const program = ts.createProgram(files, { ...options, noEmit: true })
@@ -304,7 +304,7 @@ export function read(repo) {
   for (const sf of program.getSourceFiles()) {
     const path = relative(repo, sf.fileName)
     const slice = owner(path)
-    if (!slice || path.includes('node_modules') || !/\/ts\/src\//.test(path)) {
+    if (!slice || path.includes('node_modules') || !/\/ts\/(src|client|server|shared)\//.test(path)) {
       continue
     }
     const visit = (node) => {

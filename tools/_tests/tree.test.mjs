@@ -273,6 +273,45 @@ test('a package\'s layers import only the layers inside them', () => {
   assert.match(errors, /hooks\/useMotion\.ts: imports \.\.\/components\/Motion\.svelte, in components, a layer outside its own hooks/)
 })
 
+// A laid-out package, its code in client/, server/ and shared/.
+const laid = 'apps/org/feats/motion/core/ts'
+
+test('a laid-out package\'s layers import only the layers inside them, and each of its files sits in one', () => {
+  const ok = tree({
+    files: {
+      [`${laid}/shared/models/motion.ts`]: "export const status = ['open']\n",
+      [`${laid}/server/handlers/propose.ts`]: "import { status } from '../../shared/models/motion.ts'\n",
+      [`${laid}/server/drivers/pg/motions.ts`]: "import { status } from '../../../shared/models/motion.ts'\n",
+      [`${laid}/server/api/index.ts`]: "import { propose } from '../handlers/propose.ts'\nimport { motions } from '../drivers/pg/motions.ts'\n",
+      [`${laid}/client/components/Motion.svelte`]: "<script lang=\"ts\">\n  import { status } from '../../shared/models/motion.ts'\n</script>\n",
+      [`${laid}/client/api/views/index.ts`]: "import Motion from '../../components/Motion.svelte'\n",
+    },
+  })
+  assert.doesNotMatch(ok, /a layer outside its own|sits in no layer|no src\//)
+  const errors = tree({
+    files: {
+      [`${laid}/shared/models/motion.ts`]: "import { propose } from '../../server/handlers/propose.ts'\n",
+      [`${laid}/server/handlers/propose.ts`]: "import { motions } from '../drivers/pg/motions.ts'\n",
+      [`${laid}/client/components/Motion.svelte`]: "<script lang=\"ts\">\n  import { app } from '../api/views/index.ts'\n</script>\n",
+      [`${laid}/server/util.ts`]: "export const x = 1\n",
+      [`${laid}/src/models/old.ts`]: "export const y = 1\n",
+    },
+  })
+  assert.match(errors, /shared\/models\/motion\.ts: imports \.\.\/\.\.\/server\/handlers\/propose\.ts, in handlers, a layer outside its own models; imports point inward/)
+  assert.match(errors, /server\/handlers\/propose\.ts: imports \.\.\/drivers\/pg\/motions\.ts, in drivers, a layer outside its own handlers/)
+  assert.match(errors, /client\/components\/Motion\.svelte: imports \.\.\/api\/views\/index\.ts, in app, a layer outside its own components/)
+  assert.match(errors, /server\/util\.ts: sits in no layer; a laid-out package's file sits in its layer's folder/)
+  assert.match(errors, /motion\/core\/ts\/src: a laid-out package holds its code in client, server, shared, each file in its layer, and no src\//)
+})
+
+test('a laid-out package\'s export sits in the folder of the layer its key names', () => {
+  const pkg = (exports) => ({ [`${laid}/package.json`]: JSON.stringify({ name: '@t/motion', exports }), [`${laid}/shared/models/index.ts`]: '' })
+  assert.equal(tree({ files: pkg({ './models': './shared/models/index.ts', './api': './server/api/index.ts', './bindings': './client/api/index.ts', './app': './client/api/views/index.ts' }) }), '')
+  const errors = tree({ files: pkg({ './models': './src/models/index.ts', './bindings': './client/api/views/index.ts' }) })
+  assert.match(errors, /exports \.\/models as \.\/src\/models\/index\.ts, outside shared\/models\//)
+  assert.match(errors, /exports \.\/bindings as \.\/client\/api\/views\/index\.ts, outside client\/api\//)
+})
+
 test('a package exports only its surface', () => {
   const pkg = (exports) => ({ 'apps/org/feats/motion/core/ts/package.json': JSON.stringify({ name: '@t/motion', exports }) })
   assert.equal(tree({ files: pkg({ './models': './src/models/index.ts', './api': './src/api/index.ts', './bindings': './src/bindings/index.ts', './app': './src/app/index.ts' }) }), '')

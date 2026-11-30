@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/` | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's package laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -307,7 +307,9 @@ feats.**
 its public models and its api.**
 
 - *enforced* (`feat-check`): each layer imports only the layers below
-  it.
+  it. A laid-out package, expense's first, holds every file of its
+  `client/`, `server/` and `shared/` in its layer's folder, and no
+  `src/` beside them ([laid out](#laid-out)).
 - *proposed* (`feat-check`): other slices reach a feat only through its
   public models, sockets, plugs and view handles.
 - *proposed* (`feat-check`): the shell mounts a feat's views by core's
@@ -1770,7 +1772,8 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-None has started: every feat still keeps its code under `core/ts/src/`
+L1 is done for expense alone: its package is laid out
+([laid out](#laid-out)). Every other feat still keeps its code under `core/ts/src/`
 and `core/sql/`.
 
 ### Today to target
@@ -3170,6 +3173,34 @@ it, and `cella check feats` refuses any other export, an export whose
 target lies outside the layer its key names, a module that re-exports
 another package of the tree, and an import of a slice's `./app` by any
 package but a node's root.
+
+### Laid out
+
+A slice's package is **laid out** once its feat's turn moves it: its
+code sits in three folders, `shared/` for what both sides read,
+`server/` and `client/`, each layer in a folder of its own and no
+`src/` beside them (`tools/layers.mjs`). Expense is the first; every
+other package keeps `src/<layer>/` until its own turn, and the checks
+read either by the folder each path names.
+
+| Layer | Today, `src/` | Laid out |
+|---|---|---|
+| models | `src/models/` | `shared/models/` |
+| interfaces | `src/interfaces/` | `server/ports/` |
+| handlers | `src/handlers/` | `server/handlers/` |
+| drivers | `src/drivers/` | `server/drivers/`, a folder per system, `pg/` |
+| api | `src/api/` | `server/api/` |
+| hooks | `src/hooks/` | `client/hooks/` |
+| components | `src/components/`, an app's `blocks/` | `client/components/` |
+| bindings | `src/bindings/` | `client/api/` |
+| app | `src/app/` | `client/api/views/` |
+
+`cella check feats` refuses a laid-out package's file under `client/`,
+`server/` or `shared/` that sits in no layer's folder, a `src/` beside
+them, an import against the layers' direction, and an export whose
+target sits outside its key's folder (`tree.test.mjs`). Its schemas,
+migrations, package name and `_tests/` stay where they are; its SQL
+stays in `sql/`.
 
 ### Client state
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import { categories, type Expense } from '../../models/expense.ts'
+  import { categories, type Expense } from '../../shared/models/expense.ts'
 
   // A new expense, the acting member's own, as a draft: what it was for,
   // its category, its amount before VAT and the deductible VAT, and a

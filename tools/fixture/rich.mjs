@@ -25,7 +25,7 @@ export function mounted(repo) {
       return f === 'node_modules' ? [] : statSync(p).isDirectory() ? walk(p) : [p]
     })
   const out = new Map()
-  for (const file of walk(join(repo, 'apps/org')).filter((p) => /\/ts\/src\/api\/[a-z]+\.ts$/.test(p))) {
+  for (const file of walk(join(repo, 'apps/org')).filter((p) => /\/ts\/(src|server)\/api\/[a-z]+\.ts$/.test(p))) {
     const src = readFileSync(file, 'utf8')
     for (const m of src.matchAll(/\bcollections: \{/g)) {
       let depth = 1

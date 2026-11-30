@@ -1,5 +1,5 @@
 import { cents, type Form } from '@cella/org-db'
-import { categories, type Capture } from '../models/expense.ts'
+import { categories, type Capture } from '../../shared/models/expense.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Amounts are
 // typed in euros, a comma or a point, and sent in whole cents; an expense

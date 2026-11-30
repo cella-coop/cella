@@ -25,7 +25,7 @@ draft → submitted → approved → reimbursed, or submitted → refused. Any
 other move is refused, whatever writes it, and a submitted expense's
 figures never change.
 
-Its statuses are its lifecycle in its models (`models/status.ts`),
+Its statuses are its lifecycle in its models (`shared/models/status.ts`),
 which `cella check feats` holds equal to `expense.expense`'s CHECK and
 the UI kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): draft unstarted,
@@ -155,6 +155,23 @@ whole coop, read every one.
 `capture`, `submit` and `refuse`, and the specs `approving` and
 `reimbursing` the graft wraps with their postings.
 
+## Code
+
+Expense is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the expense, its body, its actions and its lifecycle; `./models` |
+| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save |
+| `server/drivers/pg/` | drivers | its reads of `expense.*` and its body's |
+| `server/api/` | api | its slice, forms and analytical contract; `./api` |
+| `client/components/` | components | `Capture`, `Claim` and `Status` |
+| `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Tests
 
 `core/ts/_tests/expense.test.ts` (`cella test slice expense`): an expense
@@ -182,7 +199,7 @@ feat chooses and `expense-file` and `expense-transaction` fill.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its status's tone is `models/status.ts`'s lifecycle, read by the kit's
+Its status's tone is `shared/models/status.ts`'s lifecycle, read by the kit's
 own `kind: 'status'` column and property, never a literal of its own.
 
 ## Lanterne
@@ -196,4 +213,4 @@ by Malik. Each approval and the reimbursement posted its entry.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

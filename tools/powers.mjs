@@ -15,18 +15,19 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { home } from './layers.mjs'
 
 // What each actions.ts declares, imported as the TypeScript reads it.
 export async function declared(repo, dirs) {
   const out = []
   for (const dir of dirs) {
-    const file = join(repo, dir, 'src', 'models', 'actions.ts')
+    const file = join(repo, dir, home(join(repo, dir), 'models'), 'actions.ts')
     if (!existsSync(file)) {
       continue
     }
     const { actions } = await import(pathToFileURL(file).href)
     for (const [op, label] of Object.entries(actions ?? {})) {
-      out.push({ op, power: label.power ?? null, amount: label.amount ?? null, check: label.check ?? null, file: join(dir, 'src', 'models', 'actions.ts') })
+      out.push({ op, power: label.power ?? null, amount: label.amount ?? null, check: label.check ?? null, file: join(dir, home(join(repo, dir), 'models'), 'actions.ts') })
     }
   }
   return out
@@ -343,11 +344,11 @@ function blocks(text, of) {
 export function embodied(repo, feats) {
   const out = []
   for (const { name: F, dir } of feats) {
-    const appIndex = join(repo, dir, 'src', 'app', 'index.ts')
+    const appIndex = join(repo, dir, home(join(repo, dir), 'app'), 'index.ts')
     if (!existsSync(appIndex)) {
       continue
     }
-    const api = join(repo, dir, 'src', 'api')
+    const api = join(repo, dir, home(join(repo, dir), 'api'))
     const apiText = existsSync(join(api, 'index.ts')) ? readFileSync(join(api, 'index.ts'), 'utf8') : ''
     const apiBlocks = { ...blocks(apiText, 'collections'), ...(existsSync(join(api, 'slice.ts')) ? blocks(readFileSync(join(api, 'slice.ts'), 'utf8'), 'collections') : {}) }
     const pages = blocks(readFileSync(appIndex, 'utf8'), 'collections')

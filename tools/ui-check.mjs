@@ -12,8 +12,9 @@
 //   `[]`, `{}`), in a hook, an app, a component or a models module, the
 //   shell's own lib past its server, or a component's `<script module>`.
 // - The client layers import no server layer: no `.svelte` file and no
-//   module under `app/`, `hooks/` or `components/` imports a package's
-//   `api`, its `drivers`, `handlers` or `interfaces`, `@cella/*-db` or `pg`.
+//   module under `app/`, `hooks/` or `components/`, or a laid-out
+//   package's `client/`, imports a package's `api`, its `drivers`,
+//   `handlers` or `interfaces`, its `server/`, `@cella/*-db` or `pg`.
 // - Effects live in hooks too: `$effect` only in a hook's state class; a
 //   component derives, attaches or handles an event instead. An effect
 //   writes no `$state` field of its class, which a `$derived` holds
@@ -69,14 +70,15 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
 import { pages } from './tabs.mjs'
+import { code } from './layers.mjs'
 
-const client = /(^|\/)src\/(app|hooks|components|bindings)\//
+const client = /(^|\/)(src\/(app|hooks|components|bindings)|ts\/client)\//
 // Where module-level state would be shared the same way, but reached by
 // no import rule of its own: a slice's own models, framework-free but
 // still read for the life of the process, and the shell's lib, never
 // its own `server/`, which legitimately keeps a pool or a cache for it.
-const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)shells\/web\/src\/lib\/(?!server\/)/
-const server = /(^|\/)(api|drivers|handlers|interfaces)(\/|\.ts$|$)/
+const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)ts\/(client|shared)\/|(^|\/)shells\/web\/src\/lib\/(?!server\/)/
+const server = /(^|\/)(server|api|drivers|handlers|interfaces)(\/|\.ts$|$)/
 
 // Legacy forms and what replaces each: in a component's markup, in its
 // scripts, and in any source.
@@ -491,7 +493,9 @@ export function problems(path, text, ui) {
   if (layer) {
     for (const spec of imports(text)) {
       const relative = spec.startsWith('.')
-      if ((relative && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/plugin\/[\w-]+\/server$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
+      // A laid-out client's own api, its plugs and views, is no server's.
+      const own = relative && /(^|\/)ts\/client\//.test(normalize(join(dirname(path), spec)).split(sep).join('/'))
+      if ((relative && !own && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/plugin\/[\w-]+\/server$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
         out.push(`${path}: imports ${spec}, a server layer, from a client layer`)
       }
     }
@@ -584,7 +588,7 @@ export function problems(path, text, ui) {
 const declared = (sources) => {
   const out = new Map()
   for (const { path, text } of sources) {
-    if (!/(^|\/)src\/app\/index\.ts$/.test(path)) {
+    if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/index\.ts$/.test(path)) {
       continue
     }
     const from = new Map([...text.matchAll(/^import\s+([\w$]+)\s+from\s+['"](\.[^'"]+\.svelte)['"]/gm)].map((m) => [m[1], m[2]]))
@@ -757,7 +761,7 @@ export function loose(text) {
 export function layouts(sources) {
   const out = []
   const texts = new Map(sources.map((s) => [s.path, s.text]))
-  const apps = sources.filter(({ path }) => /(^|\/)src\/app\/.*\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text))
+  const apps = sources.filter(({ path }) => /(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text))
   const owners = new Map(apps.flatMap((p) => p.owned).map((o) => [o.collection, o]))
   const overview = (o, b) => b.tab === null || b.tab === o?.tabs?.[0]
   const fix = "draw it in one Panel, or several, each with a title and its key actions in its footer; put what is too big to summarise in a tab"
@@ -894,7 +898,7 @@ export function panels(path, text) {
 // A slice's `properties` holding a computed figure, in an app module: the
 // body of each `properties:` arrow, read to its close.
 export function figures(path, text) {
-  if (!/(^|\/)src\/app\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+  if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
   }
   for (const m of text.matchAll(/\bproperties:\s*(\(|[A-Za-z_$][\w$]*\s*=>)/g)) {
@@ -934,7 +938,7 @@ export function figures(path, text) {
 // socket, which a feat plugs into from its own collection's page, so no
 // graft joins the editor to what it embeds (architecture.md, "Embeds").
 export function plugs(path, text) {
-  if (!/(^|\/)src\/app\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+  if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
   }
   const at = text.search(/\bextends:\s*\{/)
@@ -1003,18 +1007,16 @@ const walk = (repo, dir, out = []) => {
   return out
 }
 
-// Every package's `src/`; a package is in the UI core when it sits at
+// Every package's code, its `src/` or a laid-out package's `client/`,
+// `server/` and `shared/`; a package is in the UI core when it sits at
 // `<node>/core/ui/ts`.
 export function checkUi(repo, dirs) {
   const out = []
   const sources = []
   const core = new Set()
   for (const dir of dirs) {
-    if (!existsSync(join(repo, dir, 'src'))) {
-      continue
-    }
     const ui = dir.split(sep).slice(-3).join('/') === 'core/ui/ts'
-    for (const file of walk(repo, join(dir, 'src'))) {
+    for (const file of code(join(repo, dir)).flatMap((c) => (existsSync(join(repo, dir, c)) ? walk(repo, join(dir, c)) : []))) {
       const path = relative(repo, join(repo, file))
       const text = readFileSync(join(repo, file), 'utf8')
       out.push(...problems(path, text, ui))

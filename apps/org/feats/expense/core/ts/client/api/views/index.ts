@@ -1,9 +1,9 @@
 import { icons, type App } from '@cella/org-ui'
-import { categories, type Expense } from '../models/expense.ts'
-import { status } from '../models/status.ts'
-import Capture from './blocks/Capture.svelte'
-import Claim from './blocks/Claim.svelte'
-import Status from './blocks/Status.svelte'
+import { categories, type Expense } from '../../../shared/models/expense.ts'
+import { status } from '../../../shared/models/status.ts'
+import Capture from '../../components/Capture.svelte'
+import Claim from '../../components/Claim.svelte'
+import Status from '../../components/Status.svelte'
 import { Body } from '@cella/org-body/app'
 
 const category = (e: Expense) => categories.find((c) => c.code === e.category)?.label ?? e.category

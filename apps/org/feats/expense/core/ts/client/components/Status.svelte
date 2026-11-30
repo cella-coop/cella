@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Form } from '@cella/org-ui'
-  import type { Expense } from '../../models/expense.ts'
+  import type { Expense } from '../../shared/models/expense.ts'
 
   // The expense's next writes, as its board columns: its member submits a
   // draft; someone else approves or refuses it, within their mandate's

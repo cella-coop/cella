@@ -11,6 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { home } from './layers.mjs'
 
 export const categories = ['backlog', 'unstarted', 'started', 'completed', 'cancelled']
 
@@ -26,7 +27,7 @@ const lineOf = (text, needle) => {
 export async function lifecycles(repo, slices) {
   const out = []
   for (const { dir, schema } of slices) {
-    const file = join(dir, 'src', 'models', 'status.ts')
+    const file = join(dir, home(join(repo, dir), 'models'), 'status.ts')
     if (!existsSync(join(repo, file))) {
       continue
     }

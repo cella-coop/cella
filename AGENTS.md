@@ -252,7 +252,10 @@ of feats they join.**
 its public models and its api.**
 
 - *enforced* (`feat-check`): a file in a layer imports only its own
-  layer and the layers inside it, by the layer each path names.
+  layer and the layers inside it, by the layer each path names; a
+  laid-out package, expense's first, holds each file of its `client/`,
+  `server/` and `shared/` in its layer's folder, and no `src/`
+  ([laid out](_corpus/doc/architecture.md#laid-out)).
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.

@@ -58,6 +58,11 @@ test('a client layer importing a server layer, a plugin\'s server barrel among t
     assert.match(problems(block, component(`  import { x } from '${spec}'`), false)[0], /a server layer, from a client layer/)
   }
   assert.match(problems('apps/org/plugins/task-event/ts/src/bindings/plugs.ts', "import { owner } from '@cella/plugin/task-event/server'\n", false)[0], /a server layer, from a client layer/)
+  // A laid-out client reaches its own api, its plugs and views, never
+  // its server's.
+  const laid = 'apps/org/feats/invoice/core/ts/client/components/Lines.svelte'
+  assert.deepEqual(problems(laid, component("  import { plugs } from '../api/plugs/index.ts'"), false), [])
+  assert.match(problems(laid, component("  import { x } from '../../server/api/index.ts'"), false)[0], /a server layer, from a client layer/)
   const server = 'apps/org/feats/invoice/core/ts/src/api/slice.ts'
   assert.deepEqual(problems(server, `import { action } from '@cella/org-db'\nimport { issue } from '../handlers/index.ts'\n`, false), [])
 })

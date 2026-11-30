@@ -1,0 +1,68 @@
+// An agent's write against the notary itself: `write` names the agent's
+// operator (`Deps.operator`) in the payload the log commits to,
+// `operator`, readable in the entry's form, and the notary refuses an
+// agent's write naming none or another than its own; a person's names
+// none. Run by `cella test slice db`.
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import pg from 'pg'
+import { fixture, signer } from '@cella/org-sign'
+import { write, type Deps } from '../src/index.ts'
+
+const db = new pg.Client()
+const scope = 'operator.example'
+const ada = 'ada@operator.example'
+const bot = 'bot@operator.example'
+const as = (actor: string, operator?: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')), operator })
+const profile = (who: string, name: string, payload: Record<string, unknown> = {}) => ({
+  op: 'person:person:profile' as const,
+  request: { person: who, name },
+  state: async (tx: { query: (text: string, values?: unknown[]) => Promise<unknown> }) => {
+    await tx.query('UPDATE person.person SET name = $2 WHERE address = $1', [who, name])
+    return null
+  },
+  payload: () => ({ person: who, fields: ['name'], ...payload }),
+})
+const form = async (entry: number) => (await db.query<{ form: Record<string, unknown> }>('SELECT form FROM cella.log WHERE n = $1', [entry])).rows[0].form
+
+before(async () => {
+  await db.connect()
+  await db.query(`SET cella.clock = '2026-10-24'`)
+  await db.query(`SET cella.scope = '${scope}'`)
+  await db.query(`INSERT INTO person.person (address, kind, name) VALUES ($1, 'person', 'Ada'), ($2, 'agent', 'Bot')`, [ada, bot])
+  for (const who of [ada, bot]) {
+    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+  }
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('operator-keeper', $1, 'Keeper')`, [root])
+  await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('operator-keeper', $1, 'keep-profile', 'm-test/operator', '2025-01-01')`, [root])
+  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'operator-keeper'), ($1, $3, 'operator-keeper')`, [root, ada, bot])
+  await db.query(`INSERT INTO circle_person.operator (agent, person) VALUES ($1, $2)`, [bot, ada])
+})
+
+after(async () => {
+  await db.end()
+})
+
+test("an agent's write names its operator in what the log commits to", async () => {
+  const done = await write(as(bot, `person:${ada}`), profile(bot, 'Scribe'))
+  assert.equal(done.state, 'settled', (done as { reason?: string }).reason)
+  assert.equal((await form((done as { entry: number }).entry)).operator, `person:${ada}`)
+  const own = await write(as(ada), profile(ada, 'Ada Lovelace'))
+  assert.equal(own.state, 'settled', (own as { reason?: string }).reason)
+  assert.equal((await form((own as { entry: number }).entry)).operator, undefined, "a person's write names no operator")
+})
+
+test("the notary refuses an agent's write naming no operator, or another", async () => {
+  const none = await write(as(bot), profile(bot, 'Scribe'))
+  assert.equal(none.state, 'refused')
+  assert.match((none as { reason: string }).reason, /is an agent's write, and its entry names no operator/)
+  const other = await write(as(bot, 'role:operator-keeper'), profile(bot, 'Scribe'))
+  assert.equal(other.state, 'refused')
+  assert.match((other as { reason: string }).reason, /another operator than the agent's own/)
+})
+
+test('a payload naming an operator of its own is refused before it is signed', async () => {
+  await assert.rejects(write(as(bot, `person:${ada}`), profile(bot, 'Scribe', { operator: `person:${ada}` })), /carries an operator of its own/)
+})

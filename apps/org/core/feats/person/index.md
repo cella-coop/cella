@@ -57,7 +57,7 @@ flowchart BT
 
 | Entity | Fields | Notes |
 |---|---|---|
-| person | `address`, `name`, `email?`, `phone?` | the address is the person's for good, the pseudonym every entry names them by |
+| person | `address`, `kind`, `name`, `email?`, `phone?` | the address is the person's for good, the pseudonym every entry names them by; `kind` is `person`, or `agent` for an AI that acts for an operator |
 | device | `key`, `address`, `label`, `enrolled`, `enrolled_by?`, `revoked?` | `key`, the Ed25519 public key, is the device's id; `address` is the person's |
 | guardian | `address`, `guardian`, `share_commitment` | who holds a share of the person's recovery secret; not built |
 | recovery | `address`, `new_key`, `shares[]`, `opened` | a recovery in progress; not built |
@@ -81,6 +81,20 @@ only the database superuser can read. No signature is post-quantum yet.
 Every signed artifact names its binding (the parent, a sequence, its
 audience) and each signed type is domain-separated, so a signature on one
 thing never verifies another.
+
+## Agents
+
+An agent, an AI, is a person of kind `agent`
+([agents](../../../../../_corpus/doc/architecture.md#agents)): an address
+every entry it makes names, a name, and its own keys, devices as anyone's,
+which the keyring checks as it checks a person's. Its kind is set as it
+comes in and never changes, so a person never becomes an agent, nor an
+agent a person. It acts under its own address and holds what its seats and
+the rights every person holds give it, as anyone does; what bounds it
+beyond that is its operator, a person, a role or a circle, which core's
+graft joining the circles to the people keeps, since a role and a circle
+are the circles' ([agents](../../grafts/circle-person/index.md#agents)).
+No write brings an agent in yet.
 
 ## Devices
 
@@ -166,9 +180,10 @@ what they keep is theirs.
 
 `person` (`server/drivers/pg/`):
 
-- `person.person`, one row per address, with the name and the optional
-  email and phone. The app role may select, insert and update the name and
-  contact details; the guards role, `cella_guards`, may select.
+- `person.person`, one row per address, with its kind, `person` or
+  `agent`, the name and the optional email and phone. The app role may
+  select, insert and update the name and contact details, never the
+  kind; the guards role, `cella_guards`, may select.
 - `person.device`, one row per device by its public key, with its address,
   label, the day it was enrolled, the device that signed its enrolment
   (none for a first device) and the day it was revoked. A trigger keeps a

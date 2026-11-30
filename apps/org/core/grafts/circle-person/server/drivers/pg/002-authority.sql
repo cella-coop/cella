@@ -478,6 +478,141 @@ END;
 INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
   ('circle_person.may(text, text, bigint, text, date)', 'circle_person.covered(text, text, date)', 'circle_person.owning_of(text, jsonb)', 'circle-person');
 
+-- Every agent's operator, who answers for it and bounds it: a person of
+-- kind `person`, or a grantee, a role or a circle, exactly one. An agent is a person
+-- of kind `agent` (person.person.kind); a role and a circle are the
+-- circles', so its operator is kept here. No write brings an agent in
+-- yet, so none writes this table.
+CREATE TABLE circle_person.operator (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  agent text PRIMARY KEY REFERENCES person.person,
+  person text REFERENCES person.person,
+  grantee text REFERENCES circle.grantee,
+  CHECK (num_nonnulls(person, grantee) = 1)
+);
+
+COMMENT ON COLUMN circle_person.operator.agent IS 'not personal: the agent''s pseudonymous address';
+COMMENT ON COLUMN circle_person.operator.person IS 'not personal: the operating person''s pseudonymous address';
+
+-- An operator's agent is an agent, and a person operating one is no
+-- agent, so an agent never answers for another.
+CREATE FUNCTION circle_person.operates() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM person.person p WHERE p.address = NEW.agent AND p.kind = 'agent') THEN
+    RAISE EXCEPTION 'an operator is an agent''s, and % is a person of another kind: only an agent has an operator', NEW.agent
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF NEW.person IS NOT NULL AND NOT EXISTS (SELECT FROM person.person p WHERE p.address = NEW.person AND p.kind = 'person') THEN
+    RAISE EXCEPTION 'an agent''s operating person is a person of kind person, never an agent: a person, a role or a circle answers for it'
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER operates BEFORE INSERT OR UPDATE ON circle_person.operator
+  FOR EACH ROW EXECUTE FUNCTION circle_person.operates();
+
+GRANT SELECT ON circle_person.operator TO cella_app, cella_guards;
+
+-- An agent's operator as a write names it, `person:<address>`,
+-- `role:<id>` or `circle:<id>`; null for a person, or an agent with none.
+CREATE FUNCTION circle_person.operator_of(agent text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT coalesce('person:' || o.person, g.kind || ':' || g.id)
+  FROM circle_person.operator o
+  LEFT JOIN circle.grantee g ON g.id = o.grantee
+  WHERE o.agent = operator_of.agent;
+END;
+
+-- Whether an actor is an agent.
+CREATE FUNCTION circle_person.agent(actor text) RETURNS boolean
+LANGUAGE sql STABLE
+RETURN EXISTS (SELECT FROM person.person p WHERE p.address = agent.actor AND p.kind = 'agent');
+
+-- Why an agent's operator does not give it a power over a record of the
+-- circle `about` on a day, or null where it does, or where the actor is
+-- no agent. A right every person holds is the agent's own, as anyone's
+-- (`entitled`); a power held by a mandate passes only where its operator
+-- gives it: a person operating it holds it too (`refused`); a role, by a
+-- mandate in force granted to it covering the record's circle, within
+-- its limit; a circle, by having issued a mandate the agent holds that
+-- covers it. With no operator, an agent uses no power but its rights.
+-- It names the role or the circle, never a person.
+CREATE FUNCTION circle_person.unoperated(actor text, power text, cents bigint, about text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN NOT circle_person.agent(unoperated.actor)
+      OR circle_person.entitled(unoperated.actor, unoperated.power, unoperated.cents, unoperated.day) THEN NULL
+    WHEN o.agent IS NULL
+      THEN 'the actor is an agent with no operator: an agent acts only for the person, role or circle that answers for it, and an operator giving it '
+        || unoperated.power || ' would allow it'
+    WHEN o.person IS NOT NULL THEN CASE
+      WHEN circle_person.refused(o.person, unoperated.power, unoperated.cents, unoperated.about, unoperated.day) IS NOT NULL
+        THEN 'the actor is an agent, and its operator, a person, may not use ' || unoperated.power || ' over '
+          || coalesce(unoperated.about, 'the whole coop') || '''s records: an agent holds no more than its operator gives it, '
+          || 'and its operator holding it would allow it'
+      END
+    WHEN o.role IS NOT NULL THEN CASE
+      WHEN NOT EXISTS (
+        SELECT FROM circle.mandate m
+        JOIN circle.role r ON r.id = m.grantee
+        WHERE m.grantee = o.role AND m.power = unoperated.power
+          AND (m."from" IS NULL OR m."from" <= unoperated.day) AND (m.until IS NULL OR m.until > unoperated.day)
+          AND (m.revoked IS NULL OR m.revoked > unoperated.day)
+          AND circle.covers(m.scope, CASE r.circle WHEN '*' THEN unoperated.about ELSE r.circle END, unoperated.about)
+          AND (m."limit" IS NULL OR unoperated.cents IS NULL OR unoperated.cents <= cella.minor(m."limit")))
+        THEN 'the actor is an agent operated by ' || o.role || ', which no mandate in force grants ' || unoperated.power
+          || ' over ' || coalesce(unoperated.about, 'the whole coop') || '''s records'
+          || coalesce(' up to ' || cella.money(unoperated.cents, cella.base()), '')
+          || ': an agent holds no more than its operator gives it, and a motion granting it to ' || o.role || ' would allow it'
+      END
+    ELSE CASE
+      WHEN NOT EXISTS (
+        SELECT FROM circle_person.holds(unoperated.actor, unoperated.day) h
+        JOIN circle.mandate m ON m.id = h.mandate
+        WHERE m.issuer = o.operating AND m.power = unoperated.power
+          AND circle.covers(m.scope, h.circle, unoperated.about)
+          AND (m."limit" IS NULL OR unoperated.cents IS NULL OR unoperated.cents <= cella.minor(m."limit")))
+        THEN 'the actor is an agent operated by ' || o.operating || ', which issued no mandate it holds for ' || unoperated.power
+          || ' over ' || coalesce(unoperated.about, 'the whole coop') || '''s records'
+          || ': an agent holds no more than its operator gives it, and a motion of ' || o.operating || ' granting it would allow it'
+      END
+  END
+  FROM (SELECT unoperated.actor AS actor) a
+  LEFT JOIN (
+    SELECT o.agent, o.person, CASE g.kind WHEN 'role' THEN g.id END AS role, CASE g.kind WHEN 'circle' THEN g.id END AS operating
+    FROM circle_person.operator o
+    LEFT JOIN circle.grantee g ON g.id = o.grantee
+  ) o ON o.agent = a.actor;
+END;
+
+-- Why an actor's payload does not name its operator as `operator_of`
+-- says, or null where it does or the actor is no agent: an agent with no
+-- operator, or an entry naming none or another. It names no person.
+CREATE FUNCTION circle_person.unnamed(actor text, payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN CASE
+  WHEN NOT circle_person.agent(unnamed.actor) THEN NULL
+  WHEN circle_person.operator_of(unnamed.actor) IS NULL
+    THEN 'the agent has no operator: an agent acts only for the person, role or circle that answers for it, and an operator would allow it'
+  WHEN (unnamed.payload ->> 'operator') = circle_person.operator_of(unnamed.actor) THEN NULL
+  WHEN unnamed.payload ->> 'operator' IS NULL
+    THEN 'its entry names no operator: the write names its agent''s operator as operator'
+  ELSE 'its entry names another operator than the agent''s own: the write names its agent''s operator as operator'
+END;
+
+-- What the guard and the preview answer an actor: `refused`, then, for
+-- an agent, `unoperated`.
+CREATE FUNCTION circle_person.acting(actor text, power text, cents bigint, about text, day date) RETURNS text
+LANGUAGE sql STABLE
+RETURN coalesce(
+  circle_person.refused(acting.actor, acting.power, acting.cents, acting.about, acting.day),
+  circle_person.unoperated(acting.actor, acting.power, acting.cents, acting.about, acting.day)
+);
+
 -- Every op with a power in cella.power — the actor holds power over
 -- every circle the write changes or binds (`owning_circles`), judged in
 -- order and refused at the first they lack. First the action's power
@@ -497,10 +632,16 @@ INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
 -- that reads a permission's scope: no slice checks it again. A right
 -- reaches the whole coop. Refused, `why_not` says by what mandate,
 -- missing or exceeded, and what would fix it.
+-- An agent's write names its operator, `operator`, as `operator_of`
+-- says, or is refused before its power is judged, so every entry an
+-- agent makes names who answers for it; its power is then judged with
+-- its operator's (`acting`).
 CREATE FUNCTION circle_person.empowered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(CASE
+    WHEN circle_person.unnamed(cella.actor(), payload) IS NOT NULL
+      THEN w.op || ' is an agent''s write, and ' || circle_person.unnamed(cella.actor(), payload)
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
     WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
     WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
@@ -508,7 +649,7 @@ BEGIN ATOMIC
       THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s or a right''s limit is in the coop''s base, '
         || cella.base() || ', until foreign exchange is built: record it in ' || cella.base()
         || ', or have it made by someone whose mandate for ' || w.power || ' has no limit'
-    ELSE circle_person.refused(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date())
+    ELSE circle_person.acting(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date())
   END, circle_person.unbound(cella.actor(), w.op, payload, cella.verdict_date()))
   FROM (
     SELECT p.op, p.power, p.amount, (payload ->> p.amount)::bigint AS cents,
@@ -521,7 +662,7 @@ END;
 
 -- Why the reader may not make a write over a record of the circle
 -- `about`, asked before they make it: what `empowered` would answer at a
--- verdict on the verdict date, by `refused`, with no amount, since what an
+-- verdict on the verdict date, by `acting`, with no amount, since what an
 -- amount would exceed is judged once the amount is given; NULL where it
 -- would let it, or where no such guard attaches to the op, as to a write
 -- with no power or a collective mandate's. `about` null asks of no
@@ -537,7 +678,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT coalesce(
-    circle_person.refused(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),
+    circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),
     CASE WHEN judged.payload IS NOT NULL THEN circle_person.unbound(cella.reader(), p.op, judged.payload, cella.verdict_date()) END)
   FROM cella.power p
   WHERE p.op = judged.op

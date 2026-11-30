@@ -32,16 +32,60 @@ is:
   reads. The circles' event trigger passes the people's schema by, as it
   does the register's (`circle.cored`), and `cella migrate` fails a run
   that leaves one of its tables outside them (`circle.unsecured`).
-- `002-authority.sql`: who may act, below; `circle_person.standing`,
-  `circle_person.owning` and `circle_person.binding`, registries, the
-  three tables it makes, each under `registry` as the circles' event
-  trigger puts it.
+- `002-authority.sql`: who may act, below, and the agents' operators,
+  above, `circle_person.operator`, under `circle` as the circles' event
+  trigger puts a table naming its owning circle; `circle_person.standing`,
+  `circle_person.owning` and `circle_person.binding`, registries, each
+  under `registry` as the circles' event trigger puts it.
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
 circles alter a table of a core feat it joins only to put it under
 row-level policies or to bind its `circle` to its owning circle
 (`tools/_tests/core.test.mjs`).
+
+## Agents
+
+An agent is a person of kind `agent` ([person](../../feats/person/index.md#agents)),
+and every agent has an operator, who answers for it and bounds it
+([agents](../../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)):
+a person, a role or a circle, which are the people's and the circles',
+so it is kept here.
+
+- `circle_person.operator`, one row per agent: the agent, its owning
+  circle, and its operator, exactly one of `person`, a person of kind
+  `person`, and `grantee`, a role or a circle, each a foreign key, the
+  keys a slice may hold. Its trigger (`circle_person.operates`) refuses a row whose agent
+  is no agent, or whose person is an agent, saying so, SQLSTATE `09000`.
+  No write brings an agent in yet, and so none writes this table.
+- `circle_person.operator_of(agent)`: the agent's operator as a write
+  names it, `person:<address>`, `role:<id>` or `circle:<id>`, or null for
+  a person, or an agent with none.
+- `circle_person.unoperated(actor, power, cents, about, day)`: why an
+  agent's operator does not give it the power over a record of the
+  circle `about` on the day, or null where it does, or where the actor
+  is no agent. A right every person holds is the agent's own, as it is
+  anyone's (`entitled`); a power held by a mandate passes only where the
+  operator gives it: a person operating it holds it too (`refused`); a
+  role operating it is granted it by a mandate in force covering the
+  record's circle, within its limit; a circle operating it issued the
+  mandate the agent holds it by. An agent with no operator uses no power
+  but its rights. Its reasons name the role or circle that operates the
+  agent and what would fix it, never a person: a person operating one is
+  "its operator, a person".
+- `circle_person.acting(actor, power, cents, about, day)`: `refused`,
+  then `unoperated`: what `empowered` and `judged` answer, so an agent
+  previews what the notary will say.
+- `circle_person.empowered`, below, refuses an agent's write whose
+  payload names no `operator`, or another than `operator_of` says, before
+  it judges the power, so every entry an agent makes names its operator
+  as it stood on the verdict; `write` names it (`Deps.operator`,
+  [db](../../db/index.md)).
+
+The operator's own powers are read on the verdict date, as the agent's
+are: a role's tenure ending changes who answers for its agent, not what
+the agent may do, and a mandate revoked from the role is revoked from
+its agent the same day.
 
 ## Who may act
 
@@ -220,13 +264,13 @@ and removing one changes no other slice's authorization.
   from the payload their writes name. What it answers once the payload
   names its amount is `circle_person.refused(actor, power, cents, about,
   day)`: null where `may` or `entitled` grants it, else `why_not`'s
-  reason.
+  reason, and then, for an agent, `unoperated`'s (`acting`).
 - `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
   actionable](../../../../../_corpus/doc/architecture.md#early-and-actionable)):
   what `empowered` would answer the reader (`cella.reader()`) for the
   op over a record of the circle `about` on the verdict date, by
-  `refused`, with no amount, since what an amount exceeds is judged once
+  `acting`, an agent's operator judged with it, with no amount, since what an amount exceeds is judged once
   it is given; null where it would let it, or where no such guard
   attaches to the op. `about` null asks of no record, so a record naming
   no circle is judged by whether the reader holds the power at all.
@@ -253,5 +297,5 @@ rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 circle-person`) holds every guard it registers listed so.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
-`holds.test.ts`, `rights.test.ts`, `why-not.test.ts`), which run it with
+`holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with
 membership's standing registered, and the e2e scenarios on Lanterne.

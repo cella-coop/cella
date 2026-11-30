@@ -278,11 +278,14 @@ Only a slice's own commands write its data, each through the notary.**
 - *convention*: something enters core only if every feat needs it, it
   is infrastructure rather than a domain, or it is a generic socket
   every record gets. Anything else stays a feat.
-- *proposed* (the registry): every agent has an operator: a person, a
-  role or a circle.
+- *enforced* (`circle_person.empowered` at run time; `cella test slice
+  membership`): every agent has an operator, a person, a role or a
+  circle, and uses no power by a mandate its operator does not give it.
 - *proposed* (the notary): a human-only command refuses an agent, with
   a reason.
-- *proposed* (no tool yet): an agent's log entry names its operator.
+- *enforced* (`circle_person.empowered` at run time): an agent's log
+  entry names its operator, and the notary refuses one naming none or
+  another.
 - *enforced* (`sql-check`): every document row and payload carries one
   currency: no `cella.amount` on a table that carries none and reaches
   none, or reaches two, and no fold writing an amount from its entry
@@ -1223,12 +1226,16 @@ a slice, a plugin or a graft.
 | Dry runs | Decide previews a change before it acts. |
 | Plural calls | With `atomic`, as for anyone. |
 | Reads | Row-level security holds, so what reaches a model provider is limited by design, and the vault's personal data never leaves. |
-| The log | Every entry names the agent and its operator. |
+| The log | Every entry names the agent, its actor, and its operator, `operator` in its payload. |
 
 ### Every agent has an operator
 
 An agent cannot exist without one, and holds no more than its operator
-gives it.
+gives it: a power it uses by a mandate passes only where its operator
+gives that power too, as below, and a right every person holds is its
+own, as it is anyone's. The notary refuses an agent's write naming no
+operator or another than its own
+([circle-person](../../apps/org/core/grafts/circle-person/index.md#agents)).
 
 | Operator | Who answers on a day | What the agent may hold | A typical agent |
 |---|---|---|---|
@@ -3226,7 +3233,7 @@ stay as they are. Grouped, with where each stands:
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns' calls take and return arrays, as core's circle's, person's, blob's and field's do, and those of the work grafts, contact-project, expense-project, invoice-project, membership-project, membership-task and project-task, and of the finance and membership grafts, account-transaction, contact-invoice, expense-file, document-membership, employment-membership and membership-motion, and of transaction's posting grafts, bill-transaction, expense-transaction, invoice-transaction, payslip-transaction and returns-transaction, and of the capital grafts, account-membership-transaction, account-membership-payslip-transaction and account-membership-returns-transaction, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
-| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
+| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; not yet: a write that brings an agent in, human-only commands, the mcp shell and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
 | 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |
 | later | Rules a coop adopts by motion written in CEL, sharing the builder's evaluator, compiler and conformance | *proposed* |
@@ -3538,7 +3545,6 @@ The checks labelled *no tool yet* above, and what could hold each:
 |---|---|
 | Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |
-| An agent's log entry names its operator | the notary |
 | The Ref guideline, core admission, a plugin's promotion in its own commit | review only, by design |
 
 ## Open
@@ -6109,8 +6115,9 @@ is an actor, by their address (`cella.actor()`): a person, the one kind
 built. An agent, an AI, is a person of kind `agent` with an operator
 who answers for it, holding no more than its operator gives it
 ([agents](#agents)); a service, automation, is held as an agent is.
-Neither is built, and neither holds a participant role unless a
-procedure says so.
+An agent is built as a person and its operator, and no write brings one
+in yet; a service is not built; neither holds a participant role unless
+a procedure says so.
 
 Every action is `POST /api/<feat>/<verb>` and maps to one permission, its
 id `<feat>:<entity>:<verb>`, declared in the feat's `models/actions.ts`

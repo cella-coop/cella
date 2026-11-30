@@ -102,6 +102,12 @@ export interface Deps {
   // whether or not anything may react to it further: `heard` in
   // plugin.ts listens, for the plugins' effects after the write commits.
   hear?: (op: Permission, request: unknown, entry: number) => void
+  // The operator of an actor who is an agent, `person:<address>`,
+  // `role:<id>` or `circle:<id>`: every payload the write logs names it,
+  // `operator`, the decision's and each effect's, and the notary refuses
+  // an agent's that names none or another (architecture.md, "Every agent
+  // has an operator"). Left out for a person.
+  operator?: string
 }
 
 // Where an effect is written: the transaction of the decision it follows,
@@ -208,7 +214,7 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
   const request = plain(caused(w.request, deps.cause))
   const proof = await deps.sign(w.op, request)
   const borrow = deps.borrow ?? holding(deps.db)
-  const logged: Write<T> = { ...w, payload: (v) => kept(w.payload(v), deps.cause) }
+  const logged: Write<T> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
   try {
     return await retrying(() => borrow((db) => transact(db, deps, logged, request, proof)))
   } catch (e) {
@@ -261,6 +267,23 @@ function kept(payload: Record<string, unknown>, cause: number | undefined): Reco
     throw new Error("a plugin's write logs a payload that is no object, so the log could not keep what caused it")
   }
   return { ...payload, $cause: cause }
+}
+
+// The payload an agent's write logs, naming its operator; a person's as
+// it is. A payload naming an `operator` of its own is refused, so none
+// names one of its choosing.
+function operated(payload: Record<string, unknown>, operator: string | undefined): Record<string, unknown> {
+  const keyed = payload !== null && typeof payload === 'object' && !Array.isArray(payload) && !(payload instanceof Uint8Array)
+  if (keyed && Object.hasOwn(payload, 'operator')) {
+    throw new Error('the payload carries an operator of its own; only the write names an agent\'s operator')
+  }
+  if (operator === undefined) {
+    return payload
+  }
+  if (!keyed) {
+    throw new Error("an agent's write logs a payload that is no object, so the log could not name its operator")
+  }
+  return { ...payload, operator }
 }
 
 async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, proof: Proof): Promise<Settled<T>> {
@@ -541,7 +564,7 @@ async function effect<T>(deps: Deps, e: Effect, w: Write<T>): Promise<Settled<T>
     await tx.query('SET CONSTRAINTS ALL DEFERRED')
     value = await w.state(tx, e.proof)
     await tx.query('SET CONSTRAINTS ALL IMMEDIATE')
-    const { rows } = await tx.query<{ verdict: string }>('SELECT verdict FROM cella.follow($1, $2, $3)', [w.op, kept(w.payload(value), undefined), e.cause])
+    const { rows } = await tx.query<{ verdict: string }>('SELECT verdict FROM cella.follow($1, $2, $3)', [w.op, operated(kept(w.payload(value), undefined), deps.operator), e.cause])
     entry = Number(rows[0].verdict)
   } catch (err) {
     if (code(err) !== REFUSED) {

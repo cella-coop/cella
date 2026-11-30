@@ -155,6 +155,16 @@ whole coop, read every one.
 `capture`, `submit` and `refuse`, and the specs `approving` and
 `reimbursing` the graft wraps with their postings.
 
+They reach the database only through the `Expenses` port
+(`server/ports/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+opened on the write's transaction: `capture` a claim, `move` an
+expense to the next status of its lifecycle, by the actor where a
+decision names its decider, and `lock` and `save` its body. Its pg
+driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
+each handler to it, so `capturing`, `approving` and `reimbursing`, as
+the grafts call them, take no port.
+
 ## Code
 
 Expense is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -164,8 +174,9 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the expense, its body, its actions and its lifecycle; `./models` |
-| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save |
-| `server/drivers/pg/` | drivers | its reads of `expense.*` and its body's |
+| `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
+| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port |
+| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, and its reads of `expense.*` and its body's |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
 | `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |

@@ -78,7 +78,7 @@ import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
-import { home, laidOut, layerOf, layers, roots } from './layers.mjs'
+import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -463,7 +463,8 @@ for (const app of apps) {
 // ui-check's to refuse. A file in no layer, or an import of one, is held
 // by no layer's rule, but a laid-out package holds none: each of its
 // files under client/, server/ or shared/ sits in a layer, and it keeps
-// no src/.
+// no src/, and its handlers call no query of their own: they reach the
+// database through its ports, their SQL in its drivers.
 const sources = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
@@ -489,6 +490,9 @@ for (const dir of byName.values()) {
     const own = layerOf(laid, at)
     if (laid && !own && roots.some((r) => at.startsWith(`${r}/`))) {
       fail(`${file}: sits in no layer; a laid-out package's file sits in its layer's folder, ${layers.map((l) => home(join(repo, dir), l) + '/').join(', ')}`)
+    }
+    if (laid && own === 'handlers' && /\.query\s*[<(]/.test(text)) {
+      fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers")`)
     }
     for (const [, spec] of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const target = relative(join(repo, dir), resolve(join(repo, dirname(file)), spec))

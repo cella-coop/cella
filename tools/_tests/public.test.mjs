@@ -83,6 +83,15 @@ test('a direct call of another feat’s handler is a run, and refused unmarked',
   assert.match((await fingerprint(unacted.repo)).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
 })
 
+test('a call of another feat’s write that forwards to its handler, bound to a port, is a run, and refused unmarked', async () => {
+  const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
+  write('apps/org/feats/task/core/ts/src/handlers/close.ts', "import type { Out } from '../api/index.ts'\nexport async function shut(input: { task: string }, deps: unknown, port: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }\n")
+  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
+  write('apps/org/feats/task/core/ts/src/api/index.ts', "import * as handlers from '../handlers/close.ts'\n" + readFileSync(file, 'utf8') + "export const closing = (input: { task: string }, deps: unknown) => handlers.shut(input, deps, null)\n")
+  write('apps/org/grafts/report-task/ts/src/api/index.ts', "import { closing } from '../../../../../feats/task/core/ts/src/api/index.ts'\nexport const later = () => closing({ task: '' }, null)\n")
+  assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:close is reached by others (report-task runs it)'])
+})
+
 test('a call of another feat’s write builder is a run, and refused unmarked', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close'" })
   write('apps/org/grafts/report-task/ts/src/api/index.ts', `import { assigning } from '../../../../../feats/task/core/ts/src/api/index.ts'

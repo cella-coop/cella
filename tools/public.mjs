@@ -196,6 +196,39 @@ export function read(repo) {
   }
   // The ops of the writes a function builds, `{ op, request }`, as a
   // published write builder returns them.
+  // The functions a call names, each through its import.
+  const callees = (call) => {
+    let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(call.expression) ? call.expression.name : call.expression)
+    if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+      s = checker.getAliasedSymbol(s)
+    }
+    return (s?.getDeclarations() ?? [])
+      .map((d) => (ts.isVariableDeclaration(d) && d.initializer && ts.isFunctionLike(d.initializer) ? d.initializer : d))
+      .filter((fn) => ts.isFunctionLike(fn))
+  }
+  // The ops a function runs: those its outcome names or its body builds,
+  // and those of each function of its own slice it calls, so a write a
+  // slice forwards to its handler, bound to a port, still names its op.
+  const forwarded = (fn, met = new Set()) => {
+    const out = new Set([...(fn.type ? ops(fn.type) : []), ...built(fn)])
+    const home = owner(relative(repo, fn.getSourceFile().fileName))
+    if (met.has(fn) || !fn.body) {
+      return out
+    }
+    met.add(fn)
+    const walk = (n) => {
+      if (ts.isCallExpression(n)) {
+        for (const g of callees(n)) {
+          if (owner(relative(repo, g.getSourceFile().fileName)) === home) {
+            forwarded(g, met).forEach((op) => out.add(op))
+          }
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(fn.body)
+    return out
+  }
   const built = (fn) => {
     const out = new Set()
     const walkBody = (n) => {
@@ -378,16 +411,12 @@ export function read(repo) {
           }
         }
       }
-      // A call of another slice's handler, a published write run directly.
+      // A call of another slice's handler, a published write run directly,
+      // or through the wrappers its own slice forwards it by.
       if (ts.isCallExpression(node)) {
-        let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression)
-        if (s && s.getFlags() & ts.SymbolFlags.Alias) {
-          s = checker.getAliasedSymbol(s)
-        }
-        for (const d of s?.getDeclarations() ?? []) {
-          const fn = ts.isVariableDeclaration(d) && d.initializer && ts.isFunctionLike(d.initializer) ? d.initializer : d
-          if (ts.isFunctionLike(fn) && owner(relative(repo, d.getSourceFile().fileName)) !== slice) {
-            for (const op of [...(fn.type ? ops(fn.type) : []), ...built(fn)]) {
+        for (const fn of callees(node)) {
+          if (owner(relative(repo, fn.getSourceFile().fileName)) !== slice) {
+            for (const op of forwarded(fn)) {
               if (feat(op) !== slice) {
                 reached.push({ op, by: slice, how: 'runs' })
               }

@@ -309,7 +309,9 @@ its public models and its api.**
 - *enforced* (`feat-check`): each layer imports only the layers below
   it. A laid-out package, expense's first, holds every file of its
   `client/`, `server/` and `shared/` in its layer's folder, and no
-  `src/` beside them ([laid out](#laid-out)).
+  `src/` beside them ([laid out](#laid-out)); its handlers reach the
+  database only through its ports, and call no query of their own
+  ([ports and drivers, laid out](#ports-and-drivers-laid-out)).
 - *proposed* (`feat-check`): other slices reach a feat only through its
   public models, sockets, plugs and view handles.
 - *proposed* (`feat-check`): the shell mounts a feat's views by core's
@@ -1772,8 +1774,9 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-L1 is done for expense alone: its package is laid out
-([laid out](#laid-out)). Every other feat still keeps its code under `core/ts/src/`
+L1 and L2 are done for expense alone: its package is laid out
+([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
+laid out](#ports-and-drivers-laid-out)). Every other feat still keeps its code under `core/ts/src/`
 and `core/sql/`.
 
 ### Today to target
@@ -3186,7 +3189,7 @@ read either by the folder each path names.
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
 | models | `src/models/` | `shared/models/` |
-| interfaces | `src/interfaces/` | `server/ports/` |
+| interfaces | `src/interfaces/` | `server/ports/` ([ports and drivers, laid out](#ports-and-drivers-laid-out)) |
 | handlers | `src/handlers/` | `server/handlers/` |
 | drivers | `src/drivers/` | `server/drivers/`, a folder per system, `pg/` |
 | api | `src/api/` | `server/api/` |
@@ -3201,6 +3204,29 @@ them, an import against the layers' direction, and an export whose
 target sits outside its key's folder (`tree.test.mjs`). Its schemas,
 migrations, package name and `_tests/` stay where they are; its SQL
 stays in `sql/`.
+
+### Ports and drivers, laid out
+
+A laid-out package's handlers reach the database only through its
+**ports** ([ports](#ports)): what a handler needs of storage, written
+as a type in `server/ports/`, the interfaces layer. A port names what
+the feat does, never how a system does it: capture an expense, move it
+to a status, lock its body and save it. Its **driver** implements it
+for one system, in `server/drivers/<system>/`, `pg/` the one there
+is, and holds every SQL statement the handlers run, beside the feat's
+reads ([drivers](#drivers)).
+
+A port is opened on the transaction `write` hands a handler's state,
+so a driver's statements run inside the notary's transaction as a
+handler's own did: a handler is handed the port's opener, `(tx) =>
+port`, and calls nothing on `tx` itself. The handlers import the ports
+and the models, never a driver; the api, the outermost server layer,
+binds each handler to the pg driver and exports it bound, so a graft
+and a test call a write by its name and never see the port.
+
+`cella check feats` refuses a laid-out package's handler that calls a
+query of its own, `.query(` (`tree.test.mjs`). Expense is the first;
+every other package's handlers keep their SQL until its turn.
 
 ### Client state
 

@@ -304,6 +304,25 @@ test('a laid-out package\'s layers import only the layers inside them, and each 
   assert.match(errors, /motion\/core\/ts\/src: a laid-out package holds its code in client, server, shared, each file in its layer, and no src\//)
 })
 
+test('a laid-out package\'s handlers reach the database only through its ports', () => {
+  const ok = tree({
+    files: {
+      [`${laid}/server/ports/index.ts`]: 'export interface Motions { open(id: string): Promise<void> }\n',
+      [`${laid}/server/handlers/propose.ts`]: "import type { Motions } from '../ports/index.ts'\nexport const propose = (m: Motions) => m.open('m-1')\n",
+      [`${laid}/server/drivers/pg/motions.ts`]: "export const pg = (tx) => ({ open: (id) => tx.query('SELECT 1', [id]) })\n",
+    },
+  })
+  assert.doesNotMatch(ok, /calls a query of its own/)
+  const errors = tree({
+    files: {
+      [`${laid}/server/handlers/propose.ts`]: "export const propose = (tx) => tx.query<{ id: string }>('SELECT 1')\n",
+      'apps/org/feats/task/core/ts/src/handlers/task.ts': "export const make = (tx) => tx.query('SELECT 1')\n",
+    },
+  })
+  assert.match(errors, /server\/handlers\/propose\.ts: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, server\/ports\//)
+  assert.doesNotMatch(errors, /src\/handlers\/task\.ts: a handler calls a query/)
+})
+
 test('a laid-out package\'s export sits in the folder of the layer its key names', () => {
   const pkg = (exports) => ({ [`${laid}/package.json`]: JSON.stringify({ name: '@t/motion', exports }), [`${laid}/shared/models/index.ts`]: '' })
   assert.equal(tree({ files: pkg({ './models': './shared/models/index.ts', './api': './server/api/index.ts', './bindings': './client/api/index.ts', './app': './client/api/views/index.ts' }) }), '')

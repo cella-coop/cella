@@ -153,8 +153,12 @@ pub enum Command {
         command: Demo,
     },
 
-    /// Build the shell for production into apps/org/core/shells/web/build
-    Build,
+    /// Build the shell for production into apps/org/core/shells/web/build, its registry what a coop's app.toml makes
+    Build {
+        /// The coop's app.toml, apps/org/app.toml unless given
+        #[arg(long)]
+        app: Option<PathBuf>,
+    },
 
     #[cfg(feature = "dev")]
     /// A preview of main for a host to serve behind a gate of its own: its build apart, served in dev mode on a fresh Lanterne

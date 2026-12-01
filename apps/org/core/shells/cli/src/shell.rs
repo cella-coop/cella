@@ -4,6 +4,7 @@ use crate::db::Dev;
 use crate::key;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
+use std::path::Path;
 
 /// How `serve` serves: on which port, built or not, as a demo or not, and
 /// against which database.
@@ -58,7 +59,7 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
     let session = repo.data().join("session.key");
     key::session(&session)?;
     let mut server = if prod {
-        build(repo, steps)?;
+        build(repo, steps, None)?;
         let mode = if demo {
             "production, a demo: its sign-in offers the fixture members"
         } else {
@@ -104,7 +105,7 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
 
 /// The shell built for production by adapter-node into `apps/org/core/shells/web/build`,
 /// a Node server that is not in dev mode, which `serve --prod` runs.
-pub fn build(repo: &Repo, steps: &Steps) -> Result {
+pub fn build(repo: &Repo, steps: &Steps, app: Option<&Path>) -> Result {
     if repo.packaged {
         // A package's shell was built with it.
         return Ok(());
@@ -112,7 +113,11 @@ pub fn build(repo: &Repo, steps: &Steps) -> Result {
     repo.install(steps)?;
     // A build carries only the registry its coop's app.toml makes.
     let mut registry = repo.node("registry.mjs");
-    registry.arg("--check").arg(&repo.root);
+    registry.arg("--check");
+    if let Some(app) = app {
+        registry.arg("--app").arg(app);
+    }
+    registry.arg(&repo.root);
     steps.run("registry", &mut [registry], last_line)?;
     let mut vite = repo.shell("vite");
     vite.arg("build");

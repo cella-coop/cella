@@ -87,7 +87,7 @@ pub fn seed(
                 .join(format!("apps/org/core/shells/web/_e2e/{name}.test.ts")),
         )?
     {
-        shell::build(repo, steps)?;
+        shell::build(repo, steps, None)?;
     }
     let mut cmd = on(&Dev::new(repo), url, "node")?;
     cmd.arg(repo.root.join("tools/seed.mjs")).arg(dir);

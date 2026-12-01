@@ -38,7 +38,7 @@ fn preview_dir(repo: &Repo, dir: Option<PathBuf>) -> PathBuf {
 /// writes under a preview that runs.
 fn preview_build(repo: &Repo, steps: &Steps, out: &Path) -> Result {
     db::ext_build(repo, steps)?;
-    build(repo, steps)?;
+    build(repo, steps, None)?;
     let name = out
         .file_name()
         .ok_or_else(|| Fail::new(format!("{}: name a directory", out.display())))?

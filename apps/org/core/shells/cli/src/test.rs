@@ -407,7 +407,7 @@ fn e2e(
         .clamp(1, chosen.len());
     // A scenario may drive the shell as a browser would, through its built
     // server; the build is the production one.
-    shell::build(repo, steps)?;
+    shell::build(repo, steps, None)?;
     let lanterne = repo.root.join("apps/org/fixtures/lanterne");
     let prepared = Instant::now();
     let result = (|| {

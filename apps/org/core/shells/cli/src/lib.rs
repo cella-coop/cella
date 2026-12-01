@@ -121,7 +121,7 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
             )
         }
         Command::Demo { command } => demo::run(&Repo::find()?, &steps, command),
-        Command::Build => shell::build(&Repo::find()?, &steps),
+        Command::Build { app } => shell::build(&Repo::find()?, &steps, app.as_deref()),
         #[cfg(feature = "dev")]
         Command::Preview { command } => preview::run(&Repo::find()?, &steps, command),
         #[cfg(feature = "dev")]

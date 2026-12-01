@@ -87,7 +87,9 @@ export class Clipboard {
       return
     }
     if (blocks) {
-      const fs = JSON.parse(blocks) as ops.Fragment[]
+      // An editor whose owner stores no embeds takes none from a paste.
+      const given = JSON.parse(blocks) as ops.Fragment[]
+      const fs = ed.embeds ? given : ops.unembedded(given)
       ed.apply(() => {
         const empty = s && kind(ed.doc, s.id) === 'paragraph' && text(ed.doc, s.id).length === 0
         const ids = ops.paste(ed.doc, parentOf(ed.doc, anchorId), indexOf(ed.doc, anchorId) + 1, fs)

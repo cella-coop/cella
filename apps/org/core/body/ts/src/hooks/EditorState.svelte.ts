@@ -47,6 +47,7 @@ export class EditorState {
   readonly clip: Clipboard
   // Core's embed socket, as the page's shell set it.
   readonly embedding: Embedding
+  readonly embeds: boolean
 
   views: Map<TreeID, View> = $state.raw(new Map())
   rows: View[] = $state.raw([])
@@ -94,10 +95,13 @@ export class EditorState {
   // one; none where it does not, as a document's own page may not.
   readonly #present: PresenceState | null
 
-  constructor(doc: LoroDoc, drag: DragState, embedding: Embedding, anchors: Anchor[] = []) {
+  // `embeds` where its owner stores its embeds as Refs: only then does it
+  // take an embed, from its slash menu or a paste.
+  constructor(doc: LoroDoc, drag: DragState, embedding: Embedding, anchors: Anchor[] = [], embeds = false) {
     this.doc = doc
     this.drag = drag
     this.embedding = embedding
+    this.embeds = embeds
     this.#present = usePresent()
     this.#anchor(anchors)
     // The undo stack holds this peer's commits only; a remote edit is never

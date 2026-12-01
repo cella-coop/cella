@@ -401,3 +401,11 @@ export function patch(doc: LoroDoc, parent: TreeID | undefined, fs: Fragment[]):
     patch(doc, id, children)
   })
 }
+
+// Fragments as an editor that stores no embeds takes them: every embed
+// block, at any depth, left out and its children lifted in its place, so
+// a paste into a record's Notes stores no embed the reference index
+// would miss.
+export function unembedded(fs: Fragment[]): Fragment[] {
+  return fs.flatMap((f) => (f.type === 'embed' ? unembedded(f.children) : [{ ...f, children: unembedded(f.children) }]))
+}

@@ -71,7 +71,9 @@ it; unavailable, by its Ref, where no feat offers its kind, retired or
 pruned. An editor offers embeds only where its owner stores them as
 Refs, which core's reference index keeps (`Editor`'s `embeds`, the
 document's draft today); a record's Notes draw the embeds they hold but
-offer none, so no body stores an embed its Linked from misses. Where it
+offer none, nor take one from a paste, which leaves its embed blocks
+out at any depth (`unembedded`, `ts/_tests/paste.test.ts`), so no body
+stores an embed its Linked from misses. Where it
 offers them, the slash menu offers each plug once; the block it inserts has
 a kind and no id yet, and asks which record it shows, its picker
 offering the records its collection's index names to the reader, read

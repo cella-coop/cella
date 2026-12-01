@@ -36,5 +36,5 @@ export function useEditor(start?: () => Start): EditorState {
         choices: (kind) => socket.choices(kind),
         opened: (kind) => socket.opened(kind),
       }
-  return set(new EditorState(s.doc, useDrag(), embedding, s.anchors))
+  return set(new EditorState(s.doc, useDrag(), embedding, s.anchors, s.embeds ?? false))
 }

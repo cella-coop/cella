@@ -16,10 +16,9 @@ Read
 
 ## Rules
 
-The org app is built by the Graft Architecture: six axioms, Nesting,
-Ancestry, Grafting, Ownership, Layering and Modularity, with their
-corollaries and the definitions they use, as
-[architecture](_corpus/doc/architecture.md#the-axioms) states them.
+The org app is built on five axioms, Sealing, Grafting, Layering,
+Composition and Evolution, each with the checks that follow from it,
+as [architecture](_corpus/doc/architecture.md#the-axioms) states them.
 Each rule below sits under its axiom with the label architecture gives
 it ([labels](_corpus/doc/architecture.md#labels)): *enforced*, naming
 the check that refuses a violation; *convention*, which review holds;
@@ -36,27 +35,16 @@ layout stream renames it. The paths below are today's;
 [on disk](_corpus/doc/architecture.md#on-disk) maps
 each to where the axioms put it.
 
-### 1. Nesting
+### I. Sealing
 
-**An app is a tree of nodes. A graft sits in a node holding all its
-feats.**
+**A feat reaches only core. Only plugins and grafts name two feats.
+Only a slice's own commands write its data, each through the notary.**
 
 - *enforced* (`feat-check`): an app holds its feats flat in its
   `feats/`, never one in another's, and **a feat imports only core**:
   its app's core libraries, core feats and core grafts, never another
   feat. A feat's name is unique in its app and unhyphenated, and its
   schema is its name.
-- *enforced* (`feat-check`'s edges): the brand, the diagrams and the
-  site sit outside the tree: the brand depends on no package of the
-  repository, the diagrams on the brand alone, the site on the brand
-  and the diagrams.
-- *proposed*: core holds `libs/`, `feats/` and `grafts/`; a leaf
-  feat's folders are its layers.
-
-### 2. Ancestry
-
-**A slice or a lib depends only on the cores of its lineage.**
-
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   feat imports no other feat.** Imports, SQL references and UI
   extensions reach only the cores of the lineage, or from a graft to
@@ -64,9 +52,6 @@ feats.**
   `cella.*`, core's circles, `circle.*`, and core's people, `person.*`;
   a graft's, its own, those of the feats it joins, those of its
   lower-order grafts, `circle.*` and `person.*`.
-- *enforced* (`sql-check`): **No foreign key crosses a feat.** The keys
-  out of a slice's schema are its record's owning circle, a grantee and
-  core's people; the graft's schema holds the junction.
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   core feat uses no other core feat.** A core feat, in `core/feats/`,
   uses only its core's libs, the notary among them, and its ancestors'
@@ -75,60 +60,11 @@ feats.**
   register, and a lib imports no feat
   ([core grafts](_corpus/doc/architecture.md#core-grafts)). The shells
   sit in `core/shells/`.
-
-### 3. Grafting
-
-**A graft also depends on the feats it joins and on the grafts joining
-a proper subset of them.**
-
-- *enforced* (`feat-check`, `sql-check`): **Grafts compose upward.** A
-  graft joining N feats may read, in code and in SQL, the feats it
-  joins and the grafts of its node that join a proper subset of them;
-  never a graft of equal or higher order. A relationship that needs
-  another graft's data lives in the graft joining all its feats.
-- *proposed*: a nested node's core feats can be joined by a graft from
-  above; today `feat-check` refuses a feat's graft that joins `circle`
-  or `person`.
-
-#### 3.1 Placement
-
-**A graft sits in the lowest node holding all its feats.**
-
-- *enforced* (`feat-check`): it is named by its feats in alphabetical
-  order and declared in the `feat.toml` of the feat that extends.
-- *convention*: prefer pairs; three or more feats only when a concept
-  needs them all.
-- *enforced* (`feat-check`, `sql-check`, `writes`): **A plugin holds no
-  memory.** A tie from an owner feat to a host that only shows or
-  reacts sits in `plugins/<owner>-<host>/` beside `grafts/` and holds
-  no SQL, commands, handlers or state; one that must remember is a
-  graft ([graft or plugin](_corpus/doc/architecture.md#graft-or-plugin)).
-- *enforced* (the shell's registry as it loads): **A plugin hooks only
-  its host's public domain events and plugs only into its host's
-  sockets.** Its effects run after the write they hook, each call one
-  of its owner's published writes, a write of its own naming the entry
-  it follows ([how a plugin
-  acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
-
-#### 3.2 Migration
-
-**Migrations run in tree order: core, feats, then grafts by the number
-of feats they join.**
-
-- *enforced* (`cella migrate`): **Until launch, migrations are
-  rewritten in place.** No scope is live: a change edits the migration
-  that makes what it changes, and every database is rebuilt with
-  `cella db reset`; `cella migrate` refuses one that applied a file
-  since edited or gone.
-- *accepted*: at launch they are squashed into one initial migration
-  each and become append-only, locked by an app's `migrations.lock`
-  ([migrations](_corpus/doc/architecture.md#migrations)).
-
-#### 3.3 Removal
-
-**Removing a feat outside core removes only its subtree and the grafts
-that join it.**
-
+- *enforced* (`sql-check`): **No foreign key crosses a feat.** The keys
+  out of a slice's schema are its record's owning circle, a grantee and
+  core's people; the graft's schema holds the junction.
+- *proposed*: core's libraries move into `core/libs/`; a leaf
+  feat's folders are its layers.
 - *enforced* (`cella check pruned`): no core package depends on a
   non-core slice, checked by building, migrating and signing in with
   every optional slice pruned.
@@ -142,8 +78,18 @@ that join it.**
   core](_corpus/doc/architecture.md#people-are-core)).
 - *convention*: nest only for a removable subtree; an unlinked record
   is valid.
+- *proposed* (`feat-check`): a rule's body uses only the builder, no
+  calls, free variables or imports, and a refusal is its rule's reason
+  and fix, the same words in the preview and from the notary.
+- *proposed* (`cella test`): every driver passes the conformance suite:
+  TypeScript and SQL agree on every generated state and command.
+- *proposed* (`writes`): only `transaction` writes journal lines.
+- *proposed* (the registry; the notary): every agent has an operator, a
+  person, a role or a circle; a human-only command refuses an agent,
+  with a reason; a support mandate is time-limited and revocable
+  ([agents](_corpus/doc/architecture.md#agents)).
 
-### 4. Ownership
+#### Ownership
 
 **A slice owns its schema: who reads its rows, and every write to them.
 Every write is a command; only migrations and erasure bypass the
@@ -212,7 +158,7 @@ notary.**
   entries; erasure removes a personal value from the vault by the
   person's right, and the entry stays.
 
-#### 4.1 Guards
+#### Guards
 
 **A guard lives in the SQL of the slice that owns what it guards, or of
 the graft joining the slices it spans**: the lowest level that owns it,
@@ -235,7 +181,10 @@ a node's core only when it spans everything below.
   are never refused by it, and no slice checks it again
   ([features](apps/org/core/feats/circle/index.md#features)).
 - *convention*: the handler checks the permission; never re-implement a
-  guard in TypeScript.
+  guard in TypeScript by hand. *proposed*: a rule written once as data
+  runs in both, compiled to SQL for the notary and interpreted in
+  TypeScript for the preview ([rules, enforced
+  twice](_corpus/doc/architecture.md#rules-enforced-twice)).
 - *convention*: **A guard refuses as early as it can and says what
   would fix it.** Where a write's terms are known before it is made, as
   a motion's at its proposal, the same SQL judges them then and again
@@ -244,10 +193,63 @@ a node's core only when it spans everything below.
   ([early and
   actionable](_corpus/doc/architecture.md#early-and-actionable)).
 
-### 5. Layering
+### II. Grafting
 
-**A slice's layers import only inward. Other slices use only its
-contract; only shells import its app.**
+**A joint ties feats and exists only when all of them are installed. A
+plugin holds no memory, and a graft holds only what needs all its
+feats.**
+
+- *enforced* (`feat-check`, `sql-check`): **Grafts compose upward.** A
+  graft joining N feats may read, in code and in SQL, the feats it
+  joins and the grafts of its node that join a proper subset of them;
+  never a graft of equal or higher order. A relationship that needs
+  another graft's data lives in the graft joining all its feats.
+- *proposed*: a nested node's core feats can be joined by a graft from
+  above; today `feat-check` refuses a feat's graft that joins `circle`
+  or `person`.
+
+#### Placement
+
+**A graft sits in the lowest node holding all its feats.**
+
+- *enforced* (`feat-check`): it is named by its feats in alphabetical
+  order and declared in the `feat.toml` of the feat that extends.
+- *convention*: prefer pairs; three or more feats only when a concept
+  needs them all.
+- *enforced* (`feat-check`, `sql-check`, `writes`): **A plugin holds no
+  memory.** A tie from an owner feat to a host that only shows or
+  reacts sits in `plugins/<owner>-<host>/` beside `grafts/` and holds
+  no SQL, commands, handlers or state; one that must remember is a
+  graft ([graft or plugin](_corpus/doc/architecture.md#graft-or-plugin)).
+- *enforced* (the shell's registry as it loads): **A plugin hooks only
+  its host's public domain events and plugs only into its host's
+  sockets.** Its effects run after the write they hook, each call one
+  of its owner's published writes, a write of its own naming the entry
+  it follows ([how a plugin
+  acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+- *enforced* (`ui-check`): **No graft joins the editor to what it
+  embeds.** An embed plug is a feat's own, its collection page's
+  `embed`, on core's one embed socket
+  ([embeds](_corpus/doc/architecture.md#embeds)).
+
+#### Migration
+
+**Migrations run in tree order: core, feats, then grafts by the number
+of feats they join.**
+
+- *enforced* (`cella migrate`): **Until launch, migrations are
+  rewritten in place.** No scope is live: a change edits the migration
+  that makes what it changes, and every database is rebuilt with
+  `cella db reset`; `cella migrate` refuses one that applied a file
+  since edited or gone.
+- *accepted*: at launch they are squashed into one initial migration
+  each and become append-only, locked by an app's `migrations.lock`
+  ([migrations](_corpus/doc/architecture.md#migrations)).
+
+### III. Layering
+
+**A slice's layers import only the layers below. Other slices use only
+its public models and its api.**
 
 - *enforced* (`feat-check`): a file in a layer imports only its own
   layer and the layers inside it, by the layer each path names.
@@ -269,10 +271,6 @@ contract; only shells import its app.**
   and keeps no module-level mutable state. The shell writes no SQL,
   which `writes` refuses in its TypeScript. See
   [the shell](_corpus/doc/architecture.md#the-shell).
-- *enforced* (`ui-check`): **No graft joins the editor to what it
-  embeds.** An embed plug is a feat's own, its collection page's
-  `embed`, on core's one embed socket
-  ([embeds](_corpus/doc/architecture.md#embeds)).
 - *enforced* (`ui-check`): **A slice draws only the kit's components.**
   No raw HTML element and no `class=` in a slice's markup, past what a
   more specific rule already names; no native `<datalist>` anywhere in
@@ -299,21 +297,38 @@ contract; only shells import its app.**
 - *proposed*: a slice declares sockets in its bindings, which a graft
   or another module fills with a plug from its own app; a slice's
   folders are its layers, its SQL following them.
+- *enforced* (`feat-check`'s edges): the brand, the diagrams and the
+  site sit outside the tree: the brand depends on no package of the
+  repository, the diagrams on the brand alone, the site on the brand
+  and the diagrams.
 
-#### 5.1 Composition
+### IV. Composition
 
-**Only shells compose: they serve every slice's calls and match every
-plug to its socket.**
+**Only shells compose. Building is installing.**
 
 - *accepted*: the web shell serves calls as remote functions and REST,
   the cli shell as commands, the analytics shell reads the SQL queries;
   a new transport touches one shell.
+- *enforced* (`cella check registry`): **Each coop's shell is built
+  from its `app.toml`**, the feats it installs and the grafts joining
+  them; `cella registry` writes the shell's registry from it, refusing
+  a feat or a graft the tree lacks, a `builtin` feat left out, a graft
+  without its feats, or one whose feats are all installed left out
+  ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+- *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
+  installs a feat, or a whole category, by motion**, core's
+  `circle:circle:install`, its entry in the log; core and a feat its
+  `feat.toml` marks `builtin` are always installed, and none is retired
+  ([installing](apps/org/core/feats/circle/index.md#installing)).
+- *accepted*: a module is a manifest and its contributions, named in
+  reverse-DNS by its publisher's domain; its tables are private to it,
+  reached from outside only through its calls and published keys; it is
+  upgraded by a policy adopted by motion; two installed feats sharing a
+  name are aliased at install.
 
-#### 5.2 Evolution
+### V. Evolution
 
-**A change keeps a slice's contract, adds to it, or removes what nothing
-uses, never changing it in place; so a contract changes by expand,
-migrate, contract, and its dependents change in parallel.**
+**A contract expands, migrates or contracts, never changes in place.**
 
 - *proposed*: the checker fingerprints every contract and refuses a
   change that alters or removes a member a dependent still uses; a
@@ -323,23 +338,12 @@ migrate, contract, and its dependents change in parallel.**
   whole subtree depends on it; keep core small.
 - *accepted*: after launch, data changes the same way: add, backfill,
   drop.
+- *proposed* (`feat-check`; `cella test`): every domain event carries a
+  version, and every version ever written is frozen; conformance
+  replays a fixture log through every upcaster chain
+  ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
 
-### 6. Modularity
-
-**Each coop chooses the modules its tree is composed of.**
-
-- *accepted*: a module is a manifest and its contributions, named in
-  reverse-DNS by its publisher's domain; its tables are private to it,
-  reached from outside only through its calls and published keys; it is
-  upgraded by a policy adopted by motion; two installed feats sharing a
-  name are aliased at install.
-- *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
-  installs a feat, or a whole category, by motion**, core's
-  `circle:circle:install`, its entry in the log; core and a feat its
-  `feat.toml` marks `builtin` are always installed, and none is retired
-  ([installing](apps/org/core/feats/circle/index.md#installing)).
-
-#### 6.1 Retirement
+#### Retirement
 
 **A module is retired, never erased; the log keeps replaying its
 entries.**

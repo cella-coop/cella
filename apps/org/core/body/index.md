@@ -70,7 +70,9 @@ Restricted, by its kind's word alone, where the reader does not read
 it; unavailable, by its Ref, where no feat offers its kind, retired or
 pruned. The slash menu offers each plug once; the block it inserts has
 a kind and no id yet, and asks which record it shows, its picker
-offering the records its collection's index names to the reader.
+offering the records its collection's index names to the reader, read
+again once ten seconds old, so a picker opened later offers a record
+made since.
 
 ## The canonical form
 

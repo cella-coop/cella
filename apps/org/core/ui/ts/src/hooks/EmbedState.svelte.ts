@@ -11,8 +11,13 @@ export interface Reads {
 
 // Core's embed socket for a page's bodies: the plugs the feats offer, by
 // kind; the Refs the server resolved with the page, by `<kind>/<id>`, so
-// what it renders is whole; and in the browser, a Ref picked since, or a
-// kind's picker's records, read once, when a block first asks.
+// what it renders is whole; and in the browser, a Ref picked since, read
+// once, when a block first asks, and a kind's picker's records, read when
+// a picker asks and its last read is older than `fresh`, or than `retry`
+// where it failed, so a picker opened later finds records made since.
+const fresh = 10_000
+const retry = 3_000
+
 export class EmbedState implements Embedding {
   readonly #plugs: () => Record<string, EmbedPlug>
   readonly #given: () => Record<string, Resolved>
@@ -20,6 +25,7 @@ export class EmbedState implements Embedding {
   readonly #read = new SvelteMap<string, Resolved>()
   readonly #choices = new SvelteMap<string, { ref: string; label: string }[]>()
   readonly #asked = new Set<string>()
+  readonly #listed = new Map<string, { at: number; ok: boolean } | 'reading'>()
 
   constructor(plugs: () => Record<string, EmbedPlug>, given: () => Record<string, Resolved>, reads: Reads) {
     this.#plugs = plugs
@@ -52,11 +58,22 @@ export class EmbedState implements Embedding {
   }
 
   choices(kind: string): { ref: string; label: string }[] {
-    if (typeof window !== 'undefined' && !this.#asked.has(`/${kind}`)) {
-      this.#asked.add(`/${kind}`)
+    const last = this.#listed.get(kind)
+    const stale = last === undefined || (last !== 'reading' && Date.now() - last.at > (last.ok ? fresh : retry))
+    if (typeof window !== 'undefined' && stale) {
+      this.#listed.set(kind, 'reading')
       this.#reads.choices(kind).then(
-        (c) => this.#choices.set(kind, c),
-        () => this.#choices.set(kind, []),
+        (c) => {
+          this.#listed.set(kind, { at: Date.now(), ok: true })
+          this.#choices.set(kind, c)
+        },
+        () => {
+          // Kept as they were, and asked again once `retry` has passed: a
+          // fresh list wakes an open picker, which then reads again.
+          this.#listed.set(kind, { at: Date.now(), ok: false })
+          this.#choices.set(kind, this.#choices.get(kind) ?? [])
+          setTimeout(() => this.#choices.set(kind, [...(this.#choices.get(kind) ?? [])]), retry + 1)
+        },
       )
     }
     return this.#choices.get(kind) ?? []

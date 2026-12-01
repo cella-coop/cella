@@ -76,3 +76,21 @@ test('the notary refuses a $cause of the wrong shape, or anywhere but the top of
   await assert.rejects(submitted({ person: ada, name: 'Ada', $cause: -3 }, { person: ada, fields: [], $cause: -3 }), /a whole number/)
   await assert.rejects(submitted({ person: ada, name: 'Ada' }, { person: ada, fields: [], values: { $cause: 3, name: 'x' } }), /at the payload's top level alone/)
 })
+
+test("the notary refuses an effect whose payload names a $cause, which no request signs", async () => {
+  const sign = signer(scope, ada, fixture(ada, 'laptop'))
+  const request = { person: ada, name: 'Ada' }
+  const proof = await sign('person:person:profile', request as never)
+  await db.query('BEGIN')
+  try {
+    await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [ada])
+    await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, ['person:person:profile', ada, proof.device])
+    const { rows } = await db.query<{ verdict: string }>('SELECT verdict FROM cella.submit($1, $2, $3, $4)', ['person:person:profile', { person: ada, fields: [] }, ada, { request, ...proof }])
+    await assert.rejects(
+      db.query('SELECT verdict FROM cella.follow($1, $2, $3)', ['person:person:profile', { person: ada, fields: [], $cause: 1 }, Number(rows[0].verdict)]),
+      /is an effect, whose payload names no \$cause/,
+    )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

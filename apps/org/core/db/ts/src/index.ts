@@ -315,7 +315,7 @@ async function effect<T>(deps: Deps, e: Effect, w: Write<T>): Promise<Settled<T>
     await tx.query('SET CONSTRAINTS ALL DEFERRED')
     value = await w.state(tx, e.proof)
     await tx.query('SET CONSTRAINTS ALL IMMEDIATE')
-    const { rows } = await tx.query<{ verdict: string }>('SELECT verdict FROM cella.follow($1, $2, $3)', [w.op, w.payload(value), e.cause])
+    const { rows } = await tx.query<{ verdict: string }>('SELECT verdict FROM cella.follow($1, $2, $3)', [w.op, kept(w.payload(value), undefined), e.cause])
     entry = Number(rows[0].verdict)
   } catch (err) {
     if (code(err) !== REFUSED) {

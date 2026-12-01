@@ -910,7 +910,8 @@ fn cited(op: &str, cause: i64, settles: bool, after: &str) -> ([u8; 32], u8) {
 /// transaction appended and whose op `cella.follows` lets `op` follow.
 /// Its guards run as `submit`'s do, with its decision's actor, no device
 /// and `cella.cause()` set; a refusal raises 09000, so the handler rolls
-/// back to its savepoint and calls `forgo`.
+/// back to its savepoint and calls `forgo`. Its payload names no
+/// `$cause`: no request signs one, and the entry it follows is `cause`.
 pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
     let open = begun().unwrap_or_else(|| {
         refuse(
@@ -918,6 +919,15 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
             format!("{op} refused at ingress, before any guard"),
         )
     });
+    if payload.0.get(cella_guards::vault::CAUSE).is_some() {
+        refuse(
+            format!(
+                "{op} is an effect, whose payload names no {}: no request signs one, and the entry it follows is its cause",
+                cella_guards::vault::CAUSE
+            ),
+            format!("{op} refused at ingress, before any guard"),
+        );
+    }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, prev) = lock_head(c);

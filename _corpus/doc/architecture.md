@@ -976,9 +976,10 @@ it too, at its top level, and the notary refuses a payload whose
 `$cause` is not the signed request's. The log keeps only the request's
 digest, but the payload's `$cause` stays in the entry's form as it is,
 under the entry's hash, so a page can read what the write was created
-from. Only the registry sets it: a request or a payload that carries a
-`$cause` itself is refused before it is signed, so no write names a cause
-of its own choosing. An effect's calls take turns, however it
+from. Only the registry sets it: a request that carries a `$cause`
+itself is refused before it is signed, and a payload that does is refused
+before it is logged, as is an effect's that names one, which no request
+signs, so no write names a cause of its own choosing. An effect's calls take turns, however it
 makes them, since the person's device signs one write at a time through
 the run. The shell hears every entry a write settles however deep an
 effect it is, even one past which nothing more may react. The host's

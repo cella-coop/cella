@@ -8,11 +8,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Permission } from '@cella/org-actions'
-import { DEEPEST, done, ensue, heard, on, wire, write, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
+import { action, DEEPEST, done, ensue, heard, on, wire, write, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
 
 const agreed: Permission = 'meeting:item:agree'
 const created: Permission = 'task:task:create'
-const slices: Slice[] = [{ name: 'meeting', public: [agreed] }, { name: 'meeting/circles' }, { name: 'task', public: [created] }]
+const create = action(created, (form) => ({ title: form.get('title') }), (request, d) => write(d, { op: created, request, state: async () => request.title, payload: () => ({}) }))
+const agree = action(agreed, (form) => ({ item: form.get('item') }), (request, d) => write(d, { op: agreed, request, state: async () => null, payload: () => ({}) }))
+// A write the task feat serves but no slice of it publishes, though its op is task's.
+const hidden = action('task:task:archive', () => ({}), (request, d) => write(d, { op: 'task:task:archive', request, state: async () => null, payload: () => ({}) }))
+const slices: Slice[] = [
+  { name: 'meeting', public: [agreed], collections: { meeting: { actions: { agree } } } },
+  { name: 'meeting/circles' },
+  { name: 'task', public: [created], collections: { task: { actions: { create } } } },
+]
 
 test('a plugin hooks its host’s public domain events, by the op it hooks', () => {
   const hook = on(agreed, async () => {})
@@ -49,13 +57,12 @@ function deps(): { deps: Deps; signed: unknown[] } {
   }
 }
 
-const create = (d: Deps, title: string) => write(d, { op: created, request: { title }, state: async () => title, payload: () => ({}) })
 
 test("an effect runs after the write it hooks, as the acting person, its request naming the entry it follows", async () => {
   const seen: Event[] = []
   const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (e, call) => {
     seen.push(e)
-    await call(created, (d) => create(d, 'Send the minutes'))
+    await call(create, { title: 'Send the minutes' })
   })] }])
   const { deps: d, signed } = deps()
   const h = heard(d)
@@ -83,9 +90,41 @@ test("an effect that throws is a failed outcome under its hook's event, and a ca
   const { deps: d, signed } = deps()
   const host: Done = { op: agreed, state: 'settled', entry: 10, then: [] }
   assert.deepEqual(await ensue(r, host, [{ op: agreed, entry: 10, request: {} }], d), [{ op: agreed, state: 'failed', reason: 'no title', then: [] }])
-  const deep = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => void (await call(created, (x) => create(x, 'too deep'))))] }])
+  const deep = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => void (await call(create, { title: 'too deep' })))] }])
   const [past] = await ensue(deep, host, [{ op: agreed, entry: 10, request: {} }], d, DEEPEST + 1)
   assert.equal(past.state, 'failed')
   assert.match(past.reason ?? '', /would be 4 causes from the write a person made: a plugin's effect goes 3 deep at most/)
+  assert.deepEqual(signed, [])
+})
+
+test("an effect calls only its owner's published writes: never one its owner does not publish, the host's, or a function", async () => {
+  const tried: Done[] = []
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => {
+    tried.push(await call(hidden))
+    tried.push(await call(agree, { item: 'i-2' }))
+    tried.push(await call((() => create) as never))
+  })] }])
+  const { deps: d, signed } = deps()
+  await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
+  assert.deepEqual(tried.map((t) => t.state), ['failed', 'failed', 'failed'])
+  assert.match(tried[0].reason ?? '', /called task:task:archive, which task does not publish; an effect calls only its owner's published writes/)
+  assert.match(tried[1].reason ?? '', /called meeting:item:agree, which task does not publish/)
+  assert.match(tried[2].reason ?? '', /called a function, which task does not publish/)
+  assert.deepEqual(signed, [], 'nothing is signed')
+})
+
+test('a request carrying a $cause of its own is refused before it is signed, and the cause signed is the one the registry names', async () => {
+  const { deps: d, signed } = deps()
+  await assert.rejects(
+    write(d, { op: created, request: { title: 'forged', $cause: 3 }, state: async () => null, payload: () => ({}) }),
+    /the request carries a \$cause of its own; only the registry names the entry a write follows/,
+  )
+  assert.deepEqual(signed, [])
+  const forging = action(created, () => ({ title: 'forged', $cause: 3 }), (request, x) => write(x, { op: created, request, state: async () => null, payload: () => ({}) }))
+  const owner: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { forging } } } }]
+  const r = wire(owner, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => void (await call(forging)))] }])
+  const [one] = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
+  assert.equal(one.state, 'failed')
+  assert.match(one.reason ?? '', /carries a \$cause of its own/)
   assert.deepEqual(signed, [])
 })

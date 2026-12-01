@@ -199,12 +199,18 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
 }
 
 // A request naming the entry a plugin's effect follows, beside what it
-// asks; one that is no object is carried under `request`.
+// asks; one that is no object is carried under `request`. Only the
+// registry names a cause: a request that carries a `$cause` of its own
+// is refused before it is signed, so none names a cause of its choosing.
 function caused(request: unknown, cause: number | undefined): unknown {
+  const object = request !== null && typeof request === 'object' && !Array.isArray(request)
+  if (object && Object.hasOwn(request, '$cause')) {
+    throw new Error('the request carries a $cause of its own; only the registry names the entry a write follows')
+  }
   if (cause === undefined) {
     return request
   }
-  return request !== null && typeof request === 'object' && !Array.isArray(request) ? { $cause: cause, ...request } : { $cause: cause, request }
+  return object ? { ...request, $cause: cause } : { request, $cause: cause }
 }
 
 async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, proof: Proof): Promise<Settled<T>> {

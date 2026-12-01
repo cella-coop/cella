@@ -962,12 +962,16 @@ settled. The shell hears every entry a write settles, the decision's
 and each effect's in its transaction, and once that transaction has
 committed runs each effect hooked to one of them, given the entry, its
 op and the request its writer signed, and `call`, which runs one of the
-owner's published writes as the acting person: a write of its own, in
+owner's published writes as the acting person, named by the owner's
+published api and never given as a function, so an effect reaches its
+owner's published writes and nothing else: a write of its own, in
 its own later transaction, which the acting person's device signs
 through the same run as any write, so its guards judge it as they judge
 any decision and it needs no `cella.follows`. Its request names the
 entry it follows as `$cause`, which the device signs and the log keeps
-with the entry, so a page can say what it was created from. The host's
+with the entry, so a page can say what it was created from; only the
+registry sets it: a request that carries a `$cause` itself is refused
+before it is signed, so no request names a cause of its own choosing. The host's
 write has committed before any effect runs, so an effect refused or
 failing never touches it; what the effects did is the host's outcome's
 `after`. What an effect's own write settles is hooked in turn, three

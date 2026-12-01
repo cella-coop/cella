@@ -98,11 +98,17 @@ a proper subset of them.**
   order and declared in the `feat.toml` of the feat that extends.
 - *convention*: prefer pairs; three or more feats only when a concept
   needs them all.
-- *enforced* (`feat-check`, `sql-check`): **A plugin holds no
+- *enforced* (`feat-check`, `sql-check`, `writes`): **A plugin holds no
   memory.** A tie from an owner feat to a host that only shows or
   reacts sits in `plugins/<owner>-<host>/` beside `grafts/` and holds
   no SQL, commands, handlers or state; one that must remember is a
   graft ([graft or plugin](_corpus/doc/architecture.md#graft-or-plugin)).
+- *enforced* (the shell's registry as it loads): **A plugin hooks only
+  its host's public domain events and plugs only into its host's
+  sockets.** Its effects run after the write they hook, each call one
+  of its owner's published writes, a write of its own naming the entry
+  it follows ([how a plugin
+  acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
 
 #### 3.2 Migration
 
@@ -166,6 +172,15 @@ notary.**
   by a new version's upgrade script and a migration that updates the
   extension, never by dropping it, which `sql-check` refuses
   ([operations](_corpus/doc/operations.md#upgrades)).
+- *enforced* (the reference index at run time, `sql-check`; `cella test
+  e2e refs`): **Refs are declared, and a slice stores only its own.** A
+  slice declares each kind it keeps and each role it stores Refs in,
+  once, as itself (`cella.lets_refer`, `cella.lets_ref`), and an entry
+  storing a Ref no slice whose write it carries declared is refused
+  with its write. A Ref resolves as the viewer: the app reads the index
+  only through `cella.linking`, and a record the reader cannot read
+  shows as Restricted
+  ([references](_corpus/doc/architecture.md#references)).
 - *enforced* (`powers`): **Every command has a label, a permission, a
   power and a fold.** Its label and permission are in its feat's
   `models/actions.ts`; the power it needs its SQL registers, and a
@@ -254,6 +269,10 @@ contract; only shells import its app.**
   and keeps no module-level mutable state. The shell writes no SQL,
   which `writes` refuses in its TypeScript. See
   [the shell](_corpus/doc/architecture.md#the-shell).
+- *enforced* (`ui-check`): **No graft joins the editor to what it
+  embeds.** An embed plug is a feat's own, its collection page's
+  `embed`, on core's one embed socket
+  ([embeds](_corpus/doc/architecture.md#embeds)).
 - *enforced* (`ui-check`): **A slice draws only the kit's components.**
   No raw HTML element and no `class=` in a slice's markup, past what a
   more specific rule already names; no native `<datalist>` anywhere in

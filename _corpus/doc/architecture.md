@@ -134,7 +134,7 @@ landing its row:
 
 | Today | On disk |
 |---|---|
-| `apps/org/feat.toml` | `apps/org/app.toml` |
+| `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
@@ -417,7 +417,7 @@ if (!Array.isArray(out)) {
   return out // a refusal
 }
 const next = out.reduce(evolve, state)
-return (await expenses.append(out, next)) ?? out
+return (await expenses.append(out, next, state.version)) ?? out
 ```
 
 A command has one handler, in `server/handlers/`, which loads, decides,
@@ -680,8 +680,8 @@ compiler and one conformance suite.
 ```ts
 // expense/server/ports/index.ts
 export interface Expenses {
-  load(id: string): Promise<Expense>
-  append(events: Submitted[], next: Expense): Promise<void | Refusal>
+  load(id: string): Promise<Expense & { version: number }>
+  append(events: Submitted[], next: Expense, version: number): Promise<void | Refusal>
   read(): Promise<MineRow[]>
   // and inside append, every rule in rules.ts, compiled: the authority
 }
@@ -692,8 +692,10 @@ export type Ports = { expenses: Expenses; day: string }
 
 A handler loads the state, decides, evolves it and appends the domain
 events, one handler per command; [the pattern](#the-pattern) is
-expense's submit. Whether the next state is kept in a table, or
-queries read views, is [open](#open).
+expense's submit. Its append applies only if the record's version is
+the one it loaded, so a write decided against a stale state is
+refused, never overwriting another; the load takes no lock
+([open](#open), decided by default).
 
 ### Drivers
 
@@ -719,7 +721,8 @@ storage, networks, agencies.
 -- expense/server/drivers/pg/schema.sql
 CREATE TABLE expense.expense (
   id text PRIMARY KEY, member text NOT NULL, total bigint NOT NULL,
-  status text NOT NULL DEFAULT 'draft', submitted date, receipt text
+  status text NOT NULL DEFAULT 'draft', submitted date, receipt text,
+  version int NOT NULL DEFAULT 0
 );
 ALTER TABLE expense.expense ENABLE ROW LEVEL SECURITY;
 ALTER TABLE expense.expense FORCE ROW LEVEL SECURITY;
@@ -732,17 +735,21 @@ CREATE POLICY own ON expense.expense FOR SELECT USING (member = cella.reader());
 ```ts
 // expense/server/drivers/pg/queries.ts
 export const expenses = (tx: Tx): Expenses => ({
-  load: async (id) => (await tx.query<Expense>(
-    `SELECT id, member, total, status, submitted, receipt
+  // The state and the version it was decided against, the load unlocked.
+  load: async (id) => (await tx.query<Expense & { version: number }>(
+    `SELECT id, member, total, status, submitted, receipt, version
        FROM expense.expense WHERE id = $1`, [id])).rows[0],
-  append: async (events, next) => {
-    const refusal = await tx.append(events)
-    if (refusal) {
-      return refusal
+  // Applies only if no write moved the record since its load; else the
+  // command is refused as stale, and nothing is appended.
+  append: async (events, next, version) => {
+    const moved = await tx.query(
+      `UPDATE expense.expense SET status = $2, submitted = $3, version = version + 1
+         WHERE id = $1 AND version = $4`,
+      [next.id, next.status, next.submitted, version])
+    if (moved.rowCount === 0) {
+      return { reason: 'It changed since you opened it.', fix: 'Reload and try again.' }
     }
-    await tx.query(
-      `UPDATE expense.expense SET status = $2, submitted = $3 WHERE id = $1`,
-      [next.id, next.status, next.submitted])
+    return tx.append(events)
   },
   read: async () => (await tx.query<MineRow>(`SELECT * FROM expense.mine`)).rows,
 })
@@ -841,7 +848,7 @@ export const expenses = collection('expense', {
 export const plugs = [plug(personTabs, ClaimsTab, { label: 'Claims' })]
 ```
 
-### The shell
+### The shell, in layers
 
 The shell serves the api as calls, builds each call's ports from the
 slice's drivers on a notary transaction, and fits plugs into sockets.

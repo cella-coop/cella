@@ -117,7 +117,7 @@ apps/org/                      one coop's app
       server/api/commands/rebill.ts
       server/drivers/pg/schema.sql   the rebill junction, both sides by id
       client/api/plugs/index.ts      the project on an expense's page
-  plugins/                     the light joints, owner-host, proposed
+  plugins/                     the light joints, owner-host; none built yet
     task-event/                task into the event
       index.ts                 binds quickCreate into agendaActions, and on agreed calls create
       @cella/plugin/task-event/client   generated: task's plugs, the event's sockets
@@ -136,7 +136,7 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml` | `apps/org/app.toml` |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy` | `apps/org/core/feats/<feat>/`, in layers |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/` | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
@@ -220,11 +220,14 @@ Only a slice's own commands write its data, each through the notary.**
   same words in the preview and from the notary.
 - *proposed* (`feat-check`): a rule that runs only in SQL or only in
   TypeScript (`sqlOnly`, `tsOnly`) is listed by the checker.
-- *proposed* (the registry): Refs are declared: each feat or plugin
-  lists the kinds and roles of the Refs it creates.
-- *proposed* (no tool yet): a Ref resolves as the viewer: its title and
-  card only if they may read it, otherwise restricted; its backlinks
-  too.
+- *enforced* (the reference index at run time, `sql-check`; `cella
+  test e2e refs`): Refs are declared: a slice declares each kind it
+  keeps and each role its records store Refs in, once, as itself, and
+  an entry storing a Ref no slice whose write it carries declared is
+  refused, and the write with it ([references](#references)).
+- *enforced* (`cella test e2e refs`): a Ref resolves as the viewer: its
+  title and card only if they may read it, otherwise restricted; its
+  Linked from too ([references](#references)).
 - *proposed* (the notary): a support mandate is time-limited and
   revocable.
 - *proposed* (`writes`): only `transaction` writes journal lines.
@@ -254,27 +257,38 @@ feats.**
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
 - *accepted* (the registry): a plugin or a graft exists only when all
-  its feats are installed.
+  its feats are installed. Today the registry refuses, as the shell
+  loads, a plugin tying a feat no slice mounts.
 - *proposed* (review; no tool yet): a feat adds a socket only when a
   plugin or a graft needs it.
-- *proposed* (review; no tool yet): embeds go through core's embed
-  socket; no graft joins the editor to what it embeds.
-- *proposed* (`sql-check`, `feat-check`): no SQL, commands, handlers or
-  state in `plugins/`.
-- *proposed* (`feat-check`): plugins hook their host's public domain
-  events only.
-- *proposed* (`feat-check`): a plugin in `plugins/<owner>-<host>/`
-  imports only its own barrels, core and its own files.
-- *proposed* (`feat-check`): a plugin writes only through its owner's
-  api.
-- *proposed* (`feat-check`): plugins are named owner-host, grafts by
-  their feats in alphabetical order.
+- *enforced* (`ui-check`): embeds go through core's embed socket; no
+  graft joins the editor to what it embeds ([embeds](#embeds)).
+- *enforced* (`sql-check`, `feat-check`, `writes`): no SQL, commands,
+  handlers or state in `plugins/` ([graft or plugin](#graft-or-plugin)).
+- *enforced* (the shell's registry as it loads, `plugin.test.ts`):
+  plugins hook their host's public domain events only, and plug only
+  into their host's sockets ([how a plugin acts](#how-a-plugin-acts)).
+- *enforced* (`feat-check`): a plugin sits in its app's
+  `plugins/<owner>-<host>/`, depends only on its two feats and core,
+  of its feats imports only their contracts, and only a shell depends
+  on it.
+- *accepted* (`feat-check`): a plugin imports only its two generated
+  barrels, core and its own files.
+- *enforced* (the shell's registry): a plugin writes only through its
+  owner's api: an effect's `call` runs only a write its owner
+  publishes, and `writes` refuses any write its TypeScript makes.
+- *enforced* (`feat-check`, the shell's registry): plugins are named
+  owner-host, two distinct feats, sharing no graft's name; grafts are
+  named by their feats in alphabetical order.
 - *proposed* (the registry): the registry refuses a cycle among
   plugins' subscriptions.
-- *proposed* (the notary): an effect more than three causes deep is
-  refused.
-- *proposed* (the notary): a plugin along a requirement edge runs in the
-  same transaction as the write that triggered it.
+- *enforced* (the shell's registry, `plugin.test.ts`): an effect's call
+  more than three causes from the person's write fails, saying so, and
+  writes nothing.
+- *proposed* (the registry): a plugin along a requirement edge runs in
+  the same transaction as the write that triggered it. Today every
+  effect runs after that write commits, its calls each a write of its
+  own.
 - *proposed* (`sql-check`): a motion decided at an event is refused
   where the event is below its circle's quorum; holding an event never
   needs one.
@@ -847,14 +861,19 @@ remember, it becomes a [graft](#grafts). Every tie is a folder,
 `plugins/<owner>-<host>/`, so `ls plugins/ grafts/` is the integration
 map. The checks that hold a plugin are under
 [Grafting](#ii-grafting), each labelled; every plugin below is
-*proposed*, and none is built yet.
+*proposed*, and none is built yet, but `plugins/` and the registry that
+runs a plugin are: the checks refuse what would give one memory
+([graft or plugin](#graft-or-plugin)), and the shell's registry wires
+its effects and plugs as the shell loads ([how a plugin
+acts](#how-a-plugin-acts)).
 
 `task-event`, from task to event, imports only its two generated
-barrels. The client barrel holds the event's `agendaActions` socket and
-task's `quickCreate` plug; the server barrel, the event's `agreed`
+barrels (*accepted*; today a plugin imports its feats' contracts, as a
+graft does). The client barrel holds the event's `agendaActions` socket
+and task's `quickCreate` plug; the server barrel, the event's `agreed`
 domain event and task's `create` command. The event's commands and
 handlers are out of its reach, and the shell's registry wires the tie
-at build.
+as the shell loads.
 
 | | plugin | graft |
 |---|---|---|
@@ -904,26 +923,34 @@ them, react to the host's domain event and call transaction's own
 | | |
 |---|---|
 | The plugins | `transaction-bill`, `transaction-expense`, `transaction-invoice` and `transaction-payslip`. Capital and surplus keep their grafts, which hold other data, members' subscriptions and the year's distribution. |
-| Requirement edge | A plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together. Where transaction refuses the posting, a closed period or unbalanced lines, the invoice is refused with it. |
+| Requirement edge | *Proposed*: a plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together, and where transaction refuses the posting, a closed period or unbalanced lines, the invoice is refused with it. Today every effect runs after the write it hooks commits, and a pair that must change together in one transaction is a graft. |
 | Elsewhere | Effects are eventually consistent. |
 
-### How a tie works
+### How a plugin acts
+
+The shell's root lists the plugins beside the slices, each side's in
+the `feats/` module beside its slices' (`plugins`), and the registry
+wires them as the shell loads: `wire` in `@cella/org-db` for the server
+sides, `plugging` in `@cella/org-ui` for the client sides. A host
+declares the domain events others may hook, the ops of its own writes,
+in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Server | Handlers append domain events as always. The registry subscribes each plugin's `on(event, …)` effects and runs them after the append. |
-| Client | The shell puts the registry in Svelte's context. The host's hook `usePlugins(socket)` gets the snippets, and its component renders `{@render p.snippet(ctx)}`. |
+| Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and the request its writer signed, and `call`. |
+| Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
 
 ### When a plugin acts
 
 | | |
 |---|---|
-| Transaction | An effect is a command to the owner's api, in a later transaction than the write that triggered it, recorded as caused by that entry, so the screen can say "created from the 25 Nov assembly". The host's write commits regardless, but along a requirement edge, where the plugin runs in the same transaction and a refusal refuses both. |
-| As whom | The acting person, with their powers. A plugin gains no authority of its own. |
-| Refused or crashed | A refusal reaches the actor as one notice and is never retried. A crash is retried. |
-| Replay | Effects never run again. The effect's command is its own log entry, and folds like any other. |
-| Loops | The registry refuses a cycle among plugins' subscriptions at build, and a causal depth limit of three catches any that arises at run time. |
+| Transaction | An effect's `call` runs one of the owner's published writes, named by the owner's published api and never given as a function: every action of its own op that its collections, the collections it extends or its settings pages serve, the writes its pages make, with no separate list. Each is a write of its own, in a later transaction than the write that triggered it, signed by the acting person's device through the same run as any write, so its guards judge it as any decision and it needs no `cella.follows`. The host's write has committed before any effect runs, so an effect refused or failing never touches it. Running one along a requirement edge in the same transaction is *proposed* ([posting](#posting)). |
+| Caused by | The write's request names the entry it follows as `$cause`, which the device signs, and its payload names it too, at its top level; the notary refuses a payload whose `$cause` is not the signed request's. The log keeps only the request's digest, but the payload's `$cause` stays in the entry's form under its hash, so a page can say "created from the 25 Nov assembly". Only the registry sets it: a request carrying a `$cause` itself is refused before it is signed, and a payload that does before it is logged, as is an effect's that names one. |
+| As whom | The acting person, with their powers. A plugin gains no authority of its own. An effect's calls take turns, however it makes them, since the person's device signs one write at a time. |
+| Refused or failed | What the effects did is the host's outcome's `after`, which the outcome a page shows lists beneath it, each with its reason; an effect that throws is a failed outcome under its hook's event. Neither is retried. |
+| Replay | Effects never run again. The effect's write is its own log entry, and folds like any other. |
+| Loops | What an effect's own write settles is hooked in turn, its effects' among them where the write was then refused, three causes deep at most: a call past that fails, saying so, and writes nothing. Refusing a cycle among plugins' subscriptions at build is *proposed*. |
 
 Effects are eventually consistent. A pair that needs both writes in one
 transaction is a graft.
@@ -933,56 +960,47 @@ transaction is a graft.
 | | |
 |---|---|
 | Peer-agnostic | A feat's sockets and plugs name only core's types and its own. |
-| Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so sheet, deck, file and every feat's card plug straight in ([embeds](#embeds)). |
+| Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](#embeds)). |
 | Joints only | Only plugins and grafts name two feats. |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
-| Barrels only | It imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, the host's sockets) and `/server` (the owner's api, the host's public domain events), core and its own files. |
-| Owner's writes | It writes only through the owner's api, as the acting person. |
-| Host's sockets | It binds only into the host's sockets, and subscribes only to the host's public domain events. |
-| Public | Only domain events and commands declared public can be subscribed to, guarded on or imported through a barrel, and only they are fingerprinted ([Evolution](#v-evolution)). What the shells expose is a separate flag, served. |
-| No memory | `sql-check` refuses SQL in `plugins/`, and `feat-check` refuses commands, handlers or state there. |
+| Contracts only | Of its owner and host it imports only their contracts, and depends on no graft. Its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, the host's sockets) and `/server` (the owner's api, the host's public domain events), are *accepted*. |
+| Owner's writes | It writes only through the owner's published writes, as the acting person. |
+| Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
+| Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted (*proposed*, [Evolution](#v-evolution)). Today a host declares the ops of its public writes in its slice's `public`. What the shells expose is a separate flag, served. |
+| No memory | `sql-check` refuses SQL in `plugins/`, `feat-check` commands, handlers or state there, and `writes` any write its TypeScript makes. |
 | Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
 
 ### In code
 
-```ts
-// event/shared/models/sockets/agendaActions.ts
-import { socket, type Action, type Ref } from '@cella/core/models'
+The shapes the registry takes, as its tests write them; no plugin is
+built yet, so the names are a meeting's and a task's.
 
-// Actions on an agenda item: anything that acts on a Ref.
-export const agendaActions = socket<Action<Ref>>()
+```ts
+// the host's models: a socket on its page, with the props each plug is drawn with
+import { socket } from '@cella/org-ui/models'
+
+export const agendaActions = socket<{ item: string }>('meeting', 'agendaActions')
 ```
 
 ```ts
-// task/client/api/plugs/quickCreate.ts
-import { plug } from '@cella/core/ui'
-import type { Action, Ref } from '@cella/core/models'
-import QuickCreate from '../../components/QuickCreate.svelte'
-
-// A task from anything, keeping what it came from as a Ref.
-export const quickCreate = plug<Action<Ref>>(QuickCreate)
+// the host's slice declares the ops others may hook
+const slice: Slice = { name: 'meeting', public: ['meeting:item:agree'], collections: { … } }
 ```
 
 ```ts
-// plugins/task-event/index.ts
-import { tie, on } from '@cella/core/plugins'
-import { agendaActions, quickCreate } from '@cella/plugin/task-event/client'
-import { agreed, create } from '@cella/plugin/task-event/server'
+// plugins/task-meeting/ts: task's component in the meeting's socket, and on
+// an agreed item, task's published create, as the acting person
+import { plug, type Tie } from '@cella/org-ui/models'
+import { on, type Plugin } from '@cella/org-db'
 
-// Task's plug in the event's socket, and an effect that writes only through task's api.
-export default tie(agendaActions, quickCreate, [
-  on(agreed, ({ entry }, call) => call(create, { title: entry.action, about: entry.event })),
-])
-```
+export const tie: Tie = { name: 'task-meeting', plugs: [plug(agendaActions, QuickCreate, 'Task')] }
 
-```ts
-// event/shared/models/events.ts
-import * as v from 'valibot'
-import { event } from '@cella/core/models'
-
-// Public: other slices may subscribe to it, and its shape is fingerprinted.
-export const agreed = event('agreed',
-  v.object({ event: v.string(), action: v.string() }), { public: true })
+export const plugin: Plugin = {
+  name: 'task-meeting',
+  effects: [on('meeting:item:agree', async (e, call) => {
+    await call(create, { title: 'Send the minutes' })
+  })],
+}
 ```
 
 ### Attachments
@@ -1029,9 +1047,31 @@ removes data, it is a graft.
 | | |
 |---|---|
 | Data | A link, a total or a status that belongs to the pair: a graft. |
-| Atomic writes | Two feats that must change together: a graft, unless one only posts along a requirement edge, as `transaction`'s plugins do. |
+| Atomic writes | Two feats that must change together in one write: a graft. That a plugin posting along a requirement edge may run in its host's transaction, as `transaction`'s would, is *proposed* ([posting](#posting)). |
 | Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
 | Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+
+A plugin sits in `plugins/<owner>-<host>/` beside `grafts/`, at the
+lowest node holding both its feats, as a graft does: with every feat
+flat in its app's `feats/`, that is the app's `plugins/`. Its name is
+its two feats, owner first, so both directions between two feats may
+exist as two plugins, each kept by its owner's side; where a plugin
+would share a graft's name, the graft holds the tie. Its packages, `ts/`
+and `rs/`, depend on its owner, its host and its app's core, and on no
+graft; of its owner and host it imports only their contracts, as a graft
+does of its feats ([graft order](#graft-order)), and only a shell depends
+on it. It owns no schema, so it is no slice. No feat declares it: it
+binds into what the host offers, and the host never names it, so `cella
+check pruned`, which type-checks each feat on core alone, leaves every
+plugin out with the grafts.
+
+It holds no memory, and the checks refuse what would give it one:
+`sql-check` refuses SQL anywhere in `plugins/`; `feat-check` refuses an
+action declared there, by a `models/actions.ts` or an import of the
+labels (its commands), a `handlers/` layer (its handlers), and a
+`drivers/` layer, a `models/status.ts` or module-level mutable state
+(its state); and `writes` refuses any write its TypeScript makes, as it
+does the shell's.
 
 ### Anatomy
 
@@ -1077,7 +1117,7 @@ change atomically.
 | | |
 |---|---|
 | Bridges | A graft's junction is the bridge a dashboard crosses to reach another feat's dimension, named by its role, like "charged to" ([analytical contracts](#analytical-contracts)). |
-| Posting | The grafts that only posted to the books are plugins owned by `transaction`, running in the writer's transaction along a requirement edge. `capital-transaction` stays a graft, holding members' subscriptions, draws and repayment schedules, and so does `surplus-transaction`, holding the year's distribution and the legal reserve. |
+| Posting | *Proposed*: the grafts that only post to the books, today `bill-transaction`, `expense-transaction`, `invoice-transaction` and `payslip-transaction`, become plugins owned by `transaction`, running in the writer's transaction along a requirement edge, once a plugin may ([posting](#posting)). `capital-transaction` stays a graft, holding members' subscriptions, draws and repayment schedules, and so does `surplus-transaction`, holding the year's distribution and the legal reserve. |
 | Held ties | `expense-file` holds its "claim as expense" tie, with its one-write claim from a receipt. `event-motion` keeps decisions at an event and its quorum, while `motion-event`, a plugin, puts an item to a vote. |
 
 ### A worked example
@@ -1158,23 +1198,46 @@ expense/client/api/     the views and plugs it mounts
 
 #### Embeds
 
-Core's block editor, shared by doc and deck, offers one embed socket,
-typed on a core Ref. Sheet, deck and file each plug one embed into it,
-a live table, a slide or a preview, and so does every feat's card, so
-nothing needs a plugin. The doc keeps a typed handle, so an embed whose
-feat is retired or only available shows as unavailable
-([Evolution](#v-evolution)). Core's reference index knows where each
-record is embedded. A graft is needed only when two feats share data
-beyond display.
+Core's block editor ([the body](../../apps/org/core/body/index.md#embeds))
+has **one embed socket, typed on a core Ref**: an `embed` block holds a
+Ref, its kind the collection's name and its id the record's, `motions`
+and `m-2026-011`, and nothing else, so nothing needs a plugin. A feat
+offers its records to the socket by one plug, its collection page's
+`embed`: the word its records are offered by and, where it draws more
+than core's card, a block drawing one record from its collection's own
+read of one item. The file feat plugs a preview, its kind, type and size
+and opening its bytes; the motion feat its card, the meeting feat core's
+card; a feat offers its card by declaring a plug with no block. A
+sheet's live table and a deck's slide plug in the same way once those
+feats exist.
+
+The web shell resolves each embed's Ref as the reader, through the
+collection's read, as Linked from does ([references](#references)): a
+record the reader reads draws by its plug, one they do not as
+Restricted, never by its title, and a kind no plug offers, its feat
+retired or pruned, as unavailable, by its Ref alone
+([Evolution](#v-evolution)). The slash menu offers each plug once, and
+its picker the records the collection's index names. Only a body whose
+owner stores its embeds as Refs offers them, the document's draft
+today; a record's Notes offer none until its feat stores them, so the
+index misses no stored embed.
+
+The document stores its draft's embeds as its Refs in the role
+`embeds`, "embeds it", every edit and generation restating them whole
+in its turn on the document, so core's reference index knows where each
+record is embedded and its Linked from says so; no backlink table of
+its own.
+
+- *enforced* (`ui-check`, `ui.test.mjs`): **No graft joins the editor
+  to what it embeds.** A plug is a feat's own, on its own collection's
+  page; a graft's page offers none, and `ui-check` refuses an `embed`
+  in a graft's or a root's extension of a page. A graft joining a
+  document to another feat is for data the two share beyond display,
+  as a motion adopting a version.
 
 ```ts
-// invoice/client/api/plugs/index.ts
-import { plug } from '@cella/core/ui'
-import { embed } from '@cella/core/sockets'
-import { card } from '../views/card.ts'
-
-// Invoice's card, offered to every doc and deck.
-export const plugs = [plug(embed, card)]
+// motion's app, its collection's page: its card offered to every body that embeds
+page: { eyebrow: 'Motion', embed: { label: 'Motion', block: Card }, … }
 ```
 
 ### Rest
@@ -1463,6 +1526,8 @@ A node is a directory with a `feat.toml`. It holds:
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
   child of it holds all of ([where a graft sits](#where-a-graft-sits)).
+- `plugins/` — on an app, the ties between two of its feats that hold no
+  memory, placed as a graft is ([graft or plugin](#graft-or-plugin)).
 - `core/shells/` — the node's root, which assembles it: its shells, one
   package each. Only a node that links its feats into a binary or a shell
   has one. Org's `core/shells/cli` is `cella`, the CLI that is the
@@ -1637,6 +1702,62 @@ their seats and the rights they hold as a person (`circle_person.holds`,
 (`circle_person.empowered`). A core graft joining the circles alters a
 table of a core feat it joins only so, and `tools/sql-check.mjs`
 refuses any other alteration (`tools/_tests/core.test.mjs`).
+
+### References
+
+A **Ref** is a typed pointer to a record of any feat: its kind, the
+collection it is a row of, and its id, written `<kind>/<id>` as the
+record's address is, `tasks/t-3`. A feat that stores a generic Ref, a
+record that is "about", "against" or "from" another, needs no link
+table and no graft to the feat it points at, so a plugin can build on
+it. **Core keeps a reference index**, one row per stored Ref, from, to,
+role and the entry that stored it (`cella.ref`), beside the notary in
+org's core SQL ([the notary](../../apps/org/core/notary/index.md#references)).
+It is written by the log, never by a handler: an entry whose logged
+payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
+"<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that
+record's Refs in that role, replaces the index's rows for each record
+and role it names as the entry is appended, keeping the entry that first
+stored a Ref that stays, so a command stores its Refs by saying them in
+its payload, and an empty `to` drops them. The index is no state table:
+the log alone makes it, so a fold, copying the log into a fresh
+database, makes it again, entry for entry.
+
+A record carried in by the founding enters the index at its next
+settled write, whose entry states its Refs: the founding carries rows,
+not `refs`, so until then what it links to and embeds is missing from
+the index, and the records it points at show no Linked from for it, as
+Lanterne's rate card and the motion it embeds. A follow-up derives
+Refs from the carried rows.
+
+- *enforced* (the index at run time; `cella test e2e refs`): **Refs are
+  declared.** A slice declares each kind of record it keeps
+  (`cella.lets_refer(kind, owner)`) and each role a record of a kind
+  stores Refs in, with the words the record they point at shows it by
+  (`cella.lets_ref(kind, role, label, owner)`), from its migration; an
+  entry storing a Ref from a record whose kind and role no slice
+  declares, or to a kind none keeps, is refused, naming the Ref and the
+  declaration that would allow it, and the write with it. **A slice
+  stores only its own Refs**: a kind or a role is declared once, by one
+  slice, another's declaration refused and `sql-check` holding the
+  owner a migration names to itself; and an entry storing a Ref in a
+  role is refused unless a slice whose write the entry carries declared
+  it, the op's own or one registering its fold, as a graft extending
+  the op does, or one of them joins the slice that did, as a graft
+  running a feat's published write in its own.
+- *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
+  The app reads the index only through `cella.linking(kind, id)`, the
+  Refs to one record, and the web shell resolves each through its
+  collection's own read of one item, as the reader: a record they read
+  shows by its title and links to its page, and one they do not shows
+  as restricted, by its role alone, never its id, its kind or its
+  title.
+
+Every record's overview ends its panels with **Linked from**, the
+records whose Refs point at it, each by its collection's icon and
+title and, quiet, what it is to this one, its role's words; a list
+longer than seven shows its first five. A record nothing links to shows
+no Linked from ([panels](../../apps/org/core/ui/index.md#panels)).
 
 ## What may depend on what
 
@@ -2989,7 +3110,10 @@ The root lists the slices, server and client: core's in
 `lib/server/slices.ts` and `lib/slices.ts`, and every slice above core,
 with the root's own, in the `feats/` module beside each, its composition
 root above core, which the pruned build empties ([removing a
-feat](#removing-a-feat)). No other file of the shell imports a feat. It
+feat](#removing-a-feat)); the plugins sit beside them there, and the
+registry runs each one's effects after the write it hooks and puts its
+plugs in the root's context ([how a plugin
+acts](#how-a-plugin-acts)). No other file of the shell imports a feat. It
 mounts them on routes that are the same for every collection: `/[collection]`, the one collection
 component, and `/[collection]/[id]`, the one detail view, each reading
 through the `collection` and `item` queries and writing through the

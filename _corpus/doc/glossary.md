@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-11-28
+updated = 2026-12-01
 +++
 
 # Glossary
@@ -15,13 +15,13 @@ The words of [architecture](architecture.md), by what they name.
 |---|---|
 | **app** | one coop's app, `apps/org`: core, the feats its `app.toml` installs, and the grafts and plugins joining them |
 | **axioms** | the five the architecture is held by, Sealing, Grafting, Layering, Composition and Evolution, each with its checks; every check is labelled enforced, accepted, proposed or convention ([architecture](architecture.md#the-axioms)) |
-| **core** | the foundation every feat builds on: the notary, its own feats (`blob`, `circle`, `membership`, `person`, `policy`) and grafts (`circle-person`, `circle-policy`), the field store, the reference index, the libs and the shells. Always installed, and its feats and grafts cannot be retired |
+| **core** | the foundation every feat builds on: the notary, its own feats (today `analytics`, `circle`, `person` and `policy`, in `core/feats/`, which the design joins with `blob` and `membership`) and grafts (`circle-person`, `circle-policy`), the field store, the reference index, the libs and the shells. Always installed, and its feats and grafts cannot be retired |
 | **feat** | one area of work with its own data, like `invoice` or `project`; named by its record, in the singular, and the app's labels are plural |
 | **graft** | a heavy joint between two or more feats, like `invoice-project`, with its own schema, commands, rules and state; named by its feats in alphabetical order |
 | **plugin** | a light joint from an owner feat to a host, like `task-event`: it binds the owner's plugs into the host's sockets and reacts to the host's public domain events, holding no memory |
 | **owner** | the feat a plugin belongs to: the plugin writes only through the owner's api, and the owner's maintainers keep it |
 | **host** | the feat a plugin binds into: it offers sockets and public domain events, and the plugin never calls its commands |
-| **slice** | a feat or a graft, cut vertically: its own models, server and client, from its tables to its screens; each owns a schema. A plugin is a slice with no server state: its ties alone |
+| **slice** | a feat or a graft, cut vertically: its own models, server and client, from its tables to its screens; each owns a schema. A plugin owns no schema, so it is no slice: its ties alone |
 | **order** | how many feats a graft joins: a pair, a triple or the quad |
 | **spec** | a kind of view core defines, card, collection, page or dashboard, by which the shell mounts any feat's view the same way |
 | **Ref** | a typed pointer to a record of any feat, kept in core's reference index and resolved as the viewer, so a record they may not read shows as restricted |

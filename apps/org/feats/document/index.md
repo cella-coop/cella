@@ -38,9 +38,9 @@ core's embed socket ([embeds](../../core/body/index.md#embeds)): a
 motion by the motion feat's card, a meeting by core's, a file by its
 preview; this feat knows no motions, meetings or files. The draft's
 embeds are the document's Refs in the role `embeds`, "embeds it"
-(`sql/008-refs.sql`): every edit's entry, and a create's with opening
-blocks, carries them as `refs`, the whole set the merged draft holds,
-which core's reference index restates, so a record's Linked from names
+(`sql/008-refs.sql`): every edit's and generation's entry, and a
+create's with opening blocks, carries them as `refs`, the whole set
+the merged draft holds, which core's reference index restates, so a record's Linked from names
 the documents embedding it; an embed with no record chosen yet, or of a
 kind no slice keeps, is none.
 

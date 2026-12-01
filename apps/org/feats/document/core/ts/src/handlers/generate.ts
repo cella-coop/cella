@@ -1,11 +1,11 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
 import { departures, inOrder } from '@cella/org-policy'
-import { edits, type Fragment } from '@cella/org-body/models'
+import { canonical, edits, type Fragment } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import { fill } from '../models/generated.ts'
 import type { Frontier, Generate, Generated } from '../models/document.ts'
-import { merged, snapshot } from './loro.ts'
+import { embedding, merged, snapshot } from './loro.ts'
 
 const op = 'document:document:generate' satisfies keyof typeof actions
 
@@ -28,7 +28,8 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 // ending of a policy settles. Its entry carries what it wrote: the update,
 // in hex, and its number, where the draft changed, the version's number,
 // snapshot, in hex, frontier and version vector, the day it reads and the
-// adoption's number, so the fold rebuilds each row.
+// adoption's number, so the fold rebuilds each row; and the draft's embeds
+// as its Refs, which core's reference index restates, as an edit's do.
 export const generating = (input: Generate, author: string): Write<Generated> => {
   let made: Record<string, unknown> = {}
   return {
@@ -89,6 +90,7 @@ export const generating = (input: Generate, author: string): Write<Generated> =>
         vv,
         reads: day,
         adoption: Number(a.n),
+        refs: await embedding(tx, input.document, canonical(doc)),
       }
       return { document: input.document, version: v.id, hash: v.hash, base: a.base, adopted: a.adopted, receipt: Number(a.receipt), policies: policies.map((p) => p.id) }
     },

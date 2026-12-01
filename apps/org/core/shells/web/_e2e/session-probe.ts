@@ -1,7 +1,7 @@
-// The probe a host's NixOS test runs to open a session alone, no write:
+// The probe the e2e scenario `front` runs to open a session alone, no write:
 // signs in as a fixture member with their TEST-ONLY device, as a demo's
 // sign-in offers, and prints the `cella-session` cookie the server set,
-// so a VM test can carry it on a request of its own, apart from the
+// so the scenario can carry it on a request of its own, apart from the
 // front's own visitor cookie. It reads the member's device from the
 // scope's database by the PG* variables, as a superuser. Through a
 // visiting demo's front, which knows a visitor by a cookie,

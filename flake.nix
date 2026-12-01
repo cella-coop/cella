@@ -455,11 +455,10 @@
           touch $out
         '';
 
-        # The module run in a VM: a coop's scope, a demo's, and a demo
-        # serving each visitor a copy of their own (nix/test.nix).
-        module = import ./nix/test.nix { inherit self pkgs; kind = "scope"; };
-        demo = import ./nix/test.nix { inherit self pkgs; kind = "demo"; };
-        visitors = import ./nix/test.nix { inherit self pkgs; kind = "visitors"; };
+        # The module evaluated on a scope's host, a shared demo's and a
+        # visiting demo's, booting nothing: their units, the front's
+        # limits and Postgres's rules (nix/check.nix).
+        module = import ./nix/check.nix { inherit self pkgs; };
       });
 
       # services.cella: a host's scopes, each a database on its Postgres 18

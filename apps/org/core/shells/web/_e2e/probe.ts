@@ -1,8 +1,8 @@
-// The probe a host's NixOS test runs against a scope's server, which a
-// unit of the module runs: signs in as a fixture member with their
-// TEST-ONLY device, as a demo's sign-in offers, and makes one write
-// through the notary, Camille inviting someone by a link, each signature
-// the server asks for signed by that device as the browser signs it.
+// The probe the e2e scenario `front` runs through the demo's front:
+// signs in as a fixture member with their TEST-ONLY device, as a demo's
+// sign-in offers, and makes one write through the notary, Camille
+// inviting someone by a link, each signature the server asks for signed
+// by that device as the browser signs it.
 // Prints the write's outcome as JSON and fails unless it settled. It
 // reads the member's device from the scope's database by the PG*
 // variables, as a superuser. Through a visiting demo's front, which knows

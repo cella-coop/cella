@@ -1,8 +1,7 @@
-// cella smoke <url>: asks a running cella host over HTTP(S) what the VM
-// tests asked of a booted one, as a visitor sees it, so a host is proven
-// live by its URL alone. Three kinds of host answer at a URL: the demo's
-// front (`cella demo serve`), whose root is the page that asks for a
-// visitor's copy; a demo shell served whole (`cella serve --prod --demo`),
+// cella smoke <url>: asks a running cella host over HTTP(S) what a visitor
+// sees of it, so a host is proven live by its URL alone. Three kinds
+// of host answer at a URL: the demo's front (`cella demo serve`), whose
+// root is the page that asks for a visitor's copy; a demo shell served whole (`cella serve --prod --demo`),
 // whose sign-in offers its members; and a scope's shell (`--scope`),
 // whose sign-in offers no one. The front is told by its root; a shell is
 // taken for a demo's unless `--scope` says otherwise, so a demo that lost

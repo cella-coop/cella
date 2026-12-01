@@ -1,0 +1,89 @@
+# The module's check, booting nothing: services.cella evaluated on three
+# hosts, a coop's scope, a shared demo's and a demo serving each visitor
+# a copy of its own, and what each host's configuration holds read from
+# it: its units and their order, the visiting front's limits, the rules
+# by which Postgres lets each role in, and the nightly backup of every
+# scope that is no demo. What a running scope does, its sign-in, its
+# writes, a backup restored, a visitor's copy, is the e2e scenarios'
+# over a local cluster (`cella test e2e front`, `restore`, `demo`) and,
+# on a host, `cella smoke` ([releases](../_corpus/doc/operations.md#releases)).
+{ self, pkgs }:
+let
+  inherit (pkgs) lib;
+  host = scopes: (pkgs.nixos {
+    imports = [ self.nixosModules.cella ];
+    boot.isContainer = true;
+    system.stateVersion = "25.11";
+    services.cella = {
+      enable = true;
+      keyFile = "/var/lib/cella-keys/notary.key";
+      vaultKeyFile = "/var/lib/cella-keys/vault.key";
+      inherit scopes;
+    };
+  }).config;
+
+  scope = host { scope = { port = 3000; analyticsPort = 54343; timezone = "Europe/Paris"; }; };
+  demo = host { demo = { port = 3000; analyticsPort = 54343; demo = { enable = true; shared = true; }; }; };
+  visitors = host {
+    demo = {
+      port = 3000;
+      analyticsPort = 54343;
+      demo = { enable = true; visitors = 2; memory = 512; perAddress = 1; idle = 90; lifetime = 150; };
+    };
+  };
+
+  # What a value says, its store paths' builds not needed to compare it.
+  plain = v: builtins.unsafeDiscardStringContext (toString v);
+  has = text: part: lib.hasInfix part (plain text);
+  unit = config: name: config.systemd.services.${name} or null;
+  units = config: names: map (n: { ok = unit config n != null; says = "no unit ${n}"; }) names;
+  holds = config: map (a: { ok = a.assertion; says = "a failed assertion: ${a.message}"; }) config.assertions;
+
+  front = visitors.systemd.services.cella-demo;
+  hba = visitors.services.postgresql.authentication;
+  backup = scope.systemd.services.cella-backup;
+
+  facts = holds scope ++ holds demo ++ holds visitors
+    ++ units scope [ "cella-scope-setup" "cella-scope-analytics" "cella-scope" "cella-backup" ]
+    ++ units demo [ "cella-demo-setup" "cella-demo-analytics" "cella-demo" "cella-demo-reset" ]
+    ++ units visitors [ "cella-demo-setup" "cella-demo" ]
+    ++ [
+      { ok = scope.systemd.timers ? cella-backup; says = "a scope's host keeps no nightly backup timer"; }
+      { ok = !(demo.systemd.services ? cella-backup) && !(visitors.systemd.services ? cella-backup); says = "a demo is backed up"; }
+      { ok = has backup.script "backup /var/backup/cella/scope/" && has backup.script "--url postgresql://postgres@/scope?host=/run/postgresql"; says = "the nightly backup does not run `cella backup` of the scope into its own directory"; }
+      { ok = lib.elem "cella-scope-analytics.service" scope.systemd.services.cella-scope.after; says = "the scope's server starts before its analytics shell"; }
+      { ok = scope.systemd.services.cella-scope.environment.PGUSER == "cella_app" && !(scope.systemd.services.cella-scope.environment ? CELLA_DEMO); says = "a scope's server is not `cella_app`, or is a demo"; }
+      { ok = demo.systemd.services.cella-demo.environment.CELLA_DEMO or null == "1"; says = "a shared demo's server is no demo"; }
+      { ok = has scope.systemd.services.cella-scope-setup.script "cella.timezone = 'Europe/Paris'"; says = "the scope's database is not set to its timezone"; }
+      { ok = has demo.systemd.services.cella-demo-setup.script "demo template --url postgresql://postgres@/demo_template" && has demo.systemd.services.cella-demo-setup.script "demo copy demo"; says = "a shared demo's setup builds no template, or copies none"; }
+      { ok = !(visitors.systemd.services ? cella-demo-analytics); says = "a visiting demo runs an analytics shell"; }
+      { ok = front.serviceConfig.User == "cella-visitors" && front.environment.PGUSER == "demo_front" && front.environment.PGDATABASE == "postgres"; says = "the front is not `cella-visitors` logging in as `demo_front` to `postgres`"; }
+      { ok = front.serviceConfig.CapabilityBoundingSet == "" && front.serviceConfig.AmbientCapabilities == ""; says = "the front holds a capability"; }
+      { ok = front.serviceConfig.IPAddressDeny == "any" && front.serviceConfig.IPAddressAllow == "localhost"; says = "the front reaches an address beyond localhost"; }
+      { ok = front.serviceConfig.MemoryMax == "1408M"; says = "the front's memory is not its two copies' 512 MiB and 384 MiB besides: ${plain front.serviceConfig.MemoryMax}"; }
+      { ok = front.serviceConfig.NoNewPrivileges && front.serviceConfig.ProtectSystem == "strict" && front.serviceConfig.KillMode == "mixed"; says = "the front is not hardened, or ends its copies' servers itself"; }
+      { ok = lib.all (has front.serviceConfig.ExecStart) [ "demo serve --template demo_template" "--cap 2" "--per-address 1" "--idle 90" "--lifetime 150" "--memory 512" "--trust-proxy" "--sockets /run/cella-demo" ]; says = "the front is not started with the scope's limits: ${plain front.serviceConfig.ExecStart}"; }
+      { ok = has visitors.systemd.services.cella-demo-setup.script ''ALTER ROLE "demo_front" LOGIN CREATEDB CREATEROLE NOSUPERUSER NOBYPASSRLS''; says = "the front's role may be a superuser, or make no database"; }
+      { ok = lib.all (has hba) [
+          "local postgres demo_front peer map=cellavisitors"
+          "local all demo_front reject"
+          "host all demo_front all reject"
+          "local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256"
+          "local all /^demo_v_[0-9a-f]{16}$ reject"
+          "host all /^demo_v_[0-9a-f]{16}$ all reject"
+        ]; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP"; }
+      { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
+      { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
+    ];
+  failed = map (f: f.says) (lib.filter (f: !f.ok) facts);
+in
+pkgs.runCommand "cella-module-check" { } (
+  if failed == [ ] then ''
+    echo "services.cella holds on a scope's host, a shared demo's and a visiting demo's" > $out
+  '' else ''
+    cat <<'EOF'
+    ${lib.concatStringsSep "\n" failed}
+    EOF
+    exit 1
+  ''
+)

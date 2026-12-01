@@ -263,8 +263,10 @@ and that copy's sign-in, or a scope's sign-in offering no one, and fails
 naming the first check it refuses
 ([the CLI](../../apps/org/core/shells/cli/index.md#commands)). It reads nothing inside
 the host: the database's own rows, such as the demo template's flags and
-comment, are read by the VM tests until cella's sandboxed checks and
-e2e scenarios over a local cluster read them.
+comment, a visitor's copy and its role, are read by the e2e scenario
+`front` over a cluster of its own ([a visitor's scope](#a-visitors-scope)),
+and what a host's configuration holds by the module's check
+([the module](#the-module)).
 
 ## Packaging
 
@@ -312,10 +314,16 @@ notary's and the vault's key files at the paths the host names, and for
 each scope under `scopes.<name>` a database and three units of its own.
 The module never makes a notary's or a vault's key, and none is in the
 store: `cella key init` makes each, once, by hand, owned by `postgres`,
-which reads them. A NixOS test, `checks.module`, boots it with test
-keys, migrates, founds Lanterne in the scope, signs in as a fixture
-member and signs a write, takes the night's backup and restores it into
-a database whose log verifies at the same head.
+which reads them. Its check, `checks.module` (`nix/check.nix`),
+evaluates it on a scope's host, a shared demo's and a visiting demo's,
+booting nothing, and reads from each its units and their order, the
+visiting front's limits and the rules by which Postgres lets each role
+in, and the nightly backup of every scope that is no demo. What a
+running scope does is the e2e scenarios': `restore` takes a backup and
+restores it, `demo` signs in to a demo build and writes, and `front`
+serves visitors their copies ([a visitor's scope](#a-visitors-scope)).
+No check boots a VM: a host is proven by `cella smoke`
+([releases](#releases)).
 
 | Option | What |
 |---|---|
@@ -420,11 +428,12 @@ session key, and, to end it, the server stopped and the copy dropped
 (`DROP DATABASE … WITH (FORCE)`). The module's demo serves one copy, the
 scope's own `database`, made afresh by its setup whenever the template
 was built since, so an upgrade resets it and a restart keeps what was
-written. `checks.demo` boots a demo host: its template is built at the
-first start, its copy served, its sign-in offering Lanterne's members,
-each marked, under the banner, and a member signs in and signs a write;
-the template, built again from nothing, holds the same log, and a copy
-of each verifies.
+written. The e2e scenario `front` builds a template on a cluster of its
+own: it is closed to every connection and labelled, a copy of it
+labelled one, a coop's database refused as a copy and as a template,
+and the template, built again from nothing, holds the same log, a copy
+of each verifying; the module's check reads that a shared demo's setup
+builds the template and copies it ([the module](#the-module)).
 
 ## A visitor's scope
 
@@ -627,12 +636,14 @@ its own reading why below them, collapsed. The org app sends no mail,
 in a demo or a scope, and a demo's unit reaches nothing outside its
 host.
 
-`checks.visitors` boots a demo serving each visitor a copy, the cap at
+The e2e scenario `front` runs `cella demo serve` as the module's unit
+runs it, logging in as its own role, on a cluster of its own whose
+Postgres lets that role and each copy's in as the module's rules do,
+the cap at
 two, the idle span 90 s, the lifetime 150 s, storage 4 MiB and one copy
 to an address. A request with no cookie makes no copy; two visitors get
 two, and one's write reaches neither the other's nor the template; a
-copy's role reaches its own database alone, over the socket; the unit
-reaches no address but localhost; an address past its copies is
+copy's role reaches its own database alone, and is no superuser; an address past its copies is
 refused, and its refusals cost it nothing; Reset now drops a copy for a
 fresh one with the template's log; at the cap the idlest ends; a body
 past 2 MB is refused, and one of no stated length; a copy past its storage
@@ -640,5 +651,10 @@ refuses a write, saying why, and past twice it ends; parallel
 uploads pass its quota by one upload at most; an IPv6 address
 counts by its /64; an idle copy ends leaving no database, role, server
 or socket; a copy kept busy ends at its lifetime; and a front killed
-outright has its copies ended by the next. `checks.demo` serves a
-shared demo.
+outright has its copies ended by the next; and a room's link, its
+leases and its sessions hold for each browser in it. What only a host's
+configuration holds, that the unit reaches no address but localhost,
+holds no capability and is held to its copies' memory, and that
+Postgres refuses the front past `postgres` and a copy's role past its
+own database and either over TCP, is read by the module's check
+([the module](#the-module)).

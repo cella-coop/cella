@@ -10,7 +10,7 @@
   setEmbedding(
     () => plugs,
     () => given,
-    { resolve: (kind, id) => reads.resolve(kind, id), choices: (kind) => reads.choices(kind) },
+    { resolve: (kind, id) => reads.resolve(kind, id), choices: (kind, again) => reads.choices(kind, again) },
   )
 </script>
 

@@ -1856,8 +1856,10 @@ which no extension offers, and `Embedding` the socket itself, which
 `EmbedSocket` sets around a record's page and `useEmbedding` reads
 ([embeds](../../../../_corpus/doc/architecture.md#embeds)), each Ref
 `Resolved` as the reader, and a kind's picker's records read again
-when a picker asks ten seconds after the last read, or three after a
-failed one, which an open picker asks again by itself; `Viewer` who looks, the signed-in person and the
+from the server, past the query's cache, when a picker asks ten seconds
+after the last read, or three after a failed one, which an open picker
+asks again by itself (`listing` in `models/listing.ts`, and
+`ts/_tests/listing.test.ts`); `Viewer` who looks, the signed-in person and the
 device their session signs with, which the detail view hands every block
 as `viewer`, for what only the viewer may do on the page; `Done` a write's outcome as
 the page receives it. `MenuEntry` is an item of a `ContextMenu` or the

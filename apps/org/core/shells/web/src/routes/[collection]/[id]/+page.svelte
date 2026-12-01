@@ -18,9 +18,19 @@
   useWrites().serve(() => onCollection(() => name, () => id))
   // Core's embed socket for the page's bodies: every feat's plug, and a Ref
   // picked since the server resolved the page's, or a picker's records,
-  // read as the reader once a block asks.
+  // read as the reader once a block asks, a stale picker's from the
+  // server again, never its query's cache.
   const plugged = embedPlugs()
-  const reads = { resolve: (kind: string, id: string) => embedded({ kind, id }), choices: (kind: string) => embeddable({ kind }) }
+  const reads = {
+    resolve: (kind: string, id: string) => embedded({ kind, id }),
+    choices: async (kind: string, again: boolean) => {
+      const q = embeddable({ kind })
+      if (again) {
+        await q.refresh()
+      }
+      return q
+    },
+  }
   // What the skeleton names while the item loads.
   const opening = $derived(collection(name))
   // The item as the address asks for it, read by its query, which a write

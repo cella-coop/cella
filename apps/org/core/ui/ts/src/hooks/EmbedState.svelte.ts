@@ -1,23 +1,22 @@
 import { SvelteMap } from 'svelte/reactivity'
 import type { Embedding, EmbedPlug, Resolved } from '../models/view.ts'
+import { listing, retry, type Listed } from '../models/listing.ts'
 
 // How the web shell reads what the socket draws, as the reader: a Ref
 // resolved through its collection's read of one item, and the records a
-// kind's picker offers.
+// kind's picker offers, `again` where a read before them is stale, so the
+// shell asks the server rather than its cache.
 export interface Reads {
   resolve(kind: string, id: string): PromiseLike<Resolved>
-  choices(kind: string): PromiseLike<{ ref: string; label: string }[]>
+  choices(kind: string, again: boolean): PromiseLike<{ ref: string; label: string }[]>
 }
 
 // Core's embed socket for a page's bodies: the plugs the feats offer, by
 // kind; the Refs the server resolved with the page, by `<kind>/<id>`, so
 // what it renders is whole; and in the browser, a Ref picked since, read
 // once, when a block first asks, and a kind's picker's records, read when
-// a picker asks and its last read is older than `fresh`, or than `retry`
-// where it failed, so a picker opened later finds records made since.
-const fresh = 10_000
-const retry = 3_000
-
+// a picker asks and its last read is stale (`listing`), so a picker
+// opened later finds records made since.
 export class EmbedState implements Embedding {
   readonly #plugs: () => Record<string, EmbedPlug>
   readonly #given: () => Record<string, Resolved>
@@ -25,7 +24,7 @@ export class EmbedState implements Embedding {
   readonly #read = new SvelteMap<string, Resolved>()
   readonly #choices = new SvelteMap<string, { ref: string; label: string }[]>()
   readonly #asked = new Set<string>()
-  readonly #listed = new Map<string, { at: number; ok: boolean } | 'reading'>()
+  readonly #listed = new Map<string, Listed>()
 
   constructor(plugs: () => Record<string, EmbedPlug>, given: () => Record<string, Resolved>, reads: Reads) {
     this.#plugs = plugs
@@ -58,11 +57,10 @@ export class EmbedState implements Embedding {
   }
 
   choices(kind: string): { ref: string; label: string }[] {
-    const last = this.#listed.get(kind)
-    const stale = last === undefined || (last !== 'reading' && Date.now() - last.at > (last.ok ? fresh : retry))
-    if (typeof window !== 'undefined' && stale) {
+    const how = listing(this.#listed.get(kind), Date.now())
+    if (typeof window !== 'undefined' && how) {
       this.#listed.set(kind, 'reading')
-      this.#reads.choices(kind).then(
+      this.#reads.choices(kind, how === 'again').then(
         (c) => {
           this.#listed.set(kind, { at: Date.now(), ok: true })
           this.#choices.set(kind, c)

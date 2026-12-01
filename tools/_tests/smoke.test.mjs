@@ -15,14 +15,15 @@ const DEMO = `<h1 id="in">Sign in</h1><h2>Demo members</h2><p>Camille Martin</p>
 const ROOM = `${DEMO}<span>This copy of it is yours alone to share</span><button>Reset</button>`
 const SCOPE = '<h1 id="in" class="title">Welcome back</h1>'
 
-// A stub host: `kind` is front, demo or scope; `broken` changes one answer.
-async function host(kind, broken = null) {
+// A stub host: `kind` is front, demo or scope; `broken` changes one answer;
+// `signIn`, a shell's sign-in page in place of a sound one.
+async function host(kind, broken = null, signIn = null) {
   const made = []
   const server = createServer((req, res) => {
     const cookie = req.headers.cookie ?? ''
     const send = (status, body, headers = {}) => res.writeHead(status, { 'content-type': 'text/html', ...headers }).end(body)
     if (kind !== 'front') {
-      return send(200, req.url === '/sign-in' ? (kind === 'scope' ? SCOPE : DEMO) + (broken ?? '') : '<html>shell</html>')
+      return send(200, req.url === '/sign-in' ? (signIn ?? (kind === 'scope' ? SCOPE : DEMO)) + (broken ?? '') : '<html>shell</html>')
     }
     if (req.url === '/robots.txt') {
       return send(200, broken === 'robots' ? 'User-agent: *\n' : 'User-agent: *\nDisallow: /\n')
@@ -117,4 +118,11 @@ test('a front under --scope fails at its root, posting no start', async () => {
   assert.equal(failed, 'root: --scope names a scope, and this is a demo front asking for a visitor copy')
   assert.deepEqual(said, [])
   assert.equal(stub.made.length, 0)
+})
+
+test('a demo sign-in of a heading and a banner alone, offering no member, fails', async () => {
+  const stub = await host('demo', null, `<h2>Demo members</h2><span>${NOTICE}</span>`)
+  assert.equal((await run(stub)).failed, 'sign-in: no sign-in page')
+  const named = await host('demo', null, `<h1 id="in">Sign in</h1><h2>Demo members</h2><span>${NOTICE}</span>`)
+  assert.equal((await run(named)).failed, "sign-in: the sign-in offers none of Lanterne's members")
 })

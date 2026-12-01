@@ -61,7 +61,9 @@ export async function smoke(base, { scope = false, site = null, timeout = 60_000
   const visitor = (res) =>
     (res.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).find((c) => c.startsWith(`${COOKIE}=`))
   const demoSignIn = (body) => {
+    must(body.includes('id="in"'), 'no sign-in page')
     must(body.includes('Demo members'), 'the sign-in offers no demo members')
+    must(body.includes('Camille Martin'), "the sign-in offers none of Lanterne's members")
     must(body.includes(NOTICE), 'the sign-in wears no demo banner')
     must(!body.includes('>demo</span>'), 'something wears a demo tag: the heading says it')
     must(!body.includes('demo member'), 'a row wears its own demo badge')

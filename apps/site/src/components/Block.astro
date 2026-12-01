@@ -463,6 +463,13 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     }
   }
 
+  /* where its words are as tall as its cover or taller, as a long title's
+     are, an overhang would pull the prose into them: a post's hero keeps
+     its height */
+  :global(main[data-post]) > .hero .overhang {
+    margin-bottom: 0;
+  }
+
   /* in a post a band's ink spans the screen as a page's does, but its
      words keep to the prose's column, at its left edge, clear of the
      gutter where the post's contents stand (Page.astro's column) */

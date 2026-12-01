@@ -197,15 +197,16 @@
       </Panel>
     {/if}
     {@render children?.()}
-    {#if first && linking.length}
-      <Panel title="Linked from" icon={LinkIcon} count={linking.length}>
-        <Related items={linking} />
-      </Panel>
-    {/if}
     {#if first && layout === 'panels' && body}
       {#key record}
         <Notes {record} {blank}>{@render body()}</Notes>
       {/key}
+    {/if}
+    <!-- Linked from ends the overview's panels, after its Notes. -->
+    {#if first && linking.length}
+      <Panel title="Linked from" icon={LinkIcon} count={linking.length}>
+        <Related items={linking} />
+      </Panel>
     {/if}
     {#if first && (activity.length || comment)}
       <!-- Its heading heads what happened: with no event and no thread

@@ -787,8 +787,9 @@ draws.
   body's `canon` says, is no panel and no heading but only a quiet "Add
   a note", a subtle button at the column's inset, and is the editor in
   its panel once someone writes or presses it), as an invoice's Lines,
-  Payments and Project, then its Notes; then the Activity. After
-  its slices' panels, in either layout, comes **Linked from**
+  Payments and Project, then its Notes; then the Activity. Ending the
+  panels, after its slices' and, in `panels`, its Notes, before the
+  Activity, comes **Linked from**
   (`linking`), the records whose Refs point at this one as the
   reference index keeps them
   ([references](../../../../_corpus/doc/architecture.md#references)):

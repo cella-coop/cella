@@ -183,12 +183,14 @@ export type Resolved = { title: string; href: string; item: unknown } | { restri
 // Core's embed socket, which the web shell sets for every body on a
 // page: the plugs the slash menu offers, each kind once; a kind's plug,
 // none where no feat offers it; a Ref resolved as the reader, undefined
-// until it is; and the records a kind's picker offers, none until read.
+// until it is; the records a kind's picker offers, none until read; and
+// a picker opening, which reads them again where they are stale.
 export interface Embedding {
   offered: { kind: string; label: string }[]
   plug(kind: string): EmbedPlug | undefined
   resolve(kind: string, id: string): Resolved | undefined
   choices(kind: string): { ref: string; label: string }[]
+  opened(kind: string): void
 }
 
 // Who looks at a page: the signed-in person, and the device their

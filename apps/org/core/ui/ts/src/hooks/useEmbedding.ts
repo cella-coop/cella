@@ -6,7 +6,7 @@ const [get, set, has] = createContext<Embedding>()
 
 // No socket: a body drawn where the shell set none offers no embed, and
 // draws each it holds as unavailable.
-const none: Embedding = { offered: [], plug: () => undefined, resolve: () => undefined, choices: () => [] }
+const none: Embedding = { offered: [], plug: () => undefined, resolve: () => undefined, choices: () => [], opened: () => {} }
 
 // Core's embed socket, as the web shell set it for the page's bodies.
 export function useEmbedding(): Embedding {

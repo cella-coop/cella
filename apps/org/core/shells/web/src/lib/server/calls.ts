@@ -327,12 +327,12 @@ export async function linking(db: Db, name: string, id: string): Promise<{ label
 // A Ref a body embeds, resolved as its reader, through its collection's
 // own read of one item, as Linked from resolves one: a record they read
 // by its title, its page and what that read gives, for its plug to draw;
-// one they do not, or of a collection pruned away, as Restricted, which
-// says nothing more of it.
+// one they do not, of a collection pruned away or of one no plug offers
+// to the socket, as Restricted, which says nothing more of it.
 export const embedded = {
   schema: texts(['kind', 'id']),
   async run(db: Db, { kind, id }: { kind: string; id: string }): Promise<{ title: string; href: string; item: unknown } | { restricted: true }> {
-    const one = mounted(kind)?.collection.item
+    const one = owned(kind)?.page?.embed ? mounted(kind)?.collection.item : undefined
     const found = one ? await one(db, id, new URLSearchParams()) : null
     return found ? { title: owned(kind)?.page?.title(found) || id, href: `/${kind}/${encodeURIComponent(id)}`, item: found } : { restricted: true }
   },

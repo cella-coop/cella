@@ -449,17 +449,12 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     }
   }
 
-  /* a post's hero keeps the site's width, its words at the header's left
-     edge, though the post's prose stands further in (Page.astro), and on
-     a wide screen its words take half the row, not five twelfths, so a
-     long title has room */
-  :global(main[data-post]) > .hero {
-    --wrap: 76rem;
-  }
-
+  /* a post's hero keeps to the post's width, its words at the prose's left
+     edge (Page.astro), and on a wide screen they take seven twelfths of
+     the row, its cover five, so a long title has room */
   @media (min-width: 56.01rem) {
     :global(main[data-post]) > .hero .pair {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }
 

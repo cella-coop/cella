@@ -41,7 +41,7 @@ DECLARE
   held text;
 BEGIN
   INSERT INTO cella.ref_kind (kind, owner) VALUES (lets_refer.kind, lets_refer.owner)
-  ON CONFLICT (kind) DO NOTHING;
+  ON CONFLICT ON CONSTRAINT ref_kind_pkey DO NOTHING;
   SELECT k.owner INTO held FROM cella.ref_kind k WHERE k.kind = lets_refer.kind;
   IF held IS DISTINCT FROM lets_refer.owner THEN
     RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
@@ -62,7 +62,7 @@ DECLARE
   held text;
 BEGIN
   INSERT INTO cella.ref_role (kind, role, label, owner) VALUES (lets_ref.kind, lets_ref.role, lets_ref.label, lets_ref.owner)
-  ON CONFLICT (kind, role) DO NOTHING;
+  ON CONFLICT ON CONSTRAINT ref_role_pkey DO NOTHING;
   SELECT x.owner INTO held FROM cella.ref_role x WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
   IF held IS DISTINCT FROM lets_ref.owner THEN
     RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(

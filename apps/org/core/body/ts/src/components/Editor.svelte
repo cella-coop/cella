@@ -12,9 +12,10 @@
   // The block editor over one Loro document: a composite widget, whose
   // blocks are its textboxes; the keys it handles itself are for blocks
   // chosen whole. Blocks reorder by their grips, with the UI core's
-  // sortable, by pointer or by keyboard.
-  let { doc, name, anchors = [] }: { doc: LoroDoc; name: string; anchors?: Anchor[] } = $props()
-  const ed = useEditor(() => ({ doc, anchors }))
+  // sortable, by pointer or by keyboard. `embeds` where its owner stores
+  // its embeds as Refs, so its slash menu offers them.
+  let { doc, name, anchors = [], embeds = false }: { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: boolean } = $props()
+  const ed = useEditor(() => ({ doc, anchors, embeds }))
   // A comment posted refreshes the page's anchors; its quote is
   // highlighted then, not at the next reload.
   const highlight = () => {

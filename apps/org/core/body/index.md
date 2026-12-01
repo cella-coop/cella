@@ -68,7 +68,11 @@ a Ref picked since is read in the browser once its block asks.
 <id>` over its title linking to its page, where the plug has none;
 Restricted, by its kind's word alone, where the reader does not read
 it; unavailable, by its Ref, where no feat offers its kind, retired or
-pruned. The slash menu offers each plug once; the block it inserts has
+pruned. An editor offers embeds only where its owner stores them as
+Refs, which core's reference index keeps (`Editor`'s `embeds`, the
+document's draft today); a record's Notes draw the embeds they hold but
+offer none, so no body stores an embed its Linked from misses. Where it
+offers them, the slash menu offers each plug once; the block it inserts has
 a kind and no id yet, and asks which record it shows, its picker
 offering the records its collection's index names to the reader, read
 again once ten seconds old, so a picker opened later offers a record

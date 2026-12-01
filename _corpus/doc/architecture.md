@@ -862,7 +862,10 @@ collection's read, as Linked from does: a record the reader reads
 draws by its plug, one they do not as Restricted, never by its title,
 and a kind no plug offers, its feat retired or pruned, as unavailable,
 by its Ref alone. The slash menu offers each plug once, and its
-picker the records the collection's index names.
+picker the records the collection's index names. Only a body whose owner
+stores its embeds as Refs offers them, the document's draft today; a
+record's Notes offer none until its feat stores them, so the index
+misses no stored embed.
 
 The document stores its draft's embeds as its Refs in the role
 `embeds`, "embeds it", every edit and generation restating them whole

@@ -18,7 +18,7 @@
   // circle's policies do, so it never loads this at all.
   let { data }: { data: Page; id: string } = $props()
 
-  type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[] }
+  type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: boolean }
   const editorLazy = new LazyState<EditorProps>(editor)
 
   const draft = useDraft(() => data, createDoc, liveSync)
@@ -47,7 +47,7 @@
   <Note text="Draft · {stands} · edits {state}" subtle end data-sync={draft.sync?.online ? 'live' : 'off'} data-hash={hash} data-state={state} />
   {#if draft.doc && editorLazy.component}
     {const Editor = $derived(editorLazy.component)}
-    <Editor doc={draft.doc} name={data.title} {anchors} />
+    <Editor doc={draft.doc} name={data.title} {anchors} embeds />
   {:else}
     <Reader canon={data.draft} label={data.title} readonly={false} />
   {/if}

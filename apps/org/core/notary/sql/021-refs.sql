@@ -111,11 +111,12 @@ REVOKE EXECUTE ON FUNCTION cella.ref_parts(bigint, jsonb) FROM PUBLIC;
 -- kept with the entry that first stored it, so an empty `to` drops them
 -- all. A Ref from a kind and role no slice declares, or to a kind none
 -- keeps, is refused, naming the declaration that would allow it, and the
--- write with it; so is one in a role declared by a slice other than the
--- one whose op, `op`, wrote the entry, or one that slice joins, as a
--- graft calls a feat's published write in its own: a slice's writes
--- store only its own Refs (AGENTS.md, "Ownership"). A superuser's: the
--- log's trigger runs it.
+-- write with it; so is one in a role declared by a slice whose write the
+-- entry does not carry: the op's, `op`, or one registering its fold, as a
+-- graft extending the op does, or a slice one of them joins, as a graft
+-- runs a feat's published write in its own. A slice's writes store only
+-- its own Refs (AGENTS.md, "Ownership"). A superuser's: the log's
+-- trigger runs it.
 CREATE FUNCTION cella.restate_refs(n bigint, op text, refs jsonb) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -141,7 +142,10 @@ BEGIN
         'entry %s stores a Ref from %s in the role %s, which no slice declares for %s; cella.lets_ref(%L, %L, <its words>, <owner>) in the migration of the slice storing it would allow it',
         n, r ->> 'from', r ->> 'role', f.kind, f.kind, r ->> 'role');
     END IF;
-    IF NOT string_to_array(held, '-') <@ string_to_array(slice, '-') THEN
+    IF NOT EXISTS (
+      SELECT FROM (SELECT slice AS owner UNION SELECT w.owner FROM cella.folds_of(op, n) w) w
+      WHERE string_to_array(held, '-') <@ string_to_array(w.owner, '-')
+    ) THEN
       RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
         'entry %s, of %s, stores a Ref from %s in the role %s, which %s declared; only the writes of %s, or of a graft joining it, store it, or %s declares a role of its own by cella.lets_ref(%L, <role>, <its words>, %L)',
         n, op, r ->> 'from', r ->> 'role', held, held, slice, f.kind, slice);

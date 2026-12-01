@@ -826,9 +826,10 @@ database, makes it again, entry for entry.
   stores only its own Refs**: a kind or a role is declared once, by one
   slice, another's declaration refused and `sql-check` holding the
   owner a migration names to itself; and an entry storing a Ref in a
-  role is refused unless the slice whose op wrote it declared the role,
-  or joins the slice that did, as a graft running a feat's published
-  write in its own.
+  role is refused unless a slice whose write the entry carries declared
+  it, the op's own or one registering its fold, as a graft extending
+  the op does, or one of them joins the slice that did, as a graft
+  running a feat's published write in its own.
 - *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
   The app reads the index only through `cella.linking(kind, id)`, the
   Refs to one record, and the web shell resolves each through its

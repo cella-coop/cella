@@ -87,12 +87,12 @@ test('a write stores the Refs its payload carries, restated by record and role, 
 
     // A role another slice declared: import's write may not store task's
     // Refs, and the write is refused whole, naming whose they are.
-    await su.query('SAVEPOINT foreign')
+    await su.query('SAVEPOINT elsewhere')
     await assert.rejects(
       recording([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }]),
       refused(/of import:run:record, stores a Ref from tasks\/\S+ in the role against, which task declared; only the writes of task, or of a graft joining it, store it, or import declares a role of its own by cella.lets_ref\('tasks', <role>, <its words>, 'import'\)/),
     )
-    await su.query('ROLLBACK TO SAVEPOINT foreign')
+    await su.query('ROLLBACK TO SAVEPOINT elsewhere')
 
     // A kind or a role is declared once, by one slice: another's
     // declaration is refused, never taken over.
@@ -100,9 +100,9 @@ test('a write stores the Refs its payload carries, restated by record and role, 
       [`SELECT cella.lets_refer('tasks', 'project')`, /project declares the kind tasks, which task keeps/],
       [`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'project')`, /project declares the role against of tasks, which task declared/],
     ] as const) {
-      await su.query('SAVEPOINT owner')
+      await su.query('SAVEPOINT declared')
       await assert.rejects(su.query(sql), refused(pattern))
-      await su.query('ROLLBACK TO SAVEPOINT owner')
+      await su.query('ROLLBACK TO SAVEPOINT declared')
     }
 
     await recording([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`] }])

@@ -3,7 +3,7 @@ import { write, type Deps } from '@cella/org-db'
 import { canonical, type Canon } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Edit, Edited } from '../models/document.ts'
-import { embedding, merged } from './loro.ts'
+import { embedChange, merged } from './loro.ts'
 
 const op = 'document:document:edit' satisfies keyof typeof actions
 
@@ -19,19 +19,30 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
   } catch {
     throw new Error(`${input.document}: the edit is not a Loro update`)
   }
-  let canon: Canon
   try {
-    canon = canonical(doc)
+    canonical(doc)
   } catch (e) {
     throw new Error(`${input.document}: the edit leaves ${(e as Error).message}`)
   }
   let appended = 0
   let update = ''
-  let refs: Awaited<ReturnType<typeof embedding>> = []
+  let refs: Awaited<ReturnType<typeof embedChange>> = []
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
+      // What the update changes of the draft's embeds, read inside the
+      // write's transaction, just before it is appended: a change, never
+      // the whole set, so a concurrent edit's embeds stay.
+      const now = await merged(tx, input.document)
+      let before: Canon | null = null
+      try {
+        before = canonical(now)
+      } catch {
+        // A draft with no canonical form yet holds no embed.
+      }
+      now.import(input.update)
+      refs = await embedChange(tx, input.document, before, canonical(now))
       const { rows } = await tx.query<{ receipt: string; digest: string; n: string; update: string }>(
         `INSERT INTO document.update (receipt, document, author, at, bytes)
          VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
@@ -40,12 +51,12 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
       )
       appended = Number(rows[0].n)
       update = rows[0].update
-      refs = await embedding(tx, input.document, canon)
       return { document: input.document, receipt: Number(rows[0].receipt), digest: rows[0].digest }
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its
-    // number, so the fold rebuilds it row for row, and the draft's embeds
-    // as its Refs, which core's reference index restates.
+    // number, so the fold rebuilds it row for row, and what it changed of
+    // the draft's embeds, its Refs added and dropped, which core's
+    // reference index restates.
     payload: (v) => ({ ...v, appended, update, refs }),
   })
 }

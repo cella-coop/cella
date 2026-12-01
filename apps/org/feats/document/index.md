@@ -38,11 +38,13 @@ core's embed socket ([embeds](../../core/body/index.md#embeds)): a
 motion by the motion feat's card, a meeting by core's, a file by its
 preview; this feat knows no motions, meetings or files. The draft's
 embeds are the document's Refs in the role `embeds`, "embeds it"
-(`sql/008-refs.sql`): every edit's and generation's entry, and a
-create's with opening blocks, carries them as `refs`, the whole set
-the merged draft holds, which core's reference index restates, so a record's Linked from names
-the documents embedding it; an embed with no record chosen yet, or of a
-kind no slice keeps, is none.
+(`sql/008-refs.sql`): a create's entry with opening blocks carries
+them as `refs`, the whole set, and every edit's and generation's what
+it changed of them, `add` and `drop`, read from the draft inside its
+transaction just before its update, so two concurrent edits each
+embedding a record keep both; core's reference index restates them, so
+a record's Linked from names the documents embedding it; an embed with
+no record chosen yet, or of a kind no slice keeps, is none.
 
 ## Generated documents
 

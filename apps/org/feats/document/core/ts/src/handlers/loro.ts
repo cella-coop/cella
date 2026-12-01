@@ -46,3 +46,18 @@ export async function embedding(db: Db, document: string, canon: Canon): Promise
   walk(canon.blocks)
   return [{ from: `documents/${document}`, role: 'embeds', to: [...to] }]
 }
+
+// What a write changed of the draft's embeds, as the document's Refs in
+// the role `embeds`: those its update added and those it removed, from
+// the draft just before it to the draft with it, both read inside its
+// transaction, a draft with no canonical form yet holding none. A
+// confluent edit restates its change, never the whole set, so two
+// concurrent edits each adding an embed keep both in the index, and one
+// that touches no embed changes none.
+export async function embedChange(db: Db, document: string, before: Canon | null, after: Canon): Promise<{ from: string; role: 'embeds'; add: string[]; drop: string[] }[]> {
+  const was = before ? (await embedding(db, document, before))[0] : { to: [] as string[] }
+  const [is] = await embedding(db, document, after)
+  const add = is.to.filter((r) => !was.to.includes(r))
+  const drop = was.to.filter((r) => !is.to.includes(r))
+  return add.length || drop.length ? [{ from: `documents/${document}`, role: 'embeds', add, drop }] : []
+}

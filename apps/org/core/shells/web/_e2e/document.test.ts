@@ -266,6 +266,54 @@ test('minutes are adopted as any document is: the assembly adopts its June minut
   assert.equal(await adopted(minutes), `${minutes}@1`)
 })
 
+test("two editors' concurrent edits each embedding a record keep both in the reference index, and an edit touching no embed keeps them", async () => {
+  const embedded = async () =>
+    (await all<{ to: string }>(`SELECT to_kind || '/' || to_id AS to FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 AND role = 'embeds' ORDER BY 1`, [card])).map((r) => r.to)
+  const had = await embedded()
+  const meeting = (await one<{ id: string }>('SELECT id FROM meeting.meeting ORDER BY id LIMIT 1')).id
+  const added = ['motions/m-2026-007', `meetings/${meeting}`]
+  assert.ok(added.every((r) => !had.includes(r)), 'the card embeds neither yet')
+
+  // Each from the same draft, on its own connection, so neither write
+  // sees the other's update until both are in.
+  const from = (await synced(51n)).version()
+  const updates = await Promise.all(
+    added.map(async (r, i) => {
+      const doc = await synced(BigInt(61 + i))
+      const last = order(doc).filter((x) => x.depth === 0).at(-1)
+      assert.ok(last)
+      const [embed, ref] = r.split('/')
+      edits.after(doc, last.id, 'embed', { embed, ref })
+      doc.commit()
+      return doc.export({ mode: 'update', from })
+    }),
+  )
+  const clients = await Promise.all([0, 1].map(async () => {
+    const c = new pg.Client({ user: 'cella_app' })
+    await c.connect()
+    return c
+  }))
+  try {
+    const outs = await Promise.all(
+      [[camille, 0], [malik, 1]].map(([who, i]) =>
+        edit({ document: card, update: updates[i as number] }, { db: reader(clients[i as number], who as string), actor: who as string, sign: sign(who as string) })),
+    )
+    assert.deepEqual(outs.map((o) => o.state), ['settled', 'settled'], outs.map(reason).join('; '))
+  } finally {
+    await Promise.all(clients.map((c) => c.end()))
+  }
+  assert.deepEqual(await embedded(), [...had, ...added].sort())
+
+  // An edit that touches no embed changes none of the card's Refs.
+  const doc = await synced(71n)
+  const v = doc.version()
+  const t = text(doc, block(doc, 'Standard: 580 €'))
+  t.insert(0, ' ')
+  doc.commit()
+  assert.equal((await edit({ document: card, update: doc.export({ mode: 'update', from: v }) }, as(camille))).state, 'settled')
+  assert.deepEqual(await embedded(), [...had, ...added].sort())
+})
+
 test('the log verifies', async () => {
   assert.equal((await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v, true)
   const log = await one<{ count: string; max: string }>('SELECT count(*), max(n) FROM cella.log')

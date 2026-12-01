@@ -4,15 +4,17 @@
 // the proposal, each naming what would fix it: core's circle and the
 // motion feat, always installed; a name no feat or category of the
 // catalogue has; a blank one; a feat installed already, while every feat
-// the build holds is. With equity's returns and office's report staged as
+// the build holds is. With finance's returns and office's report staged as
 // available, the catalogue offers them, and a motion installing two
-// installs is refused; the assembly installs the equity category by
+// installs is refused; the assembly installs the finance category by
 // motion, its close carrying core's install, whose entry names the feats
 // it installed and those installed before it, after which returns is
 // installed and report still available; a write citing that motion to
 // install report is refused, since the motion does not carry it. A circle
 // whose install-feats is scoped to another circle than the root is refused
-// both at its proposal and at its close. Run by
+// both at its proposal and at its close. With transaction staged as
+// available too, an install of returns, which requires it, is refused
+// until it names transaction as well. Run by
 // `cella test e2e install`.
 
 // unfolded: it stages two feats available around the notary, which the log's founding installed and its install entry then says were not
@@ -91,11 +93,11 @@ test('an install is refused at its proposal, naming what would fix it', async ()
   assert.match(await refused('motion, project'), /^motion is always installed: /)
   assert.match(await refused('garden'), /^garden is no feat or category the build holds: /)
   assert.match(await refused(' '), /^name a feat or a category to install: /)
-  assert.match(await refused('project, work'), /^project, work is installed already: every feat the build holds is installed$/)
+  assert.match(await refused('project, operations'), /^project, operations is installed already: every feat the build holds is installed$/)
 })
 
 test('the assembly installs a category by motion, and a write the motion does not carry is refused', async () => {
-  // Staged: equity's returns and office's report available, as a coop
+  // Staged: finance's returns and office's report available, as a coop
   // that had not installed them.
   await su.query('BEGIN')
   await su.query('SET LOCAL cella.unbound = on')
@@ -103,16 +105,16 @@ test('the assembly installs a category by motion, and a write the motion does no
   await su.query('COMMIT')
   assert.deepEqual(await feats('circle.available()'), ['report', 'returns'])
   assert.ok(!(await feats('circle.installed()')).includes('returns'), 'returns, available, is not installed')
-  assert.match(reason(await installing('garden')), /: install one of report, returns, or a category, equity, office$/)
-  assert.match(reason(await installing('equity', 'report')), /^the motion installs feats twice: name them all in one install-feat$/)
+  assert.match(reason(await installing('garden')), /: install one of report, returns, or a category, finance, office$/)
+  assert.match(reason(await installing('finance', 'report')), /^the motion installs feats twice: name them all in one install-feat$/)
 
   const was = (await all<{ feat: string }>('SELECT feat FROM circle.installed_feat ORDER BY feat')).map((r) => r.feat)
-  const { motion } = settled(await installing('equity')) as { motion: string }
+  const { motion } = settled(await installing('finance')) as { motion: string }
   assert.deepEqual(states(await decided(motion)), [['circle:circle:install', 'settled', '']])
   const entry = await one<{ p: { names: string; feats: string[]; was: string[]; motion: string } }>(
     `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:install' ORDER BY n DESC LIMIT 1`,
   )
-  assert.deepEqual(entry.p, { names: 'equity', feats: ['returns'], was, motion }, 'its entry names the feats it installed and those installed before it')
+  assert.deepEqual(entry.p, { names: 'finance', feats: ['returns'], was, motion }, 'its entry names the feats it installed and those installed before it')
   assert.deepEqual(await feats('circle.available()'), ['report'], 'returns is installed, report still available')
   assert.ok((await feats('circle.installed()')).includes('returns'))
 
@@ -144,4 +146,16 @@ test('a circle whose install-feats covers another circle than the root installs 
   } finally {
     await scoped(null)
   }
+})
+
+test('a feat is installed with the feats it requires', async () => {
+  // Staged: transaction and returns available, as a coop that had not
+  // installed its books.
+  await su.query('BEGIN')
+  await su.query('SET LOCAL cella.unbound = on')
+  await su.query(`DELETE FROM circle.installed_feat WHERE feat IN ('transaction', 'returns')`)
+  await su.query('COMMIT')
+  assert.match(reason(await installing('returns')), /^returns requires transaction, which the coop has not installed: name it in the install too$/)
+  settled(await installing('returns, transaction'))
+  settled(await installing('finance'))
 })

@@ -220,9 +220,10 @@ for (const file of files) {
   ran++
 }
 // The catalogue, core circle's registry of the feats the build holds:
-// each feat this run migrates, from its `feat.toml`, its `group` as its
-// category and whether it is `builtin`, written whole, so a feat the
-// build no longer holds leaves it and one unchanged is not written again.
+// each feat this run migrates, from its `feat.toml`, its `category`, the
+// feats it `requires` and whether it is `builtin`, written whole, so a
+// feat the build no longer holds leaves it and one unchanged is not
+// written again.
 if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
   const field = (toml, key) => toml.match(new RegExp(`^${key}\\s*=\\s*"?([^"\\n]*)"?\\s*$`, 'm'))?.[1]
   const catalogue = dirs
@@ -230,21 +231,28 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
     .filter((m) => m && existsSync(join(m[1], 'feat.toml')))
     .map((m) => {
       const toml = readFileSync(join(m[1], 'feat.toml'), 'utf8')
-      return { feat: m[2], category: field(toml, 'group'), builtin: field(toml, 'builtin') === 'true' }
+      const requires = toml.match(/^requires\s*=\s*\[([^\]]*)\]/m)?.[1] ?? ''
+      return {
+        feat: m[2],
+        category: field(toml, 'category'),
+        requires: [...requires.matchAll(/"([^"]*)"/g)].map((r) => r[1]).sort(),
+        builtin: field(toml, 'builtin') === 'true',
+      }
     })
   const lacking = catalogue.find((c) => !c.category)
   if (lacking) {
-    await fail(`apps/…/feats/${lacking.feat}/feat.toml gives no group, its category in the catalogue: give it one`)
+    await fail(`apps/…/feats/${lacking.feat}/feat.toml gives no category: give it one`)
   }
   try {
     await db.query('SET LOCAL cella.unbound = on')
     await db.query(`DELETE FROM circle.catalogue WHERE feat <> ALL ($1)`, [catalogue.map((c) => c.feat)])
     for (const c of catalogue) {
       await db.query(
-        `INSERT INTO circle.catalogue (feat, category, builtin) VALUES ($1, $2, $3)
-         ON CONFLICT (feat) DO UPDATE SET category = EXCLUDED.category, builtin = EXCLUDED.builtin
-         WHERE (circle.catalogue.category, circle.catalogue.builtin) IS DISTINCT FROM (EXCLUDED.category, EXCLUDED.builtin)`,
-        [c.feat, c.category, c.builtin],
+        `INSERT INTO circle.catalogue (feat, category, requires, builtin) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (feat) DO UPDATE SET category = EXCLUDED.category, requires = EXCLUDED.requires, builtin = EXCLUDED.builtin
+         WHERE (circle.catalogue.category, circle.catalogue.requires, circle.catalogue.builtin)
+           IS DISTINCT FROM (EXCLUDED.category, EXCLUDED.requires, EXCLUDED.builtin)`,
+        [c.feat, c.category, c.requires, c.builtin],
       )
     }
   } catch (e) {

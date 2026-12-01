@@ -431,8 +431,9 @@ known.
   motion.** Installing is core's command `circle:circle:install`, which
   a passed motion carries out (`install-feat`) under the collective
   mandate `install-feats`, ordered, its entry in the log naming the
-  feats it installs and the motion it cites; a category, the `group` of
-  a feat's `feat.toml`, installs each of its feats not yet installed.
+  feats it installs and the motion it cites; a category, the `category`
+  of a feat's `feat.toml`, installs each of its feats not yet
+  installed, and a feat is installed with every feat it `requires`.
   What the build holds is the catalogue, `circle.catalogue`, which
   `cella migrate` writes from each feat's `feat.toml`: a feat in it and
   not installed is available. Core is always installed, and so is a
@@ -3273,8 +3274,10 @@ installed with, as bill, expense, invoice, payslip and returns require
 account and transaction: no invoicing without the books. Categories and
 requirements help a coop find and install feats; they are no
 architecture. A requirement is never an import, and is checked at
-install once a coop installs feats by motion, which is not yet built
-(*accepted*): today `cella check feats` refuses a feat without a category
+install: an install naming a feat whose requirement the coop has not
+installed, and does not name with it, is refused
+([installing](../../apps/org/core/feats/circle/index.md#installing)).
+`cella check feats` refuses a feat without a category
 or with one not of those six, a requirement
 that names no other feat of the app, and a feat's package depending on
 a feat it requires, as on any other feat. Groups are for navigation only; they are a field, not

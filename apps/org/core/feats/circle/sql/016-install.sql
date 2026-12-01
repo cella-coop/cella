@@ -22,9 +22,11 @@ END;
 
 -- What is wrong with installing `names` where the feats `installed` are
 -- installed, or null: something named, each name a feat or a category of
--- the catalogue, none a feat always installed, and a feat among them not
--- installed. Judged as a motion proposes it, against the coop's installs
--- then, and as it is written, against those its entry says there were.
+-- the catalogue, none a feat always installed, a feat among them not
+-- installed, and every feat each one `requires` installed, always
+-- installed or named with it. Judged as a motion proposes it, against
+-- the coop's installs then, and as it is written, against those its
+-- entry says there were.
 CREATE FUNCTION circle.install_flaw(names text, installed text[]) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -57,6 +59,20 @@ BEGIN ATOMIC
         || ' is no feat or category the build holds: ' || (SELECT o FROM offer)
     WHEN NOT EXISTS (SELECT FROM circle.named(install_flaw.names) f WHERE f IN (SELECT a.feat FROM avail a))
       THEN (SELECT string_agg(n.name, ', ' ORDER BY n.i) FROM n) || ' is installed already: ' || (SELECT o FROM offer)
+    ELSE (
+      SELECT f.feat || ' requires ' || string_agg(r, ' and ' ORDER BY r) || ', which the coop has not installed: name '
+        || CASE WHEN count(*) > 1 THEN 'them' ELSE 'it' END || ' in the install too'
+      FROM circle.catalogue f
+      CROSS JOIN unnest(f.requires) r
+      WHERE f.feat IN (SELECT circle.named(install_flaw.names))
+        AND f.feat <> ALL (coalesce(install_flaw.installed, '{}'))
+        AND r <> ALL (coalesce(install_flaw.installed, '{}'))
+        AND r NOT IN (SELECT circle.named(install_flaw.names))
+        AND r NOT IN (SELECT c.feat FROM circle.catalogue c WHERE c.builtin)
+      GROUP BY f.feat
+      ORDER BY f.feat
+      LIMIT 1
+    )
   END;
 END;
 

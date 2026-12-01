@@ -35,7 +35,7 @@ so no action of it is declared.
 | hidden | `circle`, `feat` | a menu item of the layout a circle other than the root hides |
 | known | `feat` | a feature the coop had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
 | enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
-| catalogue | `feat`, `category`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `group` as `category`, and `builtin` ([installing](#installing)) |
+| catalogue | `feat`, `category`, `requires`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `category`, the feats it `requires` and `builtin` ([installing](#installing)) |
 | installed_feat | `feat` | a feat of the catalogue the coop installed by motion |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
 
@@ -560,8 +560,9 @@ a feat its `feat.toml` marks `builtin`, the coop's register and its
 motions, its files and its imports, so neither is installed by motion
 and none is retired. What the build holds is the **catalogue**,
 `circle.catalogue`, a registry `cella migrate` writes whole from the
-`feat.toml` of each feat it migrates: the feat, its `group` as its
-**category**, and whether it is `builtin`. What the coop installed is
+`feat.toml` of each feat it migrates: the feat, its **category**, the
+feats it **requires**, which it is installed with, and whether it is
+`builtin` ([feat flags](../../../../../_corpus/doc/architecture.md#feat-flags)). What the coop installed is
 `circle.installed_feat`, a row a feat. `circle.installed()` reads both:
 core's three, and every feat of the catalogue `builtin` or installed;
 `circle.available()` the feats of the catalogue not installed, and
@@ -574,9 +575,12 @@ catalogue first, else a category, every feat of it not `builtin`. It
 installs those of them not installed. `circle.install_flaw(names,
 installed)` judges it against the feats installed: something named,
 each name a feat or a category of the catalogue, none a feat always
-installed, and a feat among them available; refused, it names what
-would fix it, `report is installed already: install one of meeting,
-proposal, or a category, office, governance`. It is decided by motion
+installed, a feat among them available, and every feat each of them
+requires installed, always installed or named with it; refused, it
+names what would fix it, `report is installed already: install one of
+meeting, proposal, or a category, office, governance`, or `returns
+requires transaction, which the coop has not installed: name it in the
+install too`. It is decided by motion
 alone: an `install-feat` action of a motion of a circle holding
 `install-feats` over the root, carried out at its close by
 `circle:circle:install`, ordered, since an install changes what every

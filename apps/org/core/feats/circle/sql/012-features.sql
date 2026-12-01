@@ -55,12 +55,14 @@ CREATE TABLE circle.hidden (
 );
 
 -- The catalogue: the feats the build holds, a registry `cella migrate`
--- writes whole from the `feat.toml` of each feat it migrates, its `group`
--- as its category, and whether it is `builtin`, always installed. A feat
--- of it the coop has not installed is available.
+-- writes whole from the `feat.toml` of each feat it migrates: its
+-- `category`, the feats it `requires`, which it is installed with, and
+-- whether it is `builtin`, always installed. A feat of it the coop has
+-- not installed is available.
 CREATE TABLE circle.catalogue (
   feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$'),
   category text NOT NULL CHECK (category ~ '^[a-z]+$'),
+  requires text[] NOT NULL DEFAULT '{}',
   builtin boolean NOT NULL
 );
 

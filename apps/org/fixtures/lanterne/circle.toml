@@ -128,7 +128,7 @@ hides = "contact.contacts, invoice.invoices, bill.bills, payslip.payslips"
 # holds, so each of their feats; core, the register, the motions, files
 # and imports are always installed.
 [install]
-feats = "equity, governance, ledger, office, payments, work"
+feats = "business, finance, governance, office, operations, people"
 
 # What each circle enables, the root among them: its own setting, apart
 # from what it shows. A feature's write in a circle that has not enabled

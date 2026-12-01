@@ -11,8 +11,13 @@
 //!
 //! A payload marks an erasure as `{"$erase": {"subject", "classes"?}}`,
 //! which the log keeps as `{"$erasure": {"subject", "erased",
-//! "restricted"}}`. Every other object key starting with `$` is reserved,
-//! so no payload can pass a commitment off as its own.
+//! "restricted"}}`. A payload of a write a plugin's effect made names, at
+//! its top level and beside its other fields, the entry it follows,
+//! `"$cause": n`, a whole number, which the log keeps as it is, under the
+//! entry's hash, and which the notary holds equal to the signed request's
+//! (`sign::restates`). Every other object key starting with `$` is
+//! reserved, and `$cause` anywhere else or of another shape is refused,
+//! so no payload can pass a commitment or a cause off as its own.
 
 use crate::log::canonical;
 use crate::{Error, Result};
@@ -33,6 +38,7 @@ pub const PERSONAL: &str = "$personal";
 pub const COMMIT: &str = "$commit";
 pub const ERASE: &str = "$erase";
 pub const ERASURE: &str = "$erasure";
+pub const CAUSE: &str = "$cause";
 
 /// What a commitment whose salt is gone reads as.
 pub const REDACTED: &str = "redacted";
@@ -124,8 +130,23 @@ pub fn open(key: &[u8; 32], aad: &[u8], sealed: &[u8]) -> Result<Vec<u8>> {
         .map_err(|_| Error::Sealed)
 }
 
-fn marker(map: &Map<String, Value>) -> Result<Option<Marked>> {
-    let reserved: Vec<&String> = map.keys().filter(|k| k.starts_with('$')).collect();
+fn marker(map: &Map<String, Value>, top: bool) -> Result<Option<Marked>> {
+    if let Some(cause) = map.get(CAUSE) {
+        if !top {
+            return Err(Error::Personal(format!(
+                "{CAUSE}: names the entry a write follows at the payload's top level alone"
+            )));
+        }
+        if cause.as_u64().is_none() {
+            return Err(Error::Personal(format!(
+                "{CAUSE}: names the entry a write follows, a whole number"
+            )));
+        }
+    }
+    let reserved: Vec<&String> = map
+        .keys()
+        .filter(|k| k.starts_with('$') && !(top && k.as_str() == CAUSE))
+        .collect();
     let Some(key) = reserved.first() else {
         return Ok(None);
     };
@@ -182,23 +203,32 @@ fn marker(map: &Map<String, Value>) -> Result<Option<Marked>> {
 }
 
 /// The payload as the log keeps it: each marker replaced, depth first and
-/// in canonical key order, by what `each` makes of it.
+/// in canonical key order, by what `each` makes of it; a top-level
+/// `$cause` kept as it is.
 pub fn logged(payload: &Value, each: &mut impl FnMut(Marked) -> Result<Value>) -> Result<Value> {
+    walk(payload, each, true)
+}
+
+fn walk(
+    payload: &Value,
+    each: &mut impl FnMut(Marked) -> Result<Value>,
+    top: bool,
+) -> Result<Value> {
     match payload {
         Value::Array(items) => items
             .iter()
-            .map(|v| logged(v, each))
+            .map(|v| walk(v, each, false))
             .collect::<Result<Vec<_>>>()
             .map(Value::Array),
         Value::Object(map) => {
-            if let Some(m) = marker(map)? {
+            if let Some(m) = marker(map, top)? {
                 return each(m);
             }
             let mut keys: Vec<&String> = map.keys().collect();
             keys.sort();
             let mut out = Map::new();
             for k in keys {
-                out.insert(k.clone(), logged(&map[k], each)?);
+                out.insert(k.clone(), walk(&map[k], each, false)?);
             }
             Ok(Value::Object(out))
         }
@@ -351,6 +381,29 @@ mod tests {
                 classes: Some(vec!["contact".into()])
             }))
         );
+    }
+
+    #[test]
+    fn a_cause_is_kept_at_the_top_as_a_whole_number_and_refused_elsewhere() {
+        let each = &mut |_| Ok(Value::Null);
+        let form = logged(&json!({"title": "minutes", "$cause": 10}), each).unwrap();
+        assert_eq!(form, json!({"$cause": 10, "title": "minutes"}));
+        assert_eq!(
+            logged(&json!({"$cause": 0}), each).unwrap(),
+            json!({"$cause": 0})
+        );
+        for bad in [
+            json!({"title": "t", "$cause": "10"}),
+            json!({"title": "t", "$cause": -1}),
+            json!({"title": "t", "$cause": 1.5}),
+            json!({"title": "t", "$cause": {"n": 10}}),
+            json!({"title": "t", "$cause": null}),
+            json!({"lines": [{"$cause": 10}]}),
+            json!({"values": {"$cause": 10, "x": 1}}),
+            json!({"$cause": 10, "$commit": "00"}),
+        ] {
+            assert!(logged(&bad, each).is_err(), "{bad} is refused");
+        }
     }
 
     #[test]

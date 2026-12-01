@@ -57,8 +57,15 @@ pub fn request_digest(request: &Value, salt: &str) -> Result<[u8; 32]> {
 /// agree, so the payload cannot say the member asked for what they did not
 /// sign. A value of another kind under the same name is something the
 /// server composed in its place, such as the id of a file it stored for
-/// the file the member sent, and restates nothing.
+/// the file the member sent, and restates nothing. A payload naming the
+/// entry it follows, `$cause`, names the one the request does, which the
+/// member signed, and none where the request names none.
 pub fn restates(request: &Value, payload: &Value) -> Result<()> {
+    if let Some(cause) = payload.get(crate::vault::CAUSE)
+        && request.get(crate::vault::CAUSE) != Some(cause)
+    {
+        return Err(Error::Restated(crate::vault::CAUSE.into()));
+    }
     let (Some(asked), Some(logged)) = (request.as_object(), payload.as_object()) else {
         return Ok(());
     };
@@ -285,6 +292,27 @@ mod tests {
                 &composed
             ),
             Ok(())
+        );
+    }
+
+    #[test]
+    fn a_payload_names_only_the_cause_its_request_signed() {
+        let request = json!({"title": "minutes", "$cause": 10});
+        assert_eq!(
+            restates(&request, &json!({"title": "minutes", "$cause": 10})),
+            Ok(())
+        );
+        assert_eq!(restates(&request, &json!({"title": "minutes"})), Ok(()));
+        for forged in [json!({"$cause": 11}), json!({"$cause": "10"})] {
+            assert_eq!(
+                restates(&request, &forged),
+                Err(Error::Restated("$cause".into()))
+            );
+        }
+        assert_eq!(
+            restates(&json!({"title": "minutes"}), &json!({"$cause": 10})),
+            Err(Error::Restated("$cause".into())),
+            "a payload names no cause its request did not sign"
         );
     }
 

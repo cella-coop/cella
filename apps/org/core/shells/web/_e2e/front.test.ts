@@ -500,8 +500,10 @@ it("the front, killed and restarted, ends every copy the killed one left, its co
   await startFront()
   assert.deepEqual(await copies(), [], 'the next front left a copy the killed one made')
   assert.deepEqual(await roles(), [], "the next front left a copy's role")
-  // The front alone killed, as a unit's main process is: its copies'
-  // servers outlive it, and the next front ends their copies all the same.
+  // The front alone killed, as `systemctl kill --kill-whom=main` kills a
+  // unit's main process: it ends nothing, and its copies' servers outlive
+  // it until its unit, its main process gone, kills what is left of it
+  // (`KillMode=mixed`), as here, before the next front starts.
   await visit('f2', '10.0.0.10')
   const killed = server!
   const gone = new Promise((r) => killed.once('exit', r))
@@ -509,18 +511,12 @@ it("the front, killed and restarted, ends every copy the killed one left, its co
   await gone
   server = undefined
   assert.equal((await copies()).length, 1, 'the killed front ended its copy itself')
-  try {
-    await startFront()
-    assert.deepEqual(await copies(), [], 'the next front left a copy the front killed alone made')
-    assert.deepEqual(await roles(), [], "the next front left that copy's role")
-  } finally {
-    // What a unit's stop would kill: the servers the killed front left.
-    try {
-      process.kill(-killed.pid!, 'SIGKILL')
-    } catch {
-      // none left
-    }
-  }
+  assert.ok((await run('pgrep', ['-g', String(killed.pid)])).stdout.trim(), "the copy's server died with the front")
+  process.kill(-killed.pid!, 'SIGKILL')
+  await until("the killed servers' connections close", 30_000, async () => (await su.query("SELECT 1 FROM pg_stat_activity WHERE usename ~ '^demo_v_'")).rowCount === 0)
+  await startFront()
+  assert.deepEqual(await copies(), [], 'the next front left a copy the front killed alone made')
+  assert.deepEqual(await roles(), [], "the next front left that copy's role")
 })
 
 let p = ''

@@ -11,16 +11,18 @@ export const PARTS = [
   { name: 'diagrams', icon: 'flow-arrow' },
   { name: 'icons', icon: 'shapes' },
   { name: 'components', icon: 'squares-four' },
+  { name: 'people', icon: 'users' },
 ] as const
 
 export type Part = (typeof PARTS)[number]['name']
 
 export const nav = PARTS.map((p) => ({ label: p.name, href: `/assets/${p.name}` }))
 
-/** A photo as it is, no engraving, `width` wide, as a data URL: the
+/** A photo as it is, no engraving, `width` wide, as a data URL, from the
+ * vendored photos or, with `dir`, the people's pictures: the
  * library shows it beside what is found in it. */
-export async function preview(name: string, width: number): Promise<{ src: string; w: number; h: number }> {
-  const { data, info } = await sharp(readFileSync(join(process.cwd(), 'src/photos', `${name}.jpg`)))
+export async function preview(name: string, width: number, dir = 'src/photos'): Promise<{ src: string; w: number; h: number }> {
+  const { data, info } = await sharp(readFileSync(join(process.cwd(), dir, `${name}.jpg`)))
     .resize({ width })
     .jpeg({ quality: 70 })
     .toBuffer({ resolveWithObject: true })

@@ -436,6 +436,7 @@ of its own, its body in `src/components/assets/`:
 | `/assets/diagrams` | every diagram, on the paper as a post's figure shows it and on each band, light on its colour |
 | `/assets/icons` | every icon the site draws, the toggle's, the menu's and the library's own, in every role |
 | `/assets/components` | the site's components, each by its name |
+| `/assets/people` | every picture in `src/people/` ([the people](#the-people)) as it is, and beside it the portrait the site engraves from it, `/portrait/<name>-480.png`, each by its name |
 
 Its only words are the assets' names, identifiers the copy check
 passes, so it holds no copy.

@@ -1,0 +1,61 @@
+---
+// Every person's picture (index.md, the people): the picture as it is,
+// and beside it the portrait the site engraves from it, each named.
+import { preview } from '../../lib/assets'
+import { peopleNames, PORTRAIT } from '../../lib/engrave'
+
+const size = 240
+const dir = 'src/people'
+const people = await Promise.all(
+  peopleNames().map(async (name) => ({ name, photo: (await preview(name, size, dir)).src, portrait: `/portrait/${name}-${PORTRAIT}.png` })),
+)
+const none = ''
+---
+
+<ul class="grid" role="list">
+  {
+    people.map(({ name, photo, portrait }) => (
+      <li>
+        <div class="pair">
+          <img src={photo} alt={none} width={size} height={size} />
+          <img class="print" src={portrait} alt={none} width={size} height={size} loading="lazy" />
+        </div>
+        <p class="name"><code>{name}</code></p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    background: color-mix(in oklch, var(--text) 6%, transparent);
+  }
+
+  /* the portrait's pale lines read on an ink, as the site lays them */
+  .print {
+    background: var(--p3);
+  }
+
+  .name {
+    margin: 0.5rem 0 0;
+  }
+</style>

@@ -8,6 +8,7 @@ import Cutouts from '../../components/assets/Cutouts.astro'
 import Diagrams from '../../components/assets/Diagrams.astro'
 import Icons from '../../components/assets/Icons.astro'
 import Interest from '../../components/assets/Interest.astro'
+import People from '../../components/assets/People.astro'
 import Photos from '../../components/assets/Photos.astro'
 import Assets from '../../layouts/Assets.astro'
 import { PARTS, type Part } from '../../lib/assets'
@@ -37,6 +38,7 @@ const part = Astro.params.path as Part | undefined
       </ul>
     )
   }
+  {part === 'people' && <People />}
   {part === 'photos' && <Photos />}
   {part === 'cutouts' && <Cutouts />}
   {part === 'interest' && <Interest />}

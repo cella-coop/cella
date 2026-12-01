@@ -730,6 +730,8 @@ ALTER TABLE expense.expense FORCE ROW LEVEL SECURITY;
 ALTER TABLE expense.expense ADD CONSTRAINT needs_receipt
   CHECK (status = 'draft' OR receipt IS NOT NULL);
 CREATE POLICY own ON expense.expense FOR SELECT USING (member = cella.reader());
+-- Its writes are the notary's: the write policy every table gets, which lets a
+-- row change only inside a notary transaction, is core's and left out here.
 ```
 
 ```ts
@@ -1100,7 +1102,8 @@ of its own, so it is a graft, and a graft does all a plugin does. Its
 client's api fills expense's Receipts socket and shows an expense's
 card through a typed handle the shell renders. On the server it
 imports expense's model and calls its public api, never its handlers
-or its driver. Who runs a graft's own decide step is [open](#open).
+or its driver. A graft's own decide step is run by the feat's handler,
+calling it through a socket ([open](#open), decided by default).
 
 ```ts
 // grafts/expense-file/client/api/plugs/receipts.ts
@@ -1730,9 +1733,8 @@ The checks labelled *no tool yet* above, and what could hold each:
 |---|---|
 | Core is always installed, its feats never retired ([I. Sealing](#i-sealing)) | the registry |
 | Available, installed, retired; retiring a feat retires the joints that need it ([V. Evolution](#v-evolution)) | the registry |
-| A Ref resolves as the viewer ([references](#references)) | the reference index through row-level security, and `cella test` denial |
 | A feat adds a socket only when a joint needs it | `feat-check`, warning on a socket nothing fills |
-| A coop installs feats by motion | the notary, as each pipeline run records its authority |
+| Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |
 | An agent's log entry names its operator | the notary |
 | The Ref guideline, core admission, a plugin's promotion in its own commit | review only, by design |

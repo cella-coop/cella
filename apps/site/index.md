@@ -160,7 +160,12 @@ formatter may lay the file out as it likes ([formatting](#formatting)).
 
 A `List` holds `Item`s (`List.astro`, `Item.astro`), each its `title`,
 under it its `subtitle` where it names one, a person's role set as a label,
-and its words as markdown, laid out by its `layout`:
+and its words as markdown, under the list's `heading` where it names one,
+which names a group, as a team's advisors after its members: well clear
+of what stands before it and close over its own items, so two lists in
+one section read as two groups. Each list takes the inks in its own turn,
+drawn from its words, so two lists rarely open alike; `seed` sets one
+where they do. The list is laid out by its `layout`:
 
 | Layout | What |
 |---|---|

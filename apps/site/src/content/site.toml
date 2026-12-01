@@ -35,7 +35,13 @@ links = [
 
 [blog]
 empty = "No posts yet."
-back = "All posts"
+by = "By"
+updated = "Updated"
+contents = "On this page"
+draft = "Draft"
+history = "History"
+version = "Version of"
+latest = "Read the latest"
 
 [diagram]
 mark = "AI-generated"

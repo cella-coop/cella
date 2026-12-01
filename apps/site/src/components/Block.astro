@@ -449,6 +449,20 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     }
   }
 
+  /* a post's hero keeps the site's width, its words at the header's left
+     edge, though the post's prose stands further in (Page.astro), and on
+     a wide screen its words take half the row, not five twelfths, so a
+     long title has room */
+  :global(main[data-post]) > .hero {
+    --wrap: 76rem;
+  }
+
+  @media (min-width: 56.01rem) {
+    :global(main[data-post]) > .hero .pair {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
   /* in a post a band's ink spans the screen as a page's does, but its
      words keep to the prose's column, at its left edge, clear of the
      gutter where the post's contents stand (Page.astro's column) */

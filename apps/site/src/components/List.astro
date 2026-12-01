@@ -4,7 +4,8 @@
 // hands down, leaving out its own, and counted where `numbered`. The
 // turn's start and order are its own, drawn from `seed`, or, unset, from
 // its words, so two lists rarely match and one is the same on every
-// build. Its
+// build; lists that follow one another in a section share one turn, each
+// begun `start` places on where those before it end (lib/sections.ts). Its
 // items are its `items`, or its slot, the `Item`s a page writes inline,
 // under its `heading` where it names one, which groups them: more room
 // above it than below, so it reads as its own items' and not the list's
@@ -29,19 +30,24 @@ interface Props {
   layout?: Layout
   numbered?: boolean
   seed?: number
+  // where its turn starts: set at build (lib/sections.ts) for a list that
+  // follows another in its section, the count of the items before it
+  start?: number
   drafted?: true
 }
 
-const { items, heading, layout = 'column', numbered = false, drafted } = Astro.props
+const { items, heading, layout = 'column', numbered = false, start = 0, drafted } = Astro.props
 // an inline list's items, rendered once, both to show and to seed it, by
 // their words alone: the dev server marks its tags, a build does not
 const written = items ? undefined : await Astro.slots.render('default')
 const words = items ? items.map((it) => it.title).join('\n') : (written ?? '').replace(/<[^>]*>/g, '')
 const seed = Astro.props.seed ?? seedOf(words)
+// its order begun `start` places on, as where the lists before it end
+const turned = (order: number[]) => order.map((_, i) => order[(i + start) % order.length])
 // the turn this list takes: the five inks, or the band's four, in its order
 const turn = Object.fromEntries([
-  ...shuffled(5, seed).map((k, i) => [`--q${i}`, `var(--p${k})`]),
-  ...shuffled(4, seed + 1).map((k, i) => [`--c${i}`, `var(--b${k})`]),
+  ...turned(shuffled(5, seed)).map((k, i) => [`--q${i}`, `var(--p${k})`]),
+  ...turned(shuffled(4, seed + 1)).map((k, i) => [`--c${i}`, `var(--b${k})`]),
 ])
 ---
 

@@ -70,7 +70,68 @@ export function number(src: string, page: string) {
   return out + src.slice(last)
 }
 
-/** The Vite plugin that places every page's and post's pull quotes and
+/** The source with the lists that follow one another in a top-level
+ * section sharing one turn of the inks (List.astro): where a section holds
+ * two lists or more, each is given the same `seed`, drawn from the
+ * section's source, unless it names one, and each after the first its
+ * `start`, the count of the items written in the lists before it, so its
+ * first item takes the ink after their last. A section with one list is
+ * left as it is. */
+export function chain(src: string) {
+  const tag = /^<(\/?)(Section|Band)(?=[\s/>])/gm
+  const spans: [number, number][] = []
+  let depth = 0
+  let from = 0
+  for (const m of src.matchAll(tag)) {
+    if (m[1]) {
+      depth--
+      if (depth === 0) {
+        spans.push([from, m.index])
+      }
+      continue
+    }
+    const end = close(src, m.index + m[0].length)
+    if (src[end - 1] === '/') {
+      continue
+    }
+    if (depth === 0) {
+      from = m.index
+    }
+    depth++
+  }
+  const inserts: { at: number; said: string }[] = []
+  for (const [a, b] of spans) {
+    const span = src.slice(a, b)
+    const lists = [...span.matchAll(/<List(?=[\s/>])/g)]
+    if (lists.length < 2) {
+      continue
+    }
+    const seed = [...span].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 9973
+    lists.forEach((l, i) => {
+      const at = a + l.index + l[0].length
+      const open = src.slice(at, close(src, at))
+      const said = []
+      if (!/(^|\s)seed(?=[\s=/>]|$)/.test(open)) {
+        said.push(`seed={${seed}}`)
+      }
+      if (i > 0) {
+        const before = span.slice(lists[0].index, l.index)
+        said.push(`start={${(before.match(/<Item(?=[\s/>])/g) ?? []).length}}`)
+      }
+      if (said.length) {
+        inserts.push({ at, said: ` ${said.join(' ')}` })
+      }
+    })
+  }
+  let out = src
+  for (const { at, said } of inserts.sort((x, y) => y.at - x.at)) {
+    out = `${out.slice(0, at)}${said}${out.slice(at)}`
+  }
+  return out
+}
+
+/** The Vite plugin that places every page's and post's pull quotes, joins
+ * the lists of a section in one turn of the inks, and
  * numbers their sections; `named` names a file's page, by `pageOf` unless
  * a build says otherwise, as the fixture does (test/astro.config.mjs). */
 export function sections(named: (path: string) => string | undefined = pageOf) {
@@ -83,7 +144,7 @@ export function sections(named: (path: string) => string | undefined = pageOf) {
         return null
       }
       const warn = (message: string) => (this.warn ? this.warn(message) : console.warn(message))
-      return { code: number(pull(code, warn), page), map: null }
+      return { code: number(chain(pull(code, warn)), page), map: null }
     },
   }
 }

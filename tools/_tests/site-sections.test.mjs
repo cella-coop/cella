@@ -6,7 +6,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { number, pageOf } from '../../apps/site/src/lib/sections.ts'
+import { chain, number, pageOf } from '../../apps/site/src/lib/sections.ts'
 
 const page = `---
 title: Home
@@ -62,4 +62,34 @@ test('a nested section is left as it is', () => {
 test('a photo is read across a tag that spans lines, and a brace keeps a quote', () => {
   const out = number('<Section\n  heading={"a > b"}\n  photo="p"\n/>\n\n<Section heading="next" />\n', 'about')
   assert.match(out, /<Section page="about" place="1" turn="2" heading="next"/)
+})
+
+test("a section's lists share one turn: one seed, each after the first starting where those before end", () => {
+  const src = [
+    '<Section heading="Team">',
+    '',
+    '<List>',
+    '  <Item title="A">a</Item>',
+    '  <Item title="B">b</Item>',
+    '</List>',
+    '<List heading="Advisors">',
+    '  <Item title="C">c</Item>',
+    '</List>',
+    '<List seed={4}>',
+    '  <Item title="D">d</Item>',
+    '</List>',
+    '',
+    '</Section>',
+  ].join('\n')
+  const out = chain(src)
+  const seeds = [...out.matchAll(/<List seed=\{(\d+)\}/g)].map((m) => m[1])
+  assert.equal(seeds.length, 2)
+  assert.equal(seeds[0], seeds[1])
+  assert.match(out, /<List seed=\{\d+\} start=\{2\} heading="Advisors">/)
+  assert.match(out, /<List start=\{3\} seed=\{4\}>/)
+})
+
+test('a section with one list, and lists in different sections, are left as they are', () => {
+  const one = '<Section heading="S">\n\n<List>\n  <Item title="A">a</Item>\n</List>\n\n</Section>\n\n<Section heading="T">\n\n<List>\n  <Item title="B">b</Item>\n</List>\n\n</Section>'
+  assert.equal(chain(one), one)
 })

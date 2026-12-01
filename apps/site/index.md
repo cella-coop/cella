@@ -168,9 +168,13 @@ under it its `subtitle` where it names one, a person's role set as a label,
 and its words as markdown, under the list's `heading` where it names one,
 which names a group, as a team's advisors after its members: well clear
 of what stands before it and close over its own items, so two lists in
-one section read as two groups. Each list takes the inks in its own turn,
-drawn from its words, so two lists rarely open alike; `seed` sets one
-where they do. The list is laid out by its `layout`:
+one section read as two groups. A list takes the inks in a turn drawn
+from its words, or from its `seed`; the lists of one section share one
+turn, each after the first starting where those before it end, so the
+section's items never repeat an ink before all five have shown: at
+build, `chain` in `src/lib/sections.ts` gives them the section's seed
+and each its `start`, the count of the items written before it. The
+list is laid out by its `layout`:
 
 | Layout | What |
 |---|---|

@@ -312,13 +312,12 @@ eachBrowser((name, launch) => {
       await line(2).getByText('Adopt the internal rules, version 3').waitFor()
       await converged()
       const { rows: refs } = await su.query(`SELECT role, to_kind, to_id FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 ORDER BY to_id`, [id])
+      // The card was carried in around the notary, so the index holds only
+      // what an edit since changed: the motion this one embeds.
       assert.deepEqual(
         refs,
-        [
-          { role: 'embeds', to_kind: 'motions', to_id: 'm-2026-007' },
-          { role: 'embeds', to_kind: 'motions', to_id: 'm-2026-011' },
-        ],
-        "the document embeds the motion beside the rate card's own, as its Linked from says",
+        [{ role: 'embeds', to_kind: 'motions', to_id: 'm-2026-007' }],
+        'the document embeds the motion, as its Linked from says',
       )
     })
 

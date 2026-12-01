@@ -14,13 +14,22 @@ const op = 'document:document:edit' satisfies keyof typeof actions
 // rather than logged.
 export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Edited>> {
   const doc = await merged(deps.db, input.document)
+  // The draft's embeds before the update, a draft with no canonical form
+  // yet holding none.
+  let before: Canon | null = null
+  try {
+    before = canonical(doc)
+  } catch {
+    before = null
+  }
   try {
     doc.import(input.update)
   } catch {
     throw new Error(`${input.document}: the edit is not a Loro update`)
   }
+  let after: Canon
   try {
-    canonical(doc)
+    after = canonical(doc)
   } catch (e) {
     throw new Error(`${input.document}: the edit leaves ${(e as Error).message}`)
   }
@@ -31,18 +40,6 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
     op,
     request: input,
     state: async (tx) => {
-      // What the update changes of the draft's embeds, read inside the
-      // write's transaction, just before it is appended: a change, never
-      // the whole set, so a concurrent edit's embeds stay.
-      const now = await merged(tx, input.document)
-      let before: Canon | null = null
-      try {
-        before = canonical(now)
-      } catch {
-        // A draft with no canonical form yet holds no embed.
-      }
-      now.import(input.update)
-      refs = await embedChange(tx, input.document, before, canonical(now))
       const { rows } = await tx.query<{ receipt: string; digest: string; n: string; update: string }>(
         `INSERT INTO document.update (receipt, document, author, at, bytes)
          VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
@@ -51,6 +48,9 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
       )
       appended = Number(rows[0].n)
       update = rows[0].update
+      // What the update itself changes of the draft's embeds, the Refs it
+      // adds and drops, never the whole set, so a concurrent edit's stay.
+      refs = await embedChange(tx, input.document, before, after)
       return { document: input.document, receipt: Number(rows[0].receipt), digest: rows[0].digest }
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its

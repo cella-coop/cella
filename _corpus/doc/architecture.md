@@ -869,7 +869,7 @@ picker the records the collection's index names.
 
 The document stores its draft's embeds as its Refs in the role
 `embeds`, "embeds it", every edit and generation restating what it
-changed of them, read inside its transaction, so the reference index
+changed of them, so the reference index
 knows where each record is embedded and its Linked from says so; no
 backlink table of its own.
 

@@ -218,7 +218,7 @@ interface Answer {
   text: string
 }
 
-function send(who: string, method: string, path: string, opts: { headers?: Record<string, string>; body?: Buffer | string; chunked?: boolean; session?: string } = {}): Promise<Answer> {
+function send(who: string, method: string, path: string, opts: { headers?: Record<string, string>; body?: Buffer | string; chunked?: boolean; session?: string; refused?: boolean } = {}): Promise<Answer> {
   const cookie = [jar.get(who) ? `__Host-cella-visitor=${jar.get(who)}` : '', opts.session ?? ''].filter(Boolean).join('; ')
   const headers: Record<string, string> = { 'x-forwarded-for': IP[who] ?? '10.0.0.9', ...(cookie ? { cookie } : {}), ...opts.headers }
   if (opts.body !== undefined && !opts.chunked) {
@@ -231,9 +231,15 @@ function send(who: string, method: string, path: string, opts: { headers?: Recor
       res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, text: Buffer.concat(parts).toString() }))
       res.on('error', reject)
     })
-    // A refused body is answered before it is read whole, and the
-    // connection closed: the answer stands.
     req.on('error', (e) => reject(e))
+    // A body the front refuses by its headers alone, past `--upload` or of
+    // no stated length, is answered before any of it is read, and the
+    // connection closed: its headers alone are sent, and the answer read.
+    if (opts.refused) {
+      req.flushHeaders()
+      req.once('response', (res) => res.once('end', () => req.destroy()))
+      return
+    }
     if (opts.body !== undefined) {
       if (opts.chunked) {
         const body = Buffer.from(opts.body)
@@ -251,8 +257,8 @@ const kept = (who: string, out: Answer) => {
   if (set) jar.set(who, set[1]!)
   return out.status
 }
-const post = (who: string, path: string, opts: { origin?: string; body?: Buffer | string; chunked?: boolean; session?: string } = {}) =>
-  send(who, 'POST', path, { headers: { origin: opts.origin ?? front }, body: opts.body, chunked: opts.chunked, session: opts.session })
+const post = (who: string, path: string, opts: { origin?: string; body?: Buffer | string; chunked?: boolean; session?: string; refused?: boolean } = {}) =>
+  send(who, 'POST', path, { headers: { origin: opts.origin ?? front }, body: opts.body, chunked: opts.chunked, session: opts.session, refused: opts.refused })
 const start = async (who: string, path = '/_demo/start') => kept(who, await post(who, path))
 const page = async (who: string, path: string) => {
   const out = await get(who, path)
@@ -430,8 +436,8 @@ it('at the cap a spare start ends no copy, and a newcomer ends the copy idle lon
 
 it('a write takes no body past 2 MB, nor one of no stated length', async () => {
   const big = Buffer.alloc(3_000_000, 7)
-  assert.equal((await post('c', '/session', { body: big })).status, 413)
-  assert.equal((await post('c', '/session', { body: big, chunked: true })).status, 411)
+  assert.equal((await post('c', '/session', { body: big, refused: true })).status, 413)
+  assert.equal((await post('c', '/session', { body: big, chunked: true, refused: true })).status, 411)
   assert.ok((await copies()).includes(c))
 })
 

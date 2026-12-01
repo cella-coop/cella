@@ -5,14 +5,17 @@
 // whose sign-in offers its members; and a scope's shell (`--scope`),
 // whose sign-in offers no one. The front is told by its root; a shell is
 // taken for a demo's unless `--scope` says otherwise, so a demo that lost
-// its members fails rather than passing as a scope. `--site URL` checks
+// its members fails rather than passing as a scope, and a front under
+// `--scope` fails at its root. `--site URL` checks
 // the landing site answers too.
 //
 // It makes at most one visitor copy per run, by one start, never one per
 // try, so it never fills the front's cap and ends a real visitor's copy.
 // Before that start it reads /_demo/health; a front already at its cap
-// fails there naming the count, and no start is posted, so a real
-// visitor's copy is never the one the cap's room() picks to end.
+// fails there naming the count, and no start is posted; and the start
+// is spare (`x-cella-spare: 1`), which the front never makes room for
+// by ending a copy, so a visitor who took the last room since then keeps
+// it and the start fails.
 // Each check prints one line; the first that fails stops the run, named,
 // and the exit is 1.
 
@@ -69,6 +72,7 @@ export async function smoke(base, { scope = false, site = null, timeout = 60_000
     const { res, body } = await get('/')
     must(res.ok, `/ answered ${res.status}`)
     front = body.includes('/_demo/start')
+    must(!(front && scope), '--scope names a scope, and this is a demo front asking for a visitor copy')
     if (front) {
       must(body.includes('Loading demo environment'), 'the front serves no page saying a copy is loading')
       must(!visitor(res), 'a GET of the front set a visitor cookie')
@@ -100,7 +104,9 @@ export async function smoke(base, { scope = false, site = null, timeout = 60_000
     })
     let cookie
     await check('start', async () => {
-      const res = await post('/_demo/start', root.origin)
+      // Spare: the front ends no copy for it, so a visitor who took the
+      // last room since health was read keeps theirs and this start fails.
+      const res = await post('/_demo/start', root.origin, { 'x-cella-spare': '1' })
       must(res.status === 200, `the one start answered ${res.status}`)
       cookie = visitor(res)
       must(cookie, 'the start set no visitor cookie')

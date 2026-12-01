@@ -63,7 +63,8 @@
 // once, its join code with it), and when a visitor would pass `--cap`:
 // the room idle longest, if idle `--evict-after` seconds, else the
 // oldest, if older than `--min-age`; else the newcomer is asked to come
-// back. `--cap` unset, the host's memory less `--reserve` over
+// back; a start sent with `x-cella-spare: 1`, as `cella smoke` sends its
+// one, ends no copy and at the cap is asked to come back. `--cap` unset, the host's memory less `--reserve` over
 // `--footprint` MiB a room. A write takes no body past `--upload` MiB. An
 // address, an IPv6 one by its /64, holds `--per-address` rooms at most and
 // makes or joins `--per-address-rate` in `--rate-window` seconds, the host
@@ -677,10 +678,15 @@ function counted(address) {
 
 // Room for one more copy: below the cap, or else the copy idle longest
 // ended, if idle `--evict-after` seconds, or else the oldest, if older
-// than `--min-age`; else none.
-async function room() {
+// than `--min-age`; else none. A `spare` start, one that must end no
+// one's copy (`cella smoke`), finds room below the cap alone and at it
+// ends nothing, whatever started since its health was read.
+async function room(spare = false) {
   if (rooms().size < config.cap) {
     return true
+  }
+  if (spare) {
+    return false
   }
   const now = Date.now()
   const all = [...rooms()]
@@ -1035,7 +1041,8 @@ async function handle(req, res) {
     if (copy) {
       await end(copy, 'Reset now')
     }
-    if (!(await room())) {
+    // `x-cella-spare: 1` asks a start to end no copy for its own.
+    if (!(await room(path === '/_demo/start' && req.headers['x-cella-spare'] === '1'))) {
       if (path === '/_demo/reset') {
         return unreset(res, 503, 'Your copy ended, and every copy the demo holds is in use; a fresh one is made for you as soon as one is free.', { back: 'Wait for a fresh copy', headers: { 'retry-after': '60' } })
       }

@@ -1,6 +1,8 @@
 // cella smoke against stub hosts on localhost: a front, a demo shell and
 // a scope's shell that answer as a sound host does pass; each one broken
-// on purpose fails, naming the check it broke; a run makes one copy.
+// on purpose fails, naming the check it broke; a run makes one copy, by
+// a spare start, which a front filled since its health refuses; and a
+// front is no scope.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -32,7 +34,10 @@ async function host(kind, broken = null) {
       if (req.method !== 'POST' || (req.headers.origin !== `http://${req.headers.host}` && broken !== 'cross-site')) {
         return send(403, 'no')
       }
-      made.push(req.headers.origin)
+      if (broken === 'raced') {
+        return send(503, 'Every copy the demo holds is in use; try again in a few minutes.')
+      }
+      made.push(req.headers['x-cella-spare'])
       return send(200, 'ready', { 'set-cookie': `__Host-cella-visitor=v${made.length}; Path=/; Secure; HttpOnly` })
     }
     if (cookie.startsWith('__Host-cella-visitor=') || (broken === 'no cookie' && req.url === '/sign-in')) {
@@ -61,7 +66,7 @@ test('a sound front passes every check and makes one copy', async () => {
   const { said, failed } = await run(stub)
   assert.equal(failed, undefined)
   assert.deepEqual(said, ['root', 'robots', 'health', 'cross-site', 'start', 'sign-in', 'no cookie'])
-  assert.equal(stub.made.length, 1)
+  assert.deepEqual(stub.made, ['1'], 'the one start is not spare')
 })
 
 test('a front at its cap fails before a start, naming the count, and posts none', async () => {
@@ -96,4 +101,20 @@ test('a scope taken for a demo fails, and a demo that offers its members fails a
 test('a host that does not answer fails at its root', async () => {
   const { failed } = await run({ url: 'http://127.0.0.1:9/', close() {} })
   assert.match(failed, /^root: /)
+})
+
+test('a front filled since its health was read refuses the spare start, and the run fails there', async () => {
+  const stub = await host('front', 'raced')
+  const { said, failed } = await run(stub)
+  assert.equal(failed, 'start: the one start answered 503')
+  assert.deepEqual(said, ['root', 'robots', 'health', 'cross-site'])
+  assert.equal(stub.made.length, 0)
+})
+
+test('a front under --scope fails at its root, posting no start', async () => {
+  const stub = await host('front')
+  const { said, failed } = await run(stub, { scope: true })
+  assert.equal(failed, 'root: --scope names a scope, and this is a demo front asking for a visitor copy')
+  assert.deepEqual(said, [])
+  assert.equal(stub.made.length, 0)
 })

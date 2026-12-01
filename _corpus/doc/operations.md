@@ -560,7 +560,8 @@ room full of people arriving at once behind one NAT address:
   A room no one ever signs into outlives no lifetime, only its idle
   span. At the cap, a newcomer ends the copy idle longest if idle 5
   minutes (`evictAfter`), else the oldest if 10 minutes old (`minAge`),
-  and is otherwise asked to come back in a minute.
+  and is otherwise asked to come back in a minute; `cella smoke`'s one
+  start ends no copy, and at the cap is asked to come back too.
 - **How many browsers a room holds**: 8 at once (`roomBrowsers`); a join
   past it, like a copy past the cap, is refused the same way.
 - **What one address may take**: all but four of the cap held at once

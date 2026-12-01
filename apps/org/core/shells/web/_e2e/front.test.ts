@@ -15,7 +15,8 @@
 // nor the template; a copy's role reaches its own database alone and is
 // no superuser; an address holds as many copies as it may, an IPv6 one
 // counted by its /64; Reset now drops a copy for a fresh one; at the cap
-// a newcomer ends the idlest; a write takes no body past 2 MB nor one of
+// a newcomer ends the idlest, and a spare start, as `cella smoke`'s, ends
+// none; a write takes no body past 2 MB nor one of
 // no stated length, and parallel uploads pass a copy's quota by one at
 // most; a copy past its storage takes no write and past twice it ends; a
 // copy idle past its span ends, leaving no database, role, server or
@@ -28,6 +29,7 @@
 // for it, is the module's check (nix/check.nix); a host running is
 // proven by `cella smoke` ([releases](../../../../../../_corpus/doc/operations.md#releases)).
 // covers: core
+// unfolded: its writes, each a member's invite as `_e2e/probe.ts` makes it, land in copies on a cluster of its own, which the run's fold of its worker cannot reach; the worker's database stays as seeded
 
 import { after, before, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -412,9 +414,13 @@ it('Reset now drops the copy and makes a fresh one, the earlier cookie naming no
 
 let c = ''
 
-it('at the cap a newcomer ends the copy idle longest', async () => {
+it('at the cap a spare start ends no copy, and a newcomer ends the copy idle longest', async () => {
   await page('a', '/sign-in')
   await sleep(2000)
+  IP.spare = '10.0.0.4'
+  const spare = await send('spare', 'POST', '/_demo/start', { headers: { origin: front, 'x-cella-spare': '1' } })
+  assert.equal(spare.status, 503, `a spare start at the cap answered ${spare.status}`)
+  assert.deepEqual((await copies()).sort(), [a2, b].sort(), 'a spare start ended a copy')
   c = (await visit('c', '10.0.0.3')).db
   assert.deepEqual((await copies()).sort(), [a2, c].sort(), `the idlest, ${b}, is not the one ended`)
   assert.ok(!(await roles()).includes(b))

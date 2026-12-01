@@ -40,7 +40,15 @@ let
   holds = config: map (a: { ok = a.assertion; says = "a failed assertion: ${a.message}"; }) config.assertions;
 
   front = visitors.systemd.services.cella-demo;
-  hba = visitors.services.postgresql.authentication;
+  # Postgres's rules on the visiting host, in order, each its fields; the
+  # first that matches a connection decides it, so the front's and the
+  # copies' must come before any rule for every user (`all`, a group's
+  # `+`, a file's `@`), which would decide first.
+  rules = map (l: lib.filter (f: lib.isString f && f != "") (builtins.split "[[:space:]]+" l))
+    (lib.filter (l: builtins.match "[[:space:]]*(#.*)?" l == null) (lib.splitString "\n" (plain visitors.services.postgresql.authentication)));
+  at = rule: lib.lists.findFirstIndex (r: lib.concatStringsSep " " r == rule) null rules;
+  everyone = lib.lists.findFirstIndex (r: lib.length r > 2 && builtins.match "(all|[+@].*)" (lib.elemAt r 2) != null) (lib.length rules) rules;
+  first = rule: at rule != null && at rule < everyone;
   backup = scope.systemd.services.cella-backup;
 
   facts = holds scope ++ holds demo ++ holds visitors
@@ -64,14 +72,14 @@ let
       { ok = front.serviceConfig.NoNewPrivileges && front.serviceConfig.ProtectSystem == "strict" && front.serviceConfig.KillMode == "mixed"; says = "the front is not hardened, or ends its copies' servers itself"; }
       { ok = lib.all (has front.serviceConfig.ExecStart) [ "demo serve --template demo_template" "--cap 2" "--per-address 1" "--idle 90" "--lifetime 150" "--memory 512" "--trust-proxy" "--sockets /run/cella-demo" ]; says = "the front is not started with the scope's limits: ${plain front.serviceConfig.ExecStart}"; }
       { ok = has visitors.systemd.services.cella-demo-setup.script ''ALTER ROLE "demo_front" LOGIN CREATEDB CREATEROLE NOSUPERUSER NOBYPASSRLS''; says = "the front's role may be a superuser, or make no database"; }
-      { ok = lib.all (has hba) [
+      { ok = lib.all first [
           "local postgres demo_front peer map=cellavisitors"
           "local all demo_front reject"
           "host all demo_front all reject"
           "local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256"
           "local all /^demo_v_[0-9a-f]{16}$ reject"
           "host all /^demo_v_[0-9a-f]{16}$ all reject"
-        ]; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP"; }
+        ]; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP, or a rule for every user decides first"; }
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];

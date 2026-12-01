@@ -148,12 +148,13 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 
-  /* words whose cells stand side by side, or that hold a form, take half
-     the width, not five twelfths, so the cells and the fields have room;
-     on a wide screen alone, since this outranks the narrow screen's one
-     column */
+  /* words whose cells stand side by side, that hold people's portraits
+     beside their words, or that hold a form, take half the width, not five
+     twelfths, so the cells, the words beside a portrait and the fields
+     have room; on a wide screen alone, since this outranks the narrow
+     screen's one column */
   @media (min-width: 56.01rem) {
-    .pair:has(:global(:is(.list:is([data-layout='row'], [data-layout='grid'], [data-layout='steps']), form))) {
+    .pair:has(:global(:is(.list:is([data-layout='row'], [data-layout='grid'], [data-layout='steps']), .portrait, form))) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }

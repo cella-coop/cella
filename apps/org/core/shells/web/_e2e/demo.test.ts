@@ -58,7 +58,7 @@ it('a demo build offers every fixture member at its sign-in, under a heading nam
   const devices = (await su.query<{ address: string; label: string; key: string }>("SELECT address, label, encode(key, 'hex') AS key FROM person.device WHERE revoked IS NULL")).rows
   const derived = await Promise.all(devices.map(async (d) => ((await fixture(d.address, d.label)).key === d.key ? d.address : null)))
   const members = new Set(derived.filter((a) => a !== null)).size
-  assert.ok(members > 0, 'Lanterne enrols its members’ fixture devices')
+  assert.ok(members > 1, 'the fixture seeds more than one member to mark')
   assert.match(text, /Demo members/)
   assert.ok(!text.includes('>demo</span>'), 'nothing wears a demo tag: the heading says it')
   assert.doesNotMatch(text, /demo member/, 'no row wears its own demo badge')

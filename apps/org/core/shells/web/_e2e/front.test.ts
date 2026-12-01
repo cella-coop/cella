@@ -11,8 +11,9 @@
 // The front serves each visitor a copy of their own, with the limits a
 // visiting demo's host gives it: a request with no cookie is shown its
 // copy loading and makes none, a cross-site start is refused, two
-// visitors get two copies and one's write reaches neither the other's
-// nor the template; a copy's role reaches its own database alone and is
+// visitors get two copies and one's write, its log verifying, reaches
+// neither the other's nor the template; a copy's role reaches its own
+// database alone and is
 // no superuser; an address holds as many copies as it may, an IPv6 one
 // counted by its /64; Reset now drops a copy for a fresh one; at the cap
 // a newcomer ends the idlest, and a spare start, as `cella smoke`'s, ends
@@ -21,8 +22,8 @@
 // most; a copy past its storage takes no write and past twice it ends; a
 // copy idle past its span ends, leaving no database, role, server or
 // socket; a busy one still ends at its lifetime once its first member
-// signs in; a front killed outright has its copies ended by the next;
-// and a room's Share this copy link, its leases and its sessions hold
+// signs in; a front killed outright, with its copies' servers or alone,
+// has its copies ended by the next; and a room's Share this copy link, its leases and its sessions hold
 // for every browser in it. Each member signs in and writes as
 // `_e2e/probe.ts` does, with their TEST-ONLY device. What a host's
 // configuration holds, the front's unit, its limits and Postgres's rules
@@ -365,6 +366,7 @@ it("a second visitor gets a copy of their own; the first one's write changes nei
   assert.equal(await head(a), base, 'two fresh copies differ')
   await probe(a, 'a')
   assert.ok((await head(a)) > base, "the first visitor's write did not reach their copy")
+  cella(['log', 'verify', '--url', url(a)], env)
   assert.equal(await head(b), base, "the first visitor's write reached the second's copy")
 })
 
@@ -491,13 +493,34 @@ it('a copy kept busy still ends at its lifetime, once its first member has signe
   assert.ok(lived > 100, `a busy copy ended after ${lived} s, before its lifetime`)
 })
 
-it('the front, killed and restarted, ends every copy the killed one left', async () => {
+it("the front, killed and restarted, ends every copy the killed one left, its copies' servers killed with it or not", async () => {
   await visit('f', '10.0.0.8')
   await killFront()
   assert.equal((await copies()).length, 1, 'the killed front ended its copy itself')
   await startFront()
   assert.deepEqual(await copies(), [], 'the next front left a copy the killed one made')
   assert.deepEqual(await roles(), [], "the next front left a copy's role")
+  // The front alone killed, as a unit's main process is: its copies'
+  // servers outlive it, and the next front ends their copies all the same.
+  await visit('f2', '10.0.0.10')
+  const killed = server!
+  const gone = new Promise((r) => killed.once('exit', r))
+  process.kill(killed.pid!, 'SIGKILL')
+  await gone
+  server = undefined
+  assert.equal((await copies()).length, 1, 'the killed front ended its copy itself')
+  try {
+    await startFront()
+    assert.deepEqual(await copies(), [], 'the next front left a copy the front killed alone made')
+    assert.deepEqual(await roles(), [], "the next front left that copy's role")
+  } finally {
+    // What a unit's stop would kill: the servers the killed front left.
+    try {
+      process.kill(-killed.pid!, 'SIGKILL')
+    } catch {
+      // none left
+    }
+  }
 })
 
 let p = ''

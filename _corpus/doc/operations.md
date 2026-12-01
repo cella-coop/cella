@@ -652,7 +652,8 @@ refuses a write, saying why, and past twice it ends; parallel
 uploads pass its quota by one upload at most; an IPv6 address
 counts by its /64; an idle copy ends leaving no database, role, server
 or socket; a copy kept busy ends at its lifetime; and a front killed
-outright has its copies ended by the next; and a room's link, its
+outright, with its copies' servers or alone, has its copies ended by
+the next; and a room's link, its
 leases and its sessions hold for each browser in it. What only a host's
 configuration holds, that the unit reaches no address but localhost,
 holds no capability and is held to its copies' memory, and that

@@ -14,6 +14,13 @@ path = "src/main.rs"
 [lints]
 workspace = true
 
+[features]
+default = ["dev"]
+# The developer commands, such as check, test and db: the devshell's `cella`
+# is a developer build and has them; a host's, built without default
+# features, has the admin commands alone.
+dev = []
+
 [dependencies]
 blake3 = { workspace = true }
 cella-guards = { workspace = true }

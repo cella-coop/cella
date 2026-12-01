@@ -71,6 +71,7 @@ impl<'a> Shell<'a> {
             .then_some(pid)
     }
 
+    #[cfg(feature = "dev")]
     pub fn running(&self) -> bool {
         self.pid().is_some()
     }
@@ -308,6 +309,7 @@ pub fn run(repo: &Repo, command: Analytics) -> Result {
             println!("stopped");
             Err(Fail { code: 3, msg: None })
         }
+        #[cfg(feature = "dev")]
         Analytics::Query {
             sql,
             report,

@@ -192,6 +192,9 @@
         src = rustSrc;
         cargoLock.lockFile = ./Cargo.lock;
         cargoBuildFlags = [ "-p" "cella-cli" ];
+        # A host's build: the admin commands alone, never the developer ones
+        # (`cella check rust` holds it).
+        buildNoDefaultFeatures = true;
         # Its tests need the dev cluster: `cella test cli`.
         doCheck = false;
       };

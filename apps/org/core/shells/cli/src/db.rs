@@ -4,12 +4,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::analytics::{Shell, Target};
-use crate::cli::Db;
-use crate::data;
 use crate::key;
 use crate::repo::Repo;
-use crate::run::{Fail, Result, Steps, last_line, quiet};
+use crate::run::{Fail, Result, Steps, quiet};
 
 /// The dev cluster: Postgres 18 in .data/pg, owned by the user, on
 /// 127.0.0.1 at [`pg_port`] and no socket, its database `CELLA_DB` (cella).
@@ -263,7 +260,13 @@ impl<'a> Dev<'a> {
     }
 }
 
-pub fn run(repo: &Repo, steps: &Steps, command: Db) -> Result {
+#[cfg(feature = "dev")]
+pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
+    use crate::analytics::{Shell, Target};
+    use crate::cli::Db;
+    use crate::data;
+    use crate::run::last_line;
+
     let dev = Dev::new(repo);
     match command {
         Db::Start => {

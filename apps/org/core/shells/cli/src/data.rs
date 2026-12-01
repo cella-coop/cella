@@ -185,6 +185,7 @@ pub fn verify(repo: &Repo, url: Option<&str>) -> Result {
 
 /// A file from another tool to import, as whom, and whether only as a dry
 /// run.
+#[cfg(feature = "dev")]
 pub struct Import<'a> {
     pub kind: &'a str,
     pub file: &'a Path,
@@ -195,6 +196,7 @@ pub struct Import<'a> {
 /// Imports a file from another tool as a member (`tools/import.mjs`): each
 /// record a signed write, or in a dry run every write made and undone;
 /// prints what each line came to and records the run.
+#[cfg(feature = "dev")]
 pub fn import(repo: &Repo, steps: &Steps, import: &Import<'_>, url: Option<&str>) -> Result {
     let file = std::path::absolute(import.file)
         .map_err(|e| Fail::new(format!("{}: {e}", import.file.display())))?;

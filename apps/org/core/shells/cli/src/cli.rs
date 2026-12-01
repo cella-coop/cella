@@ -16,6 +16,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
+    #[cfg(feature = "dev")]
     /// What a commit must pass: feat check, fixture check, types, svelte-check, the pruned build of core alone, the brand check, the site check, cargo check and clippy
     Check {
         /// Run one part alone
@@ -26,6 +27,7 @@ pub enum Command {
         no_sql: bool,
     },
 
+    #[cfg(feature = "dev")]
     /// The dev Postgres 18 cluster in .data/
     Db {
         #[command(subcommand)]
@@ -38,6 +40,7 @@ pub enum Command {
         command: Analytics,
     },
 
+    #[cfg(feature = "dev")]
     /// The cella Postgres extension
     Ext {
         #[command(subcommand)]
@@ -93,6 +96,7 @@ pub enum Command {
         url: Option<String>,
     },
 
+    #[cfg(feature = "dev")]
     /// Write a body or threads of comments into a feat's own folder, as the task feat's are; refused where it has them
     Scaffold {
         /// What to give the feat: its record's body, or threads of comments on it
@@ -102,6 +106,7 @@ pub enum Command {
         feat: String,
     },
 
+    #[cfg(feature = "dev")]
     /// Bring a file from another tool into the scope as a member, each record through its signed write; --dry-run undoes them all
     Import {
         /// The kind of file: members, contacts, fec, invoices, toggl, harvest, projects or tasks
@@ -151,21 +156,25 @@ pub enum Command {
     /// Build the shell for production into apps/org/core/shells/web/build
     Build,
 
+    #[cfg(feature = "dev")]
     /// A preview of main for a host to serve behind a gate of its own: its build apart, served in dev mode on a fresh Lanterne
     Preview {
         #[command(subcommand)]
         command: Preview,
     },
 
+    #[cfg(feature = "dev")]
     /// Write the brand's tokens, fonts, mark, wordmark and icons from packages/brand/house.json
     Brand,
 
+    #[cfg(feature = "dev")]
     /// The landing site in apps/site: its dev server, its static build, or its release to cella.coop
     Site {
         #[command(subcommand)]
         command: Site,
     },
 
+    #[cfg(feature = "dev")]
     /// The Rust and tool tests, the org app of core alone signed in to, then each slice's tests and the e2e scenarios on fresh databases
     Test {
         #[command(subcommand)]
@@ -306,6 +315,7 @@ pub enum Analytics {
         #[arg(long)]
         port: Option<u16>,
     },
+    #[cfg(feature = "dev")]
     /// Run SQL in the shell, read-only as cella_analytics, or with --report a report through the port
     Query {
         /// The SQL, over the attached scope: scope.<schema>.<view>
@@ -534,4 +544,60 @@ pub enum Preview {
         #[arg(long, value_name = "DIR")]
         from: Option<PathBuf>,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::Cli;
+
+    /// The developer commands, which exist only in a developer build: what a
+    /// host's build, made without the `dev` feature, must not answer to.
+    const DEVELOPER: &[&str] = &[
+        "check", "db", "ext", "scaffold", "import", "preview", "brand", "site", "test",
+    ];
+
+    /// A developer build has every developer command, and a host's none of
+    /// them, nor `analytics query`: `cella check rust` runs this test in
+    /// both builds.
+    #[test]
+    fn developer_commands_exist_only_in_a_developer_build() {
+        let cli = Cli::command();
+        let has = |name: &str| cli.find_subcommand(name).is_some();
+        let query = cli
+            .find_subcommand("analytics")
+            .and_then(|a| a.find_subcommand("query"))
+            .is_some();
+        if cfg!(feature = "dev") {
+            for name in DEVELOPER {
+                assert!(has(name), "a developer build lacks `cella {name}`");
+            }
+            assert!(query, "a developer build lacks `cella analytics query`");
+        } else {
+            for name in DEVELOPER {
+                assert!(!has(name), "a host's build has `cella {name}`");
+            }
+            assert!(!query, "a host's build has `cella analytics query`");
+        }
+        for admin in [
+            "migrate",
+            "backup",
+            "restore",
+            "seed",
+            "serve",
+            "demo",
+            "build",
+            "fold",
+            "log",
+            "vault",
+            "key",
+            "analytics",
+        ] {
+            assert!(
+                has(admin),
+                "`cella {admin}` is an admin command, in every build"
+            );
+        }
+    }
 }

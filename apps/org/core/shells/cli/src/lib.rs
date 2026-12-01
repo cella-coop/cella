@@ -5,6 +5,7 @@
 
 mod analytics;
 mod backup;
+#[cfg(feature = "dev")]
 mod check;
 pub mod cli;
 mod data;
@@ -12,18 +13,29 @@ mod db;
 mod demo;
 pub mod fold;
 mod key;
+#[cfg(feature = "dev")]
 mod overlap;
+#[cfg(feature = "dev")]
+mod preview;
+#[cfg(feature = "dev")]
 mod pruned;
+#[cfg(feature = "dev")]
 mod reach;
 mod repo;
 pub mod run;
+#[cfg(feature = "dev")]
 mod scaffold;
+#[cfg(feature = "dev")]
 mod secret;
 mod shell;
+#[cfg(feature = "dev")]
 mod site;
+#[cfg(feature = "dev")]
 mod test;
 
-use cli::{Command, Ext, Key, Log, Vault};
+#[cfg(feature = "dev")]
+use cli::Ext;
+use cli::{Command, Key, Log, Vault};
 use repo::Repo;
 use run::{Result, Steps};
 
@@ -36,9 +48,12 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Key {
             command: Key::Init { path, vault: true },
         } => key::vault(&path),
+        #[cfg(feature = "dev")]
         Command::Check { part, no_sql } => check::run(&Repo::find()?, &steps, part, no_sql),
+        #[cfg(feature = "dev")]
         Command::Db { command } => db::run(&Repo::find()?, &steps, command),
         Command::Analytics { command } => analytics::run(&Repo::find()?, command),
+        #[cfg(feature = "dev")]
         Command::Ext {
             command: Ext::Build,
         } => db::ext_build(&Repo::find()?, &steps).map(|_| ()),
@@ -62,7 +77,9 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
             scenario,
             url,
         } => data::seed(&Repo::find()?, &steps, &fixture, url.as_deref(), &scenario),
+        #[cfg(feature = "dev")]
         Command::Scaffold { part, feat } => scaffold::run(&Repo::find()?, &steps, part, &feat),
+        #[cfg(feature = "dev")]
         Command::Import {
             kind,
             file,
@@ -85,21 +102,33 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
             prod,
             url,
             demo,
-        } => shell::serve(
-            &Repo::find()?,
-            &steps,
-            &shell::Serve {
-                port,
-                prod,
-                demo,
-                url: url.as_deref(),
-            },
-        ),
+        } => {
+            #[cfg(not(feature = "dev"))]
+            if !prod {
+                return Err(run::Fail::new(
+                    "the dev server is a developer command, in a developer build alone; a host serves its scope with --prod",
+                ));
+            }
+            shell::serve(
+                &Repo::find()?,
+                &steps,
+                &shell::Serve {
+                    port,
+                    prod,
+                    demo,
+                    url: url.as_deref(),
+                },
+            )
+        }
         Command::Demo { command } => demo::run(&Repo::find()?, &steps, command),
         Command::Build => shell::build(&Repo::find()?, &steps),
-        Command::Preview { command } => shell::preview(&Repo::find()?, &steps, command),
+        #[cfg(feature = "dev")]
+        Command::Preview { command } => preview::run(&Repo::find()?, &steps, command),
+        #[cfg(feature = "dev")]
         Command::Brand => check::brand(&Repo::find()?, &steps),
+        #[cfg(feature = "dev")]
         Command::Site { command } => site::run(&Repo::find()?, &steps, command),
+        #[cfg(feature = "dev")]
         Command::Test { only, since } => test::run(&Repo::find()?, &steps, only, since.as_deref()),
         Command::Fold {
             db,
@@ -129,5 +158,27 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Vault {
             command: Vault::Rewrap { url },
         } => data::rewrap(&Repo::find()?, url.as_deref()),
+    }
+}
+
+#[cfg(all(test, not(feature = "dev")))]
+mod tests {
+    use super::cli::Command;
+    use super::dispatch;
+
+    /// A host's `serve` refuses the dev server, which is a developer
+    /// command; a developer build's would start it, so this runs in a
+    /// host's build alone, as `cella check rust` runs it.
+    #[test]
+    fn a_host_s_serve_refuses_the_dev_server() {
+        let serve = Command::Serve {
+            port: 5173,
+            prod: false,
+            url: None,
+            demo: false,
+        };
+        let refused = dispatch(serve, false).expect_err("a host's dev server");
+        let msg = refused.msg.unwrap_or_default();
+        assert!(msg.contains("developer build alone"), "{msg}");
     }
 }

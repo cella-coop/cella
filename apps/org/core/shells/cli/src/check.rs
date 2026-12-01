@@ -100,6 +100,42 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                     "clippy::pedantic",
                 ]);
                 steps.run("clippy", &mut [clippy], quiet)?;
+                // A host's build, made without the developer commands: it builds
+                // clean, has none of them and refuses the dev server; then a
+                // developer build has every one of them
+                let mut host = repo.cmd("cargo");
+                host.args([
+                    "clippy",
+                    "-p",
+                    "cella-cli",
+                    "--no-default-features",
+                    "--no-deps",
+                    "--quiet",
+                    "--",
+                    "-D",
+                    "warnings",
+                    "-A",
+                    "clippy::pedantic",
+                ]);
+                let mut held = repo.cmd("cargo");
+                held.args([
+                    "test",
+                    "-p",
+                    "cella-cli",
+                    "--no-default-features",
+                    "--lib",
+                    "--quiet",
+                ]);
+                let mut dev = repo.cmd("cargo");
+                dev.args([
+                    "test",
+                    "-p",
+                    "cella-cli",
+                    "--lib",
+                    "--quiet",
+                    "developer_commands_exist_only_in_a_developer_build",
+                ]);
+                steps.run("host build", &mut [host, held, dev], quiet)?;
             }
         }
     }

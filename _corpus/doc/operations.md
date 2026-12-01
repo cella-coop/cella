@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-11-21
+updated = 2026-12-01
 +++
 
 # Operations
@@ -278,7 +278,9 @@ The flake's `cella-org` is the org app as one derivation: the shell
 built with adapter-node, its node modules (a fixed-output fetch of the
 pnpm store the lockfile names, whose hash the flake holds and a change
 to the lockfile changes), the tree it migrates and seeds from, and the
-`cella` CLI, which runs from that tree as from a checkout built already
+`cella` CLI, built with its admin commands alone and none of a
+developer's ([one cella](../../apps/org/core/shells/cli/index.md#one-cella)), which runs
+from that tree as from a checkout built already
 ([the CLI](../../apps/org/core/shells/cli/index.md#on-the-path)), with Postgres 18's
 client binaries, node and DuckDB with the extensions the analytics shell
 loads. Its tree leaves out what it never reads, at build or at run

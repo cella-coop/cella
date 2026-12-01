@@ -138,14 +138,20 @@ const settled = (d: Done): string[] => [...(d.state === 'settled' && d.entry !==
 // touches `d`, already committed.
 export async function ensue(registry: Registry, d: Done, events: Event[], deps: Deps, depth = 1): Promise<Done[]> {
   const keep = new Set(settled(d))
-  const seen = new Set<string>()
-  const out: Done[] = []
+  // The last heard of each entry: an attempt `write` ran again after a
+  // deadlock or a serialization failure is heard before the one that
+  // settled, and may have asked otherwise.
+  const latest = new Map<string, Event>()
   for (const e of events) {
     const key = `${e.op} ${e.entry}`
-    if (!keep.has(key) || seen.has(key)) {
+    latest.delete(key)
+    latest.set(key, e)
+  }
+  const out: Done[] = []
+  for (const [key, e] of latest) {
+    if (!keep.has(key)) {
       continue
     }
-    seen.add(key)
     for (const hook of registry.hooks(e.op)) {
       const { owner, writes } = registry.writes(hook)
       const call: Call = async (write, input = {}, id) => {

@@ -128,3 +128,26 @@ test('a request carrying a $cause of its own is refused before it is signed, and
   assert.match(one.reason ?? '', /carries a \$cause of its own/)
   assert.deepEqual(signed, [])
 })
+
+test("an entry heard in an attempt rolled back and again in the one that settled runs its effect with the settled attempt's request", async () => {
+  const seen: unknown[] = []
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (e) => void seen.push(e.request))] }])
+  const { deps: d } = deps()
+  const h = heard(d)
+  const tx = { ...d, effect: { tx: d.db, cause: 10, depth: 1, proof: { device: '00', salt: '', nonce: '', sig: '' } } }
+  await h.deps.react!(agreed, { item: 'stale' }, tx)
+  await h.deps.react!(agreed, { item: 'settled' }, tx)
+  await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, h.events(), d)
+  assert.deepEqual(seen, [{ item: 'settled' }])
+})
+
+test('a request with a cause that is no plain object, as bytes or a list, is carried under request, never spread', async () => {
+  const { deps: d, signed } = deps()
+  const bytes = new Uint8Array([1, 2])
+  await write({ ...d, cause: 10 }, { op: created, request: bytes, state: async () => null, payload: () => ({}) })
+  await write({ ...d, cause: 10 }, { op: created, request: ['a'], state: async () => null, payload: () => ({}) })
+  assert.equal(Object.keys(signed[0] as object).sort().join(), '$cause,request')
+  assert.equal((signed[0] as { $cause: number }).$cause, 10)
+  assert.ok(!('0' in (signed[0] as object)), 'no byte is spread into a key')
+  assert.deepEqual(signed[1], { request: ['a'], $cause: 10 })
+})

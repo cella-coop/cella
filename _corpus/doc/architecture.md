@@ -964,7 +964,10 @@ committed runs each effect hooked to one of them, given the entry, its
 op and the request its writer signed, and `call`, which runs one of the
 owner's published writes as the acting person, named by the owner's
 published api and never given as a function, so an effect reaches its
-owner's published writes and nothing else: a write of its own, in
+owner's published writes and nothing else. An owner's published writes
+are every action of its own op that its collections, the collections it
+extends or its settings pages serve, the writes its pages make; it
+declares no separate list. Each is a write of its own, in
 its own later transaction, which the acting person's device signs
 through the same run as any write, so its guards judge it as they judge
 any decision and it needs no `cella.follows`. Its request names the

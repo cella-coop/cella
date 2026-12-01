@@ -50,8 +50,10 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
   A list in a page's words is indented: its markers sit inside the
   column and its text hangs past them, a nested list one step further;
   the designed lists below are untouched.
-  A link in a page's words, one with no class of its own, wears the info
-  ink, the brand's blue; the bar's, a cell, a card and a credit keep their own.
+  A link in a page's words, one with no class of its own, wears the
+  text's full ink, a step over the muted words it often stands in, under
+  a faint rule that fills on hover; the bar's, a cell, a card and a credit
+  keep their own.
 - **the footer**, on the page's own paper and its grid: the lockup
   and the site's closing line, the header's links in a row, the home
   page's first, and under them the note that the site shows prototype

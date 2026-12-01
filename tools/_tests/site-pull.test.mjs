@@ -51,8 +51,15 @@ test('it stands before its words in its section, two blocks ahead', () => {
   assert.equal(shape(file('# One', para(1), para(2), para(3), para(4), `x ${quote()} y`)), 'H P P Q P P S')
 })
 
-test('never first, so never straight under the hero', () => {
-  assert.equal(shape(file(para(1), para(2), `x ${quote()} y`, para(3), para(4))), 'P P S P P Q')
+test('never first, so never straight under the hero, nor last', () => {
+  assert.equal(shape(file(para(1), para(2), `x ${quote()} y`, para(3), para(4))), 'P P S Q P P')
+})
+
+test('never last: a quote late in the last section stands in an earlier one', () => {
+  assert.equal(
+    shape(file('# One', para(1), para(2), para(3), '# Two', para(4), `x ${quote()} y`, para(5), para(6))),
+    'H P P Q P H P S P P',
+  )
 })
 
 test('never right after a heading: it falls after its words', () => {

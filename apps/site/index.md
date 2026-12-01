@@ -670,14 +670,15 @@ anchor from its place, as its outline does.
 
 Its band stands at a boundary between the page's top-level blocks,
 picked by one rule. A slot is never the first, so never straight under
-the hero; never beside a band, nor beside another pull quote's band;
+the hero; never the last, so a band never closes the page, whose own
+words should; never beside a band, nor beside another pull quote's band;
 never before an aside, which belongs to the paragraph before it; and
 ideally not right after a heading, with two blocks of reading, its
 paragraphs, lists, code and sections, between it and its words. Of
 those it takes, in turn: before its words in their own section, the
 nearest, so it teases what is coming; after them in their section, the
 nearest; before or after them in another section, the nearest, before on
-a tie; and, last, the end of its section or right after its words,
+a tie; and, last, the end of its section where a later one follows, or right after its words,
 which the build warns of, naming the quote. With no slot clear of a
 band, it fails. A page's pull quotes are placed in the order they are
 written, each in a slot of its own. A post's older versions go through

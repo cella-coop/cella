@@ -217,17 +217,18 @@ const unplaced = (words: string) =>
 /** The slot, a boundary before block `k` (`k` the count of blocks for the
  * end), where the band of the pull quote standing in block `s` goes, and
  * whether it is the last resort. Its rule (index.md, pull quotes): never
- * first, never beside a band or a slot already taken, never before an
+ * first, never last, so a band never closes the page as its own words
+ * should, never beside a band or a slot already taken, never before an
  * aside, which belongs to the paragraph before it; ideally not right
  * after a heading, with two blocks of reading between it and its words.
  * It prefers, in turn: before its words in its own section, nearest
  * them; after them in its section, nearest; before or after them in
- * another, nearest, before on a tie; and, last, the end of its section or
- * right after its words. */
+ * another, nearest, before on a tie; and, last, the end of its section
+ * where a later section follows, or right after its words. */
 export function slot(bs: Block[], s: number, taken: Set<number>) {
   const n = bs.length
   const kind = (k: number) => (k < n ? bs[k].kind : undefined)
-  const clear = (k: number) => k >= 1 && k <= n && !taken.has(k) && kind(k - 1) !== 'band' && kind(k) !== 'band' && kind(k) !== 'aside'
+  const clear = (k: number) => k >= 1 && k < n && !taken.has(k) && kind(k - 1) !== 'band' && kind(k) !== 'band' && kind(k) !== 'aside'
   const fine = (k: number) => clear(k) && kind(k - 1) !== 'heading'
   const span = (lo: number, hi: number) => bs.slice(lo, hi)
   const read = (lo: number, hi: number) => span(lo, hi).filter((b) => READ.has(b.kind)).length

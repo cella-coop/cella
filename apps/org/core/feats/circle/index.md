@@ -588,7 +588,11 @@ its `feats` those the names name that `was` lacks, and the coop's
 installed now `was` and `feats` together; it folds by
 `circle.fold_install`. Membership-motion registers the action, judges
 it at the proposal and again as it is written, that the cited motion
-carries it ([membership-motion](../../../grafts/membership-motion/index.md#circles)).
+carries it and that its circle's mandate covers the root
+(`circle.installs_over_root`): the mandate it holds is collective,
+in force, and marks no scope, `own` on the assembly, or the
+assembly, so a circle whose `install-feats` covers another circle
+installs nothing ([membership-motion](../../../grafts/membership-motion/index.md#circles)).
 
 A feat installed since the layout was last arranged waits in the
 layout's default group until the arranger places it, as every feature

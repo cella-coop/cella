@@ -769,11 +769,24 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- by core's circle:circle:install under the collective mandate
 -- `install-feats` over the root: `feats`, feats and categories
 -- separated by commas. That the motion's circle holds the power is the
--- motion feat's guard (`motion.empowers`).
+-- motion feat's guard (`motion.empowers`); that its mandate covers the
+-- root, this graft's (`install_root_flaw`).
 SELECT motion.register_cite('circle:circle:install', 'install-feats', 'membership-motion');
 SELECT motion.register_carries('install-feat', 'Install feats or categories', '[{"name": "feats", "label": "Feats or categories, separated by commas", "type": "text"}]', 'circle:circle:install', 'membership-motion');
 
--- motion:motion:propose — an install is sound and installs a feat not
+-- Why a motion of `decider` may not install feats in the coop, or null:
+-- it holds no `install-feats` whose scope covers the root
+-- (`circle.installs_over_root`). That it holds the power at all is the
+-- motion feat's guard; this is the mandate's scope.
+CREATE FUNCTION membership_motion.install_root_flaw(decider text) RETURNS text
+LANGUAGE sql STABLE
+RETURN CASE WHEN NOT circle.installs_over_root(install_root_flaw.decider, cella.verdict_date())
+  THEN coalesce(install_root_flaw.decider, 'no circle') || ' holds install-feats by no mandate covering the coop''s root, '
+    || coalesce(circle.assembly(), 'none') || ': put the install to a circle holding it over the root'
+  END;
+
+-- motion:motion:propose — an install is the motion of a circle holding
+-- `install-feats` over the root (`install_root_flaw`), and is sound and installs a feat not
 -- installed yet (`circle.install_flaw`), against the coop's installs as
 -- it stands; a motion carries one install, which may name several feats
 -- and categories, since a second could only repeat it or be named in it.
@@ -784,8 +797,10 @@ BEGIN ATOMIC
     SELECT coalesce(
       CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
         THEN 'the motion installs feats twice: name them all in one install-feat' END,
-      circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT i.feat FROM circle.installed_feat i))) AS r
+      circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT i.feat FROM circle.installed_feat i)),
+      membership_motion.install_root_flaw(d.circle)) AS r
     FROM motion.action m
+    JOIN motion.motion d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'install-feat'
     ORDER BY m.n
   ) x
@@ -797,7 +812,8 @@ END;
 -- cited motion's install-feat carries, compared as written. That they are
 -- sound and the coop has them installed is core's guard
 -- (`circle.installs`); that the motion's circle holds the power still,
--- the motion feat's.
+-- the motion feat's, and that its mandate still covers the root, this
+-- one's (`install_root_flaw`).
 CREATE FUNCTION membership_motion.installs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -808,6 +824,7 @@ BEGIN ATOMIC
       WHERE m.motion = d.id AND m.kind = 'install-feat' AND m.args ->> 'feats' = payload ->> 'names'
     )
       THEN d.id || ' does not install ' || coalesce(payload ->> 'names', 'any feat')
+    ELSE membership_motion.install_root_flaw(d.circle)
   END
   FROM (SELECT) one
   LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';

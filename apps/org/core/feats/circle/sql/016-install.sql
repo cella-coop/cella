@@ -60,6 +60,26 @@ BEGIN ATOMIC
   END;
 END;
 
+-- Whether the circle `decider` holds `install-feats` over the root on
+-- `day`: a collective mandate in force for it whose scope covers the
+-- assembly (`circle.covers`), the assembly's own for `own`, the assembly
+-- where it names it, or every circle where it marks none. An install is
+-- the coop's, so a mandate scoped to another circle installs nothing.
+CREATE FUNCTION circle.installs_over_root(decider text, day date) RETURNS boolean
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT EXISTS (
+    SELECT FROM circle.mandate m
+    JOIN circle.grantee g ON g.id = m.grantee AND g.kind = 'circle'
+    WHERE m.grantee = installs_over_root.decider
+      AND m.power = 'install-feats'
+      AND circle.covers(m.scope, installs_over_root.decider, circle.assembly())
+      AND (m."from" IS NULL OR m."from" <= installs_over_root.day)
+      AND (m.until IS NULL OR m.until > installs_over_root.day)
+      AND (m.revoked IS NULL OR m.revoked > installs_over_root.day)
+  );
+END;
+
 -- Installs the feats `feats`: its handler and its fold write it alike.
 CREATE FUNCTION circle.install(feats text[]) RETURNS void
 LANGUAGE sql

@@ -10,7 +10,9 @@
 // motion, its close carrying core's install, whose entry names the feats
 // it installed and those installed before it, after which returns is
 // installed and report still available; a write citing that motion to
-// install report is refused, since the motion does not carry it. Run by
+// install report is refused, since the motion does not carry it. A circle
+// whose install-feats is scoped to another circle than the root is refused
+// both at its proposal and at its close. Run by
 // `cella test e2e install`.
 
 // unfolded: it stages two feats available around the notary, which the log's founding installed and its install entry then says were not
@@ -116,4 +118,30 @@ test('the assembly installs a category by motion, and a write the motion does no
 
   assert.match(reason(await install({ names: 'report', motion }, as(camille))), new RegExp(`${motion} does not install report`))
   assert.deepEqual(await feats('circle.available()'), ['report'], 'the refused write installed nothing')
+})
+
+test('a circle whose install-feats covers another circle than the root installs nothing, at its proposal or its close', async () => {
+  // Staged: the assembly's mandate scoped to the coordination circle, as
+  // a coop that granted it so; restored after.
+  const scoped = async (scope: string | null) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    // A mandate keeps its grant (its trigger `stays_granted`), so the stage
+    // writes past its triggers.
+    await su.query('SET LOCAL session_replication_role = replica')
+    await su.query(`UPDATE circle.mandate SET scope = $1 WHERE grantee = 'ag' AND power = 'install-feats'`, [scope])
+    await su.query('COMMIT')
+  }
+  const { motion } = settled(await installing('report')) as { motion: string }
+  await scoped('coordination')
+  try {
+    const root = /^ag holds install-feats by no mandate covering the coop's root, ag: put the install to a circle holding it over the root$/
+    assert.match(reason(await installing('report')), root)
+    const out = await decided(motion)
+    assert.deepEqual(out.map((d) => [d.op, d.state]), [['circle:circle:install', 'refused']])
+    assert.match(out[0].reason ?? '', root)
+    assert.deepEqual(await feats('circle.available()'), ['report'], 'the refused install installed nothing')
+  } finally {
+    await scoped(null)
+  }
 })

@@ -86,8 +86,9 @@ pub fn run(repo: &Repo, steps: &Steps, command: Site) -> Result {
 
 /// `cella check site`: the text check (`tools/site-text-check.mjs`: a
 /// commit since main that changes the content collections is the
-/// operator's), the copy check (`tools/site-copy.mjs`: no word of copy
-/// outside the content collections), the site's half of the spelling
+/// operator's own, carrying no `Assisted-by:` trailer), the copy check
+/// (`tools/site-copy.mjs`: no word of copy outside the content
+/// collections), the site's half of the spelling
 /// check (`tools/spelling.mjs --site`: the site outside its text and the
 /// diagrams write coop), `astro check`, then a build
 /// into a directory of its own, removed after, so the check leaves `dist`

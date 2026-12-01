@@ -772,19 +772,21 @@ Three guards hold `src/content/`, each routable around:
 
 - **The check.** `cella check` refuses a change, its commits since
   main, the forge's `origin/main` where the checkout has it, where a
-  commit that changes a file under `src/content/` was not authored by
-  the operator's git identity, by its email, which the repository
-  declares once, in `tools/site-text-check.mjs`; the refusal names the
-  commit, its author and the files. Main itself has nothing since it,
-  and passes. It runs in the gates, as the first step of `cella check
-  site`, so it holds every lane, those that run no Claude hook among
-  them. A merge commit is judged by what it changes itself, its
-  resolution: the files under `src/content/` that differ from every
-  parent, as git's combined diff names them. A merge whose resolution
-  rewrites the text is refused unless the operator authored it, and one
-  that only brings commits in passes, each of them judged by its own
-  author. It guards against an accident, not an attacker: a commit's
-  author is whatever its maker sets.
+  commit that changes a file under `src/content/` was made with an
+  agent's help: it carries an `Assisted-by:` trailer, as every agent's
+  commit does, and the operator's own commit carries none. Every
+  commit names the operator as its author, an agent's as much as
+  theirs (AGENTS.md, commits), so the author tells no one apart. The
+  refusal names the commit, the agent and the files. Main itself has
+  nothing since it, and passes. It runs in the gates, as the first step
+  of `cella check site`, so it holds every lane, those that run no
+  Claude hook among them. A merge commit is judged by what it changes
+  itself, its resolution: the files under `src/content/` that differ
+  from every parent, as git's combined diff names them. A merge whose
+  resolution rewrites the text is refused where an agent made it, and
+  one that only brings commits in passes, each of them judged by its own
+  trailer. It guards against an accident, not an attacker: a commit's
+  message is whatever its maker writes.
 
 The operator writes the text in their own editor and commits it by
 hand, as any commit; a release refuses only what is still drafted. The
@@ -848,6 +850,6 @@ no file of the text.
 | `cella site dev [--port PORT]` | Astro's dev server on `http://localhost:4321` by default, reloading on every change to the site and to the brand's generated files; a change to the brand's model, `packages/brand/src/`, as its clusters, takes a restart, since Vite keeps the package's modules it loaded |
 | `cella site build [--release]` | the static site into `apps/site/dist`, its pages, its styles, its engravings and the brand's fonts and images, ready for any static host; `--release` refuses any text a draft still supplies |
 | `cella site release` | the release build of main's head live at `https://cella.coop`, in a directory of its own with the `current` link swapped to it, or nothing where cella.coop serves the same site already ([how it lands](#how-it-lands)) |
-| `cella check site` | the text check (`tools/site-text-check.mjs`, each commit since main that changes `src/content/` the operator's, [whose words](#whose-words)), the copy check (`tools/site-copy.mjs`, each page, layout and component read by Astro's parser), the diagram registry and metadata check (`tools/site-diagrams.mjs`, also checking every diagram the text or its drafts name, and the diagrams' vendored glyphs against Phosphor's), `astro check`, the type check of its `.astro` files and scripts, then its build into a temporary directory and the figure fixture's, then the diagrams' type check, by their own `tsconfig.json`, and the site's tools' tests, `tools/_tests/site-*.test.mjs`; a part of `cella check`, and the gates' check of the site, apart from the org's, so a change to the site alone gates in minutes ([gates](../org/rs/index.md#gates)) |
+| `cella check site` | the text check (`tools/site-text-check.mjs`, each commit since main that changes `src/content/` the operator's own, carrying no `Assisted-by:` trailer, [whose words](#whose-words)), the copy check (`tools/site-copy.mjs`, each page, layout and component read by Astro's parser), the diagram registry and metadata check (`tools/site-diagrams.mjs`, also checking every diagram the text or its drafts name, and the diagrams' vendored glyphs against Phosphor's), `astro check`, the type check of its `.astro` files and scripts, then its build into a temporary directory and the figure fixture's, then the diagrams' type check, by their own `tsconfig.json`, and the site's tools' tests, `tools/_tests/site-*.test.mjs`; a part of `cella check`, and the gates' check of the site, apart from the org's, so a change to the site alone gates in minutes ([gates](../org/rs/index.md#gates)) |
 
 `dist/` and Astro's `.astro/` are ignored by git.

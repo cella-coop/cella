@@ -245,9 +245,12 @@ on the org's check, the e2e scenarios its change reaches in Chromium and
 the site's check ([the CLI's gates](../../apps/org/core/shells/cli/index.md#gates));
 the whole suite in Chromium, Firefox and WebKit runs on each push of
 main, where a red is fixed first, and again on the release's commit
-before it deploys, with cella's module, demo and visitors VM tests and
-the host's own VM test. A release that fails any of them never deploys
-and is never tried again. Exposure is the graft architecture's: a feat a
+before it deploys, with cella's nix checks and the production host built
+with it; then staging, a host of its own running production's
+configuration, is switched to it and proven live by `cella smoke
+https://staging.cella.coop/`. A release that fails any of them never
+deploys and is never tried again, and a promotion only switches
+production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone.
 

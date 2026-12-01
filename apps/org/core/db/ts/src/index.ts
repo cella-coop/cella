@@ -200,15 +200,17 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
 
 // A request naming the entry a plugin's effect follows, beside what it
 // asks; one that is no plain object, as an array or bytes, is carried
-// under `request`. Only the
-// registry names a cause: a request that carries a `$cause` of its own
-// is refused before it is signed, so none names a cause of its choosing.
+// under `request`. Only the registry names a cause: a request that
+// carries a `$cause` of its own, any object but a list or bytes, a class
+// instance among them, is refused before it is signed, so none names a
+// cause of its choosing.
 function caused(request: unknown, cause: number | undefined): unknown {
-  const proto = request !== null && typeof request === 'object' ? Object.getPrototypeOf(request) : undefined
-  const object = proto === Object.prototype || proto === null
-  if (object && Object.hasOwn(request as object, '$cause')) {
+  const keyed = request !== null && typeof request === 'object' && !Array.isArray(request) && !(request instanceof Uint8Array)
+  if (keyed && Object.hasOwn(request, '$cause')) {
     throw new Error('the request carries a $cause of its own; only the registry names the entry a write follows')
   }
+  const proto = keyed ? Object.getPrototypeOf(request) : undefined
+  const object = keyed && (proto === Object.prototype || proto === null)
   if (cause === undefined) {
     return request
   }

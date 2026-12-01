@@ -151,3 +151,21 @@ test('a request with a cause that is no plain object, as bytes or a list, is car
   assert.ok(!('0' in (signed[0] as object)), 'no byte is spread into a key')
   assert.deepEqual(signed[1], { request: ['a'], $cause: 10 })
 })
+
+test('a request that is a class instance carrying a $cause of its own is refused before it is signed, with a cause or without', async () => {
+  class Forged {
+    title = 'forged'
+    $cause = 3
+  }
+  const { deps: d, signed } = deps()
+  for (const x of [d, { ...d, cause: 10 }]) {
+    await assert.rejects(
+      write(x, { op: created, request: new Forged(), state: async () => null, payload: () => ({}) }),
+      /the request carries a \$cause of its own/,
+    )
+  }
+  const made = Object.create({ kind: 'proto' }) as Record<string, unknown>
+  made.$cause = 4
+  await assert.rejects(write(d, { op: created, request: made, state: async () => null, payload: () => ({}) }), /carries a \$cause of its own/)
+  assert.deepEqual(signed, [])
+})

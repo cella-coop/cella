@@ -6,7 +6,8 @@
 // `photo`, their picture engraved in the ink and cut into the cell,
 // larger; a numbered list counts it. Its ink is its place in the list's
 // turn (List.astro); its shape is seeded by `seed`, or by its title, so
-// it is the same on every build. Its words are its slot, markdown where a
+// it is the same on every build. Under its title its `subtitle`, a role
+// or a kind, where it names one. Its words are its slot, markdown where a
 // body writes it. How it stands is its list's `layout`.
 import { cell } from '@cella/brand'
 import { portraitUrl } from '../lib/engrave'
@@ -15,12 +16,14 @@ import { inline } from '../lib/inline'
 
 interface Props {
   title: string
+  // a line under the title, as a person's role
+  subtitle?: string
   icon?: string
   photo?: string
   seed?: number
 }
 
-const { title, icon, photo, seed } = Astro.props
+const { title, subtitle, icon, photo, seed } = Astro.props
 const s = seed ?? [...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11) % 9973
 const shape = cell(s)
 // a portrait is drawn in its cell's own box, so its edge lines up with
@@ -61,6 +64,7 @@ const box = (() => {
   }
   <div class="text">
     <h3 set:html={inline(title)} />
+    {subtitle && <p class="subtitle label">{subtitle}</p>}
     <div class="words"><slot /></div>
   </div>
 </li>
@@ -139,6 +143,11 @@ const box = (() => {
   /* a title keeps the line breaks its text writes */
   h3 {
     white-space: pre-line;
+  }
+
+  /* the subtitle under the title, a label as a post's byline is */
+  .subtitle {
+    margin: 0.35rem 0 0;
   }
 
   .words {

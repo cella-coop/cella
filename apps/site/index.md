@@ -158,7 +158,8 @@ formatter may lay the file out as it likes ([formatting](#formatting)).
 
 ## The lists
 
-A `List` holds `Item`s (`List.astro`, `Item.astro`), each its `title`
+A `List` holds `Item`s (`List.astro`, `Item.astro`), each its `title`,
+under it its `subtitle` where it names one, a person's role set as a label,
 and its words as markdown, laid out by its `layout`:
 
 | Layout | What |

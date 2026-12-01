@@ -12,6 +12,7 @@ email = "hello@cella.coop"
 fediverse = "@cella@social.coop"
 social = [
   { label = "Cella on GitHub", href = "https://github.com/cella-coop/cella", icon = "github-logo" },
+   { label = "Cella on Bluesky", href = "https://bsky.app/profile/cella-coop.bsky.social", icon = "butterfly" },
   { label = "Cella on Mastodon", href = "https://social.coop/@cella", icon = "mastodon-logo", me = true },
 ]
 

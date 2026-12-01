@@ -118,12 +118,24 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p2}`] }])])
     assert.deepEqual(await pointing('projects', p1), [])
 
+    // A change adds and drops only what it names, the rest kept with the
+    // entry that first stored it, as concurrent confluent writes need.
+    const third = String(Number(later) + 1)
+    await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [third, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', add: [`projects/${p1}`] }])])
+    assert.deepEqual(await pointing('projects', p1), [{ from: `tasks/${task.id}`, role: 'about', entry: third }])
+    assert.deepEqual(await pointing('projects', p2), [{ from: `tasks/${task.id}`, role: 'about', entry: later }])
+    await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [third, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', drop: [`projects/${p1}`] }])])
+    assert.deepEqual(await pointing('projects', p1), [])
+    assert.deepEqual(await pointing('projects', p2), [{ from: `tasks/${task.id}`, role: 'about', entry: later }])
+
     // What else is refused, each naming what would allow it.
     for (const [refs, pattern] of [
       [[{ from: `tasks/${task.id}`, role: 'about', to: ['widgets/w-1'] }], /stores a Ref to widgets\/w-1, a kind no slice keeps; cella.lets_refer\('widgets', <owner>\)/],
       [[{ from: `tasks/${task.id}`, role: 'about', to: ['projects'] }], /stores the Ref projects, which names no kind or no id; a Ref is written <kind>\/<id>/],
       [[{ from: `tasks/${task.id}`, role: 'about', to: [7] }], /stores the Ref 7, which is no text/],
-      [[{ from: `tasks/${task.id}`, to: [] }], /which name no role or no list to/],
+      [[{ from: `tasks/${task.id}`, to: [] }], /which name no role, or neither a list to nor lists add and drop/],
+      [[{ from: `tasks/${task.id}`, role: 'about' }], /neither a list to nor lists add and drop/],
+      [[{ from: `tasks/${task.id}`, role: 'about', to: [], add: [] }], /neither a list to nor lists add and drop/],
       [{ from: `tasks/${task.id}` }, /carries refs that are no list/],
     ] as const) {
       await su.query('SAVEPOINT shape')

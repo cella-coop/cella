@@ -811,7 +811,10 @@ payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
 record's Refs in that role, replaces the index's rows for each record
 and role it names as the entry is appended, keeping the entry that first
 stored a Ref that stays, so a command stores its Refs by saying them in
-its payload, and an empty `to` drops them. The index is no state table:
+its payload, and an empty `to` drops them. A confluent write, which may
+run beside another changing the same record, says instead what it
+changed, `add` and `drop` in place of `to`, so two concurrent writes
+each adding a Ref keep both. The index is no state table:
 the log alone makes it, so a fold, copying the log into a fresh
 database, makes it again, entry for entry.
 
@@ -865,7 +868,8 @@ by its Ref alone. The slash menu offers each plug once, and its
 picker the records the collection's index names.
 
 The document stores its draft's embeds as its Refs in the role
-`embeds`, "embeds it", every edit restating them, so the reference index
+`embeds`, "embeds it", every edit and generation restating what it
+changed of them, read inside its transaction, so the reference index
 knows where each record is embedded and its Linked from says so; no
 backlink table of its own.
 

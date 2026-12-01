@@ -287,10 +287,30 @@ async function atOnce(change: ((doc: ReturnType<typeof createDoc>) => void)[]) {
     }),
   )
   const who = [camille, malik]
+  // A barrier: the test holds the document's turn, so each write reads
+  // the draft and appends its update, then waits; only once both wait
+  // does it let them go, so neither read the other's update.
+  const turn = `pg_advisory_lock(hashtext('document.update'), hashtext($1))`
+  await su.query(`SELECT ${turn}`, [card])
   try {
-    const outs = await Promise.all(updates.map((update, i) => edit({ document: card, update }, { db: reader(clients[i], who[i]), actor: who[i], sign: sign(who[i]) })))
+    const writing = Promise.all(updates.map((update, i) => edit({ document: card, update }, { db: reader(clients[i], who[i]), actor: who[i], sign: sign(who[i]) })))
+    for (let i = 0; ; i++) {
+      const { rows } = await su.query<{ n: string }>(
+        `SELECT count(*) AS n FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+         WHERE l.locktype = 'advisory' AND NOT l.granted AND a.usename = 'cella_app' AND l.classid = hashtext('document.update')::oid AND l.objid = hashtext($1)::oid`,
+        [card],
+      )
+      if (Number(rows[0].n) === change.length) {
+        break
+      }
+      assert.ok(i < 200, 'both writes reach the document\'s turn')
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    await su.query(`SELECT pg_advisory_unlock(hashtext('document.update'), hashtext($1))`, [card])
+    const outs = await writing
     assert.deepEqual(outs.map((o) => o.state), ['settled', 'settled'], outs.map(reason).join('; '))
   } finally {
+    await su.query('SELECT pg_advisory_unlock_all()')
     await Promise.all(clients.map((c) => c.end()))
   }
 }

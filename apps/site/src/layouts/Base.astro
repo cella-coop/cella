@@ -198,22 +198,21 @@ const shared = cardMeta({ title, description, card, path: canonical ?? Astro.url
   }
 
   /* a text link, one in the page's words and so one with no class of its
-     own, wears the text's full ink, a step over the muted words it often
-     stands in, under a faint rule that fills on hover: a link without a
-     colour of its own to compete with the headings; a link that is
-     something else, the bar's, a cell, a card, a credit, sets its own
-     colour or none, which a scoped rule beats, this one weighing nothing */
+     own, keeps the words' own colour over the brand's blue rule, the info
+     ink, which the theme lights and darkens, and turns blue whole on
+     hover: marked, without a colour to compete with the headings; a link
+     that is something else, the bar's, a cell, a card, a credit, sets its
+     own colour or none, which a scoped rule beats, this one weighing
+     nothing */
   :where(main a:not([class])) {
-    color: var(--text);
+    color: inherit;
     text-decoration: underline;
-    text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22em;
-    transition: text-decoration-color 0.15s ease;
+    text-decoration-color: var(--info-text);
+    transition: color 0.15s ease;
   }
 
   :where(main a:not([class])):hover {
-    text-decoration-color: currentColor;
+    color: var(--info-text);
   }
 
   .label {

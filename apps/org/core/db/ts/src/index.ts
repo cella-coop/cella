@@ -88,8 +88,10 @@ export interface Deps {
   effect?: Effect
   // The entry a plugin's effect follows, set while it runs one of its
   // owner's writes in a transaction of its own: `write` names it in the
-  // request the actor signs, `$cause`, so the log keeps what caused it
-  // (architecture.md, "How a plugin acts").
+  // request the actor signs and in the payload the log commits to,
+  // `$cause`, which the notary holds equal to the signed request's, so the
+  // entry's form says what caused it (architecture.md, "How a plugin
+  // acts").
   cause?: number
   // Hears each entry a write settles, the decision's and each effect's in
   // its transaction, with its op and request, however deep the effect,
@@ -191,8 +193,9 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
   const request = plain(caused(w.request, deps.cause))
   const proof = await deps.sign(w.op, request)
   const borrow = deps.borrow ?? holding(deps.db)
+  const logged: Write<T> = { ...w, payload: (v) => kept(w.payload(v), deps.cause) }
   try {
-    return await retrying(() => borrow((db) => transact(db, deps, w, request, proof)))
+    return await retrying(() => borrow((db) => transact(db, deps, logged, request, proof)))
   } catch (e) {
     if (code(e) !== REFUSED) {
       throw e
@@ -220,6 +223,27 @@ function caused(request: unknown, cause: number | undefined): unknown {
     return request
   }
   return object ? { ...(request as object), $cause: cause } : { request, $cause: cause }
+}
+
+// The payload a write logs. A plugin's names the entry it follows at its
+// top level, `$cause`, as its signed request does: the vault keeps it as
+// it is, under the entry's hash, and the notary refuses a payload whose
+// `$cause` is not the signed request's. A payload naming a `$cause` of
+// its own is refused, as is a plugin's that is no plain object, which
+// could not keep one.
+function kept(payload: Record<string, unknown>, cause: number | undefined): Record<string, unknown> {
+  const keyed = payload !== null && typeof payload === 'object' && !Array.isArray(payload) && !(payload instanceof Uint8Array)
+  if (keyed && Object.hasOwn(payload, '$cause')) {
+    throw new Error('the payload carries a $cause of its own; only the registry names the entry a write follows')
+  }
+  if (cause === undefined) {
+    return payload
+  }
+  const proto = keyed ? Object.getPrototypeOf(payload) : undefined
+  if (!keyed || (proto !== Object.prototype && proto !== null)) {
+    throw new Error("a plugin's write logs a payload that is no object, so the log could not keep what caused it")
+  }
+  return { ...payload, $cause: cause }
 }
 
 async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, proof: Proof): Promise<Settled<T>> {

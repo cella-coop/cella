@@ -169,6 +169,21 @@ test('a request that is a class instance carrying a $cause of its own is refused
   assert.deepEqual(signed, [])
 })
 
+test("a plugin's write logs the cause its device signed, beside its payload, and a payload naming its own is refused", async () => {
+  const { deps: d } = deps()
+  const logged: unknown[] = []
+  const db: Db = { query: async <R>(text: string, values?: unknown[]) => {
+    if (text.includes('cella.submit')) {
+      logged.push(values?.[1])
+    }
+    return d.db.query<R>(text)
+  } }
+  await write({ ...d, db, cause: 10 }, { op: created, request: { title: 't' }, state: async () => null, payload: () => ({ title: 't' }) })
+  assert.deepEqual(logged, [{ title: 't', $cause: 10 }])
+  await assert.rejects(write({ ...d, db }, { op: created, request: { title: 't' }, state: async () => null, payload: () => ({ title: 't', $cause: 9 }) }), /the payload carries a \$cause of its own/)
+  await assert.rejects(write({ ...d, db, cause: 10 }, { op: created, request: { title: 't' }, state: async () => null, payload: () => ['t'] as never }), /logs a payload that is no object/)
+})
+
 test("an effect's calls take turns at the one signer, even when it makes them together, and ensue waits for them all", async () => {
   const { deps: d, signed } = deps()
   let busy = false

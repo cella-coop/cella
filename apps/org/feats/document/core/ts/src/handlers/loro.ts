@@ -47,16 +47,41 @@ export async function embedding(db: Db, document: string, canon: Canon): Promise
   return [{ from: `documents/${document}`, role: 'embeds', to: [...to] }]
 }
 
-// What a write changed of the draft's embeds, as the document's Refs in
-// the role `embeds`: those its update added and those it removed, from
-// the draft just before it to the draft with it, a draft with no
-// canonical form yet holding none. A confluent edit restates its change, never the whole set, so two
-// concurrent edits each adding an embed keep both in the index, and one
-// that touches no embed changes none.
-export async function embedChange(db: Db, document: string, before: Canon | null, after: Canon): Promise<{ from: string; role: 'embeds'; add: string[]; drop: string[] }[]> {
-  const was = before ? (await embedding(db, document, before))[0] : { to: [] as string[] }
-  const [is] = await embedding(db, document, after)
-  const add = is.to.filter((r) => !was.to.includes(r))
-  const drop = was.to.filter((r) => !is.to.includes(r))
-  return add.length || drop.length ? [{ from: `documents/${document}`, role: 'embeds', add, drop }] : []
+// Holds the document until the write's transaction ends: every write
+// restating its embeds takes this turn, so each reads the draft as the
+// last one committed it, and the log keeps their entries in that order.
+export async function hold(tx: Db, document: string): Promise<void> {
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtext('document.update'), hashtext($1))`, [document])
+}
+
+// The draft's updates as a write merges them: every update the document
+// holds, and which, by number, so the write can take in those committed
+// since, once it holds the document.
+export async function reading(db: Db, document: string): Promise<{ doc: LoroDoc; seen: string[] }> {
+  const { rows } = await db.query<{ n: string; bytes: Uint8Array }>(
+    'SELECT n::text AS n, bytes FROM document.update WHERE document = $1 ORDER BY receipt, n',
+    [document],
+  )
+  const doc = createDoc()
+  if (rows.length) {
+    doc.importBatch(rows.map((r) => new Uint8Array(r.bytes)))
+  }
+  return { doc, seen: rows.map((r) => r.n) }
+}
+
+// Holds the document for the rest of the write's transaction, so writes
+// restating its embeds take turns, each after the last has committed, and
+// merges into `doc` the updates committed since `seen` was read, its own
+// among them once appended: the draft as the log will hold it, whose
+// embeds the write restates whole.
+export async function holding(tx: Db, document: string, doc: LoroDoc, seen: string[]): Promise<LoroDoc> {
+  await hold(tx, document)
+  const { rows } = await tx.query<{ bytes: Uint8Array }>(
+    'SELECT bytes FROM document.update WHERE document = $1 AND NOT (n = ANY($2::bigint[])) ORDER BY receipt, n',
+    [document, seen],
+  )
+  if (rows.length) {
+    doc.importBatch(rows.map((r) => new Uint8Array(r.bytes)))
+  }
+  return doc
 }

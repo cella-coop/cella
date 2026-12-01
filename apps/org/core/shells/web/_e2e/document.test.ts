@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { adopt, comment, draft, edit, version } from '@cella/org-document/api'
-import { canonical, createDoc, edits, hash, jcs, order, text } from '@cella/org-body/models'
+import { canonical, createDoc, edits, hash, jcs, order, props, text } from '@cella/org-body/models'
 import type { Frontier } from '@cella/org-document/models'
 import { vote } from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
@@ -266,53 +266,95 @@ test('minutes are adopted as any document is: the assembly adopts its June minut
   assert.equal(await adopted(minutes), `${minutes}@1`)
 })
 
-test("two editors' concurrent edits each embedding a record keep both in the reference index, and an edit touching no embed keeps them", async () => {
-  const embedded = async () =>
-    (await all<{ to: string }>(`SELECT to_kind || '/' || to_id AS to FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 AND role = 'embeds' ORDER BY 1`, [card])).map((r) => r.to)
-  const had = await embedded()
-  const meeting = (await one<{ id: string }>('SELECT id FROM meeting.meeting ORDER BY id LIMIT 1')).id
-  const added = ['motions/m-2026-007', `meetings/${meeting}`]
-  assert.ok(added.every((r) => !had.includes(r)), 'the card embeds neither yet')
-
-  // Each from the same draft, on its own connection, so neither write
-  // sees the other's update until both are in.
+// Two editors' updates, each made from the same draft on a device of its
+// own, written at once, each on its own connection, so neither write has
+// seen the other's when it begins.
+async function atOnce(change: ((doc: ReturnType<typeof createDoc>) => void)[]) {
   const from = (await synced(51n)).version()
   const updates = await Promise.all(
-    added.map(async (r, i) => {
+    change.map(async (f, i) => {
       const doc = await synced(BigInt(61 + i))
-      const last = order(doc).filter((x) => x.depth === 0).at(-1)
-      assert.ok(last)
-      const [embed, ref] = r.split('/')
-      edits.after(doc, last.id, 'embed', { embed, ref })
+      f(doc)
       doc.commit()
       return doc.export({ mode: 'update', from })
     }),
   )
-  const clients = await Promise.all([0, 1].map(async () => {
-    const c = new pg.Client({ user: 'cella_app' })
-    await c.connect()
-    return c
-  }))
+  const clients = await Promise.all(
+    change.map(async () => {
+      const c = new pg.Client({ user: 'cella_app' })
+      await c.connect()
+      return c
+    }),
+  )
+  const who = [camille, malik]
   try {
-    const outs = await Promise.all(
-      [[camille, 0], [malik, 1]].map(([who, i]) =>
-        edit({ document: card, update: updates[i as number] }, { db: reader(clients[i as number], who as string), actor: who as string, sign: sign(who as string) })),
-    )
+    const outs = await Promise.all(updates.map((update, i) => edit({ document: card, update }, { db: reader(clients[i], who[i]), actor: who[i], sign: sign(who[i]) })))
     assert.deepEqual(outs.map((o) => o.state), ['settled', 'settled'], outs.map(reason).join('; '))
   } finally {
     await Promise.all(clients.map((c) => c.end()))
   }
-  assert.deepEqual(await embedded(), [...had, ...added].sort())
+}
 
-  // An edit that touches no embed changes none of the card's Refs.
-  const doc = await synced(71n)
+// The card's embeds as the reference index keeps them.
+const indexed = async () =>
+  (await all<{ to: string }>(`SELECT to_kind || '/' || to_id AS to FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 AND role = 'embeds' ORDER BY 1`, [card])).map((r) => r.to)
+
+// The card's embeds as its merged draft holds them, each once.
+const drafted = async () => {
+  const doc = await synced(81n)
+  const out = new Set<string>()
+  const walk = (bs: { type: string; embed?: unknown; ref?: unknown; children?: unknown[] }[]) =>
+    bs.forEach((b) => {
+      if (b.type === 'embed' && b.ref) out.add(`${b.embed}/${b.ref}`)
+      walk((b.children ?? []) as typeof bs)
+    })
+  walk(canonical(doc).blocks as unknown as Parameters<typeof walk>[0])
+  return [...out].sort()
+}
+
+// The embed blocks of a Ref in a device's draft.
+const embeds = (doc: ReturnType<typeof createDoc>, ref: string) =>
+  order(doc).filter((r) => {
+    const p = props(doc, r.id)
+    return `${p.embed}/${p.ref}` === ref
+  })
+
+test("two editors' concurrent edits each embedding a record keep both in the reference index", async () => {
+  const had = await indexed()
+  const meeting = (await one<{ id: string }>('SELECT id FROM meeting.meeting ORDER BY id LIMIT 1')).id
+  const added = ['motions/m-2026-007', `meetings/${meeting}`]
+  assert.ok(added.every((r) => !had.includes(r)), 'the card embeds neither yet')
+  await atOnce(
+    added.map((r) => (doc) => {
+      const last = order(doc).filter((x) => x.depth === 0).at(-1)
+      assert.ok(last)
+      const [embed, ref] = r.split('/')
+      edits.after(doc, last.id, 'embed', { embed, ref })
+    }),
+  )
+  assert.deepEqual(await indexed(), [...had, ...added].sort())
+  assert.deepEqual(await indexed(), await drafted(), 'the index holds what the merged draft embeds')
+})
+
+test('two editors each deleting one of two blocks embedding a record leave the index without it, as the merged draft is', async () => {
+  const ref = 'motions/m-2026-007'
+  // A second block embedding the same motion, so the draft holds it twice.
+  const doc = await synced(91n)
   const v = doc.version()
-  const t = text(doc, block(doc, 'Standard: 580 €'))
-  t.insert(0, ' ')
+  edits.after(doc, embeds(doc, ref)[0].id, 'embed', { embed: 'motions', ref: 'm-2026-007' })
   doc.commit()
   assert.equal((await edit({ document: card, update: doc.export({ mode: 'update', from: v }) }, as(camille))).state, 'settled')
-  assert.deepEqual(await embedded(), [...had, ...added].sort())
+  assert.equal(embeds(await synced(92n), ref).length, 2)
+  assert.ok((await indexed()).includes(ref))
+
+  // Each removes a different one: either alone still embeds the motion,
+  // the two merged do not.
+  await atOnce([0, 1].map((i) => (d) => edits.drop(d, embeds(d, ref)[i].id)))
+  assert.equal(embeds(await synced(93n), ref).length, 0)
+  assert.ok(!(await indexed()).includes(ref), 'the index no longer holds the motion')
+  assert.deepEqual(await indexed(), await drafted(), 'the index holds what the merged draft embeds')
 })
+
 
 test('the log verifies', async () => {
   assert.equal((await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v, true)

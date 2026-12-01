@@ -1,9 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
-import { canonical, type Canon } from '@cella/org-body/models'
+import { canonical } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Edit, Edited } from '../models/document.ts'
-import { embedChange, merged } from './loro.ts'
+import { embedding, holding, reading } from './loro.ts'
 
 const op = 'document:document:edit' satisfies keyof typeof actions
 
@@ -13,29 +13,20 @@ const op = 'document:document:edit' satisfies keyof typeof actions
 // canonical form; bytes that are not, are a fault of the caller, thrown
 // rather than logged.
 export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Edited>> {
-  const doc = await merged(deps.db, input.document)
-  // The draft's embeds before the update, a draft with no canonical form
-  // yet holding none.
-  let before: Canon | null = null
-  try {
-    before = canonical(doc)
-  } catch {
-    before = null
-  }
+  const { doc, seen } = await reading(deps.db, input.document)
   try {
     doc.import(input.update)
   } catch {
     throw new Error(`${input.document}: the edit is not a Loro update`)
   }
-  let after: Canon
   try {
-    after = canonical(doc)
+    canonical(doc)
   } catch (e) {
     throw new Error(`${input.document}: the edit leaves ${(e as Error).message}`)
   }
   let appended = 0
   let update = ''
-  let refs: Awaited<ReturnType<typeof embedChange>> = []
+  let refs: Awaited<ReturnType<typeof embedding>> = []
   return write(deps, {
     op,
     request: input,
@@ -48,15 +39,15 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
       )
       appended = Number(rows[0].n)
       update = rows[0].update
-      // What the update itself changes of the draft's embeds, the Refs it
-      // adds and drops, never the whole set, so a concurrent edit's stay.
-      refs = await embedChange(tx, input.document, before, after)
+      // The draft's embeds as the log will hold them: the document held
+      // until this write commits, the updates committed since it was read
+      // merged in, so concurrent edits restate in turn, each the whole set.
+      refs = await embedding(tx, input.document, canonical(await holding(tx, input.document, doc, seen)))
       return { document: input.document, receipt: Number(rows[0].receipt), digest: rows[0].digest }
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its
-    // number, so the fold rebuilds it row for row, and what it changed of
-    // the draft's embeds, its Refs added and dropped, which core's
-    // reference index restates.
+    // number, so the fold rebuilds it row for row, and the draft's embeds
+    // as its Refs, which core's reference index restates.
     payload: (v) => ({ ...v, appended, update, refs }),
   })
 }

@@ -4,9 +4,8 @@
 -- `<kind>/<id>` as the record's address is, `tasks/t-3`. The log alone
 -- writes it: an entry whose logged payload carries `refs`, a list of
 -- `{ "from": "<kind>/<id>", "role": "<role>", "to": ["<kind>/<id>", …] }`,
--- each the whole set of that record's Refs in that role, or `add` and
--- `drop` in place of `to`, what a write changed of it, restates them as
--- it is appended. It is no state table, so a fold, copying the log
+-- each the whole set of that record's Refs in that role, restates them
+-- as it is appended. It is no state table, so a fold, copying the log
 -- into a fresh database, makes it again entry for entry. Org's core keeps
 -- it beside the notary, as it keeps the folds, so the extension ships no
 -- new version for it.
@@ -108,11 +107,9 @@ $$;
 REVOKE EXECUTE ON FUNCTION cella.ref_parts(bigint, jsonb) FROM PUBLIC;
 
 -- Restates the Refs entry `n` carries: for each record and role it
--- names, by the whole set, `to`, the rows it no longer lists go and those
--- it adds come in, so an empty `to` drops them all; by a change, `add`
--- and `drop`, those it adds come in and those it drops go, the rest kept,
--- so concurrent confluent writes each adding a Ref keep both. Each row is
--- kept with the entry that first stored it. A Ref from a kind and role no slice declares, or to a kind none
+-- names, the rows it no longer lists go and those it adds come in, each
+-- kept with the entry that first stored it, so an empty `to` drops them
+-- all. A Ref from a kind and role no slice declares, or to a kind none
 -- keeps, is refused, naming the declaration that would allow it, and the
 -- write with it; so is one in a role declared by a slice whose write the
 -- entry does not carry: the op's, `op`, or one registering its fold, as a
@@ -134,13 +131,9 @@ BEGIN
       'entry %s carries refs that are no list; refs is a list of { from, role, to }', n);
   END IF;
   FOR r IN SELECT e FROM jsonb_array_elements(refs) e LOOP
-    IF jsonb_typeof(r -> 'role') IS DISTINCT FROM 'string'
-      OR (CASE WHEN r ? 'to' THEN jsonb_typeof(r -> 'to') IS DISTINCT FROM 'array' OR r ? 'add' OR r ? 'drop'
-               ELSE NOT (r ? 'add' OR r ? 'drop')
-                 OR (r ? 'add' AND jsonb_typeof(r -> 'add') IS DISTINCT FROM 'array')
-                 OR (r ? 'drop' AND jsonb_typeof(r -> 'drop') IS DISTINCT FROM 'array') END) THEN
+    IF jsonb_typeof(r -> 'role') IS DISTINCT FROM 'string' OR jsonb_typeof(r -> 'to') IS DISTINCT FROM 'array' THEN
       RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
-        'entry %s carries the refs %s, which name no role, or neither a list to nor lists add and drop; each is { from, role, to } or { from, role, add, drop }', n, r::text);
+        'entry %s carries the refs %s, which name no role or no list to; each is { from, role, to }', n, r::text);
     END IF;
     SELECT * INTO f FROM cella.ref_parts(n, r -> 'from');
     SELECT x.owner INTO held FROM cella.ref_role x WHERE x.kind = f.kind AND x.role = r ->> 'role';
@@ -157,17 +150,10 @@ BEGIN
         'entry %s, of %s, stores a Ref from %s in the role %s, which %s declared; only the writes of %s, or of a graft joining it, store it, or %s declares a role of its own by cella.lets_ref(%L, <role>, <its words>, %L)',
         n, op, r ->> 'from', r ->> 'role', held, held, slice, f.kind, slice);
     END IF;
-    -- The whole set drops what it no longer lists; a change, what it drops.
-    IF r ? 'to' THEN
-      DELETE FROM cella.ref x
-      WHERE x.from_kind = f.kind AND x.from_id = f.id AND x.role = r ->> 'role'
-        AND NOT EXISTS (SELECT FROM jsonb_array_elements(r -> 'to') e WHERE e = to_jsonb(x.to_kind || '/' || x.to_id));
-    ELSE
-      DELETE FROM cella.ref x
-      WHERE x.from_kind = f.kind AND x.from_id = f.id AND x.role = r ->> 'role'
-        AND EXISTS (SELECT FROM jsonb_array_elements(coalesce(r -> 'drop', '[]')) e WHERE e = to_jsonb(x.to_kind || '/' || x.to_id));
-    END IF;
-    FOR t IN SELECT (cella.ref_parts(n, e)).* FROM jsonb_array_elements(coalesce(r -> 'to', r -> 'add', '[]')) e LOOP
+    DELETE FROM cella.ref x
+    WHERE x.from_kind = f.kind AND x.from_id = f.id AND x.role = r ->> 'role'
+      AND NOT EXISTS (SELECT FROM jsonb_array_elements(r -> 'to') e WHERE e = to_jsonb(x.to_kind || '/' || x.to_id));
+    FOR t IN SELECT (cella.ref_parts(n, e)).* FROM jsonb_array_elements(r -> 'to') e LOOP
       IF NOT EXISTS (SELECT FROM cella.ref_kind k WHERE k.kind = t.kind) THEN
         RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
           'entry %s stores a Ref to %s/%s, a kind no slice keeps; cella.lets_refer(%L, <owner>) in the migration of the slice keeping %s would allow it',

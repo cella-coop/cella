@@ -38,13 +38,18 @@ core's embed socket ([embeds](../../core/body/index.md#embeds)): a
 motion by the motion feat's card, a meeting by core's, a file by its
 preview; this feat knows no motions, meetings or files. The draft's
 embeds are the document's Refs in the role `embeds`, "embeds it"
-(`sql/008-refs.sql`): a create's entry with opening blocks carries
-them as `refs`, the whole set, and every edit's and generation's what
-it changed of them, `add` and `drop`, the update's own change to the
-draft it merged onto, so two concurrent edits each embedding a record
-keep both; core's reference index restates them, so
-a record's Linked from names the documents embedding it; an embed with
-no record chosen yet, or of a kind no slice keeps, is none.
+(`sql/008-refs.sql`): every edit's and generation's entry, and a
+create's with opening blocks, carries them as `refs`, the whole set the
+merged draft holds, which core's reference index restates. An edit or a
+generation reads that draft in its turn on the document, an advisory
+lock it holds until it commits (`hold`, `holding` in
+`handlers/loro.ts`), merging in every update committed since it began,
+so concurrent edits restate in the order the log keeps them, each from
+the draft as the last left it, and two editors each embedding a record,
+or each removing one of two blocks embedding the same one, leave the
+index as the merged draft is. A record's Linked from names the
+documents embedding it; an embed with no record chosen yet, or of a
+kind no slice keeps, is none.
 
 ## Generated documents
 

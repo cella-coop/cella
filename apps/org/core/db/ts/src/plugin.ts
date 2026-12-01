@@ -110,15 +110,13 @@ export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
 // outcome names settled.
 export function heard(deps: Deps): { deps: Deps; events: () => Event[] } {
   const events: Event[] = []
-  const react = deps.react
+  const hear = deps.hear
   return {
     deps: {
       ...deps,
-      react: async (op, request, d) => {
-        if (d.effect) {
-          events.push({ op, entry: d.effect.cause, request })
-        }
-        return react ? react(op, request, d) : []
+      hear: (op, request, entry) => {
+        events.push({ op, entry, request })
+        hear?.(op, request, entry)
       },
     },
     events: () => events,
@@ -148,13 +146,19 @@ export async function ensue(registry: Registry, d: Done, events: Event[], deps: 
     latest.set(key, e)
   }
   const out: Done[] = []
+  // A run's calls take turns: the acting person's device signs one write
+  // at a time through the run's one relay, so a call waits for the one
+  // before it to finish, however the effect calls them, and `ensue` waits
+  // for every call an effect made before it returns.
+  let turn: Promise<unknown> = Promise.resolve()
+  const calls: Promise<unknown>[] = []
   for (const [key, e] of latest) {
     if (!keep.has(key)) {
       continue
     }
     for (const hook of registry.hooks(e.op)) {
       const { owner, writes } = registry.writes(hook)
-      const call: Call = async (write, input = {}, id) => {
+      const one: Call = async (write, input = {}, id) => {
         const op = (write as Partial<Action> | undefined)?.op ?? hook.event
         if (!write || typeof write !== 'object' || !writes.has(write)) {
           const what = typeof write === 'function' ? 'a function' : write?.op ? `${write.op}` : 'no write'
@@ -168,20 +172,26 @@ export async function ensue(registry: Registry, d: Done, events: Event[], deps: 
           return refused
         }
         const h = heard({ ...deps, cause: e.entry })
-        let one: Done
+        let did: Done
         try {
-          one = (await write.run(formOf(input), h.deps, id)).done
+          did = (await write.run(formOf(input), h.deps, id)).done
         } catch (err) {
-          one = { op, state: 'failed', reason: (err as Error).message, then: [] }
+          did = { op, state: 'failed', reason: (err as Error).message, then: [] }
         }
-        if (one.state === 'settled') {
-          const after = await ensue(registry, one, h.events(), deps, depth + 1)
-          if (after.length) {
-            one.after = after
-          }
+        // What it settled is hooked in turn, its effects' among them
+        // where it was itself refused after they settled.
+        const after = await ensue(registry, did, h.events(), deps, depth + 1)
+        if (after.length) {
+          did.after = after
         }
-        out.push(one)
-        return one
+        out.push(did)
+        return did
+      }
+      const call: Call = (write, input, id) => {
+        const run = turn.then(() => one(write, input, id))
+        turn = run.catch(() => undefined)
+        calls.push(run)
+        return run
       }
       try {
         await hook.run(e, call)
@@ -190,5 +200,6 @@ export async function ensue(registry: Registry, d: Done, events: Event[], deps: 
       }
     }
   }
+  await Promise.allSettled(calls)
   return out
 }

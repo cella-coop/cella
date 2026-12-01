@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Permission } from '@cella/org-actions'
-import { action, DEEPEST, done, ensue, heard, on, wire, write, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
+import { action, DEEPEST, done, ensue, heard, on, wire, write, type Action, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
 
 const agreed: Permission = 'meeting:item:agree'
 const created: Permission = 'task:task:create'
@@ -134,9 +134,8 @@ test("an entry heard in an attempt rolled back and again in the one that settled
   const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (e) => void seen.push(e.request))] }])
   const { deps: d } = deps()
   const h = heard(d)
-  const tx = { ...d, effect: { tx: d.db, cause: 10, depth: 1, proof: { device: '00', salt: '', nonce: '', sig: '' } } }
-  await h.deps.react!(agreed, { item: 'stale' }, tx)
-  await h.deps.react!(agreed, { item: 'settled' }, tx)
+  h.deps.hear!(agreed, { item: 'stale' }, 10)
+  h.deps.hear!(agreed, { item: 'settled' }, 10)
   await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, h.events(), d)
   assert.deepEqual(seen, [{ item: 'settled' }])
 })
@@ -168,4 +167,73 @@ test('a request that is a class instance carrying a $cause of its own is refused
   made.$cause = 4
   await assert.rejects(write(d, { op: created, request: made, state: async () => null, payload: () => ({}) }), /carries a \$cause of its own/)
   assert.deepEqual(signed, [])
+})
+
+test("an effect's calls take turns at the one signer, even when it makes them together, and ensue waits for them all", async () => {
+  const { deps: d, signed } = deps()
+  let busy = false
+  const sign = d.sign
+  const one: Deps = { ...d, sign: async (op, request) => {
+    assert.equal(busy, false, 'a second signature was asked while the first was outstanding')
+    busy = true
+    await new Promise((r) => setTimeout(r, 5))
+    busy = false
+    return sign(op, request)
+  } }
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => {
+    await Promise.all([call(create, { title: 'a' }), call(create, { title: 'b' })])
+    void call(create, { title: 'c' })
+  })] }])
+  const after = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], one)
+  assert.deepEqual(after.map((a) => a.state), ['settled', 'settled', 'settled'])
+  assert.deepEqual(signed.map((s) => (s as { title: string }).title), ['a', 'b', 'c'])
+})
+
+test('an entry an effect settles at the deepest an effect may go is heard, and its plugins run', async () => {
+  let n = 10
+  const db: Db = { query: async <R>(text: string) => ({ rows: (/cella\.(submit|follow)/.test(text) ? [{ verdict: String(n++) }] : []) as R[], rowCount: 0 }) }
+  const step: Permission = 'meeting:item:step'
+  const d: Deps = {
+    db,
+    actor: 'ada@lanterne.coop',
+    sign: async () => ({ device: '00', salt: '', nonce: '', sig: '' }),
+    react: async (_op, _request, x) => {
+      const deepest = x.effect?.depth === 5
+      const op = deepest ? created : step
+      return [done(op, await write(x, { op, request: { at: x.effect?.depth }, state: async () => null, payload: () => ({}) }))]
+    },
+  }
+  const ran: Event[] = []
+  const r = wire(slices, [{ name: 'meeting-task', effects: [on(created, async (e) => void ran.push(e))] }])
+  const h = heard(d)
+  const host = await write(h.deps, { op: agreed, request: {}, state: async () => null, payload: () => ({}) })
+  const top = done(agreed, host)
+  const chain = (x: Done): Done[] => [x, ...x.then.flatMap(chain)]
+  assert.equal(chain(top).length, 6, 'the decision and five effects')
+  assert.equal(chain(top).at(-1)?.op, created)
+  await ensue(r, top, h.events(), d)
+  assert.deepEqual(ran.map((e) => e.request), [{ at: 5 }])
+})
+
+test('a call refused after effects of its own settled still hooks what they settled', async () => {
+  const ran: number[] = []
+  // task's write, refused after an effect of it, an agreement of meeting's, settled, as a week's entries stop part-way.
+  const refusing: Action = {
+    op: created,
+    run: async (_form, x) => {
+      x.hear?.(agreed, { from: 'the refused write' }, 77)
+      return { request: {}, done: { op: created, state: 'refused', verdict: 78, reason: 'too late', then: [{ op: agreed, state: 'settled', entry: 77, then: [] }] } }
+    },
+  }
+  const owner: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { refusing } } } }]
+  const r = wire(owner, [{ name: 'task-meeting', effects: [on(agreed, async (e, call) => {
+    ran.push(e.entry)
+    if (e.entry === 10) {
+      await call(refusing)
+    }
+  })] }])
+  const { deps: d } = deps()
+  const [one] = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
+  assert.equal(one.state, 'refused')
+  assert.deepEqual(ran, [10, 77])
 })

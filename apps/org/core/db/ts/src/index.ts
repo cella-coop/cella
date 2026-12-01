@@ -91,6 +91,11 @@ export interface Deps {
   // request the actor signs, `$cause`, so the log keeps what caused it
   // (architecture.md, "How a plugin acts").
   cause?: number
+  // Hears each entry a write settles, the decision's and each effect's in
+  // its transaction, with its op and request, however deep the effect,
+  // whether or not anything may react to it further: `heard` in
+  // plugin.ts listens, for the plugins' effects after the write commits.
+  hear?: (op: Permission, request: unknown, entry: number) => void
 }
 
 // Where an effect is written: the transaction of the decision it follows,
@@ -248,6 +253,7 @@ async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, pr
 // in its transaction, each write they make an effect citing it; five
 // effects from the decision at most, as the notary allows.
 async function reacting(deps: Deps, op: Permission, request: unknown, e: Effect): Promise<Done[]> {
+  deps.hear?.(op, request, e.cause)
   if (!deps.react || e.depth >= 5) {
     return []
   }

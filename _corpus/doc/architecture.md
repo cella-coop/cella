@@ -974,12 +974,16 @@ any decision and it needs no `cella.follows`. Its request names the
 entry it follows as `$cause`, which the device signs and the log keeps
 with the entry, so a page can say what it was created from; only the
 registry sets it: a request that carries a `$cause` itself is refused
-before it is signed, so no request names a cause of its own choosing. The host's
+before it is signed, so no request names a cause of its own choosing. An effect's calls take turns, however it
+makes them, since the person's device signs one write at a time through
+the run. The shell hears every entry a write settles however deep an
+effect it is, even one past which nothing more may react. The host's
 write has committed before any effect runs, so an effect refused or
 failing never touches it; what the effects did is the host's outcome's
-`after`. What an effect's own write settles is hooked in turn, three
-causes deep at most: a call past that fails, saying so, and writes
-nothing. An effect never runs again: on replay its write is an entry of
+`after`, which the outcome a page shows lists beneath it, each with its
+reason. What an effect's own write settles is hooked in turn, its
+effects' among them where the write was then refused, three causes deep
+at most: a call past that fails, saying so, and writes nothing. An effect never runs again: on replay its write is an entry of
 its own, which folds like any other. A pair that must change together
 in one transaction is a graft.
 

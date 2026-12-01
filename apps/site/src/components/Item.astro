@@ -6,9 +6,11 @@
 // `photo`, their picture engraved in the ink and cut into the cell,
 // larger; a numbered list counts it. Its ink is its place in the list's
 // turn (List.astro); its shape is seeded by `seed`, or by its title, so
-// it is the same on every build. Under its title its `subtitle`, a role
-// or a kind, where it names one. Its words are its slot, markdown where a
-// body writes it. How it stands is its list's `layout`.
+// it is the same on every build. After its title, where it names `href`,
+// a small Phosphor icon links out, `link` its name, the opening arrow
+// unset, the title its name read aloud; under its title its `subtitle`, a
+// role or a kind, where it names one. Its words are its slot, markdown
+// where a body writes it. How it stands is its list's `layout`.
 import { cell } from '@cella/brand'
 import { portraitUrl } from '../lib/engrave'
 import { glyphPaths } from '../lib/icon'
@@ -18,12 +20,18 @@ interface Props {
   title: string
   // a line under the title, as a person's role
   subtitle?: string
+  // a link out after the title, and its icon
+  href?: string
+  link?: string
   icon?: string
   photo?: string
   seed?: number
 }
 
-const { title, subtitle, icon, photo, seed } = Astro.props
+const { title, subtitle, href, link = 'arrow-square-out', icon, photo, seed } = Astro.props
+const out = href ? glyphPaths(link) : ''
+const away = '_blank'
+const safe = 'noopener'
 const s = seed ?? [...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11) % 9973
 const shape = cell(s)
 // a portrait is drawn in its cell's own box, so its edge lines up with
@@ -63,7 +71,16 @@ const box = (() => {
     )
   }
   <div class="text">
-    <h3 set:html={inline(title)} />
+    <div class="head">
+      <h3 set:html={inline(title)} />
+      {
+        href && (
+          <a class="out" href={href} target={away} rel={safe} aria-label={title}>
+            <svg viewBox="0 0 256 256" aria-hidden="true" set:html={out} />
+          </a>
+        )
+      }
+    </div>
     {subtitle && <p class="subtitle label">{subtitle}</p>}
     <div class="words"><slot /></div>
   </div>
@@ -143,6 +160,34 @@ const box = (() => {
   /* a title keeps the line breaks its text writes */
   h3 {
     white-space: pre-line;
+  }
+
+  /* the title and its link out on one line, the icon in the muted ink
+     until hovered, a finger's reach around it without moving the line */
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  .out {
+    display: inline-flex;
+    align-self: center;
+    margin: -0.5rem;
+    padding: 0.5rem;
+    color: var(--text-muted);
+    transition: color 0.15s ease;
+  }
+
+  .out:hover,
+  .out:focus-visible {
+    color: var(--text);
+  }
+
+  .out svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: currentColor;
   }
 
   /* the subtitle under the title, a label as a post's byline is */

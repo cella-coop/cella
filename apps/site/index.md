@@ -159,6 +159,9 @@ formatter may lay the file out as it likes ([formatting](#formatting)).
 ## The lists
 
 A `List` holds `Item`s (`List.astro`, `Item.astro`), each its `title`,
+after it, where it names `href`, a small Phosphor icon linking out in a
+new tab, `link` its name (`arrow-square-out` unset), in the muted ink
+until hovered and read aloud as the title,
 under it its `subtitle` where it names one, a person's role set as a label,
 and its words as markdown, under the list's `heading` where it names one,
 which names a group, as a team's advisors after its members: well clear

@@ -1,8 +1,11 @@
 ---
 // A post's margins in the fixture (index.md, asides): filler prose with
 // asides beside it, two close enough that the second stands under the
-// first, a band between, and the contents in the left gutter.
+// first, a band between, a list whose items link out, and the contents in
+// the left gutter.
 import Aside from '../src/components/Aside.astro'
+import Item from '../src/components/Item.astro'
+import List from '../src/components/List.astro'
 import Band from '../src/components/Band.astro'
 import Contents from '../src/components/Contents.astro'
 import Page from '../src/layouts/Page.astro'
@@ -41,5 +44,10 @@ const headings = [
   <h3 id="third">A third, one level down</h3>
   <p>{lorem} {lorem} {lorem} {lorem}</p>
   <p>{lorem} {lorem} {lorem} {lorem}</p>
+  <List heading="A list with links out">
+    <Item title="Linked, with the default icon" subtitle="A subtitle" icon="user" href="https://example.org">Words under it.</Item>
+    <Item title="Linked, with a chosen icon" icon="user" href="https://example.org" link="globe">Words under it.</Item>
+    <Item title="Not linked" icon="user">Words under it.</Item>
+  </List>
   <Contents headings={headings} label="Contents" ink="info" />
 </Page>

@@ -33,23 +33,44 @@ REVOKE ALL ON cella.ref_role FROM PUBLIC;
 GRANT SELECT ON cella.ref_role TO PUBLIC;
 
 -- Declares a kind of record a slice keeps, a superuser's, from its
--- migration.
+-- migration; again by the same slice, nothing changes, and by another,
+-- it is refused, naming the slice that keeps it.
 CREATE FUNCTION cella.lets_refer(kind text, owner text) RETURNS void
-LANGUAGE sql SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  held text;
+BEGIN
   INSERT INTO cella.ref_kind (kind, owner) VALUES (lets_refer.kind, lets_refer.owner)
-  ON CONFLICT (kind) DO UPDATE SET owner = excluded.owner;
-END;
+  ON CONFLICT (kind) DO NOTHING;
+  SELECT k.owner INTO held FROM cella.ref_kind k WHERE k.kind = lets_refer.kind;
+  IF held IS DISTINCT FROM lets_refer.owner THEN
+    RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+      '%s declares the kind %s, which %s keeps; a kind is declared once, by the slice keeping it', lets_refer.owner, lets_refer.kind, held);
+  END IF;
+END
+$$;
 REVOKE EXECUTE ON FUNCTION cella.lets_refer(text, text) FROM PUBLIC;
 
 -- Declares a role a record of a kind stores Refs in, with its words, a
--- superuser's, from the migration of the slice that stores them.
+-- superuser's, from the migration of the slice that stores them, the only
+-- slice whose writes may store Refs in it; again by the same slice, its
+-- words are restated, and by another, it is refused, naming the slice
+-- that declared it.
 CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text) RETURNS void
-LANGUAGE sql SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  held text;
+BEGIN
   INSERT INTO cella.ref_role (kind, role, label, owner) VALUES (lets_ref.kind, lets_ref.role, lets_ref.label, lets_ref.owner)
-  ON CONFLICT (kind, role) DO UPDATE SET label = excluded.label, owner = excluded.owner;
-END;
+  ON CONFLICT (kind, role) DO NOTHING;
+  SELECT x.owner INTO held FROM cella.ref_role x WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
+  IF held IS DISTINCT FROM lets_ref.owner THEN
+    RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+      '%s declares the role %s of %s, which %s declared; a role is declared once, by the slice storing its Refs', lets_ref.owner, lets_ref.role, lets_ref.kind, held);
+  END IF;
+  UPDATE cella.ref_role x SET label = lets_ref.label WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
+END
+$$;
 REVOKE EXECUTE ON FUNCTION cella.lets_ref(text, text, text, text) FROM PUBLIC;
 
 -- One row per stored Ref: the record storing it, its role, the record it
@@ -90,13 +111,19 @@ REVOKE EXECUTE ON FUNCTION cella.ref_parts(bigint, jsonb) FROM PUBLIC;
 -- kept with the entry that first stored it, so an empty `to` drops them
 -- all. A Ref from a kind and role no slice declares, or to a kind none
 -- keeps, is refused, naming the declaration that would allow it, and the
--- write with it. A superuser's: the log's trigger runs it.
-CREATE FUNCTION cella.restate_refs(n bigint, refs jsonb) RETURNS void
+-- write with it; so is one in a role declared by a slice other than the
+-- one whose op, `op`, wrote the entry, or one that slice joins, as a
+-- graft calls a feat's published write in its own: a slice's writes
+-- store only its own Refs (AGENTS.md, "Ownership"). A superuser's: the
+-- log's trigger runs it.
+CREATE FUNCTION cella.restate_refs(n bigint, op text, refs jsonb) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   r jsonb;
   f record;
   t record;
+  held text;
+  slice text := split_part(op, ':', 1);
 BEGIN
   IF jsonb_typeof(refs) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
@@ -108,10 +135,16 @@ BEGIN
         'entry %s carries the refs %s, which name no role or no list to; each is { from, role, to }', n, r::text);
     END IF;
     SELECT * INTO f FROM cella.ref_parts(n, r -> 'from');
-    IF NOT EXISTS (SELECT FROM cella.ref_role x WHERE x.kind = f.kind AND x.role = r ->> 'role') THEN
+    SELECT x.owner INTO held FROM cella.ref_role x WHERE x.kind = f.kind AND x.role = r ->> 'role';
+    IF held IS NULL THEN
       RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
         'entry %s stores a Ref from %s in the role %s, which no slice declares for %s; cella.lets_ref(%L, %L, <its words>, <owner>) in the migration of the slice storing it would allow it',
         n, r ->> 'from', r ->> 'role', f.kind, f.kind, r ->> 'role');
+    END IF;
+    IF NOT string_to_array(held, '-') <@ string_to_array(slice, '-') THEN
+      RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+        'entry %s, of %s, stores a Ref from %s in the role %s, which %s declared; only the writes of %s, or of a graft joining it, store it, or %s declares a role of its own by cella.lets_ref(%L, <role>, <its words>, %L)',
+        n, op, r ->> 'from', r ->> 'role', held, held, slice, f.kind, slice);
     END IF;
     DELETE FROM cella.ref x
     WHERE x.from_kind = f.kind AND x.from_id = f.id AND x.role = r ->> 'role'
@@ -129,7 +162,7 @@ BEGIN
   END LOOP;
 END
 $$;
-REVOKE EXECUTE ON FUNCTION cella.restate_refs(bigint, jsonb) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.restate_refs(bigint, text, jsonb) FROM PUBLIC;
 
 -- The log's trigger: a settled entry carrying `refs` restates them as it
 -- is appended, by `submit` or `follow`, or copied into a fold's database.
@@ -137,7 +170,7 @@ CREATE FUNCTION cella.refs() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   IF NEW.settled AND jsonb_typeof(NEW.form) = 'object' AND NEW.form ? 'refs' THEN
-    PERFORM cella.restate_refs(NEW.n, NEW.form -> 'refs');
+    PERFORM cella.restate_refs(NEW.n, NEW.op, NEW.form -> 'refs');
   END IF;
   RETURN NULL;
 END

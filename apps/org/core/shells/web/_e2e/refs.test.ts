@@ -4,12 +4,14 @@
 // record's Refs in a role drops those it no longer lists and keeps the
 // first entry of those it does; a Ref from an undeclared kind or role, to
 // a kind no slice keeps, or of no `<kind>/<id>` shape is refused, and the
-// write with it. The app reads the index only through `cella.linking`,
-// and the web shell resolves each Ref as the reader: a record they read
-// by its title and page, one they do not as Restricted, by its role's
-// words alone. The declarations are the test's, in one transaction rolled
-// back, so the scenario's log stays as the seed left it. Run by `cella
-// test e2e refs`.
+// write with it, as is one in a role another slice declared than the
+// writing op's, and a kind or role declared again by another slice.
+// The app reads the index only through `cella.linking`, and the web
+// shell resolves each Ref as the reader: a record they read by its title
+// and page, one they do not as Restricted, by its role's words alone.
+// The declarations are the test's, in one transaction rolled back, so
+// the scenario's log stays as the seed left it. Run by `cella test e2e
+// refs`.
 // covers: core
 
 import { after, before, test } from 'node:test'
@@ -76,12 +78,32 @@ test('a write stores the Refs its payload carries, restated by record and role, 
   assert.ok(task && p1 && p2, 'Lanterne holds a task and two projects')
   await su.query('BEGIN')
   try {
-    await su.query(`SELECT cella.lets_refer('tasks', 'task'), cella.lets_refer('projects', 'project'), cella.lets_ref('tasks', 'about', 'is about it', 'task')`)
+    await su.query(`SELECT cella.lets_refer('tasks', 'task'), cella.lets_refer('projects', 'project'), cella.lets_ref('tasks', 'about', 'is about it', 'import'), cella.lets_ref('tasks', 'against', 'is against it', 'task')`)
 
     // Undeclared, the write is refused whole, before any row is kept.
     await su.query('SAVEPOINT undeclared')
-    await assert.rejects(recording([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }]), refused(/stores a Ref from tasks\/\S+ in the role against, which no slice declares for tasks; cella.lets_ref\('tasks', 'against'/))
+    await assert.rejects(recording([{ from: `tasks/${task.id}`, role: 'from', to: [`projects/${p1}`] }]), refused(/stores a Ref from tasks\/\S+ in the role from, which no slice declares for tasks; cella.lets_ref\('tasks', 'from'/))
     await su.query('ROLLBACK TO SAVEPOINT undeclared')
+
+    // A role another slice declared: import's write may not store task's
+    // Refs, and the write is refused whole, naming whose they are.
+    await su.query('SAVEPOINT foreign')
+    await assert.rejects(
+      recording([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }]),
+      refused(/of import:run:record, stores a Ref from tasks\/\S+ in the role against, which task declared; only the writes of task, or of a graft joining it, store it, or import declares a role of its own by cella.lets_ref\('tasks', <role>, <its words>, 'import'\)/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT foreign')
+
+    // A kind or a role is declared once, by one slice: another's
+    // declaration is refused, never taken over.
+    for (const [sql, pattern] of [
+      [`SELECT cella.lets_refer('tasks', 'project')`, /project declares the kind tasks, which task keeps/],
+      [`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'project')`, /project declares the role against of tasks, which task declared/],
+    ] as const) {
+      await su.query('SAVEPOINT owner')
+      await assert.rejects(su.query(sql), refused(pattern))
+      await su.query('ROLLBACK TO SAVEPOINT owner')
+    }
 
     await recording([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`] }])
     const head = (await su.query<{ n: string }>('SELECT n::text FROM cella.head')).rows[0].n
@@ -90,10 +112,10 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     // Restated, a Ref still listed keeps the entry that first stored it,
     // one added takes the restating entry's, and one no longer listed goes.
     const later = String(Number(head) + 1)
-    await su.query(`SELECT cella.restate_refs($1, $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`, `projects/${p2}`] }])])
+    await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`, `projects/${p2}`] }])])
     assert.deepEqual(await pointing('projects', p1), [{ from: `tasks/${task.id}`, role: 'about', entry: head }])
     assert.deepEqual(await pointing('projects', p2), [{ from: `tasks/${task.id}`, role: 'about', entry: later }])
-    await su.query(`SELECT cella.restate_refs($1, $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p2}`] }])])
+    await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p2}`] }])])
     assert.deepEqual(await pointing('projects', p1), [])
 
     // What else is refused, each naming what would allow it.
@@ -105,7 +127,7 @@ test('a write stores the Refs its payload carries, restated by record and role, 
       [{ from: `tasks/${task.id}` }, /carries refs that are no list/],
     ] as const) {
       await su.query('SAVEPOINT shape')
-      await assert.rejects(su.query(`SELECT cella.restate_refs($1, $2)`, [later, JSON.stringify(refs)]), refused(pattern))
+      await assert.rejects(su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [later, JSON.stringify(refs)]), refused(pattern))
       await su.query('ROLLBACK TO SAVEPOINT shape')
     }
 

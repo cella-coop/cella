@@ -1054,6 +1054,10 @@ function registersBy(call, o, fail, found) {
     folds(call, o, fail, found)
     return
   }
+  if (f === 'cella.lets_refer' || f === 'cella.lets_ref') {
+    refers(f, call, o, fail)
+    return
+  }
   if (!registerFns[f]) {
     return
   }
@@ -1088,6 +1092,23 @@ function follows(call, o, fail, found) {
     fail(`registers by cella.lets_follow as ${owner}, not as itself, ${o.name}`)
   }
   found.follows.push({ cause, op, owner: o.name, required: required?.boolval === true })
+}
+
+// `cella.lets_refer(kind, owner)` and `cella.lets_ref(kind, role, label,
+// owner)`: a kind of record a slice keeps and a role its records store
+// Refs in, declared under its own name, each argument a literal, so the
+// reference index ties a role to the slice whose writes store it
+// (architecture.md, "References").
+function refers(f, call, o, fail) {
+  const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
+  if (args.length !== (f === 'cella.lets_ref' ? 4 : 2) || args.includes(undefined)) {
+    fail(`calls ${f} with an argument that is no literal string, which the check cannot see`)
+    return
+  }
+  const name = o.name ?? o.lib
+  if (args.at(-1) !== name) {
+    fail(`registers by ${f} as ${args.at(-1)}, not as itself, ${name}`)
+  }
 }
 
 // `cella.lets_fold(op, version, fn, owner)`: how an action's entry

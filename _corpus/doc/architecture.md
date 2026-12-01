@@ -822,7 +822,13 @@ database, makes it again, entry for entry.
   (`cella.lets_ref(kind, role, label, owner)`), from its migration; an
   entry storing a Ref from a record whose kind and role no slice
   declares, or to a kind none keeps, is refused, naming the Ref and the
-  declaration that would allow it, and the write with it.
+  declaration that would allow it, and the write with it. **A slice
+  stores only its own Refs**: a kind or a role is declared once, by one
+  slice, another's declaration refused and `sql-check` holding the
+  owner a migration names to itself; and an entry storing a Ref in a
+  role is refused unless the slice whose op wrote it declared the role,
+  or joins the slice that did, as a graft running a feat's published
+  write in its own.
 - *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
   The app reads the index only through `cella.linking(kind, id)`, the
   Refs to one record, and the web shell resolves each through its

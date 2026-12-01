@@ -306,6 +306,21 @@ SELECT cella.lets_fold('invoice:invoice:issue', 3, 'invoice_member.' || 'fold(js
   ])
 })
 
+test('a Ref kind or role declared as another, or not by literals, is refused', async () => {
+  const { errors } = await check({
+    'invoice-member': [`SELECT cella.lets_refer('invoices', 'invoice-member');
+SELECT cella.lets_ref('invoices', 'about', 'is about it', 'invoice-member');
+SELECT cella.lets_refer('members', 'member-motion');
+SELECT cella.lets_ref('invoices', 'against', 'is against it', 'invoice');
+SELECT cella.lets_ref('invoices', lower('from'), 'is from it', 'invoice-member');`],
+  })
+  assert.deepEqual(errors.map((e) => e.replace(/^.*?: /, '')), [
+    'registers by cella.lets_refer as member-motion, not as itself, invoice-member',
+    'registers by cella.lets_ref as invoice, not as itself, invoice-member',
+    'calls cella.lets_ref with an argument that is no literal string, which the check cannot see',
+  ])
+})
+
 // Org's core with core's circles, the register, the notary's SQL and one
 // core library, `ledger`, each library's SQL as given. Answers the
 // check's errors and the foreign writes it found.

@@ -27,10 +27,10 @@ export interface Line {
   after: boolean
 }
 
-export function listed(o: Outcome, after = false): Line[] {
+export function listed(o: Outcome, after = false, then = after): Line[] {
   return [
-    { outcome: o, then: after, after },
-    ...o.then.map((t) => ({ outcome: t, then: true, after })),
+    { outcome: o, then, after },
+    ...o.then.flatMap((t) => listed({ ...t, after: undefined }, after, true)),
     ...(o.after ?? []).flatMap((a) => listed(a, true)),
   ]
 }

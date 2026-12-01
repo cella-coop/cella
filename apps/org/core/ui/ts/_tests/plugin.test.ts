@@ -57,3 +57,12 @@ test("an outcome lists what plugins' effects did after it, nested, each with its
     ['no title', true, true],
   ])
 })
+
+test('an outcome lists what reacted to what reacted, however deep, with its reason', () => {
+  const deep: Outcome = { op: 'motion:motion:open', state: 'settled', entry: 1, then: [{ op: 'meeting:item:add', state: 'settled', entry: 2, then: [{ op: 'task:task:create', state: 'refused', verdict: 3, reason: 'no title', then: [] }] }] }
+  assert.deepEqual(listed(deep).map((l) => [l.outcome.entry ?? l.outcome.reason, l.then, l.after]), [
+    [1, false, false],
+    [2, true, false],
+    ['no title', true, false],
+  ])
+})

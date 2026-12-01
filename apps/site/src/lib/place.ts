@@ -5,7 +5,8 @@
 import { STATUSES, type Status } from '../schemas'
 import { siteData } from './text'
 
-const TURN: Status[] = ['error', 'info', 'warning', 'success', 'help']
+// the inks' turn: coral, then sage, blue, amber and purple
+const TURN: Status[] = ['error', 'success', 'info', 'warning', 'help']
 
 /** The custom property of an ink, `--p0` to `--p4`. */
 export const swatch = (ink: Status) => `var(--p${STATUSES.indexOf(ink)})`

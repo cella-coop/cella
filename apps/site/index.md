@@ -120,8 +120,9 @@ and, where it asks with `ghost`, its numeral. So a page lays itself out
 by the order it is written in: down the page the sections trade sides,
 the hero's figure on the right and the first section's on the left,
 words alone keeping to their column on their side, a band's diagram and
-its icon as a figure; the photos take the five inks in turn, home's hero
-the coral and every other page starting a step on for each place it
+its icon as a figure; the photos take the five inks in turn, coral,
+sage, blue, amber and purple, home's hero the coral and every other
+page starting a step on for each place it
 holds in the header's links, so no two pages open alike, a post as its
 blog (`src/lib/place.ts`). A figure bleeds past the column to the
 screen's edge on its outer side, its caption toward that edge, a gutter

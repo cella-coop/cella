@@ -1256,11 +1256,20 @@ query is a `GET` path and each command a `POST`, both described in
 ```
 POST /expense/submit
 Idempotency-Key: 7f3c2a
-{ "expense": "e1" }
+[{ "expense": "e1" }, { "expense": "e2" }]
 
 422
-{ "reason": "no receipt attached", "fix": "Attach a receipt first." }
+{
+  "applied": [],
+  "refused": [
+    { "item": { "expense": "e2" }, "reason": "no receipt attached", "fix": "Attach a receipt first." }
+  ]
+}
 ```
+
+Submit is atomic, so e2's refusal leaves e1 unapplied too, and the
+answer is 422; a call declared `atomic: false` would apply e1 and
+answer 200 with the same shape ([plural calls](#plural-calls)).
 
 ```
 core/shells/rest/       built per coop
@@ -1311,9 +1320,10 @@ you see depends only on your powers in this coop and on your build.
 | Plural | Repeat a flag to act on several items. It prints what applied and what was refused. |
 
 ```
-$ cella expense submit --expense e1 --dry-run
-refused: no receipt attached
-fix: Attach a receipt first.
+$ cella expense submit --expense e1 --expense e2 --dry-run
+applied: none, since submit is all or nothing
+refused: e2: no receipt attached
+  fix: Attach a receipt first.
 ```
 
 ```
@@ -1458,6 +1468,265 @@ motion and revocable by motion, so no one votes on every detail.
 | Support access | A support mandate, granted by motion: scoped to a role, read-only diagnostics or admin, time-limited and revocable, held by named people at the support organisation, who sign in as external identities. Every action is logged. No backdoor, no shared credentials. |
 | One cella | The pipeline is `cella install`, `cella upgrade` and `cella retire`, beside the slices' calls in the same tool. |
 
+## Locales
+
+Jurisdiction, language and formats vary apart, so each has its own
+owner. None of this is built yet but the amount type and its
+allocation; each rule below carries its label. The detail lives in the
+27 Nov streams, *Money carries its currency, and no amount passes
+through a float*, *A coop's jurisdiction sets its base currency, fiscal
+year, rounding and account codes through its pack* and *A person reads
+cella in their own language and formats, and legal documents in the
+jurisdiction's*; this section says only how they fit the axioms.
+
+### Three axes
+
+| Axis | Whose | Decides |
+|---|---|---|
+| Jurisdiction | what it governs: the incorporation, each tax registration, each employment | legal form, statutory funds, chart of accounts, VAT and its rounding, fiscal year, statutory reports, payslip rules, base currency, the language of legal documents |
+| Language | a person, then the org | the shell's words |
+| Formats | a person, from their language | how dates and numbers are shown and typed |
+
+| | |
+|---|---|
+| Attached | A jurisdiction attaches to what it governs, so a second VAT registration or an employment abroad is a row, not a rewrite. |
+| Federated | Several legal entities are several scopes, meeting by federation. |
+| A hierarchy | A jurisdiction is a country, then a state or province, then a locality. |
+
+### Priority markets
+
+The EEA (the EU with Norway, Iceland and Liechtenstein), the UK, the US
+and Canada come first:
+
+| | |
+|---|---|
+| Indirect tax | The EEA's VAT, e-invoicing to EN 16931 over Peppol; the UK's VAT with Making Tax Digital, filed through HMRC's API by a port and a driver; US sales tax by destination, its rates filled by a rate service's driver, no rate tables shipped; Canada's GST or HST with PST or QST. |
+| Currency | EUR, NOK, CHF, ISK (no decimals, the test of the exponent table), GBP, USD and CAD. |
+| Languages | English and French first, then Spanish; French is Quebec's requirement. |
+| Peppol | One network covers the EEA, the UK's public sector and Canada. |
+| Coop law | National in the EEA, societies registered with the FCA under the 2014 act in the UK, state law with Subchapter T in the US, federal and provincial acts in Canada. No open standard models it, so it stays cella's. |
+
+### Jurisdictions in the feats
+
+Core keeps the shared primitives; each feat owns its jurisdiction data
+and rules, keyed by jurisdiction, as each slice owns its messages. No
+pack folder holds a country.
+
+| | |
+|---|---|
+| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/vat`, which exists today, in euros). |
+| Each feat | Its models declare the shape, and each jurisdiction fills it: `capital/shared/models/jurisdictions/fr.ts` holds the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| A pack | `fr` is a registry view of everything tagged `fr` across the tree, not a folder. |
+| Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
+| A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
+
+### Shaken at install
+
+Building is installing ([Composition](#iv-composition)), so a coop's
+build carries only what it uses.
+
+| | |
+|---|---|
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's `app.toml` names none yet. |
+| Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
+| Formats | Never shaken: `Intl` has them all. |
+
+- *proposed* (the registry): an install is refused where an enabled
+  jurisdiction or language lacks data in an installed feat.
+
+### The interest cap
+
+The ceiling on interest paid on members' shares is capital's French
+data, declared once and kept current there, and the rate is the
+statutes' choice within it. A rule refuses a rate above the ceiling
+([rules, enforced twice](#rules-enforced-twice)):
+
+```ts
+// capital/shared/models/jurisdictions/fr.ts
+export const withinCeiling = rule({
+  on: setInterest,
+  // In France, TMO plus 2 points (art. 14), the TMO kept current here.
+  when: s => s.rate.lte(tmo.plus(2)),
+  refuse: { reason: 'above the legal ceiling', fix: 'Choose a rate at or below the ceiling.' },
+})
+```
+
+- *accepted* (no tool yet): the ceiling is the jurisdiction's data, the
+  rate the statutes'. Capital is not on main yet.
+
+### Money
+
+Currency belongs to the document, and an amount alone has no unit.
+
+| | |
+|---|---|
+| Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
+| Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. Today it is cents, a fixed /100, and no currency type exists. |
+| Rounding | `cella.round`, a named mode per jurisdiction, half away from zero by default, VAT per line, rate or document as the jurisdiction says. |
+| Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
+| Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/guards`, ties to the earlier part. |
+
+- *accepted* (no tool yet): every document row and payload carries one
+  currency.
+- *proposed* (`feat-check`): an amount reaches a currency: no
+  `cella.amount` on a table that reaches none ([I. Sealing](#i-sealing)).
+- *proposed* (no tool yet): no float path: no amount parsed or read
+  through a JavaScript number.
+
+### Language
+
+Paraglide JS 2 compiles each message to a typed function. A slice keeps
+its own messages, so a feat still imports no other, and the shell
+gathers them into one project, prefixed by slice. None of
+it is in the tree yet.
+
+| | |
+|---|---|
+| Text | Titles, captions and labels take a branded `Text`, which only a message returns, so a literal fails the type check. |
+| Legal documents | Render in their jurisdiction's language and formats, not the reader's. |
+| A person | Holds their language and formats; the org's language is the default. |
+
+- *proposed* (`cella check strings`, no tool yet): a text node or a
+  literal label is refused, and so is a key missing in an enabled
+  language.
+
+### Standards
+
+The ledger stays cella's own. Standards live only at the edges, each
+in its layer ([where code lives](#where-code-lives)):
+
+| | |
+|---|---|
+| Codecs | `shared/models/codecs/`: a pure mapping of a domain document to and from a standard, as invoice to and from GOBL or UBL, declared by the feat that owns the document. A heavy library, as GOBL is, is a core lib, so its churn before 1.0 stays inside one codec. |
+| Importers | `server/api/importers/`, fed by core's import engine; a UBL importer is one more. |
+| Exports | `server/api/queries/`: a query the shells serve in a format, `GET …/invoice/42?format=ubl`. |
+| Delivery | `server/drivers/peppol/` beside `drivers/pg/`, behind a port, to Peppol or to Verifactu's agency ([drivers](#drivers)). |
+| No standard | Coop law, payroll and filing calendars, which stay cella's to model. |
+
+I/O with something outside cella is a driver, pure translation is a
+codec, and how data gets in or out is the api.
+
+- *proposed* (no tool yet): a codec is pure, I/O with the outside is
+  a driver, and the ledger never stores a standard's shape.
+
+## How others do it
+
+The inspirations, and where cella differs. Each names a product only
+for the idea cella took or left; none is the model. How other business
+software joins two apps:
+
+| | installs as | joins two apps by | extends another by | depends on | who writes |
+|---|---|---|---|---|---|
+| Odoo | addon, `depends` | a link module, `auto_install` once its dependencies are | in place: `_inherit` and `super()` | any module | the ORM: any module, any model |
+| Tryton | module, `depends` | `Pool.register(…, depends=…)` | in place, through `PoolMeta` | any module | the ORM |
+| ERPNext | app, `required_apps` | Link fields and `doc_events` | custom fields and events | any module | the document API |
+| Business Central | extension, `app.json` | table and page extensions, and events | additive, and events; the base is closed | any module | AL records |
+| cella | feat | grafts with their own data, built in once their feats are installed | only its own data | nothing: requirements only | commands, through the notary |
+
+Inspired by Odoo's link modules: a graft joins two feats as a link
+module joins two apps, and a category groups feats as an app category
+does. Its practice bears out three choices: link modules work at
+scale; people belong in core, since it keeps every person and company
+in one table; and invoicing ships with the books. Beyond business
+software:
+
+| | |
+|---|---|
+| A modular monolith | Modules seal their internals and talk through events or APIs, inspired by Spring Modulith; a module there can still depend on another's API, and a feat cannot. |
+| Database per service | Each service owns its data, and work across services runs as a chain of steps or events; cella's feats do so in one process, not over a network. |
+| Extension points | Inspired by Eclipse: a plugin declares an extension point and others contribute extensions, cella's sockets and plugs. |
+| Escalation | A mutual dependency moves up into a component that depends on both (Lakos, *Large-Scale C++ Software Design*, 1996): a graft. Its sibling, demotion, pushes shared code down into a common base: core. |
+
+Where cella differs:
+
+- Feats are sealed. Upgrades hurt where modules extend in place:
+  OpenUpgrade exists to migrate customized Odoo databases, and Business
+  Central moved to extensions that only add and subscribe.
+- Feats never import each other, only require each other at install.
+  No system we know works this way: this is the bet.
+- Membership is part of core, because in a coop, membership is
+  authority; it moves there when it splits ([migration](#migration)),
+  and is a feat until then.
+
+Sources: Odoo's [module manifest](https://www.odoo.com/documentation/18.0/developer/reference/backend/module.html),
+Tryton's [pool](https://docs.tryton.org/7.6/server/ref/pool.html),
+Frappe's [hooks](https://docs.frappe.io/framework/user/en/python-api/hooks),
+Business Central's [AL extensions](https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-dev-overview),
+[Spring Modulith](https://spring.io/projects/spring-modulith),
+[database per service](https://microservices.io/patterns/data/database-per-service.html)
+and [OpenUpgrade](https://github.com/OCA/OpenUpgrade).
+
+## How we get there
+
+### Migration
+
+The design numbers 44 steps. Each ships on its own with `cella check`
+passing, and outside membership's split, schemas, migrations and names
+stay as they are. Grouped, with where each stands:
+
+| Steps | What moves | Where it stands |
+|---|---|---|
+| 1–2 | Faces with filing; membership splits | membership not split yet: it is still a feat ([the tree](#the-tree)) |
+| 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
+| 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | install by motion on main; the per-coop build not yet ([Composition](#iv-composition)) |
+| 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | not yet; no `plugins/` folder ([plugins](#plugins)) |
+| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | not yet ([rules, enforced twice](#rules-enforced-twice)) |
+| 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
+| 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | not yet ([operations](#operations)) |
+| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
+| 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
+| 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |
+| later | Rules a coop adopts by motion written in CEL, sharing the builder's evaluator, compiler and conformance | *proposed* |
+
+### Layers and state
+
+A second track beside the steps. One feat goes end to end first,
+expense, gated by replay equality: the new evolve over the existing log
+must match the database. Then feat by feat.
+
+| Step | What moves | Gate |
+|---|---|---|
+| L1. Layers | a feat's code into `client/`, `server/` and `shared/` | `feat-check` on layers |
+| L2. Ports and drivers | every SQL call behind a port, in `server/drivers/pg` | the feat's tests pass |
+| L3. Rules | today's SQL guards into `rules.ts`, compiled back to the same SQL | conformance |
+| L4. Evolve | today's SQL folds into evolve in `shared/models` | replay equality |
+| L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
+| L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
+
+None has started: every feat still keeps its code under `core/ts/src/`
+and `core/sql/`.
+
+### Today to target
+
+Inside a slice, today's folders map to the layers; [on disk](#on-disk)
+maps the paths above a slice.
+
+| Today, under `core/ts/src/` | Target |
+|---|---|
+| `models/` | `shared/models`, with rules, sockets and the command declarations |
+| `models/actions.ts` | commands declared in `shared/models`, with public, served and atomic |
+| `api/` | `server/api`: commands, queries and importers, plural; plugs and view handles move to `client/api` |
+| `app/`, `components/` | `client/api/views`, mounted by spec, and `client/components` |
+| `handlers/`, `drivers/`, `hooks/` | `server/handlers`, `server/drivers/pg`, `client/hooks` |
+| `core/sql/`, beside `core/ts/` | `server/drivers/pg`, its guards compiled from rules and its folds now evolve |
+| `feat.toml` | kept: a feat's category and requirements, as `app.toml` lists the feats |
+
+### Checks without a tool
+
+The checks labelled *no tool yet* above, and what could hold each:
+
+| Check | Could be held by |
+|---|---|
+| Core is always installed, its feats never retired ([I. Sealing](#i-sealing)) | the registry |
+| Available, installed, retired; retiring a feat retires the joints that need it ([V. Evolution](#v-evolution)) | the registry |
+| A Ref resolves as the viewer ([references](#references)) | the reference index through row-level security, and `cella test` denial |
+| A feat adds a socket only when a joint needs it | `feat-check`, warning on a socket nothing fills |
+| A coop installs feats by motion | the notary, as each pipeline run records its authority |
+| Saved work degrades | `cella test`, an end-to-end retirement |
+| An agent's log entry names its operator | the notary |
+| The Ref guideline, core admission, a plugin's promotion in its own commit | review only, by design |
+
 ## Open
 
 Unplanned, and answered by no clause yet:
@@ -1473,10 +1742,53 @@ Unplanned, and answered by no clause yet:
 - **Per-coop builds**: shells generated from each coop's modules mean
   a build per coop, which a signed native client has to accommodate.
 - **Manifests**: `app.toml` and `feat.toml`, or one `node.toml`.
-- **Where the next state lives**: whether queries read SQL views
-  through the drivers, or tables that evolve keeps up to date.
-- **A graft's decide step**: whether the shell runs it, chaining the
-  steps from sockets, or the feat's handler, calling a socket.
+- **Membership in core**: admitting a member requires shares, so one
+  command spans core and capital; an admission motion carries shares;
+  an employment candidacy pledges shares. And is membership a tenure of
+  the member role in the assembly circle, so core needs no new concept?
+- **Requirements**: which there are besides no invoicing without the
+  books.
+- **Bundles**: whether a category stays the install bundle, or bundles
+  become separate lists.
+- **Retiring a graft**: whether a coop can retire a graft whose feats
+  are installed, as Odoo lets a link module be uninstalled on its own.
+- **Policy**: whether it stays a core feat, or leaves core.
+- **Names**: whether large grafts are named by their feats or by what
+  they do, and whether a schema keeps its feat's name or gains its
+  category as a prefix.
+- **VAT**: whether `vat`, used only by bill and invoice, stays a core
+  lib or becomes a feat.
+- **Capital's grafts and account**: capital-surplus-transaction reads
+  account-transaction and account-surplus, which only a graft joining
+  account may do; keeping account means an account-capital pair, which
+  names each member's capital account in the books, and account in
+  capital's four larger grafts.
+- **Bridges**: how a bridge declares a split weight, a weight column
+  per link or a count-once flag.
+- **Saved dashboard views**: whether they are commands through the
+  notary.
+- **Circle templates**: a bundle a circle adopts, holding sheet schemas,
+  views of standard feats and reports, and core's, since circles are.
+- **Verifactu**: built for the pilot, with Spain, or after it; asked
+  again until 2 Dec ([the question](../update/26-12-01-verifactu-for-the-pilot-is-still-not-decided-by-default-and-is-asked-again-until-2-dec.md)).
+- **UI languages**: which come first. The markets put English and
+  French first, then Spanish; for the Spanish fixture the locale study
+  recommends English and Spanish, then Catalan and French.
+
+Decided since, by default, and reversible until built:
+
+- **State**: two writes are kept from clashing by a version check on
+  append, the load unlocked; queries read SQL views through the
+  drivers; a graft's decide is run by the feat's handler, calling it
+  through a socket; row-level security, never TypeScript, decides who
+  reads a row ([1 Dec](../update/26-12-01-expense-s-state-questions-are-settled-by-today-s-answers-and-its-second-stream-builds-once-the-first-lands.md)).
+- **Currency** sits on the document, not in every value
+  ([money](#money)).
+- **Fixtures**: Lanterne stays French, and a second fixture coop proves
+  Spain's data
+  ([28 Nov](../update/26-11-28-lanterne-stays-french-and-a-second-fixture-coop-proves-spain-s-data.md)),
+  under Spain's state law of cooperatives, Ley 27/1999
+  ([29 Nov](../update/26-11-29-the-spanish-fixture-coop-is-under-spain-s-state-law-of-cooperatives.md)).
 
 ## The tree
 

@@ -57,6 +57,10 @@ const block = (doc: ReturnType<typeof createDoc>, start: string) => {
   return found.id
 }
 
+// The card's Refs the reference index keeps, in the role `embeds`.
+const cardRefs = async () =>
+  (await all<{ to: string }>(`SELECT to_kind || '/' || to_id AS to FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1 AND role = 'embeds' ORDER BY 1`, [card])).map((r) => r.to)
+
 const sameFrontier = (a: Frontier, b: Frontier) =>
   assert.deepEqual([...a].sort((x, y) => x.peer.localeCompare(y.peer)), [...b].sort((x, y) => x.peer.localeCompare(y.peer)))
 
@@ -84,6 +88,11 @@ test('the seed carries the documents over: internal-rules@3 is adopted, the card
   assert.equal(remark.author, malik)
   assert.equal(remark.quote, 'from 4 800 €')
   assert.ok(remark.anchor?.block, 'the comment is anchored to a block by cursors')
+  // Carried in by the founding, whose entry carries rows and not `refs`,
+  // the card is not yet in the reference index: what it embeds shows no
+  // Linked from for it until its next settled write. A follow-up derives
+  // Refs from the carried rows, and flips this.
+  assert.deepEqual(await cardRefs(), [], 'the carried card is not in the index before an edit')
 })
 
 test('two editors\' concurrent Loro updates merge to one document', async () => {
@@ -107,6 +116,7 @@ test('two editors\' concurrent Loro updates merge to one document', async () => 
   assert.equal(a.state, 'settled')
   assert.equal(b.state, 'settled')
   assert.deepEqual([a.entry, b.entry], [2, 3])
+  assert.deepEqual(await cardRefs(), ['motions/m-2026-011'], 'its first edit puts the carried card in the index')
   assert.match(b.value.digest, /^[0-9a-f]{64}$/)
 
   const merged = jcs(await draft(reader(app, malik), card))

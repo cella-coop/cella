@@ -176,6 +176,12 @@ The trigger, `refs` on `cella.log`, is org core's, outside the
 extension: an upgrade script that recreates `cella.log` drops it, so it
 recreates the trigger too.
 
+A record carried in by the founding enters the index at its next
+settled write: the founding's entry carries rows, not `refs`, so until
+then its Refs, and the Linked from they would give, are missing; a
+follow-up derives Refs from the carried rows
+([references](../../../../_corpus/doc/architecture.md#references)).
+
 The index is no state table: the log alone writes it, so a fold makes it
 again entry for entry, and no fold registers it.
 

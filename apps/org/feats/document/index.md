@@ -47,9 +47,13 @@ lock it holds until it commits (`hold`, `holding` in
 so concurrent edits restate in the order the log keeps them, each from
 the draft as the last left it, and two editors each embedding a record,
 or each removing one of two blocks embedding the same one, leave the
-index as the merged draft is. A record's Linked from names the
-documents embedding it; an embed with no record chosen yet, or of a
-kind no slice keeps, is none.
+index as the merged draft is. A document carried in by the founding, as
+Lanterne's rate card, enters the index at its first edit or
+generation: until then its embeds are missing from it, and the records
+it embeds show no Linked from for it; a follow-up derives them from the
+carried rows. A record's Linked from names the documents embedding
+it; an embed with no record chosen yet, or of a kind no slice keeps, is
+none.
 
 ## Generated documents
 

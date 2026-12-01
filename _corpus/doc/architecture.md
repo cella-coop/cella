@@ -815,6 +815,13 @@ its payload, and an empty `to` drops them. The index is no state table:
 the log alone makes it, so a fold, copying the log into a fresh
 database, makes it again, entry for entry.
 
+A record carried in by the founding enters the index at its next
+settled write, whose entry states its Refs: the founding carries rows,
+not `refs`, so until then what it links to and embeds is missing from
+the index, and the records it points at show no Linked from for it, as
+Lanterne's rate card and the motion it embeds. A follow-up derives
+Refs from the carried rows.
+
 - *enforced* (the index at run time; `cella test e2e refs`): **Refs are
   declared.** A slice declares each kind of record it keeps
   (`cella.lets_refer(kind, owner)`) and each role a record of a kind

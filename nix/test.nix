@@ -25,8 +25,13 @@ let
   keys = "/var/lib/cella-keys";
   cella = "${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/bin/cella";
   url = db: "postgresql://postgres@/${db}?host=/run/postgresql";
+  # These VMs may run emulated (TCG), where V8's signal-based wasm bounds
+  # checks have crashed node with SIGSEGV inside wasm code: every node in
+  # them bound-checks wasm explicitly instead. A host on real hardware
+  # keeps the trap handler.
+  nodeOptions = "--disable-wasm-trap-handler";
   # As the cluster's superuser, over its socket.
-  as = cmd: "sudo -u postgres env PGHOST=/run/postgresql ${cmd}";
+  as = cmd: "sudo -u postgres env PGHOST=/run/postgresql NODE_OPTIONS=${nodeOptions} ${cmd}";
   psql = db: sql: as ''psql -X -q -t -A -v ON_ERROR_STOP=1 -d ${db} -c "${sql}"'';
   probe = db: port: as "PGDATABASE=${db} PGUSER=postgres node ${self.packages.${pkgs.stdenv.hostPlatform.system}.cella-org}/share/cella/apps/org/ts/_e2e/probe.ts http://127.0.0.1:${toString port}";
   scope = if kind == "scope" then "scope" else "demo";
@@ -46,6 +51,8 @@ pkgs.testers.runNixOSTest {
       diskSize = 4096;
     };
     environment.systemPackages = [ pkgs.curl pkgs.nodejs ];
+    environment.variables.NODE_OPTIONS = nodeOptions;
+    systemd.globalEnvironment.NODE_OPTIONS = nodeOptions;
 
     # The test's keys, made once before Postgres reads them.
     systemd.services.cella-test-keys = {

@@ -143,7 +143,6 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | A core feat has a feat's anatomy and layers | [I. Sealing](architecture.md#i-sealing) | accepted | fc |
 | Only plugins and grafts name two feats | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A feat's sockets and plugs name only core's types and its own | [I. Sealing](architecture.md#i-sealing), [plugins](architecture.md#plugins) | proposed | fc |
-| A feat requires another only at install, checked when a coop installs feats by motion | [I. Sealing](architecture.md#i-sealing) | accepted | no tool yet; today `circle.install_flaw` refuses an install missing what a feat requires |
 | Core is always installed, and its feats cannot be retired | [I. Sealing](architecture.md#i-sealing) | accepted | no tool yet |
 | A rule's body uses only the builder: no calls, free variables or imports | [I. Sealing](architecture.md#i-sealing), [rules, enforced twice](architecture.md#rules-enforced-twice) | proposed | fc |
 | Every driver passes the conformance suite: TypeScript and SQL agree on every generated state and command | [I. Sealing](architecture.md#i-sealing) | proposed | `cella test` |
@@ -163,6 +162,7 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | A motion decided at an event is refused where the event is below its circle's quorum | [II. Grafting](architecture.md#ii-grafting) | proposed | sc |
 | A plugin that needs memory is promoted to a graft, in its own commit | [II. Grafting](architecture.md#ii-grafting) | proposed | review |
 | Each graft and plugin is tested with exactly its feats installed | [II. Grafting](architecture.md#ii-grafting) | proposed | `cella test` |
+| The shell mounts a feat's views by core's specs, card, collection, page and dashboard | [III. Layering](architecture.md#iii-layering) | proposed | fc |
 | Other slices reach a feat only through its public models, sockets, plugs and view handles | [III. Layering](architecture.md#iii-layering) | proposed | fc |
 | Hooks export only `use*` hooks as values, and their state classes as types; a state class's methods are arrow fields | [III. Layering](architecture.md#iii-layering) | proposed | ui |
 | Calls take and return arrays, and every call has one result shape, what applied and what was refused with its reason and fix | [III. Layering](architecture.md#iii-layering), [plural calls](architecture.md#plural-calls) | proposed | fc |

@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Component } from 'svelte'
 import { plug, plugging, socket } from '../src/models/plugins.ts'
+import { listed, type Outcome } from '../src/models/outcome.ts'
 
 const component = (name: string) => ({ name }) as unknown as Component<any>
 const hours = socket<{ person: string }>('employment', 'hours')
@@ -41,4 +42,18 @@ test('a tie is named by two feats, owner then host, and no two share a name', ()
     () => plugging([{ name: 'timesheet-employment', plugs: [] }, { name: 'timesheet-employment', plugs: [] }]),
     /two plugins are named timesheet-employment/,
   )
+})
+
+test("an outcome lists what plugins' effects did after it, nested, each with its reason", () => {
+  const failed: Outcome = { op: 'task:task:create', state: 'failed', reason: 'no title', then: [] }
+  const settled: Outcome = { op: 'task:task:create', state: 'settled', entry: 12, then: [{ op: 'task:task:tag', state: 'settled', entry: 13, then: [] }], after: [failed] }
+  const host: Outcome = { op: 'meeting:item:agree', state: 'settled', entry: 10, then: [{ op: 'meeting:item:close', state: 'settled', entry: 11, then: [] }], after: [settled] }
+  const lines = listed(host)
+  assert.deepEqual(lines.map((l) => [l.outcome.entry ?? l.outcome.reason, l.then, l.after]), [
+    [10, false, false],
+    [11, true, false],
+    [12, true, true],
+    [13, true, true],
+    ['no title', true, true],
+  ])
 })

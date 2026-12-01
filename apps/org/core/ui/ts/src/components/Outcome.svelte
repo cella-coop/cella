@@ -4,19 +4,20 @@
   import HourglassMedium from 'phosphor-svelte/lib/HourglassMedium'
   import Question from 'phosphor-svelte/lib/Question'
   import X from 'phosphor-svelte/lib/X'
-  import { said, type Outcome } from '../models/outcome.ts'
+  import { listed, said, type Outcome } from '../models/outcome.ts'
   import Icon from './Icon.svelte'
 
   // A write's outcome, floating until dismissed, above the demo's banner:
   // each write it made, by its action's words, what came of it and, if
   // refused, the guard's reason, with where the notary keeps it, quietly;
+  // then what plugins' effects did after it, each with its reason;
   // for a write of several stopped part-way, that those it wrote first
   // stand and only the rest is left to send; and, when no answer came
   // back, that it is unknown.
   let { outcome, ondismiss }: { outcome: Outcome; ondismiss: () => void } = $props()
 
   const icons = { settled: CheckCircle, refused: XCircle, pending: HourglassMedium, failed: XCircle, unknown: Question }
-  const all = $derived([outcome, ...outcome.then])
+  const all = $derived(listed(outcome))
 
   // Escape dismisses the outcome first, before a page's own Escape, such
   // as the detail view's way back, which a handled press leaves alone; an
@@ -35,9 +36,10 @@
 <div class="outcome" role="status" aria-live="polite" data-state={outcome.state}>
   <div class="body">
     <ul>
-      {#each all as o, i}
+      {#each all as line}
+        {const o = $derived(line.outcome)}
         {const s = $derived(said(o))}
-        <li class={o.state} class:then={i > 0}>
+        <li class={o.state} class:then={line.then} class:after={line.after}>
           <Icon icon={icons[o.state]} />
           <span class="what">
             {#if s.label}<span class="label">{s.label}</span>{/if}

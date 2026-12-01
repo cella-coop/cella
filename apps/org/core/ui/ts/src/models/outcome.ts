@@ -17,6 +17,24 @@ export interface Outcome {
   spent?: string[]
 }
 
+// The lines an outcome shows, in order: the write, what reacted to it,
+// then what plugins' effects did once it had committed, each with what
+// reacted to it and what followed it in turn, so a plugin's refusal or
+// failure shows with its reason beside the write it followed.
+export interface Line {
+  outcome: Outcome
+  then: boolean
+  after: boolean
+}
+
+export function listed(o: Outcome, after = false): Line[] {
+  return [
+    { outcome: o, then: after, after },
+    ...o.then.map((t) => ({ outcome: t, then: true, after })),
+    ...(o.after ?? []).flatMap((a) => listed(a, true)),
+  ]
+}
+
 // The op an outcome names when the shell cannot say which write it was.
 export const none = 'none:none:none'
 

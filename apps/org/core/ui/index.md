@@ -981,7 +981,7 @@ draws.
   `fixed` drops both once the list may not change), `Prose`, `Note` (a line that says something, a state or a reason; where nothing is shown, `Empty` says so), `Wording` (a policy's legal wording as it reads, each value marked in it, `{role: print-buyer}`, a chip in the sentence: a role and a power in plain words, an amount as money, a day as a date, the mark its title; `marked` says whether a text marks one), `Row` (items side by side, wrapping; `spaced` sets read-only fields apart), the comment parts
   ([comments](#comments)): `Conversation`, `Message`, `Reactions`,
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
-  (Phosphor, duotone), `Outcome` (the last write's outcome, floating
+  (Phosphor, duotone), `Outcome` (the last write's outcome, with what plugins' effects did after it (`listed`), floating
   until dismissed above the demo's banner: each write by its action's
   words from `@cella/org-actions` (`Approve expense`), what came of it in
   plain words (`Approved`, `Refused`) and, if refused, the guard's reason,

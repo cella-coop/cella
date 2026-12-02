@@ -1,0 +1,136 @@
+// A write's intent on the element it changes, as architecture's
+// immediate intent says: the element shows the intended value the moment
+// the write leaves, says it is pending only past `BUSY` and moves only
+// past `MOTION`, never where the reader prefers reduced motion, and
+// blocks nothing while it waits.
+
+// How long a write may take before its element says it is pending: under
+// it, a write looks instant, and a pending state that flashed would read
+// as a fault.
+export const BUSY = 100
+
+// How long a write may take before its pending state moves: past it, a
+// still element looks stuck.
+export const MOTION = 400
+
+// Where a write stands on its element: `idle` with none under way, then
+// `quiet` while it is young, `busy` past `BUSY` and `moving` past
+// `MOTION`.
+export type Phase = 'idle' | 'quiet' | 'busy' | 'moving'
+
+// What the element shows: the intended value while a write is under way,
+// the confirmed one otherwise, its phase, and why the last write did not
+// stand, if it did not.
+export interface Shown<T> {
+  value: T
+  phase: Phase
+  reason: string | null
+}
+
+// The timers a write's phases run on: the browser's, or a test's own.
+export interface Clock {
+  set(run: () => void, ms: number): unknown
+  clear(timer: unknown): void
+}
+
+export const timers: Clock = {
+  set: (run, ms) => setTimeout(run, ms),
+  clear: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+}
+
+// Whether the element is pending, as `aria-busy` says it, and whether its
+// pending state moves.
+export const busy = (p: Phase): boolean => p === 'busy' || p === 'moving'
+export const moving = (p: Phase): boolean => p === 'moving'
+
+// Phases one element's writes, one intent at a time: `start` shows the
+// intended value at once and times its phases; `settle` ends it. A write
+// started while another is under way supersedes it: the one before is
+// stale from then, and its settling is ignored.
+export class Intent<T> {
+  #confirmed: T
+  #shown: Shown<T>
+  #write = 0
+  #timers: unknown[] = []
+  readonly #clock: Clock
+  readonly #still: () => boolean
+  readonly #change: (s: Shown<T>) => void
+
+  // `still` says whether the reader prefers reduced motion, so a pending
+  // state never moves; `change` hears every change of what is shown.
+  constructor(confirmed: T, change: (s: Shown<T>) => void, still: () => boolean = () => false, clock: Clock = timers) {
+    this.#confirmed = confirmed
+    this.#shown = { value: confirmed, phase: 'idle', reason: null }
+    this.#change = change
+    this.#still = still
+    this.#clock = clock
+  }
+
+  get shown(): Shown<T> {
+    return this.#shown
+  }
+
+  get confirmed(): T {
+    return this.#confirmed
+  }
+
+  // The value the page read, confirmed; shown at once unless a write is
+  // under way, whose intent stands until it settles.
+  confirm(value: T) {
+    this.#confirmed = value
+    if (this.#shown.phase === 'idle') {
+      this.#show({ value, phase: 'idle', reason: this.#shown.reason })
+    }
+  }
+
+  // Starts a write of `value`: shown at once, quiet, and its phases timed.
+  // Returns the write's number, which `settle` and `current` name.
+  start(value: T): number {
+    const write = ++this.#write
+    this.#stop()
+    this.#show({ value, phase: 'quiet', reason: null })
+    this.#timers = [
+      this.#clock.set(() => this.#phase(write, 'busy'), BUSY),
+      this.#clock.set(() => this.#phase(write, this.#still() ? 'busy' : 'moving'), MOTION),
+    ]
+    return write
+  }
+
+  // Whether `write` is still the element's latest.
+  current(write: number): boolean {
+    return write === this.#write
+  }
+
+  // Ends `write`: stood, its value is the confirmed one; refused or failed,
+  // the element returns to the last confirmed value and says why. A write
+  // superseded since is stale, and its settling changes nothing.
+  settle(write: number, why: string | null): boolean {
+    if (!this.current(write)) {
+      return false
+    }
+    this.#stop()
+    if (why === null) {
+      this.#confirmed = this.#shown.value
+    }
+    this.#show({ value: this.#confirmed, phase: 'idle', reason: why })
+    return true
+  }
+
+  #phase(write: number, phase: Phase) {
+    if (this.current(write) && this.#shown.phase !== 'idle') {
+      this.#show({ ...this.#shown, phase })
+    }
+  }
+
+  #stop() {
+    for (const t of this.#timers) {
+      this.#clock.clear(t)
+    }
+    this.#timers = []
+  }
+
+  #show(s: Shown<T>) {
+    this.#shown = s
+    this.#change(s)
+  }
+}

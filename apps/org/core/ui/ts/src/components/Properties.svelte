@@ -4,7 +4,8 @@
   import UsersThree from 'phosphor-svelte/lib/UsersThree'
   import CalendarPlus from 'phosphor-svelte/lib/CalendarPlus'
   import ClockCounterClockwise from 'phosphor-svelte/lib/ClockCounterClockwise'
-  import { editValue, type Prop } from '../models/view.ts'
+  import { editValue, intended, type Prop } from '../models/view.ts'
+  import { pending } from '../attachments/pending.ts'
   import { show } from '../models/format.ts'
   import { none } from '../models/outcome.ts'
   import { mark, record, sections, word } from '../models/drawer.ts'
@@ -131,14 +132,17 @@
   {/if}
 {/snippet}
 
-{#snippet row(label: string, p: Prop)}
+<!-- A row whose write is under way draws its value at once, pending only past 100 ms. -->
+{#snippet row(label: string, given: Prop)}
+  {const i = $derived(given.edit && !('block' in given.edit) ? state.intents[given.edit.field] : undefined)}
+  {const p = $derived(i?.writing && given.edit && !('block' in given.edit) ? intended(given, given.edit, i.value) : given)}
   {const kind = $derived(glyph(p.kind, p.lead ?? p.label))}
   {const icon = $derived(empty(p) ? (p.glyph ?? kind) : mark(p, kind, UsersThree))}
   {const lead = $derived(empty(p) ? undefined : word(p))}
   {#snippet shown()}{@render value(p)}{/snippet}
   {#if p.edit}
-    {#snippet editor()}{#if p.edit}<PropEdit edit={p.edit} label={p.label} />{/if}{/snippet}
-    <li>
+    {#snippet editor()}{#if p.edit}<PropEdit edit={p.edit} label={p.label} intent={state.intent} />{/if}{/snippet}
+    <li {@attach pending(!!i?.writing)}>
       <Field bare live {label} {icon} {lead} href={p.href} {editor} open={state.fresh === p.label} onclose={() => (state.fresh = null)} children={shown} />
     </li>
   {:else}
@@ -213,6 +217,22 @@
   .blank,
   .add {
     color: var(--text-subtle);
+  }
+  /* A row whose write is under way past 100 ms, quietly pending; past
+     400 ms it breathes, unless the reader prefers reduced motion. */
+  .props li:global([aria-busy='true']) {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .props li:global([data-moving]) {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.4;
+    }
   }
   /* Add property is a row as any: its button fills it, its plus in the
      icons' box. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { useEdit } from '../hooks/useEdit.ts'
   import { useWrites } from '../hooks/useWrites.ts'
+  import type { IntentState } from '../hooks/IntentState.svelte.ts'
   import { took } from '../post.ts'
   import { stash, unstash, propertyDraftId } from '../hooks/drafts.svelte.ts'
   import { editValue, type Edit, type Editor } from '../models/view.ts'
@@ -11,7 +12,9 @@
   // The body of a property's popover: the editor its kind asks for, or
   // the slice's own, and the write the choice goes through, as a form
   // posts it; the page reads again once it settles.
-  let { edit, label }: { edit: Edit | Editor; label: string } = $props()
+  // `intent` holds each field's write under way, which its row draws at
+  // once, before the server answers.
+  let { edit, label, intent }: { edit: Edit | Editor; label: string; intent?: (field: string, confirmed: string) => IntentState<string> } = $props()
 
   const writes = useWrites()
   const uid = $props.id()
@@ -34,7 +37,8 @@
     const fields: [string, string][] = [[e.field, value], ...(e.extra ?? [])]
     const id = propertyDraftId(writes.actor, writes.copy, location.pathname, e.field)
     const tok = stash(id, write, fields, editValue(e))
-    const answer = await writes.shown(writes.send(write, fields))
+    const posting = () => writes.send(write, fields)
+    const answer = intent ? await writes.intend(intent(e.field, editValue(e)), value, posting) : await writes.shown(posting())
     if (took(answer) || ('done' in answer && answer.done && answer.done.state !== 'unknown')) {
       unstash(id, tok)
     }
@@ -79,7 +83,9 @@
       class="field"
       onsubmit={(ev) => {
         ev.preventDefault()
-        commit(edit, s.typed ?? text(edit)).then(close)
+        // The row takes the value at once; the popover need not wait.
+        commit(edit, s.typed ?? text(edit))
+        close()
       }}
     >
       <!-- svelte-ignore a11y_autofocus -->

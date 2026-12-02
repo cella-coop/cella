@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -256,9 +256,9 @@ draws.
   loads the invitee's own page afresh, reading nothing again first. A
   browser holding no device of its own reads why, collapsed, below the
   members; a key made here for its person to enrol from a device they
-  hold sits under its own disclosure too. Until the
-  browser runs the page's script, their buttons read as busy, since a
-  click before it would do nothing.
+  hold sits under its own disclosure too. Their buttons are pending as
+  any write's are, past 100 ms of the browser taking the invitation
+  up.
 - `Popover`: the one popover and menu, opened from its trigger in the
   top layer (native `popover`), so nothing clips it: Escape and a click
   outside close it and focus returns to the trigger; anchored by CSS
@@ -897,8 +897,9 @@ draws.
   affirmative choice, as a vote's Consent, in the positive ink, filled as
   `danger` is), `quiet` or `subtle`, an icon before its words (`lead`),
   or its `icon` alone, small and square; a link with `href`; the submit
-  of a form drawn elsewhere by its id (`form`); `busy`
-  keeps its focus and reads as unavailable; `refused`, why the reader
+  of a form drawn elsewhere by its id (`form`); `busy`, its write under
+  way, keeps its focus and takes a press, `aria-busy` only past 100 ms
+  and breathing past 400 ms (`pending`, [immediate intent](#immediate-intent)); `refused`, why the reader
   may not make the write it makes, as the server judged it before, draws
   it unavailable, `aria-disabled` and kept focusable, a press doing
   nothing, with the reason as its tooltip (`tip`) and its description; a filled tone, `primary`,
@@ -1622,6 +1623,25 @@ what was typed and asks for a reload before it is sent again. The devices are ke
 `hooks/kept.svelte.ts` (`keep`, `kept`, `held`), each private key a
 CryptoKey the browser made, or derived for a fixture member, never
 exported.
+
+### Immediate intent
+
+A write answers at once, as [immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent) says,
+and the kit's write path paces it for every slice. `WriteState`'s
+`intend(intent, value, posting)` posts a write to one element, whose
+`IntentState` (`models/intent.ts`'s `Intent`) shows the intended value
+the moment it leaves, is `busy` only past `BUSY`, 100 ms, and `moving`
+only past `MOTION`, 400 ms, never where the reader prefers reduced
+motion, and settles to the value it wrote once it stands. A drawer's
+property (`Properties`, `PropEdit`) draws the value chosen at once,
+its popover closing without waiting, and its row is pending past
+100 ms. The `pending(on)` attachment paces any element the same way,
+setting `aria-busy` past 100 ms and `data-moving` past 400 ms, which
+its style animates only under `prefers-reduced-motion: no-preference`:
+`Button`'s `busy` and a comment's send use it, and a setting says
+Saving… only past 100 ms. Nothing disables a form or the page while a
+write waits.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card

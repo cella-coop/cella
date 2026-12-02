@@ -88,6 +88,21 @@ export interface Edit {
 // says whether the field moved under a kept draft meanwhile.
 export const editValue = (e: Edit): string => (Array.isArray(e.current) ? e.current.join(', ') : (e.current ?? ''))
 
+// A property as a write under way would leave it, `value` as its edit
+// posts it, drawn at once while the write waits: the people chosen, a
+// lifecycle's state as it is, other choices by their labels, a day or
+// what was typed as it is.
+export function intended(p: Prop, e: Edit, value: string): Prop {
+  const chosen = value.split(',').filter(Boolean)
+  if (p.people) {
+    return { ...p, people: chosen }
+  }
+  if (e.kind === 'pick' && !p.states) {
+    return { ...p, value: chosen.map((v) => e.options?.find((o) => o.value === v)?.label ?? v).join(', ') }
+  }
+  return { ...p, value }
+}
+
 // A property whose edit is a slice's own: a block drawn in its popover,
 // given its data, closing it through `close`.
 export interface Editor<D = any> {

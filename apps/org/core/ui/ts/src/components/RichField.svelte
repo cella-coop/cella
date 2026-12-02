@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { Trigger } from '../models/rich.ts'
   import type { Suggest } from '../hooks/RichState.svelte.ts'
+  import { pending } from '../attachments/pending.ts'
   import { useForm } from '../hooks/useForm.ts'
   import { useRich } from '../hooks/useRich.ts'
   import { ArrowUp } from '../icons.ts'
@@ -87,7 +88,7 @@
     {@attach rich.attach}
   ></div>
   {#if send}
-    <button type="submit" class="send" class:ready={!rich.blank} title="{send} (Ctrl-Enter)" aria-label={send} disabled={rich.blank} aria-busy={form.pending}>
+    <button type="submit" class="send" class:ready={!rich.blank} title="{send} (Ctrl-Enter)" aria-label={send} disabled={rich.blank} {@attach pending(form.pending)}>
       <Icon icon={ArrowUp} weight="regular" />
     </button>
   {/if}
@@ -247,9 +248,21 @@
   .send.ready:hover {
     filter: brightness(0.94);
   }
-  .send[aria-busy='true'] {
+  .send:global([aria-busy='true']) {
     opacity: 0.6;
     cursor: progress;
+  }
+  /* Pending past 400 ms, it breathes, unless the reader prefers reduced
+     motion, which never sets `data-moving`; the media query holds it too. */
+  @media (prefers-reduced-motion: no-preference) {
+    .send:global([data-moving]) {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.35;
+    }
   }
   .href {
     display: flex;

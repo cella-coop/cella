@@ -2,6 +2,7 @@ import { onMount } from 'svelte'
 import type { Outcome } from '../models/outcome.ts'
 import { lost, post, took, type Answer } from '../post.ts'
 import { reconcile, watch } from './drafts.svelte.ts'
+import type { IntentState } from './IntentState.svelte.ts'
 
 // A remote command's call, whose answer may carry the queries it asks
 // refreshed (`updates`), as SvelteKit's are.
@@ -43,6 +44,9 @@ export interface Route {
 // the page's queries asked for, so the outcome comes back with them in
 // one flight; the shell's own counts are read again after a write that
 // took or reached a verdict, as the route says.
+// Why a write did not stand, as its outcome says.
+const reason = (a: Answer): string => ('done' in a ? a.done?.reason : undefined) || 'the change was not made'
+
 export class WriteState {
   done = $state<Outcome | null>(null)
   #route: (() => Route) | null = null
@@ -141,6 +145,17 @@ export class WriteState {
     if ('done' in answer && answer.done) {
       this.done = answer.done
     }
+    return answer
+  }
+
+  // A write of `value` to the element `intent` holds, posted by `posting`
+  // (a `send` or a `post` of this page): the element shows the value at
+  // once and is pending only past 100 ms; once the answer comes it stands,
+  // or the element returns to the value last confirmed and says why.
+  async intend<T>(intent: IntentState<T>, value: T, posting: () => Promise<Answer>): Promise<Answer> {
+    const write = intent.intent.start(value)
+    const answer = await this.shown(posting())
+    intent.intent.settle(write, took(answer) ? null : reason(answer))
     return answer
   }
 

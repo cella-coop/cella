@@ -1,4 +1,5 @@
 import { direct, posted, proposal, saving, type Decider, type Proposal, type Setting } from '../models/settings.ts'
+import { BUSY } from '../models/intent.ts'
 import { took, type Answer } from '../post.ts'
 import type { WriteState } from './WriteState.svelte.ts'
 import type { BasketState } from './BasketState.svelte.ts'
@@ -151,13 +152,18 @@ export class SettingsState {
       return
     }
     this.#flying.add(flight)
-    for (const o of changed) {
-      this.#mark(o.name, { state: 'saving' })
-    }
+    // The field shows what was typed at once, and says it is saving only
+    // past 100 ms, so a quick save never flashes.
+    const late = setTimeout(() => {
+      for (const o of changed) {
+        this.#mark(o.name, { state: 'saving' })
+      }
+    }, BUSY)
     let answer: Answer | null = null
     try {
       answer = await this.#writes.shown(this.#writes.send(write, Object.entries(sent)))
     } finally {
+      clearTimeout(late)
       this.#flying.delete(flight)
       const stood = !!answer && took(answer)
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined

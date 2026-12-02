@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component, Snippet } from 'svelte'
+  import { pending } from '../attachments/pending.ts'
   import { tip } from '../attachments/tip.ts'
   import Icon from './Icon.svelte'
 
@@ -37,7 +38,8 @@
     // drawn after its words in capitals; never part of its name, which
     // its words alone are.
     kbd?: string
-    // Its action is under way: it keeps focus but reads as unavailable.
+    // Its write is under way: it keeps focus and takes a press, and says
+    // it is pending only past 100 ms, moving past 400 ms (`pending`).
     busy?: boolean
     // Nothing to do yet, as a form with nothing changed.
     disabled?: boolean
@@ -71,8 +73,8 @@
     {title}
     onclick={press}
     {disabled}
-    aria-busy={busy}
-    aria-disabled={busy || !!refused}
+    {@attach pending(busy)}
+    aria-disabled={!!refused}
     aria-describedby={refused ? `${id}-why` : undefined}
     aria-label={ariaLabel}
     aria-keyshortcuts={kbd}
@@ -249,9 +251,21 @@
     opacity: 0.5;
     cursor: default;
   }
-  .button[aria-busy='true'] {
+  .button:global([aria-busy='true']) {
     opacity: 0.6;
     cursor: progress;
+  }
+  /* Pending past 400 ms, it breathes, unless the reader prefers reduced
+     motion, which never sets `data-moving`; the media query holds it too. */
+  @media (prefers-reduced-motion: no-preference) {
+    .button:global([data-moving]) {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.35;
+    }
   }
   /* Refused before it is pressed: drawn as a disabled one is, and kept
      focusable, so the keyboard reaches its tooltip. */

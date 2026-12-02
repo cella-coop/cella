@@ -136,7 +136,7 @@ export async function load(browser: Browser, base: string, path: string, cookies
       broke(r, r.failure()?.errorText ?? 'failed')
     })
     page.on('response', (r) => r.status() >= 400 && broke(r.request(), `answered ${r.status()}`))
-    const response = await page.goto(base + path)
+    const response = await Promise.race([page.goto(base + path), failing])
     // A route measured is the route loaded and drawn, never the sign-in a
     // session that ended sends it to, nor an error a read threw, which a
     // page's boundary draws (`data-failed`) as fast as it fails.

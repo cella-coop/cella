@@ -174,3 +174,12 @@ pub fn brand(repo: &Repo, steps: &Steps) -> Result {
     cmd.arg(&repo.root);
     steps.run("brand", &mut [cmd], last_line)
 }
+
+/// Records an expansion of the public contracts in apps/org/public.json,
+/// refusing a public op, or a member of its request, that went or changed.
+pub fn public(repo: &Repo, steps: &Steps) -> Result {
+    repo.install(steps)?;
+    let mut cmd = repo.node("public.mjs");
+    cmd.arg(&repo.root);
+    steps.run("public", &mut [cmd], last_line)
+}

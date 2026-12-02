@@ -176,6 +176,10 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
+    /// Record an expansion of the public contracts in apps/org/public.json, refusing a public op or request member that went or changed
+    Public,
+
+    #[cfg(feature = "dev")]
     /// Write the brand's tokens, fonts, mark, wordmark and icons from packages/brand/house.json
     Brand,
 

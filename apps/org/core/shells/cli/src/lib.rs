@@ -127,6 +127,8 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         #[cfg(feature = "dev")]
         Command::Registry { app } => check::registry(&Repo::find()?, &steps, app.as_deref()),
         #[cfg(feature = "dev")]
+        Command::Public => check::public(&Repo::find()?, &steps),
+        #[cfg(feature = "dev")]
         Command::Brand => check::brand(&Repo::find()?, &steps),
         #[cfg(feature = "dev")]
         Command::Site { command } => site::run(&Repo::find()?, &steps, command),

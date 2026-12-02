@@ -72,22 +72,19 @@ function compiler() {
 
 // A type written out whole, as the compiler sees it: a named interface's
 // members spelled out, so a change to one changes what it reads.
-function spell(ts, checker, type, at, seen = new Set(), depth = 0) {
+function spell(ts, checker, type, at, seen = new Set()) {
   const flags = type.getFlags()
-  if (depth > 8) {
-    return '…'
-  }
   if (type.isUnion()) {
-    return `(${type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' | ')})`
+    return `(${type.types.map((t) => spell(ts, checker, t, at, seen)).sort().join(' | ')})`
   }
   if (type.isIntersection()) {
-    return `(${type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' & ')})`
+    return `(${type.types.map((t) => spell(ts, checker, t, at, seen)).sort().join(' & ')})`
   }
   if (!(flags & ts.TypeFlags.Object)) {
     return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
   }
   if (checker.isArrayType(type) || checker.isTupleType(type)) {
-    const args = checker.getTypeArguments(type).map((t) => spell(ts, checker, t, at, seen, depth + 1))
+    const args = checker.getTypeArguments(type).map((t) => spell(ts, checker, t, at, seen))
     return checker.isArrayType(type) ? `${args[0]}[]` : `[${args.join(', ')}]`
   }
   if (type.getCallSignatures().length) {
@@ -97,18 +94,18 @@ function spell(ts, checker, type, at, seen = new Set(), depth = 0) {
     return '↺'
   }
   const inner = new Set(seen).add(type)
-  return `{ ${members(ts, checker, type, at, inner, depth + 1)
+  return `{ ${members(ts, checker, type, at, inner)
     .map(([k, v]) => `${k}: ${v}`)
     .join('; ')} }`
 }
 
 // A type's members, each name (`?` if optional) and its type spelled out.
-function members(ts, checker, type, at, seen = new Set(), depth = 0) {
+function members(ts, checker, type, at, seen = new Set()) {
   const props = checker.getPropertiesOfType(type).map((p) => [
     p.getName() + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
-    spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen, depth),
+    spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen),
   ])
-  const index = checker.getIndexInfosOfType(type).map((i) => [`[${checker.typeToString(i.keyType)}]`, spell(ts, checker, i.type, at, seen, depth)])
+  const index = checker.getIndexInfosOfType(type).map((i) => [`[${checker.typeToString(i.keyType)}]`, spell(ts, checker, i.type, at, seen)])
   return [...props, ...index].sort((a, b) => (a[0] < b[0] ? -1 : 1))
 }
 
@@ -338,7 +335,7 @@ function main(argv) {
   }
   if (check) {
     if (added.length) {
-      console.error(`${added.join(', ')}: public and not yet fingerprinted; \`node tools/public.mjs\` records the expansion`)
+      console.error(`${added.join(', ')}: public and not yet fingerprinted; \`cella public\` records the expansion`)
       process.exit(1)
     }
     console.log(`public: ${Object.keys(prints).length} ops fingerprinted, none changed`)

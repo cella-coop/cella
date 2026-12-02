@@ -82,6 +82,13 @@ test('a union inside an array and an array inside a union fingerprint apart', ()
   assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
 })
 
+test('a member changed however deep it sits changes its fingerprint', () => {
+  const deep = (leaf) => `title: ${'{ a: '.repeat(12)}${leaf}${' }'.repeat(12)}; due?: string`
+  const a = fingerprint(tree({ fresh: deep('string') }).repo).prints
+  const b = fingerprint(tree({ fresh: deep('number') }).repo).prints
+  assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
+})
+
 test('a new public op is an expansion even where its request has no member', () => {
   const was = fingerprint(tree().repo).prints
   assert.deepEqual(compare(was, { ...was, 'task:task:ping': {} }), { broken: [], added: ['task:task:ping'] })
@@ -110,7 +117,7 @@ test('the check asks to record an expansion, writing records it, and a change is
   const { repo, write } = tree()
   let r = run(repo, '--check')
   assert.equal(r.status, 1)
-  assert.match(r.stderr, /not yet fingerprinted; `node tools\/public.mjs` records the expansion/)
+  assert.match(r.stderr, /not yet fingerprinted; `cella public` records the expansion/)
   assert.equal(run(repo).status, 0)
   assert.equal(run(repo, '--check').status, 0)
   const recorded = readFileSync(join(repo, 'apps/org/public.json'), 'utf8')

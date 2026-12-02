@@ -98,6 +98,19 @@ test('a recursive request member, a Json, is fingerprinted, and a change to it s
   assert.notEqual(a.prints['task:task:create'].due, b.prints['task:task:create'].due)
 })
 
+test('a back-reference names the ancestor it returns to', () => {
+  const pair = (next) => `title: string; due?: A }\ninterface A { kind: 'a'; next: B }\ninterface B { kind: 'b'; next: ${next} }\nexport interface Unused {`
+  const a = fingerprint(tree({ fresh: pair('A') }).repo).prints
+  const b = fingerprint(tree({ fresh: pair('B') }).repo).prints
+  assert.notEqual(a['task:task:create'].due, b['task:task:create'].due)
+})
+
+test('a guard registered in lower case, its columns reordered and its function cast, still reaches', () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  write('apps/org/grafts/report-task/sql/001-report-task.sql', "insert into cella.guard (owner, fn, op) values\n  ('report-task', 'report_task.creates(jsonb)'::regprocedure, 'task:task:create');\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
+})
+
 test('a public list outside the slice its file exports marks nothing', () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')

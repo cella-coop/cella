@@ -48,16 +48,52 @@ function walk(dir, pick, out = []) {
   return out
 }
 
+// The rows a VALUES list holds, each its values in order, a quoted
+// literal's text, a cast after it dropped: `('a', 'b'::regprocedure)`.
+function rows(values) {
+  const out = []
+  let row = null
+  let depth = 0
+  for (let i = 0; i < values.length; i++) {
+    const c = values[i]
+    if (c === "'") {
+      let j = i + 1
+      let text = ''
+      while (j < values.length && !(values[j] === "'" && values[j + 1] !== "'")) {
+        text += values[j] === "'" ? (j++, "'") : values[j]
+        j++
+      }
+      row?.push(text)
+      i = j
+    } else if (c === '(') {
+      depth++
+      if (depth === 1) {
+        row = []
+      }
+    } else if (c === ')') {
+      depth--
+      if (depth === 0 && row) {
+        out.push(row)
+        row = null
+      }
+    }
+  }
+  return out
+}
+
 // The ops other slices guard on: each `cella.guard` row whose owner is
-// not the op's feat.
+// not the op's feat, its columns in any order and its keywords in any case.
 export function guarded(repo) {
   const out = []
   for (const file of walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))) {
-    const text = readFileSync(file, 'utf8')
-    for (const m of text.matchAll(/INSERT INTO cella\.guard\s*\(op,\s*fn,\s*owner\)\s*VALUES([^;]*);/g)) {
-      for (const row of m[1].matchAll(/\(\s*'([^']+)'\s*,\s*'[^']*'\s*,\s*'([^']+)'\s*\)/g)) {
-        if (feat(row[1]) !== row[2]) {
-          out.push({ op: row[1], by: row[2], how: 'guards on' })
+    const text = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
+    for (const m of text.matchAll(/insert\s+into\s+(?:"?cella"?)\.(?:"?guard"?)\s*\(([^)]*)\)\s*values([^;]*);/gi)) {
+      const cols = m[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase())
+      for (const row of rows(m[2])) {
+        const op = row[cols.indexOf('op')]
+        const by = row[cols.indexOf('owner')]
+        if (op && by && feat(op) !== by) {
+          out.push({ op, by, how: 'guards on' })
         }
       }
     }
@@ -72,15 +108,16 @@ function compiler() {
 
 // A type written out whole, as the compiler sees it: a named interface's
 // members spelled out, so a change to one changes what it reads.
-function spell(ts, checker, type, at, seen = new Set()) {
+function spell(ts, checker, type, at, seen = []) {
   const flags = type.getFlags()
   // A type met again on its own path, as a recursive `Json` is, is
-  // spelled as a return to it.
+  // spelled as a return to the ancestor it is, by how many steps up.
   if (type.isUnionOrIntersection() || flags & ts.TypeFlags.Object) {
-    if (seen.has(type)) {
-      return '↺'
+    const back = seen.lastIndexOf(type)
+    if (back >= 0) {
+      return `↺${seen.length - back}`
     }
-    seen = new Set(seen).add(type)
+    seen = [...seen, type]
   }
   if (type.isUnion()) {
     return `(${type.types.map((t) => spell(ts, checker, t, at, seen)).sort().join(' | ')})`
@@ -111,7 +148,7 @@ function spell(ts, checker, type, at, seen = new Set()) {
 }
 
 // A type's members, each name (`?` if optional) and its type spelled out.
-function members(ts, checker, type, at, seen = new Set()) {
+function members(ts, checker, type, at, seen = []) {
   const props = checker.getPropertiesOfType(type).map((p) => [
     p.getName() + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
     spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen),

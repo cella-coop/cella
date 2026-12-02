@@ -375,9 +375,19 @@ its public models and its api.**
 
 **A contract expands, migrates or contracts, never changes in place.**
 
+- *enforced* (`cella check public`; `public.test.mjs`): **public
+  contracts only expand.** A domain event or command another slice
+  guards on, runs or reacts to is marked public in its feat's slice
+  (`public`), and each public op's request, its TypeScript type as the
+  compiler sees it, a named type's members spelled out, is fingerprinted
+  member by member into the committed `apps/org/public.json`. A public
+  op that goes, or a member of its request that goes or changes type, is
+  refused; a new op or member is an expansion, which `node
+  tools/public.mjs` records. A contract that must change contracts by
+  hand, in a commit of its own.
 - *proposed* (`feat-check`): every domain event carries a version, and
   every version ever written is frozen. A public one adds only that
-  other slices may depend on its latest shape, which is fingerprinted.
+  other slices may depend on its latest shape.
 - *proposed* (the registry): a feat with entries in the log cannot be
   left out of the build, only retired.
 - *proposed* (`cella test`): conformance replays a fixture log through
@@ -979,7 +989,7 @@ transaction is a graft.
 | Contracts only | Of its owner and host it imports only their contracts, and depends on no graft. Its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, the host's sockets) and `/server` (the owner's api, the host's public domain events), are *accepted*. |
 | Owner's writes | It writes only through the owner's published writes, as the acting person. |
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
-| Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted (*proposed*, [Evolution](#v-evolution)). Today a host declares the ops of its public writes in its slice's `public`. What the shells expose is a separate flag, served. |
+| Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |
 | No memory | `sql-check` refuses SQL in `plugins/`, `feat-check` commands, handlers or state there, and `writes` any write its TypeScript makes. |
 | Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
 
@@ -1687,7 +1697,7 @@ stay as they are. Grouped, with where each stands:
 | 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
-| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)); not yet: any plugin, the generated barrels, custom fields, public contracts' fingerprints, attachments and posting ([plugins](#plugins)) |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | not yet ([rules, enforced twice](#rules-enforced-twice)) |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |

@@ -330,10 +330,13 @@ its public models and its api.**
 
 **A contract expands, migrates or contracts, never changes in place.**
 
-- *proposed*: the checker fingerprints every contract and refuses a
-  change that alters or removes a member a dependent still uses; a
-  contract change is planned as an expand, one migration per dependent,
-  each its own lane, and a contract once all have landed.
+- *enforced* (`cella check public`): **public contracts only expand.**
+  An op another slice guards on, runs or reacts to is marked public in
+  its feat's slice (`public`); each public op's request is fingerprinted
+  member by member in `apps/org/public.json`, and a member that goes or
+  changes type is refused. `node tools/public.mjs` records an
+  expansion. A contract change is planned as an expand, one migration
+  per dependent, each its own lane, and a contract once all have landed.
 - *convention*: a core's contract is the costliest to change, since its
   whole subtree depends on it; keep core small.
 - *accepted*: after launch, data changes the same way: add, backfill,

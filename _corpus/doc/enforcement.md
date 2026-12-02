@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 # Enforcement
@@ -19,8 +19,8 @@ negative tests.
 `tools/feat-check.mjs`, which calls `tools/sql-check.mjs`,
 `tools/powers.mjs`, `tools/writes.mjs`, `tools/ui-check.mjs`, `tools/tabs.mjs` and
 `tools/states.mjs`;
-`cella check fixtures` runs `tools/fixture-check.mjs`, and `cella check
-pruned` builds core alone by `tools/prune.mjs`. `cella migrate` refuses
+`cella check fixtures` runs `tools/fixture-check.mjs`, `cella check
+public` `tools/public.mjs`, and `cella check pruned` builds core alone by `tools/prune.mjs`. `cella migrate` refuses
 by `tools/migrations.mjs` as it runs. `cella test tools`
 runs their negative tests in `tools/_tests/`, and `cella test e2e` the
 end-to-end tests in `apps/org/core/shells/web/_e2e/` that prove a refusal made at
@@ -56,6 +56,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A package exports only its surface, each export's target in the layer its key names | [III. Layering](architecture.md#iii-layering), [inside a package](architecture.md#inside-a-package) | fc, the exports and their targets | `T/tree.test.mjs`: an export of `./internal`; an export whose target leaves its layer |
 | Nothing re-exports around the tree | [III. Layering](architecture.md#iii-layering) | fc, "re-exports", each import resolved through the dependency's alias and the package's `imports`, a conditional entry through every target it names | `T/tree.test.mjs`: a module that re-exports another package, by `export … from` or by exporting a name it imported; a re-export through an aliased dependency; a re-export through a conditional `#` import whose later target names another package |
 | Each coop's shell is built from its `app.toml`, and the registry refuses a feat or graft the tree lacks, a `builtin` feat left out, a graft without its feats, and a graft whose feats are all installed left out | [IV. Composition](architecture.md#iv-composition) | `cella check registry` (`tools/registry.mjs --check`), which also refuses a registry `app.toml` no longer makes; a missing plug or bridge no tool sees, since none exists yet | `T/registry.test.mjs`: an unknown feat and graft, a feat named twice, a `builtin` feat left out, a graft named without a feat it joins, a graft of SQL alone left out, each refused naming what fixes it; a namespace part and a port-taking slice written, and a graft with no client side kept off the client's registry |
+| Public contracts only expand: an op another slice guards on, runs or reacts to is marked public by its feat, and no public op, nor a member of its request, goes or changes type | [V. Evolution](architecture.md#v-evolution) | `cella check public` (`tools/public.mjs --check`), each public op's request as the compiler sees it fingerprinted member by member in `apps/org/public.json`; an expansion is recorded by `node tools/public.mjs` | `T/public.test.mjs`: an op guarded on, run and reacted to while unmarked, a mark outside its op's feat, a public op nothing reads, a member gone, one changed through a named type, and a public op gone, each refused; a new member asked to be recorded, and a change refused when writing too |
 | Only a shell imports a slice's app | [III. Layering](architecture.md#iii-layering), [IV. Composition](architecture.md#iv-composition) | fc, "only a shell imports" | `T/tree.test.mjs`: a feat importing another's app; a graft importing a feat's app through a `#` import; a feat importing another's app through a conditional `#` import whose `default` names it |
 | A server or client layer imports only the layers inside it | [inside a package](architecture.md#inside-a-package) | fc, by each file's path and each import's; ui refuses a client import of a server layer | `T/tree.test.mjs`: a model importing a handler; a handler importing a driver; a hook importing a component; `T/ui.test.mjs`: a client import of a server layer |
 | A graft is named in order and declared by a feat it joins; a feat's name has no hyphen | [where a graft sits](architecture.md#where-a-graft-sits) | fc | `T/tree.test.mjs`: a graft out of order; a graft no feat it joins declares; a feat named with a hyphen |
@@ -170,7 +171,7 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | No string keys: every reference across slices, to a view, a domain event or a socket, is an import | [IV. Composition](architecture.md#iv-composition) | proposed | ui |
 | Every pipeline run records the authority it used: a motion, a mandate or an upgrade policy | [IV. Composition](architecture.md#iv-composition) | proposed | the notary |
 | An install is refused where an enabled jurisdiction or language lacks data in an installed feat | [IV. Composition](architecture.md#iv-composition) | proposed | the registry |
-| Every domain event carries a version, every version ever written is frozen, and a public one's latest shape is fingerprinted | [V. Evolution](architecture.md#v-evolution) | proposed | fc |
+| Every domain event carries a version, and every version ever written is frozen | [V. Evolution](architecture.md#v-evolution) | proposed | fc |
 | A feat with entries in the log cannot be left out of the build, only retired | [V. Evolution](architecture.md#v-evolution) | proposed | the registry |
 | Conformance replays a fixture log through every upcaster chain | [V. Evolution](architecture.md#v-evolution) | proposed | `cella test` |
 | A feat is available, installed or retired, never erased; retired, it is built read-only | [V. Evolution](architecture.md#v-evolution) | accepted | no tool yet |

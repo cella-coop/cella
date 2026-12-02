@@ -40,10 +40,14 @@ export type Budget = { ready: number; js: number; reads: number }
 // Records, in the page, when the root layout marked it hydrated, its
 // largest paint so far, and when its script asked for each fetch, as it
 // asked, never as it was answered, so a read still on its way when the
-// page is measured counts.
-const watch = () => {
-  const w = window as unknown as { __ready?: number; __lcp?: number; __fetches: number[] }
+// page is measured counts. Its resource-timing buffer holds `entries`,
+// past the browser's 250, so each script of a heavy route is counted;
+// one that filled it all the same is marked full, its entries no measure.
+const watch = (entries: number) => {
+  const w = window as unknown as { __ready?: number; __lcp?: number; __fetches: number[]; __full?: boolean }
   w.__fetches = []
+  performance.setResourceTimingBufferSize(entries)
+  performance.addEventListener('resourcetimingbufferfull', () => (w.__full = true))
   const fetching = window.fetch
   window.fetch = function (...args: Parameters<typeof fetch>) {
     w.__fetches.push(performance.now())
@@ -67,20 +71,21 @@ const watch = () => {
 
 const read = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __ready: number; __lcp?: number; __fetches: number[] }
+    const w = window as unknown as { __ready: number; __lcp?: number; __fetches: number[]; __full?: boolean }
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
     const paint = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
     const res = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const js = res.filter((r) => /\.m?js(\?|$)/.test(new URL(r.name).pathname)).reduce((s, r) => s + r.decodedBodySize, 0)
     const reads = w.__fetches.filter((t) => t < w.__ready).length
-    return { ttfb: nav.responseStart, paint, lcp: w.__lcp ?? paint, ready: w.__ready, js, reads }
+    return { ttfb: nav.responseStart, paint, lcp: w.__lcp ?? paint, ready: w.__ready, js, reads, full: !!w.__full }
   })
 
 // What a load holds back, in milliseconds: its document, as a slower
 // read on the server would, and each script it fetches, as a slower
 // network would; `drop` fails every script it fetches, as a network
-// that drops them would.
-export type Hold = { document?: number; scripts?: number; drop?: boolean }
+// that drops them would; `entries` is its resource-timing buffer, as a
+// browser keeping fewer would hold it.
+export type Hold = { document?: number; scripts?: number; drop?: boolean; entries?: number }
 
 const wait = (ms: number) => new Promise((d) => setTimeout(d, ms))
 
@@ -92,7 +97,7 @@ export async function load(browser: Browser, base: string, path: string, cookies
   const context = await browser.newContext()
   try {
     await context.addCookies(cookies)
-    await context.addInitScript(watch)
+    await context.addInitScript(watch, hold.entries ?? 10_000)
     const page = await context.newPage()
     if (hold.document) {
       await page.route(base + path, async (r) => {
@@ -147,7 +152,9 @@ export async function load(browser: Browser, base: string, path: string, cookies
       await wait(50)
     }
     if (failed) throw new Error(failed)
-    return await read(page)
+    const { full, ...measured } = await read(page)
+    if (full) throw new Error(`${path} filled its resource-timing buffer, so its script was not all counted`)
+    return measured
   } finally {
     await context.close()
   }

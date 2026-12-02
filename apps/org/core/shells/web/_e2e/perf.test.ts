@@ -9,7 +9,9 @@
 // read on the server would hold it, the run fails, naming the route and
 // its budget; with nothing holding it back, the same run passes. A load
 // whose script fails to come, by the network or by its answer, fails,
-// naming the script, never measured as a fast one.
+// naming the script, never measured as a fast one. Its resource-timing
+// buffer is made large enough for a heavy route's scripts, and a load that
+// filled it all the same fails rather than counting less.
 // `PERF_ONLY` names the one route such a run measures, and `PERF_HOLD`,
 // as `<route>:<ms>`, the route it holds back and by how long. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
@@ -113,4 +115,10 @@ test("a route's script is counted whole however slowly its modules come, one its
 
 test('a load whose script fails to come fails, naming the script, never measured as a fast one', { skip: !!process.env.PERF_ONLY }, async () => {
   await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: true }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: /)
+})
+
+test("a load keeps every script's timing, and one whose timings overflow fails rather than counting less", { skip: !!process.env.PERF_ONLY }, async () => {
+  await assert.rejects(load(browser, served.base, routes.record, cookies, { entries: 2 }), /\/projects\/halles-shop filled its resource-timing buffer/)
+  const whole = await load(browser, served.base, routes.record, cookies)
+  assert.ok(whole.js > 0)
 })

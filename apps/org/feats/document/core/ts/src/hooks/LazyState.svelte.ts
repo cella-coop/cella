@@ -19,12 +19,30 @@ export class LazyState<P extends Record<string, unknown>> {
       }
       let current = true
       const start = () => {
-        load().then((c) => {
-          if (current) {
-            this.component = c
-          }
-        })
+        load().then(
+          (c) => {
+            if (current) {
+              this.component = c
+            }
+          },
+          // A fetch that failed leaves the server's fallback standing. One
+          // the page cut off as it left, unmounting it or unloading the
+          // document, is no fault, and a browser cuts its fetches as a
+          // navigation away starts, before the page hears it is unloading:
+          // so a failure is said in the console, never thrown, and said
+          // only while the page is still here.
+          (e) => {
+            if (current && !unloading) {
+              console.error('the editor could not be fetched', e)
+            }
+          },
+        )
       }
+      let unloading = false
+      const leave = () => (unloading = true)
+      const back = () => (unloading = false)
+      addEventListener('pagehide', leave)
+      addEventListener('pageshow', back)
       // The next frame's callback runs before that frame paints; the task
       // it queues, after. A hidden page paints no frame, so it fetches as
       // soon as it is mounted, as it did before it was ever shown.
@@ -35,6 +53,8 @@ export class LazyState<P extends Record<string, unknown>> {
       }
       return () => {
         current = false
+        removeEventListener('pagehide', leave)
+        removeEventListener('pageshow', back)
         cancelAnimationFrame(frame)
         clearTimeout(timer)
       }

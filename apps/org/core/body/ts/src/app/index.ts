@@ -16,13 +16,16 @@
 // never by one, so `DraftLive.svelte`, the one slice outside this
 // package that needs them, fetches each the same way `Body` fetches its
 // own `Live.svelte`.
-export { default as Body } from '../components/Body.svelte'
+// `Body` is fetched as a page first draws it (`lazy`), so a route that
+// draws no body never loads it, nor the reader under it.
+export const Body = lazy(() => import('../components/Body.svelte'))
 export { default as Reader } from '../components/Reader.svelte'
 export { default as Thread } from '../components/Thread.svelte'
 export { default as Threads } from '../components/Threads.svelte'
 export type { SyncState, Where } from '../hooks/SyncState.svelte.ts'
 
 import type { Component } from 'svelte'
+import { lazy } from '@cella/org-ui'
 import type { Anchor, LoroDoc } from '../models/body.ts'
 import type { SyncState as Sync, Where } from '../hooks/SyncState.svelte.ts'
 

@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -25,6 +25,19 @@ holds the one `BodyState` for the body mounted, over the live session
 and schema (`BodySave`, `BodySaved`, its save action, its guard) in its
 own `models/`, `handlers/` and `drivers/`, read through `Bodied`; it
 never holds a `Body` block, a `BodyState` or a `useBody` of its own.
+
+A page loads the body only where it draws one: `Body` is fetched as
+the page first draws it (`lazy`, [loading](../ui/index.md#loading)),
+and draws the server's rendering of the record's canonical form, its
+`Reader`, which imports no Loro. Its live editor, `Live.svelte`, with
+the Loro document, the live session and the block editor, and Loro's
+WebAssembly, is fetched once `Body` is mounted and the page has painted
+after it hydrated (`LazyState`), so none of it shares the browser's time
+with the page's own hydration, and the reader stands until it attaches,
+with nothing shifting when it does; a document's draft fetches its own
+the same way. What a page reads of a body's canonical form without
+editing it, its shape and whether it is `blank`, is in `canon.ts`, and
+the kinds of block in `kinds.ts`, neither of which imports Loro.
 
 ## The model
 

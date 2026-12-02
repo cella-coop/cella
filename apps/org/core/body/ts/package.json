@@ -2,6 +2,7 @@
   "name": "@cella/org-body",
   "private": true,
   "type": "module",
+  "sideEffects": ["**/*.css"],
   "exports": {
     "./models": "./src/models/index.ts",
     "./api": "./src/api/index.ts",

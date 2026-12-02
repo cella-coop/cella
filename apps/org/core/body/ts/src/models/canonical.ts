@@ -3,6 +3,9 @@ import { blake3 } from '@noble/hashes/blake3.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { atomic, childrenOf, kinds, marks, node, propsOf, type Kind, type TreeID } from './blocks.ts'
 import { runs, type Run } from './edits.ts'
+import type { Block, Canon } from './canon.ts'
+
+export { blank } from './canon.ts'
 
 // A document's canonical form: `{ blocks, v: 1 }`, each block in reading
 // order with its type, the props its type keeps, its text as runs with
@@ -13,8 +16,7 @@ import { runs, type Run } from './edits.ts'
 // its Loro snapshot (`cella.document_canonical`, in Rust); this one is the
 // browser's preview of it and must agree byte for byte, which the
 // feat's slice tests check.
-export type Canon = { v: 1; blocks: Block[] }
-export type Block = { type: Kind; runs?: Run[]; children?: Block[] } & Record<string, unknown>
+export type { Canon, Block }
 
 const safe = Number.MAX_SAFE_INTEGER
 
@@ -102,14 +104,6 @@ export function bytes(doc: LoroDoc): Uint8Array {
 // computes it.
 export function hash(doc: LoroDoc): string {
   return bytesToHex(blake3(bytes(doc)))
-}
-
-// Whether a body holds nothing anyone wrote: none at all, or only empty
-// text blocks, as a new record's lone empty line; a divider or an embed
-// is something written.
-export function blank(c: Canon | null | undefined): boolean {
-  const empty = (bs: Block[]): boolean => bs.every((b) => !atomic.has(b.type) && !(b.runs ?? []).some((r) => r.text.trim()) && empty(b.children ?? []))
-  return !c || empty(c.blocks)
 }
 
 // A canonical document's text as a reader sees it, each text block a line,

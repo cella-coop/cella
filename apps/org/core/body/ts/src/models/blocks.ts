@@ -1,4 +1,5 @@
 import { LoroDoc, LoroText, type LoroMap, type LoroTree, type LoroTreeNode, type TreeID } from 'loro-crdt'
+import { atomic, kinds, type Kind } from './kinds.ts'
 
 export type { TreeID }
 
@@ -6,13 +7,7 @@ export type { TreeID }
 // block's `type`, the props its type keeps and a `LoroText`; a block's id
 // is its node's, and nesting is the tree's.
 
-export const kinds = ['paragraph', 'heading', 'bullet', 'numbered', 'todo', 'quote', 'code', 'divider', 'embed'] as const
-export type Kind = (typeof kinds)[number]
-
-// Atomic blocks carry no text in the form: they are selected and moved
-// whole. They hold a `LoroText` all the same, so that turning one back
-// into a paragraph never races two peers creating the text.
-export const atomic: ReadonlySet<Kind> = new Set(['divider', 'embed'])
+export { atomic, kinds, type Kind }
 
 // The props each type keeps; a change of type drops the rest. An embed
 // names what it shows, `embed` the kind of thing (a motion) and `ref`

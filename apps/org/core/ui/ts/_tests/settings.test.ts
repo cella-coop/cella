@@ -69,3 +69,11 @@ test('each setting says who changes it beside its label: no one but the reader, 
   assert.equal(who(settings[3], assembly, true)?.label, 'Proposed to Assembly')
   assert.equal(who(settings[5], assembly)?.kind, 'locked')
 })
+
+test('a toggle turned back while its save flew is judged against the value that save left in force', () => {
+  const enable = (value: string): Setting => ({ name: 'enabled', label: 'Enabled', value, type: 'toggle', write: 'enable', post: (v) => ({ feature: 'task', on: v }) })
+  const was = enable('no')
+  // `yes` stood, and the page reads it; the reader had turned it back to `no`.
+  assert.deepEqual(posted([enable('yes')], was, () => 'no'), { feature: 'task', on: 'no' }, 'the queued save is sent')
+  assert.deepEqual(posted([enable('no')], was, () => 'no'), {}, 'unchanged where the first did not stand')
+})

@@ -96,8 +96,11 @@ export function who(s: Setting, decider: Decider | null, proposed = false): Who 
 
 // The settings a setting's write saves: each of the form that the same
 // write saves directly and that differs from its value in force; one
-// that declares `post`, alone.
-export function saving(settings: Setting[], s: Setting, value: (s: Setting) => string): Setting[] {
+// that declares `post`, alone, judged against the page's setting of that
+// name now, so a save queued while another flew compares with the value
+// that save left in force.
+export function saving(settings: Setting[], given: Setting, value: (s: Setting) => string): Setting[] {
+  const s = settings.find((o) => o.name === given.name) ?? given
   if (s.post) {
     return direct(s) && value(s) !== s.value ? [s] : []
   }

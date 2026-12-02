@@ -3,8 +3,9 @@
 // only core's models library and its own models; each rule's `when` is an
 // arrow of one parameter, the state, whose body reads that state and calls
 // the builder's methods on it, with literals for values: no other name, no
-// call of a function, no index, no `new`. So a rule is data, which a
-// driver compiles and decide interprets alike. Read by `feat-check`.
+// call of a function but the builder's `day` of a literal, no index, no
+// `new`. So a rule is data, which a driver compiles and decide interprets
+// alike. Read by `feat-check`.
 
 import { createRequire } from 'node:module'
 
@@ -22,6 +23,9 @@ export function builderOnly(path, text) {
   // namespace's.
   const names = new Set()
   const spaces = new Set()
+  // The names the builder's `day` goes by: a day a rule writes as a
+  // literal, `day('2026-10-24')`.
+  const days = new Set()
   for (const s of sf.statements) {
     if (ts.isImportDeclaration(s)) {
       const from = s.moduleSpecifier.text
@@ -31,6 +35,7 @@ export function builderOnly(path, text) {
       const bound = s.importClause?.namedBindings
       if (from === builder && bound && ts.isNamedImports(bound)) {
         bound.elements.filter((e) => (e.propertyName ?? e.name).text === 'rule').forEach((e) => names.add(e.name.text))
+        bound.elements.filter((e) => (e.propertyName ?? e.name).text === 'day').forEach((e) => days.add(e.name.text))
       } else if (from === builder && bound && ts.isNamespaceImport(bound)) {
         spaces.add(bound.name.text)
       }
@@ -55,6 +60,18 @@ export function builderOnly(path, text) {
       }
       if (ts.isIdentifier(n) && n.text !== param) {
         problems.push(`${at(n)}: ${n.text}, a name not the state's, in a rule's when; ${why}`)
+        return
+      }
+      const dated =
+        ts.isCallExpression(n) &&
+        ((ts.isIdentifier(n.expression) && days.has(n.expression.text)) ||
+          (ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'day' && ts.isIdentifier(n.expression.expression) && spaces.has(n.expression.expression.text)))
+      if (dated) {
+        // The builder's day, of one literal alone.
+        const [v, ...rest] = n.arguments
+        if (!v || rest.length || !(ts.isStringLiteral(v) || ts.isNoSubstitutionTemplateLiteral(v))) {
+          problems.push(`${at(n)}: ${n.getText(sf)}, a day of no literal, in a rule's when; ${why}`)
+        }
         return
       }
       if (ts.isCallExpression(n) && !ts.isPropertyAccessExpression(n.expression)) {
@@ -106,8 +123,8 @@ export function builderOnly(path, text) {
     }
     if (ts.isIdentifier(n) && spaces.has(n.text) && !ts.isNamespaceImport(n.parent) && !ts.isQualifiedName(n.parent)) {
       const access = ts.isPropertyAccessExpression(n.parent) && n.parent.expression === n ? n.parent : null
-      if (!access || access.name.text !== 'rule' || !callee(access)) {
-        problems.push(`${at(n)}: ${n.text}, the builder's namespace, is read only to call its rule; ${why}`)
+      if (!access || !['rule', 'day'].includes(access.name.text) || !callee(access)) {
+        problems.push(`${at(n)}: ${n.text}, the builder's namespace, is read only to call its rule or day; ${why}`)
       }
     }
     ts.forEachChild(n, held)

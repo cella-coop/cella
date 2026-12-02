@@ -325,10 +325,12 @@ test('a laid-out package\'s handlers reach the database only through its ports',
 
 test('a rule\'s body uses only the builder: the state, its methods and literals', () => {
   const rules = (text) => tree({ files: { [`${laid}/shared/models/rules.ts`]: text } })
-  const ok = rules(`import { rule } from '@cella/org-models'
+  const ok = rules(`import { rule, day } from '@cella/org-models'
+import * as models from '@cella/org-models'
 import type { Status } from './motion.ts'
 export const rules = [
   rule<{ status: Status; votes: number }>({ on: 'motion:motion:close', when: (s) => s.status.eq('open').and(s.votes.ge(-1)).or(s.status.in(['a', 'b']).not()), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.opened.le(day('2026-10-24')).and(s.closed.gt(models.day(\`2026-10-24\`))), refuse: { reason: 'r', fix: 'f' } }),
 ]
 `)
   assert.doesNotMatch(ok, /rules\.ts/)
@@ -370,6 +372,15 @@ export const rules = [
   assert.match(kept, /rules\.ts:4: models, the builder's namespace, is read only to call its rule/)
   assert.match(kept, /rules\.ts:7: call\(\), no method of the builder, in a rule's when/)
   assert.match(kept, /rules\.ts:8: s\.amount\.value in a rule's when; a field is the state's own/)
+  // The builder's day is called of one literal alone.
+  const dated = rules(`import { rule, day } from '@cella/org-models'
+export const rules = [
+  rule({ on: 'a', when: (s) => s.opened.le(day(s.today)), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.opened.le(day('2026-10-24', 'x')), refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.match(dated, /rules\.ts:3: day\(s\.today\), a day of no literal, in a rule's when/)
+  assert.match(dated, /rules\.ts:4: day\('2026-10-24', 'x'\), a day of no literal, in a rule's when/)
 })
 
 test('a laid-out package\'s export sits in the folder of the layer its key names', () => {

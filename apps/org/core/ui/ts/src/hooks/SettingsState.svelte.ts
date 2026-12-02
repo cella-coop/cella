@@ -7,7 +7,7 @@ const unknown = (): string => {
   const a = lost()
   return ('done' in a && a.done?.reason) || 'reload the page before saving again'
 }
-import type { WriteState } from './WriteState.svelte.ts'
+import type { Route, WriteState } from './WriteState.svelte.ts'
 import type { BasketState } from './BasketState.svelte.ts'
 
 // How a setting's last commit went, as the mark beside it says it: its
@@ -145,8 +145,9 @@ export class SettingsState {
   // typed, unless the write is in flight, which sends it again once it
   // settles. A field whose value stood, or was refused or failed, is the
   // page's again, the value in force, a refusal saying why; one typed
-  // since keeps what was typed.
-  async #save(s: Setting) {
+  // since keeps what was typed. The save goes to the record the page was
+  // on when it was made (`route`, `at`), however long it waits.
+  async #save(s: Setting, route: Route = this.#writes.route.pin(), at: string = location.pathname) {
     const write = s.write!
     // A setting posting alone flies alone.
     const flight = s.post ? `${write}:${s.name}` : write
@@ -179,7 +180,7 @@ export class SettingsState {
     }, BUSY)
     let answer: Answer | null = null
     try {
-      answer = await this.#writes.shown(this.#writes.send(write, Object.entries(sent)))
+      answer = await this.#writes.shown(this.#writes.send(write, Object.entries(sent), undefined, undefined, route))
     } finally {
       clearTimeout(late)
       this.#flying.delete(flight)
@@ -187,7 +188,6 @@ export class SettingsState {
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined
       if (answer && 'done' in answer && answer.done?.state === 'unknown') {
         this.#unsure.add(flight)
-        this.#again.delete(flight)
       }
       for (const o of changed) {
         const same = this.typed[o.name] === values[o.name]
@@ -197,8 +197,19 @@ export class SettingsState {
         this.#mark(o.name, !same ? null : stood ? { state: 'saved' } : { state: 'refused', reason: reason ?? 'it was not saved' })
       }
     }
+    // Edits made while it flew are sent next, to the record they were made
+    // on; where the page has moved on since, they are dropped, its fields
+    // the page's again, never sent to the record now open. After a save
+    // lost on the way, they are refused as it is.
     if (this.#again.delete(flight)) {
-      await this.#save(s)
+      if (location.pathname === at) {
+        await this.#save(s, route, at)
+      } else {
+        for (const name of Object.keys(sent)) {
+          delete this.typed[name]
+          delete this.marks[name]
+        }
+      }
     }
   }
 

@@ -133,6 +133,14 @@ test('an op a graft lists by motion’s register functions is guarded by motion 
   assert.match((await fingerprint(repo)).problems.join('\n'), /task:task:close is reached by others \(motion guards on it, report-task guards on it\)/)
 })
 
+test('a guard registered by a query, or by an op no literal names, is refused, so no guard escapes the check', async () => {
+  const { repo, write } = tree()
+  write('apps/org/grafts/report-task/sql/002-more.sql', "INSERT INTO cella.guard (op, fn, owner) SELECT 'task:task:close', 'report_task.closes(jsonb)', 'report-task';\nINSERT INTO cella.guard (op, fn, owner) VALUES (lower('TASK:TASK:CLOSE'), 'report_task.closes(jsonb)', 'report-task');\n")
+  const problems = (await fingerprint(repo)).problems.join('\n')
+  assert.match(problems, /002-more.sql: registers a guard by a query, which the checks cannot read/)
+  assert.match(problems, /002-more.sql: registers a guard whose op is no literal string/)
+})
+
 test('a slice the package does not export marks nothing', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   write('apps/org/feats/task/core/ts/src/api/unused.ts', "export const slice = { name: 'task', public: ['task:task:create'] }\n")

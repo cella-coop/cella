@@ -64,7 +64,9 @@ export async function guarded(repo) {
     }
   }
   const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  await checkSql(repo, ['apps/org'], known, found)
+  // A tree the SQL check refuses is one whose guards it may not have
+  // read whole, so its refusals are this check's too.
+  const errors = await checkSql(repo, ['apps/org'], known, found)
   const out = []
   const reach = (op, by) => {
     if (by && feat(op) !== by) {
@@ -78,7 +80,7 @@ export async function guarded(repo) {
     reach(c.op, 'motion')
     reach(c.op, c.owner)
   }
-  return out
+  return { reached: out, errors }
 }
 
 // The TypeScript compiler, from the tools' own dependencies.
@@ -353,9 +355,9 @@ export function read(repo) {
 // a request its feat's actions read differently.
 export async function fingerprint(repo) {
   const { marked, reached: own, requests } = read(repo)
-  const all = [...own, ...(await guarded(repo))]
-  const problems = []
-  const reached = all
+  const sql = await guarded(repo)
+  const reached = [...own, ...sql.reached]
+  const problems = sql.errors.map((e) => `the SQL check refuses it, so its guards may be read in part: ${e}`)
   const prints = {}
   for (const [op, at] of marked) {
     for (const path of at) {

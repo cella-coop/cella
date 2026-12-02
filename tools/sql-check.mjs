@@ -50,7 +50,9 @@
 //     its migrations fill, commented 'registry: why' (`unowned`);
 //   - writes cella.* only to register, under its own name: its guards, on
 //     ops of its own feat, of the feats it joins, of the lower-order
-//     grafts it builds on or of core's circles (cella.guard); the power
+//     grafts it builds on or of core's circles (cella.guard), as literal
+//     rows, a query the motion feat's alone, so cella check public reads
+//     every guard; the power
 //     each of its own ops needs (cella.power), which feat-check compares
 //     with its actions.ts; a feat only, the keyring (cella.keyring); the
 //     powers that read the rows of its own feat or of the feats it joins
@@ -1467,11 +1469,20 @@ function collects(b, lib, found) {
 // for feat-check to compare with actions.ts.
 function registers(b, o, s, fail, found) {
   const what = b.relation.relname
+  // A guard is registered as literal rows, which the checks read; a query
+  // is the motion feat's alone, inside the register functions whose
+  // literal calls the check reads (`registerFns`).
+  if (what === 'guard' && !b.selectStmt?.SelectStmt?.valuesLists && !(o.kind === 'feat' && o.name === 'motion')) {
+    fail(`registers a guard by a query, which the checks cannot read; register it as literal rows, or by motion's register functions`)
+  }
   const cols = (b.cols ?? []).map((c) => c.ResTarget.name)
   const literal = (v) => (v.A_Const?.isnull ? null : v.A_Const?.sval?.sval)
   for (const row of b.selectStmt?.SelectStmt?.valuesLists ?? []) {
     const vals = Object.fromEntries(row.List.items.map((v, i) => [cols[i], literal(v)]))
     const feat = vals.op?.split(':')[0]
+    if (what === 'guard' && !vals.op && !(o.kind === 'feat' && o.name === 'motion')) {
+      fail(`registers a guard whose op is no literal string, which the checks cannot read`)
+    }
     if (what === 'guard' && vals.op && !s.ops.includes(feat)) {
       fail(`registers a guard on ${vals.op}, an op of ${feat}, which ${o.name} neither joins nor builds on`)
     }

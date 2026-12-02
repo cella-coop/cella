@@ -82,6 +82,28 @@ function rows(values) {
   return out
 }
 
+// A call's arguments: the text from `at`, just past its `(`, to the
+// `)` that closes it, a quoted literal's parentheses skipped.
+function within(text, at) {
+  let depth = 1
+  for (let i = at; i < text.length; i++) {
+    if (text[i] === "'") {
+      i = text.indexOf("'", i + 1)
+      while (i >= 0 && text[i + 1] === "'") {
+        i = text.indexOf("'", i + 2)
+      }
+      if (i < 0) {
+        break
+      }
+    } else if (text[i] === '(') {
+      depth++
+    } else if (text[i] === ')' && --depth === 0) {
+      return text.slice(at, i)
+    }
+  }
+  return text.slice(at)
+}
+
 // The ops other slices guard on: each `cella.guard` row whose owner is
 // not the op's feat, its columns in any order and its keywords in any case.
 export function guarded(repo) {
@@ -138,12 +160,12 @@ export function guarded(repo) {
     // `motion.register_cite('op', …)` does: what it attaches is that
     // slice's, and the slice whose file calls it depends on it too.
     const caller = owner(relative(repo, file))
-    for (const m of text.matchAll(/\b(\w+\.\w+)\s*\(([^;]*?)\)\s*;/g)) {
+    for (const m of text.matchAll(/\b(\w+\.\w+)\s*\(/g)) {
       const helper = defines.get(m[1].toLowerCase())
       if (helper === undefined || helper === null) {
         continue
       }
-      for (const [, op] of m[2].matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
+      for (const [, op] of within(text, m.index + m[0].length).matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
         for (const by of new Set([caller, helper])) {
           if (by && feat(op) !== by) {
             out.push({ op, by, how: 'guards on' })
@@ -319,10 +341,13 @@ export function read(repo) {
     }
   }
   for (const manifest of walk(join(repo, 'apps/org'), (p) => p.endsWith('package.json'))) {
-    const api = JSON.parse(readFileSync(manifest, 'utf8')).exports?.['./api']
-    const sf = typeof api === 'string' ? program.getSourceFile(join(dirname(manifest), api)) : undefined
-    if (sf) {
-      sliceOf(checker.getSymbolAtLocation(sf))
+    // Its `./api`, or each target a conditional one names.
+    const leaves = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [])
+    for (const api of leaves(JSON.parse(readFileSync(manifest, 'utf8')).exports?.['./api'])) {
+      const sf = program.getSourceFile(join(dirname(manifest), api))
+      if (sf) {
+        sliceOf(checker.getSymbolAtLocation(sf))
+      }
     }
   }
   const exported = (o) => mounted.has(o)

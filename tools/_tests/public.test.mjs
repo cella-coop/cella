@@ -145,7 +145,7 @@ test('a helper’s guard is its own slice’s, whoever calls it and wherever its
   write('apps/org/grafts/report-task/sql/001-report-task.sql', '')
   write('apps/org/feats/audit/core/sql/001-audit.sql', "CREATE FUNCTION audit.watch(owner text, action text) RETURNS void LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO cella.guard (op, fn, owner) SELECT watch.action, 'audit.audits(jsonb)', watch.owner;\nEND\n$$;\n")
   write('apps/org/core/feats/circle/sql/001-circle.sql', "CREATE FUNCTION circle.register_any(action text) RETURNS void LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO cella.guard (op, fn, owner) SELECT register_any.action, 'circle.any(jsonb)', 'circle';\nEND\n$$;\n")
-  write('apps/org/feats/task/core/sql/002-audited.sql', "SELECT audit.watch('audit', 'task:task:create');\nSELECT circle.register_any('task:task:create');\n")
+  write('apps/org/feats/task/core/sql/002-audited.sql', "SELECT audit.watch('audit', 'task:task:create') WHERE true;\nSELECT circle.register_any('task:task:create');\n")
   assert.deepEqual(fingerprint(repo).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (audit guards on it)'])
 })
 
@@ -162,6 +162,12 @@ test('a slice the package does not export marks nothing', () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   write('apps/org/feats/task/core/ts/src/api/unused.ts', "export const slice = { name: 'task', public: ['task:task:create'] }\n")
   assert.match(fingerprint(repo).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
+})
+
+test('a conditional ./api export mounts its slice', () => {
+  const { repo, write } = tree()
+  write('apps/org/feats/task/core/ts/package.json', JSON.stringify({ name: 'task', exports: { './api': { import: './src/api/index.ts' } } }))
+  assert.deepEqual(fingerprint(repo).problems, [])
 })
 
 test('a public list outside the slice its file exports marks nothing', () => {

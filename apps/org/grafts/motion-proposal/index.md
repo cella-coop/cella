@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-11-25
+updated = 2026-12-02
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -276,6 +276,13 @@ the motion's circle, and a seat there that counts on the day: whoever
 may put a motion of a circle may have it weigh a proposal. A ballot
 needs `vote`, which the motion's procedure gives the seats on its roll,
 as a stance does.
+
+## Public
+
+The ops motion's guards judge through its helpers, marked public in the
+graft's slice's `public`, each request fingerprinted in
+`apps/org/public.json` so it only expands (`cella check public`):
+`motion-proposal:ballot:cast` and `motion-proposal:choices:adopt`.
 
 ## Guards
 

@@ -53,6 +53,9 @@ export function balloting(form: Form, motion: string, member: string): Ballot {
 
 export const slice: Slice = {
   name: 'motion-proposal',
+  // Its public ops, which motion's guards judge through its helpers, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['motion-proposal:ballot:cast', 'motion-proposal:choices:adopt'],
   extends: {
     motions: {
       about: async (db) => ({ proposals: await offered(db), methods: await methods(db) }),

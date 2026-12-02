@@ -236,6 +236,15 @@
   "membership:member:withdraw": {
     "member": "81a103b917f9b671"
   },
+  "motion-proposal:ballot:cast": {
+    "marks": "d8bc3c465ef3bba6",
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "motion-proposal:choices:adopt": {
+    "motion": "1e38aaa933af042b",
+    "policy": "0a54c1dfad66deb0"
+  },
   "motion:message:post": {
     "body": "5607b5df9def3c5f",
     "member": "81a103b917f9b671",

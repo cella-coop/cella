@@ -58,7 +58,11 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             }
             Part::Public => {
                 let mut cmd = repo.node("public.mjs");
-                cmd.arg("--check").arg(&repo.root);
+                cmd.arg("--check");
+                if no_sql {
+                    cmd.arg("--no-sql");
+                }
+                cmd.arg(&repo.root);
                 steps.run("public", &mut [cmd], last_line)?;
             }
             Part::Types => {

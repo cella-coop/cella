@@ -12,7 +12,7 @@
 // member, and refuses as --check does what changed or went. A contract
 // that must change contracts by hand, in a commit of its own.
 //
-//   node tools/public.mjs [--check] [<repo>]
+//   node tools/public.mjs [--check] [--no-sql] [<repo>]
 
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -325,6 +325,25 @@ export function read(repo) {
           }
         }
       }
+      // A plugin's effect calling one of its owner's published writes,
+      // `call(owner.collections.x.actions.create, …)`: the action it names.
+      if (ts.isCallExpression(node) && /\/plugins\//.test(path)) {
+        for (const arg of node.arguments) {
+          let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(arg) ? arg.name : arg)
+          if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+            s = checker.getAliasedSymbol(s)
+          }
+          for (const d of s?.getDeclarations() ?? []) {
+            const init = (ts.isPropertyAssignment(d) || ts.isVariableDeclaration(d)) && d.initializer
+            if (init && ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === 'action' && init.arguments.length) {
+              const op = text(init.arguments[0])
+              if (op && feat(op) !== slice) {
+                reached.push({ op, by: slice, how: 'calls' })
+              }
+            }
+          }
+        }
+      }
       // A call of another slice's handler, a published write run directly.
       if (ts.isCallExpression(node)) {
         let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression)
@@ -353,9 +372,11 @@ export function read(repo) {
 // with them: an op others reach and its feat leaves unmarked, a mark
 // outside the op's own feat, one with no action of its feat to read, and
 // a request its feat's actions read differently.
-export async function fingerprint(repo) {
+export async function fingerprint(repo, { noSql = false } = {}) {
   const { marked, reached: own, requests } = read(repo)
-  const sql = await guarded(repo)
+  // With --no-sql, as `cella check --no-sql`, the SQL is not read, and
+  // only the TypeScript's reaches count.
+  const sql = noSql ? { reached: [], errors: [] } : await guarded(repo)
   const reached = [...own, ...sql.reached]
   const problems = sql.errors.map((e) => `the SQL check refuses it, so its guards may be read in part: ${e}`)
   const prints = {}
@@ -437,7 +458,7 @@ async function main(argv) {
   const repo = argv.filter((a) => !a.startsWith('--'))[0] ?? join(fileURLToPath(import.meta.url), '../..')
   const file = join(repo, FILE)
   const recorded = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-  const { prints, problems } = await fingerprint(repo)
+  const { prints, problems } = await fingerprint(repo, { noSql: argv.includes('--no-sql') })
   const { broken, added } = compare(recorded, prints)
   const refused = [...problems, ...broken]
   if (refused.length) {

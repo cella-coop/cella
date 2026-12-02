@@ -377,7 +377,7 @@ its public models and its api.**
 
 - *enforced* (`cella check public`; `public.test.mjs`): **public
   contracts only expand.** A domain event or command another slice
-  guards on, runs or reacts to, or a plugin hooks, is marked public in
+  guards on, runs or reacts to, or a plugin hooks or calls, is marked public in
   its feat's slice (`public`), and each public op's request, its
   TypeScript type as the compiler sees it, a named type's members spelled out, is fingerprinted
   member by member into the committed `apps/org/public.json`. A public

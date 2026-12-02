@@ -1466,7 +1466,7 @@ function collects(b, lib, found, fail) {
     }
     if (b.relation.relname === 'guard' && vals.op && select?.valuesLists) {
       found.guards.push({ op: vals.op, fn: vals.fn ?? null, owner: lib })
-    } else if (b.relation.relname === 'guard' && generic[lib] !== vals.fn) {
+    } else if (b.relation.relname === 'guard' && !(Object.hasOwn(generic, lib) && vals.fn === generic[lib])) {
       fail(`registers a guard by a query or on an op it does not name: only the circles' generic guards (${Object.values(generic).join(', ')}) attach so; name each op in literal rows`)
     }
   }

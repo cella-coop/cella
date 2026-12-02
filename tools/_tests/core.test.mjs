@@ -228,5 +228,13 @@ test('any other core guard registered by a query or a trigger is refused, as fea
   assert.match(await check(`INSERT INTO cella.guard (op, fn, owner) SELECT p.op, 'ledger.late(jsonb)', 'ledger' FROM cella.power p;`), refused)
   assert.match(await check(attach('ledger', 'ledger.late(jsonb)')), refused)
   assert.match(await check('', { circle: attach('circle', 'circle.other(jsonb)') }), refused)
+  assert.match(await check(`CREATE FUNCTION ledger.attach() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE guard_fn text := 'ledger.late(jsonb)';
+BEGIN
+  INSERT INTO cella.guard (op, fn, owner) VALUES (NEW.op, guard_fn, 'ledger');
+  RETURN NULL;
+END
+$$;`), refused)
+  assert.match(await check(`INSERT INTO cella.guard (op, fn, owner) SELECT p.op, p.op || '(jsonb)', 'ledger' FROM cella.power p;`), refused)
   assert.equal(await check(`INSERT INTO cella.guard (op, fn, owner) VALUES ('ledger:line:add', 'ledger.late(jsonb)', 'ledger');`), '')
 })

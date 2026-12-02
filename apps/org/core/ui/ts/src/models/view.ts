@@ -101,6 +101,11 @@ export function intended(p: Prop, e: Edit, value: string): Prop {
   // Its editor opens on the value intended too, so a choice made next
   // builds on it.
   const edit: Edit = { ...e, current: e.multi ? chosen : value }
+  // An icon is drawn from its record, not its slug: its row keeps the
+  // icon in force until the page reads the new one.
+  if (e.kind === 'icon') {
+    return { ...p, edit }
+  }
   if (p.people) {
     return { ...p, people: chosen, edit }
   }

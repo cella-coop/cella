@@ -1653,7 +1653,10 @@ waiting is sent, the rest answered as `skipped` without a request, so
 no stale run holds one of the server's slots until it times out. An
 answer to a write superseded while it flew is ignored, its outcome
 never shown, though where it stood it is what the element returns to
-should the newer write not. A property's popover opens on the value
+should the newer write not. A write whose outcome is unknown, lost on
+the way, may still be running on the server: the write waiting on it is
+never sent, lest it commit first and be overwritten, and its element
+returns to the value last confirmed, asking for a reload. A property's popover opens on the value
 intended, so a choice made next builds on it. A property's intent is its
 page's and field's, its idle value the page's, and its write goes to the record it was made on, by
 the route pinned to that record (`pin`), however long it waits; its kept draft

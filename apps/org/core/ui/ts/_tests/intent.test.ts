@@ -138,6 +138,7 @@ test("a property's intended value is drawn as its edit would leave it", () => {
 type Said = { ok: true } | { ok: false; reason: string }
 const why = (a: Said) => (a.ok ? null : a.reason)
 const lost = (): Said => ({ ok: false, reason: 'it may have been written all the same' })
+const unsure = (a: Said) => !a.ok && a.reason === (lost() as { reason: string }).reason
 
 // A post the test answers when it chooses.
 function held() {
@@ -153,7 +154,7 @@ function held() {
 test('a refused write returns its element to the last confirmed value and says why', async () => {
   const { intent } = made()
   const post = held()
-  const going = written(intent, 'closed', () => post.posted, why, lost, () => lost())
+  const going = written(intent, 'closed', () => post.posted, why, lost, () => lost(), unsure)
   assert.equal(intent.shown.value, 'closed', 'shown at once')
   post.answer({ ok: false, reason: 'only its owner may close it' })
   const { current } = await going
@@ -164,7 +165,7 @@ test('a refused write returns its element to the last confirmed value and says w
 test('a write whose post fails returns its element to the last confirmed value and says why', async () => {
   const { intent } = made()
   const post = held()
-  const going = written(intent, 'closed', () => post.posted, why, lost, () => lost())
+  const going = written(intent, 'closed', () => post.posted, why, lost, () => lost(), unsure)
   post.fail(new TypeError('Failed to fetch'))
   const { answer } = await going
   assert.deepEqual(answer, lost())
@@ -181,9 +182,9 @@ test('three quick writes: the first flies, the second is never sent, the third i
     posts.push({ value, post })
     return post.posted
   }
-  const one = written(intent, 'a', posting('a'), why, lost, skipped)
-  const two = written(intent, 'b', posting('b'), why, lost, skipped)
-  const three = written(intent, 'c', posting('c'), why, lost, skipped)
+  const one = written(intent, 'a', posting('a'), why, lost, skipped, unsure)
+  const two = written(intent, 'b', posting('b'), why, lost, skipped, unsure)
+  const three = written(intent, 'c', posting('c'), why, lost, skipped, unsure)
   assert.equal(intent.shown.value, 'c', 'the latest intent shows at once')
   assert.deepEqual(
     posts.map((p) => p.value),
@@ -209,8 +210,8 @@ test('a write superseded in flight that stood is what the element returns to sho
   const { intent } = made()
   const first = held()
   const second = held()
-  const one = written(intent, 'a', () => first.posted, why, lost, skipped)
-  const two = written(intent, 'b', () => second.posted, why, lost, skipped)
+  const one = written(intent, 'a', () => first.posted, why, lost, skipped, unsure)
+  const two = written(intent, 'b', () => second.posted, why, lost, skipped, unsure)
   first.answer({ ok: true })
   assert.equal((await one).current, false)
   assert.equal(intent.shown.value, 'b')
@@ -231,7 +232,7 @@ test('more quick writes than the server lets one person keep waiting send only t
     most = Math.max(most, ++flying)
     return new Promise<Said>((r) => setImmediate(() => (flying--, r({ ok: true }))))
   }
-  const writes = ['a', 'b', 'c', 'd', 'e', 'f'].map((v) => written(intent, v, posting, why, lost, skipped))
+  const writes = ['a', 'b', 'c', 'd', 'e', 'f'].map((v) => written(intent, v, posting, why, lost, skipped, unsure))
   const done = await Promise.all(writes)
   assert.equal(most, 1, 'one request at a time on the element')
   assert.equal(sent, 2, 'the first, then only the latest')
@@ -269,7 +270,7 @@ test('a value posted is said as its edit says what it holds, so a kept draft com
 test('an idle element takes the value the page reads now as confirmed; one writing keeps its intent', async () => {
   const { intent } = made()
   const post = held()
-  const going = written(intent, 'open', () => post.posted, why, lost, skipped)
+  const going = written(intent, 'open', () => post.posted, why, lost, skipped, unsure)
   intent.confirm('moved by another')
   assert.equal(intent.shown.value, 'open', 'a write under way keeps its intent')
   post.answer({ ok: true })
@@ -277,4 +278,20 @@ test('an idle element takes the value the page reads now as confirmed; one writi
   intent.confirm('moved by another')
   assert.equal(intent.confirmed, 'moved by another')
   assert.equal(intent.shown.value, 'moved by another')
+})
+
+test('a write lost on the way holds back the one waiting on it, which is never sent; a write made after is', async () => {
+  const { intent } = made()
+  const first = held()
+  let sent = 0
+  const one = written(intent, 'a', () => first.posted, why, lost, skipped, unsure)
+  const two = written(intent, 'b', () => (sent++, Promise.resolve<Said>({ ok: true })), why, lost, skipped, unsure)
+  first.fail(new TypeError('the proof got no answer'))
+  assert.equal((await one).current, false)
+  assert.deepEqual(await two, { answer: lost(), current: true })
+  assert.equal(sent, 0, 'never posted while the first may still be running')
+  assert.deepEqual(intent.shown, { value: 'draft', phase: 'idle', reason: 'it may have been written all the same' })
+  const three = await written(intent, 'c', () => (sent++, Promise.resolve<Said>({ ok: true })), why, lost, skipped, unsure)
+  assert.deepEqual(three, { answer: { ok: true }, current: true })
+  assert.equal(sent, 1)
 })

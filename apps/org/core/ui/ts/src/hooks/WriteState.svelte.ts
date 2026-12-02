@@ -162,7 +162,8 @@ export class WriteState {
   // is never posted; the answer to a write superseded in flight is
   // ignored, its outcome never shown.
   async intend<T>(intent: IntentState<T>, value: T, posting: () => Promise<Answer>): Promise<{ answer: Answer; current: boolean }> {
-    const { answer, current } = await written(intent.intent, value, posting, (a) => (took(a) ? null : reason(a)), lost, skipped)
+    const unsure = (a: Answer) => 'done' in a && a.done?.state === 'unknown'
+    const { answer, current } = await written(intent.intent, value, posting, (a) => (took(a) ? null : reason(a)), lost, skipped, unsure)
     if (current && 'done' in answer && answer.done) {
       this.done = answer.done
     }

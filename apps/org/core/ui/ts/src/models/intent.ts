@@ -148,6 +148,11 @@ export class Intent<T> {
 // write superseded while it flew is late: it changes nothing shown and
 // `current` is false, so the caller shows no outcome of it; where it
 // stood, it is what the element returns to should the newer write not.
+// A write whose outcome is `unsure`, lost on the way or never answered,
+// may still be running on the server: the write waiting on it is never
+// posted, lest it commit first and be overwritten, and is answered as
+// lost itself, the element returning to its last confirmed value and
+// asking for a reload. A write made after that is posted as any.
 export async function written<T, A>(
   intent: Intent<T>,
   value: T,
@@ -155,12 +160,18 @@ export async function written<T, A>(
   why: (answer: A) => string | null,
   lost: (error: unknown) => A,
   skipped: () => A,
+  unsure: (answer: A) => boolean,
 ): Promise<{ answer: A; current: boolean }> {
   const write = intent.start(value)
   while (intent.flight) {
-    await intent.flight
+    const before = await intent.flight
     if (!intent.current(write)) {
       return { answer: skipped(), current: false }
+    }
+    if (unsure(before as A)) {
+      const answer = lost(undefined)
+      intent.settle(write, why(answer))
+      return { answer, current: true }
     }
   }
   const flight = posting()

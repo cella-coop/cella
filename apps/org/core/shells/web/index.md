@@ -21,9 +21,11 @@ and a settings page (`/settings/features/web`). For each it records the
 first byte (TTFB), the first paint, the largest paint, when the page is
 ready, which is when the root layout marks it hydrated
 (`html[data-hydrated]`, every component of the route drawn and
-listening), the script it runs and the requests its script makes before
-it is ready. The server renders every page whole, so the largest paint
-is the first.
+listening), the script it runs and the fetches its script asks for
+before it is ready. The server renders every page whole, so the largest
+paint is the first. A move inside the app, a click on a link once a page
+is ready, is measured from the click until the next page's heading is
+drawn.
 
 ### The baseline
 
@@ -31,19 +33,25 @@ On 2 Dec 2026, locally on the box, the built shell (`cella build`) on
 the dev cluster, at a load average of 9 to 12 on its sixteen cores; and
 on the demo, app.cella.coop, from the box. Times are in milliseconds:
 
-| Route | TTFB, local | Ready, local | TTFB, demo | Ready, demo |
-|---|---|---|---|---|
-| sign-in | 36 | 156 | 181 | 449 |
-| home | 121 | 301 | 475 | 776 |
-| list | 163 | 376 | 486 | 807 |
-| record | 224 | 466 | 846 | 1320 |
-| settings | 65 | 228 | 277 | 580 |
+| Route | Local: TTFB | paint | ready | Demo: TTFB | paint | ready |
+|---|---|---|---|---|---|---|
+| sign-in | 36 | 92 | 156 | 181 | 376 | 449 |
+| home | 121 | 208 | 301 | 475 | 680 | 776 |
+| list | 163 | 268 | 376 | 486 | 716 | 807 |
+| record | 224 | 312 | 466 | 846 | 1088 | 1320 |
+| settings | 65 | 156 | 228 | 277 | 484 | 580 |
 
 Every route runs the same 2.0 MB of script, 405 KB as sent, 310 KB of it
 one chunk, and the record's page 190 KB more, then fetches the body
-editor's Loro module, 841 KB of WebAssembly, before it is ready. No
-signed-in route asks the server for data before it is ready: the server
-renders it with its reads awaited. The time is the server's: the first
+editor's Loro module, 841 KB of WebAssembly, and asks for one read of
+its own before it is ready; every other read a page makes the server
+awaits as it renders it. The record's waterfall on the demo: its
+document until 812 ms; its stylesheet and twenty modules at once, until
+960 ms; the fonts; the record's own four modules, from 1073 ms; Loro,
+from 1116 to 1184 ms; ready at 1320 ms. Moving inside the app on the
+demo, the median of five: from home to the list 395 ms, from the list
+to a record 643 ms, from the record to home 151 ms. The time is the
+server's: the first
 byte is about 60% of a signed-in page's time on the demo, and of the server's
 time, the Node process's own is about 30 ms a page, the rest waiting on
 Postgres.
@@ -103,9 +111,10 @@ is counted against it. A budget names three measures:
 
 - `js`, the script the route runs, in bytes, set 5% over the measured,
   so a heavier bundle fails it whatever the box's load;
-- `reads`, the requests the route's script makes before it is ready,
-  set to the measured count, so a read moved from the server to the
-  browser, or a new one before the page is ready, fails it;
+- `reads`, the fetches the route's script asks for before it is ready,
+  counted as they are asked, so one still on its way counts, set to the
+  measured count, so a read moved from the server to the browser, or a
+  new one before the page is ready, fails it;
 - `ready`, in milliseconds, set to about four times the measured median:
   the box runs other builders' gates beside it, so a time is only as
   steady as the load it shares, and the median of five, after a load
@@ -114,10 +123,17 @@ is counted against it. A budget names three measures:
   something new or a waterfall the server did not have; a smaller
   slowing is what the other two measures and this baseline are for.
 
-A budget is changed in the commit that changes what it measures, with
-the new numbers in this section.
+A load that lands anywhere but its route, answers other than 200 or
+draws a read's error is no measure, and fails the run. The budgets were
+set on 2 Dec 2026 from the fixed shell, at a load average of 13 to 16:
+ready at 157 ms for the sign-in, 331 for home, 385 for the list, 410
+for the record and 234 for settings; 2.05 MB of script, the record's
+2.24 MB; no fetch before ready but the record's two, Loro and its one
+read. A budget is changed in the commit that changes what it measures,
+with the new numbers in this section.
 
-The budget's negative test is in the same scenario: the record's page,
-its document held back 500 ms past its `ready` budget, as a slower read
-on the server would hold it, fails its budget, naming the route and the
-budget, and passes once nothing holds it back.
+The budget's negative test is in the same scenario, which runs itself
+again, as `cella test perf` runs it, on the record's page alone: its
+document held back 500 ms past its `ready` budget, as a slower read on
+the server would hold it, the run fails, naming the route and the
+budget; with nothing holding it back, the same run passes.

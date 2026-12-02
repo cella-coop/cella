@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 # Architecture
@@ -144,7 +144,8 @@ landing its row:
 
 ## Why
 
-- Two joints, five axioms, three kinds of slice.
+- Two joints and five axioms. A slice is a feat or a graft, in core or
+  above it; a plugin holds no memory, so it is no slice.
 - A graft never edits a feat.
 
 ## Costs
@@ -1559,10 +1560,13 @@ statutes' choice within it. A rule refuses a rate above the ceiling
 export const withinCeiling = rule({
   on: setInterest,
   // In France, TMO plus 2 points (art. 14), the TMO kept current here.
-  when: s => s.rate.lte(tmo.plus(2)),
+  when: (s, fr) => s.rate.lte(fr.tmo.plus(2)),
   refuse: { reason: 'above the legal ceiling', fix: 'Choose a rate at or below the ceiling.' },
 })
 ```
+
+`fr`, the jurisdiction's data, is a proxy as `s` is, so the rule names
+no free variable ([rules, enforced twice](#rules-enforced-twice)).
 
 - *accepted* (no tool yet): the ceiling is the jurisdiction's data, the
   rate the statutes'. Capital is not on main yet.

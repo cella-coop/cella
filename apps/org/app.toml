@@ -2,7 +2,7 @@
 # grafts joining them, each list in the order its shell mounts it. Core
 # is built always and never named here. `cella registry` writes the
 # shell's registry from it, and `cella check registry` refuses one it no
-# longer makes (_corpus/doc/architecture.md, "5.1 Composition").
+# longer makes (_corpus/doc/architecture.md, "IV. Composition").
 coop = "Lanterne"
 
 feats = [

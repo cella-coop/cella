@@ -133,7 +133,9 @@ built](../../../../_corpus/doc/architecture.md#the-builder-built)): the
 expense exists; its member is the actor, for a claim and a submission;
 it was spent on a day that has come; the write submitted, decided or
 reimbursed it on the verdict date, a decision by its actor; no member
-decides their own; and the payload names its whole amount. The guards
+decides their own; and the payload names its whole amount. Its dates are
+days, the builder's `Day`, and the driver names `day` and the verdict
+date as dates, the columns a rule orders. The guards
 stay hand-written SQL, the authority, and say the refusal's words; the
 pg driver, `server/drivers/pg/rules.ts`, compiles each rule to the
 `WHEN` its guard refuses under, over the guard's columns, and the tests

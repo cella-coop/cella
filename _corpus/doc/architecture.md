@@ -501,13 +501,6 @@ export const needsReceipt = rule({
 `s` is a proxy: the arrow runs once, at build, to capture an expression
 tree, and never during decide.
 
-A rule refuses, as it is built, what TypeScript and SQL would judge
-apart. Its numbers are whole, as cents are. It orders numbers and days
-alone, a day a `Day` written `YYYY-MM-DD`, and the driver's column for a
-field it orders names its type, a number or a date, so no string is
-ordered by SQL's collation. `size` measures a string, and `sum` folds a
-field of numbers.
-
 | A rule about | decide, in TypeScript | SQL and the notary |
 |---|---|---|
 | one record, or its lifecycle | enforces | enforces |
@@ -538,11 +531,21 @@ nothing; `eq` and `ne` are CEL's, missing equal to missing. `decide`
 interprets a list of rules over a state and names the first that
 refuses.
 
+A rule refuses, as it is built, what TypeScript and SQL would judge
+apart. Its numbers are whole, as cents are, in `eq` and `in` alike. It
+orders numbers and days alone: a day is a `Day`, made by `day` of a
+`YYYY-MM-DD` the calendar holds, and compares only with a day, so no
+string is ordered by SQL's collation. `size` measures a string, never a
+number or a day, and `sum` folds a field of numbers, refusing a state
+that holds another.
+
 Core's db library compiles a rule to SQL (`refusing`): the negation of
 what must hold, pushed down to its comparisons, so it reads as a
 guard's `WHEN` is written. A driver maps each field to a column; one
 never null compares with `=`, one that may be null with `IS NOT
-DISTINCT FROM`.
+DISTINCT FROM`. A column a rule orders names its type, a number or a
+date; an order over any other column, or between a number and a date, is
+refused as the rule compiles, as is a size of a number or a date.
 
 Expense is the first feat with rules (L3, [layers and
 state](#layers-and-state)). Its guards stay hand-written SQL, the

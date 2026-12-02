@@ -3,10 +3,13 @@
 // out and the others as Camille, loads within its budget in perf.json,
 // the median of five loads each in a fresh context, after one load of
 // every route that warms the server; a route over its budget fails it,
-// naming the route, the measure and the budget. A route slowed on
-// purpose, its document held back past its budget as a slower read
-// would hold it, fails it so, and the same route passes once nothing
-// holds it back: the budget's negative test. `PERF_REPORT` names a file
+// naming the route, the measure and the budget. The budget's
+// negative test runs this scenario again, as `cella test perf` runs it,
+// on the record's page alone: held back past its budget, as a slower
+// read on the server would hold it, the run fails, naming the route and
+// its budget; with nothing holding it back, the same run passes.
+// `PERF_ONLY` names the one route such a run measures, and `PERF_HOLD`,
+// as `<route>:<ms>`, the route it holds back and by how long. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
 // is `cella test e2e perf`.
 
@@ -15,7 +18,9 @@
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright-core'
 import { serve, signIn } from './browser.ts'
 import { load, measure, over, routes, type Budget, type Cookie, type Load } from './perf.ts'
@@ -27,6 +32,8 @@ let browser: Browser
 let served: Awaited<ReturnType<typeof serve>>
 let cookies: Cookie[]
 const cookiesOf = (route: string) => (route === 'sign-in' ? [] : cookies)
+const measured = Object.entries(routes).filter(([route]) => !process.env.PERF_ONLY || route === process.env.PERF_ONLY)
+const [held, holding] = (process.env.PERF_HOLD ?? ':0').split(':')
 
 before(async () => {
   served = await serve()
@@ -37,7 +44,7 @@ before(async () => {
   await context.close()
   // One load of each route first, so the server's connections and caches
   // are warm, as a server serving its coop keeps them.
-  for (const [route, path] of Object.entries(routes)) await load(browser, served.base, path, cookiesOf(route))
+  for (const [route, path] of measured) await load(browser, served.base, path, cookiesOf(route))
 })
 
 after(async () => {
@@ -50,24 +57,38 @@ test('every main route has a budget, and every budget a route', () => {
 })
 
 test("each main route loads within its budget", async () => {
-  const measured: Record<string, Load> = {}
+  const loads: Record<string, Load> = {}
   const breaches: string[] = []
-  for (const [route, path] of Object.entries(routes)) {
-    measured[route] = await measure(browser, served.base, path, cookiesOf(route))
-    breaches.push(...over(route, measured[route], budgets[route]))
+  for (const [route, path] of measured) {
+    loads[route] = await measure(browser, served.base, path, cookiesOf(route), 5, route === held ? Number(holding) : 0)
+    breaches.push(...over(route, loads[route], budgets[route]))
   }
-  for (const [route, m] of Object.entries(measured)) console.log(`# ${route}: ${JSON.stringify(m)}`)
-  if (process.env.PERF_REPORT) writeFileSync(process.env.PERF_REPORT, JSON.stringify(measured, null, 2))
+  for (const [route, m] of Object.entries(loads)) console.log(`# ${route}: ${JSON.stringify(m)}`)
+  if (process.env.PERF_REPORT) writeFileSync(process.env.PERF_REPORT, JSON.stringify(loads, null, 2))
   assert.deepEqual(breaches, [])
 })
 
-test('a route held back past its budget fails it, naming the route and its budget, and passes once nothing holds it back', async () => {
-  const budget = budgets.record
-  const slowed = await measure(browser, served.base, routes.record, cookies, 3, budget.ready + 500)
-  assert.ok(
-    over('record', slowed, budget).includes(`record: ready ${slowed.ready} over its budget of ${budget.ready}`),
-    `held back ${budget.ready + 500} ms, record was ready at ${slowed.ready} ms`,
-  )
-  const freed = await measure(browser, served.base, routes.record, cookies, 3)
-  assert.deepEqual(over('record', freed, budget), [])
+// This scenario run again in a child, as `cella test perf` runs it, on
+// the record's page alone, held back `hold` milliseconds: its exit code
+// and what it printed.
+const again = (hold: number) => {
+  // A run of its own, never a test of this one's, which node:test would
+  // refuse to run.
+  const env: NodeJS.ProcessEnv = { ...process.env, PERF_ONLY: 'record', PERF_HOLD: `record:${hold}`, PERF_REPORT: '' }
+  delete env.NODE_TEST_CONTEXT
+  const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', fileURLToPath(import.meta.url)], {
+    env,
+    encoding: 'utf8',
+    timeout: 300_000,
+  })
+  return { status: run.status, out: run.stdout + run.stderr }
+}
+
+test('a route held back past its budget fails the run, naming the route and its budget, and the run passes once nothing holds it back', { skip: !!process.env.PERF_ONLY }, () => {
+  const budget = budgets.record.ready
+  const slowed = again(budget + 500)
+  assert.notEqual(slowed.status, 0, slowed.out)
+  assert.match(slowed.out, new RegExp(`record: ready \\d+ over its budget of ${budget}`), slowed.out)
+  const freed = again(0)
+  assert.equal(freed.status, 0, freed.out)
 })

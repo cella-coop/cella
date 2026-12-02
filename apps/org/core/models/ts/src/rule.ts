@@ -22,14 +22,20 @@ export type Value = string | number | boolean | null
 
 // A day, written `YYYY-MM-DD`: a string a rule orders as SQL orders a
 // date, since the ISO form sorts as its days do. `day` makes one, and a
-// day compares only with a day.
+// day compares only with a day. A day is one of the calendar's, from the
+// year 1, as Postgres reads a date: never `2026-02-30`, nor the year 0.
 declare const isDay: unique symbol
 export type Day = string & { readonly [isDay]: true }
 
 const iso = /^\d{4}-\d{2}-\d{2}$/
 
+const isIso = (v: string) => {
+  const t = iso.test(v) && v >= '0001-01-01' ? Date.parse(`${v}T00:00:00Z`) : NaN
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v
+}
+
 export const day = (v: string): Day => {
-  if (!iso.test(v)) {
+  if (!isIso(v)) {
     throw new Error(`a day is written YYYY-MM-DD: ${v}`)
   }
   return v as Day
@@ -126,9 +132,9 @@ export class Term<T = Value> {
   }
   // CEL's `has()`: the field holds a value.
   exists = (): Cond => new Cond({ kind: 'has', of: this.expr })
-  // CEL's `size()` of a string, in characters, never of a number, whose
-  // characters SQL and TypeScript would write apart.
-  size<U extends string>(this: Term<U>): Term<number> {
+  // CEL's `size()` of a string, in characters, never of a number or a
+  // day, whose characters SQL and TypeScript would write apart.
+  size<U extends string>(this: Term<U>, ...none: [U] extends [Day] ? [never] : []): Term<number> {
     return new Term<number>({ kind: 'size', of: this.expr })
   }
 }
@@ -236,7 +242,7 @@ export function truth(e: Expr, state: State): Truth {
       // An order holds between numbers or days alone, as the builder's
       // types say; a state that holds another is refused.
       for (const v of [a, b]) {
-        if (typeof v !== 'number' && !(typeof v === 'string' && iso.test(v))) {
+        if (typeof v !== 'number' && !(typeof v === 'string' && isIso(v))) {
           throw new Error(`a rule orders numbers and days alone: ${JSON.stringify(v)}`)
         }
       }

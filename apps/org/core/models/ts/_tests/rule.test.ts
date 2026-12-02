@@ -117,3 +117,13 @@ test('size measures a string alone, and sum folds a field of numbers alone', () 
   // A state that holds no number where a rule sums one is refused, never cast.
   assert.throws(() => at((s) => s.lines.sum('amount').eq(3), { lines: [{ amount: '3' as unknown as number }] }), /sums numbers alone/)
 })
+
+test('a day is one of the calendar\'s, from the year 1, as Postgres reads a date', () => {
+  for (const v of ['2026-02-30', '2026-13-01', '0000-01-01', '2026-1-01']) {
+    assert.throws(() => day(v), /YYYY-MM-DD/, v)
+  }
+  assert.equal(day('2024-02-29'), '2024-02-29')
+  // @ts-expect-error a day's characters are its form, never measured
+  rule<S>({ on: 'o', when: (s) => s.spent.size().eq(10), refuse: { reason: '', fix: '' } })
+  assert.throws(() => at((s) => s.spent.le(s.today), { spent: '2026-02-30' as Day, today: day('2026-10-24') }), /numbers and days alone/)
+})

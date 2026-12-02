@@ -84,8 +84,15 @@ function spell(ts, checker, type, at, seen = new Set()) {
     return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
   }
   if (checker.isArrayType(type) || checker.isTupleType(type)) {
+    // An element's flags too: `[string?]` takes an empty tuple, and
+    // `[string | undefined]` does not.
     const args = checker.getTypeArguments(type).map((t) => spell(ts, checker, t, at, seen))
-    return checker.isArrayType(type) ? `${args[0]}[]` : `[${args.join(', ')}]`
+    const readonly = type.symbol?.name === 'ReadonlyArray' || type.target?.readonly ? 'readonly ' : ''
+    if (checker.isArrayType(type)) {
+      return `${readonly}${args[0]}[]`
+    }
+    const mark = (f) => (f & ts.ElementFlags.Optional ? '?' : f & ts.ElementFlags.Variable ? '...' : '')
+    return `${readonly}[${args.map((a, i) => (mark(type.target.elementFlags[i]) === '...' ? `...${a}` : `${a}${mark(type.target.elementFlags[i])}`)).join(', ')}]`
   }
   if (type.getCallSignatures().length) {
     return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
@@ -150,6 +157,34 @@ export function read(repo) {
     walkType(type)
     return out
   }
+  // The ops of the writes a function builds, `{ op, request }`, as a
+  // published write builder returns them.
+  const built = (fn) => {
+    const out = new Set()
+    const walkBody = (n) => {
+      const w = written(n)
+      if (w) {
+        out.add(w.op)
+      }
+      ts.forEachChild(n, walkBody)
+    }
+    if (fn.body) {
+      walkBody(fn.body)
+    }
+    return out
+  }
+  // A write an object literal builds: its op, and the request it signs.
+  const written = (node) => {
+    if (!ts.isObjectLiteralExpression(node)) {
+      return null
+    }
+    const prop = (name) => node.properties.find((p) => p.name && ts.isIdentifier(p.name) && p.name.text === name)
+    const op = prop('op')
+    const req = prop('request')
+    const value = (p) => (ts.isShorthandPropertyAssignment(p) ? p.name : ts.isPropertyAssignment(p) ? p.initializer : null)
+    const t = op && value(op) && checker.getTypeAtLocation(value(op))
+    return req && value(req) && t?.isStringLiteral() && OP.test(t.value) ? { op: t.value, request: value(req) } : null
+  }
   // An op's request as one place reads it, member by member.
   const request = (op, type, node, path, sf) => {
     const flat = type.getFlags() & ts.TypeFlags.Object && !checker.isArrayType(type) ? members(ts, checker, type, node) : [['', spell(ts, checker, type, node)]]
@@ -198,14 +233,9 @@ export function read(repo) {
       // op its outcome's type names, wherever it is written: some feats'
       // ops are run by a graft's handler.
       // A write, `{ op, request }`, the request it signs.
-      if (ts.isObjectLiteralExpression(node)) {
-        const prop = (name) => node.properties.find((p) => p.name?.getText(sf) === name)
-        const op = prop('op')
-        const req = prop('request')
-        const t = op && checker.getTypeAtLocation(ts.isShorthandPropertyAssignment(op) ? op.name : op.initializer)
-        if (req && t?.isStringLiteral() && OP.test(t.value)) {
-          request(t.value, checker.getTypeAtLocation(ts.isShorthandPropertyAssignment(req) ? req.name : req.initializer), node, path, sf)
-        }
+      const w = written(node)
+      if (w) {
+        request(w.op, checker.getTypeAtLocation(w.request), node, path, sf)
       }
       if (ts.isFunctionLike(node) && node.type && node.parameters.length && !ts.isFunctionTypeNode(node)) {
         for (const op of ops(node.type)) {
@@ -223,8 +253,8 @@ export function read(repo) {
         }
         for (const d of s?.getDeclarations() ?? []) {
           const fn = ts.isVariableDeclaration(d) && d.initializer && ts.isFunctionLike(d.initializer) ? d.initializer : d
-          if (ts.isFunctionLike(fn) && fn.type && owner(relative(repo, d.getSourceFile().fileName)) !== slice) {
-            for (const op of ops(fn.type)) {
+          if (ts.isFunctionLike(fn) && owner(relative(repo, d.getSourceFile().fileName)) !== slice) {
+            for (const op of [...(fn.type ? ops(fn.type) : []), ...built(fn)]) {
               if (feat(op) !== slice) {
                 reached.push({ op, by: slice, how: 'runs' })
               }

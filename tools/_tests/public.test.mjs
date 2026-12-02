@@ -76,6 +76,20 @@ test('a direct call of another feat’s handler is a run, and refused unmarked',
   assert.match(fingerprint(unacted.repo).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
 })
 
+test('a call of another feat’s write builder is a run, and refused unmarked', () => {
+  const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close'" })
+  write('apps/org/grafts/report-task/ts/src/api/index.ts', `import { assigning } from '../../../../../feats/task/core/ts/src/api/index.ts'
+export const later = () => assigning('ana')
+`)
+  assert.deepEqual(fingerprint(repo).problems.map((p) => p.split(',')[0]), ['task:task:assign is reached by others (report-task runs it)'])
+})
+
+test('an optional tuple element fingerprints apart from one that may be undefined', () => {
+  const a = fingerprint(tree({ fresh: 'title: [string?]; due?: string' }).repo).prints
+  const b = fingerprint(tree({ fresh: 'title: [string | undefined]; due?: string' }).repo).prints
+  assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
+})
+
 test('a union inside an array and an array inside a union fingerprint apart', () => {
   const a = fingerprint(tree({ fresh: 'title: (number | string)[]; due?: string' }).repo).prints
   const b = fingerprint(tree({ fresh: 'title: number | string[]; due?: string' }).repo).prints

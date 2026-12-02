@@ -3183,7 +3183,11 @@ and its three commands, `here`, `point` and `caret`, in `presence.remote.ts`, wr
 remote function validates its argument
 by its call's schema, and a query runs as the session's person through
 `using`, as every read does (`served` in `#lib/remote/serve.ts`), what
-is missing or not the reader's thrown as a 404.
+is missing or not the reader's thrown as a 404. The item's query lends
+each of its reads a connection of its own (`borrowing`), so Postgres
+runs them at once, never one after another on one connection; a read
+holds its connection only while it runs, never while it waits on
+another ([page loads](../../apps/org/core/shells/web/index.md#page-loads)).
 
 A component reads a query by awaiting it, in its markup, in a
 `$derived` of its script, as the root layout awaits the shell's so its

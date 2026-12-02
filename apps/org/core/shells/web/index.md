@@ -71,3 +71,15 @@ The causes, ranked by what they cost the slowest page:
 5. **The record's page waits on Loro.** The body editor's modules import
    Loro statically, so the page is not ready until its WebAssembly is
    fetched and compiled, about 50 ms more than a list's.
+
+### Fixed
+
+A record's reads run at once (cause 1): its query lends each of its
+reads a connection of its own (`borrowing` in `#lib/remote/serve.ts`,
+`item.read` in `#lib/server/calls.ts`), the record and its extensions'
+data first, then, once the record is read and so the reader's, its
+writes judged, its jumps, its links and its embeds. Each read holds its
+connection only while it runs, never while it waits on another, so no
+page waits on a connection another page holds. The record's first byte,
+the median of 41 loads on the same server, went from 210 ms to 130 ms
+locally.

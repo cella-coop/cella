@@ -1,4 +1,4 @@
-import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Condition, type Db, type Source } from '@cella/org-db'
+import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Source } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
 import { anchor, declared, fields, grouping, itemised, items as known, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
@@ -247,38 +247,49 @@ function placing(spec: Spec, fs: Field[], url: URLSearchParams, today: string, t
 // none to the reader.
 export const item = {
   schema: texts(['name', 'id', 'search']),
-  async run(db: Db, { name, id, search }: { name: string; id: string; search: string }, who: Reader) {
+  run: (db: Db, arg: { name: string; id: string; search: string }, who: Reader) => item.read((fn) => fn(db), arg, who),
+  // Its reads, each on a connection `borrow` lends for it alone: a page's
+  // server lends each its own, so Postgres runs them at once, the record
+  // and its extensions', then, once the record is read and so the
+  // reader's, its writes judged, its jumps, its links and its embeds;
+  // one connection lent for all runs them one after another. Each read
+  // holds its connection only while it runs, never while it waits on
+  // another, so a page never waits on a connection a page holds.
+  async read(borrow: Borrow, { name, id, search }: { name: string; id: string; search: string }, who: Reader) {
     const m = mounted(name)
     const one = m?.collection.item
     if (!m || !one) {
       throw new Missing(`There is no collection ${name} with pages`)
     }
-    const found = await one(db, id, new URLSearchParams(search))
+    const [found, added, stamped] = await Promise.all([
+      borrow((db) => one(db, id, new URLSearchParams(search))),
+      Promise.all(m.extensions.filter((e) => e.extension.item).map((e) => borrow(async (db) => [e.slice.name, await e.extension.item?.(db, id, who.actor)] as const))),
+      borrow((db) => made(db, [id])),
+    ])
     if (!found) {
       throw new Missing(`${name} has no ${id}`)
     }
-    // Together, not one after another: `db` is one connection, which
-    // still runs one query at a time, but not awaiting each extension
-    // before asking the next lets the driver pipeline them, one round
-    // trip of latency for all instead of one each.
-    const added = await Promise.all(
-      m.extensions.filter((e) => e.extension.item).map(async (e) => [e.slice.name, await e.extension.item?.(db, id, who.actor)] as const),
-    )
     const viewer = who.session && { actor: who.session.actor, device: who.session.device }
+    const [refused, jumped, linked, embeds] = await Promise.all([
+      // Why the reader may not make each write the page offers, by its
+      // name, judged before they make it: a form that is its one button
+      // draws itself unavailable, saying why.
+      who.actor ? borrow(async (db) => judging(db, name, await owning(db, name, id, found))) : {},
+      borrow((db) => jumps(db, name, id, who)),
+      borrow((db) => linking(db, name, id)),
+      borrow((db) => embedding(db, [found, ...added.map(([, a]) => a)])),
+    ])
     return {
       name,
       id,
       item: found,
       added: Object.fromEntries(added),
       viewer,
-      // Why the reader may not make each write the page offers, by its
-      // name, judged before they make it: a form that is its one button
-      // draws itself unavailable, saying why.
-      refused: who.actor ? await judging(db, name, await owning(db, name, id, found)) : {},
-      made: (await made(db, [id]))[id] ?? null,
-      jumps: await jumps(db, name, id, who),
-      linking: await linking(db, name, id),
-      embedded: await embedding(db, [found, ...added.map(([, a]) => a)]),
+      refused,
+      made: stamped[id] ?? null,
+      jumps: jumped,
+      linking: linked,
+      embedded: embeds,
     }
   },
 }

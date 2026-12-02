@@ -134,3 +134,23 @@ export class Intent<T> {
     this.#change(s)
   }
 }
+
+// Posts one write of `value` to the element `intent` holds: shown at once,
+// then its answer judged by `why` (null where it stood). `posting` is told
+// whether the write has gone stale, a newer write to the element started
+// since, so it signs nothing more and the write is aborted; a post that
+// throws is answered by `lost`. A stale write's answer, however late,
+// changes nothing on the element: `current` is false and the caller shows
+// no outcome of it.
+export async function written<T, A>(
+  intent: Intent<T>,
+  value: T,
+  posting: (stale: () => boolean) => Promise<A>,
+  why: (answer: A) => string | null,
+  lost: (error: unknown) => A,
+): Promise<{ answer: A; current: boolean }> {
+  const write = intent.start(value)
+  const stale = () => !intent.current(write)
+  const answer = await posting(stale).catch(lost)
+  return { answer, current: intent.settle(write, why(answer)) }
+}

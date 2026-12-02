@@ -2,10 +2,12 @@
   import { onMount } from 'svelte'
   import Plus from 'phosphor-svelte/lib/Plus'
   import UsersThree from 'phosphor-svelte/lib/UsersThree'
+  import Warning from 'phosphor-svelte/lib/Warning'
   import CalendarPlus from 'phosphor-svelte/lib/CalendarPlus'
   import ClockCounterClockwise from 'phosphor-svelte/lib/ClockCounterClockwise'
   import { editValue, intended, type Prop } from '../models/view.ts'
   import { pending } from '../attachments/pending.ts'
+  import { tip } from '../attachments/tip.ts'
   import { show } from '../models/format.ts'
   import { none } from '../models/outcome.ts'
   import { mark, record, sections, word } from '../models/drawer.ts'
@@ -135,6 +137,7 @@
 <!-- A row whose write is under way draws its value at once, pending only past 100 ms. -->
 {#snippet row(label: string, given: Prop)}
   {const i = $derived(given.edit && !('block' in given.edit) ? state.intents[given.edit.field] : undefined)}
+  {const why = $derived(given.edit && 'field' in given.edit ? `${id}-${given.edit.field}-why` : `${id}-why`)}
   {const p = $derived(i?.writing && given.edit && !('block' in given.edit) ? intended(given, given.edit, i.value) : given)}
   {const kind = $derived(glyph(p.kind, p.lead ?? p.label))}
   {const icon = $derived(empty(p) ? (p.glyph ?? kind) : mark(p, kind, UsersThree))}
@@ -144,6 +147,11 @@
     {#snippet editor()}{#if p.edit}<PropEdit edit={p.edit} label={p.label} intent={state.intent} />{/if}{/snippet}
     <li {@attach pending(!!i?.writing)}>
       <Field bare live {label} {icon} {lead} href={p.href} {editor} open={state.fresh === p.label} onclose={() => (state.fresh = null)} children={shown} />
+      {#if i?.reason && !i.writing}
+        <!-- Its last write did not stand: the row shows the value in force again, and why behind a mark. -->
+        <button type="button" class="refused" aria-label="Why {given.label} was not changed" aria-describedby={why}><Icon icon={Warning} size="1em" /></button>
+        <span class="why" id={why} role="tooltip" popover="manual" {@attach tip}>Not changed: {i.reason}</span>
+      {/if}
     </li>
   {:else}
     <li><Field bare readonly {label} {icon} {lead} children={shown} /></li>
@@ -228,6 +236,40 @@
     .props li:global([data-moving]) {
       animation: pending 1.2s ease-in-out infinite;
     }
+  }
+  /* A row whose last write did not stand: its value in force, then a
+     mark whose tooltip says why. */
+  .props li:has(.refused) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .props li:has(.refused) > :global(:first-child) {
+    flex: 1;
+    min-width: 0;
+  }
+  .refused {
+    display: inline-flex;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--negative-text);
+    cursor: help;
+  }
+  .why {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: 20rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--float);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-xs);
+    line-height: 1.45;
   }
   @keyframes pending {
     50% {

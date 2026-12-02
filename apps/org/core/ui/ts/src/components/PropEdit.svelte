@@ -37,13 +37,16 @@
     const fields: [string, string][] = [[e.field, value], ...(e.extra ?? [])]
     const id = propertyDraftId(writes.actor, writes.copy, location.pathname, e.field)
     const tok = stash(id, write, fields, editValue(e))
-    const posting = () => writes.send(write, fields)
-    const answer = intent ? await writes.intend(intent(e.field, editValue(e)), value, posting) : await writes.shown(posting())
+    const posting = (stale?: () => boolean) => writes.send(write, fields, undefined, undefined, stale)
+    const { answer, current } = intent
+      ? await writes.intend(intent(e.field, editValue(e)), value, posting)
+      : { answer: await writes.shown(posting()), current: true }
     if (took(answer) || ('done' in answer && answer.done && answer.done.state !== 'unknown')) {
       unstash(id, tok)
     }
-    if (!took(answer)) {
-      s.problem = 'The change was not made.'
+    // A newer choice made since stands in its place: this one says nothing.
+    if (current && !took(answer)) {
+      s.problem = `Not changed: ${('done' in answer ? answer.done?.reason : undefined) || 'the change was not made'}`
     }
   }
 

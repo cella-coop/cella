@@ -135,7 +135,8 @@ export class SettingsState {
 
   // Posts a setting's write with the fields it saves that changed, as
   // typed, unless the write is in flight, which sends it again once it
-  // settles. A field whose value stood is the page's again; one typed
+  // settles. A field whose value stood, or was refused or failed, is the
+  // page's again, the value in force, a refusal saying why; one typed
   // since keeps what was typed.
   async #save(s: Setting) {
     const write = s.write!
@@ -169,7 +170,7 @@ export class SettingsState {
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined
       for (const o of changed) {
         const same = this.typed[o.name] === values[o.name]
-        if (stood && same) {
+        if (same) {
           delete this.typed[o.name]
         }
         this.#mark(o.name, !same ? null : stood ? { state: 'saved' } : { state: 'refused', reason: reason ?? 'it was not saved' })

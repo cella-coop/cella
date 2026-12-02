@@ -1643,6 +1643,16 @@ its style animates only under `prefers-reduced-motion: no-preference`:
 Saving… only past 100 ms. Nothing disables a form or the page while a
 write waits.
 
+A write refused or failed returns its element to the value last
+confirmed and says why, in the guard's words: a property's row shows
+the value in force again with a mark whose tooltip gives the reason,
+and a setting reads its value in force with "Not saved: " and the
+reason. A newer write to the same element supersedes the one before
+(`written`): `post` is told it went stale, and a write stale before its
+first signature signs nothing, so its run commits nothing and ends
+(`superseded`); an answer to a stale write, however late, is ignored,
+its outcome never shown.
+
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card
 and the test list. The card reads "Continue as" each person this browser

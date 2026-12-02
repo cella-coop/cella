@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUSY, Intent, MOTION, busy, moving, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
+import { BUSY, Intent, MOTION, busy, moving, written, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
 import { intended, type Edit, type Prop } from '../src/models/view.ts'
 import { pending } from '../src/attachments/pending.ts'
 
@@ -130,4 +130,68 @@ test("a property's intended value is drawn as its edit would leave it", () => {
   assert.deepEqual(intended(crew, { ...status, multi: true }, 'a@x,b@x').people, ['a@x', 'b@x'])
   const due: Edit = { kind: 'date', write: 'set', field: 'due' }
   assert.equal(intended({ label: 'Due', value: '2026-12-01' }, due, '2026-12-24').value, '2026-12-24')
+})
+
+// An answer as the write path reads it: stood, or why not.
+type Said = { ok: true } | { ok: false; reason: string }
+const why = (a: Said) => (a.ok ? null : a.reason)
+const lost = (): Said => ({ ok: false, reason: 'it may have been written all the same' })
+
+// A post the test answers when it chooses.
+function held() {
+  let answer!: (a: Said) => void
+  let fail!: (e: unknown) => void
+  const posted = new Promise<Said>((res, rej) => {
+    answer = res
+    fail = rej
+  })
+  return { posted, answer, fail }
+}
+
+test('a refused write returns its element to the last confirmed value and says why', async () => {
+  const { intent } = made()
+  const post = held()
+  const going = written(intent, 'closed', () => post.posted, why, lost)
+  assert.equal(intent.shown.value, 'closed', 'shown at once')
+  post.answer({ ok: false, reason: 'only its owner may close it' })
+  const { current } = await going
+  assert.equal(current, true)
+  assert.deepEqual(intent.shown, { value: 'draft', phase: 'idle', reason: 'only its owner may close it' })
+})
+
+test('a write whose post fails returns its element to the last confirmed value and says why', async () => {
+  const { intent } = made()
+  const post = held()
+  const going = written(intent, 'closed', () => post.posted, why, lost)
+  post.fail(new TypeError('Failed to fetch'))
+  const { answer } = await going
+  assert.deepEqual(answer, lost())
+  assert.deepEqual(intent.shown, { value: 'draft', phase: 'idle', reason: 'it may have been written all the same' })
+})
+
+test('two quick writes: the first goes stale, and its late answer changes nothing', async () => {
+  const { intent } = made()
+  const first = held()
+  const second = held()
+  let stale: () => boolean = () => false
+  const one = written(
+    intent,
+    'open',
+    (s) => {
+      stale = s
+      return first.posted
+    },
+    why,
+    lost,
+  )
+  assert.equal(stale(), false)
+  const two = written(intent, 'closed', () => second.posted, why, lost)
+  assert.equal(stale(), true, 'the first is aborted before it signs anything more')
+  assert.equal(intent.shown.value, 'closed')
+  second.answer({ ok: true })
+  assert.equal((await two).current, true)
+  first.answer({ ok: false, reason: 'too late to matter' })
+  assert.equal((await one).current, false, 'the late answer is ignored')
+  assert.deepEqual(intent.shown, { value: 'closed', phase: 'idle', reason: null })
+  assert.equal(intent.confirmed, 'closed')
 })

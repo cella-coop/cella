@@ -1,7 +1,7 @@
 import { onMount } from 'svelte'
 import type { Outcome } from '../models/outcome.ts'
 import { written } from '../models/intent.ts'
-import { lost, post, took, type Answer } from '../post.ts'
+import { lost, post, skipped, took, type Answer } from '../post.ts'
 import { reconcile, watch } from './drafts.svelte.ts'
 import type { IntentState } from './IntentState.svelte.ts'
 
@@ -114,10 +114,9 @@ export class WriteState {
   }
 
   // Signs and posts a write whose first post is `start`.
-  // A write gone `stale` before its first signature is aborted (`post`).
-  async post(start: () => Promise<Answer>, stale?: () => boolean): Promise<Answer> {
+  async post(start: () => Promise<Answer>): Promise<Answer> {
     const r = this.route
-    const answer = await post(start, (run, proof) => r.prove(run, proof).updates(...r.touched), stale)
+    const answer = await post(start, (run, proof) => r.prove(run, proof).updates(...r.touched))
     if (took(answer) || ('done' in answer && answer.done && ['refused', 'pending'].includes(answer.done.state))) {
       await r.after()
     }
@@ -127,14 +126,14 @@ export class WriteState {
   // A write the page's script posts, as a drop does; one the server
   // answers before any signature changed nothing, but the page reads
   // again so what it moved goes back.
-  async send(write: string, fields: [string, string][], id?: string, collection?: string, stale?: () => boolean): Promise<Answer> {
+  async send(write: string, fields: [string, string][], id?: string, collection?: string): Promise<Answer> {
     let first = true
     const r = this.route
     const answer = await this.post(async () => {
       const a = await r.send(write, fields, id, collection).updates()
       first = first && !('sign' in a)
       return a
-    }, stale)
+    })
     if (first && !took(answer)) {
       await r.again()
     }
@@ -151,14 +150,15 @@ export class WriteState {
   }
 
   // A write of `value` to the element `intent` holds, posted by `posting`
-  // (a `send` or a `post` of this page, told when the write goes stale):
-  // the element shows the value at once and is pending only past 100 ms;
-  // once the answer comes it stands, or the element returns to the value
-  // last confirmed and says why. A newer write to the element aborts this
-  // one before it is signed, and an answer that comes after the newer
-  // write started is ignored, its outcome never shown.
-  async intend<T>(intent: IntentState<T>, value: T, posting: (stale: () => boolean) => Promise<Answer>): Promise<{ answer: Answer; current: boolean }> {
-    const { answer, current } = await written(intent.intent, value, posting, (a) => (took(a) ? null : reason(a)), lost)
+  // (a `send` or a `post` of this page): the element shows the value at
+  // once and is pending only past 100 ms; once the answer comes it stands,
+  // or the element returns to the value last confirmed and says why. The
+  // element posts one write at a time (`written`): a newer write made
+  // while one is under way waits, superseding any waiting before it, which
+  // is never posted; the answer to a write superseded in flight is
+  // ignored, its outcome never shown.
+  async intend<T>(intent: IntentState<T>, value: T, posting: () => Promise<Answer>): Promise<{ answer: Answer; current: boolean }> {
+    const { answer, current } = await written(intent.intent, value, posting, (a) => (took(a) ? null : reason(a)), lost, skipped)
     if (current && 'done' in answer && answer.done) {
       this.done = answer.done
     }

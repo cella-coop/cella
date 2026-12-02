@@ -322,20 +322,23 @@ its public models and its api.**
 - *proposed* (`feat-check`): calls take and return arrays.
 - *proposed* (`feat-check`): every call has one result shape: what
   applied, and what was refused with its reason and fix.
-- *enforced* (`ui-check`): **a write answers with immediate intent**
-  ([immediate intent](#immediate-intent)). The element shows the
-  write's intended result at once; it says it is pending, by
-  `aria-busy`, only past 100 ms, and moves only past 400 ms, never
-  where the reader prefers reduced motion; nothing blocks while it
-  waits. A refused or failed write returns the element to its last
-  confirmed state and says why, in the guard's words. A command sends
-  the state it sets, never a delta, so a retry is safe; a newer write
-  to the same element aborts the one before, and a late answer is
-  ignored. `ui-check` refuses an element held, `disabled` or `inert`,
-  by a write's waiting state, `aria-busy` set by it the moment the
-  write leaves, and a slice's request outside the kit's write path; it
-  reads a waiting state by its name, and the kit's own tests hold the
-  pacing, the restoring, the abort and the retry.
+- *enforced* (`ui-check`): **nothing blocks while a write waits**
+  ([immediate intent](#immediate-intent)). A write says it is pending,
+  by `aria-busy`, only past 100 ms, and moves only past 400 ms, never
+  where the reader prefers reduced motion, and a slice writes only
+  through the kit's write path. `ui-check` refuses an element held,
+  `disabled` or `inert`, by a write's waiting state, `aria-busy` set by
+  it the moment the write leaves, and a slice's request outside the
+  kit; it reads a waiting state by its name.
+- *accepted*: **a write answers with immediate intent**: the element
+  shows the write's intended result at once; a refused or failed write
+  returns it to its last confirmed state and says why, in the guard's
+  words; a command sends the state it sets, never a delta, so a retry
+  is safe; an element posts one write at a time, a newer one
+  superseding any still waiting, and a late answer is ignored. Built in
+  the kit's write path for a property and a setting, held by its own
+  tests; a form's result waits on its slice's decide and evolve running
+  in the browser.
 
 ### IV. Composition
 
@@ -865,8 +868,16 @@ slice makes goes through the kit's write path, `@cella/org-ui`'s
 | Past 400 ms | Its pending state moves, unless the reader prefers reduced motion. |
 | Never | A disabled page or form, or a spinner, while a write waits. |
 | Refused or failed | The element returns to its last confirmed value and says why, in the guard's words. |
-| Written again | A newer write to the element aborts the one before, which then signs nothing; an answer arriving after it is ignored. |
+| Written again | The element posts one write at a time: a newer write supersedes any still waiting, which is never sent, so no stale request holds a slot of the server's; an answer to one superseded in flight is ignored. |
 | Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more. |
+
+The kit shows the intended value at once where the element holds a
+value the write sets: a drawer's property and a setting. A form whose
+write's result its slice decides, a Submit or a Complete, shows it once
+the slice's decide and evolve run in the browser ([optimistic
+updates](#web)); until then its button is pending as any write's is,
+and the record moves when the outcome comes. That part of the rule is
+accepted, not yet built.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks

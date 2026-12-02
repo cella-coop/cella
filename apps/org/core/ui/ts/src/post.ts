@@ -34,9 +34,9 @@ export const took = (a: Answer): boolean => !('sign' in a) && a.status < 400
 export const lost = () =>
   failed(504, 'it may have been written all the same: reload the page to see what stands before sending it again', 'unknown')
 
-// What a write aborted for a newer one to its element is answered by: it
-// signed nothing, so nothing was written.
-export const superseded = () => failed(409, 'a newer change to it replaced this one before it was signed')
+// What a write superseded before it left is answered by: a newer write to
+// its element was made, and this one was never posted.
+export const skipped = () => failed(409, 'a newer change to it was made before this one was sent')
 
 // Posts a write, as every form and drop does, and signs what the server
 // asks with the device this browser keeps: the write itself, then each
@@ -44,27 +44,16 @@ export const superseded = () => failed(409, 'a newer change to it replaced this 
 // form submitted or a command sent; `prove` posts each proof back, naming
 // the run it answers. Each signature is made here, by the key this
 // browser made or was given, and never leaves it. Ends with the write's
-// outcome. A write gone `stale` before its first signature, a newer one
-// to its element made since, is aborted: it signs nothing, so its run
-// commits nothing and ends. Once signed, it runs to its outcome.
-export async function post(
-  start: () => Promise<Answer>,
-  prove: (run: string, proof: string) => Promise<Answer>,
-  stale: () => boolean = () => false,
-): Promise<Answer> {
+// outcome. A first post that got no answer is sent once more (`retried`).
+export async function post(start: () => Promise<Answer>, prove: (run: string, proof: string) => Promise<Answer>): Promise<Answer> {
   let answer = await retried(start)
-  let signed = false
   while ('sign' in answer) {
-    if (!signed && stale()) {
-      return superseded()
-    }
     const ask = answer.sign
     const device = await held(ask.scope, ask.device)
     if (!device || device.address !== ask.actor) {
       return failed(403, `this browser holds no device of ${ask.actor} to sign with`)
     }
     const proof = await signer(ask.scope, ask.actor, device)(ask.op, ask.request)
-    signed = true
     answer = await prove(ask.run, JSON.stringify(proof))
   }
   return answer

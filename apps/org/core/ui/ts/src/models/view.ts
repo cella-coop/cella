@@ -91,16 +91,19 @@ export const editValue = (e: Edit): string => (Array.isArray(e.current) ? e.curr
 // A property as a write under way would leave it, `value` as its edit
 // posts it, drawn at once while the write waits: the people chosen, a
 // lifecycle's state as it is, other choices by their labels, a day or
-// what was typed as it is.
+// what was typed as it is, and its edit holding it.
 export function intended(p: Prop, e: Edit, value: string): Prop {
   const chosen = value.split(',').filter(Boolean)
+  // Its editor opens on the value intended too, so a choice made next
+  // builds on it.
+  const edit: Edit = { ...e, current: e.multi ? chosen : value }
   if (p.people) {
-    return { ...p, people: chosen }
+    return { ...p, people: chosen, edit }
   }
   if (e.kind === 'pick' && !p.states) {
-    return { ...p, value: chosen.map((v) => e.options?.find((o) => o.value === v)?.label ?? v).join(', ') }
+    return { ...p, value: chosen.map((v) => e.options?.find((o) => o.value === v)?.label ?? v).join(', '), edit }
   }
-  return { ...p, value }
+  return { ...p, value, edit }
 }
 
 // A property whose edit is a slice's own: a block drawn in its popover,

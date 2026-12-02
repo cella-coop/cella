@@ -1647,11 +1647,14 @@ A write refused or failed returns its element to the value last
 confirmed and says why, in the guard's words: a property's row shows
 the value in force again with a mark whose tooltip gives the reason,
 and a setting reads its value in force with "Not saved: " and the
-reason. A newer write to the same element supersedes the one before
-(`written`): `post` is told it went stale, and a write stale before its
-first signature signs nothing, so its run commits nothing and ends
-(`superseded`); an answer to a stale write, however late, is ignored,
-its outcome never shown. A first post that got no answer is sent once
+reason. An element posts one write at a time (`written`): a write made
+while another is under way waits for it, and only the latest of those
+waiting is sent, the rest answered as `skipped` without a request, so
+no stale run holds one of the server's slots until it times out. An
+answer to a write superseded while it flew is ignored, its outcome
+never shown, though where it stood it is what the element returns to
+should the newer write not. A property's popover opens on the value
+intended, so a choice made next builds on it. A first post that got no answer is sent once
 more (`retried`): a command names the state it sets, and its first post
 commits nothing until its proof comes, so the second send never writes
 twice; a proof is never sent again.

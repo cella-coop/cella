@@ -55,6 +55,9 @@ export class Intent<T> {
   readonly #clock: Clock
   readonly #still: () => boolean
   readonly #change: (s: Shown<T>) => void
+  // The write under way on the element, if one is: its post, settled or
+  // not; `written` posts one at a time.
+  flight: Promise<unknown> | null = null
 
   // `still` says whether the reader prefers reduced motion, so a pending
   // state never moves; `change` hears every change of what is shown.
@@ -136,23 +139,43 @@ export class Intent<T> {
 }
 
 // Posts one write of `value` to the element `intent` holds: shown at once,
-// then its answer judged by `why` (null where it stood). `posting` is told
-// whether the write has gone stale, a newer write to the element started
-// since, so it signs nothing more and the write is aborted; a post that
-// throws is answered by `lost`. A stale write's answer, however late,
-// changes nothing on the element: `current` is false and the caller shows
-// no outcome of it.
+// then its answer judged by `why` (null where it stood); a post that
+// throws is answered by `lost`. An element posts one write at a time: one
+// made while another is under way waits for it, and only the latest of
+// those waiting is posted, so a write superseded before it left is
+// aborted, posting nothing and answered by `skipped`, and no request is
+// left to hold a slot of the server's until it times out. The answer to a
+// write superseded while it flew is late: it changes nothing shown and
+// `current` is false, so the caller shows no outcome of it; where it
+// stood, it is what the element returns to should the newer write not.
 export async function written<T, A>(
   intent: Intent<T>,
   value: T,
-  posting: (stale: () => boolean) => Promise<A>,
+  posting: () => Promise<A>,
   why: (answer: A) => string | null,
   lost: (error: unknown) => A,
+  skipped: () => A,
 ): Promise<{ answer: A; current: boolean }> {
   const write = intent.start(value)
-  const stale = () => !intent.current(write)
-  const answer = await posting(stale).catch(lost)
-  return { answer, current: intent.settle(write, why(answer)) }
+  while (intent.flight) {
+    await intent.flight
+    if (!intent.current(write)) {
+      return { answer: skipped(), current: false }
+    }
+  }
+  const flight = posting()
+    .catch(lost)
+    .finally(() => {
+      intent.flight = null
+    })
+  intent.flight = flight
+  const answer = await flight
+  const said = why(answer)
+  const current = intent.settle(write, said)
+  if (!current && said === null) {
+    intent.confirm(value)
+  }
+  return { answer, current }
 }
 
 // A write's first post, sent once more where it got no answer: a command

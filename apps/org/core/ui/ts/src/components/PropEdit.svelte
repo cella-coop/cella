@@ -36,10 +36,14 @@
     const write = e.writes?.[value] ?? e.write
     const fields: [string, string][] = [[e.field, value], ...(e.extra ?? [])]
     const id = propertyDraftId(writes.actor, writes.copy, location.pathname, e.field)
-    const tok = stash(id, write, fields, editValue(e))
-    const posting = (stale?: () => boolean) => writes.send(write, fields, undefined, undefined, stale)
-    const { answer, current } = intent
-      ? await writes.intend(intent(e.field, editValue(e)), value, posting)
+    // The element's intent: while a write to it is under way, the editor
+    // shows that write's value, and the value a draft replaces is the one
+    // last confirmed.
+    const held = intent?.(e.field, editValue(e))
+    const tok = stash(id, write, fields, held?.writing ? String(held.intent.confirmed) : editValue(e))
+    const posting = () => writes.send(write, fields)
+    const { answer, current } = held
+      ? await writes.intend(held, value, posting)
       : { answer: await writes.shown(posting()), current: true }
     if (took(answer) || ('done' in answer && answer.done && answer.done.state !== 'unknown')) {
       unstash(id, tok)

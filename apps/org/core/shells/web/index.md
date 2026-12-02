@@ -1,0 +1,73 @@
++++
+title = "Web shell"
+updated = 2026-12-02
++++
+
+The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
+app's SvelteKit server and the pages it serves: the root layout around
+every page, the routes, and the remote functions through which every
+page reads and writes ([web](../../../../../_corpus/doc/architecture.md#web),
+[remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)).
+Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture.md#tests)).
+
+## Page loads
+
+A page is measured in Chromium by Playwright, each load in a fresh
+context, so every script is fetched as on a first visit, as the median
+of five loads after one that warms the server, on Lanterne signed in as
+Camille: the sign-in (`/sign-in`, signed out), home (`/inbox`), a
+collection's list (`/projects`), a record's page (`/projects/halles-shop`)
+and a settings page (`/settings/features/web`). For each it records the
+first byte (TTFB), the first paint, the largest paint, when the page is
+ready, which is when the root layout marks it hydrated
+(`html[data-hydrated]`, every component of the route drawn and
+listening), the script it runs and the requests its script makes before
+it is ready. The server renders every page whole, so the largest paint
+is the first.
+
+### The baseline
+
+On 2 Dec 2026, locally on the box, the built shell (`cella build`) on
+the dev cluster, at a load average of 9 to 12 on its sixteen cores; and
+on the demo, app.cella.coop, from the box. Times are in milliseconds:
+
+| Route | TTFB, local | Ready, local | TTFB, demo | Ready, demo |
+|---|---|---|---|---|
+| sign-in | 36 | 156 | 181 | 449 |
+| home | 121 | 301 | 475 | 776 |
+| list | 163 | 376 | 486 | 807 |
+| record | 224 | 466 | 846 | 1320 |
+| settings | 65 | 228 | 277 | 580 |
+
+Every route runs the same 2.0 MB of script, 405 KB as sent, 310 KB of it
+one chunk, and the record's page 190 KB more, then fetches the body
+editor's Loro module, 841 KB of WebAssembly, before it is ready. No
+signed-in route asks the server for data before it is ready: the server
+renders it with its reads awaited. The time is the server's: the first
+byte is about 60% of a signed-in page's time on the demo, and of the server's
+time, the Node process's own is about 30 ms a page, the rest waiting on
+Postgres.
+
+The causes, ranked by what they cost the slowest page:
+
+1. **A record's reads run one after another.** Its page reads the
+   record, each of its extensions' data on it, about twenty reads for a
+   project, its writes judged, its jumps counted, its links and its
+   embeds, every one on the one connection its query borrowed, which
+   Postgres runs one statement at a time: most of the record's
+   first byte.
+2. **Every read pays for the row-level policies.** A table's policy asks
+   which circles the reader reads in (`circle.reads`, from their
+   mandates), once for each table a statement reads, 2 to 5 ms each; a
+   statement over many tables, as home's count of what waits on the
+   reader is, pays it for every one: that count, which the shell reads
+   on every signed-in page, takes about 45 ms, 14 of them planning.
+3. **The shell's reads hold back the page's.** The root layout awaits
+   the shell's read before any page under it starts its own, so every
+   signed-in page waits on the count above first, about 45 ms.
+4. **Every route runs the whole app's script**, the sign-in's too: the
+   root layout imports every slice's client modules, so each page
+   parses and runs 2.0 MB before it is ready, 60 to 110 ms locally.
+5. **The record's page waits on Loro.** The body editor's modules import
+   Loro statically, so the page is not ready until its WebAssembly is
+   fetched and compiled, about 50 ms more than a list's.

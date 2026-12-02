@@ -126,8 +126,8 @@ test('--check fails on a registry its app.toml no longer makes, and passes once 
 })
 
 // The tree with the plugin task-motion: motion, its host, declares a
-// socket in its models, another under an alias and one it does not
-// export, and has two public ops; task, its owner, shares
+// socket in its models, another under an alias, one it imports and
+// exports, and one it does not export, and has two public ops; task, its owner, shares
 // plugs in its bindings.
 function plugged() {
   const repo = tree()
@@ -138,8 +138,9 @@ function plugged() {
   const motion = 'apps/org/feats/motion/core/ts'
   const manifest = JSON.parse(readFileSync(join(repo, motion, 'package.json'), 'utf8'))
   write(join(motion, 'package.json'), JSON.stringify({ ...manifest, exports: { ...manifest.exports, './models': './src/models/index.ts' } }))
-  write(join(motion, 'src/models/index.ts'), "export * from './sockets.ts'\nexport { inner as agendaItems } from './inner.ts'\n")
+  write(join(motion, 'src/models/index.ts'), "export * from './sockets.ts'\nexport { inner as agendaItems } from './inner.ts'\nimport { slots } from './slots.ts'\nexport { slots }\n")
   write(join(motion, 'src/models/sockets.ts'), "export const agendaActions = socket<{ item: string }>('motion', 'agendaActions')\nexport const later = 1\n")
+  write(join(motion, 'src/models/slots.ts'), "export const slots = socket('motion', 'slots')\n")
   write(join(motion, 'src/models/inner.ts'), "const hidden = socket('motion', 'hidden')\nconst items = socket('motion', 'agendaItems')\nexport { items as inner }\n")
   const task = 'apps/org/feats/task/core/ts'
   const owner = JSON.parse(readFileSync(join(repo, task, 'package.json'), 'utf8'))
@@ -152,7 +153,7 @@ function plugged() {
 test('each plugin built gets its two barrels: its owner\'s plugs and api, its host\'s sockets and public domain events', () => {
   const made = registry(read(plugged()), app(['motion', 'task'], ['motion-task'])).barrels
   assert.deepEqual([...made.keys()], ['src/task-motion/client.ts', 'src/task-motion/server.ts', 'package.json'])
-  assert.match(made.get('src/task-motion/client.ts'), /\nexport \* from '@cella\/org-task\/bindings'\nexport \{ agendaActions, agendaItems \} from '@cella\/org-motion\/models'\n$/)
+  assert.match(made.get('src/task-motion/client.ts'), /\nexport \* from '@cella\/org-task\/bindings'\nexport \{ agendaActions, agendaItems, slots \} from '@cella\/org-motion\/models'\n$/)
   assert.match(made.get('src/task-motion/server.ts'), /\nexport \{ slice as owner \} from '@cella\/org-task\/api'\nexport const events = \['motion:motion:close', 'motion:motion:propose'\] as const\n$/)
   assert.deepEqual(JSON.parse(made.get('package.json')), {
     name: '@cella/plugin',

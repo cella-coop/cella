@@ -71,8 +71,8 @@ function pkg(dir) {
 }
 
 // The sockets a module exports, by the names it exports them under: each
-// `socket(…)` it declares, exported where it declares it or by a local
-// `export { a as b }`, and those of the modules it re-exports, all of a
+// `socket(…)` it declares or imports from a module beside it, exported
+// where it declares it or by a local `export { a as b }`, and those of the modules it re-exports, all of a
 // module's by `export *` and the ones it names by `export { … } from`.
 export function socketsOf(file, seen = new Set()) {
   const out = new Set()
@@ -82,6 +82,15 @@ export function socketsOf(file, seen = new Set()) {
   seen.add(file)
   const text = readFileSync(file, 'utf8')
   const declared = new Set([...text.matchAll(/(?:^|\n)\s*(?:export\s+)?const\s+(\w+)\s*(?::[^=\n]*)?=\s*socket\b/g)].map((m) => m[1]))
+  // A socket imported from a module beside it, under the name it binds.
+  for (const m of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)) {
+    const there = socketsOf(join(dirname(file), m[2]), seen)
+    for (const [name, as = name] of m[1].split(',').map((x) => x.trim().replace(/^type\s+/, '').split(/\s+as\s+/)).filter((x) => x[0])) {
+      if (there.has(name)) {
+        declared.add(as)
+      }
+    }
+  }
   for (const m of text.matchAll(/(?:^|\n)\s*export\s+const\s+(\w+)\s*(?::[^=\n]*)?=\s*socket\b/g)) {
     out.add(m[1])
   }

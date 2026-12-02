@@ -537,6 +537,27 @@ test('a plugin\'s `#` import is held under every condition it maps', () => {
   assert.doesNotMatch(errors, /imports #z;/)
 })
 
+test('a plugin\'s client side imports no server barrel, by its name, a `#` import or an alias', () => {
+  const errors = tree({
+    plugins: { 'motion-membership': { at: org } },
+    files: {
+      ...barrels(['motion']),
+      'apps/org/plugins/motion-membership/ts/package.json': JSON.stringify({
+        name: '@t/motion-membership',
+        imports: { '#server': '@t/plugin/motion-membership/server' },
+        dependencies: { '@t/plugin': 'workspace:*', barrel: 'workspace:@t/plugin@*' },
+      }),
+      'apps/org/plugins/motion-membership/ts/src/hooks/useX.ts': "import { owner } from '#server'\nimport { events } from 'barrel/motion-membership/server'\n",
+      'apps/org/plugins/motion-membership/ts/src/app/X.svelte': "<script lang=\"ts\">\n  import { owner } from '@t/plugin/motion-membership/server'\n</script>\n",
+      'apps/org/plugins/motion-membership/ts/src/api/effects.ts': "import { owner } from '@t/plugin/motion-membership/server'\n",
+    },
+  })
+  assert.match(errors, /src\/hooks\/useX\.ts: imports #server, its server barrel, from a client layer/)
+  assert.match(errors, /src\/hooks\/useX\.ts: imports barrel\/motion-membership\/server, its server barrel, from a client layer/)
+  assert.match(errors, /src\/app\/X\.svelte: imports @t\/plugin\/motion-membership\/server, its server barrel, from a client layer/)
+  assert.doesNotMatch(errors, /effects\.ts/)
+})
+
 test('a plugin imports no slice\'s app, a core feat\'s neither', () => {
   const errors = tree({
     plugins: { 'motion-membership': { at: org, deps: ['circle'] } },

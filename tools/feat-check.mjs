@@ -609,6 +609,11 @@ for (const dir of onTree) {
           const rs = reach(dir, { ...pkg, imports: {} }, t)
           return rs.length > 0 && rs.every((r) => r.name === pkg.name || (barrels(place(r.to)) ? mine.includes(r.sub) : place(r.to)?.kind === 'core' && [place(dir).node, ...ancestors(place(dir).node)].includes(place(r.to).node)))
         }
+        // A client file reaches no server barrel, however it names it.
+        const client = file.endsWith('.svelte') || /\/src\/(app|hooks|components)\//.test(file)
+        if (client && targets.some((t) => !t.startsWith('.') && reach(dir, { ...pkg, imports: {} }, t).some((r) => barrels(place(r.to)) && r.sub === mine[1]))) {
+          fail(`${file}: imports ${spec}, its server barrel, from a client layer; a plugin's client side imports only its client barrel`)
+        }
         if (!targets.length || !targets.every((t) => t.startsWith('.') || may(t))) {
           const at = [...byName].find(([, d]) => barrels(place(d)) && place(d).node === appOf(place(dir).node))?.[0] ?? '@cella/plugin'
           fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture.md, "How a plugin acts")`)

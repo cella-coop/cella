@@ -257,6 +257,30 @@ export function read(repo) {
     }
   }
   const exported = (o) => mounted.has(o)
+  // What an expression is initialized to: a name through its declaration,
+  // its import followed; `a.b` through `a`'s object literal.
+  const initial = (e, depth = 0) => {
+    while (ts.isNonNullExpression(e) || ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) {
+      e = e.expression
+    }
+    if (depth > 16) {
+      return e
+    }
+    if (ts.isIdentifier(e)) {
+      let s = checker.getSymbolAtLocation(e)
+      if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+        s = checker.getAliasedSymbol(s)
+      }
+      const d = s?.getDeclarations()?.[0]
+      return d && (ts.isVariableDeclaration(d) || ts.isPropertyAssignment(d)) && d.initializer ? initial(d.initializer, depth + 1) : e
+    }
+    if (ts.isPropertyAccessExpression(e)) {
+      const o = initial(e.expression, depth + 1)
+      const p = ts.isObjectLiteralExpression(o) && o.properties.find((x) => x.name?.getText() === e.name.text)
+      return p && ts.isPropertyAssignment(p) ? initial(p.initializer, depth + 1) : e
+    }
+    return e
+  }
   // An op's request as one place reads it, member by member.
   const request = (op, type, node, path, sf) => {
     const flat = type.getFlags() & ts.TypeFlags.Object && !checker.isArrayType(type) ? members(ts, checker, type, node) : [['', spell(ts, checker, type, node)]]
@@ -329,17 +353,13 @@ export function read(repo) {
       // `call(owner.collections.x.actions.create, …)`: the action it names.
       if (ts.isCallExpression(node) && /\/plugins\//.test(path)) {
         for (const arg of node.arguments) {
-          let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(arg) ? arg.name : arg)
-          if (s && s.getFlags() & ts.SymbolFlags.Alias) {
-            s = checker.getAliasedSymbol(s)
-          }
-          for (const d of s?.getDeclarations() ?? []) {
-            const init = (ts.isPropertyAssignment(d) || ts.isVariableDeclaration(d)) && d.initializer
-            if (init && ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === 'action' && init.arguments.length) {
-              const op = text(init.arguments[0])
-              if (op && feat(op) !== slice) {
-                reached.push({ op, by: slice, how: 'calls' })
-              }
+          // Followed through the slice's initializer, property by property,
+          // since a `Slice`'s type reads its actions as a record.
+          const init = initial(arg)
+          if (ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === 'action' && init.arguments.length) {
+            const op = text(init.arguments[0])
+            if (op && feat(op) !== slice) {
+              reached.push({ op, by: slice, how: 'calls' })
             }
           }
         }

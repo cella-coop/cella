@@ -2,6 +2,7 @@
   "name": "@cella/org-ui",
   "private": true,
   "type": "module",
+  "sideEffects": ["**/*.css"],
   "exports": {
     ".": "./src/index.ts",
     "./models": "./src/models/index.ts"

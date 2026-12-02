@@ -15,6 +15,7 @@ export { said } from './models/outcome.ts'
 export { money, date, short, show, power, count, when, weekday, hours, percent, bytes } from './models/format.ts'
 export * as icons from './icons.ts'
 export { verb } from './verbs.ts'
+export { lazy } from './lazy.ts'
 
 export { default as Shell } from './components/Shell.svelte'
 export { default as Frame } from './components/PageFrame.svelte'

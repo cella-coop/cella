@@ -1722,6 +1722,27 @@ slice's block reaches it through `useShell`, as a circle's View as
 this circle reads the lens. `useSection` hands a `Section`'s title down, so an empty
 `Table` in it says "No roles" in one quiet line, with no headers.
 
+## Loading
+
+A route loads the script of what it draws, and no other
+([page loads](../shells/web/index.md#page-loads)). A slice's client side
+is read by every page, for the sidebar, a collection's columns and a
+record's properties, so it names its components, a record's blocks, its
+create form, its actions, its comments and its settings pages, through
+`lazy(() => import('./Name.svelte'))`: a component as any other to the
+host that draws it, whose module is fetched the first time a host draws
+it, once, and awaited where it stands (`Lazy`), so the server renders it
+whole and the browser hydrates it once it has come. The layout check and
+the create-form checks read a component named so as one imported
+(`ui-check`). The curated record icons are fetched the same way, each as
+a record first wears it, so a page loads only the icons its records
+wear; the picker's grid fetches the ones it shows. The kit's package and
+the body's declare no side effects but their stylesheets
+(`"sideEffects"` in their `package.json`), so a page importing one of
+their exports loads that export's modules and none of the rest: a
+stylesheet is the only module either imports for its side effects
+alone, and any other such module would be dropped from the bundle.
+
 ## Plugins
 
 A host declares a socket in its `./models` with `socket<Props>(feat,

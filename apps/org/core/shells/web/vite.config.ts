@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import adapter from '@sveltejs/adapter-node'
 import { sveltekit } from '@sveltejs/kit/vite'
@@ -6,6 +7,12 @@ import { defineConfig } from 'vite'
 // The repository root: the feats' packages are linked from it, outside
 // this package, and Vite serves their sources.
 const repo = fileURLToPath(new URL('../../../../..', import.meta.url))
+
+// The curated record icons (`record-icons.ts`), each fetched as a record
+// first wears it, so never held with the icons every page loads.
+const curated = new Set(
+  [...readFileSync(new URL('../../ui/ts/src/record-icons.ts', import.meta.url), 'utf8').matchAll(/import\('phosphor-svelte\/lib\/(\w+)'\)/g)].map((m) => m[1]),
+)
 
 export default defineConfig({
   plugins: [
@@ -44,14 +51,29 @@ export default defineConfig({
   server: {
     fs: { allow: [repo] },
   },
-  // One stylesheet for every page, as the kit's CSS is one design system:
-  // a component a route fetches as it draws it (`lazy`) is already
+  // How the browser's script is split. A route loads what it draws: each
+  // slice's components, the curated record icons and the body's editor
+  // are fetched as a page draws them (`lazy`), each in chunks of its own.
+  // What every page loads, the kit whole, the icons the app draws but those,
+  // and each slice's client side, the sidebar's and the pages'
+  // declarations, is held in a few chunks rather than one for each set of
+  // routes that shares a module, which would be a hundred small fetches
+  // on every page queued ahead of its stylesheet. Every component's
+  // stylesheet is one, linked by every page, as the kit's CSS is one
+  // design system: a component a route fetches as it draws it is already
   // styled as the server renders it, never restyled once its module
   // comes.
   build: {
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'styles', test: /\.svelte\?svelte&type=style/ }] },
+        codeSplitting: {
+          groups: [
+            { name: 'styles', test: /\.svelte\?svelte&type=style/, priority: 3 },
+            { name: 'icons', test: (id: string) => /\/phosphor-svelte\/lib\//.test(id) && !curated.has(id.match(/\/lib\/(\w+)\.svelte/)?.[1] ?? ''), priority: 2 },
+            { name: 'kit', test: /\/apps\/org\/core\/(ui|actions|sign)\/ts\/src\/|\/packages\/brand\//, priority: 1 },
+            { name: 'slices', test: /\/apps\/org\/.*\/src\/app\/[^/]+\.ts$/, priority: 1 },
+          ],
+        },
       },
     },
   },

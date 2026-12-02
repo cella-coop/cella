@@ -443,11 +443,25 @@ test('a package\'s imports stay inside it', () => {
 
 const shell = (needs) => ({ 'apps/org/core/shells/web/package.json': JSON.stringify({ name: '@t/shell', dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }) })
 
-test('a plugin depends on its owner\'s and host\'s contracts and core, a shell on the plugin, and a plugin sits beside the graft of its feats in the other order', () => {
+// The plugin barrels, the app's core/registry, as `cella registry`
+// generates them: depending on the feats its plugins tie, re-exporting
+// their contracts.
+const barrels = (needs, text = "export * from '@t/motion/models'\n") => ({
+  'apps/org/core/registry/ts/package.json': JSON.stringify({ name: '@t/plugin', dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }),
+  'apps/org/core/registry/ts/src/motion-membership/client.ts': text,
+})
+
+test('a plugin depends on its app\'s core, its barrels among it, and imports only its own two barrels, core and its own files; a shell depends on the plugin; a plugin sits beside the graft of its feats in the other order', () => {
   const errors = tree({
-    plugins: { 'motion-membership': { at: org, deps: ['membership', 'motion', 'kin'] } },
+    plugins: { 'motion-membership': { at: org, deps: ['plugin', 'kin'] } },
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['membership', 'motion'] } },
-    files: { ...shell(['motion-membership']), 'apps/org/plugins/motion-membership/ts/src/index.ts': "import { Card } from '@t/motion/bindings'\nimport type { Member } from '@t/membership/models'\n" },
+    files: {
+      ...shell(['motion-membership']),
+      ...barrels(['motion', 'membership', 'kin']),
+      'apps/org/plugins/motion-membership/ts/package.json': JSON.stringify({ name: '@t/motion-membership', imports: { '#own/*': './src/*' }, dependencies: { '@t/plugin': 'workspace:*', '@t/kin': 'workspace:*' } }),
+      'apps/org/plugins/motion-membership/ts/src/index.ts':
+        "import { quickCreate } from '@t/plugin/motion-membership/client'\nimport { owner } from '@t/plugin/motion-membership/server'\nimport { plug } from '@t/kin'\nimport { x } from '#own/x.ts'\nimport { y } from './y.ts'\n",
+    },
   })
   assert.equal(errors, '')
 })
@@ -473,25 +487,38 @@ test('a plugin shares no graft\'s name: the graft holds that tie', () => {
   assert.match(errors, /apps\/org\/plugins\/membership-motion: the graft membership-motion holds this tie/)
 })
 
-test('a plugin depends on no graft and no feat it does not tie, imports only their contracts, and no feat depends on it', () => {
+test('a plugin depends on no feat and no graft, and no feat depends on it nor on the barrels', () => {
   const errors = tree({
-    deps: { motion: ['membership-motion'] },
-    plugins: { 'membership-motion': { at: org, deps: ['motion', 'employment', 'employment-membership'] } },
+    deps: { motion: ['membership-motion'], party: ['plugin'] },
+    plugins: { 'membership-motion': { at: org, deps: ['motion', 'employment-membership'] } },
     grafts: { 'employment-membership': { at: org, by: 'employment' } },
-    files: { 'apps/org/plugins/membership-motion/ts/src/index.ts': "import { app } from '@t/motion/app'\n" },
+    files: barrels(['motion']),
   })
-  assert.match(errors, /plugin membership-motion \(apps\/org\/plugins\/membership-motion\/ts\) may not depend on core apps\/org\/feats\/employment/)
+  assert.match(errors, /plugin membership-motion \(apps\/org\/plugins\/membership-motion\/ts\) may not depend on core apps\/org\/feats\/motion/)
   assert.match(errors, /plugin membership-motion \(apps\/org\/plugins\/membership-motion\/ts\) may not depend on graft employment-membership/)
   assert.match(errors, /core apps\/org\/feats\/motion \(apps\/org\/feats\/motion\/core\/ts\) may not depend on plugin membership-motion/)
-  assert.match(errors, /plugins\/membership-motion\/ts\/src\/index\.ts: imports @t\/motion\/app, the app of @t\/motion; only a shell imports a slice's app/)
+  assert.match(errors, /core apps\/org\/feats\/party \(apps\/org\/feats\/party\/core\/ts\) may not depend on core apps\/org/)
 })
 
-test('a plugin imports no path past its feats\' contracts', () => {
+test('a plugin imports nothing but its own two barrels, its app\'s core and its own files: not its feats\' contracts, another plugin\'s barrels, nor a package off the tree', () => {
   const errors = tree({
-    plugins: { 'membership-motion': { at: org, deps: ['motion', 'membership'] } },
-    files: { 'apps/org/plugins/membership-motion/ts/src/index.ts': "import { x } from '@t/motion/src/handlers/x.ts'\n" },
+    plugins: { 'motion-membership': { at: org, deps: ['plugin', 'motion', 'kin'] } },
+    files: {
+      ...barrels(['motion', 'membership']),
+      'apps/org/plugins/motion-membership/ts/src/index.ts':
+        "import { Card } from '@t/motion/models'\nimport { socket } from '@t/plugin/party-motion/client'\nimport { mount } from 'svelte'\nimport { owner } from '@t/plugin/motion-membership/server'\n",
+    },
   })
-  assert.match(errors, /plugins\/membership-motion\/ts\/src\/index\.ts: imports @t\/motion\/src\/handlers\/x\.ts, past the contract of @t\/motion; a plugin imports only the contracts of its owner and its host/)
+  const refused = (spec) => new RegExp(`plugins/motion-membership/ts/src/index\\.ts: imports ${spec.replace(/[/.]/g, '\\$&')}; a plugin imports only its two generated barrels, @t/plugin/motion-membership/client and @t/plugin/motion-membership/server, its app's core and its own files`)
+  assert.match(errors, refused('@t/motion/models'))
+  assert.match(errors, refused('@t/plugin/party-motion/client'))
+  assert.match(errors, refused('svelte'))
+  assert.doesNotMatch(errors, /imports @t\/plugin\/motion-membership\/server;/)
+})
+
+test('the barrels re-export the contracts of the feats their plugins tie, which no other package may', () => {
+  assert.doesNotMatch(tree({ files: barrels(['motion']) }), /re-exports/)
+  assert.match(tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
 })
 
 test('a plugin holds no commands, handlers or state', () => {

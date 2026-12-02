@@ -22,9 +22,13 @@
 //                     ancestors; the grafts that join a proper subset of
 //                     its feats, found by name wherever they sit (the
 //                     graft order)
-//   a plugin          the contracts of its owner and its host and its
-//                     app's core, and no graft; only a node's root depends
-//                     on it
+//   a plugin          its app's core, its barrels among it, and no feat
+//                     nor graft; it imports only its own two barrels, its
+//                     app's core and its own files; only a node's root
+//                     depends on it
+//   the barrels       an app's core/registry, generated: the cores of its
+//                     app's feats and its own core; only its app's plugins
+//                     depend on it
 //   a node's root     its own core and ancestors' cores, the cores and
 //                     roots of the feats below it, the grafts and plugins
 //                     at or below it
@@ -175,8 +179,21 @@ const lower = (from, to) => {
   return theirs.length < mine.length && theirs.every((f) => mine.includes(f))
 }
 
+// The plugin barrels, an app's `core/registry/ts`, which `cella registry`
+// generates per build: each plugin's two, from its owner's and host's
+// contracts (architecture.md, "How a plugin acts").
+const barrels = (p) => p?.kind === 'core' && p.lib === 'registry' && !p.feat && ancestors(p.node).length === 0
+
 const allowed = (from, to) => {
   const lineage = [from.node, ...ancestors(from.node)]
+  // Only its app's plugins import the barrels, which reach their feats;
+  // the barrels reach the cores of their app's feats and its own core.
+  if (barrels(to) && !barrels(from)) {
+    return from.kind === 'plugin' && appOf(from.node) === to.node
+  }
+  if (barrels(from)) {
+    return to.kind === 'core' && (lineage.includes(to.node) || appOf(to.node) === from.node)
+  }
   if (from.kind === 'core') {
     // Core feats sit side by side on core's libraries: none builds on
     // another, nor on a core graft, nor does a core library build on
@@ -196,10 +213,8 @@ const allowed = (from, to) => {
       || (to.kind === 'graft' && appOf(to.node) === appOf(from.node) && lower(from, to))
   }
   if (from.kind === 'plugin') {
-    // Its owner's and host's cores and their ancestors', and no graft.
-    const tied = from.name.split('-').map((f) => named(from.node, f)).filter(Boolean)
-    const cores = tied.flatMap((t) => [t, ...ancestors(t)])
-    return to.kind === 'core' && (lineage.includes(to.node) || cores.includes(to.node))
+    // Its app's core, its barrels among it: never its feats, nor a graft.
+    return to.kind === 'core' && lineage.includes(to.node)
   }
   const under = descendants(from.node)
   return (to.kind === 'core' && (lineage.includes(to.node) || under.includes(to.node)))
@@ -548,7 +563,7 @@ const reach = (dir, pkg, spec) =>
     return to && onTree.includes(to) ? [{ name, to, sub: `.${m[2] ?? ''}` }] : []
   })
 // A slice's contract, what a graft may import of the feats it joins and
-// of its smaller grafts, and a plugin of its owner and its host: what its package exports, `./models`, `./api` and
+// of its smaller grafts: what its package exports, `./models`, `./api` and
 // `./bindings`, and a core feat's `.` too, never its app nor a path past
 // these; a package declaring no exports, a slice's three.
 const contract = (dir) => {
@@ -575,18 +590,31 @@ for (const dir of onTree) {
     const text = readFileSync(join(repo, file), 'utf8')
     const foreign = (spec) => reach(dir, pkg, spec).filter((r) => r.name !== pkg.name)
     for (const [, spec] of text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"]([^'".][^'"]*)['"]/g)) {
+      // A plugin imports only its own two barrels, its app's core and its
+      // own files: never its feats, nor any other package.
+      if (plugging) {
+        const targets = spec.startsWith('#') ? mapped(pkg.imports, spec) : []
+        const own = targets.length > 0 && targets.every((t) => t.startsWith('.'))
+        const mine = ['client', 'server'].map((side) => `./${place(dir).name}/${side}`)
+        const rs = reach(dir, pkg, spec)
+        const ok = rs.length > 0 && rs.every((r) => r.name === pkg.name || (barrels(place(r.to)) ? mine.includes(r.sub) : place(r.to)?.kind === 'core' && [place(dir).node, ...ancestors(place(dir).node)].includes(place(r.to).node)))
+        if (!own && !ok) {
+          const at = [...byName].find(([, d]) => barrels(place(d)) && place(d).node === appOf(place(dir).node))?.[0] ?? '@cella/plugin'
+          fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture.md, "How a plugin acts")`)
+        }
+        continue
+      }
       for (const r of foreign(spec)) {
         if (!shell && slice(place(r.to)) && (r.sub === './app' || r.sub.startsWith('./app/'))) {
           fail(`${file}: imports ${spec}, the app of ${r.name}; only a shell imports a slice's app, so use its contract, what it shares in ./bindings`)
-        } else if (plugging && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
-          fail(`${file}: imports ${spec}, past the contract of ${r.name}; a plugin imports only the contracts of its owner and its host, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft or plugin")`)
         } else if (grafting && slice(place(r.to)) && !contract(r.to).includes(r.sub)) {
           fail(`${file}: imports ${spec}, past the contract of ${r.name}; a graft imports only the contracts of its feats and of its smaller grafts, here ${contract(r.to).join(', ') || 'none'} (architecture.md, "Graft order")`)
         }
       }
     }
     for (const [, spec] of text.matchAll(/\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"]([^'"]+)['"]/g)) {
-      for (const name of new Set(foreign(spec).map((r) => r.name))) {
+      // But the barrels, which `cella registry` makes of re-exports alone.
+      for (const name of barrels(place(dir)) ? [] : new Set(foreign(spec).map((r) => r.name))) {
         fail(`${file}: re-exports ${spec}, of ${name}; nothing re-exports another package of the tree, so import it from the package that owns it`)
       }
     }

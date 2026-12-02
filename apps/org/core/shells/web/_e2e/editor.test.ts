@@ -797,9 +797,21 @@ eachBrowser((name, launch) => {
       await a.keyboard.press('Enter')
       const picker = a.getByRole('combobox', { name: 'Which motion this block shows' })
       assert.ok(await picker.evaluate((el) => el === document.activeElement), 'the picker takes the focus')
-      // The arrows open its list and move among the motions, picking none.
+      // The arrows open its list and move among the motions, picking none:
+      // once the motions are read, as the list holds them only then, the
+      // first opens it, the focus in it (on its search, past a few), and
+      // the second reaches a motion.
+      const id = (await picker.getAttribute('aria-controls'))!
+      await a.locator(`[id="${id}"] [role=option]`).first().waitFor({ state: 'attached' })
+      const into = (where: string) =>
+        a.waitForFunction(
+          ([id, where]) => !!document.activeElement?.closest(`[id="${id}"]:popover-open`) && document.activeElement!.matches(where),
+          [id, where] as const,
+        )
       await a.keyboard.press('ArrowDown')
+      await into('input, [role=option]')
       await a.keyboard.press('ArrowDown')
+      await into('[role=option]')
       await settle()
       let r = await rows()
       assert.equal(r[2].kind, 'embed')

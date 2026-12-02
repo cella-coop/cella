@@ -22,9 +22,10 @@ import { createRequire } from 'node:module'
 
 export const FILE = 'apps/org/public.json'
 
-// The slice a file belongs to: a feat's or a graft's name, core's too.
+// The slice a file belongs to: a feat's or a graft's name, core's too,
+// or the plugin's, `<owner>-<host>`.
 export function owner(path) {
-  const m = path.split(sep).join('/').match(/apps\/org\/(?:core\/)?(?:feats|grafts)\/([^/]+)\//)
+  const m = path.split(sep).join('/').match(/apps\/org\/(?:core\/)?(?:feats|grafts|plugins)\/([^/]+)\//)
   return m ? m[1] : null
 }
 
@@ -87,6 +88,24 @@ export function guarded(repo) {
   const out = []
   for (const file of walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))) {
     const text = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
+    // A registration it cannot read, `INSERT … SELECT` or a value not a
+    // literal, is a helper's, inside a function's body, whose callers name
+    // the op (below), or core's: core's authority guards every op with a
+    // power, reading no op's request. Elsewhere it is refused, so every
+    // guard on another slice's op names that op.
+    for (const m of text.matchAll(/insert\s+into\s+(?:"?cella"?)\.(?:"?guard"?)\b([^;]*);/gi)) {
+      const read = /^\s*\(([^)]*)\)\s*values([^;]*)$/i.exec(m[1])
+      const literal = read && rows(read[2]).every((r) => r.length === read[1].split(',').length)
+      // Inside a function's body: a `$` one still open, or a `BEGIN ATOMIC`
+      // one whose `END;` has not come.
+      const before = text.slice(0, m.index)
+      const opened = [...before.matchAll(/create\s+(?:or\s+replace\s+)?function\b/gi)].pop()
+      const atomic = opened && /begin\s+atomic/i.test(before.slice(opened.index)) && !/\bend\s*;/i.test(before.slice(opened.index))
+      const helper = (before.match(/\$\$/g) ?? []).length % 2 === 1 || atomic
+      if (!literal && !helper && !/apps\/org\/core\//.test(file.split(sep).join('/'))) {
+        out.push({ unread: `${relative(repo, file)} registers a guard by ${m[1].trim().split(/\s+/).slice(0, 6).join(' ')} …, which the check cannot read; a guard outside core names its op, its function and its owner as literals in VALUES` })
+      }
+    }
     for (const m of text.matchAll(/insert\s+into\s+(?:"?cella"?)\.(?:"?guard"?)\s*\(([^)]*)\)\s*values([^;]*);/gi)) {
       const cols = m[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase())
       for (const row of rows(m[2])) {
@@ -95,6 +114,14 @@ export function guarded(repo) {
         if (op && by && feat(op) !== by) {
           out.push({ op, by, how: 'guards on' })
         }
+      }
+    }
+    // A helper's call, `motion.register_cite('op', …)`, by the slice
+    // whose file calls it.
+    const by = owner(relative(repo, file))
+    for (const m of text.matchAll(/\b\w+\.register_\w+\s*\(\s*'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
+      if (by && feat(m[1]) !== by) {
+        out.push({ op: m[1], by, how: 'guards on' })
       }
     }
   }
@@ -184,7 +211,21 @@ export function read(repo) {
   const OP = /^[a-z-]+:[a-z-]+:[a-z-]+$/
   const ops = (type) => {
     const out = new Set()
+    const met = new Set()
     const walkType = (n) => {
+      // An alias of the outcome, `type Closed = Out<op, …>`, read through.
+      if (ts.isTypeReferenceNode(n)) {
+        let s = checker.getSymbolAtLocation(n.typeName)
+        if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+          s = checker.getAliasedSymbol(s)
+        }
+        for (const d of s?.getDeclarations() ?? []) {
+          if (ts.isTypeAliasDeclaration(d) && !d.typeParameters && !met.has(d)) {
+            met.add(d)
+            walkType(d.type)
+          }
+        }
+      }
       if (ts.isLiteralTypeNode(n) || ts.isTypeQueryNode(n)) {
         const t = checker.getTypeFromTypeNode(n)
         for (const u of t.isUnion() ? t.types : [t]) {
@@ -262,6 +303,13 @@ export function read(repo) {
           }
         }
       }
+      // A plugin's effect, `on(op, run)`, hooks its host's op.
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'on' && node.arguments.length === 2 && /\/plugins\//.test(path)) {
+        const op = text(node.arguments[0])
+        if (op && feat(op) !== slice) {
+          reached.push({ op, by: slice, how: 'hooks' })
+        }
+      }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'action' && node.arguments.length >= 3) {
         const op = text(node.arguments[0])
         if (op && feat(op) !== slice) {
@@ -322,8 +370,9 @@ export function read(repo) {
 // outside the op's own feat, one with no action of its feat to read, and
 // a request its feat's actions read differently.
 export function fingerprint(repo) {
-  const { marked, reached, requests } = read(repo)
-  const problems = []
+  const { marked, reached: all, requests } = read(repo)
+  const problems = all.filter((r) => r.unread).map((r) => r.unread)
+  const reached = all.filter((r) => !r.unread)
   const prints = {}
   for (const [op, at] of marked) {
     for (const path of at) {

@@ -34,7 +34,7 @@ export interface New { ${fresh} }
 export async function create(input: New, deps: unknown): Out<'task:task:create', number> { return { op: 'task:task:create', r: 1 } }
 export async function close(input: { task: string }, deps: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }
 export const assigning = (who: string) => ({ op: 'task:task:assign' as const, request: { task: 't', who } })
-export const slice = { name: 'task', public: [${marks}], collections: { task: { actions: { create: action('task:task:create', () => ({ title: '' }), create) } } } }
+export const slice = { name: 'task', public: [${marks}], collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }
 `,
   )
   write(
@@ -85,8 +85,8 @@ export const later = () => assigning('ana')
 })
 
 test('an optional tuple element fingerprints apart from one that may be undefined', () => {
-  const a = fingerprint(tree({ fresh: 'title: [string?]; due?: string' }).repo).prints
-  const b = fingerprint(tree({ fresh: 'title: [string | undefined]; due?: string' }).repo).prints
+  const a = prints({ fresh: 'title: [string?]; due?: string' })
+  const b = prints({ fresh: 'title: [string | undefined]; due?: string' })
   assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
 })
 
@@ -111,6 +111,32 @@ test('a guard registered in lower case, its columns reordered and its function c
   assert.match(fingerprint(repo).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
 })
 
+test('a plugin hooking its host’s op reaches it', () => {
+  const { repo, write } = tree()
+  write('apps/org/plugins/report-task/ts/src/api/index.ts', "const on = (op: string, run: () => void) => ({ op, run })\nexport const plugin = { name: 'report-task', effects: [on('task:task:done', () => {})] }\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /task:task:done is reached by others \(report-task hooks it\)/)
+})
+
+test('a handler whose outcome is an alias still names its op', () => {
+  const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
+  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
+  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8').replace("Out<'task:task:close', number>", 'Closed') + "type Closed = Out<'task:task:close', number>\n")
+  write('apps/org/grafts/report-task/ts/src/api/index.ts', "import { close } from '../../../../../feats/task/core/ts/src/api/index.ts'\nexport const later = () => close({ task: '' }, null)\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
+})
+
+test('a guard registered by INSERT … SELECT outside core and outside a helper is refused; a helper’s caller reaches', () => {
+  const { repo, write } = tree()
+  write('apps/org/grafts/report-task/sql/002-more.sql', "INSERT INTO cella.guard (op, fn, owner)\nSELECT p.op, 'report_task.all(jsonb)', 'report-task' FROM cella.power p;\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /002-more.sql registers a guard by \(op, fn, owner\) SELECT .*which the check cannot read/)
+  const helped = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  helped.write('apps/org/grafts/report-task/sql/001-report-task.sql', '')
+  helped.write('apps/org/feats/task/core/sql/001-task.sql', "CREATE FUNCTION task.register(action text, owner text) RETURNS void\nLANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT register.action, 'task.judges(jsonb)', register.owner;\nEND;\n")
+  helped.write('apps/org/grafts/report-task/sql/002-more.sql', "SELECT task.register_judge('task:task:create', 'report-task');\n")
+  const problems = fingerprint(helped.repo).problems
+  assert.deepEqual(problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (report-task guards on it)'])
+})
+
 test('a public list outside the slice its file exports marks nothing', () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
@@ -120,7 +146,7 @@ test('a public list outside the slice its file exports marks nothing', () => {
 
 test('a union inside an array and an array inside a union fingerprint apart', () => {
   const a = fingerprint(tree({ fresh: 'title: (number | string)[]; due?: string' }).repo).prints
-  const b = fingerprint(tree({ fresh: 'title: number | string[]; due?: string' }).repo).prints
+  const b = prints({ fresh: 'title: number | string[]; due?: string' })
   assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
 })
 
@@ -132,7 +158,7 @@ test('a member changed however deep it sits changes its fingerprint', () => {
 })
 
 test('a new public op is an expansion even where its request has no member', () => {
-  const was = fingerprint(tree().repo).prints
+  const was = prints()
   assert.deepEqual(compare(was, { ...was, 'task:task:ping': {} }), { broken: [], added: ['task:task:ping'] })
 })
 
@@ -144,13 +170,20 @@ test('a mark outside its op’s feat, and a public op nothing reads, are refused
   assert.match(problems.join('\n'), /task:task:drop is marked public, but no action or handler reads it/)
 })
 
+// A tree's fingerprints, refused where the tree has a problem.
+const prints = (opts) => {
+  const { prints, problems } = fingerprint(tree(opts).repo)
+  assert.deepEqual(problems, [])
+  return prints
+}
+
 test('a member gone, or changed through a named type, is refused; a new one is an expansion', () => {
-  const was = fingerprint(tree().repo).prints
-  const changed = fingerprint(tree({ fresh: 'title: number; due?: string' }).repo).prints
+  const was = prints()
+  const changed = prints({ fresh: 'title: number; due?: string' })
   assert.deepEqual(compare(was, changed).broken, ["task:task:create's request changed title: a public contract only expands"])
-  const gone = fingerprint(tree({ fresh: 'title: string' }).repo).prints
+  const gone = prints({ fresh: 'title: string' })
   assert.deepEqual(compare(was, gone).broken, ["task:task:create's request lost due: a public contract only expands"])
-  const grown = fingerprint(tree({ fresh: 'title: string; due?: string; tags?: string[]' }).repo).prints
+  const grown = prints({ fresh: 'title: string; due?: string; tags?: string[]' })
   assert.deepEqual(compare(was, grown), { broken: [], added: ['task:task:create tags'] })
   const { [`task:task:close`]: _, ...fewer } = was
   assert.deepEqual(compare(was, fewer).broken, ['task:task:close is no longer public: a public contract only expands'])

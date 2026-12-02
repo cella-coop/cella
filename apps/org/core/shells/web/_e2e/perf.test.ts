@@ -3,7 +3,10 @@
 // out and the others as Camille, loads within its budget in perf.json,
 // the median of five loads each in a fresh context, after one load of
 // every route that warms the server; a route over its budget fails it,
-// naming the route, the measure and the budget. `PERF_REPORT` names a file
+// naming the route, the measure and the budget. A route slowed on
+// purpose, its document held back past its budget as a slower read
+// would hold it, fails it so, and the same route passes once nothing
+// holds it back: the budget's negative test. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
 // is `cella test e2e perf`.
 
@@ -58,3 +61,13 @@ test("each main route loads within its budget", async () => {
   assert.deepEqual(breaches, [])
 })
 
+test('a route held back past its budget fails it, naming the route and its budget, and passes once nothing holds it back', async () => {
+  const budget = budgets.record
+  const slowed = await measure(browser, served.base, routes.record, cookies, 3, budget.ready + 500)
+  assert.ok(
+    over('record', slowed, budget).includes(`record: ready ${slowed.ready} over its budget of ${budget.ready}`),
+    `held back ${budget.ready + 500} ms, record was ready at ${slowed.ready} ms`,
+  )
+  const freed = await measure(browser, served.base, routes.record, cookies, 3)
+  assert.deepEqual(over('record', freed, budget), [])
+})

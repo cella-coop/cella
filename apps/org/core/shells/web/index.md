@@ -116,3 +116,8 @@ is counted against it. A budget names three measures:
 
 A budget is changed in the commit that changes what it measures, with
 the new numbers in this section.
+
+The budget's negative test is in the same scenario: the record's page,
+its document held back 500 ms past its `ready` budget, as a slower read
+on the server would hold it, fails its budget, naming the route and the
+budget, and passes once nothing holds it back.

@@ -135,6 +135,15 @@ test('a plugin calling a write of its owner\'s typed slice, through a record and
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
 })
 
+test('a plugin calling a write its owner holds in a shorthand property, `{ actions }`, reaches it', async () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  write('apps/org/grafts/report-task/sql/001-report-task.sql', 'SELECT 1;\n')
+  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
+  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8').replace("collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }", "collections: { task: { actions } } }").replace('export const slice = {', "const actions = { create: action('task:task:create', () => ({}) as New, create) }\nexport const slice = {"))
+  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/core/ts/src/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
+  assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
+})
+
 test('a handler whose outcome is an alias still names its op', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
   const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')

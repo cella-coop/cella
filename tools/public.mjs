@@ -257,8 +257,18 @@ export function read(repo) {
     }
   }
   const exported = (o) => mounted.has(o)
+  // A shorthand property, `{ actions }`, is initialized as the name it holds.
+  const shorthand = (p, depth) => {
+    let s = checker.getShorthandAssignmentValueSymbol(p)
+    if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+      s = checker.getAliasedSymbol(s)
+    }
+    const d = s?.getDeclarations()?.[0]
+    return d && ts.isVariableDeclaration(d) && d.initializer ? initial(d.initializer, depth + 1) : p.name
+  }
   // What an expression is initialized to: a name through its declaration,
-  // its import followed; `a.b` through `a`'s object literal.
+  // its import followed; `a.b` through `a`'s object literal, its shorthand
+  // properties followed too.
   const initial = (e, depth = 0) => {
     while (ts.isNonNullExpression(e) || ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) {
       e = e.expression
@@ -272,12 +282,16 @@ export function read(repo) {
         s = checker.getAliasedSymbol(s)
       }
       const d = s?.getDeclarations()?.[0]
-      return d && (ts.isVariableDeclaration(d) || ts.isPropertyAssignment(d)) && d.initializer ? initial(d.initializer, depth + 1) : e
+      return d && (ts.isVariableDeclaration(d) || ts.isPropertyAssignment(d)) && d.initializer
+        ? initial(d.initializer, depth + 1)
+        : d && ts.isShorthandPropertyAssignment(d)
+          ? shorthand(d, depth)
+          : e
     }
     if (ts.isPropertyAccessExpression(e)) {
       const o = initial(e.expression, depth + 1)
       const p = ts.isObjectLiteralExpression(o) && o.properties.find((x) => x.name?.getText() === e.name.text)
-      return p && ts.isPropertyAssignment(p) ? initial(p.initializer, depth + 1) : e
+      return p && ts.isPropertyAssignment(p) ? initial(p.initializer, depth + 1) : p && ts.isShorthandPropertyAssignment(p) ? shorthand(p, depth) : e
     }
     return e
   }

@@ -453,6 +453,8 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
   // inlineCreates already refuses it drawn anywhere but in New's Dialog.
   const app = { path: 'apps/org/feats/report/core/ts/src/app/index.ts', text: "import Save from './blocks/Save.svelte'\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
   assert.deepEqual(pageSaves([app, page]), [], "a declared create form's own confirming button may be named Save")
+  const fetched = { ...app, text: "const Save = lazy(() => import('./blocks/Save.svelte'))\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
+  assert.deepEqual(pageSaves([fetched, page]), [], 'one it fetches through lazy is declared as one it imports')
 
   // A submit not starting with Save passes.
   const other = { path: 'apps/org/feats/project/core/ts/src/app/blocks/Budget.svelte', text: component('', '<Form action="budget" submit="Set budget" inline />') }
@@ -564,6 +566,9 @@ test('a panels page opens on its panels, its body a Notes panel, and each block 
   const loosely = layouts(owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, layout: 'panels', body: Body, blocks: [{ tab: 'overview', block: Postings }] }`))
   assert.equal(loosely.length, 1)
   assert.match(loosely[0], /Postings\.svelte: is placed on the invoices page's overview by invoice and draws <Section> outside a panel; draw it in one Panel/)
+  const fetched = owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, layout: 'panels', body: Body, blocks: [{ tab: 'overview', block: Postings }] }`)
+  fetched[0] = { ...fetched[0], text: fetched[0].text.replace("import Postings from './blocks/Postings.svelte'", "const Postings = lazy(() => import('./blocks/Postings.svelte'))") }
+  assert.match(layouts(fetched)[0], /Postings\.svelte: is placed on the invoices page's overview by invoice and draws <Section> outside a panel/, 'a block fetched through lazy is read as one imported')
   assert.deepEqual(layouts(owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, layout: 'panels', body: Body, blocks: [Body] }`)).length, 1, 'the body placed among the blocks is no panel')
 })
 

@@ -71,15 +71,37 @@ function entries(blocks) {
   })
 }
 
-// A module's default imports, by the name each binds.
+// A module's default imports, by the name each binds, and each component
+// it names through `lazy`, `const Name = lazy(() => import('./Name.svelte'))`,
+// as if it imported it.
 function imported(source) {
   const out = new Map()
   for (const s of source.statements) {
     if (ts.isImportDeclaration(s) && s.importClause?.name && ts.isStringLiteral(s.moduleSpecifier)) {
       out.set(s.importClause.name.text, s.moduleSpecifier.text)
     }
+    if (ts.isVariableStatement(s)) {
+      for (const d of s.declarationList.declarations) {
+        const spec = lazied(d.initializer)
+        if (ts.isIdentifier(d.name) && spec) {
+          out.set(d.name.text, spec)
+        }
+      }
+    }
   }
   return out
+}
+
+// The module a `lazy(() => import('spec'))` call fetches, or none.
+function lazied(e) {
+  if (!e || !ts.isCallExpression(e) || !ts.isIdentifier(e.expression) || e.expression.text !== 'lazy') {
+    return undefined
+  }
+  const f = e.arguments[0]
+  const body = f && ts.isArrowFunction(f) ? f.body : undefined
+  const call = body && ts.isCallExpression(body) && body.expression.kind === ts.SyntaxKind.ImportKeyword ? body : undefined
+  const spec = call?.arguments[0]
+  return spec && ts.isStringLiteral(spec) ? spec.text : undefined
 }
 
 // What one module declares: the pages it owns, with their tabs and the

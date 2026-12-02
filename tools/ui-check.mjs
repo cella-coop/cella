@@ -584,14 +584,15 @@ export function problems(path, text, ui) {
 }
 
 // The create forms the slices' apps declare, by the file each is, and the
-// app that declares it: `create: Name`, `Name` imported from a component.
+// app that declares it: `create: Name`, `Name` imported from a component,
+// or fetched from one through `lazy`.
 const declared = (sources) => {
   const out = new Map()
   for (const { path, text } of sources) {
     if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/index\.ts$/.test(path)) {
       continue
     }
-    const from = new Map([...text.matchAll(/^import\s+([\w$]+)\s+from\s+['"](\.[^'"]+\.svelte)['"]/gm)].map((m) => [m[1], m[2]]))
+    const from = new Map([...text.matchAll(/^(?:import\s+([\w$]+)\s+from\s+|const\s+([\w$]+)\s*=\s*lazy\(\(\)\s*=>\s*import\()['"](\.[^'"]+\.svelte)['"]/gm)].map((m) => [m[1] ?? m[2], m[3]]))
     for (const [, name] of text.matchAll(/\bcreate:\s*([\w$]+)/g)) {
       if (from.has(name)) {
         out.set(normalize(join(dirname(path), from.get(name))), path)

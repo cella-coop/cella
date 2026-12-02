@@ -131,10 +131,19 @@ test('a guard registered by INSERT … SELECT outside core and outside a helper 
   assert.match(fingerprint(repo).problems.join('\n'), /002-more.sql registers a guard by \(op, fn, owner\) SELECT .*which the check cannot read/)
   const helped = tree({ marks: "'task:task:close', 'task:task:assign'" })
   helped.write('apps/org/grafts/report-task/sql/001-report-task.sql', '')
-  helped.write('apps/org/feats/task/core/sql/001-task.sql', "CREATE FUNCTION task.register(action text, owner text) RETURNS void\nLANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT register.action, 'task.judges(jsonb)', register.owner;\nEND;\n")
+  helped.write('apps/org/feats/task/core/sql/001-task.sql', "CREATE FUNCTION task.register_judge(action text, owner text) RETURNS void\nLANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT register_judge.action, 'task.judges(jsonb)', register_judge.owner;\nEND;\n")
   helped.write('apps/org/grafts/report-task/sql/002-more.sql', "SELECT task.register_judge('task:task:create', 'report-task');\n")
   const problems = fingerprint(helped.repo).problems
   assert.deepEqual(problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (report-task guards on it)'])
+})
+
+test('a helper’s guard is its own slice’s, whoever calls it, and core’s reaches nothing', () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  write('apps/org/grafts/report-task/sql/001-report-task.sql', '')
+  write('apps/org/feats/audit/core/sql/001-audit.sql', "CREATE FUNCTION audit.register_audit(action text) RETURNS void LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO cella.guard (op, fn, owner) SELECT register_audit.action, 'audit.audits(jsonb)', 'audit';\nEND\n$$;\n")
+  write('apps/org/core/feats/circle/sql/001-circle.sql', "CREATE FUNCTION circle.register_any(action text) RETURNS void LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO cella.guard (op, fn, owner) SELECT register_any.action, 'circle.any(jsonb)', 'circle';\nEND\n$$;\n")
+  write('apps/org/feats/task/core/sql/002-audited.sql', "SELECT audit.register_audit('task:task:create');\nSELECT circle.register_any('task:task:create');\n")
+  assert.deepEqual(fingerprint(repo).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (audit guards on it)'])
 })
 
 test('a public list outside the slice its file exports marks nothing', () => {

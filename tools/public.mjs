@@ -86,7 +86,17 @@ function rows(values) {
 // not the op's feat, its columns in any order and its keywords in any case.
 export function guarded(repo) {
   const out = []
-  for (const file of walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))) {
+  const files = walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))
+  // The slice defining each SQL function, `schema.name`, a helper's owner;
+  // none for core's, whose guards over every op read no op's request.
+  const defines = new Map()
+  for (const file of files) {
+    const path = relative(repo, file)
+    for (const m of readFileSync(file, 'utf8').matchAll(/create\s+(?:or\s+replace\s+)?function\s+(\w+\.\w+)\s*\(/gi)) {
+      defines.set(m[1].toLowerCase(), /apps\/org\/core\//.test(path.split(sep).join('/')) ? null : owner(path))
+    }
+  }
+  for (const file of files) {
     const text = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
     // A registration it cannot read, `INSERT … SELECT` or a value not a
     // literal, is a helper's, inside a function's body, whose callers name
@@ -116,12 +126,15 @@ export function guarded(repo) {
         }
       }
     }
-    // A helper's call, `motion.register_cite('op', …)`, by the slice
-    // whose file calls it.
-    const by = owner(relative(repo, file))
-    for (const m of text.matchAll(/\b\w+\.register_\w+\s*\(\s*'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
-      if (by && feat(m[1]) !== by) {
-        out.push({ op: m[1], by, how: 'guards on' })
+    // A helper's call, `motion.register_cite('op', …)`: the guard it
+    // attaches is the helper's slice's, and the slice whose file calls it
+    // depends on it too.
+    const caller = owner(relative(repo, file))
+    for (const m of text.matchAll(/\b(\w+\.register_\w+)\s*\(\s*'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
+      for (const by of new Set([caller, defines.get(m[1].toLowerCase())])) {
+        if (by && feat(m[2]) !== by) {
+          out.push({ op: m[2], by, how: 'guards on' })
+        }
       }
     }
   }

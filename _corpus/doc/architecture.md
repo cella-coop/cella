@@ -501,6 +501,13 @@ export const needsReceipt = rule({
 `s` is a proxy: the arrow runs once, at build, to capture an expression
 tree, and never during decide.
 
+A rule refuses, as it is built, what TypeScript and SQL would judge
+apart. Its numbers are whole, as cents are. It orders numbers and days
+alone, a day a `Day` written `YYYY-MM-DD`, and the driver's column for a
+field it orders names its type, a number or a date, so no string is
+ordered by SQL's collation. `size` measures a string, and `sum` folds a
+field of numbers.
+
 | A rule about | decide, in TypeScript | SQL and the notary |
 |---|---|---|
 | one record, or its lifecycle | enforces | enforces |

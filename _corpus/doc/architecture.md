@@ -272,11 +272,10 @@ feats.**
   plugins hook their host's public domain events only, and plug only
   into their host's sockets ([how a plugin acts](#how-a-plugin-acts)).
 - *enforced* (`feat-check`): a plugin sits in its app's
-  `plugins/<owner>-<host>/`, depends only on its two feats and core,
-  of its feats imports only their contracts, and only a shell depends
-  on it.
-- *accepted* (`feat-check`): a plugin imports only its two generated
-  barrels, core and its own files.
+  `plugins/<owner>-<host>/`, depends only on its app's core, and only
+  a shell depends on it.
+- *enforced* (`feat-check`, `cella registry`): a plugin imports only
+  its two generated barrels, core and its own files.
 - *enforced* (the shell's registry): a plugin writes only through its
   owner's api: an effect's `call` runs only a write its owner
   publishes, and `writes` refuses any write its TypeScript makes.
@@ -892,8 +891,7 @@ its effects and plugs as the shell loads ([how a plugin
 acts](#how-a-plugin-acts)).
 
 `task-event`, from task to event, imports only its two generated
-barrels (*accepted*; today a plugin imports its feats' contracts, as a
-graft does). The client barrel holds the event's `agendaActions` socket
+barrels. The client barrel holds the event's `agendaActions` socket
 and task's `quickCreate` plug; the server barrel, the event's `agreed`
 domain event and task's `create` command. The event's commands and
 handlers are out of its reach, and the shell's registry wires the tie
@@ -987,7 +985,7 @@ transaction is a graft.
 | Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](#embeds)). |
 | Joints only | Only plugins and grafts name two feats. |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
-| Contracts only | Of its owner and host it imports only their contracts, and depends on no graft. Its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, the host's sockets) and `/server` (the owner's api, the host's public domain events), are *accepted*. |
+| Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`), and depends on no feat and no graft. `cella registry` writes them per build, from the coop's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
 | Owner's writes | It writes only through the owner's published writes, as the acting person. |
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
 | Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |
@@ -1081,10 +1079,10 @@ flat in its app's `feats/`, that is the app's `plugins/`. Its name is
 its two feats, owner first, so both directions between two feats may
 exist as two plugins, each kept by its owner's side; where a plugin
 would share a graft's name, the graft holds the tie. Its packages, `ts/`
-and `rs/`, depend on its owner, its host and its app's core, and on no
-graft; of its owner and host it imports only their contracts, as a graft
-does of its feats ([graft order](#graft-order)), and only a shell depends
-on it. It owns no schema, so it is no slice. No feat declares it: it
+and `rs/`, depend only on its app's core, and on no feat and no graft;
+of its owner and host it imports only its two generated barrels, which
+core's `registry/` holds ([rules](#rules)), and only a shell depends on
+it. It owns no schema, so it is no slice. No feat declares it: it
 binds into what the host offers, and the host never names it, so `cella
 check pruned`, which type-checks each feat on core alone, leaves every
 plugin out with the grafts.

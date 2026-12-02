@@ -44,6 +44,17 @@ export default defineConfig({
   server: {
     fs: { allow: [repo] },
   },
+  // One stylesheet for every page, as the kit's CSS is one design system:
+  // a component a route fetches as it draws it (`lazy`) is already
+  // styled as the server renders it, never restyled once its module
+  // comes.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'styles', test: /\.svelte\?svelte&type=style/ }] },
+      },
+    },
+  },
   // Phosphor ships Svelte sources only, so SSR bundles it rather than
   // importing it from node_modules. Loro loads its WebAssembly beside its
   // own files, and pg is plain Node, so the server imports both at run time

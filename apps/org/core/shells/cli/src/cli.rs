@@ -168,7 +168,7 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
-    /// Write the shell's registry from a coop's app.toml, refusing one that names what the tree lacks, leaves out a builtin feat, names a graft without its feats or leaves out a graft whose feats it installs
+    /// Write the shell's registry and the plugin barrels from a coop's app.toml, refusing one that names what the tree lacks, leaves out a builtin feat, names a graft without its feats or leaves out a graft whose feats it installs
     Registry {
         /// The coop's app.toml, apps/org/app.toml unless given
         #[arg(long)]

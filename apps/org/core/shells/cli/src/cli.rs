@@ -491,6 +491,8 @@ pub enum Test {
         #[arg(long, conflicts_with_all = ["name", "since"])]
         overlap: bool,
     },
+    /// Lanterne's main routes loaded in Chromium against their budgets in apps/org/core/shells/web/_e2e/perf.json, the e2e scenario perf alone; fails naming each route over its budget; needs the dev cluster
+    Perf,
     /// The fold's scale tier: Lanterne grown to a generated scope, folded in memory that does not grow with its log and re-folded from its latest checkpoint within its bound; slow, so no other target runs it; needs the dev cluster
     Scale {
         /// The members the scope grows to

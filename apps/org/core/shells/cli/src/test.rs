@@ -70,6 +70,7 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             since.as_deref(),
             overlap,
         ),
+        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false),
         Some(Test::Scale {
             members,
             years,

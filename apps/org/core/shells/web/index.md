@@ -85,7 +85,7 @@ the median of 41 loads on the same server, went from 210 ms to 130 ms
 locally.
 
 What is left is each under the margin a budget allows a route, four
-times its measured time, and each needs more
+times its measured time ([budgets](#budgets)), and each needs more
 than a fix of the shell's: the policies' cost (cause 2) is
 the trust model's, asking a reader's circles once a transaction in
 place of once a table; the shell's reads holding back the page's (cause
@@ -93,3 +93,26 @@ place of once a table; the shell's reads holding back the page's (cause
 on every route (cause 4) is the registry's, each slice's client modules
 loaded by the routes that draw them; and Loro (cause 5) is the body
 editor's, which would load it once the page is ready.
+
+## Budgets
+
+`cella test perf` holds each main route to its budget in
+`_e2e/perf.json` ([the CLI](../cli/index.md#commands)): the e2e scenario
+`perf`, which measures as above, run alone, so no other scenario's load
+is counted against it. A budget names three measures:
+
+- `js`, the script the route runs, in bytes, set 5% over the measured,
+  so a heavier bundle fails it whatever the box's load;
+- `reads`, the requests the route's script makes before it is ready,
+  set to the measured count, so a read moved from the server to the
+  browser, or a new one before the page is ready, fails it;
+- `ready`, in milliseconds, set to about four times the measured median:
+  the box runs other builders' gates beside it, so a time is only as
+  steady as the load it shares, and the median of five, after a load
+  that warms the server, takes the worst of that out, but not all of it.
+  `ready` catches a page that becomes much slower, a read that waits on
+  something new or a waterfall the server did not have; a smaller
+  slowing is what the other two measures and this baseline are for.
+
+A budget is changed in the commit that changes what it measures, with
+the new numbers in this section.

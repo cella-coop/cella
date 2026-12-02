@@ -1,0 +1,120 @@
+// How fast Lanterne's main routes load in Chromium, and whether they keep
+// within their budgets in perf.json: `cella test perf` runs perf.test.ts,
+// which measures with this and judges with `over`. A load is measured in
+// a fresh context, so every script is fetched as a first visit fetches
+// it; what it reports per route is the median of its runs.
+
+import type { Browser, Page } from 'playwright-core'
+
+// The main routes, each the page a person reaches: its path, and for a
+// signed-in route the member it is loaded as.
+export const routes: Record<string, string> = {
+  'sign-in': '/sign-in',
+  home: '/inbox',
+  list: '/projects',
+  record: '/projects/halles-shop',
+  settings: '/settings/features/web',
+}
+
+// One load of a route: when its first byte came, when it first painted,
+// its largest paint, when it was ready, in milliseconds from when it was
+// asked for, the script it fetched, in bytes as they run, however they
+// were sent, and how many requests its page's script made before it was
+// ready.
+export type Load = {
+  ttfb: number
+  paint: number
+  lcp: number
+  ready: number
+  js: number
+  reads: number
+}
+
+// What a route's budget holds it to: `ready`, in milliseconds, is when the
+// root layout marks the page hydrated (`html[data-hydrated]`), every
+// component of the route drawn and listening; `js`, in bytes, is the
+// script it fetches, as it runs; `reads` the requests its page's script
+// makes before it is ready, a read or a module's own fetch.
+export type Budget = { ready: number; js: number; reads: number }
+
+// Records, in the page, when the root layout marked it hydrated and its
+// largest paint so far.
+const watch = () => {
+  const w = window as unknown as { __ready?: number; __lcp?: number }
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) w.__lcp = e.startTime
+  }).observe({ type: 'largest-contentful-paint', buffered: true })
+  const seen = () => {
+    if (w.__ready === undefined && document.documentElement?.hasAttribute('data-hydrated')) w.__ready = performance.now()
+    return w.__ready !== undefined
+  }
+  const start = () => {
+    if (seen()) return
+    const o = new MutationObserver(() => seen() && o.disconnect())
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hydrated'] })
+  }
+  if (document.documentElement) start()
+  else document.addEventListener('readystatechange', start, { once: true })
+}
+
+const read = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __ready: number; __lcp?: number }
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
+    const paint = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
+    const res = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+    const js = res.filter((r) => /\.m?js(\?|$)/.test(new URL(r.name).pathname)).reduce((s, r) => s + r.decodedBodySize, 0)
+    const reads = res.filter((r) => r.initiatorType === 'fetch' && r.startTime < w.__ready).length
+    return { ttfb: nav.responseStart, paint, lcp: w.__lcp ?? paint, ready: w.__ready, js, reads }
+  })
+
+// Loads `path` once in a fresh context of `browser`, signed in with
+// `cookies` if any; `slow` holds its document back that many
+// milliseconds, as a slower read on the server would.
+export async function load(browser: Browser, base: string, path: string, cookies: Cookie[] = [], slow = 0): Promise<Load> {
+  const context = await browser.newContext()
+  try {
+    await context.addCookies(cookies)
+    await context.addInitScript(watch)
+    const page = await context.newPage()
+    if (slow) {
+      await page.route(base + path, async (r) => {
+        await new Promise((d) => setTimeout(d, slow))
+        await r.continue()
+      })
+    }
+    await page.goto(base + path)
+    // A route measured is the route loaded, never the sign-in a session
+    // that ended sends it to.
+    const landed = new URL(page.url()).pathname
+    if (landed !== path) throw new Error(`${path} loaded ${landed} instead`)
+    await page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 })
+    await page.waitForLoadState('load')
+    return await read(page)
+  } finally {
+    await context.close()
+  }
+}
+
+export type Cookie = Parameters<import('playwright-core').BrowserContext['addCookies']>[0][number]
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  return s[Math.floor(s.length / 2)]
+}
+
+// The median of `runs` loads of `path`, each field apart.
+export async function measure(browser: Browser, base: string, path: string, cookies: Cookie[], runs = 5, slow = 0): Promise<Load> {
+  const all: Load[] = []
+  for (let i = 0; i < runs; i++) all.push(await load(browser, base, path, cookies, slow))
+  const field = (k: keyof Load) => Math.round(median(all.map((l) => l[k])))
+  return { ttfb: field('ttfb'), paint: field('paint'), lcp: field('lcp'), ready: field('ready'), js: field('js'), reads: field('reads') }
+}
+
+// Each way `load` goes past `budget`, named by its route, measure and
+// budget; none when it keeps within it.
+export function over(route: string, load: Load, budget: Budget): string[] {
+  return (['ready', 'js', 'reads'] as const)
+    .filter((k) => load[k] > budget[k])
+    .map((k) => `${route}: ${k} ${load[k]} over its budget of ${budget[k]}`)
+}

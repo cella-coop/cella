@@ -515,6 +515,14 @@ for (const dir of onTree) {
   const pkg = manifest(dir)
   const exports = typeof pkg.exports === 'string' ? { '.': pkg.exports } : (pkg.exports ?? {})
   for (const [key, value] of Object.entries(exports)) {
+    // The barrels export each plugin's two, `./<owner>-<host>/client` and
+    // `/server`, each at `src/<owner>-<host>/<side>.ts`.
+    if (barrels(place(dir))) {
+      if (!/^\.\/[a-z]+-[a-z]+\/(client|server)$/.test(key) || leaves(value).some((t) => t !== `./src/${key.slice(2)}.ts`)) {
+        fail(`${dir}/package.json: exports ${key}; the barrels export only ./<owner>-<host>/client and /server, each at ./src/<owner>-<host>/<side>.ts, as \`cella registry\` writes them`)
+      }
+      continue
+    }
     if (!surface.has(key)) {
       fail(`${dir}/package.json: exports ${key}; a package exports only ${[...surface].join(', ')}`)
       continue
@@ -602,7 +610,6 @@ for (const dir of onTree) {
           const at = [...byName].find(([, d]) => barrels(place(d)) && place(d).node === appOf(place(dir).node))?.[0] ?? '@cella/plugin'
           fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture.md, "How a plugin acts")`)
         }
-        continue
       }
       for (const r of foreign(spec)) {
         if (!shell && slice(place(r.to)) && (r.sub === './app' || r.sub.startsWith('./app/'))) {

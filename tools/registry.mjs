@@ -63,11 +63,42 @@ function pkg(dir) {
   }
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const layer = (key, own) => (manifest.exports?.[key] ? contract(join(dir, manifest.exports[key]), own) : null)
-  // The host's sockets, each `export const <name> = socket(…)` in the
-  // files beside its models' index; and whether the owner shares plugs.
-  const models = manifest.exports?.['./models'] ? dirname(join(dir, manifest.exports['./models'])) : null
-  const sockets = models ? files(models).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/export\s+const\s+(\w+)\s*(?::[^=]*)?=\s*socket\b/g)].map((m) => m[1])) : []
+  // The host's sockets, as its models export them; and whether the owner
+  // shares plugs.
+  const models = typeof manifest.exports?.['./models'] === 'string' ? join(dir, manifest.exports['./models']) : null
+  const sockets = models ? [...socketsOf(models)] : []
   return { name: manifest.name, api: layer('./api', 'slice'), app: layer('./app', 'app'), bindings: Boolean(manifest.exports?.['./bindings']), sockets: [...new Set(sockets)].sort() }
+}
+
+// The sockets a module exports, by the names it exports them under: each
+// `socket(…)` it declares, exported where it declares it or by a local
+// `export { a as b }`, and those of the modules it re-exports, all of a
+// module's by `export *` and the ones it names by `export { … } from`.
+export function socketsOf(file, seen = new Set()) {
+  const out = new Set()
+  if (seen.has(file) || !existsSync(file)) {
+    return out
+  }
+  seen.add(file)
+  const text = readFileSync(file, 'utf8')
+  const declared = new Set([...text.matchAll(/(?:^|\n)\s*(?:export\s+)?const\s+(\w+)\s*(?::[^=\n]*)?=\s*socket\b/g)].map((m) => m[1]))
+  for (const m of text.matchAll(/(?:^|\n)\s*export\s+const\s+(\w+)\s*(?::[^=\n]*)?=\s*socket\b/g)) {
+    out.add(m[1])
+  }
+  const named = (list) => list.split(',').map((x) => x.trim().replace(/^type\s+/, '').split(/\s+as\s+/)).filter((x) => x[0])
+  for (const m of text.matchAll(/export\s*\{([^}]*)\}(\s*from\s*['"](\.[^'"]+)['"])?/g)) {
+    const from = m[3] ? socketsOf(join(dirname(file), m[3]), seen) : declared
+    for (const [name, as = name] of named(m[1])) {
+      if (from.has(name)) {
+        out.add(as)
+      }
+    }
+  }
+  for (const m of text.matchAll(/export\s*\*\s*from\s*['"](\.[^'"]+)['"]/g)) {
+    socketsOf(join(dirname(file), m[1]), seen).forEach((n) => out.add(n))
+  }
+  seen.delete(file)
+  return out
 }
 
 // Every file below a directory, its own packages' modules left out.

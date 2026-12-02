@@ -24,6 +24,7 @@ const READ = [
   'apps/org/core/shells/web/src/lib/server/feats/index.ts',
   'apps/org/core/shells/web/package.json',
   'apps/org/core/feats/circle/ts/src/index.ts',
+  'apps/org/core/registry/ts/src/motion-meeting/server.ts',
 ]
 
 // A throwaway app: core's circle, a feat motion and a graft of it, and
@@ -75,6 +76,16 @@ test('core and the shell stand without the slices above core, which the copy lea
   assert.match(read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\]/)
   assert.deepEqual(JSON.parse(read('apps/org/core/shells/web/package.json')).dependencies, { '@t/circle': 'workspace:*' })
   assert.ok(read('apps/org/core/feats/circle/ts/src/index.ts'))
+})
+
+test('the plugin barrels, which re-export the feats their plugins tie, are left out with the plugins', () => {
+  const { code, errors, read } = pruned({
+    'apps/org/core/registry/ts/package.json': JSON.stringify({ name: '@t/plugin', dependencies: { '@t/motion': 'workspace:*' } }),
+    'apps/org/core/registry/ts/src/motion-meeting/server.ts': "export { slice as owner } from '@t/motion/api'\n",
+  })
+  assert.equal(errors, '')
+  assert.equal(code, 0)
+  assert.equal(read('apps/org/core/registry/ts/src/motion-meeting/server.ts'), null)
 })
 
 test('a core package importing a feat fails the pruned build', () => {

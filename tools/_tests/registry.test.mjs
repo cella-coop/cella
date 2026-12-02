@@ -13,7 +13,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { BARRELS, CLIENT, SERVER, parse, read, registry } from '../registry.mjs'
@@ -126,7 +126,8 @@ test('--check fails on a registry its app.toml no longer makes, and passes once 
 })
 
 // The tree with the plugin task-motion: motion, its host, declares a
-// socket in its models and has two public ops; task, its owner, shares
+// socket in its models, another under an alias and one it does not
+// export, and has two public ops; task, its owner, shares
 // plugs in its bindings.
 function plugged() {
   const repo = tree()
@@ -137,8 +138,9 @@ function plugged() {
   const motion = 'apps/org/feats/motion/core/ts'
   const manifest = JSON.parse(readFileSync(join(repo, motion, 'package.json'), 'utf8'))
   write(join(motion, 'package.json'), JSON.stringify({ ...manifest, exports: { ...manifest.exports, './models': './src/models/index.ts' } }))
-  write(join(motion, 'src/models/index.ts'), "export * from './sockets.ts'\n")
+  write(join(motion, 'src/models/index.ts'), "export * from './sockets.ts'\nexport { inner as agendaItems } from './inner.ts'\n")
   write(join(motion, 'src/models/sockets.ts'), "export const agendaActions = socket<{ item: string }>('motion', 'agendaActions')\nexport const later = 1\n")
+  write(join(motion, 'src/models/inner.ts'), "const hidden = socket('motion', 'hidden')\nconst items = socket('motion', 'agendaItems')\nexport { items as inner }\n")
   const task = 'apps/org/feats/task/core/ts'
   const owner = JSON.parse(readFileSync(join(repo, task, 'package.json'), 'utf8'))
   write(join(task, 'package.json'), JSON.stringify({ ...owner, exports: { ...owner.exports, './bindings': './src/bindings/index.ts' } }))
@@ -150,7 +152,7 @@ function plugged() {
 test('each plugin built gets its two barrels: its owner\'s plugs and api, its host\'s sockets and public domain events', () => {
   const made = registry(read(plugged()), app(['motion', 'task'], ['motion-task'])).barrels
   assert.deepEqual([...made.keys()], ['src/task-motion/client.ts', 'src/task-motion/server.ts', 'package.json'])
-  assert.match(made.get('src/task-motion/client.ts'), /\nexport \* from '@cella\/org-task\/bindings'\nexport \{ agendaActions \} from '@cella\/org-motion\/models'\n$/)
+  assert.match(made.get('src/task-motion/client.ts'), /\nexport \* from '@cella\/org-task\/bindings'\nexport \{ agendaActions, agendaItems \} from '@cella\/org-motion\/models'\n$/)
   assert.match(made.get('src/task-motion/server.ts'), /\nexport \{ slice as owner \} from '@cella\/org-task\/api'\nexport const events = \['motion:motion:close', 'motion:motion:propose'\] as const\n$/)
   assert.deepEqual(JSON.parse(made.get('package.json')), {
     name: '@cella/plugin',
@@ -165,11 +167,19 @@ test('a plugin whose owner or host the coop does not install gets no barrels', (
   assert.equal(registry(read(plugged()), app(['motion'], [])).barrels.size, 0)
 })
 
-test('--check fails on a barrel missing, and on one no plugin built makes; writing makes and removes them', () => {
+test('--check fails on a barrel missing or stale, and on one no plugin built makes; writing makes and removes them', () => {
   const repo = plugged()
   writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n')
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.ok(existsSync(join(repo, BARRELS, 'src/task-motion/server.ts')))
+  rmSync(join(repo, BARRELS, 'src/task-motion/server.ts'))
+  writeFileSync(join(repo, BARRELS, 'src/task-motion/client.ts'), 'export {}\n')
+  const lacking = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(lacking.status, 1)
+  assert.match(lacking.stderr, /apps\/org\/core\/registry\/ts\/src\/task-motion\/server\.ts is not what apps\/org\/app\.toml makes/)
+  assert.match(lacking.stderr, /apps\/org\/core\/registry\/ts\/src\/task-motion\/client\.ts is not what apps\/org\/app\.toml makes/)
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
   writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)

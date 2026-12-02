@@ -447,7 +447,11 @@ const shell = (needs) => ({ 'apps/org/core/shells/web/package.json': JSON.string
 // generates them: depending on the feats its plugins tie, re-exporting
 // their contracts.
 const barrels = (needs, text = "export * from '@t/motion/models'\n") => ({
-  'apps/org/core/registry/ts/package.json': JSON.stringify({ name: '@t/plugin', dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }),
+  'apps/org/core/registry/ts/package.json': JSON.stringify({
+    name: '@t/plugin',
+    exports: { './motion-membership/client': './src/motion-membership/client.ts', './motion-membership/server': './src/motion-membership/server.ts' },
+    dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])),
+  }),
   'apps/org/core/registry/ts/src/motion-membership/client.ts': text,
 })
 
@@ -516,8 +520,24 @@ test('a plugin imports nothing but its own two barrels, its app\'s core and its 
   assert.doesNotMatch(errors, /imports @t\/plugin\/motion-membership\/server;/)
 })
 
-test('the barrels re-export the contracts of the feats their plugins tie, which no other package may', () => {
-  assert.doesNotMatch(tree({ files: barrels(['motion']) }), /re-exports/)
+test('a plugin imports no slice\'s app, a core feat\'s neither', () => {
+  const errors = tree({
+    plugins: { 'motion-membership': { at: org, deps: ['circle'] } },
+    files: {
+      'apps/org/core/feats/circle/ts/package.json': JSON.stringify({ name: '@t/circle', exports: { './app': './src/app/index.ts' } }),
+      'apps/org/plugins/motion-membership/ts/src/index.ts': "import { app } from '@t/circle/app'\n",
+    },
+  })
+  assert.match(errors, /plugins\/motion-membership\/ts\/src\/index\.ts: imports @t\/circle\/app, the app of @t\/circle; only a shell imports a slice's app/)
+})
+
+test('the barrels export each plugin\'s two and re-export the contracts of the feats their plugins tie, which no other package may', () => {
+  assert.equal(tree({ files: barrels(['motion']) }), '')
+  const stray = barrels(['motion'])
+  stray['apps/org/core/registry/ts/package.json'] = JSON.stringify({ name: '@t/plugin', exports: { './models': './src/models/index.ts', './motion-membership/client': './src/elsewhere.ts' } })
+  const refused = tree({ files: stray })
+  assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/models; the barrels export only \.\/<owner>-<host>\/client and \/server/)
+  assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/motion-membership\/client; the barrels export only/)
   assert.match(tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
 })
 

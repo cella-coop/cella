@@ -6,7 +6,8 @@
 // leaves out:
 //
 //   apps/org/feats/, apps/org/grafts/   every feat and graft of the app,
-//   apps/org/plugins/                   and every plugin
+//   apps/org/plugins/                   and every plugin,
+//   apps/org/core/registry/             with the barrels generated for them
 //   apps/org/core/shells/web/_e2e/                   the scenarios across them
 //   apps/org/core/shells/web/src/lib/server/feats/   the shell's composition root above
 //   apps/org/core/shells/web/src/lib/feats/          core, each emptied to a list of none
@@ -44,7 +45,7 @@ if (keep && !existsSync(join(repo, 'apps/org/feats', keep, 'feat.toml'))) {
 
 // What the org app is built from, and what of it is above core.
 const KEPT = ['apps/org', 'packages/brand', 'tools']
-const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/plugins', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
+const PRUNED = ['apps/org/feats', 'apps/org/grafts', 'apps/org/plugins', 'apps/org/core/registry', 'apps/org/core/shells/web/_e2e', 'apps/org/core/shells/web/src/lib/server/feats', 'apps/org/core/shells/web/src/lib/feats']
 // What no build reads: installs, builds and the dev cluster's data.
 const SKIPPED = new Set(['node_modules', 'target', '.data', '.git', '.svelte-kit', 'build', 'dist'])
 const SOURCE = /\.(ts|mts|js|mjs|svelte)$/

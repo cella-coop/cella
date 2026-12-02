@@ -254,7 +254,9 @@ export const item = {
   // reader's, its writes judged, its jumps, its links and its embeds;
   // one connection lent for all runs them one after another. Each read
   // holds its connection only while it runs, never while it waits on
-  // another, so a page never waits on a connection a page holds.
+  // another: pages share the pool's six and wait their turn for one, but
+  // no read holds one while it waits for the next, so none waits on
+  // itself.
   async read(borrow: Borrow, { name, id, search }: { name: string; id: string; search: string }, who: Reader) {
     const m = mounted(name)
     const one = m?.collection.item

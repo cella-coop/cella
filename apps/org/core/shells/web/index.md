@@ -87,8 +87,9 @@ reads a connection of its own (`borrowing` in `#lib/remote/serve.ts`,
 `item.read` in `#lib/server/calls.ts`), the record and its extensions'
 data first, then, once the record is read and so the reader's, its
 writes judged, its jumps, its links and its embeds. Each read holds its
-connection only while it runs, never while it waits on another, so no
-page waits on a connection another page holds. The record's first byte,
+connection only while it runs, never while it waits on another: pages
+share the pool's six connections and wait their turn for one, but no
+read holds one while it waits for the next. The record's first byte,
 the median of 41 loads on the same server, went from 210 ms to 130 ms
 locally.
 

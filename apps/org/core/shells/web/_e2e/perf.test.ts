@@ -33,7 +33,7 @@ let served: Awaited<ReturnType<typeof serve>>
 let cookies: Cookie[]
 const cookiesOf = (route: string) => (route === 'sign-in' ? [] : cookies)
 const only = process.env.PERF_ONLY
-if (only && !(only in routes)) throw new Error(`PERF_ONLY names ${only}, no main route; the routes are ${Object.keys(routes).join(', ')}`)
+if (only && !Object.hasOwn(routes, only)) throw new Error(`PERF_ONLY names ${only}, no main route; the routes are ${Object.keys(routes).join(', ')}`)
 const measured = Object.entries(routes).filter(([route]) => !only || route === only)
 const [held, holding] = (process.env.PERF_HOLD ?? ':0').split(':')
 
@@ -71,12 +71,12 @@ test("each main route loads within its budget", async () => {
 })
 
 // This scenario run again in a child, as `cella test perf` runs it, on
-// the record's page alone, held back `hold` milliseconds: its exit code
+// the record's page alone, or on `only`, held back `hold` milliseconds: its exit code
 // and what it printed.
-const again = (hold: number) => {
+const again = (hold: number, only = 'record') => {
   // A run of its own, never a test of this one's, which node:test would
   // refuse to run.
-  const env: NodeJS.ProcessEnv = { ...process.env, PERF_ONLY: 'record', PERF_HOLD: `record:${hold}`, PERF_REPORT: '' }
+  const env: NodeJS.ProcessEnv = { ...process.env, PERF_ONLY: only, PERF_HOLD: `record:${hold}`, PERF_REPORT: '' }
   delete env.NODE_TEST_CONTEXT
   const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', fileURLToPath(import.meta.url)], {
     env,
@@ -93,4 +93,12 @@ test('a route held back past its budget fails the run, naming the route and its 
   assert.match(slowed.out, new RegExp(`record: ready \\d+ over its budget of ${budget}`), slowed.out)
   const freed = again(0)
   assert.equal(freed.status, 0, freed.out)
+})
+
+test('a run naming no main route to measure fails, never passing having measured nothing', { skip: !!process.env.PERF_ONLY }, () => {
+  for (const only of ['recrod', 'constructor', 'toString']) {
+    const run = again(0, only)
+    assert.notEqual(run.status, 0, run.out)
+    assert.match(run.out, new RegExp(`PERF_ONLY names ${only}, no main route`), run.out)
+  }
 })

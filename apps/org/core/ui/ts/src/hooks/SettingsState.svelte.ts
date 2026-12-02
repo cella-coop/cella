@@ -159,6 +159,10 @@ export class SettingsState {
   async #save(s: Setting, route: Route = this.#writes.route.pin(), at: string = location.pathname) {
     const write = s.write!
     const flight = flightOf(s)
+    // The settings this flight saves, by name, on the page as it is now.
+    const mine = this.#settings()
+      .filter((o) => o.write && flightOf(o) === flight)
+      .map((o) => o.name)
     if (this.#flying.has(flight)) {
       this.#again.add(flight)
       return
@@ -221,7 +225,7 @@ export class SettingsState {
       if (location.pathname === at) {
         await this.#save(s, route, at)
       } else {
-        for (const name of Object.keys(sent)) {
+        for (const name of mine) {
           delete this.typed[name]
           delete this.marks[name]
         }

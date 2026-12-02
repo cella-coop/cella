@@ -1430,7 +1430,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         if (type !== 'InsertStmt' || !registries.has(b.relation.relname)) {
           fail(`writes ${named(b.relation)}: a core library writes cella.* only to register its guards, its powers, its personal columns or who reads; only the notary writes the log`)
         } else {
-          collects(b, o.lib, found)
+          collects(b, o.lib, found, fail)
         }
       } else if (b.relation.schemaname === 'cella') {
         if (type !== 'InsertStmt' || !registries.has(b.relation.relname)) {
@@ -1450,19 +1450,32 @@ function statement(type, b, o, s, fail, owned, named, found) {
 // What a core library registers, under its own name: the powers its ops
 // need and the guards on them, for feat-check to compare with its
 // actions.ts as it does a slice's.
-function collects(b, lib, found) {
+// A guard on an op it does not name, registered by a query or a trigger,
+// is one of the circles' two generic guards alone, which attach to every
+// op with a power; any other is refused, since feat-check could not see it.
+function collects(b, lib, found, fail) {
   const cols = (b.cols ?? []).map((c) => c.ResTarget.name)
-  const literal = (v) => (v.A_Const?.isnull ? null : v.A_Const?.sval?.sval)
-  for (const row of b.selectStmt?.SelectStmt?.valuesLists ?? []) {
-    const vals = Object.fromEntries(row.List.items.map((v, i) => [cols[i], literal(v)]))
+  const literal = (v) => (v.A_Const?.isnull ? null : (v.A_Const ?? v.TypeCast?.arg?.A_Const)?.sval?.sval)
+  const select = b.selectStmt?.SelectStmt
+  const rows = select?.valuesLists
+    ? select.valuesLists.map((row) => Object.fromEntries(row.List.items.map((v, i) => [cols[i], literal(v)])))
+    : [Object.fromEntries((select?.targetList ?? []).map((t, i) => [cols[i], literal(t.ResTarget.val)]))]
+  for (const vals of rows) {
     if (b.relation.relname === 'power' && vals.op) {
       found.powers.push({ op: vals.op, power: vals.power ?? null, amount: vals.amount ?? null, owner: lib })
     }
-    if (b.relation.relname === 'guard' && vals.op) {
+    if (b.relation.relname === 'guard' && vals.op && select?.valuesLists) {
       found.guards.push({ op: vals.op, fn: vals.fn ?? null, owner: lib })
+    } else if (b.relation.relname === 'guard' && generic[lib] !== vals.fn) {
+      fail(`registers a guard by a query or on an op it does not name: only the circles' generic guards (${Object.values(generic).join(', ')}) attach so; name each op in literal rows`)
     }
   }
 }
+
+// The circles' generic guards, each by the core library attaching it to
+// every op with a power: circle.attach (circle/sql/014-enabled.sql), and
+// circle-person's registration and its trigger (circle-person/sql/002-authority.sql).
+const generic = { circle: 'circle.enabling(jsonb)', 'circle-person': 'circle_person.empowered(jsonb)' }
 
 // A registration under its owner's name: a guard on an op of a feat it may
 // see; a power only on an op of its own. Literal power rows are collected

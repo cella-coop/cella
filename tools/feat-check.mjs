@@ -610,7 +610,7 @@ for (const dir of onTree) {
           return rs.length > 0 && rs.every((r) => r.name === pkg.name || (barrels(place(r.to)) ? mine.includes(r.sub) : place(r.to)?.kind === 'core' && [place(dir).node, ...ancestors(place(dir).node)].includes(place(r.to).node)))
         }
         // A client file reaches no server barrel, however it names it.
-        const client = file.endsWith('.svelte') || /\/src\/(app|hooks|components)\//.test(file)
+        const client = file.endsWith('.svelte') || /\/src\/(app|hooks|components|bindings)\//.test(file)
         if (client && targets.some((t) => !t.startsWith('.') && reach(dir, { ...pkg, imports: {} }, t).some((r) => barrels(place(r.to)) && r.sub === mine[1]))) {
           fail(`${file}: imports ${spec}, its server barrel, from a client layer; a plugin's client side imports only its client barrel`)
         }

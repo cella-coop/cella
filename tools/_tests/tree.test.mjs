@@ -550,11 +550,13 @@ test('a plugin\'s client side imports no server barrel, by its name, a `#` impor
       'apps/org/plugins/motion-membership/ts/src/hooks/useX.ts': "import { owner } from '#server'\nimport { events } from 'barrel/motion-membership/server'\n",
       'apps/org/plugins/motion-membership/ts/src/app/X.svelte': "<script lang=\"ts\">\n  import { owner } from '@t/plugin/motion-membership/server'\n</script>\n",
       'apps/org/plugins/motion-membership/ts/src/api/effects.ts': "import { owner } from '@t/plugin/motion-membership/server'\n",
+      'apps/org/plugins/motion-membership/ts/src/bindings/plugs.ts': "import { owner } from '#server'\n",
     },
   })
   assert.match(errors, /src\/hooks\/useX\.ts: imports #server, its server barrel, from a client layer/)
   assert.match(errors, /src\/hooks\/useX\.ts: imports barrel\/motion-membership\/server, its server barrel, from a client layer/)
   assert.match(errors, /src\/app\/X\.svelte: imports @t\/plugin\/motion-membership\/server, its server barrel, from a client layer/)
+  assert.match(errors, /src\/bindings\/plugs\.ts: imports #server, its server barrel, from a client layer/)
   assert.doesNotMatch(errors, /effects\.ts/)
 })
 

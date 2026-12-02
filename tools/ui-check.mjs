@@ -70,7 +70,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
 import { pages } from './tabs.mjs'
 
-const client = /(^|\/)src\/(app|hooks|components)\//
+const client = /(^|\/)src\/(app|hooks|components|bindings)\//
 // Where module-level state would be shared the same way, but reached by
 // no import rule of its own: a slice's own models, framework-free but
 // still read for the life of the process, and the shell's lib, never

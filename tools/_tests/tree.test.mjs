@@ -520,6 +520,23 @@ test('a plugin imports nothing but its own two barrels, its app\'s core and its 
   assert.doesNotMatch(errors, /imports @t\/plugin\/motion-membership\/server;/)
 })
 
+test('a plugin\'s `#` import is held under every condition it maps', () => {
+  const errors = tree({
+    plugins: { 'motion-membership': { at: org, deps: ['kin', 'motion'] } },
+    files: {
+      'apps/org/plugins/motion-membership/ts/package.json': JSON.stringify({
+        name: '@t/motion-membership',
+        imports: { '#x': { browser: 'svelte', default: '@t/kin' }, '#y': { browser: '@t/motion/models', default: './src/y.ts' }, '#z': '@t/kin' },
+        dependencies: { '@t/kin': 'workspace:*', '@t/motion': 'workspace:*' },
+      }),
+      'apps/org/plugins/motion-membership/ts/src/index.ts': "import { x } from '#x'\nimport { y } from '#y'\nimport { z } from '#z'\n",
+    },
+  })
+  assert.match(errors, /plugins\/motion-membership\/ts\/src\/index\.ts: imports #x; a plugin imports only its two generated barrels/)
+  assert.match(errors, /plugins\/motion-membership\/ts\/src\/index\.ts: imports #y; a plugin imports only its two generated barrels/)
+  assert.doesNotMatch(errors, /imports #z;/)
+})
+
 test('a plugin imports no slice\'s app, a core feat\'s neither', () => {
   const errors = tree({
     plugins: { 'motion-membership': { at: org, deps: ['circle'] } },

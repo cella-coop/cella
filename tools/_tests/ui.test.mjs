@@ -53,8 +53,8 @@ test('a slice\'s own models, and the shell\'s lib past its server, are read for 
   assert.deepEqual(problems('apps/org/core/shells/web/src/lib/server/db.ts', 'const pool = new Map()\n', false), [])
 })
 
-test('a client layer importing a server layer is refused', () => {
-  for (const spec of ['../../api/index.ts', '../../drivers/invoice.ts', '../handlers/issue.ts', '@cella/org-invoice/api', '@cella/org-db', 'pg']) {
+test('a client layer importing a server layer, a plugin\'s server barrel among them, is refused', () => {
+  for (const spec of ['../../api/index.ts', '../../drivers/invoice.ts', '../handlers/issue.ts', '@cella/org-invoice/api', '@cella/plugin/task-event/server', '@cella/org-db', 'pg']) {
     assert.match(problems(block, component(`  import { x } from '${spec}'`), false)[0], /a server layer, from a client layer/)
   }
   const server = 'apps/org/feats/invoice/core/ts/src/api/slice.ts'

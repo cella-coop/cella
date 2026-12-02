@@ -452,7 +452,7 @@ export function problems(path, text, ui) {
   if (layer) {
     for (const spec of imports(text)) {
       const relative = spec.startsWith('.')
-      if ((relative && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
+      if ((relative && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/plugin\/[\w-]+\/server$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
         out.push(`${path}: imports ${spec}, a server layer, from a client layer`)
       }
     }

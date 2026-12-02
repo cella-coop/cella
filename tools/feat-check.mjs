@@ -601,12 +601,15 @@ for (const dir of onTree) {
       // A plugin imports only its own two barrels, its app's core and its
       // own files: never its feats, nor any other package.
       if (plugging) {
-        const targets = spec.startsWith('#') ? mapped(pkg.imports, spec) : []
-        const own = targets.length > 0 && targets.every((t) => t.startsWith('.'))
+        // Each target a `#` import maps to, under every condition, is held
+        // alone: its own file, or a package it may import.
+        const targets = spec.startsWith('#') ? mapped(pkg.imports, spec) : [spec]
         const mine = ['client', 'server'].map((side) => `./${place(dir).name}/${side}`)
-        const rs = reach(dir, pkg, spec)
-        const ok = rs.length > 0 && rs.every((r) => r.name === pkg.name || (barrels(place(r.to)) ? mine.includes(r.sub) : place(r.to)?.kind === 'core' && [place(dir).node, ...ancestors(place(dir).node)].includes(place(r.to).node)))
-        if (!own && !ok) {
+        const may = (t) => {
+          const rs = reach(dir, { ...pkg, imports: {} }, t)
+          return rs.length > 0 && rs.every((r) => r.name === pkg.name || (barrels(place(r.to)) ? mine.includes(r.sub) : place(r.to)?.kind === 'core' && [place(dir).node, ...ancestors(place(dir).node)].includes(place(r.to).node)))
+        }
+        if (!targets.length || !targets.every((t) => t.startsWith('.') || may(t))) {
           const at = [...byName].find(([, d]) => barrels(place(d)) && place(d).node === appOf(place(dir).node))?.[0] ?? '@cella/plugin'
           fail(`${file}: imports ${spec}; a plugin imports only its two generated barrels, ${at}${mine[0].slice(1)} and ${at}${mine[1].slice(1)}, its app's core and its own files (architecture.md, "How a plugin acts")`)
         }

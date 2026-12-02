@@ -382,9 +382,9 @@ its public models and its api.**
   compiler sees it, a named type's members spelled out, is fingerprinted
   member by member into the committed `apps/org/public.json`. A public
   op that goes, or a member of its request that goes or changes type, is
-  refused; a new op or member is an expansion, which `node
-  tools/public.mjs` records. A contract that must change contracts by
-  hand, in a commit of its own.
+  refused; a new op or member is an expansion, which `cella public`
+  records. A contract that must change contracts by hand, in a commit
+  of its own.
 - *proposed* (`feat-check`): every domain event carries a version, and
   every version ever written is frozen. A public one adds only that
   other slices may depend on its latest shape.

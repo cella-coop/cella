@@ -334,8 +334,8 @@ its public models and its api.**
   An op another slice guards on, runs or reacts to is marked public in
   its feat's slice (`public`); each public op's request is fingerprinted
   member by member in `apps/org/public.json`, and a member that goes or
-  changes type is refused. `node tools/public.mjs` records an
-  expansion. A contract change is planned as an expand, one migration
+  changes type is refused. `cella public` records an expansion. A
+  contract change is planned as an expand, one migration
   per dependent, each its own lane, and a contract once all have landed.
 - *convention*: a core's contract is the costliest to change, since its
   whole subtree depends on it; keep core small.

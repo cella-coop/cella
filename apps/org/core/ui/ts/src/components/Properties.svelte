@@ -66,7 +66,11 @@
         writes.done = { op: none, state: 'failed', reason: `${p.label} changed since: the kept edit was dropped`, then: [] }
         continue
       }
-      retry(draftId, draft, (write, fields) => writes.shown(writes.send(write, fields)))
+      // Replayed through the field's own intent, so an edit made while it
+      // flies waits for it, and a lost replay holds the field as any write.
+      retry(draftId, draft, (write, fields) =>
+        writes.intend(state.intent(edit.field, editValue(edit)), fields[0]?.[1] ?? '', () => writes.send(write, fields)).then((r) => r.answer),
+      )
     }
   })
 

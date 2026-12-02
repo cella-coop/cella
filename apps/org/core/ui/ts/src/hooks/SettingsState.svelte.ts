@@ -35,6 +35,9 @@ const brief = 2500
 export class SettingsState {
   typed = $state<Record<string, string>>({})
   marks = $state<Record<string, Mark>>({})
+  // The settings whose save is under way, which each draws pending only
+  // past 100 ms, by the kit's `pending`.
+  sending = $state<Record<string, true>>({})
   offered = $state<Proposal | null>(null)
   // The dialog offering the motion, whether its proposal is posting, and
   // why it was not proposed, as its refusal says.
@@ -176,6 +179,9 @@ export class SettingsState {
       return
     }
     this.#flying.add(flight)
+    for (const o of changed) {
+      this.sending[o.name] = true
+    }
     // The field shows what was typed at once, and says it is saving only
     // past 100 ms, so a quick save never flashes.
     const late = setTimeout(() => {
@@ -189,6 +195,9 @@ export class SettingsState {
     } finally {
       clearTimeout(late)
       this.#flying.delete(flight)
+      for (const o of changed) {
+        delete this.sending[o.name]
+      }
       const stood = !!answer && took(answer)
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined
       const unsure = !!answer && 'done' in answer && answer.done?.state === 'unknown'

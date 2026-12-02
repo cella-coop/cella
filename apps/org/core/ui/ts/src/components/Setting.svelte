@@ -2,6 +2,7 @@
   import { who, type Setting } from '../models/settings.ts'
   import { useSettings } from '../hooks/useSettings.ts'
   import { committing } from '../attachments/committing.ts'
+  import { pending } from '../attachments/pending.ts'
   import Arrange from './Arrange.svelte'
   import Checkbox from './Checkbox.svelte'
   import Field from './Field.svelte'
@@ -21,6 +22,9 @@
 
   const state = useSettings()
   const mark = $derived(state.marks[setting.name])
+  // Its save under way, a boolean of its own, so the attachment pacing it
+  // is made once per save.
+  const writing = $derived(!!state.sending[setting.name])
   const waiting = $derived(state.waiting(setting))
   const changer = $derived(who(setting, state.decider, !!waiting))
 </script>
@@ -32,7 +36,7 @@
 
 <!-- A field commits as it changes (`Field`'s `live`); an arrangement's
      own fields, as an accordion's name, commit as the setting holds them. -->
-<div class="setting" class:inner={setting.depth === 1} class:toggle={setting.type === 'toggle'} {@attach setting.choices ? committing({ commit: () => state.commit(setting), revert: () => state.revert(setting) }) : undefined}>
+<div class="setting" class:inner={setting.depth === 1} class:toggle={setting.type === 'toggle'} {@attach pending(writing)} {@attach setting.choices ? committing({ commit: () => state.commit(setting), revert: () => state.revert(setting) }) : undefined}>
   {#if setting.choices}
     <Arrange
       label={setting.label}
@@ -86,6 +90,18 @@
   .setting {
     display: grid;
     gap: var(--space-1);
+  }
+  /* Its save under way past 100 ms, it says Saving… and its mark breathes
+     past 400 ms, unless the reader prefers reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .setting:global([data-moving]) .mark {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.4;
+    }
   }
   .setting.toggle {
     gap: 0;

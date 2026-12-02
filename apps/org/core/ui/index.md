@@ -1639,7 +1639,7 @@ its popover closing without waiting, and its row is pending past
 100 ms. The `pending(on)` attachment paces any element the same way,
 setting `aria-busy` past 100 ms and `data-moving` past 400 ms, which
 its style animates only under `prefers-reduced-motion: no-preference`:
-`Button`'s `busy` and a comment's send use it, and a setting says
+`Button`'s `busy`, a comment's send and a setting under save use it, and a setting says
 Saving… only past 100 ms. Nothing disables a form or the page while a
 write waits.
 
@@ -1662,7 +1662,8 @@ intended, so a choice made next builds on it. A property's intent is its
 page's and field's, its idle value the page's, and its write goes to the record it was made on, by
 the route pinned to that record (`pin`), however long it waits; its kept draft
 takes the value last confirmed again as it leaves, so a reload after a
-write before it stood still replays it. A first post that got no answer is sent once
+write before it stood still replays it, through the field's own intent,
+so an edit made while the replay flies waits for it. A first post that got no answer is sent once
 more (`retried`): a command names the state it sets, and its first post
 commits nothing until its proof comes, so the second send never writes
 twice; a proof is never sent again.

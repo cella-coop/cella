@@ -5,7 +5,7 @@
   },
   "account:account:freeze": {
     "holder": "b7af78dc697ece3c",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "account:capital:pay": {
     "cents": "b9f7128ac092c4ef",
@@ -25,7 +25,7 @@
   },
   "account:capital:withdraw": {
     "member": "81a103b917f9b671",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "account:own:freeze": {
     "holder": "b7af78dc697ece3c"
@@ -46,14 +46,14 @@
   "circle:circle:amend": {
     "circle": "51c1583386809e63",
     "motion": "1e38aaa933af042b",
-    "name": "5c370fadb3809fc1",
-    "procedure": "0fe4a4a7d9ed9f91",
-    "purpose": "df20645718a21d33"
+    "name": "f0a3d7b1f555e758",
+    "procedure": "b68fecc9422f55a1",
+    "purpose": "cb16985601f6a69d"
   },
   "circle:circle:arrange": {
     "circle": "51c1583386809e63",
     "features": "d7d6bec405de3745",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:circle:create": {
     "id": "1c553e54d0930512",
@@ -63,15 +63,15 @@
   },
   "circle:circle:enable": {
     "circle": "51c1583386809e63",
-    "enabled": "6fea0c38ac8782ff",
+    "enabled": "7d2beafbe897951b",
     "feature": "404a1b2b9b147605",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:circle:hide-item": {
     "circle": "51c1583386809e63",
-    "hidden": "d4876f06467fe43c",
+    "hidden": "7b0fe73412e5aac5",
     "item": "7637a1af12d1eb11",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:circle:install": {
     "motion": "1e38aaa933af042b",
@@ -80,43 +80,43 @@
   "circle:circle:show": {
     "circle": "51c1583386809e63",
     "group": "97adf9dad7deac64",
-    "motion": "cc0dd491e459b6f1",
-    "shown": "6c0b20e00bb86d1e"
+    "motion": "0cb1177dfb6b630e",
+    "shown": "3bbac508761f0cb6"
   },
   "circle:feature:arrange": {
     "circle": "51c1583386809e63",
     "features": "d7d6bec405de3745",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:feature:enable": {
     "circle": "51c1583386809e63",
-    "enabled": "6fea0c38ac8782ff",
+    "enabled": "7d2beafbe897951b",
     "feature": "404a1b2b9b147605",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:group:show": {
     "circle": "51c1583386809e63",
     "group": "97adf9dad7deac64",
-    "motion": "cc0dd491e459b6f1",
-    "shown": "6c0b20e00bb86d1e"
+    "motion": "0cb1177dfb6b630e",
+    "shown": "3bbac508761f0cb6"
   },
   "circle:item:hide": {
     "circle": "51c1583386809e63",
-    "hidden": "d4876f06467fe43c",
+    "hidden": "7b0fe73412e5aac5",
     "item": "7637a1af12d1eb11",
-    "motion": "cc0dd491e459b6f1"
+    "motion": "0cb1177dfb6b630e"
   },
   "circle:role:amend": {
-    "duty": "e1a52d59f6bf6713",
-    "holders": "66c9ca5dfe5dde32",
+    "duty": "b4f57a74f06bb7eb",
+    "holders": "98ea9eecf205300c",
     "motion": "1e38aaa933af042b",
-    "name": "5c370fadb3809fc1",
+    "name": "f0a3d7b1f555e758",
     "role": "007b614d9ec87113"
   },
   "circle:role:make": {
     "circle": "51c1583386809e63",
     "duty": "f068807d931fc399",
-    "holders": "a80ad0e0c42b0eab",
+    "holders": "2c0a23a202899c9d",
     "id": "1c553e54d0930512",
     "motion": "1e38aaa933af042b",
     "name": "268027adc231a696"
@@ -135,32 +135,37 @@
     "circle": "51c1583386809e63",
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b",
-    "role": "e9af45bf5f60b815"
+    "role": "4cddfcdc117970c9"
   },
   "circle:seat:remove": {
     "circle": "51c1583386809e63",
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b",
-    "role": "e9af45bf5f60b815"
+    "role": "4cddfcdc117970c9"
   },
   "document:document:adopt": {
-    "base": "31ab5831ba065a1b",
+    "base": "091461522dac8692",
     "document": "2bf501fb1abf03ae",
     "motion": "1e38aaa933af042b",
     "version": "a8a244386112d38a"
+  },
+  "document:document:generate": {
+    "day": "795e330354d30dc1",
+    "document": "2bf501fb1abf03ae",
+    "motion": "1e38aaa933af042b"
   },
   "expense:expense:approve": {
     "expense": "58a0704250a1db0d"
   },
   "expense:expense:capture": {
     "category": "b938e4b3b50610dd",
-    "circle": "e1a6373f3e2e569b",
+    "circle": "6de542bed4aef718",
     "day": "795e330354d30dc1",
     "label": "c0b77ae60478203b",
     "member": "81a103b917f9b671",
     "net": "bb8a49e9637db095",
-    "receipt": "6dd4c57a7f03a606",
-    "vat": "6e7137545c5bd6af"
+    "receipt": "3c1b7b363b581e13",
+    "vat": "f7a9562e0f2dc779"
   },
   "expense:expense:reimburse": {
     "expense": "58a0704250a1db0d"
@@ -168,7 +173,7 @@
   "invoice:invoice:issue": {
     "bill_address": "88706b0dcfee6fdb",
     "bill_to": "b65d0bd3cfc06894",
-    "due": "d63498a3b77d4085",
+    "due": "ae8a3bb7227ff900",
     "label": "c0b77ae60478203b",
     "lines": "d1be452462f8a191",
     "series": "2b08beb217cb6270"
@@ -177,7 +182,7 @@
     "amount": "4da8f772f028c983",
     "at": "64b70977f0e0631f",
     "invoice": "97e2a0de0a28d45e",
-    "method": "25d978e8ca73e72e",
+    "method": "6a2dff866503012c",
     "reference": "9376cc59efad08d2"
   },
   "invoice:invoice:void": {
@@ -186,8 +191,8 @@
   },
   "meeting:item:add": {
     "meeting": "f28999507ed67488",
-    "minutes": "54db127c2efa8f6e",
-    "presenter": "3dd9e6dc4bddf05b",
+    "minutes": "f663864ac79da24e",
+    "presenter": "579eaa037e257355",
     "title": "d9f276f5e64998e3"
   },
   "meeting:item:move": {
@@ -229,25 +234,25 @@
     "body": "5607b5df9def3c5f",
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b",
-    "reply": "93a40a3e28bea0b3"
+    "reply": "0722225c2c27c9b2"
   },
   "motion:motion:close": {
     "motion": "1e38aaa933af042b"
   },
   "motion:motion:propose": {
-    "actions": "0ab5c97f17a1f7a5",
-    "author": "7630b538c90126ae",
-    "ballot": "215771b582cb00f3",
+    "actions": "c74c43cde6044999",
+    "author": "d2cadc6127ac87bc",
+    "ballot": "981256b491974fa6",
     "body": "5607b5df9def3c5f",
     "circle": "51c1583386809e63",
     "deadline": "526956f671843336",
-    "procedure": "3b89342438523b13",
+    "procedure": "d15f92be8dc38b8a",
     "title": "d9f276f5e64998e3"
   },
   "motion:motion:vote": {
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b",
-    "stance": "79fbd91516637658"
+    "stance": "150d9465070b2ce8"
   },
   "motion:policy:adopt": {
     "motion": "1e38aaa933af042b",
@@ -296,18 +301,18 @@
     "policy": "0a54c1dfad66deb0"
   },
   "task:task:create": {
-    "due": "d63498a3b77d4085",
-    "priority": "5bee4196e88b1063",
-    "status": "768102c6bb7be105",
+    "due": "ae8a3bb7227ff900",
+    "priority": "c6cb491b931a122a",
+    "status": "f40ea6990f6b2795",
     "title": "d9f276f5e64998e3"
   },
   "timesheet:entry:log": {
-    "billable": "8e395718aa6646d1",
-    "circle": "754cd7bf015f928a",
+    "billable": "7a6c59c0497fd745",
+    "circle": "ee61bb49f43a9ad0",
     "day": "795e330354d30dc1",
     "member": "81a103b917f9b671",
     "minutes": "a3abb5ddd2a2e4b1",
-    "note": "44361be9cb158317"
+    "note": "0c22429ec1b55217"
   },
   "timesheet:period:approve": {
     "circle": "51c1583386809e63",
@@ -320,13 +325,13 @@
     "month": "03101c26de041cce"
   },
   "transaction:transaction:adjust": {
-    "base": "31ab5831ba065a1b",
+    "base": "091461522dac8692",
     "corrects": "020900b28da09a13",
-    "entry": "9ba956d05e49b2e0"
+    "entry": "a57186a69f6b7a70"
   },
   "transaction:transaction:post": {
     "date": "02a0b44e743a98d6",
     "label": "c0b77ae60478203b",
-    "lines": "6ce7cce8dd3f0c56"
+    "lines": "11f0204e169dd73f"
   }
 }

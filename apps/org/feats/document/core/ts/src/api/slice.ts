@@ -23,7 +23,7 @@ export const slice: Slice = {
   name: 'document',
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
-  public: ['document:document:adopt'],
+  public: ['document:document:adopt', 'document:document:generate'],
   queries: contract,
   collections: {
     documents: {

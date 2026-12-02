@@ -151,7 +151,7 @@ draft, and the next adoption names a later version.
 
 The ops other slices guard on, run or react to, marked public in its
 slice's `public`, each request fingerprinted in `apps/org/public.json`
-so it only expands (`cella check public`): `document:document:adopt` and `document:document:generate`.
+so it only expands (`cella check public`): `document:document:adopt`, `document:document:create` and `document:document:generate`.
 
 ## Powers
 

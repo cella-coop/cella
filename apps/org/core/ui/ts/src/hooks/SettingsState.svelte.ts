@@ -2,6 +2,10 @@ import { direct, posted, proposal, saving, type Decider, type Proposal, type Set
 import { BUSY } from '../models/intent.ts'
 import { lost, took, type Answer } from '../post.ts'
 
+// The flight a setting's save goes in: a setting posting alone flies
+// alone, the rest of a write together.
+const flightOf = (s: Setting): string => (s.post ? `${s.write}:${s.name}` : s.write!)
+
 // Why a save after one lost on the way is not sent, as a lost one says.
 const unknown = (): string => {
   const a = lost()
@@ -93,7 +97,9 @@ export class SettingsState {
   // circle that decides it, or, on a page that gathers none, offered as a
   // motion at once; nothing where it is unchanged.
   commit(s: Setting) {
-    if (!this.changed(s)) {
+    // Back to the value in force while a save of it flies is a change all
+    // the same: it waits to be sent once that save answers.
+    if (!this.changed(s) && !(direct(s) && this.#flying.has(flightOf(s)))) {
       return
     }
     if (direct(s)) {
@@ -149,8 +155,7 @@ export class SettingsState {
   // on when it was made (`route`, `at`), however long it waits.
   async #save(s: Setting, route: Route = this.#writes.route.pin(), at: string = location.pathname) {
     const write = s.write!
-    // A setting posting alone flies alone.
-    const flight = s.post ? `${write}:${s.name}` : write
+    const flight = flightOf(s)
     if (this.#flying.has(flight)) {
       this.#again.add(flight)
       return
@@ -186,15 +191,17 @@ export class SettingsState {
       this.#flying.delete(flight)
       const stood = !!answer && took(answer)
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined
-      if (answer && 'done' in answer && answer.done?.state === 'unknown') {
+      const unsure = !!answer && 'done' in answer && answer.done?.state === 'unknown'
+      if (unsure) {
         this.#unsure.add(flight)
       }
+      // A save lost on the way keeps saying so, whatever was typed since.
       for (const o of changed) {
         const same = this.typed[o.name] === values[o.name]
-        if (same) {
+        if (same || unsure) {
           delete this.typed[o.name]
         }
-        this.#mark(o.name, !same ? null : stood ? { state: 'saved' } : { state: 'refused', reason: reason ?? 'it was not saved' })
+        this.#mark(o.name, !same && !unsure ? null : stood ? { state: 'saved' } : { state: 'refused', reason: reason ?? 'it was not saved' })
       }
     }
     // Edits made while it flew are sent next, to the record they were made

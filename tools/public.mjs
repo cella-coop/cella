@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { checkSql } from './sql-check.mjs'
 
 export const FILE = 'apps/org/public.json'
 
@@ -49,154 +50,33 @@ function walk(dir, pick, out = []) {
   return out
 }
 
-// The rows a VALUES list holds, each its values in order, a quoted
-// literal's text, a cast after it dropped: `('a', 'b'::regprocedure)`.
-function rows(values) {
+// The ops other slices guard on, as the SQL check reads their
+// registrations, which it holds to literal rows of `cella.guard` and
+// literal calls of motion's register functions: a guard row whose owner
+// is not the op's feat; and an op a slice lists by `motion.register_cite`,
+// `register_put` or `register_stance`, which motion's guards, and the
+// guards others register over those lists, judge.
+export async function guarded(repo) {
+  const known = new Set(['cella'])
+  for (const dir of ['apps/org/feats', 'apps/org/grafts', 'apps/org/core/feats', 'apps/org/core/grafts', 'apps/org/core']) {
+    for (const e of existsSync(join(repo, dir)) ? readdirSync(join(repo, dir)) : []) {
+      known.add(e.replaceAll('-', '_'))
+    }
+  }
+  const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
+  await checkSql(repo, ['apps/org'], known, found)
   const out = []
-  let row = null
-  let depth = 0
-  for (let i = 0; i < values.length; i++) {
-    const c = values[i]
-    if (c === "'") {
-      let j = i + 1
-      let text = ''
-      while (j < values.length && !(values[j] === "'" && values[j + 1] !== "'")) {
-        text += values[j] === "'" ? (j++, "'") : values[j]
-        j++
-      }
-      row?.push(text)
-      i = j
-    } else if (c === '(') {
-      depth++
-      if (depth === 1) {
-        row = []
-      }
-    } else if (c === ')') {
-      depth--
-      if (depth === 0 && row) {
-        out.push(row)
-        row = null
-      }
+  const reach = (op, by) => {
+    if (by && feat(op) !== by) {
+      out.push({ op, by, how: 'guards on' })
     }
   }
-  return out
-}
-
-// A call's arguments: the text from `at`, just past its `(`, to the
-// `)` that closes it, a quoted literal's parentheses skipped.
-function within(text, at) {
-  let depth = 1
-  for (let i = at; i < text.length; i++) {
-    if (text[i] === "'") {
-      i = text.indexOf("'", i + 1)
-      while (i >= 0 && text[i + 1] === "'") {
-        i = text.indexOf("'", i + 2)
-      }
-      if (i < 0) {
-        break
-      }
-    } else if (text[i] === '(') {
-      depth++
-    } else if (text[i] === ')' && --depth === 0) {
-      return text.slice(at, i)
-    }
+  for (const g of found.guards) {
+    reach(g.op, g.owner)
   }
-  return text.slice(at)
-}
-
-// The ops other slices guard on: each `cella.guard` row whose owner is
-// not the op's feat, its columns in any order and its keywords in any case.
-export function guarded(repo) {
-  const out = []
-  const files = walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))
-  // The slice defining each SQL function, `schema.name`, a helper's owner;
-  // none for core's, whose guards over every op read no op's request.
-  const defines = new Map()
-  for (const file of files) {
-    const path = relative(repo, file)
-    for (const m of readFileSync(file, 'utf8').matchAll(/create\s+(?:or\s+replace\s+)?function\s+(\w+\.\w+)\s*\(/gi)) {
-      defines.set(m[1].toLowerCase(), /apps\/org\/core\//.test(path.split(sep).join('/')) ? null : owner(path))
-    }
-  }
-  // The tables a helper fills with an op its caller names, `(op, …)
-  // VALUES (register_cite.action, …)`: a guard attached over one of them
-  // reaches only the ops those calls name.
-  const fed = new Set()
-  for (const file of files) {
-    for (const m of readFileSync(file, 'utf8').matchAll(/insert\s+into\s+(\w+\.\w+)\s*\(([^)]*)\)\s*values\s*\(([^;]*?)\)\s*;/gi)) {
-      const cols = m[2].split(',').map((c) => c.trim().toLowerCase())
-      const value = m[3].split(',')[cols.indexOf('op')]?.trim()
-      if (value && /^\w+\.\w+$/.test(value)) {
-        fed.add(m[1].toLowerCase())
-      }
-    }
-  }
-  for (const file of files) {
-    const text = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
-    // A registration it cannot read, `INSERT … SELECT` or a value not a
-    // literal, is a helper's, inside a function's body, whose callers name
-    // the op (below), or core's: core's authority guards every op with a
-    // power, reading no op's request. Elsewhere it is refused, so every
-    // guard on another slice's op names that op.
-    for (const m of text.matchAll(/insert\s+into\s+"?cella"?\s*\.\s*"?guard"?(?=[\s(])([^;]*);/gi)) {
-      const read = /^\s*\(([^)]*)\)\s*values([^;]*)$/i.exec(m[1])
-      const literal = read && rows(read[2]).every((r) => r.length === read[1].split(',').length)
-      // Inside a function's body: a `$$` one still open, or a `BEGIN ATOMIC`
-      // one whose `END;` has not come.
-      const before = text.slice(0, m.index)
-      const opened = [...before.matchAll(/create\s+(?:or\s+replace\s+)?function\b/gi)].pop()
-      const atomic = opened && /begin\s+atomic/i.test(before.slice(opened.index)) && !/\bend\s*;/i.test(before.slice(opened.index))
-      const inside = (before.match(/\$\$/g) ?? []).length % 2 === 1 || atomic
-      // A helper's guard is read where its op is the helper's own
-      // parameter, which its callers name (below), a literal, or an op of
-      // tables helpers fill so; any other is refused, as outside a helper.
-      const fn = opened && /function\s+\w+\.(\w+)/i.exec(before.slice(opened.index))?.[1]
-      const select = /^\s*\(([^)]*)\)\s*select\s+([\s\S]*?)\s+from\s+([\s\S]*)$/i.exec(m[1]) ?? /^\s*\(([^)]*)\)\s*select\s+([\s\S]*)$/i.exec(m[1])
-      const cols = select ? select[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase()) : []
-      const opExpr = select?.[2].split(',')[cols.indexOf('op')]?.trim() ?? ''
-      const tables = [...(select?.[3] ? `from ${select[3]}` : '').matchAll(/\b(?:from|join)\s+(\w+\.\w+)/gi)].map((x) => x[1].toLowerCase())
-      const ownParam = Boolean(fn) && new RegExp(`^${fn}\\.\\w+$`, 'i').test(opExpr)
-      const overFed = /^(\w+\.)?op$/i.test(opExpr) && tables.length > 0 && tables.every((x) => fed.has(x))
-      const helper = inside && (ownParam || overFed || /^'[^']*'$/.test(opExpr))
-      // An op it names as a literal, as a helper's body may, is its file's
-      // slice's to guard on.
-      const by = /apps\/org\/core\//.test(file.split(sep).join('/')) ? null : owner(relative(repo, file))
-      for (const [, op] of literal ? [] : m[1].matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
-        if (by && feat(op) !== by) {
-          out.push({ op, by, how: 'guards on' })
-        }
-      }
-      if (!literal && !helper && by) {
-        out.push({ unread: `${relative(repo, file)} registers a guard by ${m[1].trim().split(/\s+/).slice(0, 6).join(' ')} …, which the check cannot read; a guard outside core names its op, its function and its owner as literals in VALUES` })
-      }
-    }
-    for (const m of text.matchAll(/insert\s+into\s+"?cella"?\s*\.\s*"?guard"?(?=[\s(])\s*\(([^)]*)\)\s*values([^;]*);/gi)) {
-      const cols = m[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase())
-      for (const row of rows(m[2])) {
-        const op = row[cols.indexOf('op')]
-        const by = row[cols.indexOf('owner')]
-        if (op && by && feat(op) !== by) {
-          out.push({ op, by, how: 'guards on' })
-        }
-      }
-    }
-    // A call of a slice's SQL function naming an op, in any argument, as
-    // `motion.register_cite('op', …)` does: what it attaches is that
-    // slice's, and the slice whose file calls it depends on it too.
-    const caller = owner(relative(repo, file))
-    for (const m of text.matchAll(/\b(\w+\.\w+)\s*\(/g)) {
-      const helper = defines.get(m[1].toLowerCase())
-      if (helper === undefined || helper === null) {
-        continue
-      }
-      for (const [, op] of within(text, m.index + m[0].length).matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
-        for (const by of new Set([caller, helper])) {
-          if (by && feat(op) !== by) {
-            out.push({ op, by, how: 'guards on' })
-          }
-        }
-      }
-    }
+  for (const c of [...found.cites, ...found.stances, ...found.puts]) {
+    reach(c.op, 'motion')
+    reach(c.op, c.owner)
   }
   return out
 }
@@ -464,17 +344,18 @@ export function read(repo) {
     }
     visit(sf)
   }
-  return { marked, reached: [...reached, ...guarded(repo)], requests }
+  return { marked, reached, requests }
 }
 
 // The fingerprints of what the slices declare public, and what is wrong
 // with them: an op others reach and its feat leaves unmarked, a mark
 // outside the op's own feat, one with no action of its feat to read, and
 // a request its feat's actions read differently.
-export function fingerprint(repo) {
-  const { marked, reached: all, requests } = read(repo)
-  const problems = all.filter((r) => r.unread).map((r) => r.unread)
-  const reached = all.filter((r) => !r.unread)
+export async function fingerprint(repo) {
+  const { marked, reached: own, requests } = read(repo)
+  const all = [...own, ...(await guarded(repo))]
+  const problems = []
+  const reached = all
   const prints = {}
   for (const [op, at] of marked) {
     for (const path of at) {
@@ -549,12 +430,12 @@ export function compare(recorded, now) {
   return { broken, added: [...new Set(added)] }
 }
 
-function main(argv) {
+async function main(argv) {
   const check = argv.includes('--check')
   const repo = argv.filter((a) => !a.startsWith('--'))[0] ?? join(fileURLToPath(import.meta.url), '../..')
   const file = join(repo, FILE)
   const recorded = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-  const { prints, problems } = fingerprint(repo)
+  const { prints, problems } = await fingerprint(repo)
   const { broken, added } = compare(recorded, prints)
   const refused = [...problems, ...broken]
   if (refused.length) {
@@ -575,5 +456,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main(process.argv.slice(2))
+  await main(process.argv.slice(2))
 }

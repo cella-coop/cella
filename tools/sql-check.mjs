@@ -1072,6 +1072,9 @@ function registersBy(call, o, fail, found) {
   if (f === 'motion.register_cite') {
     found.cites.push({ op: args[0], power: args[1], owner: o.name })
   }
+  if (f === 'motion.register_put') {
+    found.puts?.push({ op: args[0], owner: o.name })
+  }
   if (f === 'motion.register_stance') {
     found.stances.push({ op: args[0], power: 'vote', owner: o.name })
   }

@@ -284,6 +284,15 @@ its public models and its api.**
   framework-free and validated by a Standard Schema. Built for every
   read the web shell makes, which `ui-check` holds by refusing a route's
   `load`.
+- *accepted* (`ui-check`): **A write answers with immediate intent.**
+  Every slice's write goes through the kit's write path, `WriteState`:
+  the element shows the intended result at once, is `aria-busy` only
+  past 100 ms and moves only past 400 ms, never under reduced motion,
+  and nothing blocks while it waits; a refused or failed write returns
+  it to its last confirmed state and says why; a command sends the
+  state it sets, never a delta, so a retry is safe; a newer write
+  aborts the one before and a late answer is ignored ([immediate
+  intent](_corpus/doc/architecture.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,
   which the slice declares as a call and the web shell serves as any

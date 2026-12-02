@@ -322,6 +322,16 @@ its public models and its api.**
 - *proposed* (`feat-check`): calls take and return arrays.
 - *proposed* (`feat-check`): every call has one result shape: what
   applied, and what was refused with its reason and fix.
+- *accepted* (`ui-check`): **a write answers with immediate intent**
+  ([immediate intent](#immediate-intent)). The element shows the
+  write's intended result at once; it says it is pending, by
+  `aria-busy`, only past 100 ms, and moves only past 400 ms, never
+  where the reader prefers reduced motion; nothing blocks while it
+  waits. A refused or failed write returns the element to its last
+  confirmed state and says why, in the guard's words. A command sends
+  the state it sets, never a delta, so a retry is safe; a newer write
+  to the same element aborts the one before, and a late answer is
+  ignored.
 
 ### IV. Composition
 
@@ -836,6 +846,31 @@ holds fields and lists. It draws state and styles nothing.
     onclick={() => claim.submit([data])}>Submit</Button>
 {/if}
 ```
+
+### Immediate intent
+
+A member's write is theirs the moment they make it: the screen takes
+it at once, and the notary confirms or refuses it after. Every write a
+slice makes goes through the kit's write path, `@cella/org-ui`'s
+`WriteState`, which holds each element's intent:
+
+| | |
+|---|---|
+| At once | The element shows the intended value as the write leaves. |
+| Past 100 ms | The element is `aria-busy`, quietly pending. |
+| Past 400 ms | Its pending state moves, unless the reader prefers reduced motion. |
+| Never | A disabled page or form, or a spinner, while a write waits. |
+| Refused or failed | The element returns to its last confirmed value and says why, in the guard's words. |
+| Written again | A newer write to the element aborts the one before, which then signs nothing; an answer arriving after it is ignored. |
+| Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more. |
+
+Under 100 ms a write looks instant, and a pending state that flashes
+for a moment reads as a fault; past 400 ms a still element looks
+stuck. The thresholds are the kit's, in its `models/intent.ts`, so
+every slice keeps the same pace. The rule is inspired by
+[immediate intent](https://romshark.github.io/ux-immediate-intent/);
+in cella's terms, the log has the last word, so the screen may run
+ahead of it but never hides what it decides.
 
 ### The client's api
 

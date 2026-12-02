@@ -3,13 +3,15 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decide, rule, truth } from '../src/index.ts'
+import { day, decide, rule, truth, type Day } from '../src/index.ts'
 
 interface S {
   status: string | null
   amount: number | null
   label: string | null
-  lines: { amount: number | null }[]
+  lines: { amount: number | null; note?: string | null }[]
+  spent: Day | null
+  today: Day
 }
 
 test('a rule\'s arrow runs once, at build, and leaves a tree', () => {
@@ -84,4 +86,34 @@ test('decide names the first rule on the op that refuses, never one that is unkn
   assert.equal(decide([first, second], 'o', { amount: null, status: 'sent' }), second)
   assert.equal(decide([first, second], 'p', { amount: 0, status: 'draft' }), null)
   assert.equal(decide([first, second], 'o', { amount: null, status: 'draft' }), null)
+})
+
+const at = (e: (s: import('../src/index.ts').Fields<S>) => import('../src/index.ts').Cond, state: Partial<S>) =>
+  truth(rule<S>({ on: 'o', when: e, refuse: { reason: '', fix: '' } }).when, state)
+
+test('an order holds between numbers or days alone, as SQL and TypeScript both order them', () => {
+  assert.equal(at((s) => s.spent.le(s.today), { spent: day('2026-10-23'), today: day('2026-10-24') }), true)
+  assert.equal(at((s) => s.spent.gt(day('2026-10-24')), { spent: day('2026-10-23') }), false)
+  assert.equal(at((s) => s.spent.eq(s.today), { spent: day('2026-10-24'), today: day('2026-10-24') }), true)
+  // @ts-expect-error a string orders by SQL's collation, never TypeScript's
+  rule<S>({ on: 'o', when: (s) => s.status.lt('b'), refuse: { reason: '', fix: '' } })
+  // @ts-expect-error a day compares with a day, never a bare string
+  rule<S>({ on: 'o', when: (s) => s.spent.eq('2026-10-24'), refuse: { reason: '', fix: '' } })
+  assert.throws(() => day('24/10/2026'), /YYYY-MM-DD/)
+  // A state that holds no day where a rule orders one is refused.
+  assert.throws(() => at((s) => s.spent.le(s.today), { spent: 'Z' as Day, today: day('2026-10-24') }), /numbers and days alone/)
+})
+
+test('a list a term is in holds whole numbers alone, as eq\'s value does', () => {
+  assert.throws(() => at((s) => s.amount.in([1, 0.5]), {}), /whole numbers alone/)
+  assert.equal(at((s) => s.amount.in([1, 2]), { amount: 2 }), true)
+})
+
+test('size measures a string alone, and sum folds a field of numbers alone', () => {
+  // @ts-expect-error a number's characters SQL and TypeScript write apart
+  rule<S>({ on: 'o', when: (s) => s.amount.size().eq(1), refuse: { reason: '', fix: '' } })
+  // @ts-expect-error a field of strings is never summed
+  rule<S>({ on: 'o', when: (s) => s.lines.sum('note').eq(1), refuse: { reason: '', fix: '' } })
+  // A state that holds no number where a rule sums one is refused, never cast.
+  assert.throws(() => at((s) => s.lines.sum('amount').eq(3), { lines: [{ amount: '3' as unknown as number }] }), /sums numbers alone/)
 })

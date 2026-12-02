@@ -12,8 +12,28 @@
 // unknown condition refuses nothing, so the TypeScript and the SQL a rule
 // compiles to refuse and allow alike. A number is whole, as cents are. `==` and `!=` are CEL's, missing
 // equal to missing, never unknown.
+//
+// What SQL and TypeScript would judge apart, a rule refuses as it is
+// built: `<`, `<=`, `>` and `>=` order numbers and days alone, never
+// strings, which SQL orders by collation and TypeScript by code unit;
+// `size` measures a string alone; `sum` folds a field of numbers alone.
 
 export type Value = string | number | boolean | null
+
+// A day, written `YYYY-MM-DD`: a string a rule orders as SQL orders a
+// date, since the ISO form sorts as its days do. `day` makes one, and a
+// day compares only with a day.
+declare const isDay: unique symbol
+export type Day = string & { readonly [isDay]: true }
+
+const iso = /^\d{4}-\d{2}-\d{2}$/
+
+export const day = (v: string): Day => {
+  if (!iso.test(v)) {
+    throw new Error(`a day is written YYYY-MM-DD: ${v}`)
+  }
+  return v as Day
+}
 
 export type Compare = '==' | '!=' | '<' | '<=' | '>' | '>='
 
@@ -80,24 +100,41 @@ export class Term<T = Value> {
   // CEL's `in`: the term is one of the values, never none, which SQL
   // cannot write. It comes first, since a line starting `in` would
   // continue the one before it.
+  // Each value is whole, as `eq`'s is.
   in = (list: (T & Exclude<Value, null>)[]): Cond => {
     if (!list.length) {
       throw new Error('a rule tests a term in a list of one value at least')
     }
-    return new Cond({ kind: 'in', item: this.expr, list: [...list] })
+    return new Cond({ kind: 'in', item: this.expr, list: list.map((v) => whole(v) as Exclude<Value, null>) })
   }
   private compare = (op: Compare, v: Operand<T> | null) => new Cond({ kind: 'compare', op, left: this.expr, right: operand(v) })
   eq = (v: Operand<T> | null): Cond => this.compare('==', v)
   ne = (v: Operand<T> | null): Cond => this.compare('!=', v)
-  lt = (v: Operand<T>): Cond => this.compare('<', v)
-  le = (v: Operand<T>): Cond => this.compare('<=', v)
-  gt = (v: Operand<T>): Cond => this.compare('>', v)
-  ge = (v: Operand<T>): Cond => this.compare('>=', v)
+  // An order holds between numbers or days alone: a string's order is
+  // SQL's collation, never TypeScript's.
+  lt<U extends number | Day>(this: Term<U>, v: Operand<U>): Cond {
+    return this.compare('<', v)
+  }
+  le<U extends number | Day>(this: Term<U>, v: Operand<U>): Cond {
+    return this.compare('<=', v)
+  }
+  gt<U extends number | Day>(this: Term<U>, v: Operand<U>): Cond {
+    return this.compare('>', v)
+  }
+  ge<U extends number | Day>(this: Term<U>, v: Operand<U>): Cond {
+    return this.compare('>=', v)
+  }
   // CEL's `has()`: the field holds a value.
   exists = (): Cond => new Cond({ kind: 'has', of: this.expr })
-  // CEL's `size()` of a string, in characters.
-  size = (): Term<number> => new Term<number>({ kind: 'size', of: this.expr })
+  // CEL's `size()` of a string, in characters, never of a number, whose
+  // characters SQL and TypeScript would write apart.
+  size<U extends string>(this: Term<U>): Term<number> {
+    return new Term<number>({ kind: 'size', of: this.expr })
+  }
 }
+
+// The fields of a list's rows that hold numbers: what `sum` folds.
+export type Numeric<R> = { [K in keyof R & string]-?: NonNullable<R[K]> extends number ? K : never }[keyof R & string]
 
 // A list the state declares: what CEL folds over it.
 export class List<R> {
@@ -106,7 +143,7 @@ export class List<R> {
     this.name = name
   }
   count = (): Term<number> => new Term<number>({ kind: 'count', list: this.name })
-  sum = (field: keyof R & string): Term<number> => new Term<number>({ kind: 'sum', list: this.name, field })
+  sum = (field: Numeric<R>): Term<number> => new Term<number>({ kind: 'sum', list: this.name, field })
 }
 
 // The state a rule reads, as the builder hands it: each field a term, each
@@ -159,8 +196,15 @@ function value(e: Expr, state: State): unknown {
     }
     case 'sum': {
       const l = read(state, e.list)
-      // Each partial sum whole too, so none rounds where SQL's would not.
-      return (Array.isArray(l) ? l : []).reduce((t: number, r) => whole(t + Number(whole((r as Record<string, unknown>)[e.field] ?? 0))) as number, 0)
+      // Each partial sum whole too, so none rounds where SQL's would not;
+      // a value that is no number is refused, never cast.
+      return (Array.isArray(l) ? l : []).reduce((t: number, r) => {
+        const v = whole((r as Record<string, unknown>)[e.field] ?? 0)
+        if (typeof v !== 'number') {
+          throw new Error(`a rule sums numbers alone: ${JSON.stringify(v)}`)
+        }
+        return whole(t + v) as number
+      }, 0)
     }
     default:
       return truth(e, state)
@@ -188,6 +232,13 @@ export function truth(e: Expr, state: State): Truth {
       }
       if (a === null || b === null) {
         return null
+      }
+      // An order holds between numbers or days alone, as the builder's
+      // types say; a state that holds another is refused.
+      for (const v of [a, b]) {
+        if (typeof v !== 'number' && !(typeof v === 'string' && iso.test(v))) {
+          throw new Error(`a rule orders numbers and days alone: ${JSON.stringify(v)}`)
+        }
       }
       const [x, y] = [a as string | number, b as string | number]
       return e.op === '<' ? x < y : e.op === '<=' ? x <= y : e.op === '>' ? x > y : x >= y

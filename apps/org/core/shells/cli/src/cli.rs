@@ -258,6 +258,8 @@ pub enum Part {
     Fixtures,
     /// The shell's registry is what apps/org/app.toml makes, and the registry refuses nothing in it
     Registry,
+    /// The ops others reach are marked public, and no public request lost or changed a member of apps/org/public.json
+    Public,
     /// The TypeScript type check of the server layers and tools
     Types,
     /// svelte-check over the shell and every slice's client layers

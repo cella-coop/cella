@@ -1,0 +1,104 @@
+// Public contracts only expand: an op another slice guards on, runs or
+// reacts to is marked public by its feat, and each public op's request,
+// as the compiler sees it, is fingerprinted member by member. The check
+// refuses an op others reach that its feat leaves unmarked, a mark
+// outside the op's feat, a public op nothing reads, and a recorded member
+// gone or changed, a named type's member too; a new member is an
+// expansion, which the check asks to record and writing records.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { compare, fingerprint } from '../public.mjs'
+
+const tool = new URL('../public.mjs', import.meta.url).pathname
+
+// A throwaway tree: the feat task, whose `create` takes a `New`, and a
+// graft task-report that guards on it, runs `task:task:close` and reacts
+// to `task:task:assign`.
+function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assign'", fresh = 'title: string; due?: string', graft = '' } = {}) {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-public-'))
+  const write = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  write('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, noEmit: true, allowImportingTsExtensions: true, module: 'esnext', moduleResolution: 'bundler' } }))
+  write(
+    'apps/org/feats/task/core/ts/src/api/index.ts',
+    `export type Out<O extends string, R> = Promise<{ op: O; r: R }>
+export function action<I>(op: string, input: (f: unknown) => I, handler: (i: I, d: unknown) => Promise<unknown>) { return { op, input, handler } }
+export interface New { ${fresh} }
+export async function create(input: New, deps: unknown): Out<'task:task:create', number> { return { op: 'task:task:create', r: 1 } }
+export async function close(input: { task: string }, deps: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }
+export const assigning = (who: string) => ({ op: 'task:task:assign' as const, request: { task: 't', who } })
+export const slice = { name: 'task', public: [${marks}], collections: { task: { actions: { create: action('task:task:create', () => ({ title: '' }), create) } } } }
+`,
+  )
+  write(
+    'apps/org/grafts/report-task/ts/src/api/index.ts',
+    `import { action, close } from '../../../../feats/task/core/ts/src/api/index.ts'
+export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: action('task:task:close', () => ({ task: '' }), close) } } } }
+${graft}`,
+  )
+  write('apps/org/grafts/report-task/sql/001-report-task.sql', "INSERT INTO cella.guard (op, fn, owner) VALUES\n  ('task:task:create', 'report_task.creates(jsonb)', 'report-task');\n")
+  return { repo, write }
+}
+
+const run = (repo, ...args) => spawnSync(process.execPath, [tool, ...args, repo], { encoding: 'utf8' })
+
+test('every op others reach, marked by its feat, is fingerprinted member by member', () => {
+  const { repo } = tree()
+  const { prints, problems } = fingerprint(repo)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(Object.keys(prints), ['task:task:assign', 'task:task:close', 'task:task:create'])
+  assert.deepEqual(Object.keys(prints['task:task:create']), ['due', 'title'])
+  assert.deepEqual(Object.keys(prints['task:task:assign']), ['task', 'who'])
+})
+
+test('an op another slice guards on, runs or reacts to, unmarked, is refused', () => {
+  const { repo } = tree({ marks: '' })
+  const { problems } = fingerprint(repo)
+  assert.equal(problems.length, 3)
+  assert.match(problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
+  assert.match(problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
+  assert.match(problems.join('\n'), /task:task:assign is reached by others \(report-task reacts to it\)/)
+})
+
+test('a mark outside its op’s feat, and a public op nothing reads, are refused', () => {
+  const { repo } = tree({ marks: "'task:task:create', 'task:task:close', 'task:task:assign', 'task:task:drop'", graft: "export const other = { name: 'report-task', public: ['task:task:close'] }\n" })
+  const { problems } = fingerprint(repo)
+  assert.match(problems.join('\n'), /report-task\/ts\/src\/api\/index.ts marks task:task:close public, which is task's to mark/)
+  assert.match(problems.join('\n'), /task:task:drop is marked public, but no action or handler reads it/)
+})
+
+test('a member gone, or changed through a named type, is refused; a new one is an expansion', () => {
+  const was = fingerprint(tree().repo).prints
+  const changed = fingerprint(tree({ fresh: 'title: number; due?: string' }).repo).prints
+  assert.deepEqual(compare(was, changed).broken, ["task:task:create's request changed title: a public contract only expands"])
+  const gone = fingerprint(tree({ fresh: 'title: string' }).repo).prints
+  assert.deepEqual(compare(was, gone).broken, ["task:task:create's request lost due: a public contract only expands"])
+  const grown = fingerprint(tree({ fresh: 'title: string; due?: string; tags?: string[]' }).repo).prints
+  assert.deepEqual(compare(was, grown), { broken: [], added: ['task:task:create tags'] })
+  const { [`task:task:close`]: _, ...fewer } = was
+  assert.deepEqual(compare(was, fewer).broken, ['task:task:close is no longer public: a public contract only expands'])
+})
+
+test('the check asks to record an expansion, writing records it, and a change is refused either way', () => {
+  const { repo, write } = tree()
+  let r = run(repo, '--check')
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /not yet fingerprinted; `node tools\/public.mjs` records the expansion/)
+  assert.equal(run(repo).status, 0)
+  assert.equal(run(repo, '--check').status, 0)
+  const recorded = readFileSync(join(repo, 'apps/org/public.json'), 'utf8')
+  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts'), 'utf8').replace('due?: string', 'due: string'))
+  for (const args of [['--check'], []]) {
+    r = run(repo, ...args)
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /task:task:create's request changed due/)
+  }
+  assert.equal(readFileSync(join(repo, 'apps/org/public.json'), 'utf8'), recorded)
+})

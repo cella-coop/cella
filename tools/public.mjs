@@ -1,0 +1,330 @@
+// cella check public: the public contracts, which only expand
+// (_corpus/doc/architecture.md, "V. Evolution"). A domain event or command
+// other slices reach is marked public by its feat, in its slice's
+// `public`: one another slice guards on (a `cella.guard` row it owns),
+// runs as a write of its own (`action(op, …)`) or reacts to (`on`). Each
+// public op's request, the TypeScript type its feat's `action` reads as
+// the compiler sees it, is fingerprinted member by member into
+// `apps/org/public.json`, which is committed. With --check it refuses an
+// op others reach that its feat does not mark public, a public op or a
+// member of its request that is gone or whose type changed, and one not
+// yet recorded; without, it records what expanded, a new op or a new
+// member, and refuses as --check does what changed or went. A contract
+// that must change contracts by hand, in a commit of its own.
+//
+//   node tools/public.mjs [--check] [<repo>]
+
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+
+export const FILE = 'apps/org/public.json'
+
+// The slice a file belongs to: a feat's or a graft's name, core's too.
+export function owner(path) {
+  const m = path.split(sep).join('/').match(/apps\/org\/(?:core\/)?(?:feats|grafts)\/([^/]+)\//)
+  return m ? m[1] : null
+}
+
+const feat = (op) => op.split(':')[0]
+
+function walk(dir, pick, out = []) {
+  if (!existsSync(dir)) {
+    return out
+  }
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name.startsWith('.')) {
+      continue
+    }
+    const p = join(dir, e.name)
+    if (e.isDirectory()) {
+      walk(p, pick, out)
+    } else if (pick(p)) {
+      out.push(p)
+    }
+  }
+  return out
+}
+
+// The ops other slices guard on: each `cella.guard` row whose owner is
+// not the op's feat.
+export function guarded(repo) {
+  const out = []
+  for (const file of walk(join(repo, 'apps/org'), (p) => p.endsWith('.sql'))) {
+    const text = readFileSync(file, 'utf8')
+    for (const m of text.matchAll(/INSERT INTO cella\.guard\s*\(op,\s*fn,\s*owner\)\s*VALUES([^;]*);/g)) {
+      for (const row of m[1].matchAll(/\(\s*'([^']+)'\s*,\s*'[^']*'\s*,\s*'([^']+)'\s*\)/g)) {
+        if (feat(row[1]) !== row[2]) {
+          out.push({ op: row[1], by: row[2], how: 'guards on' })
+        }
+      }
+    }
+  }
+  return out
+}
+
+// The TypeScript compiler, from the tools' own dependencies.
+function compiler() {
+  return createRequire(import.meta.url)('typescript')
+}
+
+// A type written out whole, as the compiler sees it: a named interface's
+// members spelled out, so a change to one changes what it reads.
+function spell(ts, checker, type, at, seen = new Set(), depth = 0) {
+  const flags = type.getFlags()
+  if (depth > 8) {
+    return '…'
+  }
+  if (type.isUnion()) {
+    return type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' | ')
+  }
+  if (type.isIntersection()) {
+    return type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' & ')
+  }
+  if (!(flags & ts.TypeFlags.Object)) {
+    return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
+  }
+  if (checker.isArrayType(type) || checker.isTupleType(type)) {
+    const args = checker.getTypeArguments(type).map((t) => spell(ts, checker, t, at, seen, depth + 1))
+    return checker.isArrayType(type) ? `${args[0]}[]` : `[${args.join(', ')}]`
+  }
+  if (type.getCallSignatures().length) {
+    return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
+  }
+  if (seen.has(type)) {
+    return '↺'
+  }
+  const inner = new Set(seen).add(type)
+  return `{ ${members(ts, checker, type, at, inner, depth + 1)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('; ')} }`
+}
+
+// A type's members, each name (`?` if optional) and its type spelled out.
+function members(ts, checker, type, at, seen = new Set(), depth = 0) {
+  const props = checker.getPropertiesOfType(type).map((p) => [
+    p.getName() + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
+    spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen, depth),
+  ])
+  const index = checker.getIndexInfosOfType(type).map((i) => [`[${checker.typeToString(i.keyType)}]`, spell(ts, checker, i.type, at, seen, depth)])
+  return [...props, ...index].sort((a, b) => (a[0] < b[0] ? -1 : 1))
+}
+
+const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
+
+// What the slices' TypeScript says: each slice's `public` ops, the ops
+// other slices run or react to, and each `action`'s request by op, read
+// in its feat's own slices.
+export function read(repo) {
+  const ts = compiler()
+  const files = walk(join(repo, 'apps/org'), (p) => /\/ts\/src\/api\/.*\.ts$/.test(p.split(sep).join('/')))
+  const config = ts.readConfigFile(join(repo, 'tsconfig.json'), ts.sys.readFile)
+  const options = ts.parseJsonConfigFileContent(config.config ?? {}, ts.sys, repo).options
+  const program = ts.createProgram(files, { ...options, noEmit: true })
+  const checker = program.getTypeChecker()
+  const marked = new Map()
+  const reached = []
+  const requests = new Map()
+  const text = (node) => {
+    if (ts.isStringLiteralLike(node)) {
+      return node.text
+    }
+    const t = checker.getTypeAtLocation(node)
+    return t.isStringLiteral() ? t.value : null
+  }
+  // The ops a handler's return type names: a literal, `typeof op`, or
+  // `(typeof actions)['op']`.
+  const OP = /^[a-z-]+:[a-z-]+:[a-z-]+$/
+  const ops = (type) => {
+    const out = new Set()
+    const walkType = (n) => {
+      if (ts.isLiteralTypeNode(n) || ts.isTypeQueryNode(n)) {
+        const t = checker.getTypeFromTypeNode(n)
+        for (const u of t.isUnion() ? t.types : [t]) {
+          if (u.isStringLiteral() && OP.test(u.value)) {
+            out.add(u.value)
+          }
+        }
+      }
+      ts.forEachChild(n, walkType)
+    }
+    walkType(type)
+    return out
+  }
+  // An op's request as one place reads it, member by member.
+  const request = (op, type, node, path, sf) => {
+    const flat = type.getFlags() & ts.TypeFlags.Object && !checker.isArrayType(type) ? members(ts, checker, type, node) : [['', spell(ts, checker, type, node)]]
+    const at = `${path}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`
+    requests.set(op, [...(requests.get(op) ?? []), { at, members: Object.fromEntries(flat.map(([k, v]) => [k.replace(/\?$/, ''), hash(`${k} ${v}`)])) }])
+  }
+  for (const sf of program.getSourceFiles()) {
+    const path = relative(repo, sf.fileName)
+    const slice = owner(path)
+    if (!slice || path.includes('node_modules') || !/\/ts\/src\//.test(path)) {
+      continue
+    }
+    const visit = (node) => {
+      if (ts.isPropertyAssignment(node) && node.name.getText(sf) === 'public' && ts.isArrayLiteralExpression(node.initializer)) {
+        for (const el of node.initializer.elements) {
+          const op = text(el)
+          if (op) {
+            marked.set(op, [...(marked.get(op) ?? []), path])
+          }
+        }
+      }
+      if (ts.isPropertyAssignment(node) && node.name.getText(sf) === 'on' && ts.isObjectLiteralExpression(node.initializer)) {
+        for (const p of node.initializer.properties) {
+          const op = p.name && (ts.isStringLiteralLike(p.name) ? p.name.text : ts.isComputedPropertyName(p.name) ? text(p.name.expression) : null)
+          if (op && feat(op) !== slice) {
+            reached.push({ op, by: slice, how: 'reacts to' })
+          }
+        }
+      }
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'action' && node.arguments.length >= 3) {
+        const op = text(node.arguments[0])
+        if (op && feat(op) !== slice) {
+          reached.push({ op, by: slice, how: 'runs' })
+        }
+        if (op) {
+          const sig = checker.getResolvedSignature(node)
+          const handler = sig && sig.getParameters()[2]
+          const fn = handler && checker.getTypeOfSymbolAtLocation(handler, node)
+          const param = fn && fn.getCallSignatures()[0]?.getParameters()[0]
+          if (param) {
+            request(op, checker.getTypeOfSymbolAtLocation(param, node), node, path, sf)
+          }
+        }
+      }
+      // A handler, `(input: I, deps): Out<op, …>`, reads the request of each
+      // op its outcome's type names, wherever it is written: some feats'
+      // ops are run by a graft's handler.
+      // A write, `{ op, request }`, the request it signs.
+      if (ts.isObjectLiteralExpression(node)) {
+        const prop = (name) => node.properties.find((p) => p.name?.getText(sf) === name)
+        const op = prop('op')
+        const req = prop('request')
+        const t = op && checker.getTypeAtLocation(ts.isShorthandPropertyAssignment(op) ? op.name : op.initializer)
+        if (req && t?.isStringLiteral() && OP.test(t.value)) {
+          request(t.value, checker.getTypeAtLocation(ts.isShorthandPropertyAssignment(req) ? req.name : req.initializer), node, path, sf)
+        }
+      }
+      if (ts.isFunctionLike(node) && node.type && node.parameters.length && !ts.isFunctionTypeNode(node)) {
+        for (const op of ops(node.type)) {
+          request(op, checker.getTypeAtLocation(node.parameters[0]), node, path, sf)
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+  }
+  return { marked, reached: [...reached, ...guarded(repo)], requests }
+}
+
+// The fingerprints of what the slices declare public, and what is wrong
+// with them: an op others reach and its feat leaves unmarked, a mark
+// outside the op's own feat, one with no action of its feat to read, and
+// a request its feat's actions read differently.
+export function fingerprint(repo) {
+  const { marked, reached, requests } = read(repo)
+  const problems = []
+  const prints = {}
+  for (const [op, at] of marked) {
+    for (const path of at) {
+      if (owner(path) !== feat(op)) {
+        problems.push(`${path} marks ${op} public, which is ${feat(op)}'s to mark`)
+      }
+    }
+    // Its feat's own reading where it has one; another slice may sign a
+    // narrower request, which its feat takes.
+    const all = requests.get(op) ?? []
+    const own = all.filter((r) => owner(r.at) === feat(op))
+    const reads = own.length ? own : all
+    if (!reads.length) {
+      problems.push(`${op} is marked public, but no action or handler reads it, so it has no request to fingerprint`)
+      continue
+    }
+    // Every place that reads it reads one shape: a member some leave out
+    // is one they ignore, but none reads a member as another type.
+    const merged = {}
+    const where = {}
+    for (const r of reads) {
+      for (const [m, h] of Object.entries(r.members)) {
+        if (m in merged && merged[m] !== h) {
+          problems.push(`${op}'s request reads ${m || 'its shape'} differently at ${where[m]} and ${r.at}: a public op has one shape`)
+        }
+        merged[m] ??= h
+        where[m] ??= r.at
+      }
+    }
+    prints[op] = Object.fromEntries(Object.entries(merged).sort())
+  }
+  const unmarked = new Map()
+  for (const r of reached) {
+    if (!marked.has(r.op)) {
+      unmarked.set(r.op, [...(unmarked.get(r.op) ?? []), `${r.by} ${r.how} it`])
+    }
+  }
+  for (const [op, by] of [...unmarked].sort()) {
+    problems.push(`${op} is reached by others (${[...new Set(by)].join(', ')}), but ${feat(op)} does not mark it public in its slice's \`public\``)
+  }
+  return { prints: Object.fromEntries(Object.entries(prints).sort()), problems }
+}
+
+// What changed between the recorded fingerprints and today's: what went
+// or changed, which a contract never does in place, and what was added.
+export function compare(recorded, now) {
+  const broken = []
+  const added = []
+  for (const [op, was] of Object.entries(recorded)) {
+    if (!(op in now)) {
+      broken.push(`${op} is no longer public: a public contract only expands`)
+      continue
+    }
+    for (const [m, h] of Object.entries(was)) {
+      if (!(m in now[op])) {
+        broken.push(`${op}'s request lost ${m || 'its shape'}: a public contract only expands`)
+      } else if (now[op][m] !== h) {
+        broken.push(`${op}'s request changed ${m || 'its shape'}: a public contract only expands`)
+      }
+    }
+  }
+  for (const [op, is] of Object.entries(now)) {
+    for (const m of Object.keys(is)) {
+      if (!recorded[op] || !(m in recorded[op])) {
+        added.push(recorded[op] ? `${op} ${m}` : op)
+      }
+    }
+  }
+  return { broken, added: [...new Set(added)] }
+}
+
+function main(argv) {
+  const check = argv.includes('--check')
+  const repo = argv.filter((a) => !a.startsWith('--'))[0] ?? join(fileURLToPath(import.meta.url), '../..')
+  const file = join(repo, FILE)
+  const recorded = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  const { prints, problems } = fingerprint(repo)
+  const { broken, added } = compare(recorded, prints)
+  const refused = [...problems, ...broken]
+  if (refused.length) {
+    console.error(refused.join('\n'))
+    console.error(`public: ${refused.length} refused`)
+    process.exit(1)
+  }
+  if (check) {
+    if (added.length) {
+      console.error(`${added.join(', ')}: public and not yet fingerprinted; \`node tools/public.mjs\` records the expansion`)
+      process.exit(1)
+    }
+    console.log(`public: ${Object.keys(prints).length} ops fingerprinted, none changed`)
+    return
+  }
+  writeFileSync(file, `${JSON.stringify(prints, null, 2)}\n`)
+  console.log(`public: ${Object.keys(prints).length} ops fingerprinted, ${added.length} expanded`)
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main(process.argv.slice(2))
+}

@@ -15,6 +15,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             Part::Feats,
             Part::Fixtures,
             Part::Registry,
+            Part::Public,
             Part::Types,
             Part::Shell,
             Part::Pruned,
@@ -54,6 +55,11 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 let mut cmd = repo.node("registry.mjs");
                 cmd.arg("--check").arg(&repo.root);
                 steps.run("registry", &mut [cmd], last_line)?;
+            }
+            Part::Public => {
+                let mut cmd = repo.node("public.mjs");
+                cmd.arg("--check").arg(&repo.root);
+                steps.run("public", &mut [cmd], last_line)?;
             }
             Part::Types => {
                 let mut cmd = repo.cmd("tsc");

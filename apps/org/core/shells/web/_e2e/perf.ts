@@ -97,7 +97,7 @@ export async function load(browser: Browser, base: string, path: string, cookies
     // page's boundary draws (`data-failed`) as fast as it fails.
     const landed = new URL(page.url()).pathname
     if (landed !== path) throw new Error(`${path} loaded ${landed} instead`)
-    if (!response?.ok()) throw new Error(`${path} answered ${response?.status()}`)
+    if (response?.status() !== 200) throw new Error(`${path} answered ${response?.status()}`)
     await page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 })
     if (await page.locator('[data-failed]').count()) throw new Error(`${path} drew an error: ${await page.locator('[data-failed]').first().innerText()}`)
     await page.waitForLoadState('load')

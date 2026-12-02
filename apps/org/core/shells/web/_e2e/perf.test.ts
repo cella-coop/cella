@@ -32,7 +32,9 @@ let browser: Browser
 let served: Awaited<ReturnType<typeof serve>>
 let cookies: Cookie[]
 const cookiesOf = (route: string) => (route === 'sign-in' ? [] : cookies)
-const measured = Object.entries(routes).filter(([route]) => !process.env.PERF_ONLY || route === process.env.PERF_ONLY)
+const only = process.env.PERF_ONLY
+if (only && !(only in routes)) throw new Error(`PERF_ONLY names ${only}, no main route; the routes are ${Object.keys(routes).join(', ')}`)
+const measured = Object.entries(routes).filter(([route]) => !only || route === only)
 const [held, holding] = (process.env.PERF_HOLD ?? ':0').split(':')
 
 before(async () => {

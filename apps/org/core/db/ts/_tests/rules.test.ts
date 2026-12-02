@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rule, type Fields, type Cond } from '@cella/org-models'
+import { day, rule, type Day, type Fields, type Cond } from '@cella/org-models'
 import { compiled, refusing, type Columns } from '../src/index.ts'
 
 interface S {
@@ -13,14 +13,20 @@ interface S {
   amount: number | null
   label: string | null
   lines: { amount: number }[]
+  spent: Day
+  today: Day
+  count: number
 }
 
 const columns: Columns<S> = {
   status: { sql: 'e.status', notNull: true },
   decider: { sql: 'e.decider' },
-  amount: { sql: 'x.amount' },
+  amount: { sql: 'x.amount', type: 'number' },
   label: { sql: 'e.label' },
   lines: { from: 'expense.line l WHERE l.expense = e.id', fields: { amount: 'l.amount' } },
+  spent: { sql: 'e.day', notNull: true, type: 'date' },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+  count: { sql: 'e.count', notNull: true },
 }
 
 const refuses = (when: (s: Fields<S>) => Cond) => refusing(rule<S>({ on: 'o', when, refuse: { reason: '', fix: '' } }), columns)
@@ -53,4 +59,15 @@ test('a condition compiles as it is, and a field no column maps is refused', () 
   // A tree written by hand with a list of none compiles to no `IN ()`.
   const none = { on: ['o'], when: { kind: 'in', item: { kind: 'field', name: 'status' }, list: [] }, refuse: { reason: '', fix: '' } } as const
   assert.throws(() => refusing({ ...none, on: [...none.on], when: { ...none.when, list: [] } }, columns), /a list of one value at least/)
+})
+
+test('an order compiles over two numbers or two dates alone, never a column that names neither', () => {
+  assert.equal(refuses((s) => s.spent.le(s.today)), 'e.day > cella.verdict_date()')
+  assert.equal(refuses((s) => s.spent.ge(day('2026-01-01'))), "e.day < '2026-01-01'")
+  // A column that names no type orders as SQL's collation might.
+  assert.throws(() => refuses((s) => s.count.lt(3)), /orders numbers or dates alone/)
+  // Nor does a number order against a date.
+  assert.throws(() => refuses((s) => s.spent.le(s.amount as never)), /orders numbers or dates alone/)
+  // Equality needs no type.
+  assert.equal(refuses((s) => s.count.eq(3)), 'e.count <> 3')
 })

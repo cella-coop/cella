@@ -12,14 +12,21 @@ import type { Expr, Rule } from '@cella/org-models'
 // compares with `=`; one that may be null with `IS NOT DISTINCT FROM`,
 // CEL's equality, missing equal to missing. A list is read from rows:
 // `from` names them, as a `FROM` clause, and `fields` each of their
-// fields.
-export type Column = { sql: string; notNull?: boolean } | { from: string; fields: Record<string, string> }
+// fields. A column a rule orders with `<`, `<=`, `>` or `>=` names its
+// type, a number or a date: a string orders by SQL's collation, never as
+// TypeScript orders it, so an order over any other column is refused.
+export type Column = { sql: string; notNull?: boolean; type?: Ordered } | { from: string; fields: Record<string, string> }
 
 export type Columns<S> = { readonly [K in keyof S & string]-?: Column }
 
+// What an order holds between: numbers, or dates.
+export type Ordered = 'number' | 'date'
+
 const precedence = { or: 1, and: 2, not: 3, compare: 4, atom: 5 } as const
 
-type Sql = { text: string; prec: number; notNull: boolean }
+// A compiled expression, and what it orders as where it orders at all: a
+// string literal as a date, since the builder orders no other string.
+type Sql = { text: string; prec: number; notNull: boolean; type?: Ordered }
 
 const quote = (v: string) => `'${v.replaceAll("'", "''")}'`
 
@@ -79,26 +86,33 @@ function sql(e: Expr, columns: Columns<Record<string, unknown>>): Sql {
       if ('from' in c) {
         throw new Error(`${e.name} is a list, read through count or sum`)
       }
-      return { text: c.sql, prec: precedence.atom, notNull: Boolean(c.notNull) }
+      return { text: c.sql, prec: precedence.atom, notNull: Boolean(c.notNull), type: c.type }
     }
-    case 'value':
-      return { text: literal(e.value), prec: precedence.atom, notNull: e.value !== null }
+    case 'value': {
+      const type = typeof e.value === 'number' ? 'number' : typeof e.value === 'string' ? 'date' : undefined
+      return { text: literal(e.value), prec: precedence.atom, notNull: e.value !== null, type }
+    }
     case 'size': {
       const of = at(e.of)
-      return { text: `char_length(${of.text})`, prec: precedence.atom, notNull: of.notNull }
+      return { text: `char_length(${of.text})`, prec: precedence.atom, notNull: of.notNull, type: 'number' }
     }
     case 'count':
-      return { text: `(SELECT count(*) FROM ${list(columns, e.list).from})`, prec: precedence.atom, notNull: true }
+      return { text: `(SELECT count(*) FROM ${list(columns, e.list).from})`, prec: precedence.atom, notNull: true, type: 'number' }
     case 'sum': {
       const l = list(columns, e.list)
       const f = l.fields[e.field]
       if (!f) {
         throw new Error(`no column for ${e.list}'s field ${e.field}`)
       }
-      return { text: `(SELECT coalesce(sum(${f}), 0) FROM ${l.from})`, prec: precedence.atom, notNull: true }
+      return { text: `(SELECT coalesce(sum(${f}), 0) FROM ${l.from})`, prec: precedence.atom, notNull: true, type: 'number' }
     }
     case 'compare': {
       const [a, b] = [at(e.left), at(e.right)]
+      // An order holds between two numbers or two dates, never over a
+      // column that names neither.
+      if (e.op !== '==' && e.op !== '!=' && (!a.type || a.type !== b.type)) {
+        throw new Error(`a rule orders numbers or dates alone, of one type: ${a.text} ${e.op} ${b.text}`)
+      }
       const both = a.notNull && b.notNull
       const op =
         e.op === '==' ? (both ? '=' : 'IS NOT DISTINCT FROM') : e.op === '!=' ? (both ? '<>' : 'IS DISTINCT FROM') : e.op

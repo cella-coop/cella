@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -46,6 +46,12 @@ while a share is granted could leave the shares above it, which the
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `project:project:budget`.
 
 ## Powers
 

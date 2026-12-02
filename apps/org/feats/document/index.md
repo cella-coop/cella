@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -146,6 +146,12 @@ draft, and the next adoption names a later version.
   and the defaults of its form the circle left by then, saves it as the next version and adopts it, naming the
   adopted version it replaces, as adopt does. It cites the motion. The
   log commits to the version's hash.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `document:document:adopt` and `document:document:generate`.
 
 ## Powers
 

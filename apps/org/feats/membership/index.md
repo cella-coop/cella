@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -27,6 +27,12 @@ what belonging adds.
 
 A person's own name and contact details are the person's writes
 (`profile`, `forget`).
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `membership:member:admit`, `membership:member:apply`, `membership:member:exclude`, `membership:member:reinstate`, `membership:member:suspend` and `membership:member:withdraw`.
 
 ## Powers
 

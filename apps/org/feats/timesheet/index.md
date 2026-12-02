@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -50,6 +50,12 @@ stands; approved first, it is refused. Approval is therefore ordered, as
 closing a period of the books is, and every log and correction stays
 confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `timesheet:entry:log`, `timesheet:period:approve` and `timesheet:period:submit`.
 
 ## Powers
 

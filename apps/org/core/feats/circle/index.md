@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1195,6 +1195,12 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   **role.unseat** ends that membership on the verdict date and leaves
   every tenure of the role standing. Both change who sits where, and so
   who reads and votes there, so they are ordered.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `circle:circle:amend`, `circle:circle:arrange`, `circle:circle:create`, `circle:circle:enable`, `circle:circle:hide-item`, `circle:circle:install`, `circle:circle:show`, `circle:feature:arrange`, `circle:feature:enable`, `circle:group:show`, `circle:item:hide`, `circle:role:amend`, `circle:role:make`, `circle:role:seat`, `circle:role:unseat`, `circle:seat:add` and `circle:seat:remove`.
 
 ## Powers
 

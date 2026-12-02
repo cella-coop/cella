@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -19,6 +19,12 @@ A motion's page is laid out as `body` ([record page layout](../../../../_corpus/
 | `POST /api/motion/end` | ordered | a policy its motion ends binds no longer from its verdict |
 
 **adopt** and **end** need the motion they cite to have passed and to carry the policy or its end, a protected policy they replace or end to be changed by a motion decided by the procedure it names or a stricter one ([protected policies](#protected-policies)), and the motion's circle to hold a collective mandate for `adopt-policy` or `end-policy`, the powers this feat registers with them by `motion.register_cite`, to which this feat attaches its guards `carried` and `mandated` ([circles](#circles)). **propose** and **close** need the participant's power `propose`, and **post** its `discuss`, each held in the motion's circle: every circle has a participant role, which every seat in it holds there ([circle](../../core/feats/circle/index.md#the-participant-role)); this feat registers the two in `cella.power`. **vote** needs `vote`, the power a motion's procedure gives the seats on its roll and no mandate grants, which this feat registers in `motion.stance_power`, and the stance being the actor's own. A graft whose ballot gives a member's stance lists its action there by `motion.register_stance(action, owner)` (`motion-proposal:ballot:cast`), its power `vote` too. Seats are core's and the roll this feat's, whose guards hold them: `motion.sits` on propose, close and post, holding the power to the motion's circle, `motion.on_roll` on vote ([the roll](#the-roll)). Lanterne's assembly motions are put and closed by any of its ten members, by the participant's mandates the founding motion grants; coordination's by its five.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `motion:message:post`, `motion:motion:close`, `motion:motion:propose`, `motion:motion:vote`, `motion:policy:adopt` and `motion:policy:end`.
 
 ## Schema
 

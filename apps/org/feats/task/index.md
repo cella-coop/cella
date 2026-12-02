@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -81,6 +81,12 @@ refusal naming the circle and the rule that turned it off.
 Nothing a task write changes is read by an ordered write's guard, so none
 waits. `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `task:task:create`.
 
 ## Powers
 

@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -42,6 +42,12 @@ and `paying` specs; `payslip-timesheet` sets each payslip's minutes
 through this feat's `timing`, inside the write that generates the run.
 Who a run waits on, the holders of `approve-payroll`
 and then of `pay-payroll`, is `membership-payslip`'s, in their inbox.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `payslip:run:approve`, `payslip:run:generate` and `payslip:run:pay`.
 
 ## Powers
 

@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -48,6 +48,12 @@ other column takes no drop.
 Approving charges the expense to the books, and reimbursing pays it, so
 the writes that serve them are the `expense-transaction` graft's, over
 this feat's `approving` and `reimbursing` specs.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `expense:expense:approve`, `expense:expense:capture` and `expense:expense:reimburse`.
 
 ## Powers
 

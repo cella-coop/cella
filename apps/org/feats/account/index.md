@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -136,6 +136,12 @@ day their rule applies.
   and needs the same right, `withdraw-membership`, the guard that the
   accounts are theirs this feat's (`account.owns`). A power is a seat's
   or a motion's, never both, so each is an action of its own.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `account:account:draw`, `account:account:freeze`, `account:capital:pay`, `account:capital:repay`, `account:capital:spread`, `account:capital:subscribe`, `account:capital:withdraw`, `account:own:freeze`, `account:own:withdraw` and `account:terms:adopt`.
 
 ## Powers
 

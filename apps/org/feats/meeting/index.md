@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -55,6 +55,12 @@ document's card of it too.
   before its day.
 - **minute** records the day the minutes were begun; `document-meeting`
   replaces it with the write that also starts the minutes' document.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `meeting:item:add`, `meeting:item:move`, `meeting:item:remove` and `meeting:meeting:minute`.
 
 ## Powers
 

@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -101,6 +101,12 @@ distribution is approved.
   the credit, records it and adds the shares to what the associate holds.
   A refused one leaves the distribution and every credit before it
   settled, and says why; what it would have bought stays owed in `424`.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `returns:distribution:approve`, `returns:distribution:distribute`, `returns:part:employ` and `returns:terms:adopt`.
 
 ## Powers
 

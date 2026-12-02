@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -59,6 +59,12 @@ overdue, a warning beside them.
 Approving charges the bill to the books, and paying pays it from the
 bank, so the writes the shell serves are the `bill-transaction` graft's,
 over this feat's `approving` and `paying` specs.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `bill:bill:approve` and `bill:bill:pay`.
 
 ## Powers
 

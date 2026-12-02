@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -58,6 +58,12 @@ before issue, a distribution before its approval).
   (`base: 'corrected'`): the notary refuses a second correction of the
   same entry. Whether a correction also needs the circle's motion is a
   circle setting, not part of the write's label.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `transaction:transaction:adjust` and `transaction:transaction:post`.
 
 ## Powers
 

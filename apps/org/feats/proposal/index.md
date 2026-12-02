@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -142,6 +142,12 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
 
 An adopted or withdrawn proposal takes no change (`proposal.final_flaw`):
 a new proposal takes it further.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `proposal:proposal:adopt` and `proposal:proposal:withdraw`.
 
 ## Schema
 

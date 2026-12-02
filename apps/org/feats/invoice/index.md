@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -57,6 +57,12 @@ keeps its number, and the void posts a credit note.
   applied elsewhere.
 - **void** is ordered against the payments: it settles only if no payment
   was received before it, and posts the credit note.
+
+## Public
+
+The ops other slices guard on, run or react to, marked public in its
+slice's `public`, each request fingerprinted in `apps/org/public.json`
+so it only expands (`cella check public`): `invoice:invoice:issue`, `invoice:invoice:payment` and `invoice:invoice:void`.
 
 ## Powers
 

@@ -94,6 +94,11 @@ function sql(e: Expr, columns: Columns<Record<string, unknown>>): Sql {
     }
     case 'size': {
       const of = at(e.of)
+      // A string's length alone: a number or a date has no characters
+      // SQL and TypeScript write alike.
+      if (of.type) {
+        throw new Error(`a rule measures the size of a string alone: ${of.text}`)
+      }
       return { text: `char_length(${of.text})`, prec: precedence.atom, notNull: of.notNull, type: 'number' }
     }
     case 'count':

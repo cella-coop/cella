@@ -68,6 +68,8 @@ test('an order compiles over two numbers or two dates alone, never a column that
   assert.throws(() => refuses((s) => s.count.lt(3)), /orders numbers or dates alone/)
   // Nor does a number order against a date.
   assert.throws(() => refuses((s) => s.spent.le(s.amount as never)), /orders numbers or dates alone/)
+  // A size measures a string's column alone, never a date's or a number's.
+  assert.throws(() => refuses((s) => (s.spent as never as typeof s.label).size().eq(10)), /size of a string alone/)
   // Equality needs no type.
   assert.equal(refuses((s) => s.count.eq(3)), 'e.count <> 3')
 })

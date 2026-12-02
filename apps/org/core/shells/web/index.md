@@ -96,16 +96,52 @@ read holds one while it waits for the next. The record's first byte,
 the median of 41 loads on the same server, went from 210 ms to 130 ms
 locally.
 
+A route loads the script of what it draws (cause 4): each slice's
+client side names its components through `lazy`, so a record's blocks,
+a collection's create form, its actions and a settings page are fetched
+as a page first draws them, and the curated record icons as a record
+first wears one ([loading](../../ui/index.md#loading)); the kit and the
+body declare no side effects but their stylesheets, so a page loads only
+the exports it uses. What every page loads, the kit, the icons the app
+draws but the curated ones and each slice's declarations, is held in a
+few chunks (`vite.config.ts`), so a page fetches about a dozen modules
+before it is ready, not a hundred queued ahead of its stylesheet, and
+every component's stylesheet is one, linked by every page, so a block
+fetched as it draws is styled as the server rendered it. The record's
+live editor loads after the page (cause 5): `Body` draws the server's
+rendering of the body, and fetches its live editor and Loro once it is
+mounted and the page has painted after it hydrated, so its one read
+before ready is the record's readers', and Loro and its WebAssembly no
+longer share the browser's time with its hydration
+([body](../../body/index.md)).
+
+On 2 Dec 2026, on the box, the built shell on the dev cluster at a load
+average of 11 to 19, the median of five loads, measured one after the
+other, before (6aecf8bdd) and after:
+
+| Route | Script before | after | ready before | after |
+|---|---|---|---|---|
+| sign-in | 2,050,786 | 1,085,788 | 167 | 185 |
+| home | 2,053,993 | 1,088,997 | 303 | 309 |
+| list | 2,053,993 | 1,092,732 | 350 | 409 |
+| record | 2,243,227 | 1,287,511 | 383 | 444 |
+| settings | 2,052,914 | 1,090,989 | 261 | 264 |
+
+Script is in bytes, as run, the record's live editor among them, fetched
+after it is ready; ready in milliseconds. The script fell by 47%, the
+record's by 43%, and the record's reads before ready from two to one;
+the times stayed within the box's noise but the record's and the
+list's, about 60 ms later: each fetches the blocks it draws once its
+route's own script has run, one more round trip before it is ready.
+Of what every page still runs, about 510 KB is Phosphor's icons, each
+holding six weights of which the app draws three, and 400 KB the kit.
+
 What is left is each under the margin a budget allows a route, four
 times its measured time ([budgets](#budgets)), and each needs more
 than a fix of the shell's: the policies' cost (cause 2) is
 the trust model's, asking a reader's circles once a transaction in
-place of once a table; the shell's reads holding back the page's (cause
-3) is how async Svelte renders a layout's awaits; the whole app's script
-on every route (cause 4) is the registry's, each slice's client modules
-loaded by the routes that draw them; and the record's own (cause 5) is
-the body editor's, which would load its live editor once the page is
-ready.
+place of once a table; and the shell's reads holding back the page's
+(cause 3) is how async Svelte renders a layout's awaits.
 
 ## Budgets
 
@@ -138,10 +174,12 @@ browser's 250, so a heavy route's scripts are all counted; one that
 filled even that fails the run too. The budgets were
 set on 2 Dec 2026 from the fixed shell, at a load average of 13 to 16:
 ready at 157 ms for the sign-in, 331 for home, 385 for the list, 410
-for the record and 234 for settings; 2.05 MB of script, the record's
-2.24 MB; no fetch before ready but the record's two, Loro and its one
-read. A budget is changed in the commit that changes what it measures,
-with the new numbers in this section.
+for the record and 234 for settings. Their script was set again on the
+same day, once a route loaded only what it draws: 1.09 MB for each
+route, the record's 1.29 MB ([fixed](#fixed)); and no fetch before ready
+but the record's one, its readers', its live editor fetched after. A
+budget is changed in the commit that changes what it measures, with the
+new numbers in this section.
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its

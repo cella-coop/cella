@@ -90,6 +90,21 @@ test('an optional tuple element fingerprints apart from one that may be undefine
   assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
 })
 
+test('a recursive request member, a Json, is fingerprinted, and a change to it still counts', () => {
+  const json = (leaf) => `title: string; due?: Json }\ntype Json = ${leaf} | boolean | null | Json[] | { [key: string]: Json }\nexport interface Unused {`
+  const a = fingerprint(tree({ fresh: json('string') }).repo)
+  assert.deepEqual(a.problems, [])
+  const b = fingerprint(tree({ fresh: json('number') }).repo)
+  assert.notEqual(a.prints['task:task:create'].due, b.prints['task:task:create'].due)
+})
+
+test('a public list outside the slice its file exports marks nothing', () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
+  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8') + "const unused = { name: 'task', public: ['task:task:create'] }\nvoid unused\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
+})
+
 test('a union inside an array and an array inside a union fingerprint apart', () => {
   const a = fingerprint(tree({ fresh: 'title: (number | string)[]; due?: string' }).repo).prints
   const b = fingerprint(tree({ fresh: 'title: number | string[]; due?: string' }).repo).prints
@@ -109,9 +124,10 @@ test('a new public op is an expansion even where its request has no member', () 
 })
 
 test('a mark outside its op’s feat, and a public op nothing reads, are refused', () => {
-  const { repo } = tree({ marks: "'task:task:create', 'task:task:close', 'task:task:assign', 'task:task:drop'", graft: "export const other = { name: 'report-task', public: ['task:task:close'] }\n" })
+  const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close', 'task:task:assign', 'task:task:drop'" })
+  write('apps/org/grafts/report-task/ts/src/api/other.ts', "export const slice = { name: 'report-task', public: ['task:task:close'] }\n")
   const { problems } = fingerprint(repo)
-  assert.match(problems.join('\n'), /report-task\/ts\/src\/api\/index.ts marks task:task:close public, which is task's to mark/)
+  assert.match(problems.join('\n'), /report-task\/ts\/src\/api\/other.ts marks task:task:close public, which is task's to mark/)
   assert.match(problems.join('\n'), /task:task:drop is marked public, but no action or handler reads it/)
 })
 

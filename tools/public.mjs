@@ -74,6 +74,14 @@ function compiler() {
 // members spelled out, so a change to one changes what it reads.
 function spell(ts, checker, type, at, seen = new Set()) {
   const flags = type.getFlags()
+  // A type met again on its own path, as a recursive `Json` is, is
+  // spelled as a return to it.
+  if (type.isUnionOrIntersection() || flags & ts.TypeFlags.Object) {
+    if (seen.has(type)) {
+      return '↺'
+    }
+    seen = new Set(seen).add(type)
+  }
   if (type.isUnion()) {
     return `(${type.types.map((t) => spell(ts, checker, t, at, seen)).sort().join(' | ')})`
   }
@@ -97,11 +105,7 @@ function spell(ts, checker, type, at, seen = new Set()) {
   if (type.getCallSignatures().length) {
     return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
   }
-  if (seen.has(type)) {
-    return '↺'
-  }
-  const inner = new Set(seen).add(type)
-  return `{ ${members(ts, checker, type, at, inner)
+  return `{ ${members(ts, checker, type, at, seen)
     .map(([k, v]) => `${k}: ${v}`)
     .join('; ')} }`
 }
@@ -185,6 +189,12 @@ export function read(repo) {
     const t = op && value(op) && checker.getTypeAtLocation(value(op))
     return req && value(req) && t?.isStringLiteral() && OP.test(t.value) ? { op: t.value, request: value(req) } : null
   }
+  // Whether an object literal is a slice its file exports: `export const
+  // slice = { … }`.
+  const exported = (o) => {
+    const d = o.parent
+    return ts.isVariableDeclaration(d) && d.initializer === o && d.name.getText() === 'slice' && ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Export
+  }
   // An op's request as one place reads it, member by member.
   const request = (op, type, node, path, sf) => {
     const flat = type.getFlags() & ts.TypeFlags.Object && !checker.isArrayType(type) ? members(ts, checker, type, node) : [['', spell(ts, checker, type, node)]]
@@ -198,7 +208,8 @@ export function read(repo) {
       continue
     }
     const visit = (node) => {
-      if (ts.isPropertyAssignment(node) && node.name.getText(sf) === 'public' && ts.isArrayLiteralExpression(node.initializer)) {
+      // A slice's `public`, in the slice it exports, which the shell mounts.
+      if (ts.isPropertyAssignment(node) && node.name.getText(sf) === 'public' && ts.isArrayLiteralExpression(node.initializer) && exported(node.parent)) {
         for (const el of node.initializer.elements) {
           const op = text(el)
           if (op) {

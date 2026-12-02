@@ -78,8 +78,9 @@ const read = (page: Page) =>
 
 // What a load holds back, in milliseconds: its document, as a slower
 // read on the server would, and each script it fetches, as a slower
-// network would.
-export type Hold = { document?: number; scripts?: number }
+// network would; `drop` fails every script it fetches, as a network
+// that drops them would.
+export type Hold = { document?: number; scripts?: number; drop?: boolean }
 
 const wait = (ms: number) => new Promise((d) => setTimeout(d, ms))
 
@@ -105,10 +106,28 @@ export async function load(browser: Browser, base: string, path: string, cookies
         await r.continue()
       })
     }
+    if (hold.drop) {
+      await page.route(`${base}/_app/**`, (r) => (r.request().resourceType() === 'script' ? r.abort('failed') : r.continue()))
+    }
+    // A script that failed to come, by the network or by its answer,
+    // fails the load at once: a page missing a module is no fast load.
+    let failed: string | null = null
+    let fail: (e: Error) => void = () => {}
+    const failing = new Promise<never>((_, no) => (fail = no))
+    failing.catch(() => {})
+    const broke = (r: Request, why: string) => {
+      if (r.resourceType() !== 'script' || failed) return
+      failed = `${path} failed to fetch ${r.url()}: ${why}`
+      fail(new Error(failed))
+    }
     const scripts = new Set<Request>()
     page.on('request', (r) => r.resourceType() === 'script' && scripts.add(r))
     page.on('requestfinished', (r) => scripts.delete(r))
-    page.on('requestfailed', (r) => scripts.delete(r))
+    page.on('requestfailed', (r) => {
+      scripts.delete(r)
+      broke(r, r.failure()?.errorText ?? 'failed')
+    })
+    page.on('response', (r) => r.status() >= 400 && broke(r.request(), `answered ${r.status()}`))
     const response = await page.goto(base + path)
     // A route measured is the route loaded and drawn, never the sign-in a
     // session that ended sends it to, nor an error a read threw, which a
@@ -116,16 +135,18 @@ export async function load(browser: Browser, base: string, path: string, cookies
     const landed = new URL(page.url()).pathname
     if (landed !== path) throw new Error(`${path} loaded ${landed} instead`)
     if (response?.status() !== 200) throw new Error(`${path} answered ${response?.status()}`)
-    await page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 })
+    await Promise.race([page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 }), failing])
     if (await page.locator('[data-failed]').count()) throw new Error(`${path} drew an error: ${await page.locator('[data-failed]').first().innerText()}`)
-    await page.waitForLoadState('load')
+    await Promise.race([page.waitForLoadState('load'), failing])
     // Every script asked for has come, and none more is asked for in the
     // moment after, as a module that came may import another.
     for (let quiet = 0, waited = 0; quiet < 3; waited += 50) {
       if (waited > 30_000) throw new Error(`${path} still fetching ${[...scripts].map((r) => r.url()).join(', ')}`)
+      if (failed) throw new Error(failed)
       quiet = scripts.size ? 0 : quiet + 1
       await wait(50)
     }
+    if (failed) throw new Error(failed)
     return await read(page)
   } finally {
     await context.close()

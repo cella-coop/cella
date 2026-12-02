@@ -130,8 +130,10 @@ is counted against it. A budget names three measures:
   something new or a waterfall the server did not have; a smaller
   slowing is what the other two measures and this baseline are for.
 
-A load that lands anywhere but its route, answers other than 200 or
-draws a read's error is no measure, and fails the run. The budgets were
+A load that lands anywhere but its route, answers other than 200,
+draws a read's error or misses a script that failed to come, by the
+network or by its answer, is no measure, and fails the run, never
+counted as a fast one. The budgets were
 set on 2 Dec 2026 from the fixed shell, at a load average of 13 to 16:
 ready at 157 ms for the sign-in, 331 for home, 385 for the list, 410
 for the record and 234 for settings; 2.05 MB of script, the record's

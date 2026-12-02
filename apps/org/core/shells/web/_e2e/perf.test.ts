@@ -7,7 +7,9 @@
 // negative test runs this scenario again, as `cella test perf` runs it,
 // on the record's page alone: held back past its budget, as a slower
 // read on the server would hold it, the run fails, naming the route and
-// its budget; with nothing holding it back, the same run passes.
+// its budget; with nothing holding it back, the same run passes. A load
+// whose script fails to come, by the network or by its answer, fails,
+// naming the script, never measured as a fast one.
 // `PERF_ONLY` names the one route such a run measures, and `PERF_HOLD`,
 // as `<route>:<ms>`, the route it holds back and by how long. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
@@ -107,4 +109,8 @@ test("a route's script is counted whole however slowly its modules come, one its
   const prompt = await measure(browser, served.base, routes.record, cookies, 1)
   const slow = await measure(browser, served.base, routes.record, cookies, 1, { scripts: 300 })
   assert.equal(slow.js, prompt.js)
+})
+
+test('a load whose script fails to come fails, naming the script, never measured as a fast one', { skip: !!process.env.PERF_ONLY }, async () => {
+  await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: true }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: /)
 })

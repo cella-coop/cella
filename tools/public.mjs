@@ -126,14 +126,20 @@ export function guarded(repo) {
         }
       }
     }
-    // A helper's call, `motion.register_cite('op', …)`: the guard it
-    // attaches is the helper's slice's, and the slice whose file calls it
-    // depends on it too.
+    // A call of a slice's SQL function naming an op, in any argument, as
+    // `motion.register_cite('op', …)` does: what it attaches is that
+    // slice's, and the slice whose file calls it depends on it too.
     const caller = owner(relative(repo, file))
-    for (const m of text.matchAll(/\b(\w+\.register_\w+)\s*\(\s*'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
-      for (const by of new Set([caller, defines.get(m[1].toLowerCase())])) {
-        if (by && feat(m[2]) !== by) {
-          out.push({ op: m[2], by, how: 'guards on' })
+    for (const m of text.matchAll(/\b(\w+\.\w+)\s*\(([^;]*?)\)\s*;/g)) {
+      const helper = defines.get(m[1].toLowerCase())
+      if (helper === undefined || helper === null) {
+        continue
+      }
+      for (const [, op] of m[2].matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
+        for (const by of new Set([caller, helper])) {
+          if (by && feat(op) !== by) {
+            out.push({ op, by, how: 'guards on' })
+          }
         }
       }
     }

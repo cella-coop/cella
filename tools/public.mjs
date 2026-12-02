@@ -118,6 +118,19 @@ export function guarded(repo) {
       defines.set(m[1].toLowerCase(), /apps\/org\/core\//.test(path.split(sep).join('/')) ? null : owner(path))
     }
   }
+  // The tables a helper fills with an op its caller names, `(op, …)
+  // VALUES (register_cite.action, …)`: a guard attached over one of them
+  // reaches only the ops those calls name.
+  const fed = new Set()
+  for (const file of files) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/insert\s+into\s+(\w+\.\w+)\s*\(([^)]*)\)\s*values\s*\(([^;]*?)\)\s*;/gi)) {
+      const cols = m[2].split(',').map((c) => c.trim().toLowerCase())
+      const value = m[3].split(',')[cols.indexOf('op')]?.trim()
+      if (value && /^\w+\.\w+$/.test(value)) {
+        fed.add(m[1].toLowerCase())
+      }
+    }
+  }
   for (const file of files) {
     const text = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
     // A registration it cannot read, `INSERT … SELECT` or a value not a
@@ -133,7 +146,18 @@ export function guarded(repo) {
       const before = text.slice(0, m.index)
       const opened = [...before.matchAll(/create\s+(?:or\s+replace\s+)?function\b/gi)].pop()
       const atomic = opened && /begin\s+atomic/i.test(before.slice(opened.index)) && !/\bend\s*;/i.test(before.slice(opened.index))
-      const helper = (before.match(/\$\$/g) ?? []).length % 2 === 1 || atomic
+      const inside = (before.match(/\$\$/g) ?? []).length % 2 === 1 || atomic
+      // A helper's guard is read where its op is the helper's own
+      // parameter, which its callers name (below), a literal, or an op of
+      // tables helpers fill so; any other is refused, as outside a helper.
+      const fn = opened && /function\s+\w+\.(\w+)/i.exec(before.slice(opened.index))?.[1]
+      const select = /^\s*\(([^)]*)\)\s*select\s+([\s\S]*?)\s+from\s+([\s\S]*)$/i.exec(m[1]) ?? /^\s*\(([^)]*)\)\s*select\s+([\s\S]*)$/i.exec(m[1])
+      const cols = select ? select[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase()) : []
+      const opExpr = select?.[2].split(',')[cols.indexOf('op')]?.trim() ?? ''
+      const tables = [...(select?.[3] ? `from ${select[3]}` : '').matchAll(/\b(?:from|join)\s+(\w+\.\w+)/gi)].map((x) => x[1].toLowerCase())
+      const ownParam = Boolean(fn) && new RegExp(`^${fn}\\.\\w+$`, 'i').test(opExpr)
+      const overFed = /^(\w+\.)?op$/i.test(opExpr) && tables.length > 0 && tables.every((x) => fed.has(x))
+      const helper = inside && (ownParam || overFed || /^'[^']*'$/.test(opExpr))
       // An op it names as a literal, as a helper's body may, is its file's
       // slice's to guard on.
       const by = /apps\/org\/core\//.test(file.split(sep).join('/')) ? null : owner(relative(repo, file))

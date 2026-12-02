@@ -170,6 +170,15 @@ test('a conditional ./api export mounts its slice', () => {
   assert.deepEqual(fingerprint(repo).problems, [])
 })
 
+test('a helper attaching a guard to ops no caller names is refused; one over a table its callers fill is read', () => {
+  const { repo, write } = tree()
+  write('apps/org/grafts/report-task/sql/002-more.sql', "CREATE FUNCTION report_task.attach_all() RETURNS void LANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT p.op, 'report_task.all(jsonb)', 'report-task' FROM cella.power p;\nEND;\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /002-more.sql registers a guard .*which the check cannot read/)
+  const fed = tree()
+  fed.write('apps/org/grafts/report-task/sql/002-more.sql', "CREATE FUNCTION report_task.cite(action text) RETURNS void LANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO report_task.cited (op) VALUES (cite.action);\nEND;\nCREATE FUNCTION report_task.cover(fn regprocedure) RETURNS void LANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT c.op, cover.fn, 'report-task' FROM report_task.cited c;\nEND;\n")
+  assert.deepEqual(fingerprint(fed.repo).problems, [])
+})
+
 test('a public list outside the slice its file exports marks nothing', () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')

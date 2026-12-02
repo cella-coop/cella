@@ -42,9 +42,10 @@ on the demo, app.cella.coop, from the box. Times are in milliseconds:
 | settings | 65 | 156 | 228 | 277 | 484 | 580 |
 
 Every route runs the same 2.0 MB of script, 405 KB as sent, 310 KB of it
-one chunk, and the record's page 190 KB more, then fetches the body
-editor's Loro module, 841 KB of WebAssembly, and asks for one read of
-its own before it is ready; every other read a page makes the server
+one chunk, and the record's page 190 KB more: as its body mounts, it
+imports the live editor (`LazyState` in the body's `Body.svelte`),
+which fetches Loro, 841 KB of WebAssembly, beside the page's own
+hydration, and asks for one read of its own before it is ready; every other read a page makes the server
 awaits as it renders it. The record's waterfall on the demo: its
 document until 812 ms; its stylesheet and twenty modules at once, until
 960 ms; the fonts; the record's own four modules, from 1073 ms; Loro,
@@ -76,9 +77,11 @@ The causes, ranked by what they cost the slowest page:
 4. **Every route runs the whole app's script**, the sign-in's too: the
    root layout imports every slice's client modules, so each page
    parses and runs 2.0 MB before it is ready, 60 to 110 ms locally.
-5. **The record's page waits on Loro.** The body editor's modules import
-   Loro statically, so the page is not ready until its WebAssembly is
-   fetched and compiled, about 50 ms more than a list's.
+5. **The record's page runs more.** It runs 190 KB more script than a
+   list, and its live editor and Loro's WebAssembly load beside its
+   hydration, sharing the browser's time with it: it is ready about
+   50 ms after a list's, its paint to its ready, locally; how much of
+   that is Loro's this profile does not tell.
 
 ### Fixed
 
@@ -100,8 +103,9 @@ the trust model's, asking a reader's circles once a transaction in
 place of once a table; the shell's reads holding back the page's (cause
 3) is how async Svelte renders a layout's awaits; the whole app's script
 on every route (cause 4) is the registry's, each slice's client modules
-loaded by the routes that draw them; and Loro (cause 5) is the body
-editor's, which would load it once the page is ready.
+loaded by the routes that draw them; and the record's own (cause 5) is
+the body editor's, which would load its live editor once the page is
+ready.
 
 ## Budgets
 
@@ -110,7 +114,9 @@ editor's, which would load it once the page is ready.
 `perf`, which measures as above, run alone, so no other scenario's load
 is counted against it. A budget names three measures:
 
-- `js`, the script the route runs, in bytes, set 5% over the measured,
+- `js`, the script the route runs, in bytes, counted once every script
+  it asked for has come, a module a component imports as it mounts
+  too, however slowly, set 5% over the measured,
   so a heavier bundle fails it whatever the box's load;
 - `reads`, the fetches the route's script asks for before it is ready,
   counted as they are asked, so one still on its way counts, set to the

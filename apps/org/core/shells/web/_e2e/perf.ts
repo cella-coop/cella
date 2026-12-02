@@ -4,7 +4,7 @@
 // a fresh context, so every script is fetched as a first visit fetches
 // it; what it reports per route is the median of its runs.
 
-import type { Browser, Page } from 'playwright-core'
+import type { Browser, Page, Request } from 'playwright-core'
 
 // The main routes, each the page a person reaches: its path, and for a
 // signed-in route the member it is loaded as.
@@ -76,21 +76,39 @@ const read = (page: Page) =>
     return { ttfb: nav.responseStart, paint, lcp: w.__lcp ?? paint, ready: w.__ready, js, reads }
   })
 
+// What a load holds back, in milliseconds: its document, as a slower
+// read on the server would, and each script it fetches, as a slower
+// network would.
+export type Hold = { document?: number; scripts?: number }
+
+const wait = (ms: number) => new Promise((d) => setTimeout(d, ms))
+
 // Loads `path` once in a fresh context of `browser`, signed in with
-// `cookies` if any; `slow` holds its document back that many
-// milliseconds, as a slower read on the server would.
-export async function load(browser: Browser, base: string, path: string, cookies: Cookie[] = [], slow = 0): Promise<Load> {
+// `cookies` if any, holding back what `hold` says. Its script is counted
+// once every script the page asked for has come, a module a component
+// imports as it mounts too, however long it takes.
+export async function load(browser: Browser, base: string, path: string, cookies: Cookie[] = [], hold: Hold = {}): Promise<Load> {
   const context = await browser.newContext()
   try {
     await context.addCookies(cookies)
     await context.addInitScript(watch)
     const page = await context.newPage()
-    if (slow) {
+    if (hold.document) {
       await page.route(base + path, async (r) => {
-        await new Promise((d) => setTimeout(d, slow))
+        await wait(hold.document ?? 0)
         await r.continue()
       })
     }
+    if (hold.scripts) {
+      await page.route(`${base}/_app/**`, async (r) => {
+        if (r.request().resourceType() === 'script') await wait(hold.scripts ?? 0)
+        await r.continue()
+      })
+    }
+    const scripts = new Set<Request>()
+    page.on('request', (r) => r.resourceType() === 'script' && scripts.add(r))
+    page.on('requestfinished', (r) => scripts.delete(r))
+    page.on('requestfailed', (r) => scripts.delete(r))
     const response = await page.goto(base + path)
     // A route measured is the route loaded and drawn, never the sign-in a
     // session that ended sends it to, nor an error a read threw, which a
@@ -101,6 +119,13 @@ export async function load(browser: Browser, base: string, path: string, cookies
     await page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 })
     if (await page.locator('[data-failed]').count()) throw new Error(`${path} drew an error: ${await page.locator('[data-failed]').first().innerText()}`)
     await page.waitForLoadState('load')
+    // Every script asked for has come, and none more is asked for in the
+    // moment after, as a module that came may import another.
+    for (let quiet = 0, waited = 0; quiet < 3; waited += 50) {
+      if (waited > 30_000) throw new Error(`${path} still fetching ${[...scripts].map((r) => r.url()).join(', ')}`)
+      quiet = scripts.size ? 0 : quiet + 1
+      await wait(50)
+    }
     return await read(page)
   } finally {
     await context.close()
@@ -115,9 +140,9 @@ const median = (xs: number[]) => {
 }
 
 // The median of `runs` loads of `path`, each field apart.
-export async function measure(browser: Browser, base: string, path: string, cookies: Cookie[], runs = 5, slow = 0): Promise<Load> {
+export async function measure(browser: Browser, base: string, path: string, cookies: Cookie[], runs = 5, hold: Hold = {}): Promise<Load> {
   const all: Load[] = []
-  for (let i = 0; i < runs; i++) all.push(await load(browser, base, path, cookies, slow))
+  for (let i = 0; i < runs; i++) all.push(await load(browser, base, path, cookies, hold))
   const field = (k: keyof Load) => Math.round(median(all.map((l) => l[k])))
   return { ttfb: field('ttfb'), paint: field('paint'), lcp: field('lcp'), ready: field('ready'), js: field('js'), reads: field('reads') }
 }

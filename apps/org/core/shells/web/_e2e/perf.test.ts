@@ -62,7 +62,7 @@ test("each main route loads within its budget", async () => {
   const loads: Record<string, Load> = {}
   const breaches: string[] = []
   for (const [route, path] of measured) {
-    loads[route] = await measure(browser, served.base, path, cookiesOf(route), 5, route === held ? Number(holding) : 0)
+    loads[route] = await measure(browser, served.base, path, cookiesOf(route), 5, { document: route === held ? Number(holding) : 0 })
     breaches.push(...over(route, loads[route], budgets[route]))
   }
   for (const [route, m] of Object.entries(loads)) console.log(`# ${route}: ${JSON.stringify(m)}`)
@@ -101,4 +101,10 @@ test('a run naming no main route to measure fails, never passing having measured
     assert.notEqual(run.status, 0, run.out)
     assert.match(run.out, new RegExp(`PERF_ONLY names ${only}, no main route`), run.out)
   }
+})
+
+test("a route's script is counted whole however slowly its modules come, one its page imports as it mounts too", { skip: !!process.env.PERF_ONLY }, async () => {
+  const prompt = await measure(browser, served.base, routes.record, cookies, 1)
+  const slow = await measure(browser, served.base, routes.record, cookies, 1, { scripts: 300 })
+  assert.equal(slow.js, prompt.js)
 })

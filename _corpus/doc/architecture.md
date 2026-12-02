@@ -3983,6 +3983,16 @@ export const actions = {
 The label is part of the type: an ordered action returns `Pending` until its
 verdict. The labels and the path each takes are in [trust](trust.md).
 
+An action's payload names the state it sets, never a delta from the
+one before: a reaction says whether it is on or off, a move names the
+place an item goes to, a status names the status, a save carries the
+whole text. Sending it twice is the same as once, so a retry is safe,
+and the kit's write path sends a first post that got no answer once
+more ([immediate intent](#immediate-intent)). That first post commits
+nothing until the proof the device signs comes back, so the retry never
+appends twice; a create, which appends a record the server numbers
+until devices make ids of their own, is retried only so.
+
 A label also names the power the action needs, the developer's label for
 what it needs, and the payload field its
 amount is in when a mandate's limit caps it:

@@ -1651,7 +1651,10 @@ reason. A newer write to the same element supersedes the one before
 (`written`): `post` is told it went stale, and a write stale before its
 first signature signs nothing, so its run commits nothing and ends
 (`superseded`); an answer to a stale write, however late, is ignored,
-its outcome never shown.
+its outcome never shown. A first post that got no answer is sent once
+more (`retried`): a command names the state it sets, and its first post
+commits nothing until its proof comes, so the second send never writes
+twice; a proof is never sent again.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card

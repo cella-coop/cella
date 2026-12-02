@@ -1,5 +1,6 @@
 import { signer, type Json } from '@cella/org-sign'
 import { held } from './hooks/kept.svelte.ts'
+import { retried } from './models/intent.ts'
 import { none, type Outcome } from './models/outcome.ts'
 
 // What the server asks a device to sign, as `relay.ts` in the shell says.
@@ -51,7 +52,7 @@ export async function post(
   prove: (run: string, proof: string) => Promise<Answer>,
   stale: () => boolean = () => false,
 ): Promise<Answer> {
-  let answer = await start()
+  let answer = await retried(start)
   let signed = false
   while ('sign' in answer) {
     if (!signed && stale()) {

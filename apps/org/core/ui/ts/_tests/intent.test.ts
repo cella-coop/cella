@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUSY, Intent, MOTION, busy, moving, written, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
+import { BUSY, Intent, MOTION, busy, moving, retried, written, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
 import { intended, type Edit, type Prop } from '../src/models/view.ts'
 import { pending } from '../src/attachments/pending.ts'
 
@@ -194,4 +194,20 @@ test('two quick writes: the first goes stale, and its late answer changes nothin
   assert.equal((await one).current, false, 'the late answer is ignored')
   assert.deepEqual(intent.shown, { value: 'closed', phase: 'idle', reason: null })
   assert.equal(intent.confirmed, 'closed')
+})
+
+test("a write's first post that got no answer is sent once more, and only once", async () => {
+  let sent = 0
+  const flaky = () => (++sent === 1 ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve('asked to sign'))
+  assert.equal(await retried(flaky), 'asked to sign')
+  assert.equal(sent, 2)
+  sent = 0
+  const down = () => {
+    sent++
+    return Promise.reject(new TypeError('Failed to fetch'))
+  }
+  await assert.rejects(retried(down), TypeError, "a second failure is the write's")
+  assert.equal(sent, 2)
+  sent = 0
+  assert.equal(await retried(() => Promise.resolve(++sent)), 1, 'an answered post is sent once')
 })

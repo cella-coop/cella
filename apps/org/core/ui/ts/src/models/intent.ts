@@ -154,3 +154,9 @@ export async function written<T, A>(
   const answer = await posting(stale).catch(lost)
   return { answer, current: intent.settle(write, why(answer)) }
 }
+
+// A write's first post, sent once more where it got no answer: a command
+// names the state it sets, never a delta, and its first post commits
+// nothing until its proof comes, so a second send never writes twice. A
+// second failure is the write's.
+export const retried = <A>(send: () => Promise<A>): Promise<A> => send().catch(() => send())

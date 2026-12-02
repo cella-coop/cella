@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 An associate's subscription paid in monthly instalments withheld from

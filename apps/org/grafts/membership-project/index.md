@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-11-25
+updated = 2026-12-02
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to

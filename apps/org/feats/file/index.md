@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'

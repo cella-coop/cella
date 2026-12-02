@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-11-20
+updated = 2026-12-02
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits

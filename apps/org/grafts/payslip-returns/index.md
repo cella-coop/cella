@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-11-20
+updated = 2026-12-02
 +++
 
 How a surplus's work share divides among the workers by pay and in equal

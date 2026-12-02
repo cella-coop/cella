@@ -1,6 +1,6 @@
 +++
 title = "employment-file"
-updated = 2026-11-23
+updated = 2026-12-02
 +++
 
 A worker's employment records, such as their signed contract and its

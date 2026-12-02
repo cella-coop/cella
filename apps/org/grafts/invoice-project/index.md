@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 Which project an invoice bills work of. An invoice that names no project

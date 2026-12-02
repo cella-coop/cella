@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 What of a worker's part of the work share buys shares: the split of each

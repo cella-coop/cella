@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 Who has read the coop's texts: a member marks a document's binding

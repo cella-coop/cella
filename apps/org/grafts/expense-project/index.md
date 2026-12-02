@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The project an expense was spent for, to bill on to its client; an

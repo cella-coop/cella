@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-11-25
+updated = 2026-12-02
 +++
 
 A year's distribution in the books: distributing an approved split posts

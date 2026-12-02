@@ -1,6 +1,6 @@
 +++
 title = "file-membership"
-updated = 2026-11-23
+updated = 2026-12-02
 +++
 
 A member's records on file, such as their signed subscription form: files

@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 Which project a task is in, and which of its milestones. A task in no

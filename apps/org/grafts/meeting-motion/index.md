@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Motions on an agenda: an item that tables a motion, and where the

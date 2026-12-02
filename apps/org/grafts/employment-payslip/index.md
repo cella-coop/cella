@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-11-19
+updated = 2026-12-02
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the

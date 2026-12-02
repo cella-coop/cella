@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-11-24
+updated = 2026-12-02
 +++
 
 An issued invoice, its payments and its void post balanced transactions,

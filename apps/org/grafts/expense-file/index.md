@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-11-23
+updated = 2026-12-02
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its

@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 Everyone the coop knows, by the address they sign with, and their

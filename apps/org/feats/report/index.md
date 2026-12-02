@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-01
+updated = 2026-12-02
 +++
 
 The coop's reports: what the books and the work add up to, read through

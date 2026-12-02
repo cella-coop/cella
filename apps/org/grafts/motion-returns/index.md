@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-11-07
+updated = 2026-12-02
 +++
 
 A year's distribution and the motion of the assembly that approves its

@@ -39,7 +39,7 @@ export const slice = { name: 'task', public: [${marks}], collections: { task: { 
   )
   write(
     'apps/org/grafts/report-task/ts/src/api/index.ts',
-    `import { action, close } from '../../../../feats/task/core/ts/src/api/index.ts'
+    `import { action, close } from '../../../../../feats/task/core/ts/src/api/index.ts'
 export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: action('task:task:close', () => ({ task: '' }), close) } } } }
 ${graft}`,
   )
@@ -65,6 +65,26 @@ test('an op another slice guards on, runs or reacts to, unmarked, is refused', (
   assert.match(problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
   assert.match(problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
   assert.match(problems.join('\n'), /task:task:assign is reached by others \(report-task reacts to it\)/)
+})
+
+test('a direct call of another feat’s handler is a run, and refused unmarked', () => {
+  const { repo } = tree({ marks: "'task:task:create', 'task:task:assign'", graft: "export const later = () => close({ task: '' }, null)\n" })
+  const { problems } = fingerprint(repo)
+  assert.deepEqual(problems.map((p) => p.split(',')[0]), ['task:task:close is reached by others (report-task runs it)'])
+  const unacted = tree({ marks: "'task:task:create', 'task:task:assign'", graft: "export const later = () => close({ task: '' }, null)\n" })
+  unacted.write('apps/org/grafts/report-task/ts/src/api/index.ts', readFileSync(join(unacted.repo, 'apps/org/grafts/report-task/ts/src/api/index.ts'), 'utf8').replace(/, extends: .*\} \} \}/, ' }'))
+  assert.match(fingerprint(unacted.repo).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
+})
+
+test('a union inside an array and an array inside a union fingerprint apart', () => {
+  const a = fingerprint(tree({ fresh: 'title: (number | string)[]; due?: string' }).repo).prints
+  const b = fingerprint(tree({ fresh: 'title: number | string[]; due?: string' }).repo).prints
+  assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
+})
+
+test('a new public op is an expansion even where its request has no member', () => {
+  const was = fingerprint(tree().repo).prints
+  assert.deepEqual(compare(was, { ...was, 'task:task:ping': {} }), { broken: [], added: ['task:task:ping'] })
 })
 
 test('a mark outside its op’s feat, and a public op nothing reads, are refused', () => {

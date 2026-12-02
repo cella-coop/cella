@@ -78,10 +78,10 @@ function spell(ts, checker, type, at, seen = new Set(), depth = 0) {
     return '…'
   }
   if (type.isUnion()) {
-    return type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' | ')
+    return `(${type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' | ')})`
   }
   if (type.isIntersection()) {
-    return type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' & ')
+    return `(${type.types.map((t) => spell(ts, checker, t, at, seen, depth + 1)).sort().join(' & ')})`
   }
   if (!(flags & ts.TypeFlags.Object)) {
     return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
@@ -213,6 +213,26 @@ export function read(repo) {
       if (ts.isFunctionLike(node) && node.type && node.parameters.length && !ts.isFunctionTypeNode(node)) {
         for (const op of ops(node.type)) {
           request(op, checker.getTypeAtLocation(node.parameters[0]), node, path, sf)
+          if (feat(op) !== slice) {
+            reached.push({ op, by: slice, how: 'runs' })
+          }
+        }
+      }
+      // A call of another slice's handler, a published write run directly.
+      if (ts.isCallExpression(node)) {
+        let s = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression)
+        if (s && s.getFlags() & ts.SymbolFlags.Alias) {
+          s = checker.getAliasedSymbol(s)
+        }
+        for (const d of s?.getDeclarations() ?? []) {
+          const fn = ts.isVariableDeclaration(d) && d.initializer && ts.isFunctionLike(d.initializer) ? d.initializer : d
+          if (ts.isFunctionLike(fn) && fn.type && owner(relative(repo, d.getSourceFile().fileName)) !== slice) {
+            for (const op of ops(fn.type)) {
+              if (feat(op) !== slice) {
+                reached.push({ op, by: slice, how: 'runs' })
+              }
+            }
+          }
         }
       }
       ts.forEachChild(node, visit)
@@ -291,6 +311,9 @@ export function compare(recorded, now) {
     }
   }
   for (const [op, is] of Object.entries(now)) {
+    if (!recorded[op]) {
+      added.push(op)
+    }
     for (const m of Object.keys(is)) {
       if (!recorded[op] || !(m in recorded[op])) {
         added.push(recorded[op] ? `${op} ${m}` : op)

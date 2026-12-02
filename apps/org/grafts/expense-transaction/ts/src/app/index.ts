@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { Posted } from '../models/posting.ts'
-import Books from './blocks/Books.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Books = lazy(() => import('./blocks/Books.svelte'))
 
 // The graft's client side: what an expense put in the books, in its
 // Postings tab.

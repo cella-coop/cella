@@ -1,15 +1,17 @@
-import { icons, type App, type Tone } from '@cella/org-ui'
+import { lazy, icons, type App, type Tone } from '@cella/org-ui'
 import { outcome, states, taking, type Roll, type State } from '../models/roll.ts'
 import type { Featuring, Organization as Organized, Ruling, Standing } from '../models/asking.ts'
-import Appoint from './blocks/Appoint.svelte'
-import Terms from './blocks/Terms.svelte'
-import Roles from './blocks/Roles.svelte'
-import Electorate from './blocks/Electorate.svelte'
-import Membership from './blocks/Membership.svelte'
-import Changes from './blocks/Changes.svelte'
-import Organization from './blocks/Organization.svelte'
-import Features from './blocks/Features.svelte'
-import Rules from './blocks/Rules.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Appoint = lazy(() => import('./blocks/Appoint.svelte'))
+const Terms = lazy(() => import('./blocks/Terms.svelte'))
+const Roles = lazy(() => import('./blocks/Roles.svelte'))
+const Electorate = lazy(() => import('./blocks/Electorate.svelte'))
+const Membership = lazy(() => import('./blocks/Membership.svelte'))
+const Changes = lazy(() => import('./blocks/Changes.svelte'))
+const Organization = lazy(() => import('./blocks/Organization.svelte'))
+const Features = lazy(() => import('./blocks/Features.svelte'))
+const Rules = lazy(() => import('./blocks/Rules.svelte'))
 
 const tones: Record<State, Tone> = { open: 'accent', passed: 'positive', rejected: 'negative' }
 

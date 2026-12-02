@@ -1,7 +1,10 @@
 import type { App } from '@cella/org-ui'
 import type { Filed } from '../models/rebill.ts'
-import Project from './blocks/Project.svelte'
-import Spent from './blocks/Spent.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Project = lazy(() => import('./blocks/Project.svelte'))
+const Spent = lazy(() => import('./blocks/Spent.svelte'))
 
 // The graft's client side: the project an expense is billed on to, in the
 // list and on its page, and what each project's members spent for it, on

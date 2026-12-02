@@ -1,8 +1,11 @@
 import type { App } from '@cella/org-ui'
 import type { Pot } from '../models/share.ts'
-import Crew from './blocks/Crew.svelte'
-import Held from './blocks/Held.svelte'
-import Shares from './blocks/Shares.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Crew = lazy(() => import('./blocks/Crew.svelte'))
+const Held = lazy(() => import('./blocks/Held.svelte'))
+const Shares = lazy(() => import('./blocks/Shares.svelte'))
 
 // The graft's client side: what each project has shared out of its
 // budget, a project's shares and granting one in its Budget tab, its

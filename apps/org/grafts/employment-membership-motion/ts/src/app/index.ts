@@ -1,5 +1,8 @@
 import type { App } from '@cella/org-ui'
-import Admission from './blocks/Admission.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Admission = lazy(() => import('./blocks/Admission.svelte'))
 
 // The graft's client side: on a candidate's member page, under joining,
 // where their admission stands, and the proposal filled in once their

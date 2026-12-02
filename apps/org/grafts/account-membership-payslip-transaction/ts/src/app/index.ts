@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
-import Instalments from './blocks/Instalments.svelte'
-import Withheld from './blocks/Withheld.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Instalments = lazy(() => import('./blocks/Instalments.svelte'))
+const Withheld = lazy(() => import('./blocks/Withheld.svelte'))
 
 // The graft's client side: an associate's instalments from their pay and
 // spreading their subscription, under Own and decide on their page; what a payslip's pay

@@ -1,8 +1,11 @@
 import type { App } from '@cella/org-ui'
 import type { Employed as Became } from '../models/returns.ts'
-import Employed from './blocks/Employed.svelte'
-import Return from './blocks/Return.svelte'
-import Statements from './blocks/Statements.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Employed = lazy(() => import('./blocks/Employed.svelte'))
+const Return = lazy(() => import('./blocks/Return.svelte'))
+const Statements = lazy(() => import('./blocks/Statements.svelte'))
 
 // The graft's client side: what a worker's part of the work share became,
 // in their statement's Employed tab; a member's own statements, under Membership on their page; and a

@@ -1,13 +1,15 @@
-import { icons, short, toneOf, type App } from '@cella/org-ui'
+import { lazy, icons, short, toneOf, type App } from '@cella/org-ui'
 import type { Membership, Status } from '../models/member.ts'
 import { status } from '../models/status.ts'
-import Device from './blocks/Device.svelte'
-import Invite from './blocks/Invite.svelte'
-import Joining from './blocks/Joining.svelte'
-import Rights from './blocks/Rights.svelte'
-import Standing from './blocks/Standing.svelte'
-import Withdraw from './blocks/Withdraw.svelte'
-import Erase from './blocks/Erase.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Device = lazy(() => import('./blocks/Device.svelte'))
+const Invite = lazy(() => import('./blocks/Invite.svelte'))
+const Joining = lazy(() => import('./blocks/Joining.svelte'))
+const Rights = lazy(() => import('./blocks/Rights.svelte'))
+const Standing = lazy(() => import('./blocks/Standing.svelte'))
+const Withdraw = lazy(() => import('./blocks/Withdraw.svelte'))
+const Erase = lazy(() => import('./blocks/Erase.svelte'))
 
 // A person's row as the membership adds to it, where they hold one.
 type Row = { status?: Status; member?: string; since?: string | null; shares?: number }

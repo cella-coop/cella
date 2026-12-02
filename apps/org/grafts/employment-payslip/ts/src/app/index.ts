@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { Pay } from '../models/pay.ts'
-import Payslips from './blocks/Payslips.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Payslips = lazy(() => import('./blocks/Payslips.svelte'))
 
 // The graft's client side: whose each payslip is, each worker's salary,
 // and a worker's salary on their page and their payslips in its

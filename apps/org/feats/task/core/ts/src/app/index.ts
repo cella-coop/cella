@@ -1,10 +1,12 @@
-import { icons, open, within, type App } from '@cella/org-ui'
+import { lazy, icons, open, within, type App } from '@cella/org-ui'
 import { status } from '../models/status.ts'
 import { priorities, statuses, type Page, type Priority, type Task } from '../models/task.ts'
 import { Body } from '@cella/org-body/app'
-import Comments from './blocks/Comments.svelte'
-import Create from './blocks/Create.svelte'
-import Complete from './blocks/Complete.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Comments = lazy(() => import('./blocks/Comments.svelte'))
+const Create = lazy(() => import('./blocks/Create.svelte'))
+const Complete = lazy(() => import('./blocks/Complete.svelte'))
 
 // The feat's client side: the tasks as a board by status, on which a card
 // dragged between columns is the move, or into Done the completion; a new

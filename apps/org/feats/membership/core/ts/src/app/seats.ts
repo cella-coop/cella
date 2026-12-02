@@ -1,10 +1,13 @@
 import type { App } from '@cella/org-ui'
 import type { Held, Seat } from '@cella/org-circle/models'
-import Circles from './blocks/Circles.svelte'
-import Decides from './blocks/Decides.svelte'
-import Members from './blocks/Members.svelte'
-import Powers from './blocks/Powers.svelte'
-import Seats from './blocks/Seats.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Circles = lazy(() => import('./blocks/Circles.svelte'))
+const Decides = lazy(() => import('./blocks/Decides.svelte'))
+const Members = lazy(() => import('./blocks/Members.svelte'))
+const Powers = lazy(() => import('./blocks/Powers.svelte'))
+const Seats = lazy(() => import('./blocks/Seats.svelte'))
 
 // The feat's seats, client side: a circle's seats, on its Roles tab; and on
 // a member's Authority tab their seats and the mandates they hold through

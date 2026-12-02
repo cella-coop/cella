@@ -1,7 +1,10 @@
 import type { App } from '@cella/org-ui'
 import type { Approval } from '../models/approval.ts'
 import type { Adoption } from '../models/adoption.ts'
-import Approve from './blocks/Approve.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Approve = lazy(() => import('./blocks/Approve.svelte'))
 
 const link = (a: { motion: string; title: string; closed: string | null }) => ({
   label: a.motion,

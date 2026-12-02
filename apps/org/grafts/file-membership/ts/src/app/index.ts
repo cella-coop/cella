@@ -1,5 +1,8 @@
 import type { App } from '@cella/org-ui'
-import Records from './blocks/Records.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Records = lazy(() => import('./blocks/Records.svelte'))
 
 // The graft's client side: a member's records on file, on their page's
 // Work tab, with another filed.

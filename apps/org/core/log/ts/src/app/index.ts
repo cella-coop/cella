@@ -1,7 +1,9 @@
-import { icons, short, type App } from '@cella/org-ui'
+import { lazy, icons, short, type App } from '@cella/org-ui'
 import { said } from '../models/activity.ts'
 import type { Detail, Entry, Head } from '../models/log.ts'
-import Guards from './blocks/Guards.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Guards = lazy(() => import('./blocks/Guards.svelte'))
 
 const owners = (e: Entry) => e.guards.map((r) => r.owner).join(', ')
 

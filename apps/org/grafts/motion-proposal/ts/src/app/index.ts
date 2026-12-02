@@ -1,9 +1,11 @@
-import { type App, type Tone } from '@cella/org-ui'
+import { lazy, type App, type Tone } from '@cella/org-ui'
 import type { OnMotion, OnProposal } from '../models/consideration.ts'
-import Ballot from './blocks/Ballot.svelte'
-import Compare from './blocks/Compare.svelte'
-import Motions from './blocks/Motions.svelte'
-import Weighed from './blocks/Weighed.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Ballot = lazy(() => import('./blocks/Ballot.svelte'))
+const Compare = lazy(() => import('./blocks/Compare.svelte'))
+const Motions = lazy(() => import('./blocks/Motions.svelte'))
+const Weighed = lazy(() => import('./blocks/Weighed.svelte'))
 
 const stages = ['draft', 'open', 'considering', 'adopted', 'withdrawn'] as const
 type Stage = (typeof stages)[number]

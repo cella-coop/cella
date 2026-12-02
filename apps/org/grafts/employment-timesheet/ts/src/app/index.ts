@@ -1,5 +1,8 @@
 import type { App } from '@cella/org-ui'
-import Months from './blocks/Months.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Months = lazy(() => import('./blocks/Months.svelte'))
 
 // The graft's client side: whose each entry is, a field the timesheets
 // group and filter by; a worker's months in their Work tab, with

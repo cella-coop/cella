@@ -1,11 +1,13 @@
-import { icons, type App, type Tone } from '@cella/org-ui'
+import { lazy, icons, type App, type Tone } from '@cella/org-ui'
 import { states, type Page, type Proposal, type State } from '../models/proposal.ts'
-import Actions from './blocks/Actions.svelte'
-import Create from './blocks/Create.svelte'
-import History from './blocks/History.svelte'
-import Revisions from './blocks/Revisions.svelte'
 import { Body } from '@cella/org-body/app'
-import Comments from './blocks/Comments.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Actions = lazy(() => import('./blocks/Actions.svelte'))
+const Create = lazy(() => import('./blocks/Create.svelte'))
+const History = lazy(() => import('./blocks/History.svelte'))
+const Revisions = lazy(() => import('./blocks/Revisions.svelte'))
+const Comments = lazy(() => import('./blocks/Comments.svelte'))
 
 // The states read as a lifecycle: in the making, open for discussion,
 // then adopted or withdrawn.

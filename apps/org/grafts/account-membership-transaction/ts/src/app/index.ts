@@ -1,7 +1,10 @@
 import type { App } from '@cella/org-ui'
 import type { Account } from '../models/draw.ts'
-import Draws from './blocks/Draws.svelte'
-import Paid from './blocks/Paid.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Draws = lazy(() => import('./blocks/Draws.svelte'))
+const Paid = lazy(() => import('./blocks/Paid.svelte'))
 
 // The graft's client side: a member's capital paid in and out and their
 // draws, under Own and decide on their page, and the entry that

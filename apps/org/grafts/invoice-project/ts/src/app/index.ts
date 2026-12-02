@@ -1,7 +1,10 @@
 import type { App } from '@cella/org-ui'
 import type { Charged, Invoiced } from '../models/charge.ts'
-import Invoices from './blocks/Invoices.svelte'
-import Project from './blocks/Project.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Invoices = lazy(() => import('./blocks/Invoices.svelte'))
+const Project = lazy(() => import('./blocks/Project.svelte'))
 
 // The graft's client side: the project an invoice bills and the form that
 // names it; what each project invoiced, and a project's invoices in its

@@ -1,10 +1,12 @@
-import { icons, type App } from '@cella/org-ui'
+import { lazy, icons, type App } from '@cella/org-ui'
 import { categories, type Expense } from '../../../shared/models/expense.ts'
 import { status } from '../../../shared/models/status.ts'
-import Capture from '../../components/Capture.svelte'
-import Claim from '../../components/Claim.svelte'
-import Status from '../../components/Status.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Capture = lazy(() => import('../../components/Capture.svelte'))
+const Claim = lazy(() => import('../../components/Claim.svelte'))
+const Status = lazy(() => import('../../components/Status.svelte'))
 
 const category = (e: Expense) => categories.find((c) => c.code === e.category)?.label ?? e.category
 

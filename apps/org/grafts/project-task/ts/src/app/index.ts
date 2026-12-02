@@ -1,7 +1,9 @@
-import { icons, open, type App } from '@cella/org-ui'
+import { lazy, icons, open, type App } from '@cella/org-ui'
 import { status } from '@cella/org-task/models'
 import type { Filed, Tasks as Listed } from '../models/filing.ts'
-import Tasks from './blocks/Tasks.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Tasks = lazy(() => import('./blocks/Tasks.svelte'))
 
 // The graft's client side: each task's project, a column a board may group
 // by, and filing a task by a popover on its property; on a project's page, the

@@ -1,8 +1,11 @@
 import type { App } from '@cella/org-ui'
 import type { Rights } from '../models/capital.ts'
-import Capital from './blocks/Capital.svelte'
-import Owns from './blocks/Owns.svelte'
-import Subscribe from './blocks/Subscribe.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Capital = lazy(() => import('./blocks/Capital.svelte'))
+const Owns = lazy(() => import('./blocks/Owns.svelte'))
+const Subscribe = lazy(() => import('./blocks/Subscribe.svelte'))
 
 // The graft's client side: each member's subscribed capital in the
 // members list and on their page, the capital joining asks and what a

@@ -1,6 +1,8 @@
-import { date, type App } from '@cella/org-ui'
+import { lazy, date, type App } from '@cella/org-ui'
 import type { OnDocument, OnMeeting } from '../models/minutes.ts'
-import Minutes from './blocks/Minutes.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Minutes = lazy(() => import('./blocks/Minutes.svelte'))
 
 // Where a meeting's begun minutes stand: a draft, or their latest
 // version, adopted or not.

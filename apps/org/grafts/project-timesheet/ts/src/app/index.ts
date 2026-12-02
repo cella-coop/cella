@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { Burn, Time as Spent } from '../models/booking.ts'
-import Time from './blocks/Time.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Time = lazy(() => import('./blocks/Time.svelte'))
 
 // The graft's client side: each entry's project, a field the timesheets
 // group and filter by; what each project's time spent of its

@@ -1,10 +1,12 @@
-import { icons, money, type App } from '@cella/org-ui'
+import { lazy, icons, money, type App } from '@cella/org-ui'
 import { standing, standingTone, type Detail, type Listed } from '../models/invoice.ts'
-import Issue from './blocks/Issue.svelte'
-import Lines from './blocks/Lines.svelte'
-import Payments from './blocks/Payments.svelte'
-import Send from './blocks/Send.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Issue = lazy(() => import('./blocks/Issue.svelte'))
+const Lines = lazy(() => import('./blocks/Lines.svelte'))
+const Payments = lazy(() => import('./blocks/Payments.svelte'))
+const Send = lazy(() => import('./blocks/Send.svelte'))
 
 // The feat's client side: the invoices, a new invoice, and an invoice's
 // page, which opens on its panels: its lines and totals, then its

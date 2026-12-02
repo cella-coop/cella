@@ -1,7 +1,10 @@
 import type { App, Embed } from '@cella/org-ui'
 import type { Asked, OnMotion } from '../models/admission.ts'
-import Admits from './blocks/Admits.svelte'
-import Named from './blocks/Named.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Admits = lazy(() => import('./blocks/Admits.svelte'))
+const Named = lazy(() => import('./blocks/Named.svelte'))
 
 // The graft's client side: what a motion asks of members, the members
 // its discussion names, drawn inside its messages, and the motions that

@@ -1,9 +1,12 @@
 import type { App } from '@cella/org-ui'
 import type { Balance as Balanced } from '../models/balance.ts'
-import Balance from './blocks/Balance.svelte'
-import Entries from './blocks/Entries.svelte'
-import Month from './blocks/Month.svelte'
-import Movements from './blocks/Movements.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Balance = lazy(() => import('./blocks/Balance.svelte'))
+const Entries = lazy(() => import('./blocks/Entries.svelte'))
+const Month = lazy(() => import('./blocks/Month.svelte'))
+const Movements = lazy(() => import('./blocks/Movements.svelte'))
 
 // The graft's client side: each account's debits, credits and balance in
 // the chart, whether the trial balance agrees, an account's balance on

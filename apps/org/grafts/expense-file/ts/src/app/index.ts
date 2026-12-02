@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
-import Capture from './blocks/Capture.svelte'
-import Receipts from './blocks/Receipts.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Capture = lazy(() => import('./blocks/Capture.svelte'))
+const Receipts = lazy(() => import('./blocks/Receipts.svelte'))
 
 // The graft's client side: the expenses' New form, a claim carrying its
 // receipt; how many receipts each holds; and in an expense's Receipts tab

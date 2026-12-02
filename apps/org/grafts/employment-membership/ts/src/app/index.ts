@@ -1,6 +1,8 @@
-import { date, type App, type Event, type Tone } from '@cella/org-ui'
+import { lazy, date, type App, type Event, type Tone } from '@cella/org-ui'
 import type { Path, Stage } from '../models/path.ts'
-import PathBlock from './blocks/Path.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const PathBlock = lazy(() => import('./blocks/Path.svelte'))
 
 const tones: Record<Stage, Tone> = { employee: 'neutral', candidate: 'accent', invited: 'accent', member: 'positive', gone: 'neutral' }
 

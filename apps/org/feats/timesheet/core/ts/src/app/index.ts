@@ -1,9 +1,11 @@
-import { date, icons, type App } from '@cella/org-ui'
+import { lazy, date, icons, type App } from '@cella/org-ui'
 import { stateTone, type Detail, type Entry, type Listed } from '../models/timesheet.ts'
-import Log from './blocks/Log.svelte'
-import Period from './blocks/Period.svelte'
-import Sheet from './blocks/Sheet.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Log = lazy(() => import('./blocks/Log.svelte'))
+const Period = lazy(() => import('./blocks/Period.svelte'))
+const Sheet = lazy(() => import('./blocks/Sheet.svelte'))
 
 const kind = (e: Entry) => (e.billable ? 'billable' : 'internal')
 

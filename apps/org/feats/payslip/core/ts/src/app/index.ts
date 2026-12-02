@@ -1,9 +1,11 @@
-import { icons, type App } from '@cella/org-ui'
+import { lazy, icons, type App } from '@cella/org-ui'
 import { states, tones, type Payslip } from '../models/payslip.ts'
-import Prepare from './blocks/Prepare.svelte'
-import Run from './blocks/Run.svelte'
-import Slip from './blocks/Slip.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Prepare = lazy(() => import('./blocks/Prepare.svelte'))
+const Run = lazy(() => import('./blocks/Run.svelte'))
+const Slip = lazy(() => import('./blocks/Slip.svelte'))
 
 // The feat's client side: every payslip in a table; preparing a month's
 // run; and a payslip's page,

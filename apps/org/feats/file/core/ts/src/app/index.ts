@@ -1,9 +1,11 @@
-import { bytes, icons, type App } from '@cella/org-ui'
+import { lazy, bytes, icons, type App } from '@cella/org-ui'
 import { classTone, kinds, type File, type Listed } from '../models/file.ts'
-import Upload from './blocks/Upload.svelte'
-import Kept from './blocks/Kept.svelte'
-import Preview from '../components/Preview.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Upload = lazy(() => import('./blocks/Upload.svelte'))
+const Kept = lazy(() => import('./blocks/Kept.svelte'))
+const Preview = lazy(() => import('../components/Preview.svelte'))
 
 // The feat's client side: the files the coop keeps, a file of its own
 // uploaded from the list, and a file's page, which opens on the file and

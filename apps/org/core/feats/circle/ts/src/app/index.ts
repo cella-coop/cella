@@ -1,10 +1,12 @@
-import { icons, power, recordIcon, recordIcons, type App } from '@cella/org-ui'
+import { lazy, icons, power, recordIcon, recordIcons, type App } from '@cella/org-ui'
 import { tones, type Circle, type Detail, type Standing, type Provenance } from '../models/circle.ts'
-import Chain from './blocks/Chain.svelte'
-import Roles from './blocks/Roles.svelte'
-import Structure from './blocks/Structure.svelte'
-import View from './blocks/View.svelte'
 import { cap, covers } from '../bindings/words.ts'
+
+// Its components, each fetched only by a route that draws it.
+const Chain = lazy(() => import('./blocks/Chain.svelte'))
+const Roles = lazy(() => import('./blocks/Roles.svelte'))
+const Structure = lazy(() => import('./blocks/Structure.svelte'))
+const View = lazy(() => import('./blocks/View.svelte'))
 
 // The feat's client side: the circles, none within another, and a
 // circle's page with its roles, the mandates granted to them, and the

@@ -1,10 +1,12 @@
-import { icons, type App } from '@cella/org-ui'
+import { lazy, icons, type App } from '@cella/org-ui'
 import type { Account, Period } from '../models/account.ts'
 import type { Terms } from '../models/terms.ts'
-import Clauses from './blocks/Clauses.svelte'
-import Close from './blocks/Close.svelte'
-import Open from './blocks/Open.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Clauses = lazy(() => import('./blocks/Clauses.svelte'))
+const Close = lazy(() => import('./blocks/Close.svelte'))
+const Open = lazy(() => import('./blocks/Open.svelte'))
 
 // A row as its collection lists it: its state, and an account cash or
 // other, as their badges show them.

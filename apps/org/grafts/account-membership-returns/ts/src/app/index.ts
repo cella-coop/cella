@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { Named } from '../models/split.ts'
-import Shares from './blocks/Shares.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Shares = lazy(() => import('./blocks/Shares.svelte'))
 
 // The graft's client side: whose a statement is, and, on a member's page,
 // how the work share divides and what of it buys an associate shares.

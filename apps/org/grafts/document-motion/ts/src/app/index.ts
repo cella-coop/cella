@@ -1,7 +1,10 @@
 import type { App, Embed } from '@cella/org-ui'
 import type { OnMotion, OnDocument } from '../models/adoption.ts'
-import Adoption from './blocks/Adoption.svelte'
-import Linked from './blocks/Linked.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Adoption = lazy(() => import('./blocks/Adoption.svelte'))
+const Linked = lazy(() => import('./blocks/Linked.svelte'))
 
 // The graft's client side: the version a motion adopts, in full on the
 // motion's overview, and on a document's page the motions that adopt

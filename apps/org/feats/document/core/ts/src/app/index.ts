@@ -1,10 +1,12 @@
-import { icons, short, type App } from '@cella/org-ui'
+import { lazy, icons, short, type App } from '@cella/org-ui'
 import { tone, type Listed, type Page } from '../models/document.ts'
-import Comment from './blocks/Comment.svelte'
-import Create from './blocks/Create.svelte'
-import Draft from './blocks/Draft.svelte'
-import History from './blocks/History.svelte'
-import Save from './blocks/Save.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Comment = lazy(() => import('./blocks/Comment.svelte'))
+const Create = lazy(() => import('./blocks/Create.svelte'))
+const Draft = lazy(() => import('./blocks/Draft.svelte'))
+const History = lazy(() => import('./blocks/History.svelte'))
+const Save = lazy(() => import('./blocks/Save.svelte'))
 
 // The feat's client side: the documents, and a document's page with its
 // draft in the block editor, saved as a version from its header, the

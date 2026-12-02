@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { Posted } from '../models/posted.ts'
-import Distribute from './blocks/Distribute.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Distribute = lazy(() => import('./blocks/Distribute.svelte'))
 
 // The graft's client side: the entry that posted a distribution, and
 // distributing an approved split whose posting was refused.

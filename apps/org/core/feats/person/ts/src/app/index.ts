@@ -1,10 +1,12 @@
-import { icons, type App, type Tone } from '@cella/org-ui'
+import { lazy, icons, type App, type Tone } from '@cella/org-ui'
 import type { Person } from '../models/person.ts'
 import type { Ask } from '../models/inbox.ts'
-import Account from './blocks/Account.svelte'
-import Devices from './blocks/Devices.svelte'
-import Profile from './blocks/Profile.svelte'
 import { columns } from './views/devices.ts'
+
+// Its components, each fetched only by a route that draws it.
+const Account = lazy(() => import('./blocks/Account.svelte'))
+const Devices = lazy(() => import('./blocks/Devices.svelte'))
+const Profile = lazy(() => import('./blocks/Profile.svelte'))
 
 // How each kind of ask stands out: what only the person can give first.
 const asking: Record<string, Tone> = { stance: 'accent', mention: 'accent', approval: 'warning', invitation: 'positive', meeting: 'neutral' }

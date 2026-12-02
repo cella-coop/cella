@@ -1,10 +1,13 @@
 import type { App } from '@cella/org-ui'
 import type { Proposing } from '../models/circles.ts'
-import Mandates from './blocks/Mandates.svelte'
-import OpenBooks from './blocks/OpenBooks.svelte'
-import Policies from './blocks/Policies.svelte'
-import Put from './blocks/Put.svelte'
-import Revise from './blocks/Revise.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Mandates = lazy(() => import('./blocks/Mandates.svelte'))
+const OpenBooks = lazy(() => import('./blocks/OpenBooks.svelte'))
+const Policies = lazy(() => import('./blocks/Policies.svelte'))
+const Put = lazy(() => import('./blocks/Put.svelte'))
+const Revise = lazy(() => import('./blocks/Revise.svelte'))
 
 // The feat's circles, client side: on a circle's page, proposing to
 // grant, change or revoke a mandate, the open motions about it, its

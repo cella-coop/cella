@@ -1,5 +1,8 @@
 import type { App } from '@cella/org-ui'
-import Texts from './blocks/Texts.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Texts = lazy(() => import('./blocks/Texts.svelte'))
 
 // The graft's client side: on a member's page, under joining, the texts
 // the coop adopted and whether they read each.

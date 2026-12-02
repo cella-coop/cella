@@ -1,6 +1,8 @@
-import { date, type App } from '@cella/org-ui'
+import { lazy, date, type App } from '@cella/org-ui'
 import type { OnMeeting, Sitting } from '../models/tabled.ts'
-import Tabled from './blocks/Tabled.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Tabled = lazy(() => import('./blocks/Tabled.svelte'))
 
 // The graft's client side: under a meeting's agenda the motions it
 // tables and where each stands, and tabling one; on a motion's page,

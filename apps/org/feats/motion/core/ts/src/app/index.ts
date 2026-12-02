@@ -1,12 +1,14 @@
-import { icons, type App } from '@cella/org-ui'
+import { lazy, icons, type App } from '@cella/org-ui'
 import { terms, type Motion, type Detail } from '../models/motion.ts'
-import Close from './blocks/Close.svelte'
-import Create from './blocks/Create.svelte'
-import Discussion from './blocks/Discussion.svelte'
-import Effects from './blocks/Effects.svelte'
-import Text from './blocks/Text.svelte'
-import Vote from './blocks/Vote.svelte'
-import Card from '../components/Card.svelte'
+
+// Its components, each fetched only by a route that draws it.
+const Close = lazy(() => import('./blocks/Close.svelte'))
+const Create = lazy(() => import('./blocks/Create.svelte'))
+const Discussion = lazy(() => import('./blocks/Discussion.svelte'))
+const Effects = lazy(() => import('./blocks/Effects.svelte'))
+const Text = lazy(() => import('./blocks/Text.svelte'))
+const Vote = lazy(() => import('./blocks/Vote.svelte'))
+const Card = lazy(() => import('../components/Card.svelte'))
 
 // The feat's client side: the motions, open first, a new one with what
 // it decides, and a motion's page with its body and then its Vote widget,

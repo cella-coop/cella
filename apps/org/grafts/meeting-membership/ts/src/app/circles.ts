@@ -1,6 +1,9 @@
 import type { App } from '@cella/org-ui'
 import type { OnMeeting } from '../models/roll.ts'
-import Attendance from './blocks/Attendance.svelte'
+import { lazy } from '@cella/org-ui'
+
+// Its components, each fetched only by a route that draws it.
+const Attendance = lazy(() => import('./blocks/Attendance.svelte'))
 
 // The graft's client side: on a meeting's page, whether it is quorate,
 // and under its agenda who is expected and who came, marking oneself and

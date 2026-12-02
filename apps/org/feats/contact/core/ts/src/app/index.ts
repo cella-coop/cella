@@ -1,7 +1,9 @@
-import { icons, type App } from '@cella/org-ui'
+import { lazy, icons, type App } from '@cella/org-ui'
 import type { Contact } from '../models/contact.ts'
-import Client from './blocks/Client.svelte'
 import { Body } from '@cella/org-body/app'
+
+// Its components, each fetched only by a route that draws it.
+const Client = lazy(() => import('./blocks/Client.svelte'))
 
 // The feat's client side: the contacts, with a view of the clients among
 // them, and a contact's page, which opens on its client role, then its

@@ -83,3 +83,13 @@ connection only while it runs, never while it waits on another, so no
 page waits on a connection another page holds. The record's first byte,
 the median of 41 loads on the same server, went from 210 ms to 130 ms
 locally.
+
+What is left is each under the margin a budget allows a route, four
+times its measured time, and each needs more
+than a fix of the shell's: the policies' cost (cause 2) is
+the trust model's, asking a reader's circles once a transaction in
+place of once a table; the shell's reads holding back the page's (cause
+3) is how async Svelte renders a layout's awaits; the whole app's script
+on every route (cause 4) is the registry's, each slice's client modules
+loaded by the routes that draw them; and Loro (cause 5) is the body
+editor's, which would load it once the page is ready.

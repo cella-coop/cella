@@ -265,3 +265,16 @@ test('a value posted is said as its edit says what it holds, so a kept draft com
   const title: Edit = { kind: 'text', write: 'set', field: 'title', current: 'Ploughs, harrows' }
   assert.equal(spoken(title, 'Ploughs, harrows'), editValue(title), 'a text keeps its commas')
 })
+
+test('an idle element takes the value the page reads now as confirmed; one writing keeps its intent', async () => {
+  const { intent } = made()
+  const post = held()
+  const going = written(intent, 'open', () => post.posted, why, lost, skipped)
+  intent.confirm('moved by another')
+  assert.equal(intent.shown.value, 'open', 'a write under way keeps its intent')
+  post.answer({ ok: true })
+  await going
+  intent.confirm('moved by another')
+  assert.equal(intent.confirmed, 'moved by another')
+  assert.equal(intent.shown.value, 'moved by another')
+})

@@ -45,7 +45,7 @@
     const held = intent?.(e.field, editValue(e))
     const was = () => (held?.writing ? spoken(e, String(held.intent.confirmed)) : editValue(e))
     let tok = stash(id, write, fields, was())
-    const route = writes.route
+    const route = writes.route.pin()
     const posting = () => {
       if (held && peek(id)?.token === tok) {
         tok = stash(id, write, fields, was())

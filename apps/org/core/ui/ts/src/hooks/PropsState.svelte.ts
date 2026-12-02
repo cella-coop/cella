@@ -19,8 +19,15 @@ export class PropsState {
   }
 
   // A field's intent on this page, made the first time a write is made to
-  // it, from the value it held then.
-  intent = (field: string, confirmed: string): IntentState<string> => (this.intents[here(field)] ??= new IntentState(confirmed))
+  // it, from the value it held then; idle, it takes the value the page
+  // reads now as confirmed, which another writer may have moved since.
+  intent = (field: string, confirmed: string): IntentState<string> => {
+    const held = (this.intents[here(field)] ??= new IntentState(confirmed))
+    if (!held.writing) {
+      held.intent.confirm(confirmed)
+    }
+    return held
+  }
 
   // A field's intent on this page, if a write was ever made to it.
   held = (field: string): IntentState<string> | undefined => this.intents[here(field)]

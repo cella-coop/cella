@@ -38,6 +38,9 @@ export interface Route {
   touched: unknown[]
   after(): Promise<void>
   again(): Promise<void>
+  // This route held to the record and page it is on now, so a write made
+  // here that waits goes here, wherever the page has moved since.
+  pin(): Route
 }
 
 // A page's writes while it is open, and the last outcome, which the shell

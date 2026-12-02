@@ -30,6 +30,10 @@ const at = (collection: string, id: string | undefined): Record<string, string> 
 // (Svelte 5.57.2).
 export const onCollection = (name: () => string, id: () => string | undefined): Route =>
   ({
+    pin: () => {
+      const [n, i] = [name(), id()]
+      return onCollection(() => n, () => i)
+    },
     form: (w: string, n: string) => write.for(key(at(name(), id()), w, n)),
     send: (w: string, fields: [string, string][], other?: string, owner?: string) => send({ at: at(owner ?? name(), other ?? id()), write: w, fields }),
     prove: (run: string, proof: string) => prove({ run, proof }),
@@ -49,6 +53,10 @@ const of = (settings: string, id: string): Record<string, string> => (id ? { set
 
 export const onSettings = (page: () => string, own = true, id: () => string = () => ''): Route =>
   ({
+    pin: () => {
+      const [p, i] = [page(), id()]
+      return onSettings(() => p, own, () => i)
+    },
     form: (w: string, n: string) => setting.for(key(of(page(), id()), w, n)),
     send: (w: string, fields: [string, string][], other?: string, owner?: string) => save({ at: of(owner ?? page(), other ?? id()), write: w, fields }),
     prove: (run: string, proof: string) => prove({ run, proof }),
@@ -65,6 +73,10 @@ export const onSettings = (page: () => string, own = true, id: () => string = ()
 // ask for a link now spent, before the browser leaves it.
 export const onJoin = (secret: () => string): Route =>
   ({
+    pin: () => {
+      const s = secret()
+      return onJoin(() => s)
+    },
     form: () => {
       throw new Error('an invitation’s link has no form')
     },

@@ -114,7 +114,8 @@ test("a route's script is counted whole however slowly its modules come, one its
 })
 
 test('a load whose script fails to come fails, naming the script, never measured as a fast one', { skip: !!process.env.PERF_ONLY }, async () => {
-  await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: true }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: /)
+  await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: 'network' }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: /)
+  await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: 'server' }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: answered 500/)
 })
 
 test("a load keeps every script's timing, and one whose timings overflow fails rather than counting less", { skip: !!process.env.PERF_ONLY }, async () => {

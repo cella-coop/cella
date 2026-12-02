@@ -83,9 +83,10 @@ const read = (page: Page) =>
 // What a load holds back, in milliseconds: its document, as a slower
 // read on the server would, and each script it fetches, as a slower
 // network would; `drop` fails every script it fetches, as a network
-// that drops them would; `entries` is its resource-timing buffer, as a
-// browser keeping fewer would hold it.
-export type Hold = { document?: number; scripts?: number; drop?: boolean; entries?: number }
+// that drops them would (`network`) or a server answering 500 would
+// (`server`); `entries` is its resource-timing buffer, as a browser
+// keeping fewer would hold it.
+export type Hold = { document?: number; scripts?: number; drop?: 'network' | 'server'; entries?: number }
 
 const wait = (ms: number) => new Promise((d) => setTimeout(d, ms))
 
@@ -112,7 +113,9 @@ export async function load(browser: Browser, base: string, path: string, cookies
       })
     }
     if (hold.drop) {
-      await page.route(`${base}/_app/**`, (r) => (r.request().resourceType() === 'script' ? r.abort('failed') : r.continue()))
+      await page.route(`${base}/_app/**`, (r) =>
+        r.request().resourceType() !== 'script' ? r.continue() : hold.drop === 'server' ? r.fulfill({ status: 500, body: '' }) : r.abort('failed'),
+      )
     }
     // A script that failed to come, by the network or by its answer,
     // fails the load at once: a page missing a module is no fast load.

@@ -17,6 +17,9 @@ export { saveBody } from '../handlers/body.ts'
 // correcting it, and submitting or approving its member's month.
 export const slice: Slice = {
   name: 'timesheet',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['timesheet:entry:log', 'timesheet:period:approve', 'timesheet:period:submit'],
   queries: contract,
   collections: {
     timesheets: {

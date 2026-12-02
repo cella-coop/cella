@@ -16,6 +16,9 @@ export * as forms from './forms.ts'
 
 export const slice: Slice = {
   name: 'task',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['task:task:create'],
   queries: contract,
   collections: {
     tasks: {

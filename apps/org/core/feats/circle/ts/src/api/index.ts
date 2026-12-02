@@ -17,6 +17,27 @@ export { assembly, circle, circles, kept, lenses, mandate, sitting } from '../dr
 // collections, the circles and the mandates that link them.
 export const slice: Slice = {
   name: 'circle',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: [
+    'circle:circle:amend',
+    'circle:circle:arrange',
+    'circle:circle:create',
+    'circle:circle:enable',
+    'circle:circle:hide-item',
+    'circle:circle:install',
+    'circle:circle:show',
+    'circle:feature:arrange',
+    'circle:feature:enable',
+    'circle:group:show',
+    'circle:item:hide',
+    'circle:role:amend',
+    'circle:role:make',
+    'circle:role:seat',
+    'circle:role:unseat',
+    'circle:seat:add',
+    'circle:seat:remove',
+  ],
   core: true,
   collections: {
     circles: {

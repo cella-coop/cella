@@ -1,0 +1,332 @@
+{
+  "account:account:draw": {
+    "cents": "b9f7128ac092c4ef",
+    "member": "81a103b917f9b671"
+  },
+  "account:account:freeze": {
+    "holder": "b7af78dc697ece3c",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "account:capital:pay": {
+    "cents": "b9f7128ac092c4ef",
+    "member": "81a103b917f9b671"
+  },
+  "account:capital:repay": {
+    "member": "81a103b917f9b671",
+    "n": "f45ba42e128bd66c"
+  },
+  "account:capital:spread": {
+    "instalments": "6af4e0e1c6617712",
+    "member": "81a103b917f9b671"
+  },
+  "account:capital:subscribe": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "account:capital:withdraw": {
+    "member": "81a103b917f9b671",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "account:own:freeze": {
+    "holder": "b7af78dc697ece3c"
+  },
+  "account:own:withdraw": {
+    "member": "81a103b917f9b671"
+  },
+  "account:terms:adopt": {
+    "motion": "1e38aaa933af042b",
+    "policy": "0a54c1dfad66deb0"
+  },
+  "bill:bill:approve": {
+    "bill": "cd94f98c66e798d5"
+  },
+  "bill:bill:pay": {
+    "bill": "cd94f98c66e798d5"
+  },
+  "circle:circle:amend": {
+    "circle": "51c1583386809e63",
+    "motion": "1e38aaa933af042b",
+    "name": "5c370fadb3809fc1",
+    "procedure": "0fe4a4a7d9ed9f91",
+    "purpose": "df20645718a21d33"
+  },
+  "circle:circle:arrange": {
+    "circle": "51c1583386809e63",
+    "features": "d7d6bec405de3745",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:circle:create": {
+    "id": "1c553e54d0930512",
+    "motion": "1e38aaa933af042b",
+    "name": "268027adc231a696",
+    "purpose": "cfa44dd735536d31"
+  },
+  "circle:circle:enable": {
+    "circle": "51c1583386809e63",
+    "enabled": "6fea0c38ac8782ff",
+    "feature": "404a1b2b9b147605",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:circle:hide-item": {
+    "circle": "51c1583386809e63",
+    "hidden": "d4876f06467fe43c",
+    "item": "7637a1af12d1eb11",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:circle:install": {
+    "motion": "1e38aaa933af042b",
+    "names": "84b92b5f011441d4"
+  },
+  "circle:circle:show": {
+    "circle": "51c1583386809e63",
+    "group": "97adf9dad7deac64",
+    "motion": "cc0dd491e459b6f1",
+    "shown": "6c0b20e00bb86d1e"
+  },
+  "circle:feature:arrange": {
+    "circle": "51c1583386809e63",
+    "features": "d7d6bec405de3745",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:feature:enable": {
+    "circle": "51c1583386809e63",
+    "enabled": "6fea0c38ac8782ff",
+    "feature": "404a1b2b9b147605",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:group:show": {
+    "circle": "51c1583386809e63",
+    "group": "97adf9dad7deac64",
+    "motion": "cc0dd491e459b6f1",
+    "shown": "6c0b20e00bb86d1e"
+  },
+  "circle:item:hide": {
+    "circle": "51c1583386809e63",
+    "hidden": "d4876f06467fe43c",
+    "item": "7637a1af12d1eb11",
+    "motion": "cc0dd491e459b6f1"
+  },
+  "circle:role:amend": {
+    "duty": "e1a52d59f6bf6713",
+    "holders": "66c9ca5dfe5dde32",
+    "motion": "1e38aaa933af042b",
+    "name": "5c370fadb3809fc1",
+    "role": "007b614d9ec87113"
+  },
+  "circle:role:make": {
+    "circle": "51c1583386809e63",
+    "duty": "f068807d931fc399",
+    "holders": "a80ad0e0c42b0eab",
+    "id": "1c553e54d0930512",
+    "motion": "1e38aaa933af042b",
+    "name": "268027adc231a696"
+  },
+  "circle:role:seat": {
+    "circle": "51c1583386809e63",
+    "motion": "1e38aaa933af042b",
+    "role": "007b614d9ec87113"
+  },
+  "circle:role:unseat": {
+    "circle": "51c1583386809e63",
+    "motion": "1e38aaa933af042b",
+    "role": "007b614d9ec87113"
+  },
+  "circle:seat:add": {
+    "circle": "51c1583386809e63",
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "role": "e9af45bf5f60b815"
+  },
+  "circle:seat:remove": {
+    "circle": "51c1583386809e63",
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "role": "e9af45bf5f60b815"
+  },
+  "document:document:adopt": {
+    "base": "31ab5831ba065a1b",
+    "document": "2bf501fb1abf03ae",
+    "motion": "1e38aaa933af042b",
+    "version": "a8a244386112d38a"
+  },
+  "expense:expense:approve": {
+    "expense": "58a0704250a1db0d"
+  },
+  "expense:expense:capture": {
+    "category": "b938e4b3b50610dd",
+    "circle": "e1a6373f3e2e569b",
+    "day": "795e330354d30dc1",
+    "label": "c0b77ae60478203b",
+    "member": "81a103b917f9b671",
+    "net": "bb8a49e9637db095",
+    "receipt": "6dd4c57a7f03a606",
+    "vat": "6e7137545c5bd6af"
+  },
+  "expense:expense:reimburse": {
+    "expense": "58a0704250a1db0d"
+  },
+  "invoice:invoice:issue": {
+    "bill_address": "88706b0dcfee6fdb",
+    "bill_to": "b65d0bd3cfc06894",
+    "due": "d63498a3b77d4085",
+    "label": "c0b77ae60478203b",
+    "lines": "d1be452462f8a191",
+    "series": "2b08beb217cb6270"
+  },
+  "invoice:invoice:payment": {
+    "amount": "4da8f772f028c983",
+    "at": "64b70977f0e0631f",
+    "invoice": "97e2a0de0a28d45e",
+    "method": "25d978e8ca73e72e",
+    "reference": "9376cc59efad08d2"
+  },
+  "invoice:invoice:void": {
+    "invoice": "97e2a0de0a28d45e",
+    "reason": "245ecb49e62652ee"
+  },
+  "meeting:item:add": {
+    "meeting": "f28999507ed67488",
+    "minutes": "54db127c2efa8f6e",
+    "presenter": "3dd9e6dc4bddf05b",
+    "title": "d9f276f5e64998e3"
+  },
+  "meeting:item:move": {
+    "item": "e5681f74abafbd39",
+    "meeting": "f28999507ed67488",
+    "to": "7415d94118cb2dff"
+  },
+  "meeting:item:remove": {
+    "item": "e5681f74abafbd39",
+    "meeting": "f28999507ed67488"
+  },
+  "meeting:meeting:minute": {
+    "meeting": "f28999507ed67488"
+  },
+  "membership:member:admit": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "shares": "9921f00fa7becd45"
+  },
+  "membership:member:apply": {
+    "member": "81a103b917f9b671"
+  },
+  "membership:member:exclude": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "membership:member:reinstate": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "membership:member:suspend": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "membership:member:withdraw": {
+    "member": "81a103b917f9b671"
+  },
+  "motion:message:post": {
+    "body": "5607b5df9def3c5f",
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "reply": "93a40a3e28bea0b3"
+  },
+  "motion:motion:close": {
+    "motion": "1e38aaa933af042b"
+  },
+  "motion:motion:propose": {
+    "actions": "0ab5c97f17a1f7a5",
+    "author": "7630b538c90126ae",
+    "ballot": "215771b582cb00f3",
+    "body": "5607b5df9def3c5f",
+    "circle": "51c1583386809e63",
+    "deadline": "526956f671843336",
+    "procedure": "3b89342438523b13",
+    "title": "d9f276f5e64998e3"
+  },
+  "motion:motion:vote": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "stance": "79fbd91516637658"
+  },
+  "motion:policy:adopt": {
+    "motion": "1e38aaa933af042b",
+    "n": "f45ba42e128bd66c"
+  },
+  "motion:policy:end": {
+    "motion": "1e38aaa933af042b",
+    "n": "f45ba42e128bd66c"
+  },
+  "payslip:run:approve": {
+    "month": "03101c26de041cce"
+  },
+  "payslip:run:generate": {
+    "month": "03101c26de041cce"
+  },
+  "payslip:run:pay": {
+    "month": "03101c26de041cce"
+  },
+  "project:project:budget": {
+    "amount": "4da8f772f028c983",
+    "project": "7b242a4839ffa1d2"
+  },
+  "proposal:proposal:adopt": {
+    "motion": "1e38aaa933af042b",
+    "proposal": "82a8bdc5daea241c",
+    "revision": "bc5b971999b55979"
+  },
+  "proposal:proposal:withdraw": {
+    "proposal": "82a8bdc5daea241c"
+  },
+  "returns:distribution:approve": {
+    "distribution": "69c93a657959d2cb",
+    "motion": "1e38aaa933af042b"
+  },
+  "returns:distribution:distribute": {
+    "distribution": "69c93a657959d2cb",
+    "motion": "1e38aaa933af042b"
+  },
+  "returns:part:employ": {
+    "distribution": "69c93a657959d2cb",
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b"
+  },
+  "returns:terms:adopt": {
+    "motion": "1e38aaa933af042b",
+    "policy": "0a54c1dfad66deb0"
+  },
+  "task:task:create": {
+    "due": "d63498a3b77d4085",
+    "priority": "5bee4196e88b1063",
+    "status": "768102c6bb7be105",
+    "title": "d9f276f5e64998e3"
+  },
+  "timesheet:entry:log": {
+    "billable": "8e395718aa6646d1",
+    "circle": "754cd7bf015f928a",
+    "day": "795e330354d30dc1",
+    "member": "81a103b917f9b671",
+    "minutes": "a3abb5ddd2a2e4b1",
+    "note": "44361be9cb158317"
+  },
+  "timesheet:period:approve": {
+    "circle": "51c1583386809e63",
+    "member": "81a103b917f9b671",
+    "month": "03101c26de041cce"
+  },
+  "timesheet:period:submit": {
+    "circle": "51c1583386809e63",
+    "member": "81a103b917f9b671",
+    "month": "03101c26de041cce"
+  },
+  "transaction:transaction:adjust": {
+    "base": "31ab5831ba065a1b",
+    "corrects": "020900b28da09a13",
+    "entry": "9ba956d05e49b2e0"
+  },
+  "transaction:transaction:post": {
+    "date": "02a0b44e743a98d6",
+    "label": "c0b77ae60478203b",
+    "lines": "6ce7cce8dd3f0c56"
+  }
+}

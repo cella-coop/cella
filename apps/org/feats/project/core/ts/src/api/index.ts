@@ -19,6 +19,9 @@ export { postComment, reactToComment, resolveComment } from '../handlers/comment
 
 export const slice: Slice = {
   name: 'project',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['project:project:budget'],
   queries: contract,
   imports: { projects: imported },
   collections: {

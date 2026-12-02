@@ -18,6 +18,9 @@ export { saveBody } from '../handlers/body.ts'
 // so their writes are the expense-transaction graft's.
 export const slice: Slice = {
   name: 'expense',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['expense:expense:approve', 'expense:expense:capture', 'expense:expense:reimburse'],
   queries: contract,
   collections: {
     expenses: {

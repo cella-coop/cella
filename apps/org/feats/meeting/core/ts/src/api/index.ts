@@ -15,6 +15,9 @@ export { saveBody } from '../handlers/body.ts'
 
 export const slice: Slice = {
   name: 'meeting',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['meeting:item:add', 'meeting:item:move', 'meeting:item:remove', 'meeting:meeting:minute'],
   queries: contract,
   collections: {
     meetings: {

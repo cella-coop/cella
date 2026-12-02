@@ -26,6 +26,9 @@ export { saveBodyTerms } from '../handlers/body-terms.ts'
 // write is returns-transaction's.
 export const slice: Slice = {
   name: 'returns',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['returns:distribution:approve', 'returns:distribution:distribute', 'returns:part:employ', 'returns:terms:adopt'],
   queries: contract,
   collections: {
     distributions: {

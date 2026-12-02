@@ -13,6 +13,9 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 // made from it as issued, which whoever reads the invoice may open.
 export const slice: Slice = {
   name: 'invoice',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['invoice:invoice:issue', 'invoice:invoice:payment', 'invoice:invoice:void'],
   queries: contract,
   collections: {
     invoices: {

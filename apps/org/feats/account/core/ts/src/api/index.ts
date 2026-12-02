@@ -25,6 +25,20 @@ export { saveBodyTerms } from '../handlers/body-terms.ts'
 // by `adopt`, which account-motion carries.
 export const slice: Slice = {
   name: 'account',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: [
+    'account:account:draw',
+    'account:account:freeze',
+    'account:capital:pay',
+    'account:capital:repay',
+    'account:capital:spread',
+    'account:capital:subscribe',
+    'account:capital:withdraw',
+    'account:own:freeze',
+    'account:own:withdraw',
+    'account:terms:adopt',
+  ],
   queries: contract,
   collections: {
     accounts: {

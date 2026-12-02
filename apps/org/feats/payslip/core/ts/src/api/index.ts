@@ -25,6 +25,9 @@ export function run(form: Form, id: string | undefined): Run {
 // payslip-timesheet and payslip-transaction grafts'.
 export const slice: Slice = {
   name: 'payslip',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['payslip:run:approve', 'payslip:run:generate', 'payslip:run:pay'],
   queries: contract,
   collections: {
     payslips: {

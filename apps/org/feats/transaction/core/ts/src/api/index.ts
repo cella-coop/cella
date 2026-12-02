@@ -15,6 +15,9 @@ export { saveBody } from '../handlers/body.ts'
 // invoice-transaction graft.
 export const slice: Slice = {
   name: 'transaction',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['transaction:transaction:adjust', 'transaction:transaction:post'],
   queries: contract,
   collections: {
     transactions: {

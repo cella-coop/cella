@@ -18,6 +18,9 @@ export { saveBody } from '../handlers/body.ts'
 // its own, which run these in the same transaction.
 export const slice: Slice = {
   name: 'bill',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: ['bill:bill:approve', 'bill:bill:pay'],
   queries: contract,
   collections: {
     bills: {

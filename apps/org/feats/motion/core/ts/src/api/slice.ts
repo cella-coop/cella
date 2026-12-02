@@ -11,6 +11,16 @@ import { contract } from './contract.ts'
 // and closing a motion.
 export const slice: Slice = {
   name: 'motion',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: [
+    'motion:message:post',
+    'motion:motion:close',
+    'motion:motion:propose',
+    'motion:motion:vote',
+    'motion:policy:adopt',
+    'motion:policy:end',
+  ],
   queries: contract,
   collections: {
     motions: {

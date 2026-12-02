@@ -24,6 +24,16 @@ import { contract } from './contract.ts'
 // make them, circle-person's judgement, `judges`.
 export const slice: Slice = {
   name: 'membership',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: [
+    'membership:member:admit',
+    'membership:member:apply',
+    'membership:member:exclude',
+    'membership:member:reinstate',
+    'membership:member:suspend',
+    'membership:member:withdraw',
+  ],
   queries: contract,
   imports: { members: importing },
   joins: { op: 'membership:member:accept', invited: invitation, accept },

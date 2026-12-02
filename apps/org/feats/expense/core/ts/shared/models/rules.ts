@@ -1,4 +1,4 @@
-import { rule } from '@cella/org-models'
+import { rule, type Day } from '@cella/org-models'
 import type { Status } from './expense.ts'
 
 // Expense's rules, declared once as data (architecture.md, "Rules,
@@ -16,12 +16,12 @@ export interface Written {
   // null where there is no such expense.
   id: string | null
   member: string | null
-  day: string | null
+  day: Day | null
   status: Status | null
-  submitted: string | null
-  decided: string | null
+  submitted: Day | null
+  decided: Day | null
   decider: string | null
-  reimbursed: string | null
+  reimbursed: Day | null
   // What it comes to, VAT included, in cents.
   total: number | null
   // The amount the payload names, in cents.
@@ -30,7 +30,7 @@ export interface Written {
   to: Status
   // Who writes, and the write's verdict date.
   actor: string | null
-  today: string
+  today: Day
 }
 
 const capture = 'expense:expense:capture'

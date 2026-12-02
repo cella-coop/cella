@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
-import { decide } from '@cella/org-models'
+import { day, decide } from '@cella/org-models'
 import { rules, statuses, type Written } from '../shared/models/index.ts'
 import { columns, guard } from '../server/drivers/pg/rules.ts'
 
@@ -53,7 +53,7 @@ const random = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-const days = ['2026-10-23', '2026-10-24', '2026-10-25']
+const days = ['2026-10-23', '2026-10-24', '2026-10-25'].map(day)
 const people = ['sofia@lanterne.example', 'hugo@lanterne.example']
 
 // States near one the op's guard lets stand, each field changed now and
@@ -69,17 +69,17 @@ const states = (op: string, n: number): Written[] => {
   const fitting: Written = {
     id: 'ex-0001',
     member: sofia,
-    day: '2026-10-23',
+    day: day('2026-10-23'),
     status,
-    submitted: status === 'draft' ? null : '2026-10-24',
-    decided: decided ? '2026-10-24' : null,
+    submitted: status === 'draft' ? null : day('2026-10-24'),
+    decided: decided ? day('2026-10-24') : null,
     decider: decided ? hugo : null,
-    reimbursed: status === 'reimbursed' ? '2026-10-24' : null,
+    reimbursed: status === 'reimbursed' ? day('2026-10-24') : null,
     total: 18000,
     amount: 18000,
     to,
     actor: decided ? hugo : sofia,
-    today: '2026-10-24',
+    today: day('2026-10-24'),
   }
   const others: { [K in keyof Written]?: readonly Written[K][] } = {
     member: people,

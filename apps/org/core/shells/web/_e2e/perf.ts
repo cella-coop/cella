@@ -19,8 +19,8 @@ export const routes: Record<string, string> = {
 // One load of a route: when its first byte came, when it first painted,
 // its largest paint, when it was ready, in milliseconds from when it was
 // asked for, the script it fetched, in bytes as they run, however they
-// were sent, and how many requests its page's script made before it was
-// ready.
+// were sent, and how many fetches its page's script asked for before it
+// was ready.
 export type Load = {
   ttfb: number
   paint: number
@@ -33,14 +33,22 @@ export type Load = {
 // What a route's budget holds it to: `ready`, in milliseconds, is when the
 // root layout marks the page hydrated (`html[data-hydrated]`), every
 // component of the route drawn and listening; `js`, in bytes, is the
-// script it fetches, as it runs; `reads` the requests its page's script
-// makes before it is ready, a read or a module's own fetch.
+// script it fetches, as it runs; `reads` the fetches its page's script
+// asks for before it is ready, a read or a module's own.
 export type Budget = { ready: number; js: number; reads: number }
 
-// Records, in the page, when the root layout marked it hydrated and its
-// largest paint so far.
+// Records, in the page, when the root layout marked it hydrated, its
+// largest paint so far, and when its script asked for each fetch, as it
+// asked, never as it was answered, so a read still on its way when the
+// page is measured counts.
 const watch = () => {
-  const w = window as unknown as { __ready?: number; __lcp?: number }
+  const w = window as unknown as { __ready?: number; __lcp?: number; __fetches: number[] }
+  w.__fetches = []
+  const fetching = window.fetch
+  window.fetch = function (...args: Parameters<typeof fetch>) {
+    w.__fetches.push(performance.now())
+    return fetching.apply(this, args)
+  }
   new PerformanceObserver((l) => {
     for (const e of l.getEntries()) w.__lcp = e.startTime
   }).observe({ type: 'largest-contentful-paint', buffered: true })
@@ -59,12 +67,12 @@ const watch = () => {
 
 const read = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __ready: number; __lcp?: number }
+    const w = window as unknown as { __ready: number; __lcp?: number; __fetches: number[] }
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
     const paint = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
     const res = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const js = res.filter((r) => /\.m?js(\?|$)/.test(new URL(r.name).pathname)).reduce((s, r) => s + r.decodedBodySize, 0)
-    const reads = res.filter((r) => r.initiatorType === 'fetch' && r.startTime < w.__ready).length
+    const reads = w.__fetches.filter((t) => t < w.__ready).length
     return { ttfb: nav.responseStart, paint, lcp: w.__lcp ?? paint, ready: w.__ready, js, reads }
   })
 
@@ -83,12 +91,15 @@ export async function load(browser: Browser, base: string, path: string, cookies
         await r.continue()
       })
     }
-    await page.goto(base + path)
-    // A route measured is the route loaded, never the sign-in a session
-    // that ended sends it to.
+    const response = await page.goto(base + path)
+    // A route measured is the route loaded and drawn, never the sign-in a
+    // session that ended sends it to, nor an error a read threw, which a
+    // page's boundary draws (`data-failed`) as fast as it fails.
     const landed = new URL(page.url()).pathname
     if (landed !== path) throw new Error(`${path} loaded ${landed} instead`)
+    if (!response?.ok()) throw new Error(`${path} answered ${response?.status()}`)
     await page.locator('html[data-hydrated]').waitFor({ timeout: 30_000 })
+    if (await page.locator('[data-failed]').count()) throw new Error(`${path} drew an error: ${await page.locator('[data-failed]').first().innerText()}`)
     await page.waitForLoadState('load')
     return await read(page)
   } finally {

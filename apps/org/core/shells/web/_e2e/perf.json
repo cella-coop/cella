@@ -2,6 +2,6 @@
   "sign-in": { "ready": 600, "js": 2150000, "reads": 0 },
   "home": { "ready": 1200, "js": 2160000, "reads": 0 },
   "list": { "ready": 1300, "js": 2160000, "reads": 0 },
-  "record": { "ready": 1500, "js": 2350000, "reads": 1 },
+  "record": { "ready": 1500, "js": 2350000, "reads": 2 },
   "settings": { "ready": 1000, "js": 2150000, "reads": 0 }
 }

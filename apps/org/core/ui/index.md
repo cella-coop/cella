@@ -1502,6 +1502,12 @@ it saves that differ from their values in force (`posted`), so one
 left as it is never posts and a contact detail never set stays unset.
 Each write has one post in flight at a time: a commit made while it
 posts waits for it to settle, then sends the values as they stand.
+A kit test drives this queue itself (`SettingsState` through the
+page's `WriteState`, `ts/_tests/saves.test.ts`): a setting turned
+back while its save flies is sent again once that save stands, a save
+lost on the way leaves its field saying so and sends nothing more of
+its write until a reload, and an edit waiting when the page moves on
+is dropped, never sent to the record now open.
 Under the field, in a quiet line, a mark says how the commit went,
 announced as it changes (`aria-live`): Saving… while it posts, a brief
 Saved once it settles, or Not saved and the refusal's reason, the

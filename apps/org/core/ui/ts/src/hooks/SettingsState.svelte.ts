@@ -1,6 +1,12 @@
 import { direct, posted, proposal, saving, type Decider, type Proposal, type Setting } from '../models/settings.ts'
 import { BUSY } from '../models/intent.ts'
-import { took, type Answer } from '../post.ts'
+import { lost, took, type Answer } from '../post.ts'
+
+// Why a save after one lost on the way is not sent, as a lost one says.
+const unknown = (): string => {
+  const a = lost()
+  return ('done' in a && a.done?.reason) || 'reload the page before saving again'
+}
 import type { WriteState } from './WriteState.svelte.ts'
 import type { BasketState } from './BasketState.svelte.ts'
 
@@ -41,6 +47,8 @@ export class SettingsState {
   readonly #flying = new Set<string>()
   readonly #again = new Set<string>()
   readonly #fading = new Map<string, ReturnType<typeof setTimeout>>()
+  // The flights a save was lost on, which may yet commit.
+  readonly #unsure = new Set<string>()
 
   // `basket`, the changes to propose a settings page gathers; where there
   // are none, as on a record's page, a motion's change opens its dialog.
@@ -152,6 +160,15 @@ export class SettingsState {
     if (!changed.length) {
       return
     }
+    // A save lost on the way may still commit: none of its write is sent
+    // again until the page is loaded again, lest it be overwritten.
+    if (this.#unsure.has(flight)) {
+      for (const o of changed) {
+        delete this.typed[o.name]
+        this.#mark(o.name, { state: 'refused', reason: unknown() })
+      }
+      return
+    }
     this.#flying.add(flight)
     // The field shows what was typed at once, and says it is saving only
     // past 100 ms, so a quick save never flashes.
@@ -168,6 +185,10 @@ export class SettingsState {
       this.#flying.delete(flight)
       const stood = !!answer && took(answer)
       const reason = answer && 'done' in answer ? answer.done?.reason : undefined
+      if (answer && 'done' in answer && answer.done?.state === 'unknown') {
+        this.#unsure.add(flight)
+        this.#again.delete(flight)
+      }
       for (const o of changed) {
         const same = this.typed[o.name] === values[o.name]
         if (same) {

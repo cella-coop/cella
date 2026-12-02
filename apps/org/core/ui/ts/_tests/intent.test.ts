@@ -280,7 +280,7 @@ test('an idle element takes the value the page reads now as confirmed; one writi
   assert.equal(intent.shown.value, 'moved by another')
 })
 
-test('a write lost on the way holds back the one waiting on it, which is never sent; a write made after is', async () => {
+test('a write lost on the way holds back every write to its element until the page is loaded again, lest the lost one commit last', async () => {
   const { intent } = made()
   const first = held()
   let sent = 0
@@ -292,6 +292,7 @@ test('a write lost on the way holds back the one waiting on it, which is never s
   assert.equal(sent, 0, 'never posted while the first may still be running')
   assert.deepEqual(intent.shown, { value: 'draft', phase: 'idle', reason: 'it may have been written all the same' })
   const three = await written(intent, 'c', () => (sent++, Promise.resolve<Said>({ ok: true })), why, lost, skipped, unsure)
-  assert.deepEqual(three, { answer: { ok: true }, current: true })
-  assert.equal(sent, 1)
+  assert.deepEqual(three, { answer: lost(), current: true }, 'a write made after is held too')
+  assert.equal(sent, 0)
+  assert.equal(intent.shown.value, 'draft')
 })

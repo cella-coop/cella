@@ -134,9 +134,10 @@
   {/if}
 {/snippet}
 
-<!-- A row whose write is under way draws its value at once, pending only past 100 ms. -->
+<!-- A row whose write is under way draws its value at once, pending only past 100 ms; `writing` is a boolean of its own, so the attachment pacing it is made once per write, not again as its phase moves. -->
 {#snippet row(label: string, given: Prop)}
   {const i = $derived(given.edit && !('block' in given.edit) ? state.held(given.edit.field) : undefined)}
+  {const writing = $derived(!!i?.writing)}
   {const why = $derived(given.edit && 'field' in given.edit ? `${id}-${given.edit.field}-why` : `${id}-why`)}
   {const p = $derived(i?.writing && given.edit && !('block' in given.edit) ? intended(given, given.edit, i.value) : given)}
   {const kind = $derived(glyph(p.kind, p.lead ?? p.label))}
@@ -145,7 +146,7 @@
   {#snippet shown()}{@render value(p)}{/snippet}
   {#if p.edit}
     {#snippet editor()}{#if p.edit}<PropEdit edit={p.edit} label={p.label} intent={state.intent} />{/if}{/snippet}
-    <li {@attach pending(!!i?.writing)}>
+    <li {@attach pending(writing)}>
       <Field bare live {label} {icon} {lead} href={p.href} {editor} open={state.fresh === p.label} onclose={() => (state.fresh = null)} children={shown} />
       {#if i?.reason && !i.writing}
         <!-- Its last write did not stand: the row shows the value in force again, and why behind a mark. -->

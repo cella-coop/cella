@@ -58,6 +58,9 @@ export class Intent<T> {
   // The write under way on the element, if one is: its post, settled or
   // not; `written` posts one at a time.
   flight: Promise<unknown> | null = null
+  // Whether a write to it was lost on the way, and may yet commit: no
+  // write to it is posted again until the page is loaded again.
+  unsure = false
 
   // `still` says whether the reader prefers reduced motion, so a pending
   // state never moves; `change` hears every change of what is shown.
@@ -149,10 +152,10 @@ export class Intent<T> {
 // `current` is false, so the caller shows no outcome of it; where it
 // stood, it is what the element returns to should the newer write not.
 // A write whose outcome is `unsure`, lost on the way or never answered,
-// may still be running on the server: the write waiting on it is never
-// posted, lest it commit first and be overwritten, and is answered as
-// lost itself, the element returning to its last confirmed value and
-// asking for a reload. A write made after that is posted as any.
+// may still be running on the server: from then until the page is
+// loaded again, no write to the element is posted, lest it commit first
+// and be overwritten; each is answered as lost itself, the element
+// returning to its last confirmed value and asking for a reload.
 export async function written<T, A>(
   intent: Intent<T>,
   value: T,
@@ -163,16 +166,19 @@ export async function written<T, A>(
   unsure: (answer: A) => boolean,
 ): Promise<{ answer: A; current: boolean }> {
   const write = intent.start(value)
+  const held = () => {
+    const answer = lost(undefined)
+    intent.settle(write, why(answer))
+    return { answer, current: true }
+  }
   while (intent.flight) {
-    const before = await intent.flight
+    await intent.flight
     if (!intent.current(write)) {
       return { answer: skipped(), current: false }
     }
-    if (unsure(before as A)) {
-      const answer = lost(undefined)
-      intent.settle(write, why(answer))
-      return { answer, current: true }
-    }
+  }
+  if (intent.unsure) {
+    return held()
   }
   const flight = posting()
     .catch(lost)
@@ -181,6 +187,9 @@ export async function written<T, A>(
     })
   intent.flight = flight
   const answer = await flight
+  if (unsure(answer)) {
+    intent.unsure = true
+  }
   const said = why(answer)
   const current = intent.settle(write, said)
   if (!current && said === null) {

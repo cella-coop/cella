@@ -16,7 +16,7 @@
 
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
@@ -103,20 +103,28 @@ export function guarded(repo) {
     // the op (below), or core's: core's authority guards every op with a
     // power, reading no op's request. Elsewhere it is refused, so every
     // guard on another slice's op names that op.
-    for (const m of text.matchAll(/insert\s+into\s+(?:"?cella"?)\.(?:"?guard"?)\b([^;]*);/gi)) {
+    for (const m of text.matchAll(/insert\s+into\s+"?cella"?\s*\.\s*"?guard"?(?=[\s(])([^;]*);/gi)) {
       const read = /^\s*\(([^)]*)\)\s*values([^;]*)$/i.exec(m[1])
       const literal = read && rows(read[2]).every((r) => r.length === read[1].split(',').length)
-      // Inside a function's body: a `$` one still open, or a `BEGIN ATOMIC`
+      // Inside a function's body: a `$$` one still open, or a `BEGIN ATOMIC`
       // one whose `END;` has not come.
       const before = text.slice(0, m.index)
       const opened = [...before.matchAll(/create\s+(?:or\s+replace\s+)?function\b/gi)].pop()
       const atomic = opened && /begin\s+atomic/i.test(before.slice(opened.index)) && !/\bend\s*;/i.test(before.slice(opened.index))
       const helper = (before.match(/\$\$/g) ?? []).length % 2 === 1 || atomic
-      if (!literal && !helper && !/apps\/org\/core\//.test(file.split(sep).join('/'))) {
+      // An op it names as a literal, as a helper's body may, is its file's
+      // slice's to guard on.
+      const by = /apps\/org\/core\//.test(file.split(sep).join('/')) ? null : owner(relative(repo, file))
+      for (const [, op] of literal ? [] : m[1].matchAll(/'([a-z-]+:[a-z-]+:[a-z-]+)'/g)) {
+        if (by && feat(op) !== by) {
+          out.push({ op, by, how: 'guards on' })
+        }
+      }
+      if (!literal && !helper && by) {
         out.push({ unread: `${relative(repo, file)} registers a guard by ${m[1].trim().split(/\s+/).slice(0, 6).join(' ')} …, which the check cannot read; a guard outside core names its op, its function and its owner as literals in VALUES` })
       }
     }
-    for (const m of text.matchAll(/insert\s+into\s+(?:"?cella"?)\.(?:"?guard"?)\s*\(([^)]*)\)\s*values([^;]*);/gi)) {
+    for (const m of text.matchAll(/insert\s+into\s+"?cella"?\s*\.\s*"?guard"?(?=[\s(])\s*\(([^)]*)\)\s*values([^;]*);/gi)) {
       const cols = m[1].split(',').map((c) => c.trim().replaceAll('"', '').toLowerCase())
       for (const row of rows(m[2])) {
         const op = row[cols.indexOf('op')]
@@ -286,12 +294,38 @@ export function read(repo) {
     const t = op && value(op) && checker.getTypeAtLocation(value(op))
     return req && value(req) && t?.isStringLiteral() && OP.test(t.value) ? { op: t.value, request: value(req) } : null
   }
-  // Whether an object literal is a slice its file exports: `export const
-  // slice = { … }`.
-  const exported = (o) => {
-    const d = o.parent
-    return ts.isVariableDeclaration(d) && d.initializer === o && d.name.getText() === 'slice' && ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Export
+  // The slices the packages mount: each `slice` its package's `./api`
+  // exports, and each namespace part's, as the registry mounts them.
+  const mounted = new Set()
+  const sliceOf = (module) => {
+    for (const e of module ? checker.getExportsOfModule(module) : []) {
+      const s = e.getFlags() & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(e) : e
+      if (e.getName() === 'slice') {
+        for (const d of s.getDeclarations() ?? []) {
+          if (ts.isVariableDeclaration(d) && d.initializer && ts.isObjectLiteralExpression(d.initializer)) {
+            mounted.add(d.initializer)
+          }
+        }
+      } else if (s.getFlags() & ts.SymbolFlags.ValueModule && s !== module) {
+        for (const p of checker.getExportsOfModule(s).filter((x) => x.getName() === 'slice')) {
+          const ps = p.getFlags() & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(p) : p
+          for (const d of ps.getDeclarations() ?? []) {
+            if (ts.isVariableDeclaration(d) && d.initializer && ts.isObjectLiteralExpression(d.initializer)) {
+              mounted.add(d.initializer)
+            }
+          }
+        }
+      }
+    }
   }
+  for (const manifest of walk(join(repo, 'apps/org'), (p) => p.endsWith('package.json'))) {
+    const api = JSON.parse(readFileSync(manifest, 'utf8')).exports?.['./api']
+    const sf = typeof api === 'string' ? program.getSourceFile(join(dirname(manifest), api)) : undefined
+    if (sf) {
+      sliceOf(checker.getSymbolAtLocation(sf))
+    }
+  }
+  const exported = (o) => mounted.has(o)
   // An op's request as one place reads it, member by member.
   const request = (op, type, node, path, sf) => {
     const flat = type.getFlags() & ts.TypeFlags.Object && !checker.isArrayType(type) ? members(ts, checker, type, node) : [['', spell(ts, checker, type, node)]]

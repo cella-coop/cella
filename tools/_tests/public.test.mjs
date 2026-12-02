@@ -25,6 +25,9 @@ function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assig
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), text)
   }
+  for (const dir of ['apps/org/feats/task/core/ts', 'apps/org/grafts/report-task/ts']) {
+    write(`${dir}/package.json`, JSON.stringify({ name: dir, exports: { './api': './src/api/index.ts' } }))
+  }
   write('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, noEmit: true, allowImportingTsExtensions: true, module: 'esnext', moduleResolution: 'bundler' } }))
   write(
     'apps/org/feats/task/core/ts/src/api/index.ts',
@@ -146,6 +149,21 @@ test('a helper’s guard is its own slice’s, whoever calls it and wherever its
   assert.deepEqual(fingerprint(repo).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (audit guards on it)'])
 })
 
+test('a helper naming an op in its own body guards on it, and a quoted guard table is read', () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  write('apps/org/grafts/report-task/sql/001-report-task.sql', "CREATE FUNCTION report_task.attach() RETURNS void LANGUAGE sql\nBEGIN ATOMIC\n  INSERT INTO cella.guard (op, fn, owner) SELECT 'task:task:create', 'report_task.creates(jsonb)', 'report-task';\nEND;\nSELECT report_task.attach();\n")
+  assert.deepEqual(fingerprint(repo).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (report-task guards on it)'])
+  const quoted = tree()
+  quoted.write('apps/org/grafts/report-task/sql/002-more.sql', 'INSERT INTO "cella"."guard" (op, fn, owner) SELECT p.op, \'report_task.all(jsonb)\', \'report-task\' FROM cella.power p;\n')
+  assert.match(fingerprint(quoted.repo).problems.join('\n'), /002-more.sql registers a guard .*which the check cannot read/)
+})
+
+test('a slice the package does not export marks nothing', () => {
+  const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
+  write('apps/org/feats/task/core/ts/src/api/unused.ts', "export const slice = { name: 'task', public: ['task:task:create'] }\n")
+  assert.match(fingerprint(repo).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
+})
+
 test('a public list outside the slice its file exports marks nothing', () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
@@ -174,6 +192,7 @@ test('a new public op is an expansion even where its request has no member', () 
 test('a mark outside its op’s feat, and a public op nothing reads, are refused', () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close', 'task:task:assign', 'task:task:drop'" })
   write('apps/org/grafts/report-task/ts/src/api/other.ts', "export const slice = { name: 'report-task', public: ['task:task:close'] }\n")
+  write('apps/org/grafts/report-task/ts/package.json', JSON.stringify({ name: 'report-task', exports: { './api': './src/api/other.ts' } }))
   const { problems } = fingerprint(repo)
   assert.match(problems.join('\n'), /report-task\/ts\/src\/api\/other.ts marks task:task:close public, which is task's to mark/)
   assert.match(problems.join('\n'), /task:task:drop is marked public, but no action or handler reads it/)

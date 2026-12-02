@@ -3,8 +3,8 @@
   import { useWrites } from '../hooks/useWrites.ts'
   import type { IntentState } from '../hooks/IntentState.svelte.ts'
   import { took } from '../post.ts'
-  import { stash, unstash, propertyDraftId } from '../hooks/drafts.svelte.ts'
-  import { editValue, type Edit, type Editor } from '../models/view.ts'
+  import { peek, stash, unstash, propertyDraftId } from '../hooks/drafts.svelte.ts'
+  import { editValue, spoken, type Edit, type Editor } from '../models/view.ts'
   import DateField from './DateField.svelte'
   import IconGrid from './IconGrid.svelte'
   import Pick from './Pick.svelte'
@@ -36,12 +36,22 @@
     const write = e.writes?.[value] ?? e.write
     const fields: [string, string][] = [[e.field, value], ...(e.extra ?? [])]
     const id = propertyDraftId(writes.actor, writes.copy, location.pathname, e.field)
-    // The element's intent: while a write to it is under way, the editor
-    // shows that write's value, and the value a draft replaces is the one
-    // last confirmed.
+    // The element's intent, this page's field's: while a write to it is
+    // under way, the editor shows that write's value, and the value a draft
+    // replaces is the one last confirmed, taken again as the write leaves,
+    // since a write before it may have stood meanwhile. The write goes to
+    // the record it was made on, by the route the page was on then, even
+    // where it waits for one before it and the page has moved on since.
     const held = intent?.(e.field, editValue(e))
-    const tok = stash(id, write, fields, held?.writing ? String(held.intent.confirmed) : editValue(e))
-    const posting = () => writes.send(write, fields)
+    const was = () => (held?.writing ? spoken(e, String(held.intent.confirmed)) : editValue(e))
+    let tok = stash(id, write, fields, was())
+    const route = writes.route
+    const posting = () => {
+      if (held && peek(id)?.token === tok) {
+        tok = stash(id, write, fields, was())
+      }
+      return writes.send(write, fields, undefined, undefined, route)
+    }
     const { answer, current } = held
       ? await writes.intend(held, value, posting)
       : { answer: await writes.shown(posting()), current: true }

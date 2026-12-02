@@ -113,9 +113,9 @@ export class WriteState {
     return this.#route()
   }
 
-  // Signs and posts a write whose first post is `start`.
-  async post(start: () => Promise<Answer>): Promise<Answer> {
-    const r = this.route
+  // Signs and posts a write whose first post is `start`, through the route
+  // the page is on, or `r`, the one it was on when the write was made.
+  async post(start: () => Promise<Answer>, r: Route = this.route): Promise<Answer> {
     const answer = await post(start, (run, proof) => r.prove(run, proof).updates(...r.touched))
     if (took(answer) || ('done' in answer && answer.done && ['refused', 'pending'].includes(answer.done.state))) {
       await r.after()
@@ -126,14 +126,13 @@ export class WriteState {
   // A write the page's script posts, as a drop does; one the server
   // answers before any signature changed nothing, but the page reads
   // again so what it moved goes back.
-  async send(write: string, fields: [string, string][], id?: string, collection?: string): Promise<Answer> {
+  async send(write: string, fields: [string, string][], id?: string, collection?: string, r: Route = this.route): Promise<Answer> {
     let first = true
-    const r = this.route
     const answer = await this.post(async () => {
       const a = await r.send(write, fields, id, collection).updates()
       first = first && !('sign' in a)
       return a
-    })
+    }, r)
     if (first && !took(answer)) {
       await r.again()
     }

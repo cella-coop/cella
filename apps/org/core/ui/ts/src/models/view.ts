@@ -88,6 +88,10 @@ export interface Edit {
 // says whether the field moved under a kept draft meanwhile.
 export const editValue = (e: Edit): string => (Array.isArray(e.current) ? e.current.join(', ') : (e.current ?? ''))
 
+// A value as an edit posts it, said as `editValue` says what it holds: a
+// multiple choice posted joined by commas reads joined by comma and space.
+export const spoken = (e: Edit, value: string): string => (e.multi ? value.split(',').map((v) => v.trim()).filter(Boolean).join(', ') : value)
+
 // A property as a write under way would leave it, `value` as its edit
 // posts it, drawn at once while the write waits: the people chosen, a
 // lifecycle's state as it is, other choices by their labels, a day or

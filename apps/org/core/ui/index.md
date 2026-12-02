@@ -1654,7 +1654,11 @@ no stale run holds one of the server's slots until it times out. An
 answer to a write superseded while it flew is ignored, its outcome
 never shown, though where it stood it is what the element returns to
 should the newer write not. A property's popover opens on the value
-intended, so a choice made next builds on it. A first post that got no answer is sent once
+intended, so a choice made next builds on it. A property's intent is its
+page's and field's, and its write goes to the record it was made on, by
+the route the page was on then, however long it waits; its kept draft
+takes the value last confirmed again as it leaves, so a reload after a
+write before it stood still replays it. A first post that got no answer is sent once
 more (`retried`): a command names the state it sets, and its first post
 commits nothing until its proof comes, so the second send never writes
 twice; a proof is never sent again.

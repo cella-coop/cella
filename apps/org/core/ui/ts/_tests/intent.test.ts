@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUSY, Intent, MOTION, busy, moving, retried, written, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
-import { intended, type Edit, type Prop } from '../src/models/view.ts'
+import { editValue, intended, spoken, type Edit, type Prop } from '../src/models/view.ts'
 import { pending } from '../src/attachments/pending.ts'
 
 // A clock a test moves by hand.
@@ -256,4 +256,12 @@ test("a write's first post that got no answer is sent once more, and only once",
   assert.equal(sent, 2)
   sent = 0
   assert.equal(await retried(() => Promise.resolve(++sent)), 1, 'an answered post is sent once')
+})
+
+test('a value posted is said as its edit says what it holds, so a kept draft compares with the page', () => {
+  const crew: Edit = { kind: 'pick', write: 'crew', field: 'crew', multi: true, current: ['a@x', 'b@x'] }
+  assert.equal(spoken(crew, 'a@x,b@x'), editValue(crew))
+  assert.equal(spoken(crew, editValue(crew)), editValue(crew))
+  const title: Edit = { kind: 'text', write: 'set', field: 'title', current: 'Ploughs, harrows' }
+  assert.equal(spoken(title, 'Ploughs, harrows'), editValue(title), 'a text keeps its commas')
 })

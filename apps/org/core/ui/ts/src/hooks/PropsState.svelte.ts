@@ -1,9 +1,13 @@
 import { IntentState } from './IntentState.svelte.ts'
 
+// A field of the page the browser is on, so an intent made on one record
+// is never drawn on the next the drawer opens.
+const here = (field: string) => `${typeof location === 'undefined' ? '' : location.pathname} ${field}`
+
 // The drawer's properties: which empty ones the reader asked for under
 // Add property, the one whose popover opens as it is added, and each
-// edited property's intent, by its field, which its row draws while its
-// write is under way.
+// edited property's intent, by its page and field, which its row draws
+// while its write is under way.
 export class PropsState {
   added: string[] = $state([])
   fresh: string | null = $state(null)
@@ -14,7 +18,10 @@ export class PropsState {
     this.fresh = label
   }
 
-  // A field's intent, made the first time a write is made to it, from the
-  // value it held then.
-  intent = (field: string, confirmed: string): IntentState<string> => (this.intents[field] ??= new IntentState(confirmed))
+  // A field's intent on this page, made the first time a write is made to
+  // it, from the value it held then.
+  intent = (field: string, confirmed: string): IntentState<string> => (this.intents[here(field)] ??= new IntentState(confirmed))
+
+  // A field's intent on this page, if a write was ever made to it.
+  held = (field: string): IntentState<string> | undefined => this.intents[here(field)]
 }

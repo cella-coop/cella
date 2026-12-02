@@ -136,7 +136,7 @@
 
 <!-- A row whose write is under way draws its value at once, pending only past 100 ms. -->
 {#snippet row(label: string, given: Prop)}
-  {const i = $derived(given.edit && !('block' in given.edit) ? state.intents[given.edit.field] : undefined)}
+  {const i = $derived(given.edit && !('block' in given.edit) ? state.held(given.edit.field) : undefined)}
   {const why = $derived(given.edit && 'field' in given.edit ? `${id}-${given.edit.field}-why` : `${id}-why`)}
   {const p = $derived(i?.writing && given.edit && !('block' in given.edit) ? intended(given, given.edit, i.value) : given)}
   {const kind = $derived(glyph(p.kind, p.lead ?? p.label))}

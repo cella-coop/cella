@@ -365,6 +365,44 @@ const literalTone = (expr) => {
   return /(["'])[^"']*\1/.test(stripped) || (stripped.match(/`[^`]*`/g) ?? []).some((t) => !t.includes('${'))
 }
 
+// A write answers with immediate intent (architecture's immediate
+// intent): nothing holds the UI while a write waits, and its pending
+// state shows only past 100 ms, which the kit's `pending` attachment
+// paces. So no element anywhere is `disabled` or `inert` by a write's
+// waiting state, and none sets `aria-busy` by it directly, the moment
+// the write leaves; and a slice writes only through the kit's write
+// path, `Form` and `useWrites`, never by a request of its own. A waiting
+// state is read by its name, `pending`, `busy`, `saving`, `posting`,
+// `sending`, `submitting`, `proposing` or `writing`: a flag named
+// otherwise is not seen.
+const waiting = /\b(pending|busy|saving|posting|sending|submitting|proposing|writing)\b/
+const sliceSource = /^apps\/[^/]+\/(feats|grafts|plugins|core\/feats|core\/grafts)\//
+export function holding(path, text) {
+  const out = []
+  if (path.endsWith('.svelte')) {
+    const lined = linedMarkup(text)
+    for (const m of lined.matchAll(/\s(disabled|inert|aria-busy)=\{/g)) {
+      const open = m.index + m[0].length - 1
+      const inner = lined.slice(open + 1, ending(lined, open, '}')).trim()
+      if (!waiting.test(inner)) {
+        continue
+      }
+      const at = `${path}:${lineAt(lined, m.index + 1)}`
+      out.push(
+        m[1] === 'aria-busy'
+          ? `${at}: sets aria-busy={${inner}} the moment its write leaves; a write is pending only past 100 ms: attach the kit's pending(${inner})`
+          : `${at}: holds the UI by ${m[1]}={${inner}} while a write waits; nothing blocks: the write shows its intent at once through the kit's write path`,
+      )
+    }
+  }
+  if (sliceSource.test(path) && (path.endsWith('.svelte') || client.test(path))) {
+    for (const m of text.matchAll(/\b(fetch|sendBeacon)\s*\(|\bXMLHttpRequest\b/g)) {
+      out.push(`${path}:${lineAt(text, m.index)}: requests by ${m[1] ?? 'XMLHttpRequest'} outside the kit; a slice reads through its queries and writes through the kit's write path, @cella/org-ui's Form or useWrites`)
+    }
+  }
+  return out
+}
+
 // The problems of one source file. `path` is relative to the repository;
 // `ui` says whether it sits in the UI core.
 export function problems(path, text, ui) {
@@ -387,6 +425,7 @@ export function problems(path, text, ui) {
     out.push(`${path}: writes the $state field ${field} in an $effect; derive it with $derived, or set what only the browser holds in onMount or afterNavigate`)
   }
   out.push(...legacy(path, text))
+  out.push(...holding(path, text))
   const route = path.match(routed)
   if (route && route[4]) {
     out.push(`${path}: is a route's server load or actions; read through a query and write through a form in src/lib/remote, redirect in the server hook, or serve a +server.ts endpoint`)

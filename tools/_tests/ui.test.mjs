@@ -589,3 +589,29 @@ test('a block the layout check cannot read on the overview is refused', () => {
   const elsewhere = layouts(owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, body: Body, blocks: [Missing] }`))
   assert.match(elsewhere[0], /places Missing on the invoices page's overview, which the layout check cannot read/)
 })
+
+test('a write that blocks the UI is refused: a form or page held by its waiting state, or aria-busy set the moment it leaves', () => {
+  const kit = 'apps/org/core/ui/ts/src/components/Send.svelte'
+  const held = problems(kit, component('', '<fieldset disabled={form.pending}><button aria-busy={state.saving}>Send</button></fieldset>\n<main inert={busy}></main>'), true)
+  assert.equal(held.length, 3, held.join('\n'))
+  assert.match(held[0], /Send\.svelte:5: holds the UI by disabled=\{form\.pending\} while a write waits; nothing blocks/)
+  assert.match(held[1], /sets aria-busy=\{state\.saving\} the moment its write leaves; a write is pending only past 100 ms: attach the kit's pending/)
+  assert.match(held[2], /holds the UI by inert=\{busy\}/)
+  // Paced by the kit's attachment, disabled for what is not a wait, or a
+  // Button told its write is under way: each passes.
+  const paced = component('', '<button {@attach pending(form.pending)} disabled={rich.blank}>Send</button>\n<div aria-busy={navigating.to !== null}></div>')
+  assert.deepEqual(problems(kit, paced, true), [])
+  assert.deepEqual(problems(block, component(`  import { Button } from '@cella/org-ui'`, '<Button busy={state.saving}>Save</Button>'), false), [])
+})
+
+test("a slice's request outside the kit's write path is refused; the kit and core's libraries may make one", () => {
+  const hook = 'apps/org/feats/invoice/core/ts/src/hooks/IssueState.svelte.ts'
+  for (const call of ["await fetch('/invoice/issue', { method: 'POST' })", 'navigator.sendBeacon(url, body)', 'new XMLHttpRequest()']) {
+    const found = problems(hook, `export class IssueState {\n  issue = async () => {\n    ${call}\n  }\n}\n`, false)
+    assert.equal(found.length, 1, found.join('\n'))
+    assert.match(found[0], /IssueState\.svelte\.ts:3: requests by (fetch|sendBeacon|XMLHttpRequest) outside the kit; a slice reads through its queries and writes through the kit's write path/)
+  }
+  assert.match(problems('apps/org/plugins/task-meeting/ts/src/app/Tab.svelte', component("  const go = () => fetch('/x')"), false)[0], /requests by fetch outside the kit/)
+  assert.deepEqual(problems('apps/org/core/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read = () => fetch('/x')\n}\n", true), [])
+  assert.deepEqual(problems('apps/org/core/body/ts/src/hooks/LiveState.svelte.ts', "export const save = () => fetch('/x', { method: 'POST' })\n", false), [])
+})

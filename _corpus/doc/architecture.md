@@ -322,7 +322,7 @@ its public models and its api.**
 - *proposed* (`feat-check`): calls take and return arrays.
 - *proposed* (`feat-check`): every call has one result shape: what
   applied, and what was refused with its reason and fix.
-- *accepted* (`ui-check`): **a write answers with immediate intent**
+- *enforced* (`ui-check`): **a write answers with immediate intent**
   ([immediate intent](#immediate-intent)). The element shows the
   write's intended result at once; it says it is pending, by
   `aria-busy`, only past 100 ms, and moves only past 400 ms, never
@@ -331,7 +331,11 @@ its public models and its api.**
   confirmed state and says why, in the guard's words. A command sends
   the state it sets, never a delta, so a retry is safe; a newer write
   to the same element aborts the one before, and a late answer is
-  ignored.
+  ignored. `ui-check` refuses an element held, `disabled` or `inert`,
+  by a write's waiting state, `aria-busy` set by it the moment the
+  write leaves, and a slice's request outside the kit's write path; it
+  reads a waiting state by its name, and the kit's own tests hold the
+  pacing, the restoring, the abort and the retry.
 
 ### IV. Composition
 

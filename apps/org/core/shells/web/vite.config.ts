@@ -71,7 +71,7 @@ export default defineConfig({
             { name: 'styles', test: /\.svelte\?svelte&type=style/, priority: 3 },
             { name: 'icons', test: (id: string) => /\/phosphor-svelte\/lib\//.test(id) && !curated.has(id.match(/\/lib\/(\w+)\.svelte/)?.[1] ?? ''), priority: 2 },
             { name: 'kit', test: /\/apps\/org\/core\/(ui|actions|sign)\/ts\/src\/|\/packages\/brand\//, priority: 1 },
-            { name: 'slices', test: /\/apps\/org\/.*\/src\/app\/[^/]+\.ts$/, priority: 1 },
+            { name: 'slices', test: /\/apps\/org\/.*\/(src\/app|client\/api\/views)\/[^/]+\.ts$/, priority: 1 },
           ],
         },
       },

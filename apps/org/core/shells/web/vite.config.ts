@@ -14,8 +14,41 @@ const curated = new Set(
   [...readFileSync(new URL('../../ui/ts/src/record-icons.ts', import.meta.url), 'utf8').matchAll(/import\('phosphor-svelte\/lib\/(\w+)'\)/g)].map((m) => m[1]),
 )
 
+// The weights `Icon` draws (`weights.ts`), of the six each Phosphor icon
+// holds.
+const drawn = new Set(
+  [...(readFileSync(new URL('../../ui/ts/src/weights.ts', import.meta.url), 'utf8').match(/weights = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]),
+)
+
+// A Phosphor icon's paths in one weight: from its `{#if weight === "bold"}`
+// or `{:else if weight === "fill"}` to the next branch.
+const branch = /\{(?:#if|:else if) weight === "(\w+)"\}([\s\S]*?)(?=\{:else)/g
+
 export default defineConfig({
   plugins: [
+    // Each Phosphor icon holds its paths in six weights and draws the one
+    // asked for; the app asks for three (`weights.ts`). Every icon keeps
+    // those three alone, on the server and in the browser, so a page's
+    // icons weigh half what they would, each drawn as before: a kept
+    // weight's paths are Phosphor's own, untouched. An icon not shaped so,
+    // six weights each in its branch, fails the build rather than keeping
+    // them all or drawing none.
+    {
+      name: 'cella:phosphor-weights',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!/\/phosphor-svelte\/lib\/\w+\.svelte$/.test(id) || !code.includes('<svg')) return
+        const branches = [...code.matchAll(branch)]
+        const weights = branches.map((b) => b[1])
+        if (drawn.size === 0 || weights.length !== 6 || [...drawn].some((w) => !weights.includes(w))) {
+          throw new Error(`${id}: a Phosphor icon holds six weights, ${[...drawn].join(', ')} among them; this one holds ${weights.join(', ') || 'none'}`)
+        }
+        const kept = branches.filter((b) => drawn.has(b[1])).map((b, i) => `{${i === 0 ? '#if' : ':else if'} weight === "${b[1]}"}${b[2]}`)
+        const first = branches[0]
+        const last = branches[branches.length - 1]
+        return { code: code.slice(0, first.index) + kept.join('') + code.slice(last.index + last[0].length), map: null }
+      },
+    },
     // Remote functions and async Svelte, both experimental: svelte and the
     // kit are pinned to exact versions in package.json.
     sveltekit({

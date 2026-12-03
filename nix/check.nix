@@ -43,15 +43,18 @@ let
   # Postgres's rules on the visiting host, in order, each its fields; the
   # first that matches a connection decides it, so the front's and the
   # copies' must come before any rule that may match other users (`all`,
-  # a group's `+`, a file's `@`, a regex's `/`, a list's `,`), which
-  # would decide first.
+  # a group's `+`, a file's `@`, a regex's `/`, alone or in a list),
+  # which would decide first.
   rules = map (l: lib.filter (f: lib.isString f && f != "") (builtins.split "[[:space:]]+" l))
     (lib.filter (l: builtins.match "[[:space:]]*(#.*)?" l == null) (lib.splitString "\n" (plain visitors.services.postgresql.authentication)));
   at = rule: lib.lists.findFirstIndex (r: lib.concatStringsSep " " r == rule) null rules;
-  everyone = lib.lists.findFirstIndex (r: lib.length r > 2 && builtins.match "(all|[+@/].*|.*,.*)" (lib.elemAt r 2) != null) (lib.length rules) rules;
-  first = rule: at rule != null && at rule < everyone;
+  # A rule outside the given ones that may match another user.
+  wide = mine: r: lib.length r > 2 && !(lib.elem (lib.concatStringsSep " " r) mine)
+    && lib.any (u: builtins.match "(all|[+@/].*)" u != null) (lib.splitString "," (lib.elemAt r 2));
+  everyone = mine: lib.lists.findFirstIndex (wide mine) (lib.length rules) rules;
+  first = mine: rule: at rule != null && at rule < everyone mine;
   # And among themselves in the order given, each allow before its reject.
-  ordered = rules: lib.all first rules && lib.all (i: at (lib.elemAt rules i) < at (lib.elemAt rules (i + 1))) (lib.range 0 (lib.length rules - 2));
+  ordered = mine: lib.all (first mine) mine && lib.all (i: at (lib.elemAt mine i) < at (lib.elemAt mine (i + 1))) (lib.range 0 (lib.length mine - 2));
   backup = scope.systemd.services.cella-backup;
 
   facts = holds scope ++ holds demo ++ holds visitors

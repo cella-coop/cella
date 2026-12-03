@@ -9,14 +9,14 @@ export const contract: Record<string, Query> = {
     view: 'returns.distributions',
     published: true,
     by: [],
-    columns: ['id', 'year', 'surplus', 'basis', 'approved', 'distributed', 'circle'],
+    columns: ['id', 'year', 'surplus', 'basis', 'approved', 'distributed', 'circle', 'currency'],
     order: [],
   },
   shares: {
     view: 'returns.shares',
     published: true,
     by: [],
-    columns: ['distribution', 'kind', 'percent', 'amount', 'circle'],
+    columns: ['distribution', 'kind', 'percent', 'amount', 'circle', 'currency'],
     order: [],
   },
   terms_adopted: {
@@ -30,7 +30,7 @@ export const contract: Record<string, Query> = {
     view: 'returns.parts',
     published: true,
     by: [],
-    columns: ['distribution', 'basis', 'workers', 'quantity', 'amount'],
+    columns: ['distribution', 'basis', 'workers', 'quantity', 'amount', 'currency'],
     order: ['distribution', 'basis'],
   },
 }

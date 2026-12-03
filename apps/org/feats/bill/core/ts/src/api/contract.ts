@@ -9,14 +9,14 @@ export const contract: Record<string, Query> = {
     view: 'bill.bills',
     published: true,
     by: [],
-    columns: ['id', 'supplier', 'reference', 'issued', 'due', 'category', 'net', 'vat', 'total', 'status', 'recorded', 'approved', 'paid', 'circle'],
+    columns: ['id', 'supplier', 'reference', 'issued', 'due', 'category', 'net', 'vat', 'total', 'status', 'recorded', 'approved', 'paid', 'circle', 'currency'],
     order: [],
   },
   taxes: {
     view: 'bill.taxes',
     published: true,
     by: [],
-    columns: ['bill', 'rate', 'base', 'tax', 'circle'],
+    columns: ['bill', 'rate', 'base', 'tax', 'circle', 'currency'],
     order: [],
   },
 }

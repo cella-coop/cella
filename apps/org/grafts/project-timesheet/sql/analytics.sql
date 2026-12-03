@@ -78,3 +78,14 @@ JOIN timesheet.entry e ON e.id = b.entry
 GROUP BY b.project, e.member, e.circle;
 COMMENT ON VIEW project_timesheet.forecasts_contributions IS 'audience: contributions to project_timesheet.forecasts, read by timesheet';
 COMMENT ON COLUMN project_timesheet.forecasts_contributions.person IS 'personal: whose time it is, which only the port reads';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN project_timesheet.months.spent IS 'money: base';
+COMMENT ON COLUMN project_timesheet.months.cost IS 'money: base';
+COMMENT ON COLUMN project_timesheet.forecasts.budget IS 'money: base';
+COMMENT ON COLUMN project_timesheet.forecasts.spent IS 'money: base';
+COMMENT ON COLUMN project_timesheet.forecasts.cost IS 'money: base';
+COMMENT ON COLUMN project_timesheet.forecasts.forecast IS 'money: base';
+COMMENT ON COLUMN project_timesheet.rates.hourly IS 'money: base';
+COMMENT ON COLUMN project_timesheet.costs.hourly IS 'money: base';

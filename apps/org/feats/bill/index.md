@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its

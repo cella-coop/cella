@@ -12,3 +12,8 @@ FROM transaction.entry e
 JOIN transaction.line l ON l.entry = e.id
 GROUP BY to_char(e.date, 'YYYY-MM');
 COMMENT ON VIEW transaction.months IS 'audience: shared by month';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN transaction.months.debit IS 'money: base';
+COMMENT ON COLUMN transaction.months.credit IS 'money: base';

@@ -16,3 +16,7 @@ JOIN invoice.invoice i ON i.id = c.invoice
 WHERE i.currency = cella.base()
 GROUP BY c.project;
 COMMENT ON VIEW invoice_project.totals IS 'audience: shared by project';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN invoice_project.totals.net IS 'money: base';

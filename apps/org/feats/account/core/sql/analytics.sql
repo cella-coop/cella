@@ -62,3 +62,7 @@ FROM expanded e
 JOIN account.rubric r ON r.id = e.part AND r.kind = 'line'
 GROUP BY e.sheet, e.total, e.part;
 COMMENT ON VIEW account.totals IS 'audience: shared by sheet, total, line';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN account.capital_terms.share IS 'money: base';

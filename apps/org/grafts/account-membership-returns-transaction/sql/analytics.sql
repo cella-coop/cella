@@ -7,10 +7,11 @@
 -- like.
 CREATE VIEW account_membership_returns_transaction.credits AS
 SELECT c.distribution, count(*)::bigint AS members, coalesce(sum(c.shares), 0)::bigint AS shares,
-       coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount, max(c.until) AS until
+       coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount, max(c.until) AS until, c.currency::text AS currency
 FROM account_membership_returns_transaction.credit c
-GROUP BY c.distribution;
-COMMENT ON VIEW account_membership_returns_transaction.credits IS 'audience: shared by distribution';
+GROUP BY c.distribution, c.currency::text;
+COMMENT ON VIEW account_membership_returns_transaction.credits IS 'audience: shared by distribution, currency';
+COMMENT ON COLUMN account_membership_returns_transaction.credits.amount IS 'money: currency';
 
 -- What each distribution's entry and the credits that follow it posted,
 -- by account: a member's capital account is summed into its parent's
@@ -35,8 +36,13 @@ COMMENT ON COLUMN account_membership_returns_transaction.posted.code IS 'not per
 -- withhold one too few members or one or two of them take, and no report
 -- reads.
 CREATE VIEW account_membership_returns_transaction.credits_contributions AS
-SELECT c.distribution, c.member AS person, c.circle, coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount
+SELECT c.distribution, c.currency::text AS currency, c.member AS person, c.circle, coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount
 FROM account_membership_returns_transaction.credit c
-GROUP BY c.distribution, c.member, c.circle;
+GROUP BY c.distribution, c.currency::text, c.member, c.circle;
 COMMENT ON VIEW account_membership_returns_transaction.credits_contributions IS 'audience: contributions to account_membership_returns_transaction.credits, read by account';
 COMMENT ON COLUMN account_membership_returns_transaction.credits_contributions.person IS 'personal: whose capital it is, which only the port reads';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN account_membership_returns_transaction.posted.debit IS 'money: base';
+COMMENT ON COLUMN account_membership_returns_transaction.posted.credit IS 'money: base';

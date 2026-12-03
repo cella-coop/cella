@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 Members' capital in the books: what a member subscribes on joining and

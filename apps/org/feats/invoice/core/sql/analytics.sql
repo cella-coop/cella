@@ -15,15 +15,21 @@ SELECT i.id, i.series, i.number, i.issued, i.due, cella.minor(i.net) AS net, cel
             WHEN p.paid < cella.minor(i.total) THEN 'partial'
             WHEN p.paid = cella.minor(i.total) THEN 'paid'
             ELSE 'overpaid' END AS state,
-       i.circle
+       i.circle, i.currency::text AS currency
 FROM invoice.invoice i
 CROSS JOIN LATERAL (
   SELECT coalesce(sum(cella.minor(x.amount)), 0)::bigint AS paid FROM invoice.payment x WHERE x.invoice = i.id
 ) p;
 COMMENT ON VIEW invoice.invoices IS 'audience: scoped by circle';
+COMMENT ON COLUMN invoice.invoices.net IS 'money: currency';
+COMMENT ON COLUMN invoice.invoices.vat IS 'money: currency';
+COMMENT ON COLUMN invoice.invoices.total IS 'money: currency';
+COMMENT ON COLUMN invoice.invoices.paid IS 'money: currency';
+COMMENT ON COLUMN invoice.invoices.owed IS 'money: currency';
+COMMENT ON COLUMN invoice.invoices.credit IS 'money: currency';
 
 CREATE VIEW invoice.taxes AS
-SELECT t.invoice, t.rate, t.base, t.tax, i.circle
+SELECT t.invoice, t.rate, t.base, t.tax, i.circle, i.currency::text AS currency
 FROM invoice.invoice i
 CROSS JOIN LATERAL (
   SELECT l.invoice, l.vat_rate AS rate, sum(cella.minor(l.amount))::bigint AS base,
@@ -33,8 +39,12 @@ CROSS JOIN LATERAL (
   GROUP BY l.invoice, l.vat_rate
 ) t;
 COMMENT ON VIEW invoice.taxes IS 'audience: scoped by circle';
+COMMENT ON COLUMN invoice.taxes.base IS 'money: currency';
+COMMENT ON COLUMN invoice.taxes.tax IS 'money: currency';
 
 CREATE VIEW invoice.payments AS
-SELECT p.id, p.invoice, p.at, cella.minor(p.amount) AS amount, p.method, p.circle
-FROM invoice.payment p;
+SELECT p.id, p.invoice, p.at, cella.minor(p.amount) AS amount, p.method, p.circle, i.currency::text AS currency
+FROM invoice.payment p
+JOIN invoice.invoice i ON i.id = p.invoice;
 COMMENT ON VIEW invoice.payments IS 'audience: scoped by circle';
+COMMENT ON COLUMN invoice.payments.amount IS 'money: currency';

@@ -30,3 +30,8 @@ WHERE e.currency = cella.base()
 GROUP BY r.project, e.member, e.circle;
 COMMENT ON VIEW expense_project.totals_contributions IS 'audience: contributions to expense_project.totals, read by expense';
 COMMENT ON COLUMN expense_project.totals_contributions.person IS 'personal: who filed it, which only the port reads';
+
+-- Amounts held to the coop's base until foreign exchange is built, which
+-- a report may sum with no currency beside them.
+COMMENT ON COLUMN expense_project.totals.approved IS 'money: base';
+COMMENT ON COLUMN expense_project.totals.pending IS 'money: base';

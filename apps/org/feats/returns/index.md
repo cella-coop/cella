@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -374,4 +374,4 @@ adopted or still drafted), never a literal in a block's markup.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution` and `basis`. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis` and `currency`, the distribution's, which each amount names, `money: currency`. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

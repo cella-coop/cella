@@ -9,7 +9,7 @@ export const contract: Record<string, Query> = {
     view: 'payslip.months',
     published: true,
     by: [],
-    columns: ['month', 'payslips', 'minutes', 'gross', 'employee', 'employer', 'net', 'generated', 'approved', 'paid'],
+    columns: ['month', 'payslips', 'minutes', 'gross', 'employee', 'employer', 'net', 'generated', 'approved', 'paid', 'currency'],
     order: ['month'],
   },
 }

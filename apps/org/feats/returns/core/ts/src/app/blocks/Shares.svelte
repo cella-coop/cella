@@ -21,5 +21,5 @@
 </script>
 
 <Panel title="Split" icon={icons.ChartPie} meta="of {money(data.surplus, data.currency)}">
-  <Table dense {columns} rows={data.shares} totals={[{ label: 'Surplus', value: data.surplus, total: true }]} />
+  <Table dense {columns} currency={data.currency} rows={data.shares} totals={[{ label: 'Surplus', value: data.surplus, total: true }]} />
 </Panel>

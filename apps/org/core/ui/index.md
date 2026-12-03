@@ -1701,7 +1701,9 @@ write's answer reads the record again. A `Form` on the page whose
 action its page predicts posts through `intend`, one write per record
 at a time, the next predicted from the one intended; refused or failed,
 the record returns to the one read last, and the form's button carries
-a mark whose tooltip gives the reason. The header's writes are pending
+a mark whose tooltip gives the reason. A write predicted from one that
+then did not stand is never sent: it is answered with that write's
+reason, which the earlier write's form shows. The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
 but expense's until its slice's evolve runs in the browser, posts its

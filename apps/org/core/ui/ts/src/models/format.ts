@@ -185,6 +185,11 @@ export const currencyOf = (row: unknown): string | undefined => {
   return typeof c === 'string' && /^[A-Z]{3}$/.test(c) ? c : undefined
 }
 
+// The currency an amount of `row` is shown in: the row's own, else that
+// of the document its rows are lines of, else none, the base. A total,
+// with no row, is in the document's.
+export const currencyIn = (row: unknown, document?: string): string | undefined => currencyOf(row) ?? document
+
 export function show(value: unknown, kind?: string, currency?: string): string {
   if (value === null || value === undefined || value === '') {
     return '—'

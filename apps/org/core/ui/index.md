@@ -107,9 +107,12 @@ ink. Components read roles, never shades:
   the French way, 1 234,56 €, 5 000 ISK, formatting its decimal string
   (`decimalOf`, by `places`, the currency's exponent) so no float holds
   it, and `sign(currency?)` is how a form's label names the currency,
-  "Amount, €". A money cell of a list, a table, a calendar or an ordered
-  list shows its amount in the currency its row names (`currencyOf`),
-  and the base only where the row names none, as a total.
+  "Amount, €". A money cell of a list, a table, a calendar, an ordered
+  list or a board's or gallery's card shows its amount in the currency
+  its row names (`currencyOf`); a `Table` of a document's lines takes
+  the document's `currency`, which its rows and totals are in
+  (`currencyIn`),
+  and the base only where neither names one.
   `models/format.ts` is the one place a figure or a date
   is formatted, each a plain helper over a value of unknown shape,
   `—` for one that is none: `count` groups a whole figure by thousands

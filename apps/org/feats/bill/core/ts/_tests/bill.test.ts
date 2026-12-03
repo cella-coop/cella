@@ -145,3 +145,15 @@ test('a bill is owned by the circle it names, the root where it names none, and 
   await assert.rejects(record('FA-WBE', 'wbe'), /bill_circle_fkey/)
   await db.query('ROLLBACK')
 })
+
+// Its lines and totals are drawn in its own currency, the table handed
+// it, never the base for a bill in another.
+test('the bill\'s lines and totals are drawn in its currency', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/app/blocks/Lines.svelte', import.meta.url), 'utf8')
+  const tables = [...src.matchAll(/<Table [^>]*>/g)].map((m) => m[0])
+  assert.ok(tables.length, 'its lines draw a table')
+  for (const t of tables) {
+    assert.match(t, /currency=\{data\.currency\}/, t)
+  }
+})

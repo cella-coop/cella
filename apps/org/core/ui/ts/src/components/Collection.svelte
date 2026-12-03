@@ -870,7 +870,7 @@
               {#each after as c (c.key)}
                 {#if c.kind === 'date'}
                   <!-- A date takes the width of the widest, an empty one its dim dash in the same box, so what comes before it lines up down the list. -->
-                  <span class="dated"><span class="widest" aria-hidden="true">{widest}</span><Cell value={c.value(row)} kind="date" tone={c.tone?.(row)} /></span>
+                  <span class="dated"><span class="widest" aria-hidden="true">{widest}</span><Cell value={c.value(row)} kind="date" tone={c.tone?.(row)} currency={currencyOf(row)} /></span>
                 {:else if c.kind === 'money'}
                   <span class="amount"><Cell value={c.value(row)} kind="money" tone={c.tone?.(row)} currency={currencyOf(row)} /></span>
                 {:else}

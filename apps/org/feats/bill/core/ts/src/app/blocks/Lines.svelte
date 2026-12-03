@@ -4,7 +4,7 @@
   import type { Detail, Lined } from '../../models/bill.ts'
 
   // What the bill charges, line by line, its VAT by rate, and its totals
-  // ruled off under them: the overview's first panel.
+  // ruled off under them, in the bill's currency: the overview's first panel.
   let { data }: { data: Detail; id: string } = $props()
 
   const lines: Column<Lined>[] = [
@@ -28,6 +28,6 @@
 </script>
 
 <Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total, data.currency)}>
-  <Table dense columns={lines} rows={data.lines} totals={rates.length > 1 ? [] : totals} />
-  {#if rates.length > 1}<Table dense columns={taxed} rows={rates} {totals} />{/if}
+  <Table dense currency={data.currency} columns={lines} rows={data.lines} totals={rates.length > 1 ? [] : totals} />
+  {#if rates.length > 1}<Table dense currency={data.currency} columns={taxed} rows={rates} {totals} />{/if}
 </Panel>

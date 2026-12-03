@@ -3,7 +3,7 @@
   import type { Detail, Lined } from '../../models/invoice.ts'
 
   // What the invoice bills, line by line, and its totals ruled off under
-  // them: the overview's first panel.
+  // them, in the document's currency: the overview's first panel.
   let { data }: { data: Detail; id: string } = $props()
 
   const lines: Column<Lined>[] = [
@@ -21,5 +21,5 @@
 </script>
 
 <Panel title="Lines" icon={icons.Receipt} count={data.lines.length} meta={money(data.total, data.currency)}>
-  <Table dense columns={lines} rows={data.lines} {totals} />
+  <Table dense currency={data.currency} columns={lines} rows={data.lines} {totals} />
 </Panel>

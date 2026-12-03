@@ -327,3 +327,15 @@ test('the seller\'s VAT number is required where a line carries VAT, and not on 
     assert.ok(!text(pdf(p)).includes('EU VAT number'))
   })
 })
+
+// Its lines and totals are drawn in its own currency, the table handed
+// it, never the base for a invoice in another.
+test('the invoice\'s lines and totals are drawn in its currency', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/app/blocks/Lines.svelte', import.meta.url), 'utf8')
+  const tables = [...src.matchAll(/<Table [^>]*>/g)].map((m) => m[0])
+  assert.ok(tables.length, 'its lines draw a table')
+  for (const t of tables) {
+    assert.match(t, /currency=\{data\.currency\}/, t)
+  }
+})

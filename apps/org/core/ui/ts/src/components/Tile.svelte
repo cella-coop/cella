@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Component } from 'svelte'
   import type { Column } from '../models/view.ts'
-  import { show } from '../models/format.ts'
+  import { currencyOf, show } from '../models/format.ts'
   import { inked, inkOf } from '../models/ink.ts'
   import { useShell } from '../hooks/useShell.ts'
   import Avatar from './Avatar.svelte'
@@ -62,7 +62,7 @@
        row opens the card. -->
   {#if ref}
     <span class="top">
-      <span class="ref">{show(ref.value(row), ref.kind)}</span>
+      <span class="ref">{show(ref.value(row), ref.kind, currencyOf(row))}</span>
       {#if who}<span class="who" title="{who.label}: {name}"><Avatar {name} size="1.25rem" /></span>{/if}
     </span>
   {/if}
@@ -74,12 +74,12 @@
   {#if chips.length}
     <span class="chips">
       {#each chips as c (c.key)}
-        <Value value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} size="card" />
+        <Value value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} size="card" />
       {/each}
     </span>
   {/if}
   {#if dated}
-    <span class="foot">{dated.label} {show(dated.value(row), dated.kind)}</span>
+    <span class="foot">{dated.label} {show(dated.value(row), dated.kind, currencyOf(row))}</span>
   {/if}
 {/snippet}
 

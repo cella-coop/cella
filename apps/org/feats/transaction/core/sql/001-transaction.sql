@@ -22,6 +22,22 @@ CREATE TABLE transaction.entry (
 CREATE INDEX ON transaction.entry (corrects);
 CREATE INDEX ON transaction.entry (receipt);
 
+-- An entry in another currency than the base is refused with what would
+-- fix it, before the CHECK, which keeps the rule should the trigger go.
+CREATE FUNCTION transaction.in_base() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.currency <> cella.base() THEN
+    RAISE EXCEPTION 'an entry in % is refused: the journal is kept in the coop''s base, %, until foreign exchange is built: record it in %',
+      NEW.currency, cella.base(), cella.base()
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER in_base BEFORE INSERT OR UPDATE OF currency ON transaction.entry
+  FOR EACH ROW EXECUTE FUNCTION transaction.in_base();
+
 -- A line debits or credits one account, named by its code, by one positive
 -- amount. Which accounts exist is the account-transaction graft's. A line
 -- that posts a person's own figure names them, `person`, by their address

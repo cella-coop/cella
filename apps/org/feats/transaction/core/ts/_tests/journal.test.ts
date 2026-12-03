@@ -91,12 +91,13 @@ test('an entry that names an id other than the next is refused', async () => {
   await db.query('ROLLBACK')
 })
 
-test('an entry in a currency other than the base is refused, since every balance sums the books\' minor units', async () => {
+test('an entry in a currency other than the base is refused with what would fix it, since every balance sums the books\' minor units', async () => {
   await db.query('BEGIN')
-  await assert.rejects(
-    db.query(`INSERT INTO transaction.entry (date, label, currency) VALUES ('2026-10-24', 'krónur', 'ISK')`),
-    /books_in_base/,
-  )
+  await assert.rejects(db.query(`INSERT INTO transaction.entry (date, label, currency) VALUES ('2026-10-24', 'krónur', 'ISK')`), (e: Error & { code?: string }) => {
+    assert.equal(e.code, '09000', e.message)
+    assert.equal(e.message, 'an entry in ISK is refused: the journal is kept in the coop\'s base, EUR, until foreign exchange is built: record it in EUR')
+    return true
+  })
   await db.query('ROLLBACK')
 })
 

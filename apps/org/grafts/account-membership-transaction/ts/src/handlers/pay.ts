@@ -36,6 +36,7 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
         date: day,
         label: 'Capital paid in',
         lines: lines.rows.map((l) => ({ account: l.account, side: l.side, cents: whole(l.cents), person: input.member })),
+        currency,
       }
       const { entry } = await record(tx, posting)
       await tx.query(

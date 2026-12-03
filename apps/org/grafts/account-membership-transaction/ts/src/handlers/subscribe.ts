@@ -51,6 +51,7 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
           { account: '4562', side: 'debit', cents },
           { account: '1012', side: 'credit', cents },
         ],
+        currency: m.currency,
       }
       const { entry } = await record(tx, posting)
       // In the currency of the capital terms governing the day, which

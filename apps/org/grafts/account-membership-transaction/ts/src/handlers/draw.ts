@@ -18,25 +18,32 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`)
+      // In the currency of the member's allowance, the coop's base where
+      // none is granted: the entry's as the draw's, so the journal, held
+      // to the base, never books it as another.
+      const { rows } = await tx.query<{ day: string; currency: string }>(
+        `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
+                coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $1), cella.base()) AS currency`,
+        [input.member],
+      )
+      const { day, currency } = rows[0]
       posting = {
-        date: rows[0].day,
+        date: day,
         label: 'Draw on a member’s account',
         lines: [
           { account: '455', side: 'debit', cents: input.cents, person: input.member },
           { account: '512', side: 'credit', cents: input.cents, person: input.member },
         ],
+        currency,
       }
       const { entry } = await record(tx, posting)
-      // In the currency of the member's allowance, the coop's base where
-      // none is granted.
-      const made = await tx.query<{ currency: string }>(
-        `INSERT INTO account_membership_transaction.draw (entry, member, currency, amount)
-         VALUES ($1, $2, coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $2), cella.base()), cella.amount($3))
-         RETURNING currency`,
-        [entry, input.member, input.cents],
-      )
-      return { member: input.member, currency: made.rows[0].currency, amount: input.cents, entry }
+      await tx.query(`INSERT INTO account_membership_transaction.draw (entry, member, currency, amount) VALUES ($1, $2, $3, cella.amount($4))`, [
+        entry,
+        input.member,
+        currency,
+        input.cents,
+      ])
+      return { member: input.member, currency, amount: input.cents, entry }
     },
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).

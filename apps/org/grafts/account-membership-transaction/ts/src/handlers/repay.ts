@@ -37,6 +37,7 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
           { account: '4567', side: 'debit', cents: whole(cents) },
           { account: '512', side: 'credit', cents: whole(cents) },
         ],
+        currency,
       }
       const { entry } = await record(tx, posting)
       await tx.query(

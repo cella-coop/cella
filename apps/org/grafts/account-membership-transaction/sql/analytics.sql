@@ -1,6 +1,10 @@
 -- The account-membership-transaction graft's analytical contract: what the
 -- members subscribed, paid in, drew and were repaid, summed over every
 -- member, by month of the entry that posted it.
+-- The capital is in the base: the terms price a share in it
+-- (`account.terms_flaw`), and each move's entry is posted in its own
+-- currency to the journal, which is held to the base, so the months sum
+-- like with like.
 CREATE VIEW account_membership_transaction.capital_months AS
 SELECT x.month, sum(x.subscribed)::bigint AS subscribed, sum(x.paid)::bigint AS paid,
        sum(x.drawn)::bigint AS drawn, sum(x.repaid)::bigint AS repaid

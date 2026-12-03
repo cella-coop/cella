@@ -616,7 +616,9 @@ $f$;
     /// It drops the extension every other test reads, so it runs alone; it installs
     /// each earlier version with a guard whose SQL body calls `cella.op()`,
     /// or `cella.action()` from 0.6.0, and updates it to the current one,
-    /// where the guard reads the action.
+    /// where the guard reads the action; and a function whose SQL body calls
+    /// `cella.cents`, which the 0.14.0 upgrade renames `cella.minor` in place,
+    /// still runs.
     #[pg_test]
     fn each_earlier_version_upgrades_in_place_and_keeps_the_guards_that_call_it() {
         alone();
@@ -632,6 +634,10 @@ CREATE SCHEMA old;
 CREATE FUNCTION old.judging(payload jsonb) RETURNS text LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT 'judging ' || cella.{reads}();
+END;
+CREATE FUNCTION old.counting(a cella.amount) RETURNS bigint LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT cella.cents(a);
 END;
 ALTER EXTENSION cella UPDATE;"
             ))
@@ -670,7 +676,8 @@ ALTER EXTENSION cella UPDATE;"
             );
             let money = Spi::get_one::<bool>(
                 "SELECT cella.minor(1250::bigint::cella.amount) = 1250 AND cella.parse('12.5', 'EUR') = 1250
-                    AND cella.exponent('ISK') = 0 AND to_regprocedure('cella.cents(cella.amount)') IS NULL",
+                    AND cella.exponent('ISK') = 0 AND to_regprocedure('cella.cents(cella.amount)') IS NULL
+                    AND old.counting(1250::bigint::cella.amount) = 1250",
             );
             assert_eq!(
                 money.expect("the currencies"),

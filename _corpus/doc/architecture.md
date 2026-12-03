@@ -1592,8 +1592,10 @@ motion and revocable by motion, so no one votes on every detail.
 ## Locales
 
 Jurisdiction, language and formats vary apart, so each has its own
-owner. None of this is built yet but the amount type and its
-allocation; each rule below carries its label. The detail lives in the
+owner. Of this, the money is built: an amount in its currency's minor
+units, a document's currency, one parser and no float path, and its
+allocation; the rest is not yet, and each rule below carries its label.
+The detail lives in the
 27 Nov streams, *Money carries its currency, and no amount passes
 through a float*, *A coop's jurisdiction sets its base currency, fiscal
 year, rounding and account codes through its pack* and *A person reads
@@ -1685,7 +1687,7 @@ Currency belongs to the document, and an amount alone has no unit.
 | | |
 |---|---|
 | Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
-| Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. Today it is cents, a fixed /100, and no currency type exists. |
+| Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
 | Rounding | `cella.round`, a named mode per jurisdiction, half away from zero by default, VAT per line, rate or document as the jurisdiction says. |
 | Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
 | Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/guards`, ties to the earlier part. |

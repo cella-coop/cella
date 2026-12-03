@@ -4,7 +4,8 @@
 // is not its member, presses its Submit while the page's posts are held
 // back: the expense reads submitted at once, Approve and Refuse in its
 // header, before anything reaches the server; let through, the guard
-// refuses it, and the page returns to the draft, Submit carrying a mark
+// refuses it, a member submitting only their own,
+// and the page returns to the draft, Submit carrying a mark
 // whose tooltip gives the guard's reason. Sofia then presses Submit,
 // held back the same way: submitted at once, nothing yet in the log;
 // let through, it settles, the server's expense in the prediction's
@@ -29,7 +30,8 @@ let app: pg.Client
 const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 const status = async (id: string) => (await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [id])).status
-const logged = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
+// The log's entries about the expense: the browsers write side by side.
+const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'expense' = $1", [id])).n
 
 before(async () => {
   await su.connect()
@@ -42,8 +44,15 @@ after(async () => {
   await su.end()
 })
 
-// Sofia's claim for Brand, a draft, by its id.
-async function drafted(label: string): Promise<string> {
+// Sofia's claim for Brand, a draft, by its id: one claim at a time, as
+// the browsers run side by side over one connection.
+let claiming: Promise<unknown> = Promise.resolve()
+const drafted = (label: string): Promise<string> => {
+  const made = claiming.then(() => draft(label))
+  claiming = made.catch(() => {})
+  return made
+}
+async function draft(label: string): Promise<string> {
   const c = await capture({ member: sofia, day: '2026-10-23', label, category: '606', net: 10_00, vat: 2_00, receipt: null, circle: 'brand' }, as(sofia))
   assert.equal(c.state, 'settled', `${label} is claimed`)
   return c.state === 'settled' ? c.value.expense : ''
@@ -83,12 +92,12 @@ eachBrowser((engine, launch) => {
     try {
       // Hugo, not its member: submitted at once, refused once let through.
       const his = await opened(browser, contexts, dev.base, hugo, id)
-      const before = await logged()
+      const before = await logged(id)
       await form(his.page, 'submit').locator('button[type="submit"]').click()
       await form(his.page, 'approve').waitFor({ timeout: 2_000 })
       await form(his.page, 'refuse').waitFor({ timeout: 2_000 })
       assert.equal(await form(his.page, 'submit').count(), 0, `${engine}: Submit gives way to the next writes at once`)
-      assert.equal(await logged(), before, `${engine}: nothing reached the log yet`)
+      assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.equal(await status(id), 'draft')
       his.release()
       const mark = form(his.page, 'submit').getByRole('button', { name: 'Why Submit was not done' })
@@ -96,9 +105,9 @@ eachBrowser((engine, launch) => {
       assert.equal(await form(his.page, 'approve').count(), 0, `${engine}: refused, the draft is shown again`)
       const tip = his.page.locator(`[id="${await mark.getAttribute('aria-describedby')}"]`)
       assert.equal(await tip.getAttribute('role'), 'tooltip')
-      assert.match((await tip.textContent()) ?? '', /^Not done: an expense is claimed and submitted by its member alone/, `${engine}: the guard's reason`)
+      assert.match((await tip.textContent()) ?? '', /^Not done: hugo@lanterne\.example may not submit sofia@lanterne\.example's expense$/, `${engine}: the guard's reason`)
       assert.equal(await status(id), 'draft')
-      assert.equal(await logged(), before, `${engine}: the refusal wrote nothing`)
+      assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing`)
       assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
 
       // Sofia, its member: submitted at once, settled once let through.

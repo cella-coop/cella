@@ -2891,8 +2891,11 @@ all its amounts are in that currency. `cella check feats` refuses a `cella.amoun
 carries no currency and reaches none, by file and line
 ([enforcement](enforcement.md)). Every payload carrying an amount
 carries the currency of the row it wrote, and a fold reads an entry
-without one as the base of its day, so a log written before the
-currency verifies unchanged and folds to the same rows.
+without one as the base. A log is not kept across the change, since
+until launch a log is rebuilt, never upgraded: a founding carried
+before the currency, a row with none or an amount not in minor units,
+is refused, naming its entry, and the database is rebuilt by
+`cella db reset` ([Folds](#folds)).
 
 A page shows an amount in its document's currency through the kit's
 `money`, which formats its decimal string, and a form's label names that

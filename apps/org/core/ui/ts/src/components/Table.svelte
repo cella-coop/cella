@@ -12,7 +12,7 @@
   import SortAscending from 'phosphor-svelte/lib/SortAscending'
   import SortDescending from 'phosphor-svelte/lib/SortDescending'
   import Cell from './Cell.svelte'
-  import { currencyIn } from '../models/format.ts'
+  import { cellCurrency, currencyIn } from '../models/format.ts'
   import Empty from './Empty.svelte'
   import Group from './Group.svelte'
   import Icon from './Icon.svelte'
@@ -172,11 +172,11 @@
                   {#if link && j === 0}
                     <a href={link} class="stretched" tabindex={stop < 0 ? undefined : -1}>
                       {#if rowIcon}<span class="mark" style={inked(inkOf(String(c.value(row))))}><Icon icon={rowIcon} /></span>{/if}
-                      <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyIn(row, currency)} />
+                      <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={cellCurrency(c, row, currency)} />
                     </a>
                   {:else}
                     {#if rowIcon}<span class="mark" style={inked(inkOf(String(c.value(row))))}><Icon icon={rowIcon} /></span>{/if}
-                    <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyIn(row, currency)} />
+                    <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={cellCurrency(c, row, currency)} />
                   {/if}
                 </td>
               {/each}
@@ -192,7 +192,7 @@
           {#each totals as t (t.label)}
             <tr class:total={t.total}>
               <th scope="row" colspan={Math.max(1, columns.length - 1)}>{t.label}</th>
-              <td class="end"><Cell value={t.value} kind={t.kind ?? 'money'} tone={t.tone} currency={currencyIn(null, currency)} /></td>
+              <td class="end"><Cell value={t.value} kind={t.kind ?? 'money'} tone={t.tone} currency={t.currency ?? currencyIn(null, currency)} /></td>
               {#if menus}<td class="act"></td>{/if}
             </tr>
           {/each}

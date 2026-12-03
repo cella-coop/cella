@@ -9,7 +9,7 @@
   // whole where the parts fall short of it, its rest a bare track, as
   // eight stances of ten; `kind` writes the figures, a sum as money. An
   // empty tally is a bare track.
-  let { items, of, kind = 'number' }: { items: { label: string; value: number; tone?: Tone }[]; of?: number; kind?: Kind } = $props()
+  let { items, of, kind = 'number', currency }: { items: { label: string; value: number; tone?: Tone }[]; of?: number; kind?: Kind; currency?: string } = $props()
   const total = $derived(items.reduce((n, i) => n + i.value, 0))
   const rest = $derived(of !== undefined && of > total ? of - total : 0)
 </script>
@@ -21,9 +21,9 @@
     {/each}
     {#if rest > 0}<span class="rest" style:flex-grow={rest}></span>{/if}
   </div>
-  <ul class="legend" aria-label="Tally of {show(of ?? total, kind)}">
+  <ul class="legend" aria-label="Tally of {show(of ?? total, kind, currency)}">
     {#each items as i (i.label)}
-      <li><span class="dotwrap"><Dot tone={i.tone ?? 'neutral'} /></span>{i.label} <b>{show(i.value, kind)}</b></li>
+      <li><span class="dotwrap"><Dot tone={i.tone ?? 'neutral'} /></span>{i.label} <b>{show(i.value, kind, currency)}</b></li>
     {/each}
   </ul>
 </div>

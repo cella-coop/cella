@@ -29,7 +29,7 @@
     under,
   } from '../models/query.ts'
   import { anchor, legend, period, placed } from '../models/calendar.ts'
-  import { currencyOf, widest } from '../models/format.ts'
+  import { cellCurrency, widest } from '../models/format.ts'
   import { reorder } from '../models/drag.ts'
   import { abandon } from '../models/navigation.ts'
   import { control, focused, typing } from '../models/keys.ts'
@@ -863,18 +863,18 @@
                 <span class="title">{#if rowIcon}<span class="mark" style={inked(inkOf(String(titled.value(row))))}><Icon icon={rowIcon} /></span>{/if}{titled.value(row)}</span>
               {/if}
               {#each lines as c (c.key)}
-                <span class="sub"><Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} /></span>
+                <span class="sub"><Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={cellCurrency(c, row)} /></span>
               {/each}
             </span>
             <span class="meta">
               {#each after as c (c.key)}
                 {#if c.kind === 'date'}
                   <!-- A date takes the width of the widest, an empty one its dim dash in the same box, so what comes before it lines up down the list. -->
-                  <span class="dated"><span class="widest" aria-hidden="true">{widest}</span><Cell value={c.value(row)} kind="date" tone={c.tone?.(row)} currency={currencyOf(row)} /></span>
+                  <span class="dated"><span class="widest" aria-hidden="true">{widest}</span><Cell value={c.value(row)} kind="date" tone={c.tone?.(row)} currency={cellCurrency(c, row)} /></span>
                 {:else if c.kind === 'money'}
-                  <span class="amount"><Cell value={c.value(row)} kind="money" tone={c.tone?.(row)} currency={currencyOf(row)} /></span>
+                  <span class="amount"><Cell value={c.value(row)} kind="money" tone={c.tone?.(row)} currency={cellCurrency(c, row)} /></span>
                 {:else}
-                  <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} />
+                  <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={cellCurrency(c, row)} />
                 {/if}
               {/each}
             </span>

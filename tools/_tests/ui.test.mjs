@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figures, inlineCreates, layouts, loose, pageSaves, panels, plugs, problems, recordIconOverlap } from '../ui-check.mjs'
+import { figures, inlineCreates, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
@@ -624,4 +624,33 @@ test("a slice's request outside the kit's write path is refused; the kit and cor
   assert.match(problems('apps/org/plugins/task-meeting/ts/src/app/Tab.svelte', component("  const go = () => fetch('/x')"), false)[0], /requests by fetch outside the kit/)
   assert.deepEqual(problems('apps/org/core/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read = () => fetch('/x')\n}\n", true), [])
   assert.deepEqual(problems('apps/org/core/body/ts/src/hooks/LiveState.svelte.ts', "export const save = () => fetch('/x', { method: 'POST' })\n", false), [])
+})
+
+test('an amount shown with no currency named is refused; one naming its record\'s, its document\'s or the base passes; the UI core is exempt', () => {
+  const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Payments.svelte'
+  const app = 'apps/org/grafts/contact-invoice/ts/src/app/index.ts'
+  const refused = [
+    [app, "columns: [{ key: 'owed', label: 'Owes', kind: 'money', value: (r) => r.owed }]"],
+    [app, "figures: (b) => [{ label: 'Owes', value: b.owed, kind: 'money' as const }]"],
+    [block, '<script lang="ts">\n  const totals = [{ label: \'Paid\', value: data.paid, kind: \'money\' }]\n</script>'],
+    [block, '<Cell value={a} kind="money" />'],
+    [block, '<Bars points={p} format="money" />'],
+    [block, '<Sheet columns={c} rows={r} />'],
+    [block, '<p>{money(data.total)}</p>'],
+  ]
+  for (const [path, text] of refused) {
+    assert.equal(moneyless(path, text, false).length, 1, text)
+  }
+  const named = [
+    [app, "columns: [{ key: 'owed', label: 'Owes', kind: 'money', currency: (r) => r.currency, value: (r) => r.owed }]"],
+    [app, "figures: (b) => [{ label: 'Owes', currency: base, value: b.owed, kind: 'money' as const }]"],
+    [block, '<Cell value={a} kind="money" currency={data.currency} />'],
+    [block, '<Sheet columns={c} rows={r} currency={base} />'],
+    [block, '<p>{money(data.total, data.currency)}</p>'],
+    [block, 'export function money(minor: number, currency: string = base) {}'],
+  ]
+  for (const [path, text] of named) {
+    assert.deepEqual(moneyless(path, text, false), [], text)
+  }
+  assert.deepEqual(moneyless('apps/org/core/ui/ts/src/components/Sheet.svelte', '<Cell value={a} kind="money" />', true), [])
 })

@@ -4,10 +4,11 @@
   // A bar chart: each point a row, its label, a bar as long as its value
   // is beside the largest, and the value as text, so it reads without the
   // bars. Its heading is the panel's that holds it.
-  let { points, format = 'number' }: { points: { label: string; value: number }[]; format?: 'number' | 'money' } = $props()
+  // Money is in `currency`, the base where it names none.
+  let { points, format = 'number', currency }: { points: { label: string; value: number }[]; format?: 'number' | 'money'; currency?: string } = $props()
 
   const top = $derived(Math.max(...points.map((p) => p.value), 0))
-  const show = (v: number) => (format === 'money' ? money(v) : v.toLocaleString('en-GB'))
+  const show = (v: number) => (format === 'money' ? money(v, currency) : v.toLocaleString('en-GB'))
 </script>
 
 <ul class="bars">

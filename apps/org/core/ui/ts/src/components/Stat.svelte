@@ -6,16 +6,16 @@
   // case over its value, large in the display face; a tone colours the
   // value alone, never the label or the tile. A figure that names a
   // record links to it (`href`).
-  let { label, value, kind = 'text', tone, href }: { label: string; value: unknown; kind?: Kind; tone?: Tone; href?: string } = $props()
+  let { label, value, kind = 'text', tone, href, currency }: { label: string; value: unknown; kind?: Kind; tone?: Tone; href?: string; currency?: string } = $props()
 </script>
 
 <div class="stat">
   <dt>{label}</dt>
   <dd>
     {#if href}
-      <a {href}><Value {value} {kind} {tone} /></a>
+      <a {href}><Value {value} {kind} {tone} {currency} /></a>
     {:else}
-      <Value {value} {kind} {tone} />
+      <Value {value} {kind} {tone} {currency} />
     {/if}
   </dd>
 </div>

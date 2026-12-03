@@ -8,7 +8,8 @@
   // columns are its spans, each named; a list of totals under a table's
   // lines is the table's own (`Table`'s `totals`), never a sheet. In a
   // panel its lines sit flush with the panel's content edge.
-  let { columns, rows }: { columns: string[]; rows: SheetRow[] } = $props()
+  // Its amounts are in `currency`, the base where it names none.
+  let { columns, rows, currency }: { columns: string[]; rows: SheetRow[]; currency?: string } = $props()
 
   const tone = (r: SheetRow, a: number | null) => (r.kind === 'total' && a !== null && a < 0 ? 'negative' : undefined)
 </script>
@@ -30,14 +31,14 @@
         <summary class="row line">
           <span class="label">{r.label}</span>
           {#each r.amounts as a, i (i)}
-            <span class="figure"><Cell value={a} kind="money" /></span>
+            <span class="figure"><Cell value={a} kind="money" {currency} /></span>
           {/each}
         </summary>
         {#each r.accounts as a (a.code)}
           <a class="row account" href={a.href}>
             <span class="label"><span class="code">{a.code}</span> {a.label}</span>
             {#each a.amounts as x, i (i)}
-              <span class="figure"><Cell value={x} kind="money" /></span>
+              <span class="figure"><Cell value={x} kind="money" {currency} /></span>
             {/each}
           </a>
         {/each}
@@ -46,7 +47,7 @@
       <div class="row {r.kind}">
         <span class="label">{r.label}</span>
         {#each r.amounts as a, i (i)}
-          <span class="figure"><Cell value={a} kind="money" tone={tone(r, a)} /></span>
+          <span class="figure"><Cell value={a} kind="money" tone={tone(r, a)} {currency} /></span>
         {/each}
       </div>
     {/if}

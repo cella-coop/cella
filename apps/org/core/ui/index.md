@@ -111,7 +111,10 @@ ink. Components read roles, never shades:
   list or a board's or gallery's card shows its amount in the currency
   its row names (`currencyOf`); a `Table` of a document's lines takes
   the document's `currency`, which its rows and totals are in
-  (`currencyIn`),
+  (`currencyIn`); a column names its own, `currency`, a function of its
+  row or one currency its rows share (`cellCurrency`), and a figure, a
+  property and a total (`Prop`, `Total`), a `Stat`, a `Tally`, `Bars`
+  and a `Sheet` take one too,
   and the base only where neither names one.
   `models/format.ts` is the one place a figure or a date
   is formatted, each a plain helper over a value of unknown shape,

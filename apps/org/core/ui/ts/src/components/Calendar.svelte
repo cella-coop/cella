@@ -6,7 +6,7 @@
   import { legend, placed, time, type Period } from '../models/calendar.ts'
   import { inked } from '../models/ink.ts'
   import Cell from './Cell.svelte'
-  import { currencyOf } from '../models/format.ts'
+  import { cellCurrency } from '../models/format.ts'
   import Icon from './Icon.svelte'
   import More from './More.svelte'
   import { menued } from '../attachments/menu.ts'
@@ -98,7 +98,7 @@
               {/if}
               {#if period.span === 'week'}
                 {#each shown as c (c.key)}
-                  <span class="field"><Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} /></span>
+                  <span class="field"><Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={cellCurrency(c, row)} /></span>
                 {/each}
               {/if}
               {#if menus}

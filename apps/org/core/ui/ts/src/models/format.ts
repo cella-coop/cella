@@ -190,6 +190,11 @@ export const currencyOf = (row: unknown): string | undefined => {
 // with no row, is in the document's.
 export const currencyIn = (row: unknown, document?: string): string | undefined => currencyOf(row) ?? document
 
+// The currency a column's amount in `row` is shown in: the column's
+// own, read from the row or shared, else the row's, else the document's.
+export const cellCurrency = <R>(column: { currency?: string | ((row: R) => string | undefined) }, row: R, document?: string): string | undefined =>
+  (typeof column.currency === 'function' ? column.currency(row) : column.currency) ?? currencyIn(row, document)
+
 export function show(value: unknown, kind?: string, currency?: string): string {
   if (value === null || value === undefined || value === '') {
     return '—'

@@ -35,6 +35,12 @@
 //   accessible in every browser alike. A file input carrying `hidden` is
 //   allowed: the file picker keeps one inside, unseen, for the form to
 //   post.
+// - Money names its currency: a slice's money column, figure, property
+//   or total (`kind: 'money'`) names `currency`, a tag drawing money
+//   (`kind="money"`, `format="money"`, a `Sheet`) passes one, and
+//   `money()` takes one: its record's or document's, or `base` by name
+//   where it is base-only, so no amount of another currency reads as the
+//   base.
 // - No route loads or acts: no `+page.server.ts` or `+layout.server.ts`
 //   under a package's `src/routes/`, and no `load` in a `+page.ts` or
 //   `+layout.ts`; a page reads through queries and writes through forms,
@@ -935,6 +941,70 @@ export function figures(path, text) {
   return []
 }
 
+// An amount shown with no currency named: a money figure, property,
+// total or column (an object of `kind: 'money'`) with no `currency`
+// beside it, a tag drawing money (`kind="money"`, `format="money"`)
+// or a `Sheet`, all money, with no `currency`, or the kit's `money(minor)` with no currency
+// argument. Each names its record's or document's currency, or the base
+// by name where it is base-only (architecture.md, "Money"), so none
+// shows an amount of another currency as the base. The UI core, which
+// threads the currency through, is exempt.
+export function moneyless(path, text, ui) {
+  if (ui || !/\.(svelte|ts)$/.test(path) || /\.d\.ts$/.test(path) || /(^|\/)(_tests|_e2e)\//.test(path)) {
+    return []
+  }
+  const out = []
+  const at = (i) => text.slice(0, i).split('\n').length
+  // The object literal enclosing `i`: back to its unmatched `{`, on to its close.
+  const literal = (i) => {
+    let a = i
+    for (let depth = 0; a >= 0; a--) {
+      const c = text[a]
+      if ('}])'.includes(c)) depth++
+      else if ('{[('.includes(c)) {
+        if (depth === 0) break
+        depth--
+      }
+    }
+    let b = i
+    for (let depth = 0; b < text.length; b++) {
+      const c = text[b]
+      if ('{[('.includes(c)) depth++
+      else if ('}])'.includes(c)) {
+        if (depth === 0) break
+        depth--
+      }
+    }
+    return text.slice(a, b + 1)
+  }
+  for (const m of text.matchAll(/\bkind:\s*['"]money['"]/g)) {
+    if (!/\bcurrency\b/.test(literal(m.index))) {
+      out.push(`${path}:${at(m.index)}: a money value names no currency; give it \`currency\`, its record's or document's, or \`base\` where it is base-only`)
+    }
+  }
+  for (const m of (path.endsWith('.svelte') ? text : '').matchAll(/<(?:[A-Z][\w.]*\b[^<>]*?\b(?:kind|format)="money"|Sheet\s)[^<>]*>/g)) {
+    if (!/\bcurrency\b/.test(m[0])) {
+      out.push(`${path}:${at(m.index)}: a money ${m[0].match(/^<([\w.]+)/)[1]} names no currency; pass \`currency\`, its record's or document's, or \`base\` where it is base-only`)
+    }
+  }
+  for (const m of text.matchAll(/(?<![\w.$]|function\s)money\(/g)) {
+    let i = m.index + m[0].length
+    let comma = false
+    for (let depth = 0; i < text.length; i++) {
+      const c = text[i]
+      if ('([{'.includes(c)) depth++
+      else if (')]}'.includes(c)) {
+        if (depth === 0) break
+        depth--
+      } else if (c === ',' && depth === 0) comma = true
+    }
+    if (!comma) {
+      out.push(`${path}:${at(m.index)}: money() names no currency; pass its record's or document's, or \`base\` where it is base-only`)
+    }
+  }
+  return out
+}
+
 // An `embed` plug inside an app's `extends`: core's editor has one embed
 // socket, which a feat plugs into from its own collection's page, so no
 // graft joins the editor to what it embeds (architecture.md, "Embeds").
@@ -1023,6 +1093,7 @@ export function checkUi(repo, dirs) {
       out.push(...problems(path, text, ui))
       out.push(...panels(path, text))
       out.push(...figures(path, text))
+      out.push(...moneyless(path, text, ui))
       out.push(...plugs(path, text))
       sources.push({ path, text })
       if (ui) {

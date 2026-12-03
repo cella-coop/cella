@@ -47,6 +47,10 @@ export interface Column<R = any> {
   // and its place.
   states?: Lifecycle
   role?: 'title' | 'sub' | 'meta' | 'hidden'
+  // A money column's currency: its rows' own, read from each, or one
+  // they share; where it names none, the currency its row names, else the
+  // table's document's (`currencyIn`).
+  currency?: string | ((row: R) => string | undefined)
   // The collection whose record the value names, as a task's assignee
   // names one of `people`: the value wears that collection's icon.
   record?: string
@@ -132,6 +136,9 @@ export interface Prop {
   label: string
   value: unknown
   kind?: Kind
+  // An amount's currency, its record's or document's; a money figure or
+  // property names it, the base by name where it is base-only.
+  currency?: string
   tone?: Tone
   states?: Lifecycle
   href?: string
@@ -504,6 +511,8 @@ export interface Total {
   label: string
   value: unknown
   kind?: Kind
+  // Its currency, where it is not the table's document's.
+  currency?: string
   tone?: Tone
   total?: boolean
 }

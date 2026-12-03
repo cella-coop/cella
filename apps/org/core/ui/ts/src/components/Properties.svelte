@@ -75,7 +75,7 @@
   })
 
   const stamp = ['Created', 'Updated', 'Created by', 'Updated by']
-  const empty = (p: Prop) => (p.people ? p.people.length === 0 : show(p.value, p.kind) === '—')
+  const empty = (p: Prop) => (p.people ? p.people.length === 0 : show(p.value, p.kind, p.currency) === '—')
 
   // Added: the empty properties the reader asked for, shown for the
   // popover that sets each, opened as it is added.
@@ -127,14 +127,14 @@
   {:else if p.people}
     {@render crew(p.people)}
   {:else if p.icon}
-    <span class="who">{show(p.value, p.kind)}</span>
+    <span class="who">{show(p.value, p.kind, p.currency)}</span>
   {:else if record(p.href)}
     <!-- A record is its chip, the chip its link. -->
-    <Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} record={record(p.href)} href={p.href} size="drawer" />
+    <Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} record={record(p.href)} href={p.href} currency={p.currency} size="drawer" />
   {:else if p.href}
-    <a href={p.href} onclick={(e) => e.stopPropagation()}><Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} size="drawer" /></a>
+    <a href={p.href} onclick={(e) => e.stopPropagation()}><Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} currency={p.currency} size="drawer" /></a>
   {:else}
-    <Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} size="drawer" />
+    <Value value={p.value} kind={p.kind} tone={p.tone} states={p.states} currency={p.currency} size="drawer" />
   {/if}
 {/snippet}
 

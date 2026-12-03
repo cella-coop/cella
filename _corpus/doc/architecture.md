@@ -243,7 +243,7 @@ Only a slice's own commands write its data, each through the notary.**
 - *proposed* (the notary): a human-only command refuses an agent, with
   a reason.
 - *proposed* (no tool yet): an agent's log entry names its operator.
-- *proposed* (`feat-check`): an amount reaches a currency: no
+- *enforced* (`feat-check`): an amount reaches a currency: no
   `cella.amount` on a table that reaches none.
 - *enforced* (`sql-check`): row-level security decides who reads a
   row, on every table ([reading](#reading)).
@@ -1692,7 +1692,7 @@ Currency belongs to the document, and an amount alone has no unit.
 
 - *accepted* (no tool yet): every document row and payload carries one
   currency.
-- *proposed* (`feat-check`): an amount reaches a currency: no
+- *enforced* (`feat-check`): an amount reaches a currency: no
   `cella.amount` on a table that reaches none ([I. Sealing](#i-sealing)).
 - *proposed* (no tool yet): no float path: no amount parsed or read
   through a JavaScript number.

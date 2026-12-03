@@ -339,6 +339,10 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   // feat cover, and that open books does not share, by its contributions,
   // each person's part counted by its size. Where no rule stands, it
   // shares none.
+  // A contributions view's amounts are in one currency for each of its
+  // keys: a month's payslips, a distribution's parts and credits, the
+  // capital and the base-only project totals each are, so a cell sums
+  // like with like.
   const withheld = (view: string): string | null => {
     const by = counter(catalog, view)
     if (!by) {

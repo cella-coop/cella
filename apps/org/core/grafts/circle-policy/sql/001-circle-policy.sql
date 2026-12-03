@@ -88,6 +88,8 @@ END;
 -- limit or budget in the minor units of its currency and its period, its
 -- procedure, its scope, its days, and the currency its limit or budget is
 -- written in, null where it marks neither.
+-- A limit and a budget are in the base, which `circle_policy`'s guards
+-- hold them to, so the one currency it reads of them is that one.
 CREATE FUNCTION circle_policy.mandated(ref text) RETURNS TABLE (
   grantee text, "right" text, power text, "limit" bigint, budget bigint, per text, procedure text, scope text, "from" date, until date,
   currency char(3)

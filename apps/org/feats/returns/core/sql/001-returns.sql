@@ -212,6 +212,8 @@ END;
 
 -- Each worker's statement for a year: their part of the work share, in
 -- all and by basis, owned by the circle that owns its distribution.
+-- A distribution's parts are in its one currency, so each statement sums
+-- like with like.
 CREATE VIEW returns.statement AS
 SELECT p.distribution || ':' || p.worker AS id, p.distribution, d.year, p.worker, d.circle,
        sum(cella.minor(p.amount))::bigint AS amount,

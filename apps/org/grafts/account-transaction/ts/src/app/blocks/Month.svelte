@@ -7,6 +7,8 @@
   // The period's overview panel.
   let { data, id }: { data: Dated[]; id: string } = $props()
 
+  // The journal is held to the base (`books_in_base`), so its entries sum
+  // like with like.
   const moved = $derived(data.reduce((s, e) => s + e.amount, 0))
 </script>
 

@@ -16,6 +16,9 @@ CREATE TABLE payslip_transaction.posting (
 -- charges gross pay (641) and the employer's contributions (645), owed to
 -- the members as net pay (421) and to the social funds as both parties'
 -- contributions (431); its payment settles both from the bank (512).
+-- A run's payslips are in one currency (`payslip.currency`), and the
+-- journal is held to the base (`books_in_base`), so its sums are like
+-- with like.
 CREATE FUNCTION payslip_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE

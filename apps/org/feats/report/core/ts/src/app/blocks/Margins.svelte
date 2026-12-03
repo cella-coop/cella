@@ -19,6 +19,9 @@
     { key: 'landing', label: 'At completion', kind: 'money', currency: base, value: (m) => m.landing },
   ]
   // A table keys its rows by id: a project's.
+  // Each project's margin and cost are in the base: what it invoiced is
+  // `invoice_project.totals`', its invoices in the base alone, and its time
+  // is priced at rates held to the base, so the panel sums like with like.
   const live = $derived((data.drawn?.projects ?? []).map((m) => ({ ...m, id: m.project })))
   const watched = $derived(live.filter((m) => m.watch !== 'on track' && m.watch !== 'archived').length)
 </script>

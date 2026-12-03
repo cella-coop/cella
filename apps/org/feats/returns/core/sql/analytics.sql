@@ -16,6 +16,8 @@ SELECT t.id, t."from", t.salary, t.hours, t.equal, t.capital, t.interest, t.adop
 FROM returns.terms t;
 COMMENT ON VIEW returns.terms_adopted IS 'audience: scoped by circle';
 
+-- A distribution's parts are in its currency, so each sums like with
+-- like.
 CREATE VIEW returns.parts AS
 SELECT p.distribution, p.basis, count(*)::bigint AS workers,
        coalesce(sum(p.quantity), 0)::bigint AS quantity, coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount

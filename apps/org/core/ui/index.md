@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1731,13 +1731,20 @@ record's properties, so it names its components, a record's blocks, its
 create form, its actions, its comments and its settings pages, through
 `lazy(() => import('./Name.svelte'))`: a component as any other to the
 host that draws it, whose module is fetched the first time a host draws
-it, once, and awaited where it stands (`Lazy`), so the server renders it
-whole and the browser hydrates it once it has come. The layout check and
-the create-form checks read a component named so as one imported
-(`ui-check`). The curated record icons are fetched the same way, each as
-a record first wears it, so a page loads only the icons its records
-wear; the picker's grid fetches the ones it shows. The kit's package and
-the body's declare no side effects but their stylesheets
+it, once (`Lazy`). On the server and as the browser hydrates the page it
+was served, the module is awaited where it stands, so the server renders
+it whole and the browser hydrates it once it has come. On a page the
+browser draws after, which the root layout marks in the context as it
+mounts (`useHydration`), it is drawn at once if fetched before, and
+otherwise once its fetch has come, the page drawn without it meanwhile:
+never awaited there, so going back from a page whose blocks are still
+fetched draws the page history returns to, and runs its effects,
+without waiting on them. The layout check and the create-form checks
+read a component named so as one imported (`ui-check`). The curated
+record icons are fetched the same way, each as a record first wears it,
+so a page loads only the icons its records wear; the picker's grid
+fetches the ones it shows. The kit's package and the body's declare no
+side effects but their stylesheets
 (`"sideEffects"` in their `package.json`), so a page importing one of
 their exports loads that export's modules and none of the rest: a
 stylesheet is the only module either imports for its side effects

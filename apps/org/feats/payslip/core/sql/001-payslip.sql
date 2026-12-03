@@ -88,6 +88,27 @@ BEGIN ATOMIC
   WHERE s.until IS NULL OR s.until >= payslip.first(due.month);
 END;
 
+-- The one currency of a month's run: its payslips', or, before it has
+-- any, its salaried members' dues', the coop's base for none. A run sums
+-- its pay into one gross and one entry, so one whose salaries name
+-- several currencies is refused, never totalled across them nor labelled
+-- with one of them, until foreign exchange is built.
+CREATE FUNCTION payslip.currency(month text) RETURNS char(3)
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  named text[] := coalesce(
+    (SELECT array_agg(DISTINCT p.currency::text ORDER BY p.currency::text) FROM payslip.payslip p WHERE p.month = currency.month),
+    (SELECT array_agg(DISTINCT d.currency::text ORDER BY d.currency::text) FROM payslip.due(currency.month) d));
+BEGIN
+  IF cardinality(named) > 1 THEN
+    RAISE EXCEPTION '%''s salaries are in %: a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency',
+      month, array_to_string(named, ' and ')
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN coalesce(named[1], cella.base());
+END
+$$;
+
 -- A run's payslips never change once it is approved, nor its approval and
 -- payment once made.
 CREATE FUNCTION payslip.stays() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -173,7 +194,9 @@ BEGIN ATOMIC
 END;
 
 -- Why a run's pay spreads wider than the coop's ratio between the highest
--- and the lowest gross salary, or NULL.
+-- and the lowest gross salary, or NULL. A run's payslips are in one
+-- currency, since `payslip.currency` refuses a run that names several, so
+-- the two compare like with like.
 CREATE FUNCTION payslip.spread(month text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

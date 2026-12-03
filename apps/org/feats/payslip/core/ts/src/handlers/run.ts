@@ -7,10 +7,12 @@ type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // The run's day of this write, how many payslips it holds, their gross and
-// its currency, their salaries', the coop's base for a run of none.
+// its one currency, `payslip.currency`'s, which refuses a run whose
+// salaries name several: its gross sums like with like, never unlike
+// currencies, until foreign exchange is built.
 async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran> {
   const { rows } = await tx.query<{ payslips: string; gross: string; currency: string }>(
-    `SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross, coalesce(min(currency), cella.base()) AS currency
+    `SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross, payslip.currency($1) AS currency
      FROM payslip.payslip WHERE month = $1`,
     [month],
   )
@@ -47,6 +49,9 @@ export const generating = (input: Run): Write<Ran> => {
     op: 'payslip:run:generate' satisfies Action,
     request: input,
     state: async (tx) => {
+      // Refused before any payslip is made where the dues name several
+      // currencies.
+      await tx.query(`SELECT payslip.currency($1)`, [input.month])
       const { rows } = await tx.query<{ day: string }>(
         `INSERT INTO payslip.run (month, generated) VALUES ($1, cella.verdict_date()) RETURNING to_char(generated, 'YYYY-MM-DD') AS day`,
         [input.month],

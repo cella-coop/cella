@@ -137,6 +137,16 @@ test('the highest salary is at most the ratio times the lowest', async () => {
   assert.equal(await guard('approves', { month: '2026-10' }), '2026-10\'s run was not approved by this write')
 })
 
+test('a run is in its salaries\' one currency, and one whose salaries name several is refused, never summed nor labelled with one of them', async () => {
+  const currency = async (month: string) => (await db.query<{ c: string }>('SELECT payslip.currency($1) AS c', [month])).rows[0].c
+  assert.equal(await currency('2026-10'), 'EUR')
+  assert.equal(await currency('2027-01'), 'EUR')
+  await refused(async () => {
+    await db.query(`INSERT INTO payslip.salary (member, "from", currency, gross) VALUES ('ana@lanterne.example', '2027-01-01', 'ISK', cella.amount(45000000))`)
+    await currency('2027-01')
+  }, /^2027-01's salaries are in EUR and ISK: a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency$/)
+})
+
 test('as the app role, a member reads their own salary, payslips and runs; a payroll power reads every one; no one signed in, none', async () => {
   await app.connect()
   await db.query(`CREATE SCHEMA mandate`)

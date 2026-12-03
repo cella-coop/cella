@@ -1818,13 +1818,17 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-L1 to L4 are done for expense alone: its package is laid out
+L1 to L3 are done for expense alone: its package is laid out
 ([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
-laid out](#ports-and-drivers-laid-out)), its guards written as rules
-([the builder, built](#the-builder-built)), and its state evolved from
-its domain events ([replay equality](#replay-equality)). L5 and L6 are
-not begun for it: its calls still take and return one item, and its
-shell's routes are still written by hand. Every other feat still keeps
+laid out](#ports-and-drivers-laid-out)), and its guards written as rules
+([the builder, built](#the-builder-built)). L4 is begun for it: its state
+is evolved from its domain events, and replay equality holds that
+evolve equal to its folds in the fold and finance scenarios and its
+slice test ([replay equality](#replay-equality)). L4 is done once
+every e2e scenario's log replays equal and evolve replaces the folds,
+which stay the authority until then. L5 and L6 are not begun for it:
+its calls still take and return one item, and its shell's routes are
+still written by hand. Every other feat still keeps
 its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality

@@ -1,0 +1,128 @@
+// An expense's form shows its result at once, in every browser, on a
+// seeded Lanterne through the dev server (architecture.md, "Immediate
+// intent"). Sofia claims a small expense for Brand, a draft. Hugo, who
+// is not its member, presses its Submit while the page's posts are held
+// back: the expense reads submitted at once, Approve and Refuse in its
+// header, before anything reaches the server; let through, the guard
+// refuses it, and the page returns to the draft, Submit carrying a mark
+// whose tooltip gives the guard's reason. Sofia then presses Submit,
+// held back the same way: submitted at once, nothing yet in the log;
+// let through, it settles, the server's expense in the prediction's
+// place, with no mark. The browser predicts by expense's own evolve; the
+// guard decides on the server. Run by `cella test e2e predicted`.
+// covers: expense
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import pg from 'pg'
+import type { Browser, BrowserContext, Page } from 'playwright-core'
+import { capture } from '@cella/org-expense/api'
+import type { Deps } from '@cella/org-db'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
+import { reader, sign } from './lanterne.ts'
+
+const hugo = 'hugo@lanterne.example'
+const sofia = 'sofia@lanterne.example'
+
+const su = new pg.Client()
+let app: pg.Client
+const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
+const status = async (id: string) => (await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [id])).status
+const logged = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
+
+before(async () => {
+  await su.connect()
+  app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+})
+
+after(async () => {
+  await app.end()
+  await su.end()
+})
+
+// Sofia's claim for Brand, a draft, by its id.
+async function drafted(label: string): Promise<string> {
+  const c = await capture({ member: sofia, day: '2026-10-23', label, category: '606', net: 10_00, vat: 2_00, receipt: null, circle: 'brand' }, as(sofia))
+  assert.equal(c.state, 'settled', `${label} is claimed`)
+  return c.state === 'settled' ? c.value.expense : ''
+}
+
+// The expense's page as `actor` sees it, every post it makes held back
+// until `release` lets them through.
+async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+  contexts.push(context)
+  await signIn(context, base, actor)
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
+  await page.goto(`${base}/expenses/${id}`)
+  await hydrated(page)
+  await page.locator('form[data-write="submit"] button[type="submit"]').waitFor()
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/*', async (route) => {
+    if (route.request().method() === 'POST') {
+      await held
+    }
+    await route.continue()
+  })
+  return { page, release, errors }
+}
+
+const form = (page: Page, write: string) => page.locator(`form[data-write="${write}"]`)
+
+eachBrowser((engine, launch) => {
+  test(`${engine}: Submit shows the expense submitted at once; refused, it returns to the draft saying why; settled, the server's expense stands`, async () => {
+    const id = await drafted(`Proofs, ${engine}`)
+    const browser = await launch()
+    const dev = await serve()
+    const contexts: BrowserContext[] = []
+    try {
+      // Hugo, not its member: submitted at once, refused once let through.
+      const his = await opened(browser, contexts, dev.base, hugo, id)
+      const before = await logged()
+      await form(his.page, 'submit').locator('button[type="submit"]').click()
+      await form(his.page, 'approve').waitFor({ timeout: 2_000 })
+      await form(his.page, 'refuse').waitFor({ timeout: 2_000 })
+      assert.equal(await form(his.page, 'submit').count(), 0, `${engine}: Submit gives way to the next writes at once`)
+      assert.equal(await logged(), before, `${engine}: nothing reached the log yet`)
+      assert.equal(await status(id), 'draft')
+      his.release()
+      const mark = form(his.page, 'submit').getByRole('button', { name: 'Why Submit was not done' })
+      await mark.waitFor({ timeout: 20_000 })
+      assert.equal(await form(his.page, 'approve').count(), 0, `${engine}: refused, the draft is shown again`)
+      const tip = his.page.locator(`[id="${await mark.getAttribute('aria-describedby')}"]`)
+      assert.equal(await tip.getAttribute('role'), 'tooltip')
+      assert.match((await tip.textContent()) ?? '', /^Not done: an expense is claimed and submitted by its member alone/, `${engine}: the guard's reason`)
+      assert.equal(await status(id), 'draft')
+      assert.equal(await logged(), before, `${engine}: the refusal wrote nothing`)
+      assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
+
+      // Sofia, its member: submitted at once, settled once let through.
+      const hers = await opened(browser, contexts, dev.base, sofia, id)
+      await form(hers.page, 'submit').locator('button[type="submit"]').click()
+      await form(hers.page, 'approve').waitFor({ timeout: 2_000 })
+      assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: submitted at once`)
+      assert.equal(await status(id), 'draft', `${engine}: before the server has it`)
+      hers.release()
+      for (let i = 0; i < 100 && (await status(id)) !== 'submitted'; i++) {
+        await new Promise((done) => setTimeout(done, 100))
+      }
+      assert.equal(await status(id), 'submitted', `${engine}: the write settled`)
+      await hers.page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await form(hers.page, 'approve').waitFor()
+      assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: the server's expense stands where the prediction was`)
+      assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)
+      assert.deepEqual(hers.errors, [], `${engine}: Sofia's page threw nothing`)
+    } finally {
+      for (const c of contexts) {
+        await c.close()
+      }
+      await dev.stop()
+      await browser.close()
+    }
+  })
+})

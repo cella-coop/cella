@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from '$app/env'
   import { page as here } from '$app/state'
-  import { Collection, Detail, EmbedSocket, Failed, recordIcon, Skeleton, usePresence, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
+  import { Collection, Detail, EmbedSocket, Failed, recordIcon, Skeleton, usePresence, useRecord, useWrites, type Block, type Embeds, type Placed, type Scoped, type Tab } from '@cella/org-ui'
   import { stamps } from '@cella/org-ui/models'
   import { blank, type Canon } from '@cella/org-body/models'
   import { offersWithin, within } from '#lib/remote/collection.remote.ts'
@@ -56,6 +56,16 @@
     again: () => one.refresh(),
   }))
 
+  // The record as its forms' writes intend it: while a write its page
+  // predicts is under way, the record as the write would leave it; else
+  // as read, so the settled entry replaces the prediction once the
+  // write's answer reads it again. The record is the data's, never the
+  // address's.
+  const record = useRecord(() => {
+    const d = one.current
+    return d && { at: `${d.name}/${d.id}`, item: d.item, intends: collection(d.name)?.page?.intends }
+  })
+
   type Data = Awaited<typeof one>
 
   // The owner's page over the item, and each extension's cards and blocks
@@ -69,20 +79,22 @@
   function shown(data: Data) {
     const mounted = collection(data.name)
     const page = mounted?.page
+    // The owner's record as the page draws it, intended or read.
+    const item = record.shown(`${data.name}/${data.id}`, data.item)
     const added = extensions(data.name).map((e) => ({ page: e.extension.page ?? {}, data: (data.added as Record<string, unknown>)[e.slice] }))
     const all = <T,>(own: ((d: any) => T[]) | undefined, pick: (p: (typeof added)[number]['page']) => ((d: any) => T[]) | undefined) => [
-      ...(own?.(data.item) ?? []),
+      ...(own?.(item) ?? []),
       ...added.flatMap((a) => pick(a.page)?.(a.data) ?? []),
     ]
     // Each slice gives what happened newest first; the page shows them all
     // oldest first, merged by when, a tie in the order it was given.
-    const activity = [...(page?.activity?.(data.item) ?? []).reverse(), ...added.flatMap((a) => (a.page.activity?.(a.data) ?? []).reverse())].sort((x, y) =>
+    const activity = [...(page?.activity?.(item) ?? []).reverse(), ...added.flatMap((a) => (a.page.activity?.(a.data) ?? []).reverse())].sort((x, y) =>
       x.at < y.at ? -1 : x.at > y.at ? 1 : 0,
     )
     const declared: Tab[] = page?.tabs ?? []
     const place = (p: Placed) => (typeof p === 'function' ? { tab: declared[0]?.id, block: p } : p)
     const placed = [
-      ...(page?.blocks ?? []).map((p) => ({ ...place(p), data: data.item })),
+      ...(page?.blocks ?? []).map((p) => ({ ...place(p), data: item })),
       ...added.flatMap((a) => (a.page.blocks ?? []).map((p) => ({ ...place(p), data: a.data }))),
     ]
     // The collections its tabs list scoped to it, the owner's and those
@@ -98,30 +110,30 @@
     // the Notes at its foot; a record keeping a body in the block editor
     // reads it as `canon`, and the Notes offer only "Add a note" while
     // it holds nothing.
-    const body = page?.body ? { block: page.body, data: data.item } : undefined
-    const canon = (Object(data.item) as { canon?: Canon | null }).canon
+    const body = page?.body ? { block: page.body, data: item } : undefined
+    const canon = (Object(item) as { canon?: Canon | null }).canon
     // What each slice draws inside the item's blocks, with its data on the
     // item: a graft's motion inside a document.
     const embeds: Embeds = Object.fromEntries([
-      ...Object.entries(page?.embeds ?? {}).map(([k, embed]) => [k, { embed, data: data.item }]),
+      ...Object.entries(page?.embeds ?? {}).map(([k, embed]) => [k, { embed, data: item }]),
       ...added.flatMap((a) => Object.entries(a.page.embeds ?? {}).map(([k, embed]) => [k, { embed, data: a.data }])),
     ])
     // The box that adds a comment: the owner's, or an extension's where the
     // owner takes none.
     const comment = page?.comment
-      ? { block: page.comment, data: data.item }
+      ? { block: page.comment, data: item }
       : added.map((a) => (a.page.comment ? { block: a.page.comment as Block, data: a.data } : undefined)).find(Boolean)
     // The record's subtitle: the owner's, or an extension's where the owner
     // gives none.
-    const subtitle = page?.subtitle?.(data.item) ?? added.map((a) => a.page.subtitle?.(a.data)).find(Boolean)
+    const subtitle = page?.subtitle?.(item) ?? added.map((a) => a.page.subtitle?.(a.data)).find(Boolean)
     // What the slices set in the Details: the owner's fields, then each
     // extension's, as a graft sets a task's assignee.
     const fields = [
-      ...(page?.details ?? []).map((block) => ({ block, data: data.item })),
+      ...(page?.details ?? []).map((block) => ({ block, data: item })),
       ...added.flatMap((a) => (a.page.details ?? []).map((block) => ({ block: block as Block, data: a.data }))),
     ]
     const writes = [
-      ...(page?.actions ? [{ block: page.actions, data: data.item }] : []),
+      ...(page?.actions ? [{ block: page.actions, data: item }] : []),
       ...added.flatMap((a) => (a.page.actions ? [{ block: a.page.actions as Block, data: a.data }] : [])),
     ]
     // Its slices' properties, then when and by whom it was created and last
@@ -132,6 +144,9 @@
     return {
       mounted,
       page,
+      item,
+      // Whether a write it predicts is under way on the record.
+      writing: record.writing(`${data.name}/${data.id}`),
       properties: page?.history === false ? properties : [...properties, ...stamped],
       // Its slices' computed figures, one panel of them on the overview.
       figures: all(page?.figures, (p) => p.figures),
@@ -164,7 +179,7 @@
       // carries one at all (a project's, a circle's): its own where it
       // is set, else the collection's, as the sidebar shows it; a kind
       // with no `icon` field wears none here, as before.
-      icon: 'icon' in Object(data.item) ? recordIcon((data.item as { icon?: string | null }).icon) ?? mounted?.view.icon : undefined,
+      icon: 'icon' in Object(item) ? recordIcon((item as { icon?: string | null }).icon) ?? mounted?.view.icon : undefined,
     }
   }
 </script>
@@ -215,10 +230,10 @@
 
       <Detail
         eyebrow={page.eyebrow}
-        title={page.title(data.item)}
+        title={page.title(v.item)}
         icon={v.icon}
         subtitle={v.subtitle}
-        summary={page.summary?.(data.item)}
+        summary={page.summary?.(v.item)}
         back={{ href: `/${data.name}`, label: mounted.view.title, icon: mounted.view.icon }}
         tabs={v.tabs}
         tab={v.tab}
@@ -234,6 +249,7 @@
         linking={data.linking}
         activity={v.activity}
         actions={v.writes.length ? header : undefined}
+        writing={v.writing}
         comment={v.comment ? commenting : undefined}
         fields={v.fields.length ? setting : undefined}
         refused={data.refused}

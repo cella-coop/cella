@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -133,8 +133,27 @@ record's by 43%, and the record's reads before ready from two to one;
 the times stayed within the box's noise but the record's and the
 list's, about 60 ms later: each fetches the blocks it draws once its
 route's own script has run, one more round trip before it is ready.
-Of what every page still runs, about 510 KB is Phosphor's icons, each
+Of what every page still ran, about 510 KB was Phosphor's icons, each
 holding six weights of which the app draws three, and 400 KB the kit.
+
+A page carries only the icon weights it draws: each Phosphor icon holds
+its paths in six weights, and the build keeps the three `Icon` draws
+(`weights.ts` in [the kit](../../ui/index.md#loading)), each kept
+weight's paths Phosphor's own, so every icon is drawn as before. On
+3 Dec 2026, on the box, measured as above at a load average of about
+20, before (4d6ee10bb) and after:
+
+| Route | Script before | after | ready before | after |
+|---|---|---|---|---|
+| sign-in | 1,086,454 | 912,521 | 218 | 306 |
+| home | 1,089,663 | 915,730 | 375 | 580 |
+| list | 1,093,398 | 918,172 | 533 | 546 |
+| record | 1,288,401 | 1,111,855 | 652 | 522 |
+| settings | 1,091,655 | 917,722 | 431 | 359 |
+
+Every route's script fell by about 174 KB, 16%, the record's by 14%;
+the times are the box's noise at that load, each run's medians apart
+by up to 200 ms both ways.
 
 What is left is each under the margin a budget allows a route, four
 times its measured time ([budgets](#budgets)), and each needs more

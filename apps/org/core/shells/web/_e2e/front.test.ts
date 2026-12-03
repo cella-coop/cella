@@ -575,7 +575,7 @@ it("a session authorizes only the browser that holds its member's lease, and a r
   // very same session cookie, as a copied one would.
   const session = await probe(p, 'p', sessionProbeTs)
   const authed = async (who: string) => (await send(who, 'GET', '/inbox', { session })).status
-  assert.notEqual(await authed('p'), 401, "p's own session, holding its lease, was refused a protected page")
+  assert.equal(await authed('p'), 200, "p's own session, holding its lease, did not read a protected page")
   assert.equal(await authed('p2'), 401, "p2, carrying p's session cookie but not its lease, still read a protected page")
   // p signs out: its lease released, freed for p2 to take, and the very
   // session that opened it authorizes nothing more, even presented again

@@ -3,7 +3,9 @@
 // transaction rolled back after: an entry the timesheet feat's fold logged
 // booked to the project its entry names, one naming none left the coop's
 // own, and one booked to an archived project refused as its handler's
-// was. Run by `cella test slice project-timesheet`.
+// was; a rate and a cost held to the coop's base, and a project budgeted
+// in ISK given no budget nor burn against them. Run by `cella test slice
+// project-timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -45,4 +47,18 @@ test('an entry folds booked to the project its entry names, one naming none the 
   await db.query('SAVEPOINT refused')
   await assert.rejects(fold(3, logged('9003', 'folded-past')), /folded-past was archived on 2040-12-31: it takes no time/)
   await db.query('ROLLBACK TO SAVEPOINT refused')
+})
+
+test('a rate and a cost are in the coop\'s base, and a project budgeted in another currency has no budget nor burn read against them', async () => {
+  for (const table of ['rate', 'cost']) {
+    await db.query('SAVEPOINT unlike')
+    await assert.rejects(
+      db.query(`INSERT INTO project_timesheet.${table} (since, currency, hourly) VALUES ('2041-02-01', 'ISK', cella.amount(12000))`),
+      new RegExp(`${table}_in_base`),
+    )
+    await db.query('ROLLBACK TO SAVEPOINT unlike')
+  }
+  await db.query(`INSERT INTO project.project (id, title, started, currency, budget) VALUES ('folded-reykjavik', 'Folded, Reykjavík', '2041-01-02', 'ISK', cella.amount(5000000))`)
+  const { rows } = await db.query(`SELECT budget, burn FROM project_timesheet.forecasts WHERE project = 'folded-reykjavik'`)
+  assert.deepEqual(rows, [{ budget: null, burn: null }])
 })

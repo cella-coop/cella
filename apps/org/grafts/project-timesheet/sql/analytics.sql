@@ -30,12 +30,16 @@ COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 -- Each project's burn on the scope's day, as `forecast` reads it: what its
 -- billable time spent at the billing rate and all its time cost at the
 -- cost rate, in cents; the share of its budget spent; how far through its
--- span it is; and its spend at completion at the pace so far.
+-- span it is; and its spend at completion at the pace so far. Its
+-- spend and cost are in the coop's base, the rates' only currency, so its
+-- budget and its burn are read only for a project budgeted in the base:
+-- one in another currency has neither, never a share of unlike
+-- currencies, until foreign exchange is built.
 CREATE VIEW project_timesheet.forecasts AS
-SELECT p.id AS project, cella.verdict_date() AS day, cella.minor(p.budget)::bigint AS budget,
+SELECT p.id AS project, cella.verdict_date() AS day, CASE WHEN p.currency = cella.base() THEN cella.minor(p.budget)::bigint END AS budget,
        coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0)::bigint AS spent,
        coalesce(round(sum(t.hours * t.cost)), 0)::bigint AS cost,
-       CASE WHEN cella.minor(p.budget) > 0
+       CASE WHEN cella.minor(p.budget) > 0 AND p.currency = cella.base()
             THEN round(100.0 * coalesce(round(sum(t.hours * t.hourly) FILTER (WHERE t.billable)), 0) / cella.minor(p.budget), 1) END AS burn,
        project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) AS elapsed,
        CASE WHEN project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) > 0

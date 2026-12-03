@@ -13,11 +13,12 @@ CREATE INDEX ON project_timesheet.booking (project);
 -- The hourly rate a project's budget is spent at by billable time, from a
 -- day on: Lanterne's day rate over its seven-hour day. Set by
 -- coordination with the rate card; a rate per project or per client is
--- not built.
+-- not built. In the coop's base until foreign exchange is built,
+-- so the time it prices sums in one currency, never across them.
 CREATE TABLE project_timesheet.rate (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   since date PRIMARY KEY,
-  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
+  currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT rate_in_base CHECK (currency = cella.base()),
   hourly cella.amount NOT NULL
 );
 

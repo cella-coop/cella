@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -16,12 +16,14 @@ to no project is the coop's own time, not invalid. Declared by
   key into either feat. A trigger refuses an entry or a project that does
   not exist, or a project that is archived (SQLSTATE `09000`).
 - `project_timesheet.rate`: the hourly rate billable time spends a budget
-  at, from a day on, in the minor units of its `currency`, the coop's base
-  unless it says otherwise. It is a parameter, seeded with the coop's
+  at, from a day on, in the minor units of its `currency`, the coop's base,
+  which it is held to (`rate_in_base`) until foreign exchange is built,
+  so the time it prices sums in one currency. It is a parameter, seeded with the coop's
   rate card; a write to it, and a rate per project or per client, are not
   built.
 - `project_timesheet.cost`: what an hour of the coop's time costs it,
-  from a day on, in the minor units of its `currency`: pay and the employer's contributions over the
+  from a day on, in the minor units of its `currency`, the base as the
+  rate's (`cost_in_base`): pay and the employer's contributions over the
   hours worked. A parameter as the rate is; a cost per member, or one
   read from the pay runs, is not built.
 - `project_timesheet.costed`: each booked entry with the rate and the
@@ -97,4 +99,5 @@ Ferrand's 13 760 € of its 14 000 €.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `project_timesheet.months`, `project_timesheet.rates` and `project_timesheet.costs` to the analytics shell: each project's time by month in minutes, summed over every member, with what its billable time spent at the billing rate and what all of it cost at the cost rate, in exact cents, which a report rounds once over the months it sums; and both rates by the day they apply from. An entry is its member's, so no row is one member's time. `project_timesheet.forecasts` is each project's burn on the scope's day, as `forecast` reads it: what its billable time spent and all its time cost, the share of its budget spent, how far through its span it is and its spend at completion, with the day. `project_timesheet.rates` and `project_timesheet.costs` are scoped by `circle`, the circle that owns each rate; `project_timesheet.months` is shared by `project` and `month`, and `project_timesheet.forecasts` by `project`. `project_timesheet.months` and `project_timesheet.forecasts` are counted: `project_timesheet.months_contributions` and `project_timesheet.forecasts_contributions` hold each person's minutes on each project, by month and over its life, read by timesheet's powers, which only the port reads, to withhold a cell from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `project_timesheet.months`, `project_timesheet.rates` and `project_timesheet.costs` to the analytics shell: each project's time by month in minutes, summed over every member, with what its billable time spent at the billing rate and what all of it cost at the cost rate, in exact cents, which a report rounds once over the months it sums; and both rates by the day they apply from. An entry is its member's, so no row is one member's time. `project_timesheet.forecasts` is each project's burn on the scope's day, as `forecast` reads it: what its billable time spent and all its time cost, the share of its budget spent, read only for a project budgeted in the
+base, how far through its span it is and its spend at completion, with the day. `project_timesheet.rates` and `project_timesheet.costs` are scoped by `circle`, the circle that owns each rate; `project_timesheet.months` is shared by `project` and `month`, and `project_timesheet.forecasts` by `project`. `project_timesheet.months` and `project_timesheet.forecasts` are counted: `project_timesheet.months_contributions` and `project_timesheet.forecasts_contributions` hold each person's minutes on each project, by month and over its life, read by timesheet's powers, which only the port reads, to withhold a cell from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

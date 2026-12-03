@@ -1,11 +1,13 @@
 -- What an hour of the coop's time costs it, from a day on, in cents: pay
 -- and the employer's contributions over the hours worked. A parameter, as
 -- the billable rate is, seeded with the coop's figure; a cost per member,
--- or one read from the pay runs, is not built.
+-- or one read from the pay runs, is not built. In the coop's base until foreign exchange is
+-- built, as the billable rate is, so the time it costs sums in one
+-- currency.
 CREATE TABLE project_timesheet.cost (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   since date PRIMARY KEY,
-  currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
+  currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT cost_in_base CHECK (currency = cella.base()),
   hourly cella.amount NOT NULL
 );
 

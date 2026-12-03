@@ -31,7 +31,7 @@ export const app: App = {
           { key: 'circle', label: 'Circle', kind: 'circle', role: 'sub', record: 'circles', value: (p: Project) => p.circle },
           { key: 'progress', label: 'Milestones', role: 'meta', value: progress },
           { key: 'next', label: 'Next', role: 'hidden', value: (p: Project) => p.next },
-          { key: 'budget', label: 'Budget', kind: 'money', role: 'hidden', value: (p: Project) => p.budget },
+          { key: 'budget', label: 'Budget', kind: 'money', role: 'hidden', currency: (p: Project) => p.currency, value: (p: Project) => p.budget },
           { key: 'started', label: 'Started', kind: 'date', role: 'hidden', value: (p: Project) => p.started },
           { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (p: Project) => p.state, tone: (p: Project) => tones[p.state] },
           { key: 'due', label: 'Due', kind: 'date', role: 'meta', value: (p: Project) => p.due },
@@ -63,7 +63,7 @@ export const app: App = {
         // Its budget, set on its Budget tab, and its progress where it has
         // milestones, before what the grafts spend of it.
         figures: (p: Detail) => [
-          { label: 'Budget', value: p.budget, kind: 'money' },
+          { label: 'Budget', currency: p.currency, value: p.budget, kind: 'money' },
           ...(p.total ? [{ label: 'Milestones', value: progress(p) }] : []),
         ],
         history: false,

@@ -16,7 +16,7 @@
   const columns: Column<Share>[] = [
     { key: 'kind', label: 'Share', value: (p) => names[p.kind] },
     { key: 'percent', label: '%', kind: 'number', value: (p) => p.percent },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (p) => p.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: () => data.currency, value: (p) => p.amount },
   ]
 </script>
 

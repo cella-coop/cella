@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Balance as Balanced } from '../models/balance.ts'
-import { lazy } from '@cella/org-ui'
+import { base, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Balance = lazy(() => import('./blocks/Balance.svelte'))
@@ -24,9 +24,9 @@ export const app: App = {
           ? { label: 'trial balance agrees', tone: 'positive' }
           : { label: 'trial balance off', tone: 'negative' },
       columns: [
-        { key: 'debit', label: 'Debit', kind: 'money', role: 'hidden', value: (r: Partial<Balanced>) => r.debit ?? 0 },
-        { key: 'credit', label: 'Credit', kind: 'money', role: 'hidden', value: (r: Partial<Balanced>) => r.credit ?? 0 },
-        { key: 'balance', label: 'Balance', kind: 'money', role: 'meta', value: (r: Partial<Balanced>) => r.balance ?? 0 },
+        { key: 'debit', label: 'Debit', kind: 'money', role: 'hidden', currency: base, value: (r: Partial<Balanced>) => r.debit ?? 0 },
+        { key: 'credit', label: 'Credit', kind: 'money', role: 'hidden', currency: base, value: (r: Partial<Balanced>) => r.credit ?? 0 },
+        { key: 'balance', label: 'Balance', kind: 'money', role: 'meta', currency: base, value: (r: Partial<Balanced>) => r.balance ?? 0 },
       ],
       page: {
         blocks: [Balance, { tab: 'ledger', block: Movements }],

@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Rights } from '../models/capital.ts'
-import { lazy } from '@cella/org-ui'
+import { base, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Capital = lazy(() => import('./blocks/Capital.svelte'))
@@ -15,9 +15,9 @@ export const app: App = {
   name: 'account-membership',
   extends: {
     people: {
-      columns: [{ key: 'capital', label: 'Capital', kind: 'money', role: 'hidden', value: (r: { capital?: number }) => r.capital ?? 0 }],
+      columns: [{ key: 'capital', label: 'Capital', kind: 'money', role: 'hidden', currency: base, value: (r: { capital?: number }) => r.capital ?? 0 }],
       page: {
-        figures: (c: Rights | null) => (c?.allowance ? [{ label: 'Draw limit', value: c.allowance, kind: 'money' }] : []),
+        figures: (c: Rights | null) => (c?.allowance ? [{ label: 'Draw limit', currency: base, value: c.allowance, kind: 'money' }] : []),
         blocks: [{ tab: 'membership', block: Capital }, { tab: 'membership', block: Subscribe }, { tab: 'membership', block: Owns }],
       },
     },

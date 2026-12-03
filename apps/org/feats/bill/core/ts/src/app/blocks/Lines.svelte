@@ -10,14 +10,14 @@
   const lines: Column<Lined>[] = [
     { key: 'description', label: 'Description', kind: 'title', value: (l) => l.description },
     { key: 'quantity', label: 'Quantity', kind: 'number', value: (l) => Number(l.quantity) },
-    { key: 'unit_price', label: 'Unit price', kind: 'money', value: (l) => l.unit_price },
+    { key: 'unit_price', label: 'Unit price', kind: 'money', currency: () => data.currency, value: (l) => l.unit_price },
     { key: 'vat_rate', label: 'VAT', kind: 'number', value: (l) => `${Number(l.vat_rate)} %` },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (l) => l.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: () => data.currency, value: (l) => l.amount },
   ]
   const taxed: Column<Taxed & { id: string }>[] = [
     { key: 'rate', label: 'VAT rate', kind: 'number', value: (t) => `${Number(t.rate)} %` },
-    { key: 'base', label: 'Base', kind: 'money', value: (t) => t.base },
-    { key: 'tax', label: 'VAT', kind: 'money', value: (t) => t.tax },
+    { key: 'base', label: 'Base', kind: 'money', currency: () => data.currency, value: (t) => t.base },
+    { key: 'tax', label: 'VAT', kind: 'money', currency: () => data.currency, value: (t) => t.tax },
   ]
   const rates = $derived(data.taxed.map((t) => ({ ...t, id: t.rate })))
   const totals: Total[] = $derived([

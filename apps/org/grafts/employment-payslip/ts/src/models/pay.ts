@@ -4,5 +4,7 @@ import type { State } from '@cella/org-payslip/models'
 // their payslips, the latest first.
 export interface Pay {
   salary: number | null
-  payslips: { id: string; month: string; gross: number; net: number; state: State }[]
+  // The salary's currency, none where there is no salary.
+  currency: string | null
+  payslips: { id: string; month: string; currency: string; gross: number; net: number; state: State }[]
 }

@@ -21,8 +21,8 @@
     { key: 'basis', label: 'Basis', value: (l) => names[l.basis] },
     { key: 'quantity', label: 'Their basis', value: quantity },
     { key: 'weight', label: 'Weight %', kind: 'number', value: (l) => l.weight },
-    { key: 'portion', label: 'Portion', kind: 'money', value: (l) => l.portion },
-    { key: 'amount', label: 'Their part', kind: 'money', value: (l) => l.amount },
+    { key: 'portion', label: 'Portion', kind: 'money', currency: () => data.currency, value: (l) => l.portion },
+    { key: 'amount', label: 'Their part', kind: 'money', currency: () => data.currency, value: (l) => l.amount },
   ]
 </script>
 

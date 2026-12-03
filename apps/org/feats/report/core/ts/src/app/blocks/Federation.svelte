@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
   import type { Drawn } from '../../models/report.ts'
   import type { Federation } from '../../models/federation.ts'
 
@@ -14,19 +14,19 @@
   const shares: Column<Share>[] = [
     { key: 'kind', label: 'Share', value: (s) => s.kind },
     { key: 'percent', label: '%', kind: 'number', value: (s) => Number(s.percent) },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (s) => s.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (s) => s.amount },
   ]
   const posted: Column<Posted>[] = [
     { key: 'code', label: 'Account', kind: 'mono', value: (p) => p.code },
     { key: 'label', label: 'Label', value: (p) => p.label },
-    { key: 'debit', label: 'Debit', kind: 'money', value: (p) => p.debit },
-    { key: 'credit', label: 'Credit', kind: 'money', value: (p) => p.credit },
+    { key: 'debit', label: 'Debit', kind: 'money', currency: base, value: (p) => p.debit },
+    { key: 'credit', label: 'Credit', kind: 'money', currency: base, value: (p) => p.credit },
   ]
   const parts: Column<Part>[] = [
     { key: 'basis', label: 'Basis', value: (p) => p.basis },
     { key: 'workers', label: 'Workers', kind: 'number', value: (p) => p.workers },
     { key: 'quantity', label: 'Quantity', kind: 'number', value: (p) => p.quantity },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (p) => p.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (p) => p.amount },
   ]
 </script>
 
@@ -38,10 +38,10 @@
     <Panel title={`The ${f.year} split`} icon={icons.ChartPie} meta="distributed {f.distributed}" help={own}>
       <Stats
         items={[
-          { label: 'Surplus', value: f.surplus, kind: 'money' },
+          { label: 'Surplus', currency: base, value: f.surplus, kind: 'money' },
           { label: 'Workers sharing', value: f.workers, kind: 'number' },
           { label: 'Associates', value: f.associates, kind: 'number' },
-          { label: 'Legal reserve', value: f.reserve, kind: 'money' },
+          { label: 'Legal reserve', currency: base, value: f.reserve, kind: 'money' },
         ]}
       />
       <Table dense columns={shares} rows={f.shares.map((s) => ({ ...s, id: s.kind }))} />
@@ -54,7 +54,7 @@
         items={[
           { label: 'Members', value: f.credited.members, kind: 'number' },
           { label: 'Shares', value: f.credited.shares, kind: 'number' },
-          { label: 'Amount', value: f.credited.amount, kind: 'money' },
+          { label: 'Amount', currency: base, value: f.credited.amount, kind: 'money' },
           { label: 'Blocked until', value: f.credited.until, kind: 'date' },
         ]}
       />

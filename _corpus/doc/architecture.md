@@ -2899,7 +2899,13 @@ is refused, naming its entry, and the database is rebuilt by
 
 A page shows an amount in its document's currency through the kit's
 `money`, which formats its decimal string, and a form's label names that
-currency by its sign, never the euro written in.
+currency by its sign, never the euro written in. Every money column,
+figure, property and total a slice declares names its currency: its
+row's (`currency: (r) => r.currency`), its document's, or `base` by
+name where it is base-only until FX, as capital, caps, the journal, the
+ledgers, the reports and a project's sums are; the kit threads it to
+the cell, the card and the total, and `cella check`'s ui check refuses
+a money value, a money tag or a `money()` that names none.
 
 No amount passes through a float. SQL hands money to TypeScript as a
 whole number of minor units, `cella.minor(amount)` or a sum of them,

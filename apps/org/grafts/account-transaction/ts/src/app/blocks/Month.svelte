@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, icons, Panel, Stats } from '@cella/org-ui'
+  import { base, Button, icons, Panel, Stats } from '@cella/org-ui'
   import type { Dated } from '../../models/balance.ts'
 
   // What the period's books hold: how many entries are dated in it and
@@ -18,7 +18,7 @@
   <Stats
     items={[
       { label: 'Entries', value: data.length, kind: 'number' },
-      { label: 'Moved', value: moved, kind: 'money' },
+      { label: 'Moved', currency: base, value: moved, kind: 'money' },
     ]}
   />
 </Panel>

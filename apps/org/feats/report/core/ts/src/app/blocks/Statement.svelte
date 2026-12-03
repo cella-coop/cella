@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Empty, icons, Panel, Sheet } from '@cella/org-ui'
+  import { base, Empty, icons, Panel, Sheet } from '@cella/org-ui'
   import type { Drawn } from '../../models/report.ts'
   import type { Statement } from '../../models/statement.ts'
 
@@ -14,7 +14,7 @@
 {#if data.report.kind === 'income' || data.report.kind === 'balance'}
   <Panel title={titles[data.report.kind]} icon={icons.ChartLine} meta={data.drawn ? `${data.drawn.span.id} against ${data.drawn.span.before}` : null}>
     {#if data.drawn}
-      <Sheet columns={data.drawn.columns} rows={data.drawn.rubrics} />
+      <Sheet columns={data.drawn.columns} rows={data.drawn.rubrics} currency={base} />
     {:else}
       <Empty text={data.failed ?? 'Nothing to draw.'} />
     {/if}

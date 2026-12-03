@@ -1,7 +1,7 @@
 import { literal, numbered, whole, type Db, type Read } from '@cella/org-db'
 import { categories, type Expense } from '../../../shared/models/expense.ts'
 
-const fields = (category: string) => `e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, ${category} AS category,
+const fields = (category: string) => `e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, ${category} AS category, e.currency,
   cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, expense.total(e) AS total, e.receipt, e.status,
   to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
   to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed`

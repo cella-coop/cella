@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Table, type Column } from '@cella/org-ui'
   import type { Held } from '../../models/share.ts'
 
   // The shares of project budgets this member may spend.
@@ -7,7 +7,7 @@
 
   const columns: Column<Held>[] = [
     { key: 'title', label: 'Project', kind: 'title', value: (h) => h.title },
-    { key: 'amount', label: 'Share', kind: 'money', value: (h) => h.amount },
+    { key: 'amount', label: 'Share', kind: 'money', currency: base, value: (h) => h.amount },
     { key: 'granted', label: 'Granted', kind: 'date', value: (h) => h.granted },
   ]
 </script>

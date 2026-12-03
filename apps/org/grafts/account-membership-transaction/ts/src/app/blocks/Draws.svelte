@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Note, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
+  import { base, Field, Form, Note, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
   import type { Account, Drawing } from '../../models/draw.ts'
 
   // A member's capital in the books and their draws on it: what they drew,
@@ -10,7 +10,7 @@
   const columns: Column<Drawing>[] = [
     { key: 'entry', label: 'Entry', kind: 'mono', value: (d) => d.entry },
     { key: 'date', label: 'Date', kind: 'date', value: (d) => d.date },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (d) => d.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (d) => d.amount },
   ]
   const left = $derived(data.allowance === null ? null : Math.max(data.allowance - data.drawn, 0))
 </script>
@@ -19,9 +19,9 @@
   <Section title="Draws" count={data.draws.length}>
     <Stats
       items={[
-        { label: 'Capital in the books', value: data.balance, kind: 'money' },
-        { label: 'Drawn', value: data.drawn, kind: 'money' },
-        { label: 'Left to draw', value: left, kind: 'money' },
+        { label: 'Capital in the books', currency: base, value: data.balance, kind: 'money' },
+        { label: 'Drawn', currency: base, value: data.drawn, kind: 'money' },
+        { label: 'Left to draw', currency: base, value: left, kind: 'money' },
       ]}
     />
     <Table {columns} rows={data.draws} href={(d: Drawing) => `/transactions/${d.entry}`} />

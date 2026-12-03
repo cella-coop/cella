@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Employed, Movement } from '../../models/returns.ts'
 
   // What a worker's part became: the shares it bought, blocked until the
@@ -10,8 +10,8 @@
   const columns: Column<Movement>[] = [
     { key: 'date', label: 'Date', kind: 'date', value: (m) => m.date },
     { key: 'label', label: 'Entry', value: (m) => m.label },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (m) => (m.side === 'credit' ? m.amount : -m.amount) },
-    { key: 'balance', label: 'Balance', kind: 'money', value: (m) => m.balance },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (m) => (m.side === 'credit' ? m.amount : -m.amount) },
+    { key: 'balance', label: 'Balance', kind: 'money', currency: base, value: (m) => m.balance },
   ]
 </script>
 
@@ -19,9 +19,9 @@
   <Section title="Owed in cash and employed in shares">
     <Stats
       items={[
-        { label: 'Part', value: data.part, kind: 'money' },
-        { label: 'Owed in cash', value: data.cash, kind: 'money' },
-        { label: 'In shares', value: data.capital, kind: 'money' },
+        { label: 'Part', currency: base, value: data.part, kind: 'money' },
+        { label: 'Owed in cash', currency: base, value: data.cash, kind: 'money' },
+        { label: 'In shares', currency: base, value: data.capital, kind: 'money' },
         { label: 'Shares', value: data.shares, kind: 'number' },
         { label: 'Blocked until', value: data.until, kind: 'date' },
       ]}

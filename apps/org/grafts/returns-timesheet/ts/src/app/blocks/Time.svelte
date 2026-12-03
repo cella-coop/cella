@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Table, type Column } from '@cella/org-ui'
 
   // The work share's portion by time worked, as it would divide by each
   // member's approved hours that year; the parts add up to the portion
@@ -10,7 +10,7 @@
   const columns: Column<Part>[] = [
     { key: 'member', label: 'Member', kind: 'person', value: (p) => p.member },
     { key: 'hours', label: 'Hours approved', kind: 'number', value: (p) => Math.round(p.minutes / 6) / 10 },
-    { key: 'amount', label: 'Part', kind: 'money', value: (p) => p.amount },
+    { key: 'amount', label: 'Part', kind: 'money', currency: base, value: (p) => p.amount },
   ]
 </script>
 

@@ -9,8 +9,8 @@
   type Row = Pay['payslips'][number]
   const columns: Column<Row>[] = [
     { key: 'month', label: 'Month', value: (p) => p.month },
-    { key: 'gross', label: 'Gross', kind: 'money', value: (p) => p.gross },
-    { key: 'net', label: 'Net', kind: 'money', value: (p) => p.net },
+    { key: 'gross', label: 'Gross', kind: 'money', currency: (p) => p.currency, value: (p) => p.gross },
+    { key: 'net', label: 'Net', kind: 'money', currency: (p) => p.currency, value: (p) => p.net },
     { key: 'state', label: 'Run', kind: 'badge', value: (p) => p.state, tone: (p) => tones[p.state] },
   ]
 </script>

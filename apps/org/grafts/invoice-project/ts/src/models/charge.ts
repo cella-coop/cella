@@ -9,6 +9,8 @@ export interface Billed {
   id: string
   label: string
   issued: string
+  // Its currency, which its net is in.
+  currency: string
   net: number
   voided: string | null
 }

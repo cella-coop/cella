@@ -13,6 +13,8 @@ export interface Payslip {
   month: string
   member: string
   hours: number | null
+  // The currency its figures are in, its salary's, in minor units.
+  currency: string
   gross: number
   employee: number
   employer: number

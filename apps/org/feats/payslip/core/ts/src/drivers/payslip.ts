@@ -3,7 +3,7 @@ import type { Payslip } from '../models/payslip.ts'
 
 const columns = `p.month || '~' || p.member AS id, p.month, p.member, (p.minutes / 60.0)::float8 AS hours,
   cella.minor(p.gross) AS gross, cella.minor(p.employee) AS employee, cella.minor(p.employer) AS employer,
-  cella.minor(p.net) AS net, cella.minor(p.gross) + cella.minor(p.employer) AS cost,
+  p.currency, cella.minor(p.net) AS net, cella.minor(p.gross) + cella.minor(p.employer) AS cost,
   CASE WHEN r.paid IS NOT NULL THEN 'paid' WHEN r.approved IS NOT NULL THEN 'approved' ELSE 'prepared' END AS state,
   to_char(r.generated, 'YYYY-MM-DD') AS generated, to_char(r.approved, 'YYYY-MM-DD') AS approved, r.approver,
   to_char(r.paid, 'YYYY-MM-DD') AS paid`

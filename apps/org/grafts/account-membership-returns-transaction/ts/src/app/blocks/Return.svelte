@@ -6,7 +6,7 @@
   // to and whether that was checked, and the whole as CSV to file.
   let { data, id }: { data: Figure[]; id: string } = $props()
 
-  const shown = (f: Figure) => (f.unit === 'cents' ? money(f.value) : f.unit === 'percent' ? `${f.value} %` : (f.value ?? ''))
+  const shown = (f: Figure) => (f.unit === 'cents' ? money(f.value, base) : f.unit === 'percent' ? `${f.value} %` : (f.value ?? ''))
   const columns: Column<Figure>[] = [
     { key: 'label', label: 'Figure', value: (f) => f.label },
     { key: 'value', label: 'Value', value: shown },

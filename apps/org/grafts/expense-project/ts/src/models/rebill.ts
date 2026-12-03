@@ -14,5 +14,5 @@ export interface Filed {
 export interface Spent {
   approved: number
   pending: number
-  expenses: { id: string; label: string; day: string; total: number; status: string }[]
+  expenses: { id: string; label: string; day: string; currency: string; total: number; status: string }[]
 }

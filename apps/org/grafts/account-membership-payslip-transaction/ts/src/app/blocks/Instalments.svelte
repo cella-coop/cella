@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Instalment, Plan } from '../../models/plan.ts'
 
   // An associate's subscription paid from their pay: the instalments they
@@ -10,7 +10,7 @@
   const columns: Column<Instalment>[] = [
     { key: 'month', label: 'Pay of', kind: 'mono', value: (i) => i.month },
     { key: 'entry', label: 'Entry', kind: 'mono', value: (i) => i.entry },
-    { key: 'amount', label: 'Withheld', kind: 'money', value: (i) => i.amount },
+    { key: 'amount', label: 'Withheld', kind: 'money', currency: base, value: (i) => i.amount },
   ]
 </script>
 
@@ -20,7 +20,7 @@
       <Stats
         items={[
           { label: 'Instalments', value: data.instalments, kind: 'number' },
-          { label: 'Each', value: data.each, kind: 'money' },
+          { label: 'Each', currency: base, value: data.each, kind: 'money' },
           { label: 'Since', value: data.since, kind: 'date' },
           { label: 'Withheld so far', value: data.withheld.length, kind: 'number' },
         ]}

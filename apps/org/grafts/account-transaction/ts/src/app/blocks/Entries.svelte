@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Table, type Column } from '@cella/org-ui'
   import type { Dated } from '../../models/balance.ts'
 
   // Every entry dated in the period, each opening as its transaction.
@@ -9,7 +9,7 @@
     { key: 'id', label: 'Entry', kind: 'mono', value: (e) => e.id },
     { key: 'date', label: 'Date', kind: 'date', value: (e) => e.date },
     { key: 'label', label: 'Label', value: (e) => e.label },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (e) => e.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (e) => e.amount },
   ]
 </script>
 

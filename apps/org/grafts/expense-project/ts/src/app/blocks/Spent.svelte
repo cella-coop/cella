@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Spent } from '../../models/rebill.ts'
 
   // What the project's members spent for it, to bill on to its client.
@@ -9,7 +9,7 @@
   const columns: Column<Row>[] = [
     { key: 'label', label: 'Expense', value: (e) => e.label },
     { key: 'day', label: 'Spent on', kind: 'date', value: (e) => e.day },
-    { key: 'total', label: 'Amount', kind: 'money', value: (e) => e.total },
+    { key: 'total', label: 'Amount', kind: 'money', currency: (e) => e.currency, value: (e) => e.total },
     { key: 'status', label: 'Status', kind: 'badge', value: (e) => e.status },
   ]
 </script>
@@ -18,8 +18,8 @@
   {#if data.expenses.length}
     <Stats
       items={[
-        { label: 'Approved', value: data.approved, kind: 'money' },
-        { label: 'Pending', value: data.pending, kind: 'money' },
+        { label: 'Approved', currency: base, value: data.approved, kind: 'money' },
+        { label: 'Pending', currency: base, value: data.pending, kind: 'money' },
       ]}
     />
   {/if}

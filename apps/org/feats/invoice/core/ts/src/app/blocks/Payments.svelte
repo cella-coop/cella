@@ -11,16 +11,16 @@
     { key: 'at', label: 'Received', kind: 'date', value: (p) => p.at },
     { key: 'reference', label: 'Reference', kind: 'mono', value: (p) => p.reference },
     { key: 'method', label: 'Method', value: (p) => p.method },
-    { key: 'amount', label: 'Amount', kind: 'money', value: (p) => p.amount },
+    { key: 'amount', label: 'Amount', kind: 'money', currency: () => data.currency, value: (p) => p.amount },
   ]
 </script>
 
 <Panel title="Payments" icon={icons.Money} count={data.payments.length} status={{ label: it, tone: standingTone[it] }} meta={data.voided ? null : `due ${date(data.due)}`}>
   <Stats
     items={[
-      { label: 'Paid', value: data.paid, kind: 'money' },
-      { label: 'Owed', value: data.owed, kind: 'money', tone: data.overdue ? 'warning' : undefined },
-      ...(data.credit ? [{ label: 'Credit owed back', value: data.credit, kind: 'money' as const }] : []),
+      { label: 'Paid', currency: data.currency, value: data.paid, kind: 'money' },
+      { label: 'Owed', currency: data.currency, value: data.owed, kind: 'money', tone: data.overdue ? 'warning' : undefined },
+      ...(data.credit ? [{ label: 'Credit owed back', currency: data.currency, value: data.credit, kind: 'money' as const }] : []),
     ]}
   />
   {#if data.payments.length}

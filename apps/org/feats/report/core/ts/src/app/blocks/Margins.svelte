@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
   import type { Drawn } from '../../models/report.ts'
   import { marginTone, watchedTone, watchTone, type Margin, type Margins } from '../../models/margin.ts'
 
@@ -11,12 +11,12 @@
   const columns: Column<Margin>[] = [
     { key: 'title', label: 'Project', value: (m) => m.title },
     { key: 'watch', label: 'Watch', kind: 'badge', value: (m) => m.watch, tone: (m) => watchTone[m.watch] },
-    { key: 'invoiced', label: 'Invoiced', kind: 'money', value: (m) => m.invoiced },
-    { key: 'cost', label: 'Time cost', kind: 'money', value: (m) => m.cost },
-    { key: 'margin', label: 'Margin', kind: 'money', value: (m) => m.margin, tone: (m) => marginTone(m.margin) },
+    { key: 'invoiced', label: 'Invoiced', kind: 'money', currency: base, value: (m) => m.invoiced },
+    { key: 'cost', label: 'Time cost', kind: 'money', currency: base, value: (m) => m.cost },
+    { key: 'margin', label: 'Margin', kind: 'money', currency: base, value: (m) => m.margin, tone: (m) => marginTone(m.margin) },
     { key: 'percent', label: '%', kind: 'number', value: (m) => m.percent },
     { key: 'burn', label: 'Burn %', kind: 'number', value: (m) => m.burn },
-    { key: 'landing', label: 'At completion', kind: 'money', value: (m) => m.landing },
+    { key: 'landing', label: 'At completion', kind: 'money', currency: base, value: (m) => m.landing },
   ]
   // A table keys its rows by id: a project's.
   const live = $derived((data.drawn?.projects ?? []).map((m) => ({ ...m, id: m.project })))
@@ -39,8 +39,8 @@
     {#if data.drawn}
       <Stats
         items={[
-          { label: 'Margin', value: live.reduce((s, m) => s + m.margin, 0), kind: 'money' },
-          { label: 'Time cost', value: live.reduce((s, m) => s + m.cost, 0), kind: 'money' },
+          { label: 'Margin', currency: base, value: live.reduce((s, m) => s + m.margin, 0), kind: 'money' },
+          { label: 'Time cost', currency: base, value: live.reduce((s, m) => s + m.cost, 0), kind: 'money' },
           { label: 'To watch', value: watched, kind: 'number', tone: watchedTone(watched) },
         ]}
       />

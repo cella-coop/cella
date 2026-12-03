@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icons, Panel, Stats } from '@cella/org-ui'
+  import { base, icons, Panel, Stats } from '@cella/org-ui'
   import type { Withheld } from '../../models/plan.ts'
 
   // What this payslip's pay withheld for its member's subscription, and
@@ -13,9 +13,9 @@
   <Panel title="Withheld for capital" icon={icons.PiggyBank}>
     <Stats
       items={[
-        { label: 'Net pay', value: data.net, kind: 'money' },
-        { label: 'Withheld', value: data.amount, kind: 'money' },
-        { label: 'Paid by the bank', value: data.net === null ? null : data.net - data.amount, kind: 'money' },
+        { label: 'Net pay', currency: base, value: data.net, kind: 'money' },
+        { label: 'Withheld', currency: base, value: data.amount, kind: 'money' },
+        { label: 'Paid by the bank', currency: base, value: data.net === null ? null : data.net - data.amount, kind: 'money' },
         { label: 'Entry', value: data.entry, kind: 'mono', href: `/transactions/${data.entry}` },
       ]}
     />

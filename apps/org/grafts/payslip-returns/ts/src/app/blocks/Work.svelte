@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Section, Table, type Column } from '@cella/org-ui'
+  import { base, Section, Table, type Column } from '@cella/org-ui'
 
   // The work share's portion by pay, as it would divide in proportion to
   // what each was paid in the surplus's year; the parts add up to the
@@ -9,8 +9,8 @@
 
   const columns: Column<Part>[] = [
     { key: 'member', label: 'Member', kind: 'person', value: (p) => p.member },
-    { key: 'basis', label: 'Paid that year', kind: 'money', value: (p) => p.basis },
-    { key: 'amount', label: 'Part', kind: 'money', value: (p) => p.amount },
+    { key: 'basis', label: 'Paid that year', kind: 'money', currency: base, value: (p) => p.basis },
+    { key: 'amount', label: 'Part', kind: 'money', currency: base, value: (p) => p.amount },
   ]
 </script>
 

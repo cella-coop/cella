@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Pot } from '../models/share.ts'
-import { lazy } from '@cella/org-ui'
+import { base, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Crew = lazy(() => import('./blocks/Crew.svelte'))
@@ -15,10 +15,10 @@ export const app: App = {
   name: 'membership-project',
   extends: {
     projects: {
-      columns: [{ key: 'shared', label: 'Shared', kind: 'money', role: 'hidden', value: (r: { shared: number }) => r.shared }],
+      columns: [{ key: 'shared', label: 'Shared', kind: 'money', role: 'hidden', currency: base, value: (r: { shared: number }) => r.shared }],
       page: {
         // What it shared of its budget, once it shared any.
-        figures: (p: Pot) => (p.shared ? [{ label: 'Shared', value: p.shared, kind: 'money' }] : []),
+        figures: (p: Pot) => (p.shared ? [{ label: 'Shared', currency: base, value: p.shared, kind: 'money' }] : []),
         properties: (p: Pot) => [
           {
             label: 'People',

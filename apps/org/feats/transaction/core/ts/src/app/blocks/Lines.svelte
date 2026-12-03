@@ -8,8 +8,8 @@
 
   const columns: Column<Booked>[] = [
     { key: 'account', label: 'Account', kind: 'mono', value: (l) => l.account },
-    { key: 'debit', label: 'Debit', kind: 'money', value: (l) => (l.side === 'debit' ? l.cents : null) },
-    { key: 'credit', label: 'Credit', kind: 'money', value: (l) => (l.side === 'credit' ? l.cents : null) },
+    { key: 'debit', label: 'Debit', kind: 'money', currency: () => data.currency, value: (l) => (l.side === 'debit' ? l.cents : null) },
+    { key: 'credit', label: 'Credit', kind: 'money', currency: () => data.currency, value: (l) => (l.side === 'credit' ? l.cents : null) },
   ]
 </script>
 

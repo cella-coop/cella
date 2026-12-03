@@ -95,7 +95,7 @@ export const app: App = {
         icon: icons.SealCheck,
         columns: [
           { key: 'from', label: 'From', kind: 'title', role: 'title', value: (t: Terms) => String(t.from) },
-          { key: 'share', label: 'Share value', kind: 'money', role: 'sub', value: (t: Terms) => t.share },
+          { key: 'share', label: 'Share value', kind: 'money', role: 'sub', currency: (t: Terms) => t.currency, value: (t: Terms) => t.share },
           { key: 'minimum', label: 'Fewest shares', kind: 'number', role: 'hidden', value: (t: Terms) => t.minimum },
           { key: 'adopted', label: 'Adopted on', kind: 'date', role: 'hidden', value: (t: Terms) => t.adopted },
           { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (t: Listed<Terms>) => t.state, tone: (t: Terms) => (t.adopted ? 'positive' : 'accent') },

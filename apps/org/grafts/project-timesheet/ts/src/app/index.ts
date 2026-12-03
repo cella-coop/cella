@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Burn, Time as Spent } from '../models/booking.ts'
-import { lazy } from '@cella/org-ui'
+import { base, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Time = lazy(() => import('./blocks/Time.svelte'))
@@ -21,12 +21,12 @@ export const app: App = {
     projects: {
       columns: [
         { key: 'hours', label: 'Hours', kind: 'number', role: 'hidden', value: (r: Burn) => r.hours },
-        { key: 'used', label: 'Spent', kind: 'money', role: 'hidden', value: (r: Burn) => r.used },
+        { key: 'used', label: 'Spent', kind: 'money', role: 'hidden', currency: base, value: (r: Burn) => r.used },
       ],
       page: {
         figures: (t: Spent) => [
           { label: 'Hours', value: t.hours, kind: 'number' },
-          { label: 'Spent', value: t.spent, kind: 'money' },
+          { label: 'Spent', currency: base, value: t.spent, kind: 'money' },
         ],
         blocks: [{ tab: 'budget', block: Time }],
       },

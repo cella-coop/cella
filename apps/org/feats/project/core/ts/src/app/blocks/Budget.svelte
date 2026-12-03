@@ -12,7 +12,7 @@
     {#if data.budget === null}
       <Note text="No budget set." />
     {:else}
-      <Stats items={[{ label: 'Budget', value: data.budget, kind: 'money' }]} />
+      <Stats items={[{ label: 'Budget', currency: data.currency, value: data.budget, kind: 'money' }]} />
     {/if}
     <Form action="budget" submit={data.budget === null ? 'Set budget' : 'Change budget'} tone="quiet" inline>
       <Field label="Budget, {sign(data.currency)}" name="amount" placeholder="48000" required />

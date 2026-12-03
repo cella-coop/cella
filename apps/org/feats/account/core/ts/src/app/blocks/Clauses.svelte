@@ -10,7 +10,7 @@
 
   const shares = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const figures = $derived([
-    { label: 'A share', value: data.share, kind: 'money' as const },
+    { label: 'A share', currency: data.currency, value: data.share, kind: 'money' as const },
     { label: 'Least subscription', value: `${shares(data.minimum, 'share', 'shares')} · ${money(data.minimum * data.share, data.currency)}` },
     { label: 'Paid in', value: `≤ ${shares(data.instalments, 'instalment', 'instalments')}` },
     { label: 'Repaid after leaving', value: `${shares(data.delay, 'month', 'months')}` },

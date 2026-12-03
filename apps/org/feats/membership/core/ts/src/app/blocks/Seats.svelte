@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { power, Section, Table, type Column } from '@cella/org-ui'
+  import { base, power, Section, Table, type Column } from '@cella/org-ui'
   import type { Held, Seat } from '@cella/org-circle/models'
 
   // Where a member sits, and the powers their seats give them: what
@@ -15,7 +15,7 @@
   const held: Column<Held>[] = [
     { key: 'power', label: 'Power', value: (h) => power(h.power) },
     { key: 'sentence', label: 'Policy', value: (h) => h.sentence },
-    { key: 'limit', label: 'Limit', kind: 'money', value: (h) => h.limit },
+    { key: 'limit', label: 'Limit', kind: 'money', currency: base, value: (h) => h.limit },
     { key: 'through', label: 'Through', value: (h) => `${h.role} in ${h.circleName}` },
   ]
 </script>

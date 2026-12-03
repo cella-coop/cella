@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Pay } from '../models/pay.ts'
-import { lazy } from '@cella/org-ui'
+import { base, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Payslips = lazy(() => import('./blocks/Payslips.svelte'))
@@ -15,9 +15,9 @@ export const app: App = {
       columns: [{ key: 'name', label: 'Worker name', role: 'hidden', value: (r: { name?: string }) => r.name ?? '' }],
     },
     people: {
-      columns: [{ key: 'salary', label: 'Gross salary', kind: 'money', role: 'hidden', value: (r: { salary?: number }) => r.salary ?? null }],
+      columns: [{ key: 'salary', label: 'Gross salary', kind: 'money', role: 'hidden', currency: base, value: (r: { salary?: number }) => r.salary ?? null }],
       page: {
-        figures: (p: Pay) => (p.salary ? [{ label: 'Gross salary', value: p.salary, kind: 'money' }] : []),
+        figures: (p: Pay) => (p.salary ? [{ label: 'Gross salary', currency: p.currency ?? base, value: p.salary, kind: 'money' }] : []),
         blocks: [{ tab: 'work', block: Payslips }],
       },
     },

@@ -22,6 +22,9 @@ export interface Expense {
   day: string
   label: string
   category: string
+  // Its currency, the coop's base unless it says otherwise, which its
+  // amounts are in, in minor units.
+  currency: string
   net: number
   vat: number | null
   total: number

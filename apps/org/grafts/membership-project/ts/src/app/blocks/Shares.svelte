@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
+  import { base, Field, Form, Section, Stats, Table, sign, type Column } from '@cella/org-ui'
   import type { Granted, Pot } from '../../models/share.ts'
 
   // The project's budget split among the members who spend it, what is
@@ -9,7 +9,7 @@
 
   const columns: Column<Granted>[] = [
     { key: 'member', label: 'Member', kind: 'person', value: (s) => s.member },
-    { key: 'amount', label: 'Share', kind: 'money', value: (s) => s.amount },
+    { key: 'amount', label: 'Share', kind: 'money', currency: base, value: (s) => s.amount },
     { key: 'granted', label: 'Granted', kind: 'date', value: (s) => s.granted },
   ]
   const options = $derived(data.members.map((m) => ({ value: m.address, label: m.name })))
@@ -19,8 +19,8 @@
   {#if data.budget !== null}
     <Stats
       items={[
-        { label: 'Shared', value: data.shared, kind: 'money' },
-        { label: 'Left', value: data.remaining, kind: 'money' },
+        { label: 'Shared', currency: base, value: data.shared, kind: 'money' },
+        { label: 'Left', currency: base, value: data.remaining, kind: 'money' },
       ]}
     />
   {/if}

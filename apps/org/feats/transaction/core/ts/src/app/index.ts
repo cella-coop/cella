@@ -21,7 +21,7 @@ export const app: App = {
           { key: 'id', label: 'Entry', kind: 'mono', role: 'hidden', value: (e: Journaled) => e.id },
           { key: 'corrects', label: 'Corrects', kind: 'mono', role: 'hidden', value: (e: Journaled) => e.corrects },
           { key: 'date', label: 'Date', kind: 'date', role: 'meta', value: (e: Journaled) => e.date },
-          { key: 'amount', label: 'Amount', kind: 'money', role: 'meta', value: (e: Journaled) => e.amount },
+          { key: 'amount', label: 'Amount', kind: 'money', role: 'meta', currency: (e: Journaled) => e.currency, value: (e: Journaled) => e.amount },
         ],
         // Read by what happened, month by month, the latest first.
         look: { by: 'date', sort: { field: 'date', dir: 'desc' } },

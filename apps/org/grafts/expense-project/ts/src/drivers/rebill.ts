@@ -19,7 +19,7 @@ export async function filed(db: Db, expense: string): Promise<Filed> {
 export async function spent(db: Db, project: string): Promise<Spent> {
   const total = await db.query<{ approved: string; pending: string }>('SELECT approved, pending FROM expense_project.spent WHERE project = $1', [project])
   const { rows } = await db.query<Spent['expenses'][number]>(
-    `SELECT e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, expense.total(e) AS total, e.status
+    `SELECT e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, e.currency, expense.total(e) AS total, e.status
      FROM expense_project.rebill r JOIN expense.expense e ON e.id = r.expense
      WHERE r.project = $1 ORDER BY e.day DESC`,
     [project],

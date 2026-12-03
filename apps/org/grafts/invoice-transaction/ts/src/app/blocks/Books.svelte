@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Field, Form, Section, Table, sign, type Column } from '@cella/org-ui'
+  import { base, Field, Form, Section, Table, sign, type Column } from '@cella/org-ui'
   import type { Posted } from '../../models/posting.ts'
 
   // The entries the invoice's events posted, and the writes that post
@@ -12,8 +12,8 @@
     { key: 'event', label: 'Event', value: (p) => p.event },
     { key: 'date', label: 'Date', kind: 'date', value: (p) => p.date },
     { key: 'account', label: 'Account', kind: 'mono', value: (p) => p.account },
-    { key: 'debit', label: 'Debit', kind: 'money', value: (p) => (p.side === 'debit' ? p.cents : null) },
-    { key: 'credit', label: 'Credit', kind: 'money', value: (p) => (p.side === 'credit' ? p.cents : null) },
+    { key: 'debit', label: 'Debit', kind: 'money', currency: base, value: (p) => (p.side === 'debit' ? p.cents : null) },
+    { key: 'credit', label: 'Credit', kind: 'money', currency: base, value: (p) => (p.side === 'credit' ? p.cents : null) },
   ]
   const methods = ['transfer', 'card', 'cheque', 'cash'].map((m) => ({ value: m, label: m }))
 </script>

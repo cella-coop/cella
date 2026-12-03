@@ -6,6 +6,7 @@
   import type { DrawerPanel, Tone } from '../models/view.ts'
   import { useShell } from '../hooks/useShell.ts'
   import { scroller, typing } from '../models/keys.ts'
+  import { pending } from '../attachments/pending.ts'
   import Badge from './Badge.svelte'
   import Icon from './Icon.svelte'
   import Presence from './Presence.svelte'
@@ -29,6 +30,7 @@
     badges = [],
     back,
     actions,
+    writing = false,
     bar,
     present = [],
     panels = [],
@@ -51,6 +53,9 @@
     // then the crumb's last, not the heading, which the content holds.
     back?: { href: string; label: string; icon?: Component<any> }
     actions?: Snippet
+    // Whether a write of the record's is under way: its writes are
+    // pending past 100 ms (`pending`), never held.
+    writing?: boolean
     bar?: Snippet
     // Who else is on the page, by address (`Presence`).
     present?: string[]
@@ -108,7 +113,7 @@
     </div>
     <div class="tabs">{@render bar?.()}</div>
     <Presence people={present} />
-    {#if actions}<div class="actions" data-run>{@render actions()}</div>{/if}
+    {#if actions}<div class="actions" data-run {@attach pending(writing)}>{@render actions()}</div>{/if}
     {#if drawer}
       <div class="icons">
         <div class="panels" role="tablist" aria-label="Drawer panels">
@@ -255,6 +260,22 @@
     gap: var(--space-2);
     align-items: center;
     flex: none;
+  }
+  /* The record's write under way past 100 ms, quietly pending; past
+     400 ms it breathes, unless the reader prefers reduced motion. */
+  .actions:global([aria-busy='true']) {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .actions:global([data-moving]) {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.4;
+    }
   }
   /* A write in the header keeps it one row: its fields' labels are read,
      not seen, and its choices stay narrow. A form in a popover opened

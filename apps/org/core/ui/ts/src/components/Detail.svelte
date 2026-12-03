@@ -63,6 +63,7 @@
     linking = [],
     activity = [],
     actions,
+    writing = false,
     comment,
     fields,
     refused = {},
@@ -109,6 +110,9 @@
     linking?: Link[]
     activity?: Event[]
     actions?: Snippet
+    // Whether a write of the record's, which its page predicts, is under
+    // way: its writes are pending past 100 ms.
+    writing?: boolean
     // The box that adds a comment, under the Activity.
     comment?: Snippet
     // What the record's slices set in the Details, over its properties.
@@ -164,6 +168,7 @@
   caption={eyebrow}
   {back}
   {actions}
+  {writing}
   {present}
   panels={[{ id: 'details', label: 'Details', icon: Info, body: details }]}
 >

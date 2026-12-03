@@ -334,6 +334,12 @@ export interface Page<T = any> {
   embed?: EmbedPlug<T>
   // Writes on the item, in the header.
   actions?: Block<T>
+  // The record as its write `action` would leave it, shown at once while
+  // the write is under way (immediate intent): the slice's own evolve
+  // applied to the event the write's command would log, made by
+  // `by.actor` on `by.day`; null where the page predicts no such write,
+  // whose result shows once it settles. It never judges the write's guard.
+  intends?: (action: string, data: T, by: { actor: string; day: string }) => T | null
 }
 
 // A panel of the drawer, behind its tab: an icon, the label it is named

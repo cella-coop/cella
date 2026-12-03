@@ -4,6 +4,10 @@
   import { useForm } from '../hooks/useForm.ts'
   import { useRefusals } from '../hooks/useRefusals.ts'
   import { useWrites } from '../hooks/useWrites.ts'
+  import { onRecord } from '../hooks/useRecord.ts'
+  import { tip } from '../attachments/tip.ts'
+  import Warning from 'phosphor-svelte/lib/Warning'
+  import Icon from './Icon.svelte'
   import { formOf } from '../models/bound.ts'
   import { took, type Answer } from '../post.ts'
   import Button from './Button.svelte'
@@ -61,6 +65,11 @@
   const form = useForm()
   const writes = useWrites()
   const create = inCreate()
+  // The record the form is drawn on, whose page may predict its write.
+  const record = onRecord()
+  // Why its write, predicted, did not stand: the record is the one read
+  // last again, and its button carries a mark saying why.
+  const why = $derived(record?.refused(action) ?? null)
   // A form with nothing to fill in is its button, outside a create
   // dialog, whose Cancel it keeps.
   const alone = $derived(button || (!children && !bare && !create))
@@ -93,12 +102,17 @@
       }
       form.problem = null
       try {
-        const answer = await writes.shown(
+        // Pinned to the record it was made on, however long it waits.
+        const route = writes.route.pin()
+        const posting = () =>
           writes.post(async () => {
             await f.submit().updates()
             return f.result as Answer
-          }),
-        )
+          }, route)
+        // A write its record's page predicts shows its result at once, one
+        // write per record at a time (`intend`); any other, once it settles.
+        const predicted = record?.intends(action, writes.actor)
+        const answer = predicted ? (await writes.intend(predicted.intent, predicted.value, posting)).answer : await writes.shown(posting())
         if (took(answer)) {
           if (reset) {
             f.element.reset()
@@ -124,6 +138,15 @@
   )
 </script>
 
+<!-- Its predicted write did not stand: the record is the one read last
+     again, and why is behind a mark beside its button. -->
+{#snippet mark()}
+  {#if why}
+    <button type="button" class="refusal" aria-label="Why {submit} was not done" aria-describedby="{n}-why"><Icon icon={Warning} size="1em" /></button>
+    <span class="why" id="{n}-why" role="tooltip" popover="manual" {@attach tip}>Not done: {why}</span>
+  {/if}
+{/snippet}
+
 <!-- A form that is its button passes the button's run through it
      (`data-through`, `Button`); a create form's Cancel and its button
      are one run. -->
@@ -131,6 +154,7 @@
   {#if alone}
     {@render children?.()}
     <Button type="submit" {tone} lead={icon} busy={form.pending} disabled={!ready} {refused}>{submit}</Button>
+    {@render mark()}
   {:else if bare}
     {@render children?.()}
   {:else if children}
@@ -141,6 +165,7 @@
     <div class="submit" data-run>
       {#if create}<Button lead={verb('Cancel')} onclick={() => create.close()}>Cancel</Button>{/if}
       <Button type="submit" {tone} lead={icon} busy={form.pending} disabled={!ready}>{submit}</Button>
+      {@render mark()}
     </div>
   {/if}
 </form>
@@ -170,6 +195,32 @@
   }
   .bare {
     display: contents;
+  }
+  /* A predicted write that did not stand: a mark beside its button,
+     whose tooltip says why. */
+  .refusal {
+    display: inline-flex;
+    align-self: center;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--negative-text);
+    cursor: help;
+  }
+  .why {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: 20rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--float);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-xs);
+    line-height: 1.45;
   }
   .inline {
     display: flex;

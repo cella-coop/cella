@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-01
+updated = 2026-12-03
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -132,7 +132,11 @@ and removing one changes no other slice's authorization.
   power on the verdict date over the record the write concerns, by a
   seat's mandate covering its circle (`may`) or by a right
   (`entitled`), for the amount the payload names in the action's
-  `amount` field. The record's owning circle is
+  `amount` field. A limit or a budget is in the coop's base until
+  foreign exchange is built, so an amount in another currency, the
+  payload's `currency`, is refused before any limit is compared,
+  saying so and what would do, and allowed only by a mandate or a right
+  with no cap (`uncapped`), judged with no amount. The record's owning circle is
   `circle_person.owning_circle(payload)`'s: where the action's slice
   registered how to read it from the record, what that reads, and the
   payload's `circle` is never read; a write that reads no record there

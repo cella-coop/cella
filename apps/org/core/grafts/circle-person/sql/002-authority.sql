@@ -186,6 +186,25 @@ BEGIN ATOMIC
   );
 END;
 
+-- Whether an actor holds a power on a day by a mandate with neither a
+-- limit nor a budget, or a right with no limit, as `may` and `entitled`
+-- read them: what allows a write naming
+-- an amount in another currency than the base, which no limit in the
+-- base may judge until foreign exchange is built.
+CREATE FUNCTION circle_person.uncapped(actor text, power text, about text, day date) RETURNS boolean
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT EXISTS (
+    SELECT FROM circle_person.holds(uncapped.actor, uncapped.day) h
+    JOIN circle.mandate m ON m.id = h.mandate
+    WHERE m.power = uncapped.power AND m."limit" IS NULL AND m.budget IS NULL
+      AND circle.covers(m.scope, h.circle, uncapped.about)
+  ) OR EXISTS (
+    SELECT FROM circle_person.rights(uncapped.actor, uncapped.day) r
+    WHERE r.power = uncapped.power AND r."limit" IS NULL
+  );
+END;
+
 -- Why a person may not use a power over a record of the circle `about`
 -- on a day, as a reason naming the mandate missing or exceeded and what
 -- would fix it, with the values it read, or NULL where `may` holds. It
@@ -351,7 +370,12 @@ $$;
 -- Every op with a power in cella.power — the actor holds it on the verdict
 -- date, by a seat's mandate whose scope covers the owning circle of the
 -- record the write concerns, or by a right, within the mandate's limit
--- for the amount the payload names. The record's circle is
+-- for the amount the payload names. A mandate's or a right's limit is in
+-- the coop's base until foreign exchange is built, so an amount in
+-- another currency, the payload's `currency`, is refused before any
+-- limit is compared, never judged against one: a write that names one
+-- is allowed only by a mandate or a right with no limit, judged with no
+-- amount. The record's circle is
 -- `owning_circle`'s: read from the record where its op registered how, so
 -- a body's save or a comment is judged over its record's own circle and
 -- never one its payload names, and refused where there is no such record;
@@ -365,10 +389,16 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
     WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
-    ELSE circle_person.refused(cella.actor(), w.power, w.cents, w.about, cella.verdict_date())
+    WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
+      AND NOT circle_person.uncapped(cella.actor(), w.power, w.about, cella.verdict_date())
+      THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s or a right''s limit is in the coop''s base, '
+        || cella.base() || ', until foreign exchange is built: record it in ' || cella.base()
+        || ', or have it made by someone whose mandate for ' || w.power || ' has no limit'
+    ELSE circle_person.refused(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date())
   END
   FROM (
     SELECT p.op, p.power, p.amount, (payload ->> p.amount)::bigint AS cents,
+      coalesce(payload ->> 'currency', cella.base()) AS currency,
       circle_person.owning_circle(payload) AS about
     FROM cella.power p
     WHERE p.op = cella.action()

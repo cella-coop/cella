@@ -7,7 +7,9 @@
 // grantee, or a person, is refused at its proposal, and one the assembly
 // issues is a root, under no circle's mandate; finance and
 // coordination hold theirs through a grantee, and every employee logs
-// their time by right. Run by `cella test e2e mandate`.
+// their time by right; and an expense in another currency than the base
+// is refused before a cap in euros is compared, never judged by it,
+// while the same claim in euros is judged and approved. Run by `cella test e2e mandate`.
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -18,6 +20,8 @@ import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { log } from '@cella/org-timesheet/api'
 import { pay } from '@cella/org-transaction/api'
+import { approve as decide, capture, submit } from '@cella/org-expense/api'
+import { approve } from '@cella/org-graft-expense-transaction/api'
 import type { Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -216,6 +220,39 @@ test('a mandate the assembly issues is a root, whatever the circles hold: financ
     await one(`SELECT m.issuer, m.parent, cella.minor(m."limit")::int AS "limit" FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy WHERE r.motion = $1`, [motion]),
     { issuer: 'ag', parent: null, limit: 300000 },
   )
+})
+
+test('an expense in ISK is refused before finance\'s cap in euros is compared, and the same expense in euros is judged and approved', async () => {
+  const sofia = at('sofia')
+  // A claim of 100 €, submitted.
+  const claimed = async (net: number) => {
+    const { expense } = settled(await capture({ member: sofia, day: '2026-12-19', label: 'Train to Lyon', category: '6251', net, vat: null, receipt: null }, as(sofia)))
+    settled(await submit({ expense }, as(sofia)))
+    return expense
+  }
+  const small = await claimed(100_00)
+  // The small one as a claim in krónur would hold it, past its triggers
+  // and its log, and set back after, so the log still folds to it.
+  const currency = async (code: string) => {
+    await su.query('SET session_replication_role = replica')
+    await su.query('UPDATE expense.expense SET currency = $2 WHERE id = $1', [small, code])
+    await su.query('RESET session_replication_role')
+  }
+  await currency('ISK')
+  let refused = ''
+  try {
+    // Judged by its guards alone: in the shell its charge would not post,
+    // the books being in the base too.
+    refused = reason(await decide({ expense: small }, as(julien)))
+  } finally {
+    await currency('EUR')
+  }
+  assert.match(refused, /names an amount in ISK, and a mandate's or a right's limit is in the coop's base, EUR, until foreign exchange is built: record it in EUR, or have it made by someone whose mandate for approve-expense has no limit/)
+  assert.equal((await one<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [small])).status, 'submitted', 'refused, the claim stands as it was')
+  // In euros, the same claim is judged by the caps and approved, its
+  // charge posted; an amount in euros past a cap is refused by it, as
+  // Julien's 3 100 € payment is above.
+  settled(await approve({ expense: small }, as(julien)))
 })
 
 test('the log verifies', async () => {

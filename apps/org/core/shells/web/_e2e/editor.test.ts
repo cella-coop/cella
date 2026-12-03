@@ -1166,13 +1166,18 @@ eachBrowser((name, launch) => {
       await page.waitForURL(`${base}${href}`)
       // The item is drawn once its query answers, after the address.
       await page.locator('h1.record').waitFor()
+      // Back only once the form's script is asked for and held, so the
+      // list comes back while it is still on its way.
+      for (let i = 0; i < 250 && !held; i++) {
+        await page.waitForTimeout(20)
+      }
+      assert.ok(held, "the record's page asked for its rename form's script, held")
       await page.goBack()
       await page.waitForURL(`${base}/people?by=&across=1`)
       await rows.nth(2).waitFor()
       for (let i = 0; i < 50 && (await focused()) !== 2; i++) {
         await page.waitForTimeout(20)
       }
-      assert.ok(held, "the record's page asked for its rename form's script, held")
       assert.equal(await focused(), 2, 'back focuses the row Enter opened while the record\'s block is still fetched')
       release()
       await page.unrouteAll({ behavior: 'wait' })

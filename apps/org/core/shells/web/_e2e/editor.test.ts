@@ -1146,12 +1146,21 @@ eachBrowser((name, launch) => {
       await page.keyboard.press('Shift+Tab')
       assert.equal(await focused(), 2, 'Shift+Tab comes back to the third row')
       const href = await rows.nth(2).locator('a').getAttribute('href')
+      // Every script fetched is held back 1.5 s from Enter until the list
+      // is back, so the reader goes back while the record's lazy blocks
+      // are still fetched: the list draws its rows and focuses its row
+      // again without waiting on them.
+      await page.route('**/_app/immutable/**/*.js', async (r) => {
+        await new Promise((f) => setTimeout(f, 1500))
+        await r.continue()
+      })
       await page.keyboard.press('Enter')
       await page.waitForURL(`${base}${href}`)
       // The item is drawn once its query answers, after the address.
       await page.locator('h1.record').waitFor()
       await page.goBack()
       await page.waitForURL(`${base}/people?by=&across=1`)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
       await rows.nth(2).waitFor()
       for (let i = 0; i < 50 && (await focused()) !== 2; i++) {
         await page.waitForTimeout(20)

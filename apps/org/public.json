@@ -342,9 +342,10 @@
   "transaction:transaction:adjust": {
     "base": "091461522dac8692",
     "corrects": "020900b28da09a13",
-    "entry": "a57186a69f6b7a70"
+    "entry": "d289b914fb1f31b8"
   },
   "transaction:transaction:post": {
+    "currency": "e482198f524f8d70",
     "date": "02a0b44e743a98d6",
     "label": "c0b77ae60478203b",
     "lines": "11f0204e169dd73f"

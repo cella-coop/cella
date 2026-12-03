@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 # Architecture
@@ -435,6 +435,8 @@ glossary's](glossary.md#state); the checks that hold them are in
 [Evolution](#v-evolution), each labelled. Today's code calls a command
 an action and runs each one's evolve in SQL, as its fold:
 [actions](#actions) and [folds](#folds) say how the notary holds it now.
+Expense's evolve is written in TypeScript too, held equal to its folds
+([replay equality](#replay-equality)).
 
 ### The pattern
 
@@ -1816,11 +1818,42 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-L1 to L3 are done for expense alone: its package is laid out
+L1 to L4 are done for expense alone: its package is laid out
 ([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
-laid out](#ports-and-drivers-laid-out)), and its guards written as
-rules ([the builder, built](#the-builder-built)). Every other feat still keeps its code under `core/ts/src/`
-and `core/sql/`.
+laid out](#ports-and-drivers-laid-out)), its guards written as rules
+([the builder, built](#the-builder-built)), and its state evolved from
+its domain events ([replay equality](#replay-equality)). L5 and L6 are
+not begun for it: its calls still take and return one item, and its
+shell's routes are still written by hand. Every other feat still keeps
+its code under `core/ts/src/` and `core/sql/`.
+
+#### Replay equality
+
+Expense's model, `shared/models/expense.ts`, reads each settled entry
+of its actions as a domain event (`event`): a claim captured, submitted,
+approved, refused or reimbursed. As its folds read the entry, an event's
+day is the entry's date, a decision's decider the entry's actor, and a
+claim's label and receipt the commitments the log keeps. `evolve`
+applies an event to the expense before it, a claim to none, and refuses,
+as the fold does, a claim whose figures do not make its total; it
+refuses too an event on an expense that is not there, which the fold
+would pass over. `replay` evolves a log's entries in order from the
+rows its founding carried. An expense's body is the body's to fold
+([personal bodies](../../apps/org/core/body/index.md#personal-bodies)),
+and evolve leaves it out.
+
+Replay equality is the gate. `evolved` (`_e2e/fold.ts`) replays a
+scenario's log and compares each expense, row for row, with
+`expense.expense` in the database `cella fold` made of it: every column
+but the body, a personal one as the fold writes it, `redacted` where a
+commitment stands and null where none does; and every commitment the
+fold applied, by its field, subject and entry, but those an erasure
+took. The fold and finance scenarios call it, and expense's slice test
+folds a fixture log by the SQL folds and replays it by evolve, and
+compares the two the same way.
+
+The SQL folds and the handlers' SQL writes stay the authority: evolve
+replaces neither yet, and no write and no replay runs it.
 
 ### Today to target
 

@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -153,6 +153,17 @@ decision by the entry's actor. expense-transaction folds the entries an
 approval and a reimbursement post, expense-file a receipt a claim
 carries, expense-project the project an expense is filed under.
 
+Its state is evolved from its domain events too, in TypeScript
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)):
+`shared/models/expense.ts` reads each of these entries as an event
+(`event`), `evolve` applies one to the expense before it, and `replay`
+evolves a log from the rows its founding carried, its body left out.
+The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
+entries (`logged`) and names each way `expense.expense` and the
+commitments a fold applied differ from an evolved state (`against`).
+The folds stay the authority, and evolve serves neither a write nor a
+replay yet.
+
 ## Reads
 
 An expense reads by core's row-level policy, by its owning circle
@@ -187,10 +198,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the expense, its body, its actions, its lifecycle and its rules; `./models` |
+| `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port |
-| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
 | `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |
@@ -205,6 +216,10 @@ figures once submitted, and the guards refuse a write that did not do what
 it says. `core/ts/_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.
+`core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
+and replayed by evolve gives the same expenses and commitments, row for
+row; evolve refuses a claim whose figures do not make its total and an
+event on an expense not there, and a difference is named.
 `core/ts/_tests/rules.test.ts`: each guard's `WHEN`s are its rules
 compiled, token for token and in order, and over generated states the
 compiled SQL, run by Postgres, refuses and allows as `decide` does, by

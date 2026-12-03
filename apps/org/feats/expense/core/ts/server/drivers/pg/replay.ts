@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Entry, Evolved } from '../../../shared/models/expense.ts'
 
 // Replay equality (architecture.md, "Replay equality"): a log's entries
@@ -19,7 +19,7 @@ const fields = ['expense.expense.label', 'expense.expense.receipt']
 
 // A row as the fold writes it: every column but the body, a personal one
 // `redacted` where a commitment stands and null where none does, each
-// amount in cents.
+// amount in its currency's minor units.
 const written = (e: Evolved) => ({
   ...e,
   label: 'redacted',
@@ -35,15 +35,15 @@ const written = (e: Evolved) => ({
 export async function against(db: Db, state: Map<string, Evolved>, only?: string[]): Promise<string[]> {
   const ids = only ?? null
   const { rows } = await db.query<Record<string, unknown> & { id: string }>(
-    `SELECT e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, e.category,
-       cella.cents(e.net)::float8 AS net, cella.cents(e.vat)::float8 AS vat, e.receipt, e.status,
+    `SELECT e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, e.category, e.currency,
+       cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, e.receipt, e.status,
        to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
        to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed
      FROM expense.expense e WHERE $1::text[] IS NULL OR e.id = ANY ($1) ORDER BY e.id`,
     [ids],
   )
   const differ: string[] = []
-  const held = new Map(rows.map((r) => [r.id, r]))
+  const held = new Map(rows.map((r) => [r.id, { ...r, net: whole(r.net), vat: whole(r.vat, true) }]))
   const evolved = [...state.values()].filter((e) => !ids || ids.includes(e.id))
   for (const e of evolved) {
     const row = held.get(e.id)

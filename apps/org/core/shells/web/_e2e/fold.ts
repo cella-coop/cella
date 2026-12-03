@@ -4,6 +4,7 @@
 // writes only slices that fold (architecture.md, "Folds").
 import pg from 'pg'
 import { against, logged } from '@cella/org-expense/api'
+import { base } from '@cella/org-db'
 import { replay } from '@cella/org-expense/models'
 import { cella } from './cluster.ts'
 
@@ -47,7 +48,7 @@ export async function evolved(db: string): Promise<{ expenses: number; differ: s
   try {
     await source.connect()
     await fold.connect()
-    const state = replay(await logged(source))
+    const state = replay(await logged(source), base)
     return { expenses: state.size, differ: await against(fold, state) }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])

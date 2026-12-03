@@ -160,7 +160,9 @@ Its state is evolved from its domain events too, in TypeScript
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)):
 `shared/models/expense.ts` reads each of these entries as an event
 (`event`), `evolve` applies one to the expense before it, and `replay`
-evolves a log from the rows its founding carried, its body left out.
+evolves a log from the rows its founding carried, its body left out,
+each expense in the currency its claim or carried row names, the
+coop's base, which its caller hands it, where it names none.
 The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`).

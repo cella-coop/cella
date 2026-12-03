@@ -113,7 +113,7 @@ export type Event =
 
 // An expense as evolve makes it from the log: as `expense.expense` holds
 // it, but its body, each personal value as its commitment and each
-// amount in cents.
+// amount in its currency's minor units.
 export interface Evolved {
   circle: string
   id: string
@@ -121,6 +121,7 @@ export interface Evolved {
   day: string
   label: Committed
   category: string
+  currency: string
   net: number
   vat: number | null
   receipt: Committed | null
@@ -143,14 +144,17 @@ const commitment = (value: unknown, n: number, what: string): Committed | null =
 }
 
 // The domain event an entry of the log is, or null for one that changes
-// no expense, as a body's save, whose fold is the body's.
-export function event(entry: Entry): Event | null {
+// no expense, as a body's save, whose fold is the body's. A claim is in
+// the currency its entry names, `base`, the coop's, where it names none,
+// as its fold reads it.
+export function event(entry: Entry, base: string): Event | null {
   const p = entry.payload
   const expense = String(p.expense)
   switch (entry.op) {
     case 'expense:expense:capture':
       return {
         ...(p as unknown as Captured),
+        currency: typeof p.currency === 'string' ? p.currency : base,
         type: 'captured',
         n: entry.n,
         label: p.label as Commitment,
@@ -179,7 +183,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
     }
     const made = e.net + (e.vat ?? 0)
     if (made !== e.amount) {
-      throw new Error(`expense: entry ${e.n} claims ${e.expense} for ${e.amount} cents, but its figures come to ${made}`)
+      throw new Error(`expense: entry ${e.n} claims ${e.expense} for ${e.amount} minor units of ${e.currency}, but its figures come to ${made}`)
     }
     const label = commitment(e.label, e.n, 'label')
     if (!label) {
@@ -192,6 +196,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       day: e.day,
       label,
       category: e.category,
+      currency: e.currency,
       net: e.net,
       vat: e.vat,
       receipt: commitment(e.receipt, e.n, 'receipt'),
@@ -218,21 +223,24 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
 }
 
-// An amount as the founding carries it, its text in euros, in cents.
-const cents = (amount: unknown): number | null => {
+// An amount as the founding carries it, `cella.amount`'s text, its
+// whole minor units, `1250` for 12.50 EUR, read by string, refused past
+// what a number holds exactly.
+const minor = (amount: unknown): number | null => {
   if (amount === null || amount === undefined) {
     return null
   }
-  const m = /^(-?)(\d+)\.(\d{2})$/.exec(String(amount))
-  if (!m) {
+  const n = /^-?\d+$/.test(String(amount)) ? Number(amount) : Number.NaN
+  if (!Number.isSafeInteger(n)) {
     throw new Error(`expense: a carried amount of ${JSON.stringify(amount)}`)
   }
-  return (m[1] ? -1 : 1) * (Number(m[2]) * 100 + Number(m[3]))
+  return n
 }
 
 // The expenses the log's founding, its first entry, carries, as evolve
-// holds them; none for any other entry.
-export function carried(entry: Entry): Evolved[] {
+// holds them, each in the currency its row names, `base` where it names
+// none; none for any other entry.
+export function carried(entry: Entry, base: string): Evolved[] {
   if (entry.n !== 1) {
     return []
   }
@@ -249,8 +257,9 @@ export function carried(entry: Entry): Evolved[] {
       day: String(r.day),
       label,
       category: String(r.category),
-      net: cents(r.net) as number,
-      vat: cents(r.vat),
+      currency: typeof r.currency === 'string' ? r.currency : base,
+      net: minor(r.net) as number,
+      vat: minor(r.vat),
       receipt: commitment(r.receipt, entry.n, 'receipt'),
       status: r.status as Status,
       submitted: (r.submitted ?? null) as string | null,
@@ -284,14 +293,16 @@ export function erased(entry: Entry): string[] {
 
 // The expenses a log's settled entries make, in order: from the rows its
 // founding carried, each event evolved on the expense it names. An entry's
-// erasures follow its event, as its folds are followed by them.
-export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
+// erasures follow its event, as its folds are followed by them. `base` is
+// the coop's base currency, `cella.base()`, which an expense is in where
+// its entry names none.
+export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
-    for (const row of carried(entry)) {
+    for (const row of carried(entry, base)) {
       state.set(row.id, row)
     }
-    const e = event(entry)
+    const e = event(entry, base)
     if (e) {
       state.set(e.expense, evolve(state.get(e.expense) ?? null, e))
     }

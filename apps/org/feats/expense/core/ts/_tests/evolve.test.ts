@@ -10,10 +10,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { replay, type Entry } from '../shared/models/expense.ts'
+import { base } from '@cella/org-db'
+import { replay as replayed, type Entry } from '../shared/models/expense.ts'
 import { against } from '../server/drivers/pg/replay.ts'
 
 const db = new pg.Client()
+const replay = (entries: Entry[]) => replayed(entries, base)
 const sofia = 'sofia@evolved.example'
 const lea = 'lea@evolved.example'
 const hugo = 'hugo@evolved.example'
@@ -30,7 +32,7 @@ const act = (n: number, verb: string, expense: string, actor: string, date: stri
   entry(n, `expense:expense:${verb}`, { expense, circle, amount: 180_00, day: date }, actor, date)
 
 // The fixture log: a founding carrying an approved expense of Sofia's,
-// its amounts as their text in euros; two claims, Sofia's with its
+// its amounts as their text, whole cents; two claims, Sofia's with its
 // receipt submitted, approved and reimbursed, Léa's submitted and
 // refused; then Sofia erases her receipts, the label and receipt of
 // both of hers.
@@ -40,8 +42,8 @@ const log = (): Entry[] => [
       tables: [{
         table: 'expense.expense',
         rows: [{
-          circle, id: 'ex-9900', member: sofia, day: '2041-01-20', label: { $commit: 'ee'.repeat(32) }, category: '606',
-          net: '40.00', vat: '8.00', receipt: { $commit: 'ef'.repeat(32) }, status: 'approved',
+          circle, id: 'ex-9900', member: sofia, day: '2041-01-20', label: { $commit: 'ee'.repeat(32) }, category: '606', currency: 'EUR',
+          net: '4000', vat: '800', receipt: { $commit: 'ef'.repeat(32) }, status: 'approved',
           submitted: '2041-01-21', decided: '2041-01-22', decider: hugo, reimbursed: null, body: null,
         }],
       }],
@@ -104,7 +106,7 @@ test('an erasure takes the member\'s labels and receipts from both, the carried 
 })
 
 test('evolve refuses a claim whose figures do not make its total, and an event on an expense not there', () => {
-  assert.throws(() => replay([claim(9, 'ex-9903', sofia, null, 200_00)]), /entry 9 claims ex-9903 for 20000 cents, but its figures come to 18000/)
+  assert.throws(() => replay([claim(9, 'ex-9903', sofia, null, 200_00)]), /entry 9 claims ex-9903 for 20000 minor units of EUR, but its figures come to 18000/)
   assert.throws(() => replay([act(9, 'submit', 'ex-9904', sofia, '2041-02-03')]), /submitted ex-9904, which no claim made/)
 })
 

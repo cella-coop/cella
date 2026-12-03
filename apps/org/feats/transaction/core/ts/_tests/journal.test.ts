@@ -369,3 +369,16 @@ test('the journal lists je-10000 before je-9999, the latest first, by its number
     await db.query('ROLLBACK')
   }
 })
+
+test('the amount an entry commits to, which a mandate caps, is its debits added exactly, never rounded', async () => {
+  const { committed } = await import('../src/handlers/record.ts')
+  const posted = { entry: 'tr-0001', receipt: 1, currency: 'EUR' }
+  const big = Number.MAX_SAFE_INTEGER - 1
+  const entry = (cents: number[]) => ({
+    date: '2026-10-24',
+    label: 'past 2^53',
+    lines: [...cents.map((c) => ({ account: '606', side: 'debit' as const, cents: c })), { account: '512', side: 'credit' as const, cents: 1 }],
+  })
+  assert.equal(committed(posted, entry([big, 1])).amount, Number.MAX_SAFE_INTEGER)
+  assert.throws(() => committed(posted, entry([big, 2])), /past what a number holds/)
+})

@@ -1,4 +1,4 @@
-import { personal, type Db } from '@cella/org-db'
+import { personal, plus, type Db } from '@cella/org-db'
 import type { Entry, Posted } from '../models/transaction.ts'
 
 // Writes an entry and its lines inside a write's transaction, numbered from
@@ -39,10 +39,11 @@ export const logged = (entry: Entry) => ({
 })
 
 // What the log commits to for an entry this feat posts: the entry as
-// `logged` keeps it, and `amount`, the sum of its debits, which is what a
+// `logged` keeps it, and `amount`, the sum of its debits, added exactly and
+// refused past what a number holds, which is what a
 // mandate's limit caps.
 export const committed = (posted: Posted, entry: Entry) => ({
   entry: posted.entry,
-  amount: entry.lines.filter((l) => l.side === 'debit').reduce((sum, l) => sum + l.cents, 0),
+  amount: plus(...entry.lines.filter((l) => l.side === 'debit').map((l) => l.cents)),
   ...logged({ ...entry, currency: posted.currency }),
 })

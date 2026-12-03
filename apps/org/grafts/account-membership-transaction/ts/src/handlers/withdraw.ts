@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, plus, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry, Line } from '@cella/org-transaction/models'
@@ -43,7 +43,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
                 coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
         [input.member],
       )
-      const owed = held.rows.reduce((sum, r) => sum + whole(r.cents), 0)
+      const owed = plus(...held.rows.map((r) => whole(r.cents)))
       const cancelled = whole(rows[0].unpaid ?? 0)
       const lines: Line[] = [
         ...held.rows.map((r) => ({ account: r.account, side: 'debit' as const, cents: whole(r.cents), person: input.member })),

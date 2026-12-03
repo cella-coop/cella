@@ -1,4 +1,4 @@
-import { whole, numbered, type Db } from '@cella/org-db'
+import { numbered, plus, whole, type Db } from '@cella/org-db'
 import type { Charged, Invoiced } from '../models/charge.ts'
 
 // The project each invoice bills, by invoice.
@@ -27,5 +27,5 @@ export async function invoiced(db: Db, project: string): Promise<Invoiced> {
     [project],
   )
   const invoices = rows.map((r) => ({ ...r, net: whole(r.net) }))
-  return { invoices, net: invoices.filter((i) => !i.voided).reduce((s, i) => s + i.net, 0) }
+  return { invoices, net: plus(...invoices.filter((i) => !i.voided).map((i) => i.net)) }
 }

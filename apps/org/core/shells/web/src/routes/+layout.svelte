@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
-  import { Gate, Shell, providePlugins, useWrites } from '@cella/org-ui'
+  import { Gate, Shell, providePlugins, useHydration, useWrites } from '@cella/org-ui'
   import { index } from '#lib/remote/collection.remote.ts'
   import { shell } from '#lib/remote/session.remote.ts'
   import { nav, plugs } from '#lib/slices.ts'
@@ -16,9 +16,12 @@
   // this page draws does something. The e2e scenarios wait on it after
   // each `goto` (`hydrated` in `_e2e/browser.ts`), never on the
   // server-rendered markup alone, which a click can reach before its
-  // script does.
+  // script does. It also says so to `lazy`, through the context, so a lazy
+  // component the browser draws after is fetched beside the page.
+  const hydration = useHydration()
   onMount(() => {
     document.documentElement.dataset.hydrated = ''
+    hydration.done()
   })
 
   // The last write's outcome, from whichever write the page posted, until

@@ -170,7 +170,8 @@ The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`).
 The folds stay the authority, and evolve serves neither a write nor a
-production replay yet, only the replay-equality checks.
+production replay yet: past the replay-equality checks, it runs only in
+the browser, predicting what a form's write leaves (see [Shell](#shell)).
 
 ## Reads
 
@@ -250,6 +251,18 @@ opens on its Claim, its amounts with what is claimed ruled off and how
 far the claim has come, then the panels its extenders add and its Notes,
 its body; after its first, its Receipts and Postings tabs, which this
 feat chooses and `expense-file` and `expense-transaction` fill.
+
+Its page's forms, Submit, Approve, Refuse and Reimburse, show their
+result at once ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)): the
+page's `intends` reads the entry the write's command would log as
+`event` reads it, by the acting member on the browser's day, and
+applies it to the expense shown with `evolve` (`intended` in
+`shared/models/expense.ts`), so its status, its dates, its decider and
+its next writes move as the write leaves. The settled expense replaces
+it as the page reads it again; a refusal returns the expense read last,
+its reason behind a mark by the form's button. The guards still decide,
+in SQL; the browser predicts only what a write would leave.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.

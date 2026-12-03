@@ -1688,6 +1688,25 @@ more (`retried`): a command names the state it sets, and its first post
 commits nothing until its proof comes, so the second send never writes
 twice; a proof is never sent again.
 
+A form's write whose result its slice decides shows it at once where
+the record's page predicts it: `Page`'s `intends(action, data, by)` is
+the record as the write `action` would leave it, made by `by.actor` on
+`by.day`, the slice's own evolve applied to the event its command would
+log, or null where the page predicts no such write. The record route
+holds the record's intent (`useRecord`, `RecordState`), one
+`IntentState` per record over the item it read, and draws the page
+from the record intended while a write is under way, from the record
+read otherwise, so the settled entry replaces the prediction as the
+write's answer reads the record again. A `Form` on the page whose
+action its page predicts posts through `intend`, one write per record
+at a time, the next predicted from the one intended; refused or failed,
+the record returns to the one read last, and the form's button carries
+a mark whose tooltip gives the reason. The header's writes are pending
+past 100 ms while the record's write waits (`Detail`'s `writing`). The
+kit predicts nothing itself: a page without `intends`, every slice's
+but expense's until its slice's evolve runs in the browser, posts its
+forms as before, and the guard decides on the server either way.
+
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card
 and the test list. The card reads "Continue as" each person this browser

@@ -341,9 +341,9 @@ its public models and its api.**
   words; a command sends the state it sets, never a delta, so a retry
   is safe; an element posts one write at a time, a newer one
   superseding any still waiting, and a late answer is ignored. Built in
-  the kit's write path for a property and a setting, held by its own
-  tests; a form's result waits on its slice's decide and evolve running
-  in the browser.
+  the kit's write path for a property, a setting and expense's forms,
+  held by its own tests; another slice's form shows its result once its
+  slice's evolve runs in the browser (L4).
 
 ### IV. Composition
 
@@ -921,11 +921,20 @@ slice makes goes through the kit's write path, `@cella/org-ui`'s
 
 The kit shows the intended value at once where the element holds a
 value the write sets: a drawer's property and a setting. A form whose
-write's result its slice decides, a Submit or a Complete, shows it once
-the slice's decide and evolve run in the browser ([optimistic
-updates](#web)); until then its button is pending as any write's is,
-and the record moves when the outcome comes. That part of the rule is
-accepted, not yet built.
+write's result its slice decides, a Submit or an Approve, shows it at
+once where its page predicts the write ([optimistic updates](#web)):
+the browser makes the event the write's command would log and applies
+it to the record shown with the slice's own `evolve`, the one replay
+equality holds equal to its folds, never a second copy. The record
+shows that result as the write leaves; the server's settled entry
+replaces it as the page reads the record again; a write refused or
+failed returns the record to the one last read and says why, by a mark
+beside the form's button. A record posts one write at a time. The
+guard stays in SQL and decides: the browser predicts what a write
+would leave, never whether it may be made. Expense's forms are built
+so, its evolve the first (L4); another slice's form waits for its
+slice's L4, its button pending as any write's is and its record moving
+when the outcome comes.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks
@@ -1860,8 +1869,10 @@ folds a fixture log by the SQL folds and replays it by evolve, and
 compares the two the same way.
 
 The SQL folds and the handlers' SQL writes stay the authority: evolve
-replaces neither yet: no write and no production replay runs it, only
-the replay-equality checks.
+replaces neither yet: no write and no production replay runs it. Past
+the replay-equality checks, it runs only in the browser, predicting
+what an expense's form will leave ([immediate intent](#immediate-intent)),
+which the server's settled entry replaces.
 
 ### Today to target
 

@@ -308,8 +308,9 @@ its public models and its api.**
   it to its last confirmed state and says why; a command sends the
   state it sets, never a delta, so a retry is safe; an element posts
   one write at a time, a newer one superseding any still waiting, and a
-  late answer is ignored. Built for a property and a setting; a form's
-  result waits on its slice's decide and evolve running in the browser.
+  late answer is ignored. Built for a property, a setting and
+  expense's forms, predicted by its own evolve; another slice's form
+  waits for its slice's evolve (L4).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,
   which the slice declares as a call and the web shell serves as any

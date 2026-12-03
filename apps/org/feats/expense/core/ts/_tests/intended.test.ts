@@ -15,6 +15,7 @@ const draft: Expense = {
   day: '2041-01-30',
   label: 'Train to Lyon',
   category: '6251',
+  currency: 'EUR',
   net: 150_00,
   vat: 30_00,
   total: 180_00,
@@ -38,6 +39,11 @@ test('each lifecycle write moves the expense shown as its event evolves it, its 
     status: 'reimbursed',
     reimbursed: '2041-02-03',
   })
+})
+
+test('a predicted expense keeps its own currency, not the base', () => {
+  const krona: Expense = { ...draft, currency: 'ISK', net: 15_000, vat: 3_000, total: 18_000 }
+  assert.equal(intended('submit', krona, { actor: krona.member, day: '2041-01-31' })?.currency, 'ISK')
 })
 
 test('a claim and a body save are predicted by none, and nothing is judged: a refusal is the guard\'s', () => {

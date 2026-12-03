@@ -341,10 +341,11 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // equality holds equal to the folds. The fields evolve keeps in their
 // own shape, the label and receipt as commitments and the circle the
 // page never shows, stay the page's. Null for a write that makes no
-// event of an expense it already holds, a claim or a body's save. The
-// server's guard still decides whether the write may be made.
+// event of an expense it already holds, a claim or a body's save. It
+// keeps the expense's own currency, which no lifecycle event changes.
+// The server's guard still decides whether the write may be made.
 export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
-  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id } })
+  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id } }, s.currency)
   if (!e || e.type === 'captured') {
     return null
   }

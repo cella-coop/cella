@@ -99,7 +99,9 @@ export async function smoke(base, { scope = false, site = null, timeout = 60_000
       return `${held} copies`
     })
     await check('cross-site', async () => {
-      const res = await post('/_demo/start', 'https://smoke.invalid')
+      // Spare as well: were the front's origin check broken, this start
+      // would still end no visitor's copy to make room.
+      const res = await post('/_demo/start', 'https://smoke.invalid', { 'x-cella-spare': '1' })
       must(res.status === 403, `a cross-site start answered ${res.status}`)
       must(!visitor(res), 'a cross-site start set a visitor cookie')
       return '403, no copy'

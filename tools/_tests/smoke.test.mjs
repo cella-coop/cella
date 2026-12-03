@@ -94,6 +94,12 @@ test('each check broken on purpose fails the run, naming it', async () => {
   }
 })
 
+test('a front whose origin check is broken fails at cross-site, that start spare too', async () => {
+  const stub = await host('front', 'cross-site')
+  assert.equal((await run(stub)).failed, 'cross-site: a cross-site start answered 200')
+  assert.deepEqual(stub.made, ['1'], 'the cross-site start is not spare')
+})
+
 test('a scope taken for a demo fails, and a demo that offers its members fails as a scope', async () => {
   assert.equal((await run(await host('scope'))).failed, 'sign-in: the sign-in offers no demo members')
   assert.equal((await run(await host('demo'), { scope: true })).failed, "sign-in: a scope's sign-in offers someone")

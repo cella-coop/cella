@@ -2,6 +2,9 @@
 -- contract: what each distribution credited to the members' capital,
 -- summed over every member, and what its entry and the credits that
 -- follow it posted, account by account.
+-- A distribution's credits are in its currency, which its entry is
+-- posted in and the journal holds to the base, so each sums like with
+-- like.
 CREATE VIEW account_membership_returns_transaction.credits AS
 SELECT c.distribution, count(*)::bigint AS members, coalesce(sum(c.shares), 0)::bigint AS shares,
        coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount, max(c.until) AS until

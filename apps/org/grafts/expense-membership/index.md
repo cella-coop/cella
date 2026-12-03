@@ -32,9 +32,12 @@ expenses the member decided, so it lives here.
   budget, or through one whose budget their approvals over its period,
   this one included, stay within. That they hold the power at all, and
   within its limit for the one expense, is core's guard on every power.
-  A budgeted approver whose approvals over the period include expenses
-  in another currency than the base is refused, naming them: no budget
-  sums unlike currencies, and foreign exchange is not yet supported.
+  One mandate must allow the approval whole: one with no budget, or one
+  whose period holds approvals in the base alone and stays within its
+  budget; a budget never sums unlike currencies, and foreign exchange is
+  not yet supported, so a period holding another currency is refused,
+  naming it, never passed by a second mandate's budget. Its body is
+  `allows(actor)`, the guard `allows` of the write's actor.
 
 A budget is spent per holder of the mandate: each lead has their own
 1 000 € a month. The guard runs under the log's head lock, so two
@@ -60,7 +63,10 @@ Camille approves it within her 2 000 € limit as manager.
 claim is named for its claimant, an invited worker's as a member's, and
 for who decided it; no guard of this graft's is on the capture, and no
 trigger on the expenses; a budget sums only the approvals in the base,
-and names the currency of an ISK one beside them.
+and names the currency of an ISK one beside them; one mandate clear of
+krónur but over its budget and another within its budget but holding
+them refuse the approval between them, and a third that is both allows
+it.
 
 ## Shell
 

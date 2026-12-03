@@ -52,3 +52,42 @@ test('a budget sums only approvals in the coop\'s base, and names the currencies
     await db.query('ROLLBACK')
   }
 })
+
+test('within allows an approval only where one mandate is both clear of other currencies and within its budget, never two between them', async () => {
+  await db.query('BEGIN')
+  try {
+    const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+    await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('approver', $1, 'Approver')`, [root])
+    // A month's budget of 30 cents, which Amina's 42 in October passes,
+    // and a year's of 10 000 €, which holds her ISK approval in March.
+    await db.query(
+      `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", budget, per) VALUES
+         ('approver', $1, 'approve-expense', 'm-test/month', '2026-01-01', cella.amount(30), 'month'),
+         ('approver', $1, 'approve-expense', 'm-test/year', '2026-01-01', cella.amount(1000000), 'year')`,
+      [root],
+    )
+    await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, 'amina@x', 'approver')`, [root])
+    // The guard is `allows` of the write's actor, which only a write under
+    // the notary has, so its rule is judged here of Amina by name.
+    const guard = await db.query<{ src: string }>(`SELECT pg_get_functiondef('expense_membership.within(jsonb)'::regprocedure) AS src`)
+    assert.match(guard.rows[0].src, /expense_membership\.allows\(cella\.actor\(\)\)/)
+    const within = async () => (await db.query<{ r: string | null }>(`SELECT expense_membership.allows('amina@x') AS r`)).rows[0].r
+    // The year's mandate alone is within its budget, so it allows it.
+    assert.equal(await within(), null)
+    await db.query(
+      `INSERT INTO expense.expense (id, member, day, label, category, currency, net, status, submitted, decided, decider) VALUES
+         ('ex-0003', 'ines@x', '2026-03-02', 'Ferry to Heimaey', '6251', 'ISK', '9000', 'approved', '2026-03-03', '2026-03-10', 'amina@x')`,
+    )
+    // Now the month's is clear of krónur but over its budget, and the
+    // year's within its budget but holding krónur: neither allows it.
+    assert.equal(await within(), 'amina@x\'s approvals this month come to 42 cents, beyond their approve-expense budget of 30 cents')
+    // A third, a month's of a euro, is both, so it allows it.
+    await db.query(
+      `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", budget, per) VALUES ('approver', $1, 'approve-expense', 'm-test/euro', '2026-01-01', cella.amount(100), 'month')`,
+      [root],
+    )
+    assert.equal(await within(), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

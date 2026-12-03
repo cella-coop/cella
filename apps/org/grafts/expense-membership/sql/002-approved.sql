@@ -24,23 +24,24 @@ BEGIN ATOMIC
     AND e.currency <> cella.base();
 END;
 
--- expense:expense:approve — a mandate's budget is a total over its period,
+-- Why an actor may not approve an expense now, or NULL, the body of
+-- expense:expense:approve's guard: a mandate's budget is a total over its period,
 -- which the approvals of whoever holds it spend: the actor holds
 -- approve-expense on the verdict date through a mandate with no budget, or
 -- through one whose budget their approvals over its month or year, this
 -- one included, stay within. Whether they hold the power at all, and
 -- within its limit for this one expense, is the membership feat's guard; this one
 -- reads the same seats and mandates, and the expenses they decided.
-CREATE FUNCTION expense_membership.within(payload jsonb) RETURNS text
+CREATE FUNCTION expense_membership.allows(actor text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
     SELECT cella.minor(m.budget) AS budget, m.per,
-           expense_membership.approved(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS spent,
-           expense_membership.unlike(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS unlike
+           expense_membership.approved(allows.actor, cella.verdict_date(), coalesce(m.per, 'month')) AS spent,
+           expense_membership.unlike(allows.actor, cella.verdict_date(), coalesce(m.per, 'month')) AS unlike
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role
-    WHERE p.member = cella.actor()
+    WHERE p.member = allows.actor
       AND m.power = 'approve-expense'
       AND (p.since IS NULL OR p.since <= cella.verdict_date())
       AND (p.until IS NULL OR p.until > cella.verdict_date())
@@ -48,19 +49,29 @@ BEGIN ATOMIC
       AND (m.until IS NULL OR m.until > cella.verdict_date())
       AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
   )
+  -- One mandate must allow the approval whole: one with no budget, or one
+  -- whose period holds approvals in the base alone and whose budget they
+  -- stay within. A mandate clear of other currencies but over its budget
+  -- and another within its budget but holding them allow nothing between
+  -- them.
   SELECT CASE
-    WHEN EXISTS (SELECT FROM held h WHERE h.budget IS NOT NULL)
-      AND NOT EXISTS (SELECT FROM held h WHERE h.budget IS NULL OR h.unlike IS NULL)
-      THEN cella.actor() || '''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.budget IS NOT NULL)
+    WHEN NOT EXISTS (SELECT FROM held h WHERE h.budget IS NOT NULL) THEN NULL
+    WHEN EXISTS (SELECT FROM held h WHERE h.budget IS NULL OR (h.unlike IS NULL AND h.spent <= h.budget)) THEN NULL
+    WHEN NOT EXISTS (SELECT FROM held h WHERE h.unlike IS NULL)
+      THEN allows.actor || '''s approvals this ' || (SELECT min(h.per) FROM held h)
         || ' include expenses in ' || (SELECT max(h.unlike) FROM held h) || ', and an approve-expense budget is in the coop''s base, '
         || cella.base() || ', and foreign exchange is not yet supported, so it cannot sum them: have it approved by someone whose mandate for approve-expense has no budget'
-    WHEN EXISTS (SELECT FROM held h WHERE h.budget IS NOT NULL)
-      AND NOT EXISTS (SELECT FROM held h WHERE h.budget IS NULL OR h.spent <= h.budget)
-      THEN cella.actor() || '''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.budget IS NOT NULL)
-        || ' come to ' || (SELECT min(h.spent) FROM held h WHERE h.budget IS NOT NULL)
-        || ' cents, beyond their approve-expense budget of ' || (SELECT max(h.budget) FROM held h) || ' cents'
+    ELSE allows.actor || '''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.unlike IS NULL)
+        || ' come to ' || (SELECT min(h.spent) FROM held h WHERE h.unlike IS NULL)
+        || ' cents, beyond their approve-expense budget of ' || (SELECT max(h.budget) FROM held h WHERE h.unlike IS NULL) || ' cents'
   END;
 END;
+
+-- The guard: what `allows` says of the write's actor, so each mandate's
+-- two checks are judged of that mandate alone.
+CREATE FUNCTION expense_membership.within(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN expense_membership.allows(cella.actor());
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:expense:approve', 'expense_membership.within(jsonb)', 'expense-membership');
 

@@ -5,18 +5,20 @@ export interface Billed {
   contacts: { id: string; name: string }[]
 }
 
-// An invoice a contact is billed by, amounts in cents.
+// An invoice a contact is billed by, amounts in its currency's minor units.
 export interface Bill {
   id: string
   label: string
   issued: string
+  currency: string
   total: number
   owed: number
   state: string
 }
 
-// What a contact owes and is owed back, from its invoices' standing.
+// What a contact owes and is owed back, from its invoices' standing, per
+// currency, each amount its minor units as text.
 export interface Owing {
-  owed: number
-  credit: number
+  owed: { currency: string; amount: string }[]
+  credit: { currency: string; amount: string }[]
 }

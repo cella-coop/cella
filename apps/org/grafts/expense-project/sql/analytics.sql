@@ -8,8 +8,11 @@ COMMENT ON VIEW expense_project.rebills IS 'audience: scoped by circle';
 -- Each project's expenses in cents: approved and reimbursed, and still
 -- pending.
 CREATE VIEW expense_project.totals AS
+-- In the base, as the reports read it until foreign exchange is built:
+-- never a sum of unlike currencies.
 SELECT s.project, s.expenses, s.approved::bigint AS approved, s.pending::bigint AS pending
-FROM expense_project.spent s;
+FROM expense_project.spent s
+WHERE s.currency = cella.base();
 COMMENT ON VIEW expense_project.totals IS 'audience: shared by project';
 
 -- What each person filed on each project, approved or pending, which the

@@ -11,8 +11,10 @@ export interface Filed {
 }
 
 // What a project's members spent for it, in cents, and each expense.
+// What a project's members spent for it, approved and pending, per
+// currency: never one sum of unlike ones.
 export interface Spent {
-  approved: number
-  pending: number
+  approved: { currency: string; amount: number }[]
+  pending: { currency: string; amount: number }[]
   expenses: { id: string; label: string; day: string; currency: string; total: number; status: string }[]
 }

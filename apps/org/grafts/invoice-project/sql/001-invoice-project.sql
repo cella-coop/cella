@@ -28,11 +28,11 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON invoice_project.charge
 
 -- What each project has invoiced, net of VAT and voids, in cents.
 CREATE VIEW invoice_project.invoiced AS
-SELECT c.project, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
+SELECT c.project, i.currency, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
 FROM invoice_project.charge c
 JOIN invoice.invoice i ON i.id = c.invoice
-GROUP BY c.project;
-COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project: what each project invoiced, summed over every invoice charged to it, which its budget is read against';
+GROUP BY c.project, i.currency;
+COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project: what each project invoiced per currency, summed over every invoice charged to it in that currency, never one sum of unlike currencies';
 
 GRANT USAGE ON SCHEMA invoice_project TO cella_app, cella_guards;
 GRANT SELECT ON invoice_project.charge, invoice_project.invoiced TO cella_app, cella_guards;

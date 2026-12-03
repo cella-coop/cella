@@ -3,10 +3,12 @@
 // currency of no minor digits, shows every amount its page draws in
 // them, its lines, their totals and its payments with Paid and Owed,
 // and none in euros; another invoice, in the base, still reads in
-// euros; the invoice is set back to euros after, so the log folds to
+// euros; what its contact owes and its project invoiced are summed per
+// currency, its krónur apart from the euros, never one figure of both;
+// the invoice is set back to euros after, so the log folds to
 // it. Run by `cella test`, which builds the shell first, on a fresh
 // database.
-// covers: invoice
+// covers: invoice contact-invoice invoice-project
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -69,4 +71,18 @@ async function drawnIn(isk: { id: string; lines: number; payments: number }, eur
   const base = (await shell.page(`/invoices/${eur.id}`, julien)).text
   assert.match(base, /\d[\d\s  ,]*[\s  ]€/, `${eur.id}, in the base, still reads in euros`)
   assert.equal(drawn(base, 'ISK').length, 0)
+
+  // Its contact's standing and its project's invoicing, one row per
+  // currency: the krónur apart, never summed with the euros.
+  const sums = async (sql: string) => (await su.query<{ currency: string }>(sql, [isk.id])).rows.map((r) => r.currency).sort()
+  const contact = await sums(`SELECT s.currency FROM contact_invoice.standing s JOIN contact_invoice.billing b ON b.contact = s.contact WHERE b.invoice = $1`)
+  if (contact.length) {
+    assert.ok(contact.includes('ISK'), `its contact owes per currency, ${contact.join(', ')}`)
+    assert.equal(new Set(contact).size, contact.length, 'one row per currency')
+  }
+  const project = await sums(`SELECT i.currency FROM invoice_project.invoiced i JOIN invoice_project.charge c ON c.project = i.project WHERE c.invoice = $1 GROUP BY i.currency`)
+  if (project.length) {
+    assert.ok(project.includes('ISK'), `its project invoiced per currency, ${project.join(', ')}`)
+  }
+  assert.ok(contact.length || project.length, `${isk.id} is billed to a contact or charged to a project`)
 }

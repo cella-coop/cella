@@ -31,17 +31,20 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON contact_invoice.billing
   FOR EACH ROW EXECUTE FUNCTION contact_invoice.resolves();
 
--- What each contact owes and is owed, in cents, from its invoices' standing:
+-- What each contact owes and is owed, per currency, in its minor units,
+-- from its invoices' standing, never one sum of unlike currencies:
 -- `credit` is what the coop owes back, from overpayments and payments on
--- voided invoices.
+-- voided invoices. A contact billed by no invoice owes nothing in the
+-- base.
 CREATE VIEW contact_invoice.standing WITH (security_invoker = true) AS
-SELECT c.id AS contact, c.name,
+SELECT c.id AS contact, c.name, coalesce(i.currency, cella.base()) AS currency,
        coalesce(sum(s.owed), 0)::bigint AS owed,
        coalesce(sum(s.credit), 0)::bigint AS credit
 FROM contact.named c
 LEFT JOIN contact_invoice.billing b ON b.contact = c.id
 LEFT JOIN invoice.standing s ON s.id = b.invoice
-GROUP BY c.id, c.name;
+LEFT JOIN invoice.invoice i ON i.id = b.invoice
+GROUP BY c.id, c.name, coalesce(i.currency, cella.base());
 
 GRANT USAGE ON SCHEMA contact_invoice TO cella_app, cella_guards;
 GRANT SELECT ON contact_invoice.billing, contact_invoice.standing TO cella_app, cella_guards;

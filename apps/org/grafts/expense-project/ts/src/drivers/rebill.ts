@@ -17,7 +17,7 @@ export async function filed(db: Db, expense: string): Promise<Filed> {
 
 // What a project's members spent for it.
 export async function spent(db: Db, project: string): Promise<Spent> {
-  const total = await db.query<{ approved: string; pending: string }>('SELECT approved, pending FROM expense_project.spent WHERE project = $1', [project])
+  const total = await db.query<{ currency: string; approved: string; pending: string }>('SELECT currency, approved, pending FROM expense_project.spent WHERE project = $1 ORDER BY currency', [project])
   const { rows } = await db.query<Spent['expenses'][number]>(
     `SELECT e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, e.currency, expense.total(e) AS total, e.status
      FROM expense_project.rebill r JOIN expense.expense e ON e.id = r.expense
@@ -25,8 +25,8 @@ export async function spent(db: Db, project: string): Promise<Spent> {
     [project],
   )
   return {
-    approved: whole(total.rows[0]?.approved ?? 0),
-    pending: whole(total.rows[0]?.pending ?? 0),
+    approved: total.rows.map((t) => ({ currency: t.currency, amount: whole(t.approved) })).filter((t) => t.amount !== 0),
+    pending: total.rows.map((t) => ({ currency: t.currency, amount: whole(t.pending) })).filter((t) => t.amount !== 0),
     expenses: rows.map((r) => ({ ...r, total: whole(r.total) })),
   }
 }

@@ -35,15 +35,16 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill'
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
 
--- What each project's members spent for it, to bill on, by status.
+-- What each project's members spent for it, to bill on, by status, per
+-- currency: never one sum of unlike currencies.
 CREATE VIEW expense_project.spent AS
-SELECT r.project, count(*)::integer AS expenses,
+SELECT r.project, e.currency, count(*)::integer AS expenses,
        coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0) AS approved,
        coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0) AS pending
 FROM expense_project.rebill r
 JOIN expense.expense e ON e.id = r.expense
-GROUP BY r.project;
-COMMENT ON VIEW expense_project.spent IS 'audience: shared by project: what each project spent, summed over every expense filed on it, which its budget is read against';
+GROUP BY r.project, e.currency;
+COMMENT ON VIEW expense_project.spent IS 'audience: shared by project: what each project spent per currency, summed over every expense filed on it in that currency';
 
 GRANT USAGE ON SCHEMA expense_project TO cella_app, cella_guards;
 GRANT SELECT ON expense_project.rebill, expense_project.spent TO cella_app, cella_guards;

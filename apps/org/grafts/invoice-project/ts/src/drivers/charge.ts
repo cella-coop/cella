@@ -13,10 +13,12 @@ export async function charged(db: Db, invoice: string): Promise<Charged> {
   return { project: linked.rows[0] ?? null, projects: all.rows }
 }
 
-// What each project invoiced, net of VAT and voids, by project, nothing
-// where it has no invoice.
-export const invoicedBy = `SELECT p.id, coalesce(i.net, 0) AS invoiced
-  FROM project.project p LEFT JOIN invoice_project.invoiced i ON i.project = p.id`
+// What each project invoiced, net of VAT and voids, by project, per
+// currency, each amount its minor units as text; none where it has no
+// invoice.
+export const invoicedBy = `SELECT p.id, coalesce((SELECT jsonb_agg(jsonb_build_object('currency', i.currency, 'amount', i.net::text) ORDER BY i.currency)
+    FROM invoice_project.invoiced i WHERE i.project = p.id AND i.net <> 0), '[]') AS invoiced
+  FROM project.project p`
 
 // A project's invoices, the latest first.
 export async function invoiced(db: Db, project: string): Promise<Invoiced> {
@@ -27,5 +29,8 @@ export async function invoiced(db: Db, project: string): Promise<Invoiced> {
     [project],
   )
   const invoices = rows.map((r) => ({ ...r, net: whole(r.net) }))
-  return { invoices, net: plus(...invoices.filter((i) => !i.voided).map((i) => i.net)) }
+  // What they invoiced, net of voids, per currency: never one sum of unlike ones.
+  const live = invoices.filter((i) => !i.voided)
+  const nets = [...new Set(live.map((i) => i.currency))].map((currency) => ({ currency, amount: plus(...live.filter((i) => i.currency === currency).map((i) => i.net)) }))
+  return { invoices, nets }
 }

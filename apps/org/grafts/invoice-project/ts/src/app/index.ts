@@ -1,6 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Charged, Invoiced } from '../models/charge.ts'
-import { base, lazy } from '@cella/org-ui'
+import { amountsIn, figuresIn, lazy } from '@cella/org-ui'
 
 // Its components, each fetched only by a route that draws it.
 const Invoices = lazy(() => import('./blocks/Invoices.svelte'))
@@ -21,9 +21,10 @@ export const app: App = {
       },
     },
     projects: {
-      columns: [{ key: 'invoiced', label: 'Invoiced', kind: 'money', role: 'hidden', currency: base, value: (r: { invoiced: number }) => r.invoiced }],
+      // Per currency, each in its own: no sum of unlike ones.
+      columns: [{ key: 'invoiced', label: 'Invoiced', role: 'hidden', value: (r: { invoiced?: { currency: string; amount: string }[] }) => amountsIn(r.invoiced) }],
       page: {
-        figures: (i: Invoiced) => [{ label: 'Invoiced', currency: base, value: i.net, kind: 'money' }],
+        figures: (i: Invoiced) => figuresIn('Invoiced', i.nets),
         blocks: [{ tab: 'budget', block: Invoices }],
       },
     },

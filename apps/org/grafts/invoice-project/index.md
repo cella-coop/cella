@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -15,7 +15,9 @@ is not invalid; it still says what it bills in its label. Declared by
   foreign key into either feat. A trigger refuses an invoice or a project
   that does not exist (SQLSTATE `09000`).
 - `invoice_project.invoiced`: what each project invoiced, net of VAT, its
-  voided invoices left out, in cents. It sums every invoice charged to a project for every reader, declared `audience: shared by project`.
+  voided invoices left out, per currency, in its minor units, never one
+  sum of unlike currencies; `invoice_project.totals`, the reports', reads
+  the base's alone until foreign exchange is built. It sums every invoice charged to a project for every reader, declared `audience: shared by project`.
 
 The app role may select, insert and update; the guards role may select.
 

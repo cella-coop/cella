@@ -1,4 +1,4 @@
-import { base, type App } from '@cella/org-ui'
+import { amountsIn, figuresIn, perCurrency, type App } from '@cella/org-ui'
 import type { Bill, Billed, Owing } from '../models/billing.ts'
 
 // The graft's client side: the contact an invoice bills and the popover that
@@ -27,15 +27,13 @@ export const app: App = {
     },
     contacts: {
       columns: [
-        { key: 'owed', label: 'Owes', kind: 'money', role: 'meta', currency: base, value: (r: Partial<Owing>) => r.owed ?? 0 },
-        { key: 'credit', label: 'Credit', kind: 'money', role: 'hidden', currency: base, value: (r: Partial<Owing>) => r.credit ?? 0 },
+        // Each currency it is billed in, its own amount: no sum of unlike ones.
+        { key: 'owed', label: 'Owes', role: 'meta', value: (r: Partial<Owing>) => amountsIn(r.owed) },
+        { key: 'credit', label: 'Credit', role: 'hidden', value: (r: Partial<Owing>) => amountsIn(r.credit) },
       ],
       page: {
         // What it owes, while it owes anything.
-        figures: (b: Bill[]) => {
-          const owed = b.reduce((s, x) => s + x.owed, 0)
-          return owed ? [{ label: 'Owes', currency: base, value: owed, kind: 'money' }] : []
-        },
+        figures: (b: Bill[]) => figuresIn('Owes', perCurrency(b, (x) => x.currency, (x) => x.owed).filter((s) => s.amount !== 0)),
         scoped: [{ tab: 'invoices', collection: 'invoices' }],
       },
     },

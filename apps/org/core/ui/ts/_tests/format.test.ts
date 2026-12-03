@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bytes, count, currencyIn, currencyOf, hours, money, percent, show, weekday, when } from '../src/models/format.ts'
+import { amountsIn, bytes, count, currencyIn, currencyOf, figuresIn, hours, perCurrency, money, percent, show, weekday, when } from '../src/models/format.ts'
 
 test('count groups a whole figure by thousands, in the locale', () => {
   assert.equal(count(0), '0')
@@ -90,4 +90,14 @@ test('every cell and card that draws a row\'s amount passes its currency', async
       assert.match(d, /currency=/, `${f}: ${d}`)
     }
   }
+})
+
+test('sums are per currency, never one figure of unlike ones, each figure and text in its own', () => {
+  const rows = [{ c: 'EUR', a: 100_00 }, { c: 'ISK', a: 5000 }, { c: 'EUR', a: Number.MAX_SAFE_INTEGER - 100_00 }]
+  assert.deepEqual(perCurrency(rows, (r) => r.c, (r) => r.a), [{ currency: 'EUR', amount: Number.MAX_SAFE_INTEGER }, { currency: 'ISK', amount: 5000 }])
+  assert.throws(() => perCurrency([...rows, { c: 'EUR', a: 1 }], (r) => r.c, (r) => r.a), /past what a number holds/)
+  assert.deepEqual(figuresIn('Owes', [{ currency: 'EUR', amount: 100 }]).map((f) => [f.label, f.currency]), [['Owes', 'EUR']])
+  assert.deepEqual(figuresIn('Owes', [{ currency: 'EUR', amount: 100 }, { currency: 'ISK', amount: 5 }]).map((f) => [f.label, f.currency]), [['Owes, EUR', 'EUR'], ['Owes, ISK', 'ISK']])
+  assert.equal(amountsIn([{ currency: 'EUR', amount: '12345' }, { currency: 'ISK', amount: '5000' }]), `${money(12345, 'EUR')} · ${money(5000, 'ISK')}`)
+  assert.equal(amountsIn(null), '')
 })

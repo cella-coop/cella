@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { figuresIn, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Billed, Invoiced } from '../../models/charge.ts'
 
   // The invoices that bill this project's work, and what they bill net.
@@ -15,6 +15,6 @@
 </script>
 
 <Section title="Invoices" count={data.invoices.length}>
-  <Stats items={[{ label: 'Net', currency: base, value: data.net, kind: 'money' }]} />
+  <Stats items={figuresIn('Net', data.nets)} />
   <Table {columns} rows={data.invoices} href={(i: Billed) => `/invoices/${i.id}`} />
 </Section>

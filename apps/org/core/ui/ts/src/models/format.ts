@@ -195,6 +195,39 @@ export const currencyIn = (row: unknown, document?: string): string | undefined 
 export const cellCurrency = <R>(column: { currency?: string | ((row: R) => string | undefined) }, row: R, document?: string): string | undefined =>
   (typeof column.currency === 'function' ? column.currency(row) : column.currency) ?? currencyIn(row, document)
 
+// Amounts summed per currency, never one figure of unlike currencies:
+// each currency the rows are in, in the order first met, and the exact
+// sum of its rows' whole minor units, added as bigints and refused past
+// what a number holds exactly, as core db's `plus` adds them. The kit's, so a
+// page sums its rows by currency as a driver groups them.
+export function perCurrency<R>(rows: readonly R[], currency: (r: R) => string, amount: (r: R) => number): { currency: string; amount: number }[] {
+  const by = new Map<string, bigint>()
+  for (const r of rows) {
+    const a = amount(r)
+    if (!Number.isSafeInteger(a)) {
+      throw new Error(`${a} is no whole amount a number holds exactly`)
+    }
+    by.set(currency(r), (by.get(currency(r)) ?? 0n) + BigInt(a))
+  }
+  return [...by].map(([c, sum]) => {
+    if (sum > BigInt(Number.MAX_SAFE_INTEGER) || sum < -BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error(`a sum in ${c} is past what a number holds exactly`)
+    }
+    return { currency: c, amount: Number(sum) }
+  })
+}
+
+// A sum per currency as figures, one each, labelled `label`, or `label,
+// ISK` where there are several, so no figure sums unlike currencies;
+// none where there is none.
+export const figuresIn = (label: string, sums: readonly { currency: string; amount: number }[]) =>
+  sums.map((s) => ({ label: sums.length > 1 ? `${label}, ${s.currency}` : label, value: s.amount, kind: 'money' as const, currency: s.currency }))
+
+// Amounts per currency as one text, each in its own: `1 200,00 € · 5 000
+// ISK`, a list's cell that no single currency holds; empty for none.
+export const amountsIn = (sums: readonly { currency: string; amount: unknown }[] | null | undefined) =>
+  (sums ?? []).map((s) => money(s.amount, s.currency)).join(' · ')
+
 export function show(value: unknown, kind?: string, currency?: string): string {
   if (value === null || value === undefined || value === '') {
     return '—'

@@ -15,8 +15,8 @@ export interface Billed {
   voided: string | null
 }
 
-// A project's invoices, and what they invoiced net of voids.
+// A project's invoices, and what they invoiced net of voids, per currency.
 export interface Invoiced {
   invoices: Billed[]
-  net: number
+  nets: { currency: string; amount: number }[]
 }

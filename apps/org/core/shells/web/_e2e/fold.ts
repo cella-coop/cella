@@ -44,12 +44,12 @@ export async function unfold(db: string): Promise<void> {
 export async function evolved(db: string): Promise<{ expenses: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: `${db}_fold` })
-  await source.connect()
-  await fold.connect()
   try {
+    await source.connect()
+    await fold.connect()
     const state = replay(await logged(source))
     return { expenses: state.size, differ: await against(fold, state) }
   } finally {
-    await Promise.all([source.end(), fold.end()])
+    await Promise.allSettled([source.end(), fold.end()])
   }
 }

@@ -2,7 +2,8 @@
 // on a database holding the app's core and this feat, in a transaction
 // rolled back after: the log folded by expense's SQL folds and replayed
 // by its evolve gives the same expenses and commitments, row for row,
-// an erasure taking a member's from both; evolve refuses a claim whose
+// the founding's carried rows among them, an erasure taking a member's
+// from both; evolve refuses a claim whose
 // figures do not make its total and an event on an expense not there;
 // and a difference is named. Run by `cella test slice expense`.
 
@@ -16,7 +17,7 @@ const db = new pg.Client()
 const sofia = 'sofia@evolved.example'
 const lea = 'lea@evolved.example'
 const hugo = 'hugo@evolved.example'
-const ids = ['ex-9901', 'ex-9902']
+const ids = ['ex-9900', 'ex-9901', 'ex-9902']
 let circle = ''
 
 const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sofia, date = '2041-02-01'): Entry => ({ n, op, actor, date, payload })
@@ -28,23 +29,42 @@ const claim = (n: number, expense: string, member: string, receipt: string | nul
 const act = (n: number, verb: string, expense: string, actor: string, date: string) =>
   entry(n, `expense:expense:${verb}`, { expense, circle, amount: 180_00, day: date }, actor, date)
 
-// The fixture log: two claims, one submitted, approved and reimbursed,
-// the other submitted and refused; then Sofia erases her receipts.
+// The fixture log: a founding carrying an approved expense of Sofia's,
+// its amounts as their text in euros; two claims, Sofia's with its
+// receipt submitted, approved and reimbursed, Léa's submitted and
+// refused; then Sofia erases her receipts, the label and receipt of
+// both of hers.
 const log = (): Entry[] => [
-  claim(1, 'ex-9901', sofia, null),
-  claim(2, 'ex-9902', lea, 'ab'),
-  act(3, 'submit', 'ex-9901', sofia, '2041-02-03'),
-  act(4, 'approve', 'ex-9901', hugo, '2041-02-04'),
-  act(5, 'reimburse', 'ex-9901', hugo, '2041-02-05'),
-  act(6, 'submit', 'ex-9902', lea, '2041-02-03'),
-  act(7, 'refuse', 'ex-9902', hugo, '2041-02-06'),
-  entry(8, 'person:person:erase', { person: sofia, $erasure: { subject: sofia, erased: ['expense-receipt'] } }, sofia, '2041-02-07'),
+  entry(1, 'membership-motion:scope:found', {
+    carried: {
+      tables: [{
+        table: 'expense.expense',
+        rows: [{
+          circle, id: 'ex-9900', member: sofia, day: '2041-01-20', label: { $commit: 'ee'.repeat(32) }, category: '606',
+          net: '40.00', vat: '8.00', receipt: { $commit: 'ef'.repeat(32) }, status: 'approved',
+          submitted: '2041-01-21', decided: '2041-01-22', decider: hugo, reimbursed: null, body: null,
+        }],
+      }],
+      sequences: {},
+    },
+  }),
+  claim(2, 'ex-9901', sofia, 'cd'),
+  claim(3, 'ex-9902', lea, 'ab'),
+  act(4, 'submit', 'ex-9901', sofia, '2041-02-03'),
+  act(5, 'approve', 'ex-9901', hugo, '2041-02-04'),
+  act(6, 'reimburse', 'ex-9901', hugo, '2041-02-05'),
+  act(7, 'submit', 'ex-9902', lea, '2041-02-03'),
+  act(8, 'refuse', 'ex-9902', hugo, '2041-02-06'),
+  entry(9, 'person:person:erase', { person: sofia, $erasure: { subject: sofia, erased: ['expense-receipt'] } }, sofia, '2041-02-07'),
 ]
 
-// Folds each entry as `cella.fold_log` does: by expense's own fold, then
-// its erasures.
+// Folds each entry as `cella.fold_log` does: the founding's carried rows,
+// an action by expense's own fold, then each entry's erasures.
 async function fold(entries: Entry[]) {
   for (const e of entries) {
+    if (e.n === 1) {
+      await db.query('SELECT cella.fold_carried($1, $2)', [e.n, e.payload.carried])
+    }
     const verb = e.op.startsWith('expense:expense:') ? e.op.slice('expense:expense:'.length) : null
     if (verb) {
       await db.query(`SELECT expense.fold_${verb}($1)`, [{ ...e, cause: null }])
@@ -57,7 +77,7 @@ before(async () => {
   await db.connect()
   await db.query('BEGIN')
   circle = (await db.query<{ c: string }>('SELECT circle.assembly() AS c')).rows[0].c
-  await fold(log())
+  await fold(log().slice(0, -1))
 })
 
 after(async () => {
@@ -65,11 +85,20 @@ after(async () => {
   await db.end()
 })
 
-test('a log folded by the SQL folds and replayed by evolve gives the same expenses and commitments, row for row', async () => {
-  const state = replay(log())
+test('a log folded by the SQL folds and replayed by evolve gives the same expenses and commitments, row for row, the founding\'s carried among them', async () => {
+  const state = replay(log().slice(0, -1))
   assert.deepEqual([...state.keys()].sort(), ids)
+  assert.deepEqual([state.get('ex-9900')?.net, state.get('ex-9900')?.vat, state.get('ex-9900')?.receipt], [40_00, 8_00, { commitment: 'ef'.repeat(32), n: 1 }])
   assert.equal(state.get('ex-9901')?.status, 'reimbursed')
-  assert.equal(state.get('ex-9901')?.label.commitment, null, 'the erasure took Sofia\'s')
+  assert.deepEqual(await against(db, state, ids), [])
+})
+
+test('an erasure takes the member\'s labels and receipts from both, the carried and the claimed, and leaves another\'s', async () => {
+  await fold(log().slice(-1))
+  const state = replay(log())
+  for (const id of ['ex-9900', 'ex-9901']) {
+    assert.deepEqual([state.get(id)?.label.commitment, state.get(id)?.receipt?.commitment], [null, null], `the erasure took Sofia's ${id}`)
+  }
   assert.equal(state.get('ex-9902')?.receipt?.commitment, 'ab'.repeat(32))
   assert.deepEqual(await against(db, state, ids), [])
 })
@@ -87,5 +116,5 @@ test('a row or a commitment evolve does not hold as the fold does is named', asy
   const differ = await against(db, state, ids)
   assert.equal(differ.length, 2)
   assert.match(differ[0], /^ex-9902: evolved .*"status":"approved".*, folded .*"status":"refused"/)
-  assert.match(differ[1], new RegExp(`^commitment expense\\.expense\\.receipt ${lea} 2 ${'ab'.repeat(32)}: folded, and evolved from no entry$`))
+  assert.match(differ[1], new RegExp(`^commitment expense\\.expense\\.receipt ${lea} 3 ${'ab'.repeat(32)}: folded, and evolved from no entry$`))
 })

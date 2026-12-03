@@ -218,8 +218,10 @@ label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.
 `core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
 and replayed by evolve gives the same expenses and commitments, row for
-row; evolve refuses a claim whose figures do not make its total and an
-event on an expense not there, and a difference is named.
+row, the founding's carried rows among them, before and after an
+erasure takes a member's labels and receipts; evolve refuses a claim
+whose figures do not make its total and an event on an expense not
+there, and a difference is named.
 `core/ts/_tests/rules.test.ts`: each guard's `WHEN`s are its rules
 compiled, token for token and in order, and over generated states the
 compiled SQL, run by Postgres, refuses and allows as `decide` does, by

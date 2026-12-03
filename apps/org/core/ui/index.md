@@ -1706,7 +1706,10 @@ chain (`models/chain.ts`'s `Chain`): one is sent only once every write
 made before it stood, and one that did not, refused, lost or superseded
 before it left, takes every write after it with it, none of them sent,
 each answered with its reason, which the form of the write that did
-not stand shows. The header's writes are pending
+not stand shows. Once every write of a chain has ended, the next write,
+predicted from the record as read, starts a chain of its own, so a
+refused write may be made again; after a write lost on the way, whose
+outcome is unknown, none is sent until a reload. The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
 but expense's until its slice's evolve runs in the browser, posts its

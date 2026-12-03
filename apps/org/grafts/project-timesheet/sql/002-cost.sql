@@ -55,13 +55,17 @@ END;
 
 -- Each project's budget burn on a day: what its billable time spent, the
 -- share of its budget that is, how far through its span it is, and what
--- it will have spent at completion at the pace so far.
+-- it will have spent at completion at the pace so far. Its spend is in
+-- the coop's base, the rates' only currency, so the budget and its burn
+-- are read only for a project budgeted in the base, as `forecasts`
+-- reads them: one in another currency has neither, never a share of
+-- unlike currencies, until foreign exchange is built.
 CREATE FUNCTION project_timesheet.forecast(day date)
 RETURNS TABLE (project text, budget bigint, spent bigint, burn numeric, elapsed numeric, forecast bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT p.id, cella.minor(p.budget)::bigint, coalesce(b.spent, 0)::bigint,
-         CASE WHEN p.budget IS NOT NULL AND cella.minor(p.budget) > 0 THEN round(100.0 * coalesce(b.spent, 0) / cella.minor(p.budget), 1) END,
+  SELECT p.id, CASE WHEN p.currency = cella.base() THEN cella.minor(p.budget)::bigint END, coalesce(b.spent, 0)::bigint,
+         CASE WHEN p.budget IS NOT NULL AND cella.minor(p.budget) > 0 AND p.currency = cella.base() THEN round(100.0 * coalesce(b.spent, 0) / cella.minor(p.budget), 1) END,
          x.elapsed,
          CASE WHEN x.elapsed > 0 THEN round(coalesce(b.spent, 0) / x.elapsed)::bigint END
   FROM project.project p

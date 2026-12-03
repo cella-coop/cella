@@ -61,4 +61,6 @@ test('a rate and a cost are in the coop\'s base, and a project budgeted in anoth
   await db.query(`INSERT INTO project.project (id, title, started, currency, budget) VALUES ('folded-reykjavik', 'Folded, Reykjavík', '2041-01-02', 'ISK', cella.amount(5000000))`)
   const { rows } = await db.query(`SELECT budget, burn FROM project_timesheet.forecasts WHERE project = 'folded-reykjavik'`)
   assert.deepEqual(rows, [{ budget: null, burn: null }])
+  const fn = await db.query(`SELECT budget, burn FROM project_timesheet.forecast('2041-01-20') WHERE project = 'folded-reykjavik'`)
+  assert.deepEqual(fn.rows, [{ budget: null, burn: null }])
 })

@@ -32,7 +32,8 @@ to no project is the coop's own time, not invalid. Declared by
   what they cost, every hour at the cost.
 - `project_timesheet.forecast(day)`: each project's budget burn on a
   day, what its billable time spent and the percent of its budget that
-  is, how far through its span it is (`elapsed(…)`: 0 on the day it
+  is, the budget and its percent read only for a project budgeted in the
+  base, the rates' currency, how far through its span it is (`elapsed(…)`: 0 on the day it
   starts, 1 on its due day, once archived or once every milestone is
   complete, unknown without a due day), and what it will have spent at
   completion at the pace so far. The day is the caller's, since SQL

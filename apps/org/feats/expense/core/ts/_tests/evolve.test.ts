@@ -120,3 +120,23 @@ test('a row or a commitment evolve does not hold as the fold does is named', asy
   assert.match(differ[0], /^ex-9902: evolved .*"status":"approved".*, folded .*"status":"refused"/)
   assert.match(differ[1], new RegExp(`^commitment expense\\.expense\\.receipt ${lea} 3 ${'ab'.repeat(32)}: folded, and evolved from no entry$`))
 })
+
+// A founding carried before amounts were minor units and rows named their
+// currency: until launch a log is rebuilt, never upgraded, so the fold and
+// evolve both refuse it, naming the entry, and neither fills it with null.
+test('a founding in an earlier shape, an amount as 40.00 or a row with no currency, is refused by fold and evolve alike', async () => {
+  const founding = log()[0]
+  const row = (founding.payload.carried as { tables: { rows: Record<string, unknown>[] }[] }).tables[0].rows[0]
+  const shaped = (r: Record<string, unknown>): Entry => ({
+    ...founding,
+    payload: { carried: { tables: [{ table: 'expense.expense', rows: [r] }], sequences: {} } },
+  })
+  const { currency: _, ...nameless } = row
+  for (const [old, why] of [[{ ...row, net: '40.00' }, /not in minor units/], [nameless, /no currency/]] as const) {
+    await db.query('SAVEPOINT stale')
+    await assert.rejects(db.query('SELECT cella.fold_carried($1, $2)', [1, shaped(old).payload.carried]),
+      /entry 1 carries expense\.expense in a shape before this one .*rebuild the database with cella db reset/)
+    await db.query('ROLLBACK TO SAVEPOINT stale')
+    assert.throws(() => replay([shaped(old)]), new RegExp(`entry 1 carries ex-9900 .*${why.source}.*cella db reset`))
+  }
+})

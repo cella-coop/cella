@@ -4511,7 +4511,12 @@ trigger and no key checked, each table's rows in place of what the
 migrations wrote there, each personal value by its commitment, a number
 that takes no null as one, and each sequence at its value. So a folded
 founding holds every row the founding wrote, the roles and circles
-Lanterne begins with among them.
+Lanterne begins with among them. Until launch a log is rebuilt, never
+upgraded: migrations are rewritten in place and every database is
+rebuilt by `cella db reset` (the operator's ruling of 23 Nov, nothing
+is live), so a founding carried in a shape before its tables', a column
+missing, as a row's currency, or an amount not in minor units, is
+refused, naming its entry and saying to rebuild, never filled with null.
 
 A fold is versioned as a guard is: a changed fold is a new version,
 registered beside the old, which stays. `cella.fold (op, owner, version,

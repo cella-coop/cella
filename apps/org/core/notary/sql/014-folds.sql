@@ -299,8 +299,11 @@ GRANT EXECUTE ON FUNCTION cella.carry() TO cella_app;
 -- where its column is text or JSON, else null where it takes one, as a
 -- file's bytes do, and one, the least amount, where it is a number that
 -- takes none; a value with no subject, which is no one's, as it came;
--- and each sequence at the value it reached. A superuser's, run by
--- `cella.fold_log`.
+-- and each sequence at the value it reached. Until launch a log is
+-- rebuilt, never upgraded (`cella db reset`): a row carried in a shape
+-- before its table's, a column missing, as a currency, or an amount not
+-- in minor units, as `40.00`, is refused, naming the entry, never
+-- filled with null. A superuser's, run by `cella.fold_log`.
 CREATE FUNCTION cella.fold_carried(n bigint, carried jsonb) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -309,6 +312,7 @@ DECLARE
   rows jsonb;
   p record;
   cols text;
+  stale text;
   q record;
 BEGIN
   PERFORM set_config('session_replication_role', 'replica', true);
@@ -340,6 +344,16 @@ BEGIN
         INTO rows
         FROM jsonb_array_elements(rows) WITH ORDINALITY e(r, i);
     END LOOP;
+    SELECT string_agg(DISTINCT a.attname::text, ', ') INTO stale
+      FROM pg_attribute a CROSS JOIN jsonb_array_elements(rows) e(r)
+      WHERE a.attrelid = rel AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
+        AND (NOT e.r ? a.attname::text
+             OR (a.atttypid = 'cella.amount'::regtype AND jsonb_typeof(e.r -> a.attname::text) = 'string'
+                 AND (e.r ->> a.attname::text) !~ '^-?[0-9]+$'));
+    IF stale IS NOT NULL THEN
+      RAISE EXCEPTION 'entry % carries % in a shape before this one (%: missing, or an amount not in minor units); until launch a log is rebuilt, never upgraded: rebuild the database with cella db reset', n, rel, stale
+        USING ERRCODE = 'data_exception';
+    END IF;
     SELECT string_agg(format('%I', a.attname), ', ' ORDER BY a.attnum) INTO cols
       FROM pg_attribute a WHERE a.attrelid = rel AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = '';
     EXECUTE format('DELETE FROM ONLY %s', rel);

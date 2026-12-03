@@ -223,24 +223,38 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
 }
 
+// Why a founding in an earlier shape is refused: until launch a log is
+// rebuilt, never upgraded, as `cella.fold_carried` refuses it.
+const stale = (n: number, id: unknown, what: string) =>
+  new Error(`expense: entry ${n} carries ${String(id)} ${what}, a shape before this one; until launch a log is rebuilt, never upgraded: rebuild the database with cella db reset`)
+
 // An amount as the founding carries it, `cella.amount`'s text, its
 // whole minor units, `1250` for 12.50 EUR, read by string, refused past
-// what a number holds exactly.
-const minor = (amount: unknown): number | null => {
+// what a number holds exactly, and as an earlier shape where it is not
+// minor units, as `40.00`.
+const minor = (amount: unknown, n: number, id: unknown): number | null => {
   if (amount === null || amount === undefined) {
     return null
   }
-  const n = /^-?\d+$/.test(String(amount)) ? Number(amount) : Number.NaN
-  if (!Number.isSafeInteger(n)) {
-    throw new Error(`expense: a carried amount of ${JSON.stringify(amount)}`)
+  const m = /^-?\d+$/.test(String(amount)) ? Number(amount) : Number.NaN
+  if (!Number.isSafeInteger(m)) {
+    throw stale(n, id, `with an amount of ${JSON.stringify(amount)}, not in minor units`)
   }
-  return n
+  return m
+}
+
+// A carried row's currency, refused as an earlier shape where it names none.
+const currency = (r: Record<string, unknown>, n: number): string => {
+  if (typeof r.currency !== 'string') {
+    throw stale(n, r.id, 'with no currency')
+  }
+  return r.currency
 }
 
 // The expenses the log's founding, its first entry, carries, as evolve
-// holds them, each in the currency its row names, `base` where it names
-// none; none for any other entry.
-export function carried(entry: Entry, base: string): Evolved[] {
+// holds them, each in the currency its row names; a row naming none is
+// of an earlier shape, and refused. None for any other entry.
+export function carried(entry: Entry): Evolved[] {
   if (entry.n !== 1) {
     return []
   }
@@ -257,9 +271,9 @@ export function carried(entry: Entry, base: string): Evolved[] {
       day: String(r.day),
       label,
       category: String(r.category),
-      currency: typeof r.currency === 'string' ? r.currency : base,
-      net: minor(r.net) as number,
-      vat: minor(r.vat),
+      currency: currency(r, entry.n),
+      net: minor(r.net, entry.n, r.id) as number,
+      vat: minor(r.vat, entry.n, r.id),
       receipt: commitment(r.receipt, entry.n, 'receipt'),
       status: r.status as Status,
       submitted: (r.submitted ?? null) as string | null,
@@ -299,7 +313,7 @@ export function erased(entry: Entry): string[] {
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
-    for (const row of carried(entry, base)) {
+    for (const row of carried(entry)) {
       state.set(row.id, row)
     }
     const e = event(entry, base)

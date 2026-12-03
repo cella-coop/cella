@@ -161,8 +161,11 @@ Its state is evolved from its domain events too, in TypeScript
 `shared/models/expense.ts` reads each of these entries as an event
 (`event`), `evolve` applies one to the expense before it, and `replay`
 evolves a log from the rows its founding carried, its body left out,
-each expense in the currency its claim or carried row names, the
-coop's base, which its caller hands it, where it names none.
+each expense in the currency its claim names, the coop's base, which
+its caller hands it, where it names none, or its carried row names: a
+founding of an earlier shape, an amount not in minor units or a row with
+no currency, is refused, as `cella.fold_carried` refuses it, since until
+launch a log is rebuilt with `cella db reset`, never upgraded.
 The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`).

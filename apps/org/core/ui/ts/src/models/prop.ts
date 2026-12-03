@@ -44,8 +44,8 @@ export interface Look {
 }
 
 /** How a value looks as a kind: its text, its lead and its ink. */
-export function look(shell: Known, value: unknown, kind: Kind = 'text', tone?: Tone, record?: string, states?: Lifecycle): Look {
-  const text = show(value, kind)
+export function look(shell: Known, value: unknown, kind: Kind = 'text', tone?: Tone, record?: string, states?: Lifecycle, currency?: string): Look {
+  const text = show(value, kind, currency)
   const empty = text === '—'
   // A status is drawn by its lifecycle; a value it does not list, as a
   // badge.

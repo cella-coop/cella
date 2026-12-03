@@ -38,10 +38,11 @@
     href,
     size = 'cell',
     chip = false,
-  }: { value: unknown; kind?: Kind; tone?: Tone; states?: Lifecycle; record?: string; href?: string; size?: Size; chip?: boolean } = $props()
+    currency,
+  }: { value: unknown; kind?: Kind; tone?: Tone; states?: Lifecycle; record?: string; href?: string; size?: Size; chip?: boolean; currency?: string } = $props()
 
   const shell = useShell()
-  const v = $derived(look(shell, value, kind, tone, record, states))
+  const v = $derived(look(shell, value, kind, tone, record, states, currency))
   const calendar = $derived(kind === 'date' && size === 'card' && !v.empty)
   // A card drops what a person's avatar already says.
   const bare = $derived(kind === 'person' && size === 'card')

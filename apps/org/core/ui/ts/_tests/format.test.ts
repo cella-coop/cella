@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bytes, count, hours, percent, show, weekday, when } from '../src/models/format.ts'
+import { bytes, count, currencyOf, hours, money, percent, show, weekday, when } from '../src/models/format.ts'
 
 test('count groups a whole figure by thousands, in the locale', () => {
   assert.equal(count(0), '0')
@@ -56,4 +56,13 @@ test('bytes reads a size as a reader reads it: bytes, KB and MB', () => {
 test('show dispatches percent and hours as Value does', () => {
   assert.equal(show(12.5, 'percent'), '12.5%')
   assert.equal(show(2.5, 'hours'), '2.5 h')
+})
+
+test('a money cell is in the currency its row names, and the base where it names none', () => {
+  assert.equal(currencyOf({ currency: 'ISK' }), 'ISK')
+  assert.equal(currencyOf({ currency: 'isk' }), undefined)
+  assert.equal(currencyOf({}), undefined)
+  assert.equal(show(5000, 'money', currencyOf({ currency: 'ISK' })), money(5000, 'ISK'))
+  assert.equal(show(123456, 'money', currencyOf({})), money(123456))
+  assert.notEqual(money(5000, 'ISK'), money(5000))
 })

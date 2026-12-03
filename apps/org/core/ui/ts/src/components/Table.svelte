@@ -12,6 +12,7 @@
   import SortAscending from 'phosphor-svelte/lib/SortAscending'
   import SortDescending from 'phosphor-svelte/lib/SortDescending'
   import Cell from './Cell.svelte'
+  import { currencyOf } from '../models/format.ts'
   import Empty from './Empty.svelte'
   import Group from './Group.svelte'
   import Icon from './Icon.svelte'
@@ -167,11 +168,11 @@
                   {#if link && j === 0}
                     <a href={link} class="stretched" tabindex={stop < 0 ? undefined : -1}>
                       {#if rowIcon}<span class="mark" style={inked(inkOf(String(c.value(row))))}><Icon icon={rowIcon} /></span>{/if}
-                      <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} />
+                      <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} />
                     </a>
                   {:else}
                     {#if rowIcon}<span class="mark" style={inked(inkOf(String(c.value(row))))}><Icon icon={rowIcon} /></span>{/if}
-                    <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} />
+                    <Cell value={c.value(row)} kind={c.kind} tone={c.tone?.(row)} states={c.states} record={c.record} currency={currencyOf(row)} />
                   {/if}
                 </td>
               {/each}

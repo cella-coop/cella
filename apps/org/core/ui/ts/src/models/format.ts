@@ -179,14 +179,21 @@ export const widest = Array.from({ length: 12 }, (_, m) => date(`2026-${String(m
 // A hash or key, shortened to its head.
 export const short = (hex: unknown, n = 10) => (hex ? `${String(hex).slice(0, n)}…` : '—')
 
-export function show(value: unknown, kind?: string): string {
+// The currency a row names, its document's, or none where it names none.
+export const currencyOf = (row: unknown): string | undefined => {
+  const c = (row as { currency?: unknown } | null)?.currency
+  return typeof c === 'string' && /^[A-Z]{3}$/.test(c) ? c : undefined
+}
+
+export function show(value: unknown, kind?: string, currency?: string): string {
   if (value === null || value === undefined || value === '') {
     return '—'
   }
   switch (kind) {
     case 'money':
-      // A value shown with no row has no document to name its currency: the base.
-      return money(value)
+      // In the currency its row names, its document's; the base where it
+      // names none, as a total or a figure with no row.
+      return money(value, currency)
     case 'date':
       return date(value)
     case 'percent':

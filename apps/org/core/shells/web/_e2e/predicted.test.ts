@@ -68,13 +68,20 @@ async function draft(label: string): Promise<string> {
 
 // The expense's page as `actor` sees it, every post it makes held back
 // until `release` lets them through.
-async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[] }> {
+async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[]; posts: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
   contexts.push(context)
   await signIn(context, base, actor)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
+  // Every post the page makes, its address and body, as the browser sends it.
+  const posts: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') {
+      posts.push(`${decodeURIComponent(r.url())} ${r.postData() ?? ''}`)
+    }
+  })
   await page.goto(`${base}/expenses/${id}`)
   await hydrated(page)
   await page.locator('form[data-write="submit"] button[type="submit"]').waitFor()
@@ -86,7 +93,7 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
     }
     await route.continue()
   })
-  return { page, release, errors }
+  return { page, release, errors, posts }
 }
 
 const form = (page: Page, write: string) => page.locator(`form[data-write="${write}"]`)
@@ -110,6 +117,7 @@ eachBrowser((engine, launch) => {
       await form(his.page, 'refuse').waitFor({ timeout: 2_000 })
       assert.equal(await form(his.page, 'submit').count(), 0, `${engine}: Submit gives way to the next writes at once`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
+      assert.ok(his.posts.some((p) => /submit/.test(p)), `${engine}: the submission's post names its write`)
       // Approve, pressed on the submission predicted, waits behind it.
       await form(his.page, 'approve').locator('button[type="submit"]').click()
       await form(his.page, 'reimburse').waitFor({ timeout: 2_000 })
@@ -124,6 +132,7 @@ eachBrowser((engine, launch) => {
       assert.match((await tip.textContent()) ?? '', /^Not done: hugo@lanterne\.example may not submit sofia@lanterne\.example's expense$/, `${engine}: the guard's reason`)
       assert.equal(await status(id), 'draft')
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
+      assert.equal(his.posts.filter((p) => /approve/.test(p)).length, 0, `${engine}: no post of the approval left the browser`)
       assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
 
       // Sofia, its member: submitted at once, settled once let through.

@@ -14,7 +14,7 @@
 
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { createDoc, edits, type Fragment, type Run } from '@cella/org-body/models'
@@ -1146,13 +1146,21 @@ eachBrowser((name, launch) => {
       await page.keyboard.press('Shift+Tab')
       assert.equal(await focused(), 2, 'Shift+Tab comes back to the third row')
       const href = await rows.nth(2).locator('a').getAttribute('href')
-      // Every script fetched is held back 1.5 s from Enter until the list
-      // is back, so the reader goes back while the record's lazy blocks
-      // are still fetched: the list draws its rows and focuses its row
-      // again without waiting on them.
-      await page.route('**/_app/immutable/**/*.js', async (r) => {
-        await new Promise((f) => setTimeout(f, 1500))
-        await r.continue()
+      // A person's page draws its rename form (`Profile`), a lazy block
+      // fetched as the page first draws it: its script, named by the
+      // build's manifest, is held from Enter until the list is back and
+      // has focused its row, so the reader goes back while that block is
+      // still fetched, and the list neither waits on it nor loses the row.
+      const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8')) as Record<string, { src?: string; file: string }>
+      const profile = Object.values(manifest).find((c) => c.src?.endsWith('/feats/person/ts/src/app/blocks/Profile.svelte'))?.file
+      assert.ok(profile, "the build's manifest names the person's rename form's script")
+      let held = false
+      let release!: () => void
+      const released = new Promise<void>((f) => (release = f))
+      await page.route(`**/${profile}`, async (r) => {
+        held = true
+        await released
+        await r.continue().catch(() => {})
       })
       await page.keyboard.press('Enter')
       await page.waitForURL(`${base}${href}`)
@@ -1160,12 +1168,14 @@ eachBrowser((name, launch) => {
       await page.locator('h1.record').waitFor()
       await page.goBack()
       await page.waitForURL(`${base}/people?by=&across=1`)
-      await page.unrouteAll({ behavior: 'ignoreErrors' })
       await rows.nth(2).waitFor()
       for (let i = 0; i < 50 && (await focused()) !== 2; i++) {
         await page.waitForTimeout(20)
       }
-      assert.equal(await focused(), 2, 'back focuses the row Enter opened')
+      assert.ok(held, "the record's page asked for its rename form's script, held")
+      assert.equal(await focused(), 2, 'back focuses the row Enter opened while the record\'s block is still fetched')
+      release()
+      await page.unrouteAll({ behavior: 'wait' })
       await page.screenshot({ path: `${shots}/${name}-row-focus.png` })
 
       // People list by name, expenses the latest spent first.

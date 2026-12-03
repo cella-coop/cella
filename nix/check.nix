@@ -42,12 +42,13 @@ let
   front = visitors.systemd.services.cella-demo;
   # Postgres's rules on the visiting host, in order, each its fields; the
   # first that matches a connection decides it, so the front's and the
-  # copies' must come before any rule for every user (`all`, a group's
-  # `+`, a file's `@`), which would decide first.
+  # copies' must come before any rule that may match other users (`all`,
+  # a group's `+`, a file's `@`, a regex's `/`, a list's `,`), which
+  # would decide first.
   rules = map (l: lib.filter (f: lib.isString f && f != "") (builtins.split "[[:space:]]+" l))
     (lib.filter (l: builtins.match "[[:space:]]*(#.*)?" l == null) (lib.splitString "\n" (plain visitors.services.postgresql.authentication)));
   at = rule: lib.lists.findFirstIndex (r: lib.concatStringsSep " " r == rule) null rules;
-  everyone = lib.lists.findFirstIndex (r: lib.length r > 2 && builtins.match "(all|[+@].*)" (lib.elemAt r 2) != null) (lib.length rules) rules;
+  everyone = lib.lists.findFirstIndex (r: lib.length r > 2 && builtins.match "(all|[+@/].*|.*,.*)" (lib.elemAt r 2) != null) (lib.length rules) rules;
   first = rule: at rule != null && at rule < everyone;
   # And among themselves in the order given, each allow before its reject.
   ordered = rules: lib.all first rules && lib.all (i: at (lib.elemAt rules i) < at (lib.elemAt rules (i + 1))) (lib.range 0 (lib.length rules - 2));

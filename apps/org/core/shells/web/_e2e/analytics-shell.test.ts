@@ -108,7 +108,7 @@ test('a running shell is reused on the database it attaches and refused for any 
   assert.equal(cella('analytics', 'status').status, 0)
 })
 
-test('the catalog is the views the slices publish, with their plain types and personal columns', async () => {
+test('the catalog is the views the slices publish, with their plain types, personal columns and the currency of each amount', async () => {
   const granted = await rows<{ view: string }>(`
     SELECT format('%s.%s', n.nspname, c.relname) AS view FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind = 'v' AND n.nspname <> 'analytics' AND has_table_privilege('cella_analytics', c.oid, 'SELECT')
@@ -118,10 +118,18 @@ test('the catalog is the views the slices publish, with their plain types and pe
   assert.ok(Object.keys(catalog).length >= 50)
   assert.deepEqual(catalog['person.people'], {
     audience: { kind: 'scoped', circle: 'circle', whose: 'address' },
-    columns: { address: { type: 'text', personal: false }, circle: { type: 'text', personal: false }, name: { type: 'text', personal: true } },
+    columns: {
+      address: { type: 'text', personal: false, money: null },
+      circle: { type: 'text', personal: false, money: null },
+      name: { type: 'text', personal: true, money: null },
+    },
   })
   assert.deepEqual(catalog['account_transaction.movements'].audience, { kind: 'shared', by: ['code', 'day'] })
   assert.equal(catalog['account_transaction.movements'].columns.debit.type, 'bigint')
+  // An amount names the column of its currency, or the base it is held to.
+  assert.equal(catalog['invoice.invoices'].columns.net.money, 'currency')
+  assert.equal(catalog['invoice.invoices'].columns.currency.type, 'text')
+  assert.equal(catalog['account_transaction.movements'].columns.debit.money, 'base')
   assert.ok(!Object.keys(catalog).some((v) => v.startsWith('analytics.')), 'the head stamps a run; no report reads it')
 })
 
@@ -257,6 +265,8 @@ test('the port refuses a report that reads past the catalog, with every reason, 
     [{ from: { p: 'project.projects' }, measures: { s: { fn: 'sum', of: 'p.title' } } }, /sum of p.title, a text, which is no number/],
     [{ from: { p: 'project.projects' }, measures: { s: { fn: 'median' as 'sum', of: 'p.budget' } } }, /median is no measure/],
     [{ from: { p: 'project.projects' }, measures: { s: { fn: 'avg' } } }, /avg measures a field/],
+    [{ from: { i: 'invoice.invoices' }, measures: { s: { fn: 'sum', of: 'i.net' } } }, /measure s: sum of i.net would add amounts in unlike currencies, and foreign exchange is not yet supported: show i.currency as a field/],
+    [{ from: { p: 'project.projects' }, fields: ['p.circle'], measures: { s: { fn: 'max', of: 'p.budget' } } }, /max of p.budget would add amounts in unlike currencies/],
     [{ from: { p: 'project.projects' }, measures: { 'S"': { fn: 'count' } } }, /a measure's name/],
     [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.budget', op: '>', value: '1; DROP TABLE x' }] }, /not a bigint/],
     [{ from: { p: 'project.projects' }, fields: ['p.title'], where: [{ field: 'p.budget', op: '>', value: 1.5 }] }, /not a bigint/],

@@ -38,7 +38,8 @@ export function fromEnv(env: Record<string, string | undefined> = process.env): 
 const CATALOG = `
   SELECT n.nspname || '.' || c.relname AS view, coalesce(obj_description(c.oid, 'pg_class'), '') AS audience,
          a.attname AS name, format_type(a.atttypid, NULL) AS type,
-         coalesce(col_description(c.oid, a.attnum) ~ '^personal:', false) AS personal
+         coalesce(col_description(c.oid, a.attnum) ~ '^personal:', false) AS personal,
+         substring(col_description(c.oid, a.attnum) from '^money: ([a-z_]+)') AS money
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -120,13 +121,14 @@ export async function shell(options: Options): Promise<Analytics & { close: () =
       name: string
       type: Type
       personal: boolean
+      money: string | null
     }[]
     const catalog: Catalog = {}
     for (const r of rows) {
       const declared = audience(r.audience)
       if (declared) {
         catalog[r.view] ??= { audience: declared, columns: {} }
-        catalog[r.view].columns[r.name] = { type: r.type, personal: r.personal }
+        catalog[r.view].columns[r.name] = { type: r.type, personal: r.personal, money: r.money }
       }
     }
     return catalog

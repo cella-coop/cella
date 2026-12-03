@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-01
+updated = 2026-12-03
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -63,8 +63,10 @@ catalog refuses a report, none when it may run, and `compile` throws
 read, with the audience its comment declares, scoped, shared or the
 contributions to a shared view, which make that view counted (one that
 declares none is none of it), and its
-columns, each with its type and whether its contract
-comments it `personal:`. A report is refused when it:
+columns, each with its type, whether its contract
+comments it `personal:`, and, for an amount, `money: <column>`, the
+column of its row naming its currency, or `money: base`, one held to the
+coop's base until foreign exchange is built. A report is refused when it:
 
 - reads a view the catalog does not hold, such as a slice's own table,
   or a column its view does not share;
@@ -73,6 +75,10 @@ comments it `personal:`. A report is refused when it:
   flag), or on a document or a list, which are only shown;
 - sums or averages what is not a number, or takes the least or greatest
   of a flag, a document or a list;
+- sums, averages or takes the least or greatest of an amount whose row
+  names its currency without showing that currency as a field or keeping
+  one by an `=` filter on it: no figure adds or orders unlike currencies
+  until foreign exchange is built, and the refusal says what to show;
 - compares a field with a value not of its type, with an operator that is
   none of the above, with an empty list or one past a thousand values, or
   a flag by its order; a document or a list is never compared;

@@ -213,6 +213,8 @@ test('a member saves a report of their own, which runs through the port; one rea
     join: [['f.project', 'p.id']] as [string, string][],
     fields: ['p.circle'],
     measures: { budget: { fn: 'sum' as const, of: 'p.budget' }, spent: { fn: 'sum' as const, of: 'f.spent' } },
+    // A budget is in its project's currency: the report keeps one.
+    where: [{ field: 'p.currency', op: '=' as const, value: 'EUR' }],
     order: ['p.circle'],
     chart: { by: 'p.circle', value: 'spent' },
   }

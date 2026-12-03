@@ -151,6 +151,18 @@ export function check(report: Report, catalog: Catalog, saved = false): string[]
       reasons.push(`measure ${name}: ${m.fn} of ${m.of}, a ${c.type}, which is no number`)
     } else if ((m.fn === 'min' || m.fn === 'max') && (kind === 'shown' || kind === 'boolean')) {
       reasons.push(`measure ${name}: ${m.fn} of ${m.of}, a ${c.type}, which has no order`)
+    } else if (c.money && c.money !== 'base' && m.fn !== 'count') {
+      // An amount whose row names its currency is summed, averaged or
+      // compared only within one: the report groups by that currency, or
+      // keeps one by a filter, so no figure adds or orders unlike
+      // currencies, until foreign exchange is built. One held to the base
+      // is in one already.
+      const by = `${m.of.slice(0, m.of.indexOf('.'))}.${c.money}`
+      if (!fields.includes(by) && !(report.where ?? []).some((f) => f.field === by && f.op === '=')) {
+        reasons.push(
+          `measure ${name}: ${m.fn} of ${m.of} would add amounts in unlike currencies, and foreign exchange is not yet supported: show ${by} as a field, so each currency has its own figure, or keep one currency with ${by} =`,
+        )
+      }
     }
   }
 

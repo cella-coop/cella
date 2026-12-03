@@ -25,6 +25,10 @@ export interface Column {
   type: Type
   // Its contract comments it `personal: why`: it says who someone is.
   personal: boolean
+  // An amount's contract comments it `money: <column>`, the column of its
+  // row naming its currency, or `money: base`, an amount held to the
+  // coop's base; none on a column that is no amount.
+  money?: string | null
 }
 
 // Whom a view's rows are for, as its contract's comment declares: a

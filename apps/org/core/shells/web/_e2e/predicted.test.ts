@@ -75,14 +75,15 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
-  // Every post the page sends, by its address, as it leaves the browser;
+  // Every post of a form's write the page sends (the shell's `write`,
+  // not its presence's), by its address, as it leaves the browser;
   // and each post's answer as the server gave it, which names the write
   // it answers. A multipart body is not exposed by every engine (WebKit's
   // reads empty), an answer is.
   const posts: string[] = []
   const answers: string[] = []
   page.on('request', (r) => {
-    if (r.method() === 'POST') {
+    if (r.method() === 'POST' && /\/write$/.test(new URL(r.url()).pathname)) {
       posts.push(decodeURIComponent(r.url()))
     }
   })
@@ -135,7 +136,7 @@ eachBrowser((engine, launch) => {
       assert.equal(await form(his.page, 'submit').count(), 0, `${engine}: Submit gives way to the next writes at once`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(his.posts, () => true), `${engine}: the submission's post left the browser`)
-      assert.equal(his.posts.length, 1, `${engine}: one post, the submission's, while it is held`)
+      assert.equal(his.posts.length, 1, `${engine}: one post, the submission's, while it is held: ${his.posts.join(' | ')}`)
       // Approve, pressed on the submission predicted, waits behind it.
       await form(his.page, 'approve').locator('button[type="submit"]').click()
       await form(his.page, 'reimburse').waitFor({ timeout: 2_000 })

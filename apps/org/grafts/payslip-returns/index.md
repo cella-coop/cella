@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 How a surplus's work share divides among the workers by pay and in equal
@@ -17,7 +17,9 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
   counts the months before they left and none after, that year or any
   later. Presence at the year's end is no condition: the law gives the
   work share to every employee, and a condition the statutes add is
-  `returns`'s, not built.
+  `returns`'s, not built. None where the year's salaries name several
+  currencies, `currencies(year)`: pay compares in one currency, never
+  across unlike ones, until foreign exchange is built.
 - `division(distribution)`: the portions of the work share the year's
   terms give pay and equal parts (`returns.portion`), each split by
   `cella.allocate` so the parts add up to the portion to the cent. The
@@ -39,7 +41,8 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
 
 - `payslip_returns.divides`, on `returns:distribution:approve`: the
   parts by pay and in equal parts are exactly the division among those
-  with a salary that year.
+  with a salary that year, and a portion by pay is refused where the year's
+  salaries are in several currencies, naming them.
 
 ## Tests
 
@@ -49,7 +52,10 @@ year's pay counting half; a worker who left on 30 November counts eleven
 months, and one who left the year before none, by pay or in equal parts;
 a worker paid from 2 to 30 March and one hired on 15 December each have
 an equal part and none by pay; approving makes the parts, which both
-guards take; parts no longer what the year's pay gives are refused.
+guards take; parts no longer what the year's pay gives are refused;
+salaries in EUR and ISK in one year divide nothing by pay, and the
+approval is refused, naming both and that foreign exchange is not yet
+supported.
 
 ## Reads
 

@@ -114,6 +114,25 @@ test('a worker paid from 2 to 30 March and one hired on 15 December each have an
   }
 })
 
+test('salaries in mixed currencies divide nothing by pay, and the approval is refused with what would fix it', async () => {
+  await db.query('BEGIN')
+  try {
+    // Isa is paid 450 000 kr. from June 2025, beside Ana's and Ben's euros.
+    await db.query(`INSERT INTO payslip.salary (member, "from", currency, gross) VALUES ('isa@x', '2025-06-01', 'ISK', cella.amount(450000))`)
+    assert.deepEqual(await rows(`SELECT payslip_returns.currencies(2025) AS c`), [{ c: ['EUR', 'ISK'] }])
+    assert.deepEqual(await rows(`SELECT member FROM payslip_returns.basis(2025)`), [])
+    assert.deepEqual(await rows(`SELECT member FROM payslip_returns.work_share WHERE distribution = '2025'`), [])
+    assert.deepEqual(await rows(`SELECT DISTINCT basis FROM payslip_returns.division('2025')`), [{ basis: 'equal' }])
+    await approveSplit('2025')
+    assert.equal(
+      await guard('payslip_returns.divides', { distribution: '2025' }),
+      '2025 divides its work share by pay, and 2025\'s salaries are in EUR and ISK: pay is compared in one currency, and foreign exchange is not yet supported: pay every salary of 2025 in one currency',
+    )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('approving makes the parts in that write, which both guards take', async () => {
   await approveSplit('2025')
   assert.deepEqual(await rows(`SELECT worker, basis, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2025' ORDER BY basis, worker`), [

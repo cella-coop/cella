@@ -1,9 +1,28 @@
 CREATE SCHEMA payslip_returns;
 
+-- The currencies of the salaries in force on the first of each month of
+-- a year, which `basis` counts, in order, none for a year of none.
+CREATE FUNCTION payslip_returns.currencies(year integer) RETURNS text[]
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT coalesce(array_agg(DISTINCT s.currency::text ORDER BY s.currency::text), '{}')
+  FROM generate_series(1, 12) AS m (n)
+  CROSS JOIN LATERAL (
+    SELECT DISTINCT ON (x.member) x.member, x.until, x.currency
+    FROM payslip.salary x
+    WHERE x."from" <= make_date(currencies.year, m.n, 1)
+    ORDER BY x.member, x."from" DESC
+  ) s
+  WHERE s.until IS NULL OR s.until >= make_date(currencies.year, m.n, 1);
+END;
+
 -- What each worker was paid in a year, gross, in cents: their salary in
 -- force on the first of each of its months, so none for a month after it
 -- ended. The basis on which a surplus's work share divides when the
--- statutes divide it by pay (Code du travail, art. L3324-5).
+-- statutes divide it by pay (Code du travail, art. L3324-5). None where
+-- the year's salaries name several currencies (`currencies`): pay is
+-- compared in one currency, never across unlike ones, until foreign
+-- exchange is built, and `divides` refuses such a division by pay.
 CREATE FUNCTION payslip_returns.basis(year integer)
 RETURNS TABLE (member text, cents bigint)
 LANGUAGE sql STABLE
@@ -16,7 +35,8 @@ BEGIN ATOMIC
     WHERE x."from" <= make_date(basis.year, m.n, 1)
     ORDER BY x.member, x."from" DESC
   ) s
-  WHERE s.until IS NULL OR s.until >= make_date(basis.year, m.n, 1)
+  WHERE (s.until IS NULL OR s.until >= make_date(basis.year, m.n, 1))
+    AND cardinality(payslip_returns.currencies(basis.year)) <= 1
   GROUP BY s.member;
 END;
 
@@ -77,11 +97,17 @@ SELECT returns.register_division('equal', 'payslip_returns.division(text)');
 
 -- returns:distribution:approve — the distribution's parts by pay and in
 -- equal parts are exactly its portions divided among the workers with a
--- salary that year.
+-- salary that year, and a portion by pay is divided only where the
+-- year's salaries are in one currency.
 CREATE FUNCTION payslip_returns.divides(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
+    WHEN returns.portion(d.id, 'salary') > 0 AND cardinality(payslip_returns.currencies(d.year)) > 1
+      THEN d.id || ' divides its work share by pay, and ' || d.year || '''s salaries are in '
+        || array_to_string(payslip_returns.currencies(d.year), ' and ')
+        || ': pay is compared in one currency, and foreign exchange is not yet supported: pay every salary of '
+        || d.year || ' in one currency'
     WHEN EXISTS (
       (SELECT v.worker, v.basis, v.quantity, v.cents FROM payslip_returns.division(d.id) v)
       EXCEPT ALL

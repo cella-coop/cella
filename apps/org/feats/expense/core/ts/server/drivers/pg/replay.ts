@@ -1,0 +1,83 @@
+import type { Db } from '@cella/org-db'
+import type { Entry, Evolved } from '../../../shared/models/expense.ts'
+
+// Replay equality (architecture.md, "Replay equality"): a log's entries
+// as a fold reads them, and how `expense.expense` and the commitments a
+// fold applied differ from the expenses evolve made of them.
+
+// The log's settled entries, in order, each as `cella.fold_log` hands it
+// to a fold; a forgone one, which no fold reads, left out.
+export async function logged(db: Db): Promise<Entry[]> {
+  const { rows } = await db.query<Entry>(
+    `SELECT n::float8 AS n, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload
+     FROM cella.log WHERE settled ORDER BY n`,
+  )
+  return rows
+}
+
+const fields = ['expense.expense.label', 'expense.expense.receipt']
+
+// A row as the fold writes it: every column but the body, a personal one
+// `redacted` where a commitment stands and null where none does, each
+// amount in cents.
+const written = (e: Evolved) => ({
+  ...e,
+  label: 'redacted',
+  receipt: e.receipt ? 'redacted' : null,
+})
+
+// Each way the expenses `db`, a folded scope, holds differ from `state`,
+// evolved from its log: a row on one side alone or unlike its other, and
+// a commitment the fold applied that evolve does not hold, or one evolve
+// holds that the fold did not apply, an erasure taking it from both.
+// Where `only` names expenses, those alone, and the commitments of the
+// entries that made them.
+export async function against(db: Db, state: Map<string, Evolved>, only?: string[]): Promise<string[]> {
+  const ids = only ?? null
+  const { rows } = await db.query<Record<string, unknown> & { id: string }>(
+    `SELECT e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, e.category,
+       cella.cents(e.net)::float8 AS net, cella.cents(e.vat)::float8 AS vat, e.receipt, e.status,
+       to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
+       to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed
+     FROM expense.expense e WHERE $1::text[] IS NULL OR e.id = ANY ($1) ORDER BY e.id`,
+    [ids],
+  )
+  const differ: string[] = []
+  const held = new Map(rows.map((r) => [r.id, r]))
+  const evolved = [...state.values()].filter((e) => !ids || ids.includes(e.id))
+  for (const e of evolved) {
+    const row = held.get(e.id)
+    const want = JSON.stringify(written(e), Object.keys(written(e)).sort())
+    const got = row ? JSON.stringify(row, Object.keys(written(e)).sort()) : 'nothing'
+    if (want !== got) {
+      differ.push(`${e.id}: evolved ${want}, folded ${got}`)
+    }
+  }
+  for (const id of held.keys()) {
+    if (!evolved.some((e) => e.id === id)) {
+      differ.push(`${id}: folded, and evolved from no entry`)
+    }
+  }
+  const made = new Set(
+    evolved.flatMap((e) => [[fields[0], e.label] as const, [fields[1], e.receipt] as const]
+      .flatMap(([field, c]) => (c?.commitment ? [`${field} ${e.member} ${c.n} ${c.commitment}`] : []))),
+  )
+  const ns = only ? [...new Set(evolved.flatMap((e) => [e.label.n, e.receipt?.n ?? e.label.n]))] : null
+  const { rows: applied } = await db.query<{ c: string }>(
+    `SELECT field || ' ' || subject || ' ' || n || ' ' || encode(commitment, 'hex') AS c FROM cella.commitment
+     WHERE field = ANY ($1) AND ($2::bigint[] IS NULL OR n = ANY ($2))`,
+    [fields, ns],
+  )
+  const folded = new Set(applied.map((r) => r.c))
+  for (const c of folded) {
+    if (!made.has(c)) {
+      differ.push(`commitment ${c}: folded, and evolved from no entry`)
+    }
+  }
+  for (const c of made) {
+    if (!folded.has(c)) {
+      differ.push(`commitment ${c}: evolved, and not folded`)
+    }
+  }
+  return differ
+}

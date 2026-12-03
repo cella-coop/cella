@@ -6,7 +6,8 @@
 // beyond it and once they left; and the 2025 surplus
 // approved by the assembly's motion and distributed with the legal
 // split. The log commits to each payslip's figures, a draw's amount and
-// an entry's time. The books balance throughout. Run by `cella test e2e finance`.
+// an entry's time. The books balance throughout. Expense's state, evolved
+// from the log by its model, matches the log's fold row for row. Run by `cella test e2e finance`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -22,6 +23,7 @@ import { distribute } from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { done as made, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+import { evolved, folded, unfold } from './fold.ts'
 
 const su = new pg.Client()
 let app: pg.Client
@@ -305,5 +307,17 @@ test('a member who leaves draws nothing more, even before the freeze that follow
     await su.query('SET LOCAL session_replication_role = replica')
     await su.query(`UPDATE membership.member SET status = 'active' WHERE address = $1`, [sofia])
     await su.query('COMMIT')
+  }
+})
+
+test('expense\'s state, evolved from the log by its model, matches its fold row for row', async () => {
+  const db = su.database ?? ''
+  try {
+    assert.match(folded(db), /matches .* row for row/)
+    const replayed = await evolved(db)
+    assert.ok(replayed.expenses > 0, 'the log evolves the expenses')
+    assert.deepEqual(replayed.differ, [])
+  } finally {
+    await unfold(db)
   }
 })

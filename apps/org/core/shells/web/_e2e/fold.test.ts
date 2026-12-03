@@ -15,7 +15,8 @@
 // year's periods closed; a member erases her data; and a year after his
 // hire, Bastien applies to join. The log then names every op `cella.fold`
 // registers, and folds from its founding entry into a fresh database that
-// matches it row for row; no entry of the year keeps a personal figure in
+// matches it row for row; expense's state, evolved from the log by its
+// model, matches that fold row for row; no entry of the year keeps a personal figure in
 // plain beside its commitment. A personal column a later write cleared
 // reads null on both sides. Run by `cella test e2e fold`; the runner folds it a
 // second time after this scenario, so the same comparison applies to
@@ -72,7 +73,7 @@ import { add as coauthor, draft as draftProposal, postComment as discussProposal
 import { cast, consider } from '@cella/org-graft-motion-proposal/api'
 import type { Deps } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
-import { folded, tables, unfold } from './fold.ts'
+import { evolved, folded, tables, unfold } from './fold.ts'
 import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
@@ -552,6 +553,9 @@ test('its log names every op cella.fold registers but the install, and folds fro
     const [actual, rebuilt] = await Promise.all([tables(db), tables(`${db}_fold`)])
     assert.ok(Object.keys(actual).length > 0, 'the comparison covers state tables')
     assert.deepEqual(rebuilt, actual)
+    const replayed = await evolved(db)
+    assert.ok(replayed.expenses > 0, 'the year evolves its expenses')
+    assert.deepEqual(replayed.differ, [], 'expense\'s state, evolved from the log by its model, matches its fold row for row')
   } finally {
     await unfold(db)
   }

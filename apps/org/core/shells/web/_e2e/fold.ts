@@ -3,6 +3,8 @@
 // as the state hash reads them, to compare the two whole where a scenario
 // writes only slices that fold (architecture.md, "Folds").
 import pg from 'pg'
+import { against, logged } from '@cella/org-expense/api'
+import { replay } from '@cella/org-expense/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -33,4 +35,21 @@ export async function unfold(db: string): Promise<void> {
   await c.connect()
   await c.query(`DROP DATABASE IF EXISTS ${c.escapeIdentifier(`${db}_fold`)} WITH (FORCE)`)
   await c.end()
+}
+
+// Replay equality (architecture.md, "Replay equality"): expense's state
+// evolved from `db`'s log and compared, row for row, with its fold,
+// `<db>_fold`, which `folded` made: how many expenses it evolved, and
+// each way the fold differs.
+export async function evolved(db: string): Promise<{ expenses: number; differ: string[] }> {
+  const source = new pg.Client({ database: db })
+  const fold = new pg.Client({ database: `${db}_fold` })
+  await source.connect()
+  await fold.connect()
+  try {
+    const state = replay(await logged(source))
+    return { expenses: state.size, differ: await against(fold, state) }
+  } finally {
+    await Promise.all([source.end(), fold.end()])
+  }
 }

@@ -73,3 +73,232 @@ export interface Acted {
   amount: number
   day: string
 }
+
+// A personal value as the log keeps it: its commitment, in hex.
+export interface Commitment {
+  $commit: string
+}
+
+// An entry of the log as a fold reads it: its number, action, actor and
+// date, and its payload as the log keeps it.
+export interface Entry {
+  n: number
+  op: string
+  actor: string
+  date: string
+  payload: Record<string, unknown>
+}
+
+// A personal value of the expense as the log committed to it, by the
+// entry that did; its commitment null once an erasure took it.
+export interface Committed {
+  commitment: string | null
+  n: number
+}
+
+// Expense's domain events, each an entry of one of its actions read as
+// its folds read it: a decision's day is the entry's date and its decider
+// the entry's actor, and a claim's label and receipt are commitments. An
+// erasure of a member's expense-receipt data takes the commitments of
+// each of their expenses, as its fold takes them (`cella.fold_erasures`).
+export type Event =
+  | ({ type: 'captured'; n: number; label: Commitment; receipt: Commitment | null } & Captured)
+  | { type: 'submitted'; expense: string; day: string }
+  | { type: 'approved' | 'refused'; expense: string; day: string; decider: string }
+  | { type: 'reimbursed'; expense: string; day: string }
+  | { type: 'erased'; expense: string }
+
+// An expense as evolve makes it from the log: as `expense.expense` holds
+// it, but its body, each personal value as its commitment and each
+// amount in cents.
+export interface Evolved {
+  circle: string
+  id: string
+  member: string
+  day: string
+  label: Committed
+  category: string
+  net: number
+  vat: number | null
+  receipt: Committed | null
+  status: Status
+  submitted: string | null
+  decided: string | null
+  decider: string | null
+  reimbursed: string | null
+}
+
+const commitment = (value: unknown, n: number, what: string): Committed | null => {
+  if (value === null || value === undefined) {
+    return null
+  }
+  const hex = (value as Partial<Commitment>).$commit
+  if (typeof value !== 'object' || typeof hex !== 'string') {
+    throw new Error(`expense: entry ${n} keeps the ${what} as ${JSON.stringify(value)}, not as its commitment`)
+  }
+  return { commitment: hex, n }
+}
+
+// The domain event an entry of the log is, or null for one that changes
+// no expense, as a body's save, whose fold is the body's.
+export function event(entry: Entry): Event | null {
+  const p = entry.payload
+  const expense = String(p.expense)
+  switch (entry.op) {
+    case 'expense:expense:capture':
+      return {
+        ...(p as unknown as Captured),
+        type: 'captured',
+        n: entry.n,
+        label: p.label as Commitment,
+        receipt: (p.receipt ?? null) as Commitment | null,
+      }
+    case 'expense:expense:submit':
+      return { type: 'submitted', expense, day: entry.date }
+    case 'expense:expense:approve':
+      return { type: 'approved', expense, day: entry.date, decider: entry.actor }
+    case 'expense:expense:refuse':
+      return { type: 'refused', expense, day: entry.date, decider: entry.actor }
+    case 'expense:expense:reimburse':
+      return { type: 'reimbursed', expense, day: entry.date }
+    default:
+      return null
+  }
+}
+
+// The expense after an event, from the one before it: a claim from none,
+// refused where its figures do not make its total, as its fold refuses
+// it; any other event on an expense that is there.
+export function evolve(s: Evolved | null, e: Event): Evolved {
+  if (e.type === 'captured') {
+    if (s) {
+      throw new Error(`expense: entry ${e.n} claims ${e.expense}, which is already there`)
+    }
+    const made = e.net + (e.vat ?? 0)
+    if (made !== e.amount) {
+      throw new Error(`expense: entry ${e.n} claims ${e.expense} for ${e.amount} cents, but its figures come to ${made}`)
+    }
+    const label = commitment(e.label, e.n, 'label')
+    if (!label) {
+      throw new Error(`expense: entry ${e.n} claims ${e.expense} with no label`)
+    }
+    return {
+      circle: e.circle,
+      id: e.expense,
+      member: e.member,
+      day: e.day,
+      label,
+      category: e.category,
+      net: e.net,
+      vat: e.vat,
+      receipt: commitment(e.receipt, e.n, 'receipt'),
+      status: 'draft',
+      submitted: null,
+      decided: null,
+      decider: null,
+      reimbursed: null,
+    }
+  }
+  if (!s) {
+    throw new Error(`expense: an entry ${e.type} ${e.expense}, which no claim made`)
+  }
+  switch (e.type) {
+    case 'submitted':
+      return { ...s, status: 'submitted', submitted: e.day }
+    case 'approved':
+    case 'refused':
+      return { ...s, status: e.type, decided: e.day, decider: e.decider }
+    case 'reimbursed':
+      return { ...s, status: 'reimbursed', reimbursed: e.day }
+    case 'erased':
+      return { ...s, label: { ...s.label, commitment: null }, receipt: s.receipt && { ...s.receipt, commitment: null } }
+  }
+}
+
+// An amount as the founding carries it, its text in euros, in cents.
+const cents = (amount: unknown): number | null => {
+  if (amount === null || amount === undefined) {
+    return null
+  }
+  const m = /^(-?)(\d+)\.(\d{2})$/.exec(String(amount))
+  if (!m) {
+    throw new Error(`expense: a carried amount of ${JSON.stringify(amount)}`)
+  }
+  return (m[1] ? -1 : 1) * (Number(m[2]) * 100 + Number(m[3]))
+}
+
+// The expenses the log's founding, its first entry, carries, as evolve
+// holds them; none for any other entry.
+export function carried(entry: Entry): Evolved[] {
+  if (entry.n !== 1) {
+    return []
+  }
+  const tables = (entry.payload.carried as { tables?: { table: string; rows: Record<string, unknown>[] }[] } | undefined)?.tables ?? []
+  return (tables.find((t) => t.table === 'expense.expense')?.rows ?? []).map((r) => {
+    const label = commitment(r.label, entry.n, 'label')
+    if (!label) {
+      throw new Error(`expense: entry ${entry.n} carries ${String(r.id)} with no label`)
+    }
+    return {
+      circle: String(r.circle),
+      id: String(r.id),
+      member: String(r.member),
+      day: String(r.day),
+      label,
+      category: String(r.category),
+      net: cents(r.net) as number,
+      vat: cents(r.vat),
+      receipt: commitment(r.receipt, entry.n, 'receipt'),
+      status: r.status as Status,
+      submitted: (r.submitted ?? null) as string | null,
+      decided: (r.decided ?? null) as string | null,
+      decider: (r.decider ?? null) as string | null,
+      reimbursed: (r.reimbursed ?? null) as string | null,
+    }
+  })
+}
+
+// The members whose expense-receipt data entry `entry` erased, each
+// `$erasure` its payload keeps, as `cella.fold_erasures` reads them.
+export function erased(entry: Entry): string[] {
+  const found: string[] = []
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      v.forEach(walk)
+    } else if (v && typeof v === 'object') {
+      for (const [k, w] of Object.entries(v)) {
+        const e = w as { subject?: string; erased?: string[] }
+        if (k === '$erasure' && e.subject && e.erased?.includes('expense-receipt')) {
+          found.push(e.subject)
+        }
+        walk(w)
+      }
+    }
+  }
+  walk(entry.payload)
+  return found
+}
+
+// The expenses a log's settled entries make, in order: from the rows its
+// founding carried, each event evolved on the expense it names. An entry's
+// erasures follow its event, as its folds are followed by them.
+export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
+  const state = new Map<string, Evolved>()
+  for (const entry of entries) {
+    for (const row of carried(entry)) {
+      state.set(row.id, row)
+    }
+    const e = event(entry)
+    if (e) {
+      state.set(e.expense, evolve(state.get(e.expense) ?? null, e))
+    }
+    for (const member of erased(entry)) {
+      for (const s of state.values()) {
+        if (s.member === member) {
+          state.set(s.id, evolve(s, { type: 'erased', expense: s.id }))
+        }
+      }
+    }
+  }
+  return state
+}

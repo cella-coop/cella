@@ -10,6 +10,9 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, approving, capture, capturing, refuse, reimburse, reimbursing, saveBody, submit } from './writes.ts'
 export { expense, expenses } from '../drivers/pg/expense.ts'
+// Replay equality's reads: a log's entries, and how a folded scope differs
+// from the expenses evolve made of them.
+export { against, logged } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
 // The expenses, a claim as the acting member, and on an expense's page

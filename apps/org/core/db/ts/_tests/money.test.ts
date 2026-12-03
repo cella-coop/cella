@@ -67,4 +67,6 @@ test('a sum of minor units is checked, never rounded past 2^53', async () => {
   const { plus } = await import('../src/money.ts')
   assert.equal(plus(1, 2, -3), 0)
   assert.throws(() => plus(Number.MAX_SAFE_INTEGER, 1), /past what a number holds/)
+  // Added exactly: a sum that passes 2^53 on its way and comes back is whole.
+  assert.equal(plus(Number.MAX_SAFE_INTEGER, 2, -2), Number.MAX_SAFE_INTEGER)
 })

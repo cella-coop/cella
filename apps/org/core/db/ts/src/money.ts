@@ -98,11 +98,13 @@ export function whole(v: unknown, nullable = false): number | null {
   return n
 }
 
-// A sum of whole minor units, checked: refused where it passes 2^53, where
-// a number stops holding it exactly, never rounded silently.
+// A sum of whole minor units, checked: added exactly, as bigints, so no
+// step of it rounds, and refused where the sum passes 2^53, where a number
+// stops holding it exactly.
 export function plus(...amounts: number[]): number {
-  const sum = amounts.reduce((s, a) => s + a, 0)
-  if (!amounts.every(Number.isSafeInteger) || !Number.isSafeInteger(sum)) {
+  const exact = amounts.every(Number.isSafeInteger) ? amounts.reduce((s, a) => s + BigInt(a), 0n) : null
+  const sum = exact === null ? Number.NaN : Number(exact)
+  if (exact === null || !Number.isSafeInteger(sum) || BigInt(sum) !== exact) {
     throw new Error(`a sum of ${amounts.length} amounts is past what a number holds exactly`)
   }
   return sum

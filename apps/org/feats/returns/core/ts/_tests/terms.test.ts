@@ -29,7 +29,14 @@ async function approved(id: string, year: number, surplus: number, basis: string
 }
 
 const part = (distribution: string, worker: string, basis: string, quantity: number, cents: number) =>
-  db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, amount) VALUES ($1, $2, $3, $4, cella.amount($5))`, [distribution, worker, basis, quantity, cents])
+  db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ($1, $2, $3, $4, $5, cella.amount($6))`, [
+    distribution,
+    worker,
+    basis,
+    quantity,
+    basis === 'salary' ? 'EUR' : null,
+    cents,
+  ])
 
 before(async () => {
   await db.connect()
@@ -70,6 +77,14 @@ test('parts that add up to each portion pass; one missing, or a basis the terms 
   assert.equal(await guard('returns.divides', { distribution: '2018' }), '2018\'s parts by equal make 500000 cents, not its portion of 1000000')
   await part('2018', 'b@x', 'equal', 1, 5_000_00)
   assert.equal(await guard('returns.divides', { distribution: '2018' }), null)
+  // A quantity by pay is money and names the currency it was paid in;
+  // minutes and equal parts name none.
+  for (const [basis, paid] of [['salary', null], ['hours', 'EUR']]) {
+    await assert.rejects(
+      db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ('2018', 'c@x', $1, 1, $2, cella.amount(1))`, [basis, paid]),
+      (e: Error & { code?: string }) => e.code === '23514',
+    )
+  }
   assert.deepEqual(await one(`SELECT amount, salary, hours, equal FROM returns.statement WHERE id = '2018:a@x'`), {
     amount: '2900000',
     salary: '1500000',
@@ -145,18 +160,18 @@ test('approving makes each weighed basis\'s parts as the division registered for
     // by name alone would prefer; it is never asked.
     await db.query(`CREATE SCHEMA extender`)
     await db.query(
-      `CREATE FUNCTION extender.by_pay(ref text) RETURNS TABLE (worker text, basis text, quantity bigint, cents bigint) LANGUAGE sql AS $$
-         VALUES ('a@x', 'salary', 300000::bigint, returns.portion(ref, 'salary')), ('a@x', 'equal', 1::bigint, returns.portion(ref, 'equal'))
+      `CREATE FUNCTION extender.by_pay(ref text) RETURNS TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint) LANGUAGE sql AS $$
+         VALUES ('a@x', 'salary', 300000::bigint, 'EUR', returns.portion(ref, 'salary')), ('a@x', 'equal', 1::bigint, NULL, returns.portion(ref, 'equal'))
        $$`,
     )
     await db.query(
-      `CREATE FUNCTION extender.by_time(ref varchar) RETURNS TABLE (worker text, basis text, quantity bigint, cents bigint) LANGUAGE sql AS $$
-         VALUES ('b@x', 'hours', 600::bigint, returns.portion(ref, 'hours')), ('b@x', 'salary', 1::bigint, 1::bigint)
+      `CREATE FUNCTION extender.by_time(ref varchar) RETURNS TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint) LANGUAGE sql AS $$
+         VALUES ('b@x', 'hours', 600::bigint, NULL, returns.portion(ref, 'hours')), ('b@x', 'salary', 1::bigint, 'EUR', 1::bigint)
        $$`,
     )
     await db.query(
-      `CREATE FUNCTION extender.by_time(ref text) RETURNS TABLE (worker text, basis text, quantity bigint, cents bigint) LANGUAGE sql AS $$
-         VALUES ('z@x', 'hours', 1::bigint, returns.portion(ref, 'hours'))
+      `CREATE FUNCTION extender.by_time(ref text) RETURNS TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint) LANGUAGE sql AS $$
+         VALUES ('z@x', 'hours', 1::bigint, NULL, returns.portion(ref, 'hours'))
        $$`,
     )
     await db.query(`SELECT returns.register_division('salary', 'extender.by_pay(text)'), returns.register_division('equal', 'extender.by_pay(text)')`)

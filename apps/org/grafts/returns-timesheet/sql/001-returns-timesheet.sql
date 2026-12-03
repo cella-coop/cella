@@ -20,9 +20,9 @@ END;
 -- split in proportion to each worker's approved minutes that year by
 -- `cella.allocate`, so the parts add up to it to the cent, each on the
 -- basis `hours` with its minutes for quantity; a part of nothing has no
--- row.
+-- row, and names no currency, minutes being no money.
 CREATE FUNCTION returns_timesheet.division(ref text)
-RETURNS TABLE (worker text, basis text, quantity bigint, cents bigint)
+RETURNS TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH worked AS (
@@ -38,7 +38,7 @@ BEGIN ATOMIC
   -- Each part for whoever reads it: its worker, a reader of time in the
   -- distribution's circle, a graft's reach and a write, which divides
   -- the whole.
-  SELECT w.member, 'hours', w.minutes, s.hours[w.n]
+  SELECT w.member, 'hours', w.minutes, NULL::text, s.hours[w.n]
   FROM worked w CROSS JOIN split s, returns.distribution d
   WHERE s.hours[w.n] > 0 AND d.id = ref
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR w.member = cella.reader() OR cella.reaches('returns', w.member));

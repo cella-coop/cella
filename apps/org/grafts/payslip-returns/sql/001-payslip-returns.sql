@@ -47,9 +47,12 @@ END;
 -- some day of the year, whatever it pays (loi n° 78-763, art. 33, 3°):
 -- the salary in force on its first day, unless it ended before, or one
 -- from a later day of it. Each portion is split by `cella.allocate`, so
--- its parts add up to it to the cent; a part of nothing has no row.
+-- its parts add up to it to the cent; a part of nothing has no row. A
+-- part by pay names the currency its quantity was paid in, the one of the
+-- year's salaries, which need not be the distribution's; a part in equal
+-- parts names none.
 CREATE FUNCTION payslip_returns.division(ref text)
-RETURNS TABLE (worker text, basis text, quantity bigint, cents bigint)
+RETURNS TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH paid AS (
@@ -71,20 +74,21 @@ BEGIN ATOMIC
   ),
   split AS (
     SELECT
+      (SELECT c[1] FROM returns.distribution d, payslip_returns.currencies(d.year) c WHERE d.id = ref) AS paid_in,
       CASE WHEN returns.portion(ref, 'salary') > 0 AND EXISTS (SELECT FROM paid)
         THEN cella.allocate(cella.amount(returns.portion(ref, 'salary')), (SELECT array_agg(p.cents ORDER BY p.n) FROM paid p)) END AS salary,
       CASE WHEN returns.portion(ref, 'equal') > 0 AND EXISTS (SELECT FROM employed)
         THEN cella.allocate(cella.amount(returns.portion(ref, 'equal')), (SELECT array_agg(1::bigint ORDER BY e.n) FROM employed e)) END AS equal
   ),
   parts AS (
-    SELECT x.member, 'salary' AS basis, x.cents AS quantity, s.salary[x.n] AS cents FROM paid x CROSS JOIN split s WHERE s.salary[x.n] > 0
+    SELECT x.member, 'salary' AS basis, x.cents AS quantity, s.paid_in, s.salary[x.n] AS cents FROM paid x CROSS JOIN split s WHERE s.salary[x.n] > 0
     UNION ALL
-    SELECT x.member, 'equal', 1::bigint, s.equal[x.n] FROM employed x CROSS JOIN split s WHERE s.equal[x.n] > 0
+    SELECT x.member, 'equal', 1::bigint, NULL::text, s.equal[x.n] FROM employed x CROSS JOIN split s WHERE s.equal[x.n] > 0
   )
   -- Each part for whoever reads it: its worker, a reader of pay in the
   -- distribution's circle, a graft's reach and a write, which divides
   -- the whole.
-  SELECT p.member, p.basis, p.quantity, p.cents
+  SELECT p.member, p.basis, p.quantity, p.paid_in, p.cents
   FROM parts p, returns.distribution d
   WHERE d.id = ref
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR p.member = cella.reader() OR cella.reaches('returns', p.member));
@@ -109,13 +113,13 @@ BEGIN ATOMIC
         || ': pay is compared in one currency, and foreign exchange is not yet supported: pay every salary of '
         || d.year || ' in one currency'
     WHEN EXISTS (
-      (SELECT v.worker, v.basis, v.quantity, v.cents FROM payslip_returns.division(d.id) v)
+      (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
       EXCEPT ALL
-      (SELECT p.worker, p.basis, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
     ) OR EXISTS (
-      (SELECT p.worker, p.basis, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
       EXCEPT ALL
-      (SELECT v.worker, v.basis, v.quantity, v.cents FROM payslip_returns.division(d.id) v)
+      (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
     ) THEN d.id || '''s parts by pay and in equal parts are not its work share divided among those with a salary in ' || d.year
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
@@ -126,9 +130,10 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 
 
 -- Each worker's part of a distribution's work share by pay, as it divides
 -- now: before the approval, what it would give; once approved, its parts
--- are the returns feat's.
+-- are the returns feat's. What each was paid is in `paid_in`, the year's
+-- salaries' currency; their part in `currency`, the distribution's.
 CREATE VIEW payslip_returns.work_share AS
-SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount
+SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount, v.paid_in, d.currency::text AS currency
 FROM returns.distribution d
 CROSS JOIN LATERAL payslip_returns.division(d.id) v
 WHERE v.basis = 'salary';

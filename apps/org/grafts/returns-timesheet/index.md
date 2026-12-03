@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -17,7 +17,8 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
   approved, and the two sum.
 - `division(distribution)`: the portion of the work share the year's
   terms give time worked (`returns.portion`), split by each worker's
-  minutes with `cella.allocate`, so the parts add up to it to the cent.
+  minutes with `cella.allocate`, so the parts add up to it to the cent;
+  minutes are no money, so a part names no `paid_in`.
 - its division, registered by its migration for the basis `hours`
   through the returns feat's `returns.register_division`, which the
   feat's approve asks and whose answer it inserts into `returns.part`

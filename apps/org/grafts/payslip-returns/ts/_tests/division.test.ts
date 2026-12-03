@@ -133,6 +133,40 @@ test('salaries in mixed currencies divide nothing by pay, and the approval is re
   }
 })
 
+test('a split in ISK divides by pay paid in euros: each part by pay names its pay\'s currency, never the split\'s', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE returns.distribution SET currency = 'ISK' WHERE id = '2025'`)
+    assert.deepEqual(await rows(`SELECT worker, basis, quantity, paid_in FROM payslip_returns.division('2025') ORDER BY basis, worker`), [
+      { worker: 'ana@x', basis: 'equal', quantity: '1', paid_in: null },
+      { worker: 'ben@x', basis: 'equal', quantity: '1', paid_in: null },
+      { worker: 'ana@x', basis: 'salary', quantity: '3600000', paid_in: 'EUR' },
+      { worker: 'ben@x', basis: 'salary', quantity: '900000', paid_in: 'EUR' },
+    ])
+    assert.deepEqual(await rows(`SELECT member, basis, paid_in, currency FROM payslip_returns.work_share WHERE distribution = '2025' ORDER BY member`), [
+      { member: 'ana@x', basis: '3600000', paid_in: 'EUR', currency: 'ISK' },
+      { member: 'ben@x', basis: '900000', paid_in: 'EUR', currency: 'ISK' },
+    ])
+    await approveSplit('2025')
+    assert.deepEqual(await rows(`SELECT worker, basis, paid_in FROM returns.part WHERE distribution = '2025' ORDER BY basis, worker`), [
+      { worker: 'ana@x', basis: 'equal', paid_in: null },
+      { worker: 'ben@x', basis: 'equal', paid_in: null },
+      { worker: 'ana@x', basis: 'salary', paid_in: 'EUR' },
+      { worker: 'ben@x', basis: 'salary', paid_in: 'EUR' },
+    ])
+    // The analytical view sums each basis's quantities by the currency
+    // they were paid in, apart from the split's, and marks them so.
+    assert.deepEqual(await rows(`SELECT basis, quantity, paid_in, amount, currency FROM returns.parts WHERE distribution = '2025' ORDER BY basis`), [
+      { basis: 'equal', quantity: '2', paid_in: null, amount: '250000', currency: 'ISK' },
+      { basis: 'salary', quantity: '4500000', paid_in: 'EUR', amount: '750000', currency: 'ISK' },
+    ])
+    assert.deepEqual(await rows(`SELECT col_description('returns.parts'::regclass, 4) AS money`), [{ money: 'money: paid_in' }])
+    assert.equal(await guard('payslip_returns.divides', { distribution: '2025' }), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('approving makes the parts in that write, which both guards take', async () => {
   await approveSplit('2025')
   assert.deepEqual(await rows(`SELECT worker, basis, cella.minor(amount) AS cents FROM returns.part WHERE distribution = '2025' ORDER BY basis, worker`), [

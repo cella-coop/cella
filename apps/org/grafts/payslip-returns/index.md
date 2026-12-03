@@ -28,14 +28,18 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
   salary in force on some day of the year, whatever it pays and whether
   or not it was in force on a month's first day, so one hired on 15
   December, or paid from 2 to 30 March, has an equal part and none by
-  pay. No salary is 0 €: an amount is positive.
+  pay. No salary is 0 €: an amount is positive. A part by pay names the
+  currency it was paid in, `paid_in`, the one of the year's salaries,
+  which need not be the distribution's: pay is compared within it, and
+  the part is in the distribution's currency.
 - its division, registered by its migration for the bases `salary` and
   `equal` through the returns feat's `returns.register_division`,
   which the feat's approve asks and whose answer it inserts into
   `returns.part` itself; the graft writes no part and puts no trigger
   on `returns.distribution`.
 - `work_share`: each worker's part by pay as it divides now, which the
-  distribution's parts panel shows until it is approved.
+  distribution's parts panel shows until it is approved, what each was
+  paid in `paid_in` and their part in `currency`, the distribution's.
 
 ## Guards
 

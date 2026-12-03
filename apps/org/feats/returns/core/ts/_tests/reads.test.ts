@@ -30,8 +30,8 @@ before(async () => {
   await su.query('BEGIN')
   await su.query(`INSERT INTO returns.distribution (id, year, surplus, basis, approved) VALUES ('pd-1990', 1990, cella.amount(1000000), 'salary', '2026-06-15')`)
   await su.query(
-    `INSERT INTO returns.part (distribution, worker, basis, quantity, amount) VALUES
-       ('pd-1990', $1, 'salary', 3600000, cella.amount(200000)), ('pd-1990', $2, 'salary', 2880000, cella.amount(160000))`,
+    `INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES
+       ('pd-1990', $1, 'salary', 3600000, 'EUR', cella.amount(200000)), ('pd-1990', $2, 'salary', 2880000, 'EUR', cella.amount(160000))`,
     [camille, chloe],
   )
   await su.query('COMMIT')

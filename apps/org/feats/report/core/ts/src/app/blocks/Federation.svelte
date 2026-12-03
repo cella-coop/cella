@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Empty, icons, money, Panel, Stats, Table, type Column } from '@cella/org-ui'
   import type { Drawn } from '../../models/report.ts'
   import type { Federation } from '../../models/federation.ts'
 
@@ -25,7 +25,9 @@
   const parts: Column<Part>[] = [
     { key: 'basis', label: 'Basis', value: (p) => p.basis },
     { key: 'workers', label: 'Workers', kind: 'number', value: (p) => p.workers },
-    { key: 'quantity', label: 'Quantity', kind: 'number', value: (p) => p.quantity },
+    // What a basis divided by: pay in the currency it was paid in, never
+    // the split's; minutes or equal parts as a count.
+    { key: 'quantity', label: 'Quantity', value: (p) => (p.paid_in ? money(p.quantity, p.paid_in) : String(p.quantity)) },
     { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (p) => p.amount },
   ]
 </script>

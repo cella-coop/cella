@@ -162,18 +162,23 @@ RETURN coalesce((
 ), 0);
 
 -- Each worker's part of a distribution's work share, by basis: what they
--- were paid that year (cents), the minutes they worked, or one equal part,
--- and the cents it gave them. The graft that knows each basis divides its
--- portion when the distribution is approved, in that write; a part of
--- nothing has no row.
+-- were paid that year, in minor units of `paid_in`, the currency of their
+-- pay, which need not be the distribution's; the minutes they worked; or
+-- one equal part; and the minor units of the distribution's currency it
+-- gave them. A part by pay, and only it, names `paid_in`, so a quantity
+-- that is money always says its currency. The graft that knows each basis
+-- divides its portion when the distribution is approved, in that write; a
+-- part of nothing has no row.
 CREATE TABLE returns.part (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   distribution text NOT NULL REFERENCES returns.distribution,
   worker text NOT NULL,
   basis text NOT NULL CHECK (basis IN ('salary', 'hours', 'equal')),
   quantity bigint CHECK (quantity > 0),
+  paid_in char(3) CHECK (paid_in ~ '^[A-Z]{3}$'),
   amount cella.amount,
-  PRIMARY KEY (distribution, worker, basis)
+  PRIMARY KEY (distribution, worker, basis),
+  CHECK ((basis = 'salary') = (paid_in IS NOT NULL))
 );
 
 COMMENT ON COLUMN returns.part.worker IS 'not personal: the worker''s pseudonymous address';

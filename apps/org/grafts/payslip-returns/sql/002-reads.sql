@@ -11,7 +11,7 @@ REVOKE EXECUTE ON FUNCTION payslip_returns.division(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION payslip_returns.division(text) TO cella_app, cella_guards;
 
 CREATE OR REPLACE VIEW payslip_returns.work_share AS
-SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount
+SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount, v.paid_in, d.currency::text AS currency
 FROM returns.distribution d
 CROSS JOIN LATERAL payslip_returns.division(d.id) v
 WHERE v.basis = 'salary'

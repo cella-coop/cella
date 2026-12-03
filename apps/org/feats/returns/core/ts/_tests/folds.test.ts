@@ -64,8 +64,9 @@ test('a split folds as drafted, approved with its parts as their commitments, an
       { kind: 'legal', cents: '1500000' },
       { kind: 'work', cents: '2500000' },
     ])
-    await fold('fold_approve', 4, 'returns:distribution:approve', { distribution: '2040', approved: day, parts: [{ worker: sacha, basis: 'salary', quantity: commitment, amount: commitment }] })
-    assert.deepEqual(await one(`SELECT worker, basis, quantity, amount FROM returns.part WHERE distribution = '2040'`), { worker: sacha, basis: 'salary', quantity: null, amount: null })
+    await fold('fold_approve', 4, 'returns:distribution:approve', { distribution: '2040', approved: day, parts: [{ worker: sacha, basis: 'salary', quantity: commitment, paid_in: 'ISK', amount: commitment }] })
+    // The currency a part by pay was paid in folds as the entry keeps it.
+    assert.deepEqual(await one(`SELECT worker, basis, quantity, paid_in, amount FROM returns.part WHERE distribution = '2040'`), { worker: sacha, basis: 'salary', quantity: null, paid_in: 'ISK', amount: null })
     assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM cella.commitment WHERE field LIKE 'returns.part.%' AND subject = $1`, [sacha])).n, '2')
     await fold('fold_distribute', 5, 'returns:distribution:distribute', { distribution: '2040' })
     assert.deepEqual(await one(`SELECT to_char(approved, 'YYYY-MM-DD') AS approved, to_char(distributed, 'YYYY-MM-DD') AS distributed FROM returns.distribution WHERE id = '2040'`), {

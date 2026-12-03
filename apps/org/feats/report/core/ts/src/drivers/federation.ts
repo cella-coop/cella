@@ -30,7 +30,7 @@ export async function federation(port: Analytics, asked: number | null): Promise
       order: ['x.code'],
     }),
     port.run({ from: { c: 'account_membership_returns_transaction.credits' }, fields: ['c.members', 'c.shares', 'c.amount', 'c.until'], where: of('c.distribution') }),
-    port.run({ from: { p: 'returns.parts' }, fields: ['p.basis', 'p.workers', 'p.quantity', 'p.amount'], where: of('p.distribution'), order: ['p.basis'] }),
+    port.run({ from: { p: 'returns.parts' }, fields: ['p.basis', 'p.workers', 'p.quantity', 'p.paid_in', 'p.amount'], where: of('p.distribution'), order: ['p.basis'] }),
     port.run({ from: { m: 'membership.members' }, measures: { n: { fn: 'count' } }, where: [{ field: 'm.status', op: '=', value: 'active' }] }),
     port.run({
       from: { m: 'account_transaction.movements' },
@@ -66,7 +66,8 @@ export async function federation(port: Analytics, asked: number | null): Promise
       parts: parts.rows.map((p) => ({
         basis: p['p.basis'] as string,
         workers: Number(p['p.workers']),
-        quantity: Number(p['p.quantity']),
+        quantity: whole(p['p.quantity']),
+        paid_in: (p['p.paid_in'] as string | null) ?? null,
         amount: whole(p['p.amount']),
       })),
       workers: Math.max(0, ...parts.rows.map((p) => Number(p['p.workers']))),

@@ -43,7 +43,7 @@ $$;
 -- returns:distribution:approve: the split, approved on the entry's day,
 -- and the workers' parts the entry keeps, each figure as its commitment,
 -- since the divisions that made them read pay and time the log keeps no
--- value of.
+-- value of, and the currency a part by pay was paid in as it is.
 CREATE FUNCTION returns.fold_approve(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -51,9 +51,10 @@ DECLARE
   n bigint := (entry ->> 'n')::bigint;
 BEGIN
   UPDATE returns.distribution SET approved = (entry ->> 'date')::date WHERE id = p ->> 'distribution';
-  INSERT INTO returns.part (distribution, worker, basis, quantity, amount)
+  INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount)
   SELECT p ->> 'distribution', x ->> 'worker', x ->> 'basis',
          CASE WHEN cella.commits('returns.part.quantity', x ->> 'worker', n, x -> 'quantity') IS NOT NULL THEN NULL::bigint END,
+         x ->> 'paid_in',
          CASE WHEN cella.commits('returns.part.amount', x ->> 'worker', n, x -> 'amount') IS NOT NULL THEN NULL::cella.amount END
   FROM jsonb_array_elements(p -> 'parts') x;
 END

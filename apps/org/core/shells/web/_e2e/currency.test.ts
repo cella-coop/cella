@@ -6,10 +6,11 @@
 // euros; what its contact owes and its project invoiced are summed per
 // currency, exactly its krónur apart from exactly the euros of their
 // other invoices, never one figure of both;
-// the invoice is set back to euros after, so the log folds to
-// it. Run by `cella test`, which builds the shell first, on a fresh
-// database.
-// covers: invoice contact-invoice invoice-project
+// a distribution moved to krónur rules off its split and a statement
+// its part in them, and shows pay in the euros it was paid in;
+// each is set back to euros after, so the log folds to it. Run by
+// `cella test`, which builds the shell first, on a fresh database.
+// covers: invoice contact-invoice invoice-project returns payslip-returns
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -119,3 +120,49 @@ async function drawnIn(isk: { id: string; lines: number; payments: number }, eur
   assert.match(base, /\d[\d\s  ,]*[\s  ]€/, `${eur.id}, in the base, still reads in euros`)
   assert.equal(drawn(base, 'ISK').length, 0)
 }
+
+test('a split in ISK rules off its surplus and a statement its part in ISK, and pay in the currency it was paid in', async () => {
+  // A distribution of Lanterne's, moved to krónur as one in them would
+  // hold it, and a worker's part of it by pay, paid in euros, as its
+  // approval would make it: its rows set beside the fixture's, past
+  // their triggers and the log, and taken back after, so the scenario's
+  // log still folds to it.
+  const { rows } = await su.query<{ distribution: string; shares: number }>(
+    `SELECT d.id AS distribution, (SELECT count(*) FROM returns.share x WHERE x.distribution = d.id)::int AS shares
+     FROM returns.distribution d WHERE NOT EXISTS (SELECT FROM returns.part p WHERE p.distribution = d.id) ORDER BY d.id LIMIT 1`,
+  )
+  assert.equal(rows.length, 1, 'Lanterne holds a distribution with no parts yet')
+  const s = { ...rows[0], id: `${rows[0].distribution}:${julien}`, lines: 1 }
+  const currency = async (code: string) => {
+    await su.query(`SET session_replication_role = replica`)
+    await su.query(`UPDATE returns.distribution SET currency = $2 WHERE id = $1`, [s.distribution, code])
+    if (code === 'ISK') {
+      await su.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ($1, $2, 'salary', 3600000, 'EUR', cella.amount(250000))`, [
+        s.distribution,
+        julien,
+      ])
+    } else {
+      await su.query(`DELETE FROM returns.part WHERE distribution = $1 AND worker = $2`, [s.distribution, julien])
+    }
+    await su.query(`RESET session_replication_role`)
+  }
+  await currency('ISK')
+  try {
+    // The Split panel: each share, the surplus it is of and the surplus
+    // ruled off under them, in ISK.
+    const split = (await shell.page(`/distributions/${s.distribution}`, julien)).text
+    assert.ok(drawn(split, 'ISK').length >= s.shares + 2, `${s.distribution} draws ${drawn(split, 'ISK').length} amounts in ISK, at least ${s.shares + 2}`)
+    assert.doesNotMatch(split, /\d[\d\s  ,]*[\s  ]€/, `${s.distribution} draws no amount in euros`)
+    // The statement: each basis's portion and part, and their part ruled
+    // off under them, in ISK; what they were paid in euros, as it was.
+    const sheet = (await shell.page(`/statements/${encodeURIComponent(s.id)}`, julien)).text
+    assert.ok(drawn(sheet, 'ISK').length >= s.lines * 2 + 1, `${s.id} draws ${drawn(sheet, 'ISK').length} amounts in ISK, at least ${s.lines * 2 + 1}`)
+    assert.match(sheet, /\d[\d\s  ,]*[\s  ]€ paid/, `${s.id} draws what they were paid in euros`)
+    assert.doesNotMatch(sheet, /ISK paid/, `${s.id} draws no pay in the split's krónur`)
+    // The analytical view keeps the pay's currency apart from the split's.
+    const parts = await su.query(`SELECT paid_in, currency FROM returns.parts WHERE distribution = $1 AND basis = 'salary'`, [s.distribution])
+    assert.deepEqual(parts.rows, [{ paid_in: 'EUR', currency: 'ISK' }])
+  } finally {
+    await currency('EUR')
+  }
+})

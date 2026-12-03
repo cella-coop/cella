@@ -10,8 +10,9 @@ export interface Federation {
   posted: { code: string; label: string; debit: number; credit: number }[]
   // The capital it credited.
   credited: { members: number; shares: number; amount: number; until: string | null }
-  // Its work share by basis.
-  parts: { basis: string; workers: number; quantity: number; amount: number }[]
+  // Its work share by basis: a quantity by pay is money in `paid_in`, the
+  // currency it was paid in; minutes and equal parts name none.
+  parts: { basis: string; workers: number; quantity: number; paid_in: string | null; amount: number }[]
   workers: number
   associates: number
   reserve: number

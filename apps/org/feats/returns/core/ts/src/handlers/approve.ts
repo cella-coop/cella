@@ -16,7 +16,7 @@ const op = 'returns:distribution:approve' satisfies keyof typeof actions
 // that it passed.
 export async function approve(input: Approve, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Approved>> {
   // The parts it made, which its payload keeps for its fold.
-  let parts: { worker: string; basis: string; quantity: string | null; cents: string | null }[] = []
+  let parts: { worker: string; basis: string; quantity: string | null; paid_in: string | null; cents: string | null }[] = []
   return write(deps, {
     op,
     request: input,
@@ -28,21 +28,22 @@ export async function approve(input: Approve, deps: Deps): Promise<Outcome<(type
       )
       await tx.query('SELECT returns.divide($1)', [input.distribution])
       parts = (
-        await tx.query<{ worker: string; basis: string; quantity: string | null; cents: string | null }>(
-          'SELECT worker, basis, quantity, cella.minor(amount) AS cents FROM returns.part WHERE distribution = $1 ORDER BY worker, basis',
+        await tx.query<{ worker: string; basis: string; quantity: string | null; paid_in: string | null; cents: string | null }>(
+          'SELECT worker, basis, quantity, paid_in, cella.minor(amount) AS cents FROM returns.part WHERE distribution = $1 ORDER BY worker, basis',
           [input.distribution],
         )
       ).rows
       return { ...input, approved: rows[0]?.approved ?? '', currency: rows[0]?.currency ?? '' }
     },
     // Each part's quantity and amount are its worker's: the log keeps
-    // their commitments.
+    // their commitments, and a part by pay the currency it was paid in.
     payload: (v) => ({
       ...v,
       parts: parts.map((p) => ({
         worker: p.worker,
         basis: p.basis,
         quantity: p.quantity === null ? null : personal('returns.part.quantity', p.worker, whole(p.quantity)),
+        ...(p.paid_in === null ? {} : { paid_in: p.paid_in }),
         amount: p.cents === null ? null : personal('returns.part.amount', p.worker, whole(p.cents)),
       })),
     }),

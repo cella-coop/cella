@@ -1,7 +1,8 @@
 -- How each basis divides a distribution's work share among the workers,
 -- as the grafts that know it register it: a function of the distribution,
--- `(text) → TABLE (worker text, basis text, quantity bigint, cents bigint)`,
--- answering each worker's quantity and the cents it gives them; the
+-- `(text) → TABLE (worker text, basis text, quantity bigint, paid_in text, cents bigint)`,
+-- answering each worker's quantity, the currency it is in where it is
+-- pay (none for minutes or a part), and the cents it gives them; the
 -- division asked is read on its basis's rows alone, so one function may
 -- divide several bases. This feat knows none of them by name, and no
 -- extender writes a part or puts a trigger on a distribution.
@@ -47,8 +48,8 @@ BEGIN
         USING ERRCODE = 'triggered_action_exception';
     END IF;
     EXECUTE format(
-      'INSERT INTO returns.part (distribution, worker, basis, quantity, amount)
-       SELECT $1, v.worker, v.basis, v.quantity, cella.amount(v.cents) FROM %s v WHERE v.basis = $2',
+      'INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount)
+       SELECT $1, v.worker, v.basis, v.quantity, v.paid_in, cella.amount(v.cents) FROM %s v WHERE v.basis = $2',
       f
     ) USING ref, b;
   END LOOP;

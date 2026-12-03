@@ -67,8 +67,8 @@ before(async () => {
   await db.query(`INSERT INTO returns.share (distribution, kind, percent, amount) VALUES ('2025', 'work', 50, cella.amount(173456)), ('2025', 'legal', 50, cella.amount(173456))`)
   await db.query(`UPDATE returns.distribution SET approved = cella.verdict_date() WHERE id = '2025'`)
   await db.query(
-    `INSERT INTO returns.part (distribution, worker, basis, quantity, amount) VALUES
-       ('2025', $1, 'salary', 3000000, cella.amount(123456)), ('2025', 'zoe@x', 'salary', 1200000, cella.amount(50000))`,
+    `INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES
+       ('2025', $1, 'salary', 3000000, 'EUR', cella.amount(123456)), ('2025', 'zoe@x', 'salary', 1200000, 'EUR', cella.amount(50000))`,
     [hugo],
   )
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2025'`)

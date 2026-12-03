@@ -8,13 +8,17 @@ import { whole, type Db, type Slice } from '@cella/org-db'
 export interface Part {
   id: string
   member: string
+  // What they were paid that year, in the currency of their pay.
   basis: number
+  paid_in: string
+  // Their part, in the distribution's currency.
   amount: number
+  currency: string
 }
 
 export async function parts(db: Db, distribution: string): Promise<Part[]> {
   const { rows } = await db.query<Part>(
-    `SELECT w.member AS id, w.member, w.basis, w.amount
+    `SELECT w.member AS id, w.member, w.basis, w.paid_in, w.amount, w.currency
      FROM payslip_returns.work_share w
      JOIN returns.distribution x ON x.id = w.distribution AND x.approved IS NULL
      WHERE w.distribution = $1 ORDER BY w.amount DESC, w.member`,

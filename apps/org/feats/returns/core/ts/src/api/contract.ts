@@ -30,7 +30,7 @@ export const contract: Record<string, Query> = {
     view: 'returns.parts',
     published: true,
     by: [],
-    columns: ['distribution', 'basis', 'workers', 'quantity', 'amount', 'currency'],
+    columns: ['distribution', 'basis', 'workers', 'quantity', 'paid_in', 'amount', 'currency'],
     order: ['distribution', 'basis'],
   },
 }

@@ -20,23 +20,27 @@ FROM returns.terms t;
 COMMENT ON VIEW returns.terms_adopted IS 'audience: scoped by circle';
 
 -- A distribution's parts are in its currency, so each sums like with
--- like.
+-- like. A quantity by pay is money in the currency it was paid in,
+-- `paid_in`, which need not be the distribution's, so the quantities are
+-- summed by it too; minutes and equal parts name none.
 CREATE VIEW returns.parts AS
 SELECT p.distribution, p.basis, count(*)::bigint AS workers,
-       coalesce(sum(p.quantity), 0)::bigint AS quantity, coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount, d.currency::text AS currency
+       coalesce(sum(p.quantity), 0)::bigint AS quantity, p.paid_in::text AS paid_in,
+       coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount, d.currency::text AS currency
 FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
-GROUP BY p.distribution, p.basis, d.currency::text;
-COMMENT ON VIEW returns.parts IS 'audience: shared by distribution, basis, currency';
+GROUP BY p.distribution, p.basis, p.paid_in::text, d.currency::text;
+COMMENT ON VIEW returns.parts IS 'audience: shared by distribution, basis, paid_in, currency';
+COMMENT ON COLUMN returns.parts.quantity IS 'money: paid_in';
 COMMENT ON COLUMN returns.parts.amount IS 'money: currency';
 
 -- Each worker's part of each distribution, by basis, which the port reads
 -- to withhold a basis too few workers or one or two of them take, and no
 -- report reads.
 CREATE VIEW returns.parts_contributions AS
-SELECT p.distribution, p.basis, d.currency::text AS currency, p.worker AS person, p.circle, coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount
+SELECT p.distribution, p.basis, p.paid_in::text AS paid_in, d.currency::text AS currency, p.worker AS person, p.circle, coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount
 FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
-GROUP BY p.distribution, p.basis, d.currency::text, p.worker, p.circle;
+GROUP BY p.distribution, p.basis, p.paid_in::text, d.currency::text, p.worker, p.circle;
 COMMENT ON VIEW returns.parts_contributions IS 'audience: contributions to returns.parts, read by returns';
 COMMENT ON COLUMN returns.parts_contributions.person IS 'personal: whose part it is, which only the port reads';

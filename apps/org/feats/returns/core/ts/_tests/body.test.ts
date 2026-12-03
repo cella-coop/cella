@@ -35,7 +35,7 @@ before(async () => {
   await db.query(`SET LOCAL cella.clock = '2041-03-01'`)
   await db.query(`INSERT INTO returns.terms (id, policy, "from", salary, hours, equal, capital, adopted) VALUES ('t-body', 't-body', 2041, 100, 0, 0, 0, '2041-01-15')`)
   await db.query(`INSERT INTO returns.distribution (id, year, surplus, basis, approved) VALUES ('2040', 2040, cella.amount(100000), 'salary', '2041-03-01')`)
-  await db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, amount) VALUES ('2040', 'ana@body.example', 'salary', 100, cella.amount(1000))`)
+  await db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ('2040', 'ana@body.example', 'salary', 100, 'EUR', cella.amount(1000))`)
   await db.query(`UPDATE returns.distribution SET distributed = '2041-03-01' WHERE id = '2040'`)
 })
 

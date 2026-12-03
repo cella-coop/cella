@@ -37,7 +37,7 @@ export async function statement(db: Db, id: string): Promise<Sheet | null> {
   }
   const s = figures(rows[0])
   const lines = await db.query<Line>(
-    `SELECT p.basis AS id, p.basis, p.quantity, cella.minor(p.amount) AS amount,
+    `SELECT p.basis AS id, p.basis, p.quantity, p.paid_in::text AS paid_in, cella.minor(p.amount) AS amount,
        returns.portion(p.distribution, p.basis) AS portion,
        CASE p.basis WHEN 'salary' THEN t.salary WHEN 'hours' THEN t.hours ELSE t.equal END::float8 AS weight
      FROM returns.part p LEFT JOIN returns.terms t ON t.id = $3

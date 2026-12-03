@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -92,7 +92,7 @@ credits that follow it posted, account by account, a member's capital account su
 code (`account_membership_returns_transaction.posted`); the capital it
 credited, how many members, how many shares and until when
 (`account_membership_returns_transaction.credits`); its work share by
-basis (`returns.parts`); the members active and the legal reserve as the books
+basis (`returns.parts`), pay shown in the currency it was paid in; the members active and the legal reserve as the books
 stand (`membership.members`, `account_transaction.movements`). Each figure it shares with the return
 on a distribution's page (`account_membership_returns_transaction.federation`)
 is that figure, and what the entry posted to each reserve is that share.

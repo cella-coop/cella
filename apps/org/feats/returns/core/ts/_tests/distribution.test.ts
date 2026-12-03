@@ -89,7 +89,7 @@ test('only an approved split is distributed, once', async () => {
 
 test('a part is employed in shares only once its split is distributed, and only a worker\'s who has one', async () => {
   await db.query(`INSERT INTO returns.distribution (id, year, surplus, basis, approved) VALUES ('2011', 2011, cella.amount(100000), 'salary', cella.verdict_date())`)
-  await db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, amount) VALUES ('2011', 'ana@x', 'salary', 100, cella.amount(1000))`)
+  await db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ('2011', 'ana@x', 'salary', 100, 'EUR', cella.amount(1000))`)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), '2011 is not distributed')
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2011'`)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), null)

@@ -46,7 +46,15 @@ export default defineConfig({
         const kept = branches.filter((b) => drawn.has(b[1])).map((b, i) => `{${i === 0 ? '#if' : ':else if'} weight === "${b[1]}"}${b[2]}`)
         const first = branches[0]
         const last = branches[branches.length - 1]
-        return { code: code.slice(0, first.index) + kept.join('') + code.slice(last.index + last[0].length), map: null }
+        const cut = code.slice(0, first.index) + kept.join('') + code.slice(last.index + last[0].length)
+        // What is left is the drawn weights alone, each with its paths
+        // as Phosphor wrote them, and all but them as it was.
+        const left = [...cut.matchAll(branch)]
+        const same = (a: RegExpMatchArray[], b: RegExpMatchArray[]) => a.length === b.length && a.every((x, i) => x[1] === b[i][1] && x[2] === b[i][2])
+        if (!same(left, branches.filter((b) => drawn.has(b[1]))) || cut.slice(0, first.index) !== code.slice(0, first.index) || !cut.endsWith(code.slice(last.index + last[0].length))) {
+          throw new Error(`${id}: cutting its weights to ${[...drawn].join(', ')} changed what it draws in them`)
+        }
+        return { code: cut, map: null }
       },
     },
     // Remote functions and async Svelte, both experimental: svelte and the

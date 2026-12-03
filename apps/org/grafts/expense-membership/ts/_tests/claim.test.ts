@@ -36,3 +36,19 @@ test('the graft\'s one guard is on the approval, a mandate\'s budget, none on th
   const triggers = await db.query(`SELECT tgname FROM pg_trigger WHERE tgrelid = 'expense.expense'::regclass AND NOT tgisinternal AND tgname = 'whose'`)
   assert.deepEqual(triggers.rows, [])
 })
+
+test('a budget sums only approvals in the coop\'s base, and names the currencies of any others, never one sum across them', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(
+      `INSERT INTO expense.expense (id, member, day, label, category, currency, net, status, submitted, decided, decider) VALUES
+         ('ex-0002', 'ines@x', '2026-10-20', 'Ferry to Heimaey', '6251', 'ISK', '9000', 'approved', '2026-10-21', '2026-10-23', 'amina@x')`,
+    )
+    const { rows } = await db.query(
+      `SELECT expense_membership.approved('amina@x', '2026-10-24', 'month') AS spent, expense_membership.unlike('amina@x', '2026-10-24', 'month') AS unlike`,
+    )
+    assert.deepEqual(rows, [{ spent: '42', unlike: 'ISK' }])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

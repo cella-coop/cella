@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-11-19
+updated = 2026-12-03
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -24,12 +24,17 @@ approving an expense spends it. It needs core's mandate and seat and the
 expenses the member decided, so it lives here.
 
 - `expense_membership.approved(member, day, per)`: what a member
-  approved of expenses over the month or year of a day, in cents.
+  approved of expenses over the month or year of a day, in cents of the
+  coop's base, which a budget is in; `unlike(member, day, per)` names
+  the currencies of those approved in any other.
 - `expense_membership.within`, on `expense:expense:approve`: the actor
   holds `approve-expense` on the verdict date through a mandate with no
   budget, or through one whose budget their approvals over its period,
   this one included, stay within. That they hold the power at all, and
   within its limit for the one expense, is core's guard on every power.
+  A budgeted approver whose approvals over the period include expenses
+  in another currency than the base is refused, naming them: no budget
+  sums unlike currencies, and foreign exchange is not yet supported.
 
 A budget is spent per holder of the mandate: each lead has their own
 1 000 € a month. The guard runs under the log's head lock, so two
@@ -40,7 +45,10 @@ spend them.
 In the shell, the graft adds to the acting member's inbox each expense
 submitted by someone else that they may approve today, holding
 `approve-expense` within its limit for the expense's total, and each
-approved one they may reimburse, holding `reimburse-expense`. Whether an
+approved one they may reimburse, holding `reimburse-expense`; one in
+another currency than the base waits only on a mandate with no limit,
+as core's guard judges it, never on its total compared with a limit in
+the base. Whether an
 approval stays within their budget is `within`'s, judged when they
 approve. In Lanterne, Hugo approves Sofia's 180 € proofs within his
 1 000 € for October; a further 960 € plotter repair is beyond it, and
@@ -51,7 +59,8 @@ Camille approves it within her 2 000 € limit as manager.
 `ts/_tests/claim.test.ts` (`cella test slice expense-membership`): a
 claim is named for its claimant, an invited worker's as a member's, and
 for who decided it; no guard of this graft's is on the capture, and no
-trigger on the expenses.
+trigger on the expenses; a budget sums only the approvals in the base,
+and names the currency of an ISK one beside them.
 
 ## Shell
 

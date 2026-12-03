@@ -1,5 +1,7 @@
 -- What a member approved of expenses in the month, or the year, of a day,
--- in cents.
+-- in cents of the coop's base, which a budget is in; `unlike` names the
+-- currencies of those in any other, which no budget sums until foreign
+-- exchange is built.
 CREATE FUNCTION expense_membership.approved(member text, day date, per text) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -7,7 +9,19 @@ BEGIN ATOMIC
   FROM expense.expense e
   WHERE e.decider = approved.member
     AND e.status IN ('approved', 'reimbursed')
-    AND date_trunc(approved.per, e.decided) = date_trunc(approved.per, approved.day);
+    AND date_trunc(approved.per, e.decided) = date_trunc(approved.per, approved.day)
+    AND e.currency = cella.base();
+END;
+
+CREATE FUNCTION expense_membership.unlike(member text, day date, per text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT string_agg(DISTINCT e.currency::text, ' and ' ORDER BY e.currency::text)
+  FROM expense.expense e
+  WHERE e.decider = unlike.member
+    AND e.status IN ('approved', 'reimbursed')
+    AND date_trunc(unlike.per, e.decided) = date_trunc(unlike.per, unlike.day)
+    AND e.currency <> cella.base();
 END;
 
 -- expense:expense:approve — a mandate's budget is a total over its period,
@@ -22,7 +36,8 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
     SELECT cella.minor(m.budget) AS budget, m.per,
-           expense_membership.approved(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS spent
+           expense_membership.approved(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS spent,
+           expense_membership.unlike(cella.actor(), cella.verdict_date(), coalesce(m.per, 'month')) AS unlike
     FROM circle.seat p
     JOIN circle.mandate m ON m.grantee = p.role
     WHERE p.member = cella.actor()
@@ -34,6 +49,11 @@ BEGIN ATOMIC
       AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
   )
   SELECT CASE
+    WHEN EXISTS (SELECT FROM held h WHERE h.budget IS NOT NULL)
+      AND NOT EXISTS (SELECT FROM held h WHERE h.budget IS NULL OR h.unlike IS NULL)
+      THEN cella.actor() || '''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.budget IS NOT NULL)
+        || ' include expenses in ' || (SELECT max(h.unlike) FROM held h) || ', and an approve-expense budget is in the coop''s base, '
+        || cella.base() || ', and foreign exchange is not yet supported, so it cannot sum them: have it approved by someone whose mandate for approve-expense has no budget'
     WHEN EXISTS (SELECT FROM held h WHERE h.budget IS NOT NULL)
       AND NOT EXISTS (SELECT FROM held h WHERE h.budget IS NULL OR h.spent <= h.budget)
       THEN cella.actor() || '''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.budget IS NOT NULL)

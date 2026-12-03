@@ -3,7 +3,10 @@ import type { Read } from '@cella/org-db'
 // The expenses waiting on a member: each submitted by someone else that
 // they may approve today, holding approve-expense within its limit for
 // the expense's total, and each approved that they may reimburse,
-// holding reimburse-expense. Whether the approval stays within their
+// holding reimburse-expense. A limit is in the coop's base, so an expense
+// in another currency waits only on a mandate with no limit, as
+// `circle_person.empowered` judges it, never on its total compared with
+// a limit in another currency. Whether the approval stays within their
 // month's budget is `expense_membership.within`'s, judged when they
 // approve.
 export const expenses: Read = {
@@ -14,7 +17,9 @@ export const expenses: Read = {
                e.id AS expense
         FROM expense.expense e
         LEFT JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = e.member
-        WHERE (e.status = 'submitted' AND e.member <> cella.reader() AND circle_person.may(cella.reader(), 'approve-expense', expense.total(e), e.circle, cella.verdict_date()))
-           OR (e.status = 'approved' AND circle_person.may(cella.reader(), 'reimburse-expense', expense.total(e), e.circle, cella.verdict_date()))`,
+        WHERE (e.status = 'submitted' AND e.member <> cella.reader() AND (CASE WHEN e.currency = cella.base() THEN circle_person.may(cella.reader(), 'approve-expense', expense.total(e), e.circle, cella.verdict_date())
+                 ELSE circle_person.uncapped(cella.reader(), 'approve-expense', e.circle, cella.verdict_date()) END))
+           OR (e.status = 'approved' AND (CASE WHEN e.currency = cella.base() THEN circle_person.may(cella.reader(), 'reimburse-expense', expense.total(e), e.circle, cella.verdict_date())
+                 ELSE circle_person.uncapped(cella.reader(), 'reimburse-expense', e.circle, cella.verdict_date()) END))`,
   order: 'expense',
 }

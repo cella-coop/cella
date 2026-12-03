@@ -625,6 +625,7 @@ mod tests {
             "demo",
             "build",
             "fold",
+            "smoke",
             "log",
             "vault",
             "key",

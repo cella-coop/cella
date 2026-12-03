@@ -112,7 +112,7 @@
         // A write its record's page predicts shows its result at once, one
         // write per record at a time (`intend`); any other, once it settles.
         const predicted = record?.intends(action, writes.actor)
-        const answer = predicted ? (await writes.intend(predicted.intent, predicted.value, posting)).answer : await writes.shown(posting())
+        const answer = predicted ? (await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))).answer : await writes.shown(posting())
         if (took(answer)) {
           if (reset) {
             f.element.reset()

@@ -3,13 +3,15 @@
 // intent"). Sofia claims a small expense for Brand, a draft. Hugo, who
 // is not its member, presses its Submit while the page's posts are held
 // back: the expense reads submitted at once, Approve and Refuse in its
-// header, before anything reaches the server; let through, the guard
-// refuses it, a member submitting only their own,
-// and the page returns to the draft, Submit carrying a mark
-// whose tooltip gives the guard's reason. Sofia then presses Submit,
-// held back the same way: submitted at once, nothing yet in the log;
-// let through, it settles, the server's expense in the prediction's
-// place, with no mark. The browser predicts by expense's own evolve; the
+// header, before anything reaches the server; he presses Approve on it,
+// which shows it approved and waits behind the submission. Let through,
+// the guard refuses the submission, a member submitting only their own;
+// the approval made on it is never sent, and the page returns to the
+// draft, Submit carrying a mark whose tooltip gives the guard's reason.
+// Sofia then presses Submit, held back the same way: submitted at once
+// on the browser's day, the header pending, nothing yet in the log; let
+// through, it settles, the header idle again and its Claim saying it
+// was submitted on the server's day, its clock set apart, with no mark. The browser predicts by expense's own evolve; the
 // guard decides on the server. Run by `cella test e2e predicted`.
 // covers: expense
 
@@ -33,13 +35,19 @@ const status = async (id: string) => (await one<{ status: string }>('SELECT stat
 // The log's entries about the expense: the browsers write side by side.
 const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'expense' = $1", [id])).n
 
+// The server's day, which the browser's is not, so what the server
+// settles is told apart from what the browser predicted.
+const clock = '2026-10-24'
+
 before(async () => {
   await su.connect()
+  await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} SET cella.clock = '${clock}'`)
   app = new pg.Client({ user: 'cella_app' })
   await app.connect()
 })
 
 after(async () => {
+  await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} RESET cella.clock`)
   await app.end()
   await su.end()
 })
@@ -82,6 +90,10 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
 }
 
 const form = (page: Page, write: string) => page.locator(`form[data-write="${write}"]`)
+// What the Claim panel says of the submission: "Submitted on <day>, …".
+const submittedOn = async (page: Page) => (await page.getByText(/^Submitted on /).first().textContent({ timeout: 2_000 }).catch(() => null))?.trim() ?? null
+// The header's writes, pending while the record's write waits.
+const waiting = (page: Page) => page.locator('[data-run][aria-busy="true"]')
 
 eachBrowser((engine, launch) => {
   test(`${engine}: Submit shows the expense submitted at once; refused, it returns to the draft saying why; settled, the server's expense stands`, async () => {
@@ -98,16 +110,20 @@ eachBrowser((engine, launch) => {
       await form(his.page, 'refuse').waitFor({ timeout: 2_000 })
       assert.equal(await form(his.page, 'submit').count(), 0, `${engine}: Submit gives way to the next writes at once`)
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
+      // Approve, pressed on the submission predicted, waits behind it.
+      await form(his.page, 'approve').locator('button[type="submit"]').click()
+      await form(his.page, 'reimburse').waitFor({ timeout: 2_000 })
       assert.equal(await status(id), 'draft')
       his.release()
       const mark = form(his.page, 'submit').getByRole('button', { name: 'Why Submit was not done' })
       await mark.waitFor({ timeout: 20_000 })
       assert.equal(await form(his.page, 'approve').count(), 0, `${engine}: refused, the draft is shown again`)
+      assert.equal(await form(his.page, 'reimburse').count(), 0, `${engine}: the approval made on it went with it`)
       const tip = his.page.locator(`[id="${await mark.getAttribute('aria-describedby')}"]`)
       assert.equal(await tip.getAttribute('role'), 'tooltip')
       assert.match((await tip.textContent()) ?? '', /^Not done: hugo@lanterne\.example may not submit sofia@lanterne\.example's expense$/, `${engine}: the guard's reason`)
       assert.equal(await status(id), 'draft')
-      assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing`)
+      assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
       assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
 
       // Sofia, its member: submitted at once, settled once let through.
@@ -116,12 +132,17 @@ eachBrowser((engine, launch) => {
       await form(hers.page, 'approve').waitFor({ timeout: 2_000 })
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: submitted at once`)
       assert.equal(await status(id), 'draft', `${engine}: before the server has it`)
+      await waiting(hers.page).waitFor({ timeout: 2_000 })
+      const predicted = await submittedOn(hers.page)
+      assert.ok(predicted, `${engine}: the Claim says it was submitted, on the browser's day`)
       hers.release()
       for (let i = 0; i < 100 && (await status(id)) !== 'submitted'; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
       assert.equal(await status(id), 'submitted', `${engine}: the write settled`)
-      await hers.page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
+      await hers.page.waitForFunction((was) => [...document.querySelectorAll('span')].some((s) => /^Submitted on /.test(s.textContent?.trim() ?? '') && s.textContent?.trim() !== was), predicted, { timeout: 20_000 })
+      assert.match((await submittedOn(hers.page)) ?? '', /24/, `${engine}: submitted on the server's day, ${clock}`)
       await form(hers.page, 'approve').waitFor()
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: the server's expense stands where the prediction was`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)

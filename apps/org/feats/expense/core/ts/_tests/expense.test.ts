@@ -86,5 +86,5 @@ test('a motion names the expense\'s whole amount, made on the verdict date', asy
   assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 18000 }), 'ex-0001 was not reimbursed by this write')
   await db.query(`UPDATE expense.expense SET status = 'reimbursed', reimbursed = '2026-10-24' WHERE id = 'ex-0001'`)
   assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 18000 }), null)
-  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 15000 }), 'ex-0001 comes to 18000 cents, not 15000')
+  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 15000 }), 'ex-0001 comes to 180.00 EUR, not 150.00 EUR')
 })

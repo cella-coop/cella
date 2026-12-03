@@ -75,7 +75,9 @@ const states = (op: string, n: number): Written[] => {
     decided: decided ? day('2026-10-24') : null,
     decider: decided ? hugo : null,
     reimbursed: status === 'reimbursed' ? day('2026-10-24') : null,
+    currency: 'EUR',
     total: 18000,
+    paid: 'EUR',
     amount: 18000,
     to,
     actor: decided ? hugo : sofia,
@@ -90,12 +92,13 @@ const states = (op: string, n: number): Written[] => {
     decider: [null, ...people],
     reimbursed: [null, ...days],
     total: [18000, 15000],
+    paid: ['EUR', 'ISK'],
     amount: [null, 18000, 15000],
     actor: [null, ...people],
   }
   return Array.from({ length: n }, () => {
     if (r() < 0.1) {
-      return { ...fitting, id: null, member: null, day: null, status: null, submitted: null, decided: null, decider: null, reimbursed: null, total: null }
+      return { ...fitting, id: null, member: null, day: null, status: null, submitted: null, decided: null, decider: null, reimbursed: null, currency: null, total: null }
     }
     const s: Record<string, unknown> = { ...fitting }
     for (const [k, xs] of Object.entries(others)) {
@@ -129,7 +132,7 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
     const { rows } = await db.query<{ n: number; r: number | null }>(
       `SELECT j.n, CASE ${cases} END AS r
        FROM jsonb_to_recordset($1) AS j(n int, id text, member text, day date, status text, submitted date, decided date,
-         decider text, reimbursed date, total bigint, amount bigint, "to" text, actor text, today date)
+         decider text, reimbursed date, currency text, total bigint, paid text, amount bigint, "to" text, actor text, today date)
        ORDER BY j.n`,
       [JSON.stringify(judged.map((s, n) => ({ n, ...s })))],
     )

@@ -104,7 +104,8 @@ END;
 
 -- expense:expense:approve and :refuse — the write decided a submitted
 -- expense on the verdict date, as someone other than its member, for the
--- amount the payload names, so a mandate's limit caps what was approved.
+-- amount and in the currency the payload names, so a mandate's limit caps
+-- what was approved.
 CREATE FUNCTION expense.decides(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -113,26 +114,28 @@ BEGIN ATOMIC
     WHEN e.status <> x.status OR e.decided IS DISTINCT FROM cella.verdict_date() OR e.decider IS DISTINCT FROM cella.actor()
       THEN e.id || ' was not ' || x.status || ' by this write'
     WHEN e.decider IS NOT DISTINCT FROM e.member THEN e.member || ' may not decide their own expense'
-    WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || expense.total(e) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+    WHEN x.currency <> e.currency THEN e.id || ' is in ' || e.currency || ', not ' || x.currency
+    WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || cella.money(expense.total(e), e.currency) || ', not ' || coalesce(cella.money(x.amount, e.currency), 'no amount')
   END
   FROM (
-    SELECT payload ->> 'expense' AS expense, (payload ->> 'amount')::bigint AS amount,
+    SELECT payload ->> 'expense' AS expense, coalesce(payload ->> 'currency', cella.base()) AS currency, (payload ->> 'amount')::bigint AS amount,
            CASE cella.action() WHEN 'expense:expense:refuse' THEN 'refused' ELSE 'approved' END AS status
   ) x
   LEFT JOIN expense.expense e ON e.id = x.expense;
 END;
 
 -- expense:expense:reimburse — the write reimbursed an approved expense on
--- the verdict date, for its whole amount.
+-- the verdict date, for its whole amount, in its currency.
 CREATE FUNCTION expense.reimburses(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
     WHEN e.status <> 'reimbursed' OR e.reimbursed IS DISTINCT FROM cella.verdict_date() THEN e.id || ' was not reimbursed by this write'
-    WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || expense.total(e) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+    WHEN x.currency <> e.currency THEN e.id || ' is in ' || e.currency || ', not ' || x.currency
+    WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || cella.money(expense.total(e), e.currency) || ', not ' || coalesce(cella.money(x.amount, e.currency), 'no amount')
   END
-  FROM (SELECT payload ->> 'expense' AS expense, (payload ->> 'amount')::bigint AS amount) x
+  FROM (SELECT payload ->> 'expense' AS expense, coalesce(payload ->> 'currency', cella.base()) AS currency, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN expense.expense e ON e.id = x.expense;
 END;
 

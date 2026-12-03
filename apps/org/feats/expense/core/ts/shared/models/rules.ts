@@ -22,9 +22,13 @@ export interface Written {
   decided: Day | null
   decider: string | null
   reimbursed: Day | null
-  // What it comes to, VAT included, in cents.
+  // Its currency, and what it comes to, VAT included, in that
+  // currency's minor units: cents of a euro.
+  currency: string | null
   total: number | null
-  // The amount the payload names, in cents.
+  // The currency the payload names, the coop's base where it names none,
+  // and the amount it names in that currency's minor units.
+  paid: string | null
   amount: number | null
   // The status a decision moves it to: approved, or refused.
   to: Status
@@ -75,6 +79,11 @@ export const rules = [
     on: reimburse,
     when: (s) => s.status.eq('reimbursed').and(s.reimbursed.eq(s.today)),
     refuse: { reason: 'the write did not reimburse the expense on its day', fix: 'Reimburse an approved expense.' },
+  }),
+  rule<Written>({
+    on: [approve, refuse, reimburse],
+    when: (s) => s.paid.eq(s.currency),
+    refuse: { reason: 'the payload names another currency than the expense is in', fix: 'Name the expense\'s own currency.' },
   }),
   rule<Written>({
     on: [approve, refuse, reimburse],

@@ -74,7 +74,8 @@ graft the budget.
 - an expense moves only along its lifecycle, and is decided and
   reimbursed once;
 - its figures never change once submitted;
-- it is decided by someone other than its member, for its whole amount;
+- it is decided by someone other than its member, for its whole amount
+  in its own currency;
 - it is the actor's own when claimed and submitted.
 
 What it does not own: whose it is (`expense-membership`), what it charges and
@@ -133,7 +134,9 @@ built](../../../../_corpus/doc/architecture.md#the-builder-built)): the
 expense exists; its member is the actor, for a claim and a submission;
 it was spent on a day that has come; the write submitted, decided or
 reimbursed it on the verdict date, a decision by its actor; no member
-decides their own; and the payload names its whole amount. Its dates are
+decides their own; and the payload names the expense's currency, the
+coop's base where it names none, and its whole amount, compared only
+in like currencies. Its dates are
 days, the builder's `Day`, and the driver names `day` and the verdict
 date as dates, the columns a rule orders. The guards
 stay hand-written SQL, the authority, and say the refusal's words; the

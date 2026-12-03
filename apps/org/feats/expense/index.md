@@ -162,7 +162,7 @@ The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`).
 The folds stay the authority, and evolve serves neither a write nor a
-replay yet.
+production replay yet, only the replay-equality checks.
 
 ## Reads
 

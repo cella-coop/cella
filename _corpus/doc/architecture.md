@@ -1835,9 +1835,10 @@ its code under `core/ts/src/` and `core/sql/`.
 
 Expense's model, `shared/models/expense.ts`, reads each settled entry
 of its actions as a domain event (`event`): a claim captured, submitted,
-approved, refused or reimbursed. As its folds read the entry, an event's
-day is the entry's date, a decision's decider the entry's actor, and a
-claim's label and receipt the commitments the log keeps. `evolve`
+approved, refused or reimbursed. As its folds read the entry, a claim's
+day is the one its payload names and every later event's the entry's
+date, a decision's decider is the entry's actor, and a claim's label and
+receipt are the commitments the log keeps. `evolve`
 applies an event to the expense before it, a claim to none, and refuses,
 as the fold does, a claim whose figures do not make its total; it
 refuses too an event on an expense that is not there, which the fold
@@ -1857,7 +1858,8 @@ folds a fixture log by the SQL folds and replays it by evolve, and
 compares the two the same way.
 
 The SQL folds and the handlers' SQL writes stay the authority: evolve
-replaces neither yet, and no write and no replay runs it.
+replaces neither yet: no write and no production replay runs it, only
+the replay-equality checks.
 
 ### Today to target
 

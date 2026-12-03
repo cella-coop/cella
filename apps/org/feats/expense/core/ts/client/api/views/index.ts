@@ -1,5 +1,5 @@
 import { lazy, icons, type App } from '@cella/org-ui'
-import { categories, type Expense } from '../../../shared/models/expense.ts'
+import { categories, intended, type Expense } from '../../../shared/models/expense.ts'
 import { status } from '../../../shared/models/status.ts'
 import { Body } from '@cella/org-body/app'
 
@@ -76,6 +76,8 @@ export const app: App = {
           { id: 'postings', label: 'Postings' },
         ],
         actions: Status,
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

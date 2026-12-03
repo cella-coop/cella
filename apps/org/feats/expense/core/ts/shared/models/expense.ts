@@ -333,3 +333,21 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
   }
   return state
 }
+
+// What a write of an expense's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the expense shown by `evolve`, the same evolve replay
+// equality holds equal to the folds. The fields evolve keeps in their
+// own shape, the label and receipt as commitments and the circle the
+// page never shows, stay the page's. Null for a write that makes no
+// event of an expense it already holds, a claim or a body's save. The
+// server's guard still decides whether the write may be made.
+export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
+  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id } })
+  if (!e || e.type === 'captured') {
+    return null
+  }
+  const { circle: _, label: __, receipt: ___, ...next } = evolve({ ...s, circle: '', label: { commitment: null, n: 0 }, receipt: null }, e)
+  return { ...s, ...next }
+}

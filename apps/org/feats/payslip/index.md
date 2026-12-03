@@ -15,7 +15,7 @@ a payroll integration computes them line by line.
 |---|---|---|
 | terms | `employee`, `employer`, `ratio` | the contributions' rates on gross pay, in percent, and the widest ratio between the highest and the lowest salary |
 | salary | `member`, `from`, `until?`, `currency`, `gross` | a monthly gross salary from a day on, until its last day where it has one; in force on each day between, both included; `currency` the salary's, the coop's base unless it says otherwise |
-| run | `month`, `generated`, `approved?`, `approver?`, `paid?` | one per month; its payslips in one currency, `payslip.currency`, which refuses a month whose salaries name several, since a run sums its pay and foreign exchange is not yet supported |
+| run | `month`, `generated`, `approved?`, `approver?`, `paid?` | one per month; its payslips in one currency, `payslip.currency`, which refuses a month whose salaries name several, in the write and again in its guard, `payslip.generates`, which also compares each payslip's currency with its salary's, since a run sums its pay and foreign exchange is not yet supported |
 | payslip | `month`, `member`, `minutes?`, `currency`, `gross`, `employee`, `employer`, `net` | `currency` its salary's, which the run's entry carries for each payslip and for the run's gross, and its amounts in that currency's minor units; net is gross less the employee's contributions; minutes are the worker's approved month's |
 
 A salary and a payslip name their worker by address, as text, in a
@@ -131,7 +131,9 @@ a run prepared with exactly that;
 approved and paid once, its payslips fixed from its approval; the ratio;
 a run in its salaries' one currency, and one whose salaries are in EUR
 and ISK refused, naming both and that foreign exchange is not yet
-supported.
+supported; the notary's guard on the run, `generates`, refusing
+payslips in EUR and ISK written past the handler, and payslips in
+another currency than their salaries'.
 
 ## Reads
 

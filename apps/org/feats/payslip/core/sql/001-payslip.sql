@@ -172,21 +172,28 @@ CREATE TRIGGER stays BEFORE INSERT OR UPDATE OR DELETE ON payslip.payslip
   FOR EACH ROW EXECUTE FUNCTION payslip.stays();
 
 -- payslip:run:generate — the write prepared the month's run on the verdict
--- date, with exactly the payslips its salaried members are due.
+-- date, with exactly the payslips its salaried members are due, each in
+-- its salary's currency, all in one: a run sums its pay, so one whose
+-- payslips name several currencies is refused, as `payslip.currency` refuses it in the write,
+-- until foreign exchange is built.
 CREATE FUNCTION payslip.generates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN r.month IS NULL OR r.generated IS DISTINCT FROM cella.verdict_date() THEN coalesce(x.month, 'the month') || '''s run was not prepared by this write'
     WHEN NOT EXISTS (SELECT FROM payslip.due(x.month)) THEN x.month || ' has no salaried member'
+    WHEN (SELECT count(DISTINCT p.currency) FROM payslip.payslip p WHERE p.month = x.month) > 1
+      THEN x.month || '''s payslips are in '
+        || (SELECT string_agg(DISTINCT p.currency::text, ' and ' ORDER BY p.currency::text) FROM payslip.payslip p WHERE p.month = x.month)
+        || ': a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency'
     WHEN EXISTS (
-      (SELECT d.member, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
+      (SELECT d.member, d.currency, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
       EXCEPT
-      (SELECT p.member, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
+      (SELECT p.member, p.currency, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
     ) OR EXISTS (
-      (SELECT p.member, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
+      (SELECT p.member, p.currency, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
       EXCEPT
-      (SELECT d.member, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
+      (SELECT d.member, d.currency, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
     ) THEN x.month || '''s payslips are not what its salaried members are due'
   END
   FROM (SELECT payload ->> 'month' AS month) x

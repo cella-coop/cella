@@ -147,6 +147,38 @@ test('a run is in its salaries\' one currency, and one whose salaries name sever
   }, /^2027-01's salaries are in EUR and ISK: a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency$/)
 })
 
+test('the notary\'s guard on a run refuses payslips in several currencies, and payslips in another currency than their salaries\', whatever wrote them', async () => {
+  const registered = await db.query(`SELECT fn::text AS fn FROM cella.guard WHERE op = 'payslip:run:generate' AND owner = 'payslip'`)
+  assert.deepEqual(registered.rows, [{ fn: 'payslip.generates(jsonb)' }])
+  // Rows written past the handler, as a write of the app role could:
+  // the run, and each due payslip in its salary's currency.
+  const slips = `INSERT INTO payslip.payslip (month, member, currency, gross, employee, employer, net)
+    SELECT '2027-02', member, currency, cella.amount(gross), cella.amount(employee), cella.amount(employer), cella.amount(net) FROM payslip.due('2027-02')`
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO payslip.salary (member, "from", currency, gross) VALUES ('ana@lanterne.example', '2027-02-01', 'ISK', cella.amount(45000000))`)
+    await db.query(`INSERT INTO payslip.run (month, generated) VALUES ('2027-02', '2026-11-02')`)
+    await db.query(slips)
+    assert.equal(
+      await guard('generates', { month: '2027-02' }),
+      '2027-02\'s payslips are in EUR and ISK: a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency',
+    )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO payslip.run (month, generated) VALUES ('2027-02', '2026-11-02')`)
+    await db.query(slips)
+    assert.equal(await guard('generates', { month: '2027-02' }), null)
+    // Every figure as due, but in krónur, not its salary's euros.
+    await db.query(`UPDATE payslip.payslip SET currency = 'ISK' WHERE month = '2027-02'`)
+    assert.equal(await guard('generates', { month: '2027-02' }), '2027-02\'s payslips are not what its salaried members are due')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('as the app role, a member reads their own salary, payslips and runs; a payroll power reads every one; no one signed in, none', async () => {
   await app.connect()
   await db.query(`CREATE SCHEMA mandate`)

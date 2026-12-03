@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -28,7 +28,8 @@ holding a payslip of no worker's refused; Inès's payslip though she is
 no member; Paul's for the month he left and none after, his salary
 ending on his last day; a salary running past its worker's last day, or
 with no end where the contract names one, refused; the guard is on the
-run and no trigger on the payslip feat's tables.
+run and no trigger on the payslip feat's tables; each salary on the
+people list in its own currency, an ISK one beside a EUR one.
 
 ## Reads
 
@@ -37,7 +38,7 @@ run and no trigger on the payslip feat's tables.
 ## Shell
 
 Adds each payslip's worker by name, and to the people collection each
-one's salary in force; to a person's page, their gross salary among its
+one's salary in force, with its own currency, `salary_currency`; to a person's page, their gross salary among its
 figures, a `Stat` of the overview, and, in their
 Work tab, their payslips.
 

@@ -24,8 +24,9 @@ export async function pay(db: Db, worker: string): Promise<Pay> {
   }
 }
 
-// Each worker's salary in force, by their address.
-export const salaries = `SELECT s.id, s.salary FROM (
-  SELECT DISTINCT ON (member) member AS id, until, cella.minor(gross) AS salary FROM payslip.salary
+// Each worker's salary in force, by their address, in its own currency,
+// `salary_currency`, so no two workers' salaries read as one unit.
+export const salaries = `SELECT s.id, s.salary, s.salary_currency FROM (
+  SELECT DISTINCT ON (member) member AS id, until, cella.minor(gross) AS salary, currency AS salary_currency FROM payslip.salary
   WHERE "from" <= cella.verdict_date() ORDER BY member, "from" DESC
 ) s WHERE s.until IS NULL OR s.until >= cella.verdict_date()`

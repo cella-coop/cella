@@ -7,6 +7,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { salaries } from '../src/drivers/pay.ts'
 
 const db = new pg.Client()
 const ines = 'ines@lanterne.example'
@@ -116,4 +117,16 @@ test('the guard runs on the run that makes the payslips, and no trigger of this 
     `SELECT tgname FROM pg_trigger WHERE tgrelid IN ('payslip.salary'::regclass, 'payslip.payslip'::regclass) AND tgname = 'worker'`,
   )
   assert.deepEqual(triggers.rows, [])
+})
+
+test('each worker\'s salary in force on the people list keeps its own currency, never read as another\'s', async () => {
+  await within(async () => {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ('ana@lanterne.example', 'Ana') ON CONFLICT DO NOTHING`)
+    await db.query(`INSERT INTO payslip.salary (member, "from", currency, gross) VALUES ('ana@lanterne.example', '2026-10-01', 'ISK', cella.amount(45000000))`)
+    const { rows } = await db.query(`SELECT id, salary, salary_currency FROM (${salaries}) s ORDER BY id`)
+    assert.deepEqual(rows, [
+      { id: 'ana@lanterne.example', salary: '45000000', salary_currency: 'ISK' },
+      { id: ines, salary: '220000', salary_currency: 'EUR' },
+    ])
+  })
 })

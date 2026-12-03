@@ -5,11 +5,14 @@ SELECT c.invoice, c.project, c.circle
 FROM invoice_project.charge c;
 COMMENT ON VIEW invoice_project.charges IS 'audience: scoped by circle';
 
--- What each project invoiced, net of VAT and of its voided invoices.
+-- What each project invoiced, net of VAT and of its voided invoices, in
+-- the base's minor units. The reports are in the base until foreign
+-- exchange is built, so it sums the invoices in the base alone, never
+-- unlike currencies; `invoiced` holds each currency's.
 CREATE VIEW invoice_project.totals AS
--- In the base, as the reports read it until foreign exchange is built:
--- never a sum of unlike currencies.
-SELECT i.project, i.net
-FROM invoice_project.invoiced i
-WHERE i.currency = cella.base();
+SELECT c.project, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
+FROM invoice_project.charge c
+JOIN invoice.invoice i ON i.id = c.invoice
+WHERE i.currency = cella.base()
+GROUP BY c.project;
 COMMENT ON VIEW invoice_project.totals IS 'audience: shared by project';

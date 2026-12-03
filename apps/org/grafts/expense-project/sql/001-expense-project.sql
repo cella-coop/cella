@@ -44,7 +44,7 @@ SELECT r.project, e.currency, count(*)::integer AS expenses,
 FROM expense_project.rebill r
 JOIN expense.expense e ON e.id = r.expense
 GROUP BY r.project, e.currency;
-COMMENT ON VIEW expense_project.spent IS 'audience: shared by project: what each project spent per currency, summed over every expense filed on it in that currency';
+COMMENT ON VIEW expense_project.spent IS 'audience: shared by project, currency: what each project spent per currency, summed over every expense filed on it in that currency';
 
 GRANT USAGE ON SCHEMA expense_project TO cella_app, cella_guards;
 GRANT SELECT ON expense_project.rebill, expense_project.spent TO cella_app, cella_guards;

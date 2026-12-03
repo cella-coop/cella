@@ -32,7 +32,7 @@ SELECT c.project, i.currency, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.v
 FROM invoice_project.charge c
 JOIN invoice.invoice i ON i.id = c.invoice
 GROUP BY c.project, i.currency;
-COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project: what each project invoiced per currency, summed over every invoice charged to it in that currency, never one sum of unlike currencies';
+COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project, currency: what each project invoiced per currency, summed over every invoice charged to it in that currency, never one sum of unlike currencies';
 
 GRANT USAGE ON SCHEMA invoice_project TO cella_app, cella_guards;
 GRANT SELECT ON invoice_project.charge, invoice_project.invoiced TO cella_app, cella_guards;

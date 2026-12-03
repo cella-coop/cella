@@ -19,6 +19,7 @@ interface A {
 const answers = {
   stood: (a: A) => a.ok,
   reason: (a: A) => a.why ?? 'not made',
+  unsure: (a: A) => !!a.unsure,
   refused: (why: string): A => ({ ok: false, why }),
   lost: (): A => ({ ok: false, why: 'lost', unsure: true }),
 }
@@ -100,4 +101,42 @@ test('a write lost on the way, with one waiting on it: the waiting one is never 
   await Promise.all([submit, approve])
   assert.deepEqual(r.sent, ['submit'])
   assert.deepEqual(r.why(), { action: 'submit', reason: 'lost' })
+})
+
+test('a write pressed while the one before it flies is sent once that one stood, and both stand', async () => {
+  const r = record()
+  const submit = r.press('submit', 'submitted')
+  const approve = r.press('approve', 'approved')
+  assert.equal(r.intent.shown.value, 'approved', 'the waiting write shows at once')
+  await r.answer({ ok: true })
+  await submit
+  assert.deepEqual(r.sent, ['submit', 'approve'], 'the approval is sent once the submission stood')
+  await r.answer({ ok: true })
+  await approve
+  assert.equal(r.why(), null)
+  assert.equal(r.intent.shown.value, 'approved')
+})
+
+test('once a refused chain has ended, the write made again starts a chain of its own, sent, and the mark goes', async () => {
+  const r = record()
+  const first = r.press('submit', 'submitted')
+  const approve = r.press('approve', 'approved')
+  await r.answer({ ok: false, why: 'not your expense' })
+  await Promise.all([first, approve])
+  assert.deepEqual(r.why(), { action: 'submit', reason: 'not your expense' })
+  const again = r.press('submit', 'submitted')
+  await r.answer({ ok: true })
+  assert.equal((await again).ok, true)
+  assert.deepEqual(r.sent, ['submit', 'submit'], 'made again, it is sent')
+  assert.equal(r.why(), null)
+})
+
+test('after a write lost on the way, whose outcome is unknown, no write is sent until a reload', async () => {
+  const r = record()
+  const submit = r.press('submit', 'submitted')
+  await r.answer(new Error('connection dropped'))
+  await submit
+  const again = r.press('submit', 'submitted')
+  assert.equal((await again).why, 'lost')
+  assert.deepEqual(r.sent, ['submit'])
 })

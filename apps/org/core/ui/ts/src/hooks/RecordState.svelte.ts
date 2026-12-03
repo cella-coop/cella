@@ -25,6 +25,7 @@ const today = (): string => {
 const answers = {
   stood: took,
   reason: (a: Answer) => ('done' in a ? a.done?.reason : undefined) || 'the change was not made',
+  unsure: (a: Answer) => 'done' in a && a.done?.state === 'unknown',
   refused: (reason: string) => failed(409, reason),
   lost,
 }

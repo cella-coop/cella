@@ -5,22 +5,28 @@
 // before it left, takes every write made after it with it: none of those
 // is sent, each answered with its reason, and the record says why by the
 // write that did not stand, whose form is the one the record shows again.
+// Once every write of the chain has ended, the next one, predicted from
+// the record as read, starts a chain of its own; but after a write lost
+// on the way, whose outcome is unknown, none is sent until a reload.
 
 // Where the chain stands after a write: whether it and every write
 // before it stood, and if not, the first that did not, by its action, and
-// why.
+// why, and whether it was lost on the way.
 export interface Link {
   stood: boolean
   action: string
   reason: string
+  lost?: boolean
 }
 
-// How a chain reads a write's answer: whether it stood, why not, and the
+// How a chain reads a write's answer: whether it stood, why not, whether
+// its outcome is unknown, lost on the way, and the
 // answer given to a write not sent because one before it did not stand,
 // or to one whose post threw.
 export interface Answers<A> {
   stood(answer: A): boolean
   reason(answer: A): string
+  unsure(answer: A): boolean
   refused(reason: string): A
   lost(error: unknown): A
 }
@@ -30,6 +36,8 @@ const standing: Link = { stood: true, action: '', reason: '' }
 export class Chain<A> {
   #last: Promise<Link> = Promise.resolve(standing)
   #latest = 0
+  // The writes made that have not ended yet.
+  #open = 0
   readonly #answers: Answers<A>
   readonly #shown: (why: { action: string; reason: string } | null) => void
 
@@ -46,18 +54,25 @@ export class Chain<A> {
   // handed to once it settles, sent or not.
   next(action: string): { posting: (post: () => Promise<A>) => () => Promise<A>; finish: (answer: A) => Promise<void> } {
     const n = ++this.#latest
+    this.#open++
     const before = this.#last
     let end: (l: Link) => void = () => {}
     const done = new Promise<Link>((resolve) => (end = resolve))
     let ended = false
+    // Writes end in the order they were made, each after the one before
+    // it; the last to end, with none made after it, ends the chain, and
+    // the next write starts one of its own unless this one was lost.
     const close = (l: Link) => {
       if (!ended) {
         ended = true
         end(l)
+        if (--this.#open === 0 && !l.lost) {
+          this.#last = Promise.resolve(standing)
+        }
       }
     }
     this.#last = done
-    const own = (a: A): Link => (this.#answers.stood(a) ? standing : { stood: false, action, reason: this.#answers.reason(a) })
+    const own = (a: A): Link => (this.#answers.stood(a) ? standing : { stood: false, action, reason: this.#answers.reason(a), lost: this.#answers.unsure(a) })
     const posting = (post: () => Promise<A>) => async (): Promise<A> => {
       const prior = await before
       if (!prior.stood) {

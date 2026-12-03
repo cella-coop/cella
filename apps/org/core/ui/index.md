@@ -992,7 +992,7 @@ draws.
   `fixed` drops both once the list may not change), `Prose`, `Note` (a line that says something, a state or a reason; where nothing is shown, `Empty` says so), `Wording` (a policy's legal wording as it reads, each value marked in it, `{role: print-buyer}`, a chip in the sentence: a role and a power in plain words, an amount as money, a day as a date, the mark its title; `marked` says whether a text marks one), `Row` (items side by side, wrapping; `spaced` sets read-only fields apart), the comment parts
   ([comments](#comments)): `Conversation`, `Message`, `Reactions`,
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
-  (Phosphor, duotone), `Outcome` (the last write's outcome, with what plugins' effects did after it (`listed`), floating
+  (Phosphor, duotone, or regular or fill, the weights a page carries), `Outcome` (the last write's outcome, with what plugins' effects did after it (`listed`), floating
   until dismissed above the demo's banner: each write by its action's
   words from `@cella/org-actions` (`Approve expense`), what came of it in
   plain words (`Approved`, `Refused`) and, if refused, the guard's reason,
@@ -1743,7 +1743,11 @@ without waiting on them. The layout check and the create-form checks
 read a component named so as one imported (`ui-check`). The curated
 record icons are fetched the same way, each as a record first wears it,
 so a page loads only the icons its records wear; the picker's grid
-fetches the ones it shows. The kit's package and the body's declare no
+fetches the ones it shows. `Icon` draws an icon in one of three
+weights, duotone, regular or fill (`weights.ts`), and the web shell's
+build keeps only those three of the six each Phosphor icon holds,
+failing on an icon it cannot cut so; a weight drawn is named there
+first. The kit's package and the body's declare no
 side effects but their stylesheets
 (`"sideEffects"` in their `package.json`), so a page importing one of
 their exports loads that export's modules and none of the rest: a

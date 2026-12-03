@@ -24,11 +24,12 @@ DECLARE
   budget bigint;
   archived date;
   shared bigint;
+  priced char(3);
 BEGIN
   IF NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.member AND m.status = 'active') THEN
     RAISE EXCEPTION '% is no active member', NEW.member USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT cella.minor(p.budget), p.archived INTO budget, archived FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
+  SELECT cella.minor(p.budget), p.archived, p.currency INTO budget, archived, priced FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -37,6 +38,13 @@ BEGIN
   END IF;
   IF budget IS NULL THEN
     RAISE EXCEPTION '% has no budget to share', NEW.project USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  -- A share is in its project's budget's currency, so the shares it sums
+  -- and the budget they come out of are like with like.
+  IF NEW.currency <> priced THEN
+    RAISE EXCEPTION 'a share in % is not in %''s budget''s currency, %, and foreign exchange is not yet supported: grant it in %',
+      NEW.currency, NEW.project, priced, priced
+      USING ERRCODE = 'triggered_action_exception';
   END IF;
   SELECT coalesce(sum(cella.minor(s.amount)), 0) INTO shared FROM membership_project.share s WHERE s.project = NEW.project;
   IF shared + cella.minor(NEW.amount) > budget THEN
@@ -52,7 +60,9 @@ CREATE TRIGGER within BEFORE INSERT ON membership_project.share
   FOR EACH ROW EXECUTE FUNCTION membership_project.within();
 
 -- What each project's budget has shared out, and what is left of it, in
--- cents.
+-- cents. Its shares are in the budget's currency: `within` grants each in
+-- it and `covers` refuses a budget set in another, so it sums like with
+-- like.
 CREATE VIEW membership_project.pot WITH (security_invoker = true) AS
 SELECT p.id AS project, cella.minor(p.budget) AS budget,
        coalesce(sum(cella.minor(s.amount)), 0)::bigint AS shared,
@@ -62,14 +72,22 @@ LEFT JOIN membership_project.share s ON s.project = p.id
 GROUP BY p.id, p.budget;
 
 -- project:project:budget — the budget still covers every share granted
--- from it.
+-- from it, in the currency they were granted in.
 CREATE FUNCTION membership_project.covers(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
+    WHEN u.currencies IS NOT NULL
+      THEN t.project || '''s shares are in ' || u.currencies || ', not its budget''s currency, ' || p.currency
+        || ', and foreign exchange is not yet supported: set its budget in ' || u.currencies
     WHEN t.shared > t.budget THEN t.project || '''s shares come to ' || t.shared::text || ' cents, more than a budget of ' || t.budget::text
   END
   FROM membership_project.pot t
+  JOIN project.project p ON p.id = t.project
+  CROSS JOIN LATERAL (
+    SELECT string_agg(DISTINCT s.currency::text, ' and ') AS currencies
+    FROM membership_project.share s WHERE s.project = t.project AND s.currency <> p.currency
+  ) u
   WHERE t.project = payload ->> 'project';
 END;
 

@@ -1,7 +1,8 @@
 // The budget shares alone, on a database holding the app's core, the
 // member and project feats and this graft: a share goes to an active
 // member from a live project's budget and never beyond what is left of
-// it, and `membership_project.covers` refuses a budget below its shares. Run
+// it, and `membership_project.covers` refuses a budget below its shares, or
+// in another currency than theirs. Run
 // by `cella test slice membership-project`.
 
 import { after, before, test } from 'node:test'
@@ -69,5 +70,17 @@ test('membership_project.covers refuses a budget below its shares', async () => 
   await db.query('BEGIN')
   await db.query(`UPDATE project.project SET budget = cella.amount(1000000) WHERE id = 'ferrand-packaging'`)
   assert.match((await covers()) ?? '', /ferrand-packaging's shares come to 1200000 cents, more than a budget of 1000000/)
+  await db.query('ROLLBACK')
+})
+
+test('a share is in its budget\'s currency, and a budget set in another is refused, never compared across them', async () => {
+  await refused(
+    () => db.query(`INSERT INTO membership_project.share (project, member, currency, amount, granted) VALUES ('ferrand-packaging', $1, 'ISK', cella.amount(100), '2026-10-24')`, [hugo]),
+    /^a share in ISK is not in ferrand-packaging's budget's currency, EUR, and foreign exchange is not yet supported: grant it in EUR$/,
+  )
+  const covers = async () => (await db.query<{ r: string | null }>('SELECT membership_project.covers($1) AS r', [{ project: 'ferrand-packaging' }])).rows[0].r
+  await db.query('BEGIN')
+  await db.query(`UPDATE project.project SET currency = 'ISK', budget = cella.amount(900000000) WHERE id = 'ferrand-packaging'`)
+  assert.equal(await covers(), 'ferrand-packaging\'s shares are in EUR, not its budget\'s currency, ISK, and foreign exchange is not yet supported: set its budget in EUR')
   await db.query('ROLLBACK')
 })

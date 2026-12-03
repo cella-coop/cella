@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-02
+updated = 2026-12-03
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -63,7 +63,11 @@ membership feat checks it.
 - a share goes to an active member (`membership.active` on the verdict
   date), from a live project with a budget;
 - shares never exceed the budget (`membership_project.within`), and the
-  budget never falls below them (`membership_project.covers`).
+  budget never falls below them (`membership_project.covers`);
+- a share is in its project's budget's currency, and a budget set in
+  another currency than its shares' is refused, naming both, since
+  foreign exchange is not yet supported: shares and budget are summed and
+  compared like with like, never across currencies.
 
 What a share is spent on is not recorded: spending against a share waits
 for the expense feat.

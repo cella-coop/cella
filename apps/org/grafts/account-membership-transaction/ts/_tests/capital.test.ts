@@ -111,7 +111,7 @@ test('admitted, Inès subscribes her 20 shares by the write that follows: her ac
     currency: 'EUR',
     entry: 'je-0001',
     motion: 'm-2026-012',
-    posting: { date: '2026-10-31', label: 'Capital subscribed and called, 101302', lines: [{ account: '4562', side: 'debit', cents: 100000 }, { account: '1012', side: 'credit', cents: 100000 }] },
+    posting: { date: '2026-10-31', label: 'Capital subscribed and called, 101302', lines: [{ account: '4562', side: 'debit', cents: 100000 }, { account: '1012', side: 'credit', cents: 100000 }], currency: 'EUR' },
     label: { $personal: { field: 'account.account.label', subject: ines, value: 'Capital — Inès Haddad' } },
   })
   const s = await one<{ account: string; shares: number; entry: string }>('SELECT account, shares, entry FROM account_membership_transaction.subscription WHERE member = $1', [ines])

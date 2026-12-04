@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -33,6 +33,21 @@ its name and BLAKE3.
 - `expense_file.attaches`, on both: the receipt was uploaded by this write
   about the actor, of class `expense-receipt`, and is attached to their
   own expense, neither refused nor reimbursed.
+
+The guard's conditions are expense-file's rules, declared once as data
+in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the expense is there, the actor's own, neither refused nor
+reimbursed, and the file attached to it. A capture that carries no
+receipt attaches nothing, which is each rule's other way to hold, so the
+guard has no `WHEN` that lets the write stand. Its `ELSE`, the file
+feat's `file.stored`, the check that the file was uploaded by this
+write, of its class, about the member, is the file feat's own, so that
+rule is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists the
+guard on both commands with the columns its rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance expense-file`)
+holds its `WHEN`s equal to its rules compiled, and refusing and allowing
+as `decide` does over generated states.
 
 ## Folds
 

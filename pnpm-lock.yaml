@@ -1173,6 +1173,9 @@ importers:
       '@cella/org-file':
         specifier: workspace:*
         version: link:../../../feats/file/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts

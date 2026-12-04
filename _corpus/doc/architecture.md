@@ -646,7 +646,9 @@ core's models library: the column it is, `<table>.<column>`, its
 statuses in order, each in one of the kit's five categories, and its
 moves, each command that moves the record by its id, with the statuses
 it moves from, the one it moves to and, where it keeps one, the field
-it sets to the write's day.
+it sets to the write's day; and, where it has any, `editable`, the
+statuses whose record is edited in place, an update that leaves it in
+such a status, as a draft's, being declared and no move.
 
 ```ts
 // bill/core/ts/src/models/status.ts
@@ -680,7 +682,8 @@ one status and one move at least; a status no command moves is a
 Its SQL is core db's to write (`lifecycleSql`): the column's `CHECK`,
 its statuses listed in order, and the transition its trigger refuses
 outside, `(OLD.status, NEW.status) NOT IN ((from, to), …)`, one pair per
-status a move leads from. Conformance holds them: `lifecycleUnheld`
+status a move leads from, then one, `(draft, draft)`, per status edited
+in place. Conformance holds them: `lifecycleUnheld`
 finds both, token for token, in the slice's migrations; and
 `lifecycleDisagreeing` holds the table as installed to the lifecycle,
 in Postgres, each probe rolled back: its one `CHECK` over the status
@@ -688,12 +691,14 @@ alone lists the declared statuses; a row in each is inserted, and one
 in a status none declares, chosen outside them, is refused by that
 `CHECK`; and from a row in each declared status, an update to each
 status stands, moving that one row, where a move's `before` rule lets
-it and leads there, and is refused, by a trigger, otherwise. A slice's
+it and leads there, or it stays in a status edited in place, and is
+refused, by a trigger, otherwise. A slice's
 conformance runs it on its own table, and with its trigger dropped, a
 refusal added or its `CHECK` dropped, to see each named.
 `cella check feats` holds its states equal to the column's `CHECK`, as
 for any status. Bill's lifecycle is the first so declared, and its
-evolve the first to call its step.
+evolve the first to call its step; expense's is the first with a status
+edited in place, its draft.
 
 ### The notary and the log
 

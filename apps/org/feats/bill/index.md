@@ -37,9 +37,12 @@ is not a state: it is read from `due` on a bill not yet paid.
 Its statuses and moves are its lifecycle, declared once in its models
 (`models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
 approve and pay each move it, on its day, and give the rule that the
-write leaves it in the status it moves to, among its rules; its
-conformance test holds `bill.bill`'s CHECK and its trigger's moves to
-the lifecycle's SQL. `cella check feats` holds its states equal to
+write leaves it in the status it moves to, among its rules. Its evolve
+(`models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
+who approved it. Its conformance test holds `bill.bill`'s CHECK and its
+trigger's moves to the lifecycle's SQL as written, and `bill.bill` as
+installed to the lifecycle, every pair of statuses inserted and moved
+in Postgres. `cella check feats` holds its states equal to
 that CHECK too, and the UI
 kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): recorded unstarted,
@@ -198,6 +201,12 @@ an approval by its recorder among them.
 bill folds under its id with its lines and amounts as its entry keeps
 them, a merged one adding nothing; an approval and a payment move it on
 their entries' days, and a move repeated or out of order is refused.
+
+`core/ts/_tests/evolve.test.ts` (`cella test slice bill`): a log folded
+by bill's folds and replayed by its evolve gives the same bills, row for
+row; evolve moves a bill by its lifecycle's step, refusing a move from a
+status not its as the trigger refuses it, and refuses a record whose
+figures do not make its total and an event on a bill not there.
 
 ## Shell
 

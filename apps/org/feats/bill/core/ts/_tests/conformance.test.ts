@@ -3,15 +3,18 @@
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
 // TypeScript, by the same rule (core db's suite); and its lifecycle's SQL,
-// the CHECK on its status and its trigger's moves, is the lifecycle's,
-// and judges as it does. Run by `cella test conformance bill`.
+// the CHECK on its status and its trigger's moves, is written as the
+// lifecycle's, and bill.bill, as installed, judges every pair of
+// statuses as it does, and is named apart with its trigger dropped, a
+// refusal added or its CHECK dropped. Run by `cella test conformance
+// bill`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
 import { rules, status, type Judged } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
@@ -83,7 +86,74 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   }
 })
 
-test('its CHECK and its trigger\'s moves are its lifecycle\'s, and judge every pair of statuses as it does', async () => {
+// A bill in a status, each stamp as the status holds it, so that no
+// CHECK but its status's refuses it, and bills in two statuses alike
+// but in what a move sets.
+const installed: Installed = {
+  table: 'bill.bill',
+  key: 'id',
+  row: (s) => ({
+    id: 'bi-lifecycle',
+    supplier: 'Imprimerie du Parc',
+    reference: 'F-LIFECYCLE',
+    issued: '2026-10-01',
+    due: '2026-10-31',
+    label: 'Paper stock',
+    category: '606',
+    net: '15000',
+    vat: '3000',
+    total: '18000',
+    status: s,
+    recorded: '2026-10-02',
+    recorder: sofia,
+    approved: s === 'approved' || s === 'paid' ? '2026-10-03' : null,
+    approver: s === 'approved' || s === 'paid' ? hugo : null,
+    paid: s === 'paid' ? '2026-10-04' : null,
+  }),
+}
+
+// What the installed bill.bill names apart from its lifecycle, with
+// `change` made to it first, all of it rolled back after.
+const judged = async (change?: string) => {
+  await db.query('BEGIN')
+  try {
+    if (change) {
+      await db.query(change)
+    }
+    return await lifecycleDisagreeing(db, status, installed)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('its CHECK and its trigger\'s moves are written as its lifecycle\'s', () => {
   assert.deepEqual(lifecycleUnheld(sql, status), [])
-  assert.deepEqual(await lifecycleDisagreeing(db, status), [])
+})
+
+test('bill.bill, as installed, judges every pair of statuses, and one undeclared, as its lifecycle does', async () => {
+  assert.deepEqual(await judged(), [])
+})
+
+test('with its trigger dropped, bill.bill lets stand the moves its lifecycle refuses, and is named', async () => {
+  const named = await judged('DROP TRIGGER moves ON bill.bill')
+  for (const [o, n] of [['recorded', 'paid'], ['paid', 'recorded'], ['approved', 'recorded'], ['approved', 'approved']]) {
+    assert.ok(named.includes(`bill.status: ${o} to ${n} is let stand, which the lifecycle's moves refuse`), named.join('\n'))
+  }
+})
+
+test('with a refusal its lifecycle has not, bill.bill refuses a move its lifecycle lets, and is named', async () => {
+  const named = await judged(`
+    CREATE FUNCTION bill.unpaid() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.status = 'paid' THEN RAISE EXCEPTION 'no bill is paid'; END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER unpaid BEFORE UPDATE ON bill.bill FOR EACH ROW EXECUTE FUNCTION bill.unpaid();`)
+  assert.deepEqual(named, [`bill.status: approved to paid is refused, which the lifecycle's moves let: no bill is paid`])
+})
+
+test('with its CHECK on the status dropped, bill.bill lets an undeclared status stand, and is named', async () => {
+  const named = await judged(`ALTER TABLE bill.bill DROP CONSTRAINT bill_status_check`)
+  assert.equal(named[0], 'bill.status: 0 CHECKs over the status alone, not one')
+  assert.ok(named.includes('bill.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
 })

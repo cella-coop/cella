@@ -23,7 +23,6 @@ export const pending = new Set([
   'account-returns',
   'account-transaction',
   'bill-transaction',
-  'document',
   'document-meeting',
   'document-membership',
   'employment',

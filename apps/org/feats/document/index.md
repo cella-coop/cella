@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -257,6 +257,21 @@ circle whose policies it reads, which it names always.
   circle in force on the day it reads and no other of its policies.
 - `document.handmade`, on `document:document:edit`, `:version` and
   `:adopt`: the document is not generated.
+
+The conditions of `document.generates` and `document.handmade` are
+document's rules, declared once as data in `core/ts/src/models/rules.ts`
+([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order; whether the motion changed the circle's
+policies and whether the version reads those in force read several
+records, rules marked `sqlOnly`, their `WHEN`s SQL's alone. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard document registers,
+those two with the columns their rules read and `document.adopts`
+`sqlOnly`: it judges adopt and generate beside them, and a command's
+rules are one guard's. `core/ts/_tests/conformance.test.ts` (`cella
+test conformance document`) holds each guard's `WHEN`s equal to its
+rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Handlers
 

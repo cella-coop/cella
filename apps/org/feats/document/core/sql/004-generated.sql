@@ -47,6 +47,10 @@ BEGIN ATOMIC
   SELECT greatest(reads.day, (SELECT max(g.day) FROM document.generation g WHERE g.version = reads.base));
 END;
 
+-- Each guard's WHENs here are document's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- document:document:generate — the document is generated; no version of
 -- it cites the motion unless the adopted one, the base, does; the motion adopted
 -- a policy of its circle applying on the write's day, or ended one that
@@ -105,8 +109,11 @@ END;
 CREATE FUNCTION document.handmade(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT g.document || ' is generated from the policies of ' || g.circle || ': it changes only as they do'
-  FROM document.generated g WHERE g.document = payload ->> 'document';
+  SELECT CASE
+    WHEN g.document IS NOT NULL THEN g.document || ' is generated from the policies of ' || g.circle || ': it changes only as they do'
+  END
+  FROM (SELECT payload ->> 'document' AS document) p
+  LEFT JOIN document.generated g ON g.document = p.document;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

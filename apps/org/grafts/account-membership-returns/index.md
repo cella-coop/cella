@@ -1,12 +1,16 @@
 +++
 title = "account-membership-returns"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 What of a worker's part of the work share buys shares: the split of each
 part between the associates' capital and cash, whose a statement is, and
 the work share's terms read back on a person's page. Declared by
 `returns`.
+
+The parent of the members' capital accounts is named by its account role,
+`paid-capital`, its code in the jurisdiction's chart from `account.code`
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)); `1013` below is France's, Lanterne's.
 
 ## Schema
 

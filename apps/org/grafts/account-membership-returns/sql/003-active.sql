@@ -11,7 +11,7 @@ JOIN LATERAL (SELECT account_membership.value(cella.verdict_date()) AS value) v 
 CROSS JOIN LATERAL (
   SELECT EXISTS (
     SELECT FROM account.account a
-    WHERE a.holder = s.worker AND a.parent = '1013' AND NOT a.frozen AND membership.active(s.worker, cella.verdict_date())
+    WHERE a.holder = s.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen AND membership.active(s.worker, cella.verdict_date())
   ) AS associate
 ) x
 CROSS JOIN LATERAL (

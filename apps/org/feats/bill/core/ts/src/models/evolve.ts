@@ -7,7 +7,8 @@ import { status } from './status.ts'
 // generates, which refuses a move from a status not its; bill's evolve
 // keeps the rest of what an event changes, who approved it. The folds
 // stay the authority: its test holds a log folded by them and replayed
-// by this evolve equal, bill by bill.
+// by this evolve equal, bill by bill, as every e2e scenario folded holds
+// its log (`_e2e/fold.ts`).
 
 // An entry of the log, as evolve reads it.
 export interface Entry {
@@ -116,11 +117,64 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
 }
 
-// The bills a log's entries make, in order, each event evolved on the
-// bill it names. `base` is the coop's base currency, `cella.base()`.
+// An amount a founding carries, `cella.amount`'s text, its whole minor
+// units, refused past what a number holds exactly or as an earlier shape
+// where it is not minor units, as `40.00`: until launch a log is rebuilt,
+// never upgraded, as `cella.fold_carried` refuses it.
+const carriedMinor = (v: unknown, n: number, id: string): number | null => {
+  if (v === null || v === undefined) {
+    return null
+  }
+  const m = /^-?\d+$/.test(String(v)) ? Number(v) : Number.NaN
+  if (!Number.isSafeInteger(m)) {
+    throw new Error(`bill: entry ${n} carries ${id} with an amount of ${JSON.stringify(v)}, not in minor units; until launch a log is rebuilt, never upgraded: rebuild the database with cella db reset`)
+  }
+  return m
+}
+
+// The bills the log's founding, its first entry, carries, as evolve
+// holds them, each as `bill.bill` held it but its body; none for any
+// other entry.
+export function carried(entry: Entry): Evolved[] {
+  if (entry.n !== 1) {
+    return []
+  }
+  const tables = (entry.payload.carried as { tables?: { table: string; rows: Record<string, unknown>[] }[] } | undefined)?.tables ?? []
+  return (tables.find((t) => t.table === 'bill.bill')?.rows ?? []).map((r) => {
+    const id = text(r.id)
+    const day = (v: unknown) => (v === null || v === undefined ? null : text(v))
+    return {
+      circle: text(r.circle),
+      id,
+      supplier: text(r.supplier),
+      reference: text(r.reference),
+      issued: text(r.issued),
+      due: text(r.due),
+      label: text(r.label),
+      category: text(r.category),
+      currency: text(r.currency),
+      net: carriedMinor(r.net, entry.n, id) ?? Number.NaN,
+      vat: carriedMinor(r.vat, entry.n, id),
+      total: carriedMinor(r.total, entry.n, id) ?? Number.NaN,
+      status: r.status as Status,
+      recorded: text(r.recorded),
+      recorder: text(r.recorder),
+      approved: day(r.approved),
+      approver: day(r.approver),
+      paid: day(r.paid),
+    }
+  })
+}
+
+// The bills a log's settled entries make, in order: from the rows its
+// founding carried, each event evolved on the bill it names. `base` is
+// the coop's base currency, `cella.base()`.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
+    for (const row of carried(entry)) {
+      state.set(row.id, row)
+    }
     const e = event(entry, base)
     if (e) {
       state.set(e.bill, evolve(state.get(e.bill) ?? null, e))

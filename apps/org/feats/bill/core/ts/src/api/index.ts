@@ -10,6 +10,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, approving, pay, paying, record, recording } from '../handlers/index.ts'
 export { bill, bills } from '../drivers/bill.ts'
+export { against } from '../drivers/replay.ts'
 export * as forms from './forms.ts'
 export { saveBody } from '../handlers/body.ts'
 

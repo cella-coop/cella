@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { caseWhens, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import { rules, type Saving } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
@@ -41,15 +41,30 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
 })
 
 // What a definition reads from is JSON, which its guard compares as jsonb
-// by a sqlOnly rule: one JSON has many texts, `{ }` as `{}`.
+// by a sqlOnly rule: one JSON has many texts, `{ }` as `{}`. The save
+// guard refuses a report reading from an empty object however it is
+// written, and lets one reading a view stand.
 test('what a definition reads from, the guard compares as jsonb', async () => {
   const at = rules.flatMap((r, i) => ('sqlOnly' in r ? [i] : []))
   const written = caseWhens(sql, 'report.saves') ?? []
   assert.deepEqual(at.map((i) => written[i]), ['(r.definition -> \'from\')::jsonb = \'{}\'::jsonb'])
-  const { rows } = await db.query<{ empty: boolean }>(`SELECT ('{"from": { }}'::json -> 'from')::jsonb = '{}'::jsonb AS empty`)
-  assert.equal(rows[0].empty, true)
+  const saves = async (from: string) => {
+    await db.query(
+      `INSERT INTO report.report (id, title, definition, owner, saved) VALUES ('reads-from', 'Reads from', $1::json, $2, cella.verdict_date())
+       ON CONFLICT (id) DO UPDATE SET definition = excluded.definition`,
+      [`{"from": ${from}}`, sofia],
+    )
+    return judging(db, 'report.saves', sofia, { report: 'reads-from' })
+  }
+  await db.query('BEGIN')
+  try {
+    assert.equal(await saves('{ }'), 'reads-from reads no view')
+    assert.equal(await saves('{}'), 'reads-from reads no view')
+    assert.equal(await saves('{"view": "hours"}'), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
-
 
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 const today = day('2026-10-24')

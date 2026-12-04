@@ -27,6 +27,10 @@ const task = lifecycle({
   },
 })
 
+// The task's lifecycle with an open task edited in place, its label
+// changed while it is open.
+const drafted = lifecycle({ column: task.column, states: task.states, moves: task.moves, editable: ['open'] })
+
 test('its CHECK lists the statuses in order, and its trigger refuses outside one pair per status a move leads from', () => {
   assert.deepEqual(lifecycleSql(task), {
     check: `status IN ('open', 'held', 'won''t', 'done')`,
@@ -40,6 +44,13 @@ test('a migration holds the lifecycle where it writes both, and is named where i
   assert.deepEqual(lifecycleUnheld(sql, task), [])
   assert.deepEqual(lifecycleUnheld(sql.replace(`'held', `, ''), task), [`no migration holds task.status by CHECK (${check})`])
   assert.match(lifecycleUnheld(sql.replace(`('held', 'done')`, `('done', 'held')`), task)[0], /trigger refuses a move of task.status/)
+})
+
+test("a status edited in place is one more pair its trigger refuses outside, from it to itself, after the moves'", () => {
+  assert.equal(
+    lifecycleSql(drafted).moves,
+    `(OLD.status, NEW.status) NOT IN (('open', 'held'), ('open', 'won''t'), ('held', 'won''t'), ('open', 'done'), ('held', 'done'), ('open', 'open'))`,
+  )
 })
 
 test('a lifecycle declaring no move writes no transition, since NOT IN () is no SQL', () => {
@@ -128,4 +139,17 @@ test('with its CHECK listing another status, or dropped, the CHECK is named', as
   const named = await lifecycleDisagreeing(db, task, at)
   assert.equal(named[0], 'task.status: 0 CHECKs over the status alone, not one')
   assert.ok(named.includes('task.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
+})
+
+test('a status edited in place is let stay where its trigger lets it, and named where its trigger refuses it or the lifecycle does not declare it', async () => {
+  const opened = await lifecycleDisagreeing(db, drafted, at)
+  assert.equal(opened.length, 1, opened.join('\n'))
+  assert.match(opened[0], /^task.status: open to open is refused, which the lifecycle's moves let: t-1 is open, and cannot become open$/)
+  await db.query(`CREATE OR REPLACE FUNCTION pg_temp.moves() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF ${lifecycleSql(drafted).moves} THEN RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status; END IF;
+      RETURN NEW;
+    END $$`)
+  assert.deepEqual(await lifecycleDisagreeing(db, drafted, at), [])
+  assert.deepEqual(await lifecycleDisagreeing(db, task, at), [`task.status: open to open is let stand, which the lifecycle's moves refuse`])
 })

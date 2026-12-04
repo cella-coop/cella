@@ -7,9 +7,9 @@ import type { Db } from './index.ts'
 // "Lifecycles"), and what holds it to the lifecycle: the column's CHECK,
 // its statuses in order, compiled as a rule's `in` is; and the
 // transition its trigger refuses outside, one pair per status a move
-// leads from, in the moves' order. A move's other rule, over the record
-// as the write leaves it, is a guard's `WHEN`, which the guards'
-// conformance holds.
+// leads from, in the moves' order, then one per status edited in place,
+// from it to itself. A move's other rule, over the record as the write
+// leaves it, is a guard's `WHEN`, which the guards' conformance holds.
 
 const literal = (v: string) => `'${v.replaceAll("'", "''")}'`
 
@@ -17,7 +17,10 @@ export function lifecycleSql(l: Declaration) {
   const field = fieldOf(l)
   const values = l.states.map((s) => s.value)
   const pairs = [
-    ...new Set(Object.values(l.moves).flatMap((m) => m.from.map((f) => `(${literal(f)}, ${literal(m.to)})`))),
+    ...new Set([
+      ...Object.values(l.moves).flatMap((m) => m.from.map((f) => [f, m.to])),
+      ...l.editable.map((e) => [e, e]),
+    ].map(([f, t]) => `(${literal(f)}, ${literal(t)})`)),
   ]
   if (!pairs.length) {
     throw new Error(`${l.column} declares no move, and its trigger would refuse outside none`)
@@ -75,8 +78,9 @@ const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`
 // status is inserted, and one in a status none declares is refused by
 // that CHECK; and from a row in each declared status, an update to each
 // status, declared or not, stands where some move's `before` rule lets
-// the record stand and leads to it, moving that one row there, and is
-// refused otherwise, by a trigger where it leads to a declared status.
+// the record stand and leads to it, or it stays in a status edited in
+// place, moving that one row there, and is refused otherwise, by a
+// trigger where it leads to a declared status.
 export async function lifecycleDisagreeing(db: Db, l: Declaration, at: Installed): Promise<string[]> {
   const field = fieldOf(l)
   const values = l.states.map((s) => s.value)
@@ -160,7 +164,9 @@ export async function lifecycleDisagreeing(db: Db, l: Declaration, at: Installed
           return
         }
         const moved = await update(from[at.key], at.row(n))
-        const lets = Object.entries(l.moves).some(([op, m]) => m.to === n && decide(l.before, op, { [field]: o }) === null)
+        const lets =
+          (o === n && l.editable.includes(o)) ||
+          Object.entries(l.moves).some(([op, m]) => m.to === n && decide(l.before, op, { [field]: o }) === null)
         if (lets && moved.error) {
           problems.push(`${l.column}: ${o} to ${n} is refused, which the lifecycle's moves let: ${moved.error.message}`)
         } else if (lets) {

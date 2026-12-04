@@ -10,6 +10,10 @@ CREATE TABLE employment_file.record (
   PRIMARY KEY (worker, file)
 );
 
+-- Its guard's WHENs are employment-file's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but its ELSE, the file feat's check, which it
+-- marks sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- employment-file:worker:attach — whoever hires files a worker's employment
 -- record, a file they uploaded by this write about that worker; the
 -- membership feat checks the power.

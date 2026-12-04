@@ -1,6 +1,6 @@
 +++
 title = "employment-file"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A worker's employment records, such as their signed contract and its
@@ -28,6 +28,18 @@ files a worker's record; the log commits to its name and BLAKE3.
   and the file was uploaded by this write about them, of class `payroll`.
 - `001-employment-file.sql` registers the power, which the membership
   feat checks.
+
+The guard's conditions are employment-file's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the worker is there, the file on their record; its `ELSE`,
+the file feat's `file.stored`, the check that the file was uploaded by
+this write, of its class, about the worker, is the file feat's own, so
+that rule is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists the
+guard with the columns its rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+employment-file`) holds its `WHEN`s equal to its rules compiled, and
+refusing and allowing as `decide` does over generated states.
 
 ## Folds
 

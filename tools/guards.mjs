@@ -20,7 +20,6 @@ export const pending = new Set([
   'account-membership-returns-transaction',
   'account-motion',
   'account-transaction',
-  'employment-file',
   'employment-membership',
   'employment-payslip',
   'employment-timesheet',

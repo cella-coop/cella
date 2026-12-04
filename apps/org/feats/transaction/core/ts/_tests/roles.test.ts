@@ -1,0 +1,53 @@
+// The journal's account roles: `transaction.code(role)` gives each role
+// the code France's data maps it to, the one `cella migrate` wrote from
+// the build into the jurisdiction data, the same as `codes` reads for a
+// handler; and a role the data does not map, or data the build does not
+// hold, is refused by name. Run by `cella test slice transaction`.
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import pg from 'pg'
+import { codes } from '@cella/org-transaction/api'
+import { roles } from '@cella/org-transaction/models'
+import fr from '../src/models/jurisdictions/fr.ts'
+
+const db = new pg.Client()
+
+before(async () => {
+  await db.connect()
+})
+
+after(async () => {
+  await db.end()
+})
+
+const refusal = async (sql: string) => {
+  await db.query('SAVEPOINT s')
+  try {
+    await db.query(sql)
+    return 'not refused'
+  } catch (e) {
+    return (e as Error).message
+  } finally {
+    await db.query('ROLLBACK TO SAVEPOINT s')
+  }
+}
+
+test('each role is France\'s code, as SQL and a handler read it from the build\'s data', async () => {
+  assert.deepEqual(Object.keys(fr.codes).sort(), [...roles].sort())
+  const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), fr.codes)
+  assert.deepEqual(await codes(db, roles), fr.codes)
+  assert.deepEqual(await codes(db, ['supplier', 'bank']), { supplier: '401', bank: '512' })
+})
+
+test('a role the data does not map, or data the build does not hold, is refused by name', async () => {
+  await db.query('BEGIN')
+  try {
+    assert.match(await refusal(`SELECT transaction.code('till')`), /the jurisdiction's chart maps no account to the role till/)
+    await db.query(`DELETE FROM cella.jurisdiction_data WHERE slice = 'transaction'`)
+    assert.match(await refusal(`SELECT transaction.code('bank')`), /the build holds no jurisdiction data for transaction/)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

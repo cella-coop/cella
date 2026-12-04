@@ -1,4 +1,5 @@
 import { personal, plus, type Db } from '@cella/org-db'
+import type { Role } from '../models/jurisdiction.ts'
 import type { Entry, Posted } from '../models/transaction.ts'
 
 // Writes an entry and its lines inside a write's transaction, numbered from
@@ -47,3 +48,14 @@ export const committed = (posted: Posted, entry: Entry) => ({
   amount: plus(...entry.lines.filter((l) => l.side === 'debit').map((l) => l.cents)),
   ...logged({ ...entry, currency: posted.currency }),
 })
+
+// The codes the roles a posting names stand for in the jurisdiction's
+// chart, read as `transaction.code` reads them, which refuses a role the
+// data does not map (architecture.md, "Account roles").
+export async function codes<R extends Role>(db: Db, roles: readonly R[]): Promise<Record<R, string>> {
+  const { rows } = await db.query<{ role: R; code: string }>(
+    'SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r',
+    [roles],
+  )
+  return Object.fromEntries(rows.map((r) => [r.role, r.code])) as Record<R, string>
+}

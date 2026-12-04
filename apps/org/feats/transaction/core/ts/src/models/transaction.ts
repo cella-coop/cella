@@ -19,8 +19,8 @@ export interface Entry {
   currency?: string
 }
 
-// A payment to a supplier: the amount leaves the bank, 512, and settles
-// what the coop owes its suppliers, 401.
+// A payment to a supplier: the amount leaves the bank and settles what
+// the coop owes its suppliers, each the code its role has in the chart.
 export interface Pay {
   date: string
   label: string

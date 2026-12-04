@@ -6,7 +6,7 @@ import { entry, journal, listing } from '../drivers/journal.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { adjust, adjusting, logged, pay, paying, post, posting, record } from '../handlers/index.ts'
+export { adjust, adjusting, codes, logged, pay, paying, post, posting, record } from '../handlers/index.ts'
 export { entry, journal } from '../drivers/journal.ts'
 export { saveBody } from '../handlers/body.ts'
 

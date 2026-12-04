@@ -44,8 +44,8 @@ export const rules = [
   }),
   rule({
     on: pay,
-    sqlOnly: 'several records: the entry\'s lines, 401 debited and 512 credited by the amount, nothing else',
-    refuse: { reason: 'the entry is not a payment of the amount', fix: 'Debit 401 and credit 512 by the amount paid, nothing else.' },
+    sqlOnly: 'several records: the entry\'s lines, the supplier role debited and the bank credited by the amount, nothing else',
+    refuse: { reason: 'the entry is not a payment of the amount', fix: 'Debit the suppliers\' account and credit the bank by the amount paid, nothing else.' },
   }),
   rule<Correcting>({
     on: adjust,

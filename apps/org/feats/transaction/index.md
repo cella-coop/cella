@@ -30,6 +30,41 @@ theirs, of class `books` (`sql/010-personal.sql`), which the journal
 shows as it shows every line, and a write's payload commits to. Erasing
 them redacts it once their clock runs out, the one change a line takes.
 
+## Account roles
+
+What an entry posts to is named by an account role, never by a code
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
+this feat, and every graft that posts through it, names the role, and
+`transaction.code(role)` (`sql/002-roles.sql`) gives its code in the
+jurisdiction's chart, from the feat's jurisdiction data, refusing a role
+the data does not map. A handler reads the codes it posts to the same
+way, by `codes` in its api. The feat declares the roles and the data's
+shape in `models/jurisdiction.ts`, and France fills it in
+`models/jurisdictions/fr.ts`, the plan comptable général's codes:
+
+| Role | What it is | France |
+|---|---|---|
+| `bank` | the bank, where money comes in and goes out | `512` |
+| `supplier` | what the coop owes its suppliers | `401` |
+| `customer` | what its customers owe it | `411` |
+| `sales` | what it earns by its services | `706` |
+| `vat-collected` | the VAT it charges, owed to the state | `44571` |
+| `vat-deductible` | the VAT it paid, owed back by the state | `44566` |
+| `staff` | what it owes its staff: pay, and expenses they paid | `421` |
+| `social` | what it owes the social security bodies | `431` |
+| `wages` | its staff's gross pay | `641` |
+| `social-charges` | the employer's social contributions | `645` |
+| `result` | the year's result | `120` |
+| `legal-reserve` | the legal reserve | `1061` |
+| `reserves` | the other reserves, the development fund among them | `1068` |
+| `work-share` | the work share owed to the staff | `424` |
+| `interest-due` | interest on capital owed to the members | `457` |
+| `capital` | share capital, which every capital account's code begins with | `101` |
+| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` |
+| `capital-called` | what the members owe of the capital called | `4562` |
+| `capital-repayable` | what the coop owes a departed member of their capital | `4567` |
+| `member-current` | members' current accounts, their draws | `455` |
+
 ## Lifecycle
 
 An entry is posted once and is then permanent. There are no drafts in the
@@ -51,7 +86,8 @@ before issue, a distribution before its approval).
   share is `account.draw`'s, not this write's; it posts through
   `account-transaction`.
 - **pay** pays a supplier with no bill behind it: one entry debiting
-  `401` (fournisseurs) and crediting `512` (the bank) by the amount paid;
+  the `supplier` role (`401`, fournisseurs, in France) and crediting the
+  `bank` (`512`) by the amount paid;
   a recorded bill is paid by the bill's own write. It commutes as any entry
   does; what it takes from the bank is capped by the payer's mandate.
 - **adjust** posts a correcting entry, naming the entry it corrects

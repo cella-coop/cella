@@ -71,9 +71,9 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN m.receipt IS NULL THEN 'no message ' || coalesce(p.message, 'is named')
     WHEN m.member IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not post as ' || m.member
-    WHEN m.motion IS DISTINCT FROM p.motion
-      OR m.reply IS DISTINCT FROM p.reply
-      OR m.mentions IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
+    WHEN m.motion IS DISTINCT FROM p.motion OR m.reply IS DISTINCT FROM p.reply
+      THEN 'message ' || m.receipt || ' was posted otherwise than its payload names'
+    WHEN m.mentions IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
       OR m.links IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.links, '[]')))
       THEN 'message ' || m.receipt || ' was posted otherwise than its payload names'
   END

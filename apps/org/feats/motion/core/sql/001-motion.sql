@@ -77,6 +77,11 @@ $$;
 CREATE TRIGGER open_for_votes BEFORE INSERT ON motion.vote
   FOR EACH ROW EXECUTE FUNCTION motion.open_for_votes();
 
+-- Each guard's WHENs, in this file and those after it, are motion's
+-- rules, core/ts/src/models/rules.ts, guard by guard, compiled by its
+-- driver, but those it marks sqlOnly; core/ts/_tests/conformance.test.ts
+-- holds them equal.
+
 -- motion:motion:close — the write closed the motion on the verdict
 -- date, and not before its deadline.
 CREATE FUNCTION motion.closes(payload jsonb) RETURNS text
@@ -104,10 +109,9 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is named')
     WHEN d.author IS DISTINCT FROM p.author
       THEN d.id || ' is proposed as ' || d.author || ', not as ' || coalesce(p.author, 'no one') || ' as its payload names'
-    WHEN d.author = d.circle THEN NULL
-    WHEN g.kind = 'circle'
+    WHEN d.author <> d.circle AND g.kind = 'circle'
       THEN 'a motion of ' || d.circle || ' is proposed as ' || d.circle || ' or as a role its proposer holds, not as ' || d.author || ', another circle'
-    WHEN NOT EXISTS (
+    WHEN d.author <> d.circle AND NOT EXISTS (
       SELECT FROM circle.tenure t
       WHERE t.role = d.author AND t.holder = cella.actor()
         AND (t.since IS NULL OR t.since <= cella.verdict_date())

@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -216,6 +216,26 @@ registries and name none.
 - `motion.decides_by`, on `motion:motion:propose`: the procedure the motion is put to is built in, or its policy is in force on the verdict date.
 - `motion.adopts`, on `motion:policy:adopt`: the policy the register keeps is the one the cited motion's action carries: named by that action, of the motion's circle and the action's kind, its wordings hashing as the action holds them (`policy.hash`; a guard reads no wording back), adopted on the verdict date and applying from the day the action names or the verdict date, whichever is later, until the day it names, which is after that: a motion closed so late that its `until` falls on or before the day the policy would apply adopts nothing, and its action is refused with that reason, as a guard refuses any carried action, while the close stands; the policy it replaces is in force that day and replaced by no other, since another motion may have replaced it while this one was open, or the action is refused the same way, the reason naming the policy that replaces it and the day it applies, never broken by the register's unique `replaces` or by `policy.adopt`'s exception; it ends that day and is not protected from the motion; it is protected as the action names (`protected`) and takes the default it names (`takes`), worded as that default reads; the entry commits to its hash; and a procedure policy has made the procedure its values say, which names it in `motion.procedure`.
 - `motion.ends`, on `motion:policy:end`: the policy the cited motion's action names ended on the verdict date, by that action, was the motion's circle's, and is not protected from the motion. That a mandate policy's mandate is copied or revoked with it is core's circles' guard on both actions, which this feat attaches ([circles](#circles)).
+
+Each guard's conditions are motion's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), guard
+by guard, since several judge one command: whether the motion, its
+action, its policy and its message are there and as the write leaves
+them, by the payload, the actor and the verdict date; a motion proposed
+as its own circle is the author rule's other way to hold, so its guard
+has no `WHEN` that lets the write stand. What reads several records, a
+role's tenures, the roll, the tally, the actions a motion carries, the
+policies in force and their procedures, and whether a seat counts or a
+circle holds a mandate, which is authority, is SQL's alone: rules marked
+`sqlOnly` at their places, and `asks`, `empowers`, `requires`,
+`circle_asks`, `fixed`, `counted_roll`, `consulted` and `passes_down`
+whole, as are core's four guards this feat attaches to a policy's
+adoption and end. The driver, `core/ts/src/drivers/rules.ts`, lists each
+guard motion registers, and `core/ts/_tests/conformance.test.ts` (`cella
+test conformance motion`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 The outcome is folded from the votes by `cella.consent`, `cella.majority` or `cella.share` over the roll, by the motion's procedure, its quorum and its vetoes (`motion.passes`, [the roll](#the-roll)).
 

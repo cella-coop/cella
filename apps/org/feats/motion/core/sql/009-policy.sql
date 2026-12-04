@@ -301,14 +301,16 @@ END;
 CREATE FUNCTION motion.decides_by(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT o.id || ' is no procedure in force: ' || r.id
-    || CASE WHEN r.applies > cella.verdict_date() THEN ' applies from ' || to_char(r.applies, 'YYYY-MM-DD')
-            ELSE ' ended on ' || to_char(r.ends, 'YYYY-MM-DD') END
+  SELECT CASE
+    WHEN r.applies > cella.verdict_date() OR r.ends <= cella.verdict_date()
+      THEN o.id || ' is no procedure in force: ' || r.id
+        || CASE WHEN r.applies > cella.verdict_date() THEN ' applies from ' || to_char(r.applies, 'YYYY-MM-DD')
+                ELSE ' ended on ' || to_char(r.ends, 'YYYY-MM-DD') END
+  END
   FROM motion.motion d
   JOIN motion.procedure o ON o.id = d.procedure
   JOIN policy.policy r ON r.id = o.policy
-  WHERE d.id = payload ->> 'motion'
-    AND (r.applies > cella.verdict_date() OR r.ends <= cella.verdict_date());
+  WHERE d.id = payload ->> 'motion';
 END;
 
 -- motion:motion:propose — each policy the motion would adopt is of a

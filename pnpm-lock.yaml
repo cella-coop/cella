@@ -475,6 +475,9 @@ importers:
       '@cella/org-graft-circle-policy':
         specifier: workspace:*
         version: link:../../../../core/grafts/circle-policy/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../../core/models/ts
       '@cella/org-policy':
         specifier: workspace:*
         version: link:../../../../core/feats/policy/ts

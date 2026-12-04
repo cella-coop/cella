@@ -233,15 +233,14 @@ CREATE FUNCTION motion.on_roll(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN NOT EXISTS (
-      SELECT FROM motion.roll r WHERE r.motion = p.motion AND r.member = p.member
-    ) THEN coalesce(p.member, 'no one') || ' is not on the roll of ' || coalesce(p.motion, 'no motion')
+    WHEN r.member IS NULL THEN coalesce(p.member, 'no one') || ' is not on the roll of ' || coalesce(p.motion, 'no motion')
     WHEN NOT circle_person.counts(p.member, d.circle, cella.verdict_date())
       THEN p.member || ' may sit in ' || d.circle || ' no longer: '
         || circle_person.unseated(p.member, d.circle, cella.verdict_date())
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.motion d ON d.id = p.motion
+  LEFT JOIN motion.roll r ON r.motion = p.motion AND r.member = p.member;
 END;
 
 -- motion:motion:propose, motion:motion:close, motion:message:post — who

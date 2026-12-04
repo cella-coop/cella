@@ -47,7 +47,6 @@ export const pending = new Set([
   'membership-project',
   'membership-task',
   'membership-timesheet',
-  'motion',
   'motion-proposal',
   'motion-returns',
   'payslip-returns',

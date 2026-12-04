@@ -55,18 +55,18 @@ export function sqlDirs(repo, root = 'apps/org') {
 // What is wrong with the slices' guards: one that registers a guard and
 // holds no conformance test but is pending, and one pending that holds
 // one; and what is listed, for feat-check's line.
-export function unruled(repo, dirs = sqlDirs(repo)) {
+export function unruled(repo, dirs = sqlDirs(repo), held = pending) {
   const errors = []
   const slices = dirs.map((d) => slice(repo, d)).filter((s) => s.guarded || s.conformance)
   for (const s of slices) {
-    if (s.guarded && !s.conformance && !pending.has(s.name)) {
+    if (s.guarded && !s.conformance && !held.has(s.name)) {
       errors.push(`${s.dir}: ${s.name} registers a guard and holds no _tests/conformance.test.ts; every guard comes from a rule, but those its pg driver lists sqlOnly (architecture.md, "Rules, enforced twice")`)
     }
-    if (s.conformance && pending.has(s.name)) {
+    if (s.conformance && held.has(s.name)) {
       errors.push(`tools/guards.mjs: ${s.name} holds a conformance test and is still pending; take it out of pending`)
     }
   }
-  return { errors, ruled: slices.filter((s) => s.conformance), pending: slices.filter((s) => pending.has(s.name)) }
+  return { errors, ruled: slices.filter((s) => s.conformance), pending: slices.filter((s) => held.has(s.name)) }
 }
 
 // The gaps a ruled slice's rules and driver mark, as written: each

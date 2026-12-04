@@ -16,6 +16,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { unruled } from '../guards.mjs'
+
 const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 
 // A throwaway tree: org with motion, party, membership and employment, flat
@@ -773,9 +775,21 @@ test('a slice that registers a guard holds a conformance test, or is pending, an
   assert.match(unheld, /party registers a guard and holds no _tests\/conformance\.test\.ts; every guard comes from a rule/)
   const held = tree({ files: { 'apps/org/feats/party/core/sql/001-party.sql': guard, 'apps/org/feats/party/core/ts/_tests/conformance.test.ts': '' } })
   assert.doesNotMatch(held, /conformance/)
-  // motion is pending: its guards are SQL's alone until they leave the list.
-  const motion = "INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');\n"
-  assert.doesNotMatch(tree({ files: { 'apps/org/feats/motion/core/sql/001-motion.sql': motion } }), /conformance|pending/)
-  const ported = tree({ files: { 'apps/org/feats/motion/core/sql/001-motion.sql': motion, 'apps/org/feats/motion/core/ts/_tests/conformance.test.ts': '' } })
-  assert.match(ported, /motion holds a conformance test and is still pending; take it out of pending/)
+})
+
+test('a pending slice registers its guards without a conformance test, and one that holds one leaves the list', () => {
+  // The repository's list is empty; this one names motion pending, as the list did while it shrank.
+  const repo = mkdtempSync(join(tmpdir(), 'cella-guards-'))
+  const sql = 'apps/org/feats/motion/core/sql'
+  mkdirSync(join(repo, sql), { recursive: true })
+  writeFileSync(join(repo, sql, '001-motion.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');\n")
+  const held = new Set(['motion'])
+  try {
+    assert.deepEqual(unruled(repo, [sql], held).errors, [])
+    mkdirSync(join(repo, 'apps/org/feats/motion/core/ts/_tests'), { recursive: true })
+    writeFileSync(join(repo, 'apps/org/feats/motion/core/ts/_tests/conformance.test.ts'), '')
+    assert.deepEqual(unruled(repo, [sql], held).errors, ['tools/guards.mjs: motion holds a conformance test and is still pending; take it out of pending'])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })

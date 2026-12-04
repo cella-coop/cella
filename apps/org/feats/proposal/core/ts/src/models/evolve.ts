@@ -1,4 +1,5 @@
-import type { State } from './proposal.ts'
+import type { Move, Moves } from '@cella/org-models'
+import type { Page, State } from './proposal.ts'
 import { status } from './status.ts'
 
 // A proposal's state evolved from its domain events (architecture.md,
@@ -198,4 +199,26 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
     }
   }
   return state
+}
+
+// What a write of a proposal's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the proposal shown by `evolve`, the same evolve replay
+// equality holds equal to the folds. The fields evolve keeps in their
+// own shape, the title as its commitment, stay the page's, as do its
+// authors and revisions. Null for a write that makes no event of a
+// proposal it already holds, a draft, a revision, an author added or a
+// body's save, for an adoption, a motion's to make, and for a move its
+// lifecycle does not make from the state shown, whose refusal the
+// write's answer brings. The server's guard still decides whether the
+// write may be made.
+export function intended(action: string, s: Page, by: { actor: string; day: string }): Page | null {
+  const e = event({ n: 0, op: `proposal:proposal:${action}`, actor: by.actor, date: by.day, payload: { proposal: s.id } })
+  const move: Move | undefined = (status.moves as Moves)[`proposal:proposal:${action}`]
+  if (!e || (e.type !== 'published' && e.type !== 'withdrawn') || (move && !move.from.includes(s.state))) {
+    return null
+  }
+  const { title: _, ...next } = evolve({ ...s, title: { commitment: null, n: 0 } }, e)
+  return { ...s, ...next }
 }

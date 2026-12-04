@@ -35,6 +35,10 @@ BEGIN ATOMIC
   WHERE p.id = final_flaw.proposal AND p.state IN ('adopted', 'withdrawn');
 END;
 
+-- Each guard's WHENs are proposal's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- proposal:proposal:draft: the proposal its payload names was drafted on
 -- the verdict date, its drafter its first author, in the circle and
 -- authored jointly by the circle the payload names, if any: a circle, in
@@ -46,16 +50,18 @@ BEGIN ATOMIC
     WHEN p.id IS NULL THEN 'no proposal ' || coalesce(x.proposal, 'is named')
     WHEN p.state <> 'draft' OR p.created <> cella.verdict_date()
       OR p.circle IS DISTINCT FROM x.circle OR p.joint IS DISTINCT FROM x.joint
-      OR NOT EXISTS (SELECT FROM proposal.author a WHERE a.proposal = p.id AND a.person = cella.actor())
+      OR a.person IS NULL
       THEN p.id || ' was drafted otherwise than its payload names'
-    WHEN p.joint IS NOT NULL AND NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = p.joint)
+    WHEN p.joint IS NOT NULL AND c.id IS NULL
       THEN p.joint || ' is a role, and a proposal is authored jointly by a circle: name its circle, or none'
     WHEN p.joint IS NOT NULL AND NOT circle_person.sits_in(cella.actor(), p.joint, cella.verdict_date())
       THEN 'a proposal ' || p.joint || ' authors jointly is drafted by one of its seats, and the drafter holds none there on '
         || cella.verdict_date() || ': draft it as its authors alone, or ask someone seated in ' || p.joint
   END
   FROM (SELECT payload ->> 'proposal' AS proposal, payload ->> 'circle' AS circle, payload ->> 'joint' AS joint) x
-  LEFT JOIN proposal.proposal p ON p.id = x.proposal;
+  LEFT JOIN proposal.proposal p ON p.id = x.proposal
+  LEFT JOIN proposal.author a ON a.proposal = p.id AND a.person = cella.actor()
+  LEFT JOIN circle.circle c ON c.id = p.joint;
 END;
 
 -- proposal:body:save: an author saves the body of a proposal still in
@@ -68,7 +74,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.id IS NULL THEN 'no proposal ' || coalesce(x.proposal, 'is named')
-    WHEN proposal.final_flaw(p.id) IS NOT NULL THEN proposal.final_flaw(p.id)
+    WHEN p.state IN ('adopted', 'withdrawn') THEN proposal.final_flaw(p.id)
     WHEN proposal.author_flaw(p.id) IS NOT NULL THEN proposal.author_flaw(p.id)
     WHEN EXISTS (
       SELECT FROM jsonb_array_elements_text(coalesce(x.contributors, '[]')) c
@@ -89,7 +95,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.id IS NULL THEN 'no proposal ' || coalesce(x.proposal, 'is named')
-    WHEN proposal.final_flaw(p.id) IS NOT NULL THEN proposal.final_flaw(p.id)
+    WHEN p.state IN ('adopted', 'withdrawn') THEN proposal.final_flaw(p.id)
     WHEN proposal.author_flaw(p.id) IS NOT NULL THEN proposal.author_flaw(p.id)
     WHEN x.revision IS NULL THEN p.id || ' has no text yet: write it in its body before saving a revision'
     WHEN r.n IS NULL OR encode(r.hash, 'hex') IS DISTINCT FROM x.hash OR r.revised <> cella.verdict_date()
@@ -113,7 +119,7 @@ BEGIN ATOMIC
     WHEN proposal.author_flaw(p.id) IS NOT NULL THEN proposal.author_flaw(p.id)
     WHEN x.opened IS NULL AND p.state = 'open' THEN p.id || ' is open since ' || p.opened || ': it is published already'
     WHEN x.opened IS NULL THEN coalesce(proposal.final_flaw(p.id), p.id || ' was not published')
-    WHEN NOT EXISTS (SELECT FROM proposal.revision r WHERE r.proposal = p.id)
+    WHEN (SELECT count(*) FROM proposal.revision r WHERE r.proposal = p.id) = 0
       THEN p.id || ' has no revision yet: save one of its text, which a motion can weigh, before publishing it'
     WHEN p.state <> 'open' OR p.opened <> cella.verdict_date() OR p.opened <> x.opened
       THEN p.id || ' was published otherwise than its payload names'
@@ -148,16 +154,18 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.id IS NULL THEN 'no proposal ' || coalesce(x.proposal, 'is named')
-    WHEN proposal.final_flaw(p.id) IS NOT NULL THEN proposal.final_flaw(p.id)
+    WHEN p.state IN ('adopted', 'withdrawn') THEN proposal.final_flaw(p.id)
     WHEN proposal.author_flaw(p.id) IS NOT NULL THEN proposal.author_flaw(p.id)
-    WHEN NOT EXISTS (SELECT FROM person.person q WHERE q.address = x.person)
+    WHEN q.address IS NULL
       THEN '@[' || coalesce(x.person, '') || '] names no one the coop knows: add someone the picker offers'
     WHEN x.joined IS NULL THEN 'the person named is an author of ' || p.id || ' already'
-    WHEN NOT EXISTS (SELECT FROM proposal.author a WHERE a.proposal = p.id AND a.person = x.person AND a.joined = cella.verdict_date())
+    WHEN a.joined IS DISTINCT FROM cella.verdict_date()
       THEN 'an author of ' || p.id || ' was added otherwise than its payload names'
   END
   FROM (SELECT payload ->> 'proposal' AS proposal, payload ->> 'person' AS person, (payload ->> 'joined')::date AS joined) x
-  LEFT JOIN proposal.proposal p ON p.id = x.proposal;
+  LEFT JOIN proposal.proposal p ON p.id = x.proposal
+  LEFT JOIN person.person q ON q.address = x.person
+  LEFT JOIN proposal.author a ON a.proposal = p.id AND a.person = x.person;
 END;
 
 -- proposal:proposal:adopt: an open proposal adopted on the verdict date

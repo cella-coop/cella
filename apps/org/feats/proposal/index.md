@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -142,6 +142,24 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
 
 An adopted or withdrawn proposal takes no change (`proposal.final_flaw`):
 a new proposal takes it further.
+
+Each guard's conditions are proposal's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), its
+thread's three among them, the list above in that order. Who authors a
+proposal reads its authors and the seats of the circle that authors it
+jointly, so that the actor is an author, that a joint draft's drafter is
+seated there and that a save's contributors are authors are `sqlOnly`,
+as is that a comment's mentions are those its payload names, in order;
+the drafter, the joint circle, the person an author adds and the
+revisions it holds are read by a join on their keys or a count, each a
+column a rule reads. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard proposal registers,
+its ten with the columns their rules read and its body's three
+`sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+conformance proposal`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Public
 

@@ -29,7 +29,8 @@
 // in its own schema: `analytics.head`, the log's head; and so do core's
 // circles and people, in theirs.
 //
-// Before them, the jurisdiction record, from the app's `app.toml`, and
+// Before them, the jurisdiction record, from the one `cella registry`
+// made from the build's `app.toml`, and
 // the catalogue, from each feat's `feat.toml`.
 //
 // Then every table a feat or a graft makes is read for the reading rule:
@@ -46,7 +47,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
-import { parse as parseToml } from 'smol-toml'
 import { edited, idOf } from './migrations.mjs'
 
 // A slice's analytical contract, beside its migrations, and the role that
@@ -203,26 +203,34 @@ if (republish) {
 }
 
 // The jurisdiction record, core's one row of the coop's jurisdiction, its
-// base currency and its fiscal year: written from its app's `app.toml`,
-// `[jurisdiction]`, a build input as the catalogue is, so a changed
-// `app.toml` changes it here. It is written as soon as core's migration
-// makes its table, before any migration after it, since a feat's may read
-// the base currency, and once a run on a database that has it already.
+// base currency and its fiscal year: written from the record `cella
+// registry` made from the build's `app.toml`, `[jurisdiction]`
+// (`core/notary/jurisdiction.json`), so the database holds the
+// jurisdiction its shell was built for. It is written as soon as core's
+// migration makes its table, before any migration after it, since a
+// feat's may read the base currency. A database whose log holds entries
+// keeps the record it has: one the build changes is refused, since a coop
+// changes its jurisdiction by a rebuild, `cella db reset`, until it can
+// carry its documents across.
 let written = false
 async function jurisdiction() {
   if (written || !(await db.query(`SELECT to_regclass('cella.jurisdiction') AS t`)).rows[0].t) {
     return
   }
   written = true
-  const app = apps.find((a) => existsSync(join(a, 'app.toml')))
-  const j = app ? parseToml(readFileSync(join(app, 'app.toml'), 'utf8')).jurisdiction : undefined
-  if (!j?.country || !j?.currency) {
-    await fail(`${app ? relative(repo, join(app, 'app.toml')) : 'apps/…/app.toml'} names no [jurisdiction] with a country and a currency: name the coop's`)
+  const app = apps.find((a) => existsSync(join(a, 'core/notary/jurisdiction.json')))
+  if (!app) {
+    await fail('no core/notary/jurisdiction.json: run `cella registry` to make it from app.toml')
   }
-  if (j.fiscal_year !== undefined && !/^\d{2}-\d{2}$/.test(String(j.fiscal_year))) {
-    await fail(`${relative(repo, join(app, 'app.toml'))}'s fiscal_year is ${j.fiscal_year}: name the day it starts as "MM-DD"`)
+  const j = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
+  const was = (await db.query('SELECT country, subdivision, locality, currency, fiscal_month, fiscal_day FROM cella.jurisdiction')).rows[0]
+  const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day']
+  if (was && fields.every((k) => (was[k] === null ? null : String(was[k]).trim()) === (j[k] === null ? null : String(j[k])))) {
+    return
   }
-  const [month, day] = String(j.fiscal_year ?? '01-01').split('-').map(Number)
+  if (was && (await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t && (await db.query('SELECT EXISTS (SELECT FROM cella.log) AS e')).rows[0].e) {
+    await fail(`the build names another jurisdiction (${j.country}, ${j.currency}) than this database's (${was.country}, ${was.currency}), whose log holds entries: a coop changes its jurisdiction by a rebuild, \`cella db reset\``)
+  }
   try {
     await db.query(
       `INSERT INTO cella.jurisdiction (country, subdivision, locality, currency, fiscal_month, fiscal_day)
@@ -230,7 +238,7 @@ async function jurisdiction() {
        ON CONFLICT (one) DO UPDATE SET country = EXCLUDED.country, subdivision = EXCLUDED.subdivision,
          locality = EXCLUDED.locality, currency = EXCLUDED.currency,
          fiscal_month = EXCLUDED.fiscal_month, fiscal_day = EXCLUDED.fiscal_day`,
-      [j.country, j.subdivision ?? null, j.locality ?? null, j.currency, month, day],
+      fields.map((k) => j[k]),
     )
   } catch (e) {
     await fail(`the jurisdiction record: ${e.message}`)

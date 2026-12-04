@@ -1677,16 +1677,20 @@ defaults to the record's base currency ([I. Sealing](#i-sealing)).
 | Base currency | A code `cella.currency` holds; `cella.base()` reads it, and refuses where no record is written. |
 | Fiscal year | The month and day it starts, every year; `cella.fiscal_year(day)` is the year a day falls in. |
 
-The record is a build input, as the catalogue is: `cella migrate` writes
-it from `app.toml`'s `[jurisdiction]` as soon as core makes its table,
-before any feat's migration, and `cella registry` writes the same base
-currency into the libraries' `base`. No command writes it and no entry
-carries it, so a fold's database holds the one its `app.toml` names, and
-a coop changes it by a rebuild. Lanterne's is France, the euro and a
+The record is a build input, as the catalogue is: `cella registry` makes
+it from the build's `app.toml`, its `[jurisdiction]`, into
+`core/notary/jurisdiction.json`, and the same base currency into the
+libraries' `base`; `cella migrate` writes it into the database as soon as
+core makes its table, before any feat's migration. No command writes it
+and no entry carries it, so a fold's database holds the one its build
+names, and a coop changes it by a rebuild: `cella migrate` refuses a
+changed record where the log holds entries. Lanterne's is France, the euro and a
 calendar year.
 
-- *enforced* (`cella migrate`, `cella check registry`): a build names its
-  jurisdiction, with a country and a base currency.
+- *enforced* (`cella check registry`, `cella migrate`): a build names its
+  jurisdiction, with a country, a base currency the notary holds and a
+  fiscal year every year starts; a database whose log holds entries keeps
+  its own.
 
 ### Priority markets
 

@@ -13,8 +13,11 @@
 // the owner's plugs and the host's sockets, and `/server`, the owner's
 // api and the host's public domain events; none where it builds none,
 // and --check refuses a barrel it no longer makes. And it writes the
-// coop's base currency, its `[jurisdiction]`'s, into each library that
-// reads it (`BASES`), refusing an `app.toml` that names none. Before
+// coop's jurisdiction record, its `[jurisdiction]`, as `RECORD`, which
+// `cella migrate` writes into the database, and its base currency into
+// each library that reads it (`BASES`), refusing an `app.toml` whose
+// record names no country, an unknown currency or a fiscal year no year
+// starts. Before
 // it writes, it refuses an `app.toml` that names a feat or a graft the
 // tree does not hold, or one twice, leaves out a feat its `feat.toml`
 // marks `builtin`, names a graft without every feat it joins, or leaves
@@ -35,6 +38,9 @@ export const BARRELS = 'apps/org/core/registry/ts'
 // `[jurisdiction]` as the notary's `cella.base()` reads it from the record
 // `cella migrate` writes from the same table.
 export const BASES = ['apps/org/core/db/ts/src/jurisdiction.ts', 'apps/org/core/ui/ts/src/models/jurisdiction.ts']
+// The record itself, which `cella migrate` writes into `cella.jurisdiction`,
+// so a database holds the jurisdiction of the build its registry made.
+export const RECORD = 'apps/org/core/notary/jurisdiction.json'
 const RESERVED = new Set(['import', 'export', 'default', 'function', 'class', 'const', 'let', 'new', 'delete', 'in', 'for', 'if', 'do', 'case', 'switch', 'return', 'with', 'void', 'var', 'this', 'try', 'catch'])
 
 // What an `app.toml` holds: the coop's name, two lists of strings, each
@@ -296,10 +302,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const shown = relative(repo, path).startsWith('..') ? path : relative(repo, path)
   const app = parse(readFileSync(path, 'utf8'))
   const made = registry(read(repo), app, shown)
+  made.errors.push(...judged(app.jurisdiction, shown, currencies(repo)))
   const currency = app.jurisdiction?.currency
-  if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) {
-    made.errors.push(`${shown} names no [jurisdiction] currency, an ISO 4217 code: name the coop's base currency`)
-  }
   if (made.errors.length) {
     for (const e of made.errors) {
       console.error(`registry: ${e}`)
@@ -312,6 +316,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     [SERVER, made.server],
     ...[...made.barrels].map(([rel, text]) => [join(BARRELS, rel), text]),
     ...BASES.map((rel) => [rel, based(currency, shown)]),
+    [RECORD, recordOf(app.jurisdiction)],
   ]
   // A barrel no plugin it builds makes any more.
   const gone = files(join(repo, BARRELS))
@@ -351,4 +356,54 @@ export function based(currency, shown) {
     `export const base = '${currency}'`,
     '',
   ].join('\n')
+}
+
+// The codes the notary's `cella.currency` holds, read from its surface.
+export function currencies(repo) {
+  const surface = readFileSync(join(repo, 'apps/org/core/notary/rs/src/surface.rs'), 'utf8')
+  const table = surface.slice(surface.indexOf('INSERT INTO cella.currency'), surface.indexOf('REVOKE ALL ON cella.currency'))
+  return new Set(table.match(/'[A-Z]{3}'/g)?.map((c) => c.slice(1, -1)) ?? [])
+}
+
+// What is wrong with an `app.toml`'s jurisdiction record, each refusal
+// naming what would fix it: a country by ISO 3166-1 alpha-2, a state or
+// province by ISO 3166-2 within it, a base currency the notary holds,
+// and a fiscal year starting on a day every year has.
+export function judged(j, shown, held) {
+  if (!j) {
+    return [`${shown} names no [jurisdiction]: name the coop's, with its country and base currency`]
+  }
+  const out = []
+  if (typeof j.country !== 'string' || !/^[A-Z]{2}$/.test(j.country)) {
+    out.push(`${shown}'s [jurisdiction] country is ${j.country ?? 'missing'}: name it by its ISO 3166-1 code, FR`)
+  }
+  if (j.subdivision !== undefined && (typeof j.subdivision !== 'string' || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(j.subdivision) || !j.subdivision.startsWith(`${j.country}-`))) {
+    out.push(`${shown}'s [jurisdiction] subdivision is ${j.subdivision}: name the state or province by its ISO 3166-2 code, the country's code first`)
+  }
+  if (j.locality !== undefined && (typeof j.locality !== 'string' || !j.locality)) {
+    out.push(`${shown}'s [jurisdiction] locality is empty: name it, or leave it out`)
+  }
+  if (typeof j.currency !== 'string' || !held.has(j.currency)) {
+    out.push(`${shown}'s [jurisdiction] currency is ${j.currency ?? 'missing'}: name the coop's base currency by an ISO 4217 code the notary holds, EUR`)
+  }
+  const [, month, day] = String(j.fiscal_year ?? '01-01').match(/^(\d{2})-(\d{2})$/) ?? []
+  const days = month ? new Date(Date.UTC(2001, Number(month), 0)).getUTCDate() : 0
+  if (!month || Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > days) {
+    out.push(`${shown}'s [jurisdiction] fiscal_year is ${j.fiscal_year}: name the day it starts as "MM-DD", one every year has`)
+  }
+  return out
+}
+
+// The record as `cella migrate` reads it.
+export function recordOf(j) {
+  const [month, day] = String(j?.fiscal_year ?? '01-01').split('-').map(Number)
+  const record = {
+    country: j?.country ?? null,
+    subdivision: j?.subdivision ?? null,
+    locality: j?.locality ?? null,
+    currency: j?.currency ?? null,
+    fiscal_month: month,
+    fiscal_day: day,
+  }
+  return `${JSON.stringify(record, null, 2)}\n`
 }

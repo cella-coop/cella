@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BARRELS, BASES, CLIENT, SERVER, parse, read, registry } from '../registry.mjs'
+import { BARRELS, BASES, CLIENT, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -50,6 +50,7 @@ function tree() {
   pkg('apps/org/feats/report/core/ts', '@cella/org-report', { api: 'export function slice(port) {\n  return {}\n}\n', app: 'export const app = {}\n' })
   pkg('apps/org/grafts/motion-task/ts', '@cella/org-graft-motion-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
   pkg('apps/org/grafts/report-task/ts', '@cella/org-graft-report-task', { api: 'export const slice = {}\n' })
+  write('apps/org/core/notary/rs/src/surface.rs', "INSERT INTO cella.currency (code, exponent)\nSELECT c, 2 FROM unnest(ARRAY['CAD','EUR']) c;\nSELECT c, 0 FROM unnest(ARRAY['ISK']) c;\nREVOKE ALL ON cella.currency FROM PUBLIC;\n")
   write('apps/org/grafts/motion-report/sql/001-motion-report.sql', '')
   return repo
 }
@@ -153,7 +154,7 @@ test('the libraries\' base currency is its jurisdiction\'s, --check failing on a
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
   const none = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
   assert.equal(none.status, 1)
-  assert.match(none.stderr, /apps\/org\/app\.toml names no \[jurisdiction\] currency, an ISO 4217 code: name the coop's base currency/)
+  assert.match(none.stderr, /apps\/org\/app\.toml names no \[jurisdiction\]: name the coop's, with its country and base currency/)
 })
 
 // The tree with the plugin task-motion: motion, its host, declares a
@@ -219,4 +220,30 @@ test('--check fails on a barrel missing or stale, and on one no plugin built mak
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.ok(!existsSync(join(repo, BARRELS, 'src/task-motion/server.ts')))
   assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
+})
+
+test('a jurisdiction record is refused without a country, with a currency the notary lacks, a subdivision outside its country or a fiscal year no year starts', () => {
+  const held = new Set(['EUR', 'CAD'])
+  assert.deepEqual(judged({ country: 'CA', subdivision: 'CA-QC', currency: 'CAD', fiscal_year: '04-01' }, 'app.toml', held), [])
+  assert.deepEqual(judged(null, 'app.toml', held), ["app.toml names no [jurisdiction]: name the coop's, with its country and base currency"])
+  assert.deepEqual(judged({ currency: 'ZZZ', subdivision: 'US-CA', fiscal_year: '02-29' }, 'app.toml', held), [
+    "app.toml's [jurisdiction] country is missing: name it by its ISO 3166-1 code, FR",
+    "app.toml's [jurisdiction] subdivision is US-CA: name the state or province by its ISO 3166-2 code, the country's code first",
+    "app.toml's [jurisdiction] currency is ZZZ: name the coop's base currency by an ISO 4217 code the notary holds, EUR",
+    'app.toml\'s [jurisdiction] fiscal_year is 02-29: name the day it starts as "MM-DD", one every year has',
+  ])
+  assert.deepEqual(judged({ country: 'FR', currency: 'EUR', fiscal_year: '13-01', locality: '' }, 'app.toml', held).length, 2)
+})
+
+test('another app.toml makes its own record and base, which migrate and the libraries read alike', () => {
+  const repo = tree()
+  const other = join(repo, 'other.toml')
+  writeFileSync(other, 'coop = "Other"\nfeats = ["motion"]\ngrafts = []\n[jurisdiction]\ncountry = "CA"\nsubdivision = "CA-QC"\ncurrency = "CAD"\nfiscal_year = "04-01"\n')
+  const wrote = spawnSync(process.execPath, [tool, '--app', other, repo], { encoding: 'utf8' })
+  assert.equal(wrote.status, 0, wrote.stderr)
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, RECORD), 'utf8')), { country: 'CA', subdivision: 'CA-QC', locality: null, currency: 'CAD', fiscal_month: 4, fiscal_day: 1 })
+  for (const rel of BASES) {
+    assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const base = 'CAD'$/m)
+  }
+  assert.equal(spawnSync(process.execPath, [tool, '--check', '--app', other, repo], { encoding: 'utf8' }).status, 0)
 })

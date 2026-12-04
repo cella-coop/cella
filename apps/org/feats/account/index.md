@@ -36,6 +36,16 @@ ANC n° 2014-03, not verified on Légifrance). A capital
 account names its member by address, as text (`holder`); it has no key
 into `member`, and the `account-membership` graft checks it.
 
+The parent the members' capital accounts sit under is named by its
+account role, `paid-capital`, never by its code
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
+`account.code(role)` (`sql/016-roles.sql`) gives its code in the
+jurisdiction's chart, `1013` in France, from the feat's jurisdiction
+data, the shape in `models/jurisdiction.ts` and France's in
+`models/jurisdictions/fr.ts`, and refuses a role the data does not map.
+The grafts that keep or read capital accounts name it so; what an entry
+posts to is the journal's roles, `transaction`'s.
+
 An account marked `cash` holds the coop's money: the bank, a till. The
 chart says which accounts are cash, and the `account-transaction` graft
 reads the flag to keep money from leaving one except through the writes

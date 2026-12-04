@@ -408,10 +408,11 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arra
 # Inès, employed, no member and in Web alone, reads Web's and the
 # statutes she would join under, and not Marketing's. A mandate for a
 # power that reads a feat's rows reads them by its scope beside them.
-# They are Lanterne's own, no default of the form.
+# The first takes the form's default, which every coop founded on the
+# form reads by; the assembly's and open books are Lanterne's own.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle" }
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle", takes = "scop-sarl-fr:read" }
 
 [[motion.action]]
 kind = "policy"

@@ -1,7 +1,7 @@
 -- The SCOP SARL in France: a société coopérative et participative that is
 -- a société à responsabilité limitée à capital variable, and its default
--- policies, in its order: the procedures, the participant's mandates, the
--- assembly's collective mandates, the rights, and the law's floors on the
+-- policies, in its order: the procedures, the participant's mandates, its
+-- reading among them, the assembly's collective mandates, the rights, and the law's floors on the
 -- surplus. Each names the law it states, by its article, or none where it
 -- is cella's practice. Every source is the building lane's reading of loi
 -- n° 47-1775, loi n° 78-763, the Code de commerce and the GDPR, not
@@ -32,6 +32,9 @@ SELECT policy.offer('scop-sarl-fr', 'propose', 'mandate',
   NULL, NULL, NULL);
 SELECT policy.offer('scop-sarl-fr', 'discuss', 'mandate',
   'The {role: participant} role holds {power: discuss}, to discuss the circle''s motions, write in its channel and draw up its meetings'' agendas',
+  NULL, NULL, NULL);
+SELECT policy.offer('scop-sarl-fr', 'read', 'mandate',
+  'The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle',
   NULL, NULL, NULL);
 SELECT policy.offer('scop-sarl-fr', 'admit-member', 'mandate',
   'The {circle: ag} circle holds {power: admit-member}, to admit members, by motion',

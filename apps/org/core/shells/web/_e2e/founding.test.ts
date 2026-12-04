@@ -18,9 +18,9 @@ import pg from 'pg'
 import { profile } from '@cella/org-person/api'
 import { vote } from '@cella/org-motion/api'
 import { fixture, signer } from '@cella/org-sign'
-import { install } from '@cella/org-circle/api'
 import { close, found, propose } from '@cella/org-graft-membership-motion/api'
-import type { Deps } from '@cella/org-db'
+import { done, type Deps } from '@cella/org-db'
+import { reacting } from '../src/lib/server/slices.ts'
 import { cella } from './cluster.ts'
 import { folded, tables, unfold } from './fold.ts'
 import { reader } from './lanterne.ts'
@@ -196,14 +196,12 @@ test('the assembly, which installed nothing at its founding, installs the financ
     assert.equal(voted.state, 'settled', (voted as { reason?: string }).reason)
   }
   await on('2026-10-16')
-  const closed = await close({ motion }, reading())
+  // The close carries its install, `install` citing the motion, which the
+  // founders read by the form's default `read`, every seat its own circle's.
+  const closed = await close({ motion }, reacting(reading()))
   assert.equal(closed.state, 'settled', (closed as { reason?: string }).reason)
-  // The close carries its install as `carried` writes it, `install` citing
-  // the motion; written here as su reads the motion passed, since the
-  // fresh scope grants its founders no read of its motions.
-  assert.equal((await one<{ passes: boolean }>('SELECT (motion.tally($1)).passes', [motion])).passes, true)
-  const out = await install({ names: 'finance', motion }, reading())
-  assert.equal(out.state, 'settled', (out as { reason?: string }).reason)
+  const then = done('motion:motion:close', closed).then
+  assert.deepEqual(then.map((d) => `${d.op} ${d.state}`), ['circle:circle:install settled'])
   assert.deepEqual(await installed(), ['account', 'bill', 'returns', 'transaction'])
   const entry = await one<{ p: { names: string; feats: string[]; was: string[] } }>(
     `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:install'`,

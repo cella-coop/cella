@@ -32,19 +32,36 @@ $$;
 CREATE TRIGGER held BEFORE INSERT OR UPDATE OF holder ON account.account
   FOR EACH ROW EXECUTE FUNCTION account_membership.held();
 
--- account:account:freeze, account:own:freeze — a member who leaves has
--- their capital frozen until it is repaid, by the freeze that follows
--- their exclusion or their withdrawal: the holder is a member who has
--- left, so no active member's capital is frozen; their own freeze, one who
--- left by their own withdrawal, so an excluded member's capital is frozen
--- only through the motion that excluded them.
+-- Each guard's WHENs are account-membership's rules,
+-- ts/src/models/rules.ts, compiled by its driver;
+-- ts/_tests/conformance.test.ts holds them equal.
+
+-- account:account:freeze — a member who leaves has their capital frozen
+-- until it is repaid, by the freeze that follows their exclusion or their
+-- withdrawal: the holder is a member who has left, so no active member's
+-- capital is frozen.
 CREATE FUNCTION account_membership.freezes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN m.address IS NULL THEN coalesce(p.holder, 'no one') || ' is no member'
     WHEN m.status <> 'exited' THEN m.address || ' is ' || m.status || ': only the capital of a member who left is frozen'
-    WHEN cella.action() = 'account:own:freeze' AND m.exit IS DISTINCT FROM 'withdrew'
+  END
+  FROM (SELECT payload ->> 'holder' AS holder) p
+  LEFT JOIN membership.member m ON m.address = p.holder;
+END;
+
+-- account:own:freeze — the same, and the holder left by their own
+-- withdrawal, so an excluded member's capital is frozen only through the
+-- motion that excluded them. Each command has its guard, so a rule judges
+-- the commands it names, and no guard reads which one it judges.
+CREATE FUNCTION account_membership.freezes_own(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN m.address IS NULL THEN coalesce(p.holder, 'no one') || ' is no member'
+    WHEN m.status <> 'exited' THEN m.address || ' is ' || m.status || ': only the capital of a member who left is frozen'
+    WHEN m.exit IS DISTINCT FROM 'withdrew'
       THEN 'the holder left by exclusion, not by their own withdrawal: their capital is frozen by account:account:freeze, citing the motion that excluded them'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
@@ -53,7 +70,7 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('account:account:freeze', 'account_membership.freezes(jsonb)', 'account-membership'),
-  ('account:own:freeze', 'account_membership.freezes(jsonb)', 'account-membership');
+  ('account:own:freeze', 'account_membership.freezes_own(jsonb)', 'account-membership');
 
 -- Each member's capital: their shares at the share's value, the account
 -- that holds it, whether it is frozen, and what they may draw.

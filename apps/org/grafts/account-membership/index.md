@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -59,12 +59,23 @@ does moving a departing one's capital to what is owed them, so both are
 
 ## Guards
 
-- `account_membership.freezes`, on `account:account:freeze` and
-  `account:own:freeze`: the holder
-  is a member who has left, so no active member's capital is frozen; on
-  `account:own:freeze`, one who left by their own withdrawal (`exit` is
-  `withdrew`), so an excluded member's capital is frozen only through
-  the motion that excluded them.
+- `account_membership.freezes`, on `account:account:freeze`: the holder
+  is a member who has left, so no active member's capital is frozen.
+- `account_membership.freezes_own`, on `account:own:freeze`: the same,
+  and the holder left by their own withdrawal (`exit` is `withdrew`), so
+  an excluded member's capital is frozen only through the motion that
+  excluded them.
+
+Each guard's conditions are account-membership's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order; each command has its guard, so a rule judges
+the commands it names and no guard reads which one it judges. The
+driver, `ts/src/drivers/rules.ts`, lists both with the columns their
+rules read, and `ts/_tests/conformance.test.ts` (`cella test conformance
+account-membership`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Tests
 
@@ -72,8 +83,7 @@ does moving a departing one's capital to what is owed them, so both are
 freeze settles for a member who left, every account they hold frozen
 and no other, and is refused for an active member; no trigger on
 `membership.member` freezes an account, so an exit alone leaves it
-open until the freeze. A guard reads the action it judges only while
-the notary judges it, so the member's own freeze, which settles for one
+open until the freeze. The member's own freeze, which settles for one
 who withdrew and is refused for one excluded, before the exclusion's
 freeze or after it, is the capital scenario's (`cella test e2e
 capital`).

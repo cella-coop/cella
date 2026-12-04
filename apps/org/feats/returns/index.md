@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -264,6 +264,24 @@ Terms and a distribution each keep a body, its free-form discussion, a Loro snap
   and no year they would govern is approved; `returns.copies`, on the
   same op, that they are what the rule marks, from the year it applies
   in.
+
+Each guard's conditions are returns' rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+the order its guards try them; `returns.drafts`' too, on
+`returns:distribution:draft`. What a split's shares and parts hold
+against its surplus and art. 33's floors, which terms govern a year,
+whether a worker has a part and whether a year the terms would govern
+is approved read several records, and terms' weights are percents in
+hundredths where a rule reads whole numbers: those are `sqlOnly`. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard returns
+registers: its five with the columns their rules read; `divides`
+`sqlOnly`, every condition of it over the terms and the parts, and
+`copies` `sqlOnly`, no `SELECT CASE`, over the rule's policy; and each
+body's three `sqlOnly`. `core/ts/_tests/conformance.test.ts` (`cella
+test conformance returns`) holds each guard's `WHEN`s equal to its
+rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Folds
 

@@ -34,10 +34,10 @@ const refusal = async (sql: string) => {
 }
 
 test('each role is France\'s code, as SQL and a handler read it from the build\'s data', async () => {
-  assert.deepEqual(Object.keys(fr.codes).sort(), [...roles].sort())
+  assert.deepEqual(Object.keys(fr.FR.codes).sort(), [...roles].sort())
   const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, transaction.code(r) AS code FROM unnest($1::text[]) r', [roles])
-  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), fr.codes)
-  assert.deepEqual(await codes(db, roles), fr.codes)
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), fr.FR.codes)
+  assert.deepEqual(await codes(db, roles), fr.FR.codes)
   assert.deepEqual(await codes(db, ['supplier', 'bank']), { supplier: '401', bank: '512' })
 })
 

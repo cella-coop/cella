@@ -72,6 +72,9 @@ export interface Declaration<V extends string = string> {
   states: readonly Status<V>[]
   // Each move by the id of the command that makes it.
   moves: Moves<V>
+  // The statuses whose record is edited in place: an update leaving it
+  // in one is declared, and no move.
+  editable: readonly V[]
   // The rules over the record before the write: it is in a status the
   // command moves from. Decide previews by them.
   before: Rule[]
@@ -111,7 +114,7 @@ export function lifecycle<
   const C extends string,
   const T extends readonly [Status, ...Status[]],
   const M extends Moves<T[number]['value']>,
->(def: { column: C; states: T; moves: M }): Lifecycle<T[number]['value'], T, M, FieldOf<C>> {
+>(def: { column: C; states: T; moves: M; editable?: readonly T[number]['value'][] }): Lifecycle<T[number]['value'], T, M, FieldOf<C>> {
   type V = T[number]['value']
   type F = FieldOf<C>
   const [table, field] = def.column.split('.')
@@ -142,6 +145,12 @@ export function lifecycle<
       }
     }
   }
+  const editable: readonly V[] = def.editable ?? []
+  for (const v of editable) {
+    if (!values.includes(v)) {
+      throw new Error(`${def.column} edits ${v} in place, which it does not declare`)
+    }
+  }
   const move = (op: string): Move => {
     const m = moves[op]
     if (!m) {
@@ -168,6 +177,7 @@ export function lifecycle<
     column: def.column,
     states: def.states,
     moves: def.moves,
+    editable,
     before,
     after(op: string): Rule {
       const m = move(op)

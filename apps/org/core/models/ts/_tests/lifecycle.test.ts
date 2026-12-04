@@ -118,3 +118,19 @@ test('a lifecycle refuses a status it does not declare, one declared twice, none
   assert.throws(() => lifecycle({ column: 'x.status', states, moves: { 'x:x:make': { from: [], to: 'a' } } }), /no move/)
   assert.throws(() => lifecycle({ column: 'status', states, moves: go }), /<table>.<column>/)
 })
+
+test('a status edited in place is declared, none by default, and one the lifecycle does not declare is refused', () => {
+  assert.deepEqual(task.editable, [])
+  const drafted = lifecycle({
+    column: 'note.status',
+    states: [{ value: 'draft', category: 'unstarted' }, { value: 'sent', category: 'completed' }],
+    moves: { 'note:note:send': { from: ['draft'], to: 'sent' } },
+    editable: ['draft'],
+  })
+  assert.deepEqual(drafted.editable, ['draft'])
+  assert.ok(!drafted.allows('draft', 'draft'))
+  assert.throws(
+    () => lifecycle({ column: 'note.status', states: drafted.states, moves: drafted.moves, editable: ['gone' as 'draft'] }),
+    /note.status edits gone in place, which it does not declare/,
+  )
+})

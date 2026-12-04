@@ -10,6 +10,8 @@ import { against as billAgainst } from '@cella/org-bill/api'
 import * as bill from '@cella/org-bill/models'
 import { against as membershipAgainst } from '@cella/org-membership/api'
 import * as membership from '@cella/org-membership/models'
+import { against as proposalAgainst } from '@cella/org-proposal/api'
+import * as proposal from '@cella/org-proposal/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -42,14 +44,14 @@ export async function unfold(db: string): Promise<void> {
   await c.end()
 }
 
-// Replay equality (architecture.md, "Replay equality"): expense's, bill's
-// and membership's state, each evolved from `db`'s log by its model and
-// compared, row for row, with its fold, `into`, `<db>_fold` as `folded`
-// makes it unless named: how many expenses, bills and memberships it
-// evolved, and each way the fold differs. A member's shares an extender
+// Replay equality (architecture.md, "Replay equality"): expense's, bill's,
+// membership's and proposal's state, each evolved from `db`'s log by its
+// model and compared, row for row, with its fold, `into`, `<db>_fold` as
+// `folded` makes it unless named: how many expenses, bills, memberships
+// and proposals it evolved, and each way the fold differs. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out.
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -59,13 +61,15 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
     const expenses = replay(log, base)
     const bills = bill.replay(log, base)
     const memberships = membership.replay(log)
+    const proposals = proposal.replay(log)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
       ...(await against(fold, expenses)),
       ...(await billAgainst(fold, bills)),
       ...(await membershipAgainst(fold, memberships, credited)),
+      ...(await proposalAgainst(fold, proposals)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, differ }
+    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

@@ -1683,14 +1683,16 @@ it from the build's `app.toml`, its `[jurisdiction]`, into
 libraries' `base`; `cella migrate` writes it into the database as soon as
 core makes its table, before any feat's migration. No command writes it
 and no entry carries it, so a fold's database holds the one its build
-names, and a coop changes it by a rebuild: `cella migrate` refuses a
-changed record where the log holds entries. Lanterne's is France, the euro and a
+names. A database keeps the record it was made with, written in the run
+that makes its table, before any write could read it: a coop changes it
+by a rebuild, and `cella migrate` refuses a build naming another. Lanterne's is France, the euro and a
 calendar year.
 
 - *enforced* (`cella check registry`, `cella migrate`): a build names its
-  jurisdiction, with a country, a base currency the notary holds and a
-  fiscal year every year starts; a database whose log holds entries keeps
-  its own.
+  jurisdiction, with a country and any state or province in ISO 3166's
+  form (which codes ISO assigned, no check reads), a base currency the
+  notary holds and a fiscal year every year starts; a database keeps the
+  one it was made with.
 
 ### Priority markets
 

@@ -206,12 +206,13 @@ if (republish) {
 // base currency and its fiscal year: written from the record `cella
 // registry` made from the build's `app.toml`, `[jurisdiction]`
 // (`core/notary/jurisdiction.json`), so the database holds the
-// jurisdiction its shell was built for. It is written as soon as core's
-// migration makes its table, before any migration after it, since a
-// feat's may read the base currency. A database whose log holds entries
-// keeps the record it has: one the build changes is refused, since a coop
-// changes its jurisdiction by a rebuild, `cella db reset`, until it can
-// carry its documents across.
+// jurisdiction its shell was built for. It is written once, in the run
+// whose core migration makes its table, before any migration after it,
+// since a feat's may read the base currency, and before any write could
+// read it, since the table is not there for one until this run commits.
+// A database keeps the record it was made with: a build naming another
+// is refused, since a coop changes its jurisdiction by a rebuild,
+// `cella db reset`, until it can carry its documents across.
 let written = false
 async function jurisdiction() {
   if (written || !(await db.query(`SELECT to_regclass('cella.jurisdiction') AS t`)).rows[0].t) {
@@ -223,32 +224,19 @@ async function jurisdiction() {
     await fail('no core/notary/jurisdiction.json: run `cella registry` to make it from app.toml')
   }
   const j = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
-  // A write that read the record holds it until it commits, and one that
-  // would read it waits on this run: so the log read below holds every
-  // entry made under the record it compares.
-  await db.query('LOCK TABLE cella.jurisdiction IN ACCESS EXCLUSIVE MODE')
-  const was = (await db.query('SELECT country, subdivision, locality, currency, fiscal_month, fiscal_day FROM cella.jurisdiction')).rows[0]
   const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day']
-  if (was && fields.every((k) => (was[k] === null ? null : String(was[k])) === (j[k] === null ? null : String(j[k])))) {
+  const was = (await db.query(`SELECT ${fields.join(', ')} FROM cella.jurisdiction`)).rows[0]
+  const text = (v) => (v === null || v === undefined ? null : String(v))
+  if (was) {
+    if (fields.some((k) => text(was[k]) !== text(j[k]))) {
+      const shown = (r) => fields.map((k) => text(r[k])).filter(Boolean).join(' ')
+      await fail(`this database holds another jurisdiction (${shown(was)}) than the build names (${shown(j)}): a coop changes its jurisdiction by a rebuild, \`cella db reset\``)
+    }
     return
-  }
-  // A write appending to the log, whether or not it read the record, is
-  // waited on before the log is read, and none appends until this run
-  // commits.
-  const logged = (await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t
-  if (logged) {
-    await db.query('LOCK TABLE cella.log IN SHARE MODE')
-  }
-  if (was && logged && (await db.query('SELECT EXISTS (SELECT FROM cella.log) AS e')).rows[0].e) {
-    await fail(`the build names another jurisdiction (${j.country}, ${j.currency}) than this database's (${was.country}, ${was.currency}), whose log holds entries: a coop changes its jurisdiction by a rebuild, \`cella db reset\``)
   }
   try {
     await db.query(
-      `INSERT INTO cella.jurisdiction (country, subdivision, locality, currency, fiscal_month, fiscal_day)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (one) DO UPDATE SET country = EXCLUDED.country, subdivision = EXCLUDED.subdivision,
-         locality = EXCLUDED.locality, currency = EXCLUDED.currency,
-         fiscal_month = EXCLUDED.fiscal_month, fiscal_day = EXCLUDED.fiscal_day`,
+      `INSERT INTO cella.jurisdiction (${fields.join(', ')}) VALUES ($1, $2, $3, $4, $5, $6)`,
       fields.map((k) => j[k]),
     )
   } catch (e) {

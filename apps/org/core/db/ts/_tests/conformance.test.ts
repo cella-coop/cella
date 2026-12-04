@@ -142,3 +142,26 @@ END;`
   // So is one whose NULL is cast or in parentheses.
   assert.deepEqual(caseWhens(records.replace('THEN NULL', 'THEN (NULL::text)'), 'x.records')?.[1], "e.status <> 'draft' THEN NULL")
 })
+
+test('a guard that names its own rules is held to those alone, beside another on its command', () => {
+  const amounts = `
+CREATE FUNCTION x.amounts(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN x.amount < 0 THEN 'below none'
+  END
+  FROM (SELECT (payload ->> 'amount')::bigint AS amount) x;
+END;
+`
+  const record = rules.slice(0, 3)
+  const amount = rules.slice(3)
+  const both: Guard<S>[] = [
+    { fn: 'x.submits', on: ['x:y:submit'], columns, rules: record },
+    { fn: 'x.amounts', on: ['x:y:submit'], columns, rules: amount },
+  ]
+  const once = sql.replace("    WHEN x.amount < 0 THEN 'below none'\n", '')
+  assert.deepEqual(unheld(once + amounts, rules, both), [])
+  assert.match(unheld(sql + amounts, rules, both).join('\n'), /x\.submits on x:y:submit has 4 WHENs, and 3 rules judge it/)
+  assert.match(unheld(once, rules, [both[0]]).join('\n'), /"below none" judges x:y:submit, which no guard from rules runs/)
+})

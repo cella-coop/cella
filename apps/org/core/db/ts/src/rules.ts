@@ -164,9 +164,11 @@ export function compiled<S>(e: Expr, columns: Columns<S>): string {
 // and the columns its rules read there. Its `WHEN`s are its rules on
 // those commands, compiled in their order: each rule's, or, for a rule
 // marked `sqlOnly`, one its SQL writes by hand; a rule marked `tsOnly`
-// has none. A guard SQL alone writes, not as a `CASE` of `WHEN`s over its
-// rules, is listed `sqlOnly` whole, with why.
-export type Guard<S = Record<string, unknown>> = { fn: string; on: readonly string[]; columns: Columns<S> } | { fn: string; sqlOnly: string }
+// has none. Where another guard of the slice judges one of its commands
+// too, it names its own `rules`, and is held to those alone. A guard SQL
+// alone writes, not as a `CASE` of `WHEN`s over its rules, is listed
+// `sqlOnly` whole, with why.
+export type Guard<S = Record<string, unknown>> = { fn: string; on: readonly string[]; columns: Columns<S>; rules?: readonly Declared[] } | { fn: string; sqlOnly: string }
 
 // The `WHEN`s of a guard on `op`, in order: each rule judging it,
 // compiled, or null where a rule marked `sqlOnly` has its `WHEN` written

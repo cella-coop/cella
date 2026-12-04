@@ -142,8 +142,8 @@ export function unlisted(registered: readonly { op: string; fn: string }[], guar
 
 // What is wrong between a slice's guards, as its migrations `sql` make
 // them, and its rules: each guard from rules has, on each command it
-// judges, its rules' `WHEN`s, compiled, in order, a `sqlOnly` rule's
-// written by hand at its place; a guard listed `sqlOnly` says why; and
+// judges, its rules' `WHEN`s (those it names, where it names its own),
+// compiled, in order, a `sqlOnly` rule's written by hand at its place; a guard listed `sqlOnly` says why; and
 // each command a rule judges, but one marked `tsOnly`, is one a guard
 // from rules runs.
 export function unheld(sql: string, rules: readonly Declared[], guards: readonly Guard<Any>[]): string[] {
@@ -161,7 +161,7 @@ export function unheld(sql: string, rules: readonly Declared[], guards: readonly
       continue
     }
     for (const op of g.on) {
-      const compiled = whens(rules, op, g.columns)
+      const compiled = whens(g.rules ?? rules, op, g.columns)
       if (compiled.length !== written.length) {
         problems.push(`${g.fn} on ${op} has ${written.length} WHENs, and ${compiled.length} rules judge it`)
         continue
@@ -175,10 +175,12 @@ export function unheld(sql: string, rules: readonly Declared[], guards: readonly
       })
     }
   }
-  const run = new Set(ruled.flatMap((g) => g.on))
+  // A rule runs on a command where a guard from rules judges it and
+  // names its own rules among them, or names none.
+  const runs = (r: Declared, op: string) => ruled.some((g) => g.on.includes(op) && (!g.rules || g.rules.includes(r)))
   for (const r of rules) {
     if (isSqlOnly(r) || r.tsOnly === undefined) {
-      problems.push(...r.on.filter((op) => !run.has(op)).map((op) => `the rule "${r.refuse.reason}" judges ${op}, which no guard from rules runs`))
+      problems.push(...r.on.filter((op) => !runs(r, op)).map((op) => `the rule "${r.refuse.reason}" judges ${op}, which no guard from rules runs`))
     }
   }
   return problems
@@ -256,7 +258,7 @@ export async function disagreeing<S extends object>(
   const columns = guard.columns as Columns<Any>
   for (const op of guard.on) {
     const judged = states(op) as readonly Any[]
-    const mine = rules.filter((r): r is Rule => !isSqlOnly(r) && r.tsOnly === undefined && r.on.includes(op))
+    const mine = (guard.rules ?? rules).filter((r): r is Rule => !isSqlOnly(r) && r.tsOnly === undefined && r.on.includes(op))
     if (!mine.length) {
       problems.push(`${guard.fn} on ${op}: no rule compiles to its SQL; list the guard sqlOnly`)
       continue

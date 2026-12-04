@@ -282,14 +282,29 @@ test('each installed slice\'s data for the record\'s country is the data migrate
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)
   assert.match(stale.stderr, /apps\/org\/core\/notary\/jurisdiction-data\.json is not what apps\/org\/app\.toml makes/)
-  // A file that imports at run time, or exports what is no plain data, is
-  // refused, naming it.
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import { x } from './x.ts'\n\nexport default { codes: x }\n")
-  const importing = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
-  assert.equal(importing.status, 1)
-  assert.match(importing.stderr, /apps\/org\/feats\/task\/core\/ts\/src\/models\/jurisdictions\/fr\.ts imports at run time: jurisdiction data is plain data, importing its shape's type alone/)
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', 'export default { codes: { bank: () => 512 } }\n')
-  const unplain = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
-  assert.equal(unplain.status, 1)
-  assert.match(unplain.stderr, /fr\.ts exports no plain object by default: export its data, in the shape its models declare/)
+  // The file is read, never run: anything but type imports and one
+  // default export of literals is refused, naming where.
+  const refused = [
+    ["import { x } from './x.ts'\n\nexport default { codes: x }\n", /fr\.ts:1 holds import \{ x \} from '\.\/x\.ts'/],
+    ["export default { codes: { bank: () => 512 } }\n", /fr\.ts:1 \(\) => 512 is no literal/],
+    ["export default { codes: { bank: String(512) } }\n", /fr\.ts:1 String\(512\) is no literal/],
+    ["export default { codes: { bank: await import('./x.ts') } }\n", /fr\.ts:1 await import/],
+    ["const bank = '512'\nexport default { codes: { bank } }\n", /fr\.ts:1 holds const bank = '512'/],
+    ["export default { codes: { ['bank']: '512' } }\n", /fr\.ts:1 \['bank'\]: '512' is no literal/],
+    ["export default { codes: { ...{ bank: '512' } } }\n", /is no literal/],
+    ["globalThis.x = 1\nexport default { codes: {} }\n", /fr\.ts:1 holds globalThis\.x = 1/],
+    ["export default ['512']\n", /fr\.ts:1 exports no object by default/],
+    ["export const codes = { bank: '512' }\n", /fr\.ts:1 holds export const codes/],
+  ]
+  for (const [text, why] of refused) {
+    write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', text)
+    const run = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+    assert.equal(run.status, 1, text)
+    assert.match(run.stderr, why, text)
+    assert.match(run.stderr, /jurisdiction data is plain data, its type imported alone and its default export literals/, text)
+  }
+  // Literals of every kind, as const or satisfying a shape, are read.
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': `x` } as const satisfies Data\n")
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')).task, { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': 'x' })
 })

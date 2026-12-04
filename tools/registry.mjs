@@ -31,7 +31,8 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { parse as parseToml } from 'smol-toml'
 
 export const CLIENT = 'apps/org/core/shells/web/src/lib/feats/registry.ts'
@@ -313,7 +314,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const app = parse(readFileSync(path, 'utf8'))
   const made = registry(read(repo), app, shown)
   made.errors.push(...judged(app.jurisdiction, shown, currencies(repo)))
-  const data = await jurisdictionData(repo, app)
+  const data = jurisdictionData(repo, app)
   made.errors.push(...data.errors)
   const currency = app.jurisdiction?.currency
   if (made.errors.length) {
@@ -426,11 +427,13 @@ function modelsOf(repo, name) {
 }
 
 // Each installed slice's data for the record's country, by slice: the
-// default export of its `models/jurisdictions/<code>.ts`, plain data, the
-// file importing nothing but types. A slice holding no file for the
-// country holds no data; a file importing anything else, or whose export
-// is no JSON object, is refused.
-export async function jurisdictionData(repo, app) {
+// default export of its `models/jurisdictions/<code>.ts`. The file is
+// read, never run: it holds type imports and one default export of
+// literals alone, strings, numbers, booleans, null, and arrays and
+// objects of them, which may be `as const` or `satisfies` its shape. A
+// slice holding no file for the country holds no data; a file holding
+// anything else is refused, naming what.
+export function jurisdictionData(repo, app) {
   const errors = []
   const data = {}
   const country = app.jurisdiction?.country
@@ -443,34 +446,95 @@ export async function jurisdictionData(repo, app) {
     if (!file || !existsSync(file)) {
       continue
     }
-    const shown = relative(repo, file)
-    if (/^\s*import\s+(?!type\b)/m.test(readFileSync(file, 'utf8'))) {
-      errors.push(`${shown} imports at run time: jurisdiction data is plain data, importing its shape's type alone`)
-      continue
+    const read = literal(relative(repo, file), readFileSync(file, 'utf8'))
+    if (read.error) {
+      errors.push(read.error)
+    } else {
+      data[name] = read.value
     }
-    const held = (await import(pathToFileURL(file).href)).default
-    if (!held || typeof held !== 'object' || Array.isArray(held) || !plain(held)) {
-      errors.push(`${shown} exports no plain object by default: export its data, in the shape its models declare`)
-      continue
-    }
-    data[name] = held
   }
   return { errors, data }
 }
 
-// Whether a value is JSON as it stands: strings, finite numbers, booleans,
-// null, and arrays and plain objects of them.
-function plain(v) {
-  if (v === null || typeof v === 'string' || typeof v === 'boolean') {
-    return true
+// What a data file's source exports by default, read from its syntax, or
+// why it is no plain data.
+export function literal(shown, text) {
+  const ts = createRequire(import.meta.url)('typescript')
+  const sf = ts.createSourceFile(shown, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const at = (node) => `${shown}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`
+  const plain = ': jurisdiction data is plain data, its type imported alone and its default export literals'
+  let value
+  let found = false
+  for (const st of sf.statements) {
+    if (ts.isImportDeclaration(st) && st.importClause?.isTypeOnly) {
+      continue
+    }
+    if (ts.isTypeAliasDeclaration(st) || ts.isInterfaceDeclaration(st)) {
+      continue
+    }
+    if (ts.isExportAssignment(st) && !st.isExportEquals && !found) {
+      found = true
+      const read = valueOf(ts, st.expression)
+      if (read.bad) {
+        return { error: `${at(read.bad)} ${read.bad.getText(sf).slice(0, 40)} is no literal${plain}` }
+      }
+      if (!read.value || typeof read.value !== 'object' || Array.isArray(read.value)) {
+        return { error: `${at(st)} exports no object by default${plain}` }
+      }
+      value = read.value
+      continue
+    }
+    return { error: `${at(st)} holds ${st.getText(sf).split('\n')[0].slice(0, 40)}${plain}` }
   }
-  if (typeof v === 'number') {
-    return Number.isFinite(v)
+  return found ? { value } : { error: `${shown} exports no object by default${plain}` }
+}
+
+// A literal expression's value, or the node that is none.
+function valueOf(ts, node) {
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) {
+    return valueOf(ts, node.expression)
   }
-  if (Array.isArray(v)) {
-    return v.every(plain)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return { value: node.text }
   }
-  return typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(plain)
+  if (ts.isNumericLiteral(node)) {
+    return { value: Number(node.text) }
+  }
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand)) {
+    return { value: -Number(node.operand.text) }
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
+    return { value: node.kind === ts.SyntaxKind.TrueKeyword }
+  }
+  if (node.kind === ts.SyntaxKind.NullKeyword) {
+    return { value: null }
+  }
+  if (ts.isArrayLiteralExpression(node)) {
+    const out = []
+    for (const e of node.elements) {
+      const read = valueOf(ts, e)
+      if (read.bad) {
+        return read
+      }
+      out.push(read.value)
+    }
+    return { value: out }
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    const out = {}
+    for (const prop of node.properties) {
+      if (!ts.isPropertyAssignment(prop) || !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name))) {
+        return { bad: prop }
+      }
+      const read = valueOf(ts, prop.initializer)
+      if (read.bad) {
+        return read
+      }
+      out[prop.name.text] = read.value
+    }
+    return { value: out }
+  }
+  return { bad: node }
 }
 
 // The record as `cella migrate` reads it.

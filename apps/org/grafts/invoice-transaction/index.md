@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -49,6 +49,16 @@ assembly's, unless the write that makes it names another.
   `invoice_transaction.voided`, on `invoice:invoice:void`: the invoice has
   a posting for the event, dated on the issue or the void, whose lines are
   exactly the event's.
+
+Neither guard's condition is a rule ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+each reads several records, the posting, its entry and its lines against
+the event's, and returns `invoice_transaction.unposted`, no `SELECT
+CASE`. So `ts/src/models/rules.ts` declares none, the driver,
+`ts/src/drivers/rules.ts`, lists both `sqlOnly`, with why, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+invoice-transaction`) holds that every guard the graft registers is
+listed.
 
 Payments are confluent and carry no guard; that their entry lands in an
 open period is `account-transaction`'s trigger.

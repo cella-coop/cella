@@ -1246,6 +1246,9 @@ importers:
       '@cella/org-invoice':
         specifier: workspace:*
         version: link:../../../feats/invoice/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-transaction':
         specifier: workspace:*
         version: link:../../../feats/transaction/core/ts

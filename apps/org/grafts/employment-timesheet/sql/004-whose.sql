@@ -4,17 +4,25 @@
 DROP TRIGGER worker ON timesheet.entry;
 DROP FUNCTION employment_timesheet.whose();
 
+-- Its guard's WHENs are employment-timesheet's rules,
+-- ts/src/models/rules.ts, compiled by its driver;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- timesheet:entry:log — whose time an entry is, where it is a worker's:
 -- theirs on a day of their employment, never before their hire nor after
--- they leave. An entry of no worker's, a member's who is not employed, is
--- membership-timesheet's to judge.
+-- they leave, as `employment.employed` reads the worker's one row. An
+-- entry of no worker's, a member's who is not employed, is
+-- membership-timesheet's to judge: no worker, no start, and the WHEN is
+-- unknown, as it is for an entry that names no day.
 CREATE FUNCTION employment_timesheet.whose(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT p.member || ' is not employed on ' || p.day::text || ': a worker logs time while employed'
+  SELECT CASE
+    WHEN w.start > p.day OR w.until IS NOT NULL AND w.until < p.day
+      THEN p.member || ' is not employed on ' || p.day::text || ': a worker logs time while employed'
+  END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) p
-  WHERE EXISTS (SELECT FROM employment.worker w WHERE w.address = p.member)
-    AND NOT employment.employed(p.member, p.day);
+  LEFT JOIN employment.worker w ON w.address = p.member;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
@@ -22,6 +22,17 @@ months by name. Declared by `timesheet`.
 
 The graft has no action of its own: logging, correcting, submitting and
 approving are the timesheet feat's.
+
+The guard's condition is employment-timesheet's rule, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+day falls between the worker's start and their last day, if any, read
+from the worker's one row; where no worker is named there is no start,
+the rule is unknown and refuses nothing. The driver,
+`ts/src/drivers/rules.ts`, lists the guard with the columns its rule
+reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
+employment-timesheet`) holds its `WHEN` equal to the rule compiled, and
+refusing and allowing as `decide` does over generated states.
 
 ## Tests
 

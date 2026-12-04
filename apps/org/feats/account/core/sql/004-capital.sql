@@ -17,6 +17,10 @@ CREATE TRIGGER stays_frozen BEFORE UPDATE OF frozen ON account.account
 GRANT INSERT ON account.account TO cella_app;
 GRANT UPDATE (frozen) ON account.account TO cella_app;
 
+-- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- account:account:freeze — the accounts the payload names are exactly
 -- those the holder holds, each frozen: the write froze every one. That the
 -- holder left is account-membership's guard.
@@ -25,7 +29,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.holder IS NULL THEN 'a freeze names whose accounts it freezes'
-    WHEN EXISTS (SELECT FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen)
+    WHEN (SELECT count(*) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) <> 0
       THEN (SELECT min(a.code) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) || ', held by ' || p.holder || ', is not frozen'
     WHEN coalesce((SELECT array_agg(a.code ORDER BY a.code) FROM account.account a WHERE a.holder = p.holder), '{}')
       IS DISTINCT FROM coalesce((SELECT array_agg(c ORDER BY c) FROM jsonb_array_elements_text(payload -> 'accounts') c), '{}')

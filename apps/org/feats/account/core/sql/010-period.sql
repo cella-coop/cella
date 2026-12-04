@@ -1,3 +1,7 @@
+-- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- account:period:open — the write opened the period, and the books' months
 -- follow one another with no gap, as they close one after another: the
 -- month opened is the one after the latest, or before the first. Opening

@@ -72,6 +72,10 @@ BEGIN
 END
 $$;
 
+-- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but the one it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 CREATE OR REPLACE FUNCTION account.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

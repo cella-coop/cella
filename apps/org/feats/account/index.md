@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -298,6 +298,22 @@ A period, capital terms and an account each keep a body, its free-form discussio
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
   the holder, or the member, the payload names is the actor. That they
   left by their own withdrawal is the grafts' guards'.
+
+Each guard's conditions are account's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
+`account.owns`, a second guard on `account:own:freeze`, holds its own
+list, `owning`. The periods still open before a month and a holder's
+accounts left unfrozen are counts a rule reads, as are the periods the
+books hold against the months they span. That a freeze names exactly
+the accounts its holder holds reads them all, and that terms are what
+their rule marks reads the policy register: both are `sqlOnly`. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard account
+registers, its five with the columns their rules read and its three
+bodies' three each `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+(`cella test conformance account`) holds each guard's `WHEN`s equal
+to its rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Folds
 

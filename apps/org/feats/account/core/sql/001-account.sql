@@ -46,6 +46,10 @@ $$;
 CREATE TRIGGER stays_closed BEFORE UPDATE OF circle, month, closed ON account.period
   FOR EACH ROW EXECUTE FUNCTION account.stays_closed();
 
+-- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- account:period:close — the write closed the period on the verdict date,
 -- after it ended, and after the period before it.
 CREATE FUNCTION account.closes(payload jsonb) RETURNS text
@@ -55,7 +59,7 @@ BEGIN ATOMIC
     WHEN p.month IS NULL THEN 'no period ' || coalesce(x.month, 'is named')
     WHEN p.closed IS DISTINCT FROM cella.verdict_date() THEN p.month || ' was not closed by this write'
     WHEN p.closed < account.period_end(p.month) THEN p.month || ' runs until ' || to_char(account.period_end(p.month) - 1, 'YYYY-MM-DD')
-    WHEN EXISTS (SELECT FROM account.period q WHERE q.month < p.month AND q.closed IS NULL)
+    WHEN (SELECT count(*) FROM account.period q WHERE q.month < p.month AND q.closed IS NULL) <> 0
       THEN p.month || ' closes after ' || (SELECT min(q.month) FROM account.period q WHERE q.month < p.month AND q.closed IS NULL)
   END
   FROM (SELECT payload ->> 'month' AS month) x

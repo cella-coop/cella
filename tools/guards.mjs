@@ -69,7 +69,6 @@ export const pending = new Set([
   'returns-timesheet',
   'returns-transaction',
   'task',
-  'timesheet',
   'transaction',
 ])
 

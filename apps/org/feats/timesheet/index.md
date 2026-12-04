@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -102,6 +102,23 @@ the month is approved: an entry typed too high is lowered, to none where
 none was worked, and the log keeps what it was logged as and each
 correction; time missed is an entry of its own. Once the month is
 approved its entries stand, and correcting one then is not built.
+
+Each guard's conditions are timesheet's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): an
+entry is its worker's own, on a day that has come; a month is
+submitted by its member, the write submitting it, with time in it; it
+is approved, by the write's actor on the verdict date, by someone other
+than its member, once it is over; and an entry is corrected by its
+worker. The guards stay hand-written SQL, the authority, and say the
+refusal's words; the driver, `core/ts/src/drivers/rules.ts`, lists
+each guard timesheet registers, its four with the columns their rules
+read and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+(`cella test conformance timesheet`) holds each guard's `WHEN`s equal
+to its rules compiled, and refusing and allowing as `decide` does over
+generated states. The triggers, that an entry has time, lowers it alone
+and goes into no approved month, and that a month stays approved, stay
+SQL's: they are no guard.
 
 ## Schema
 

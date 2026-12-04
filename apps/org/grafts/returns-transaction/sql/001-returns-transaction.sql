@@ -1,10 +1,12 @@
 CREATE SCHEMA returns_transaction;
 
--- A distribution posts its split: the year's result (120) debited by the
--- surplus, and each share credited to where it goes, for a French SCOP's
--- chart: the work share to what the workers are owed (424), the legal
--- reserve (1061), the development fund, an indivisible reserve (1068),
--- and the interest on capital to what the members are owed (457).
+-- A distribution posts its split, each role to its code in the
+-- jurisdiction's chart (`transaction.code`): the year's result
+-- (`result`, 120 in France) debited by the surplus, and each share
+-- credited to where it goes: the work share to what the workers are owed
+-- (`work-share`, 424), the legal reserve (`legal-reserve`, 1061), the
+-- development fund, an indivisible reserve (`reserves`, 1068), and the
+-- interest on capital to what the members are owed (`interest-due`, 457).
 CREATE TABLE returns_transaction.distribution (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   distribution text PRIMARY KEY,
@@ -15,22 +17,23 @@ CREATE FUNCTION returns_transaction.lines(ref text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT '120', 'debit', cella.minor(d.surplus) FROM returns.distribution d WHERE d.id = ref
+  SELECT transaction.code('result'), 'debit', cella.minor(d.surplus) FROM returns.distribution d WHERE d.id = ref
   UNION ALL
-  SELECT CASE s.kind WHEN 'work' THEN '424' WHEN 'legal' THEN '1061' WHEN 'development' THEN '1068' ELSE '457' END,
+  SELECT transaction.code(CASE s.kind WHEN 'work' THEN 'work-share' WHEN 'legal' THEN 'legal-reserve' WHEN 'development' THEN 'reserves' ELSE 'interest-due' END),
          'credit', cella.minor(s.amount)
   FROM returns.share s WHERE s.distribution = ref;
 END;
 
--- The members' capital, all the accounts of class 101, on a day: what the
--- journal credited them up to it, less what it debited.
+-- The members' capital, every account whose code begins with the
+-- `capital` role's (101 in France), on a day: what the journal credited
+-- them up to it, less what it debited.
 CREATE FUNCTION returns_transaction.capital(day date) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
   FROM transaction.line l
   JOIN transaction.entry e ON e.id = l.entry
-  WHERE l.account LIKE '101%' AND e.date <= capital.day;
+  WHERE l.account LIKE transaction.code('capital') || '%' AND e.date <= capital.day;
 END;
 
 -- The highest the members' capital ever reached, on any day the journal
@@ -40,7 +43,7 @@ LANGUAGE sql STABLE
 RETURN coalesce((
   SELECT max(returns_transaction.capital(e.date))
   FROM transaction.entry e
-  WHERE EXISTS (SELECT FROM transaction.line l WHERE l.entry = e.id AND l.account LIKE '101%')
+  WHERE EXISTS (SELECT FROM transaction.line l WHERE l.entry = e.id AND l.account LIKE transaction.code('capital') || '%')
 ), 0);
 
 -- Its guards' WHENs are returns-transaction's rules, ts/src/models/rules.ts,
@@ -88,7 +91,7 @@ BEGIN ATOMIC
       AND (
         SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
         FROM transaction.line l
-        WHERE l.account = '1061'
+        WHERE l.account = transaction.code('legal-reserve')
       ) < returns_transaction.highest()
       THEN d.id || ' puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°)'
   END

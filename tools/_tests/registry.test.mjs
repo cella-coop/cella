@@ -13,7 +13,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { BARRELS, BASES, CLIENT, DATA, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
@@ -343,12 +343,22 @@ test('a slice\'s data is the levels the record names merged, the most specific w
   app('subdivision = "US-TX"\nlocality = "Austin"\n')
   assert.deepEqual(data(), { tax: { rate: '0', name: 'none' }, language: 'en', codes: ['1000'] })
   // The registry's view lists each level as the file writes it, and writes
-  // nothing.
+  // nothing: the tree reads the same, file by file, after every view.
+  const files = () =>
+    Object.fromEntries(
+      readdirSync(repo, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .sort()
+        .map((path) => [path, readFileSync(path, 'utf8')]),
+    )
+  const before = files()
   const view = spawnSync(process.execPath, [tool, '--view', 'US', repo], { encoding: 'utf8' })
   assert.equal(view.status, 0, view.stderr)
   assert.deepEqual(Object.keys(JSON.parse(view.stdout).task), ['US', 'US-CA', 'US-CA/San Francisco', 'US-NY'])
   assert.deepEqual(JSON.parse(spawnSync(process.execPath, [tool, '--view', 'FR', repo], { encoding: 'utf8' }).stdout), {})
   assert.match(spawnSync(process.execPath, [tool, '--view', 'us', repo], { encoding: 'utf8' }).stderr, /--view names us: name a country by its ISO 3166-1 code, FR/)
+  assert.deepEqual(files(), before)
   for (const [text, why] of [
     ["export default { US: {}, 'CA-QC': {} }\n", /us\.ts sets the level CA-QC, which is not US, a state or province of it by its ISO 3166-2 code, or a locality after either and a slash/],
     ["export default { 'US-CA': {} }\n", /us\.ts sets nothing for US itself: give the country its data whole, the levels under it what they change/],

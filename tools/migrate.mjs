@@ -224,7 +224,7 @@ async function jurisdiction() {
     await fail('no core/notary/jurisdiction.json: run `cella registry` to make it from app.toml')
   }
   const j = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
-  const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day']
+  const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day', 'rounding']
   const was = (await db.query(`SELECT ${fields.join(', ')} FROM cella.jurisdiction`)).rows[0]
   const text = (v) => (v === null || v === undefined ? null : String(v))
   if (was) {
@@ -236,7 +236,7 @@ async function jurisdiction() {
   }
   try {
     await db.query(
-      `INSERT INTO cella.jurisdiction (${fields.join(', ')}) VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO cella.jurisdiction (${fields.join(', ')}) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       fields.map((k) => j[k]),
     )
   } catch (e) {

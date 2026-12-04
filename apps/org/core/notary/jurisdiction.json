@@ -4,5 +4,6 @@
   "locality": null,
   "currency": "EUR",
   "fiscal_month": 1,
-  "fiscal_day": 1
+  "fiscal_day": 1,
+  "rounding": "half-away-from-zero"
 }

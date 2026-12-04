@@ -1,12 +1,43 @@
 -- The coop's jurisdiction record (architecture.md, "The jurisdiction
 -- record"): the law its incorporation answers to, a hierarchy of a
 -- country, a state or province within it and a locality within that,
--- with its base currency and its fiscal year. It sits in `cella`, beside
--- the currencies, since every feat's SQL may read `cella.*` and every
--- document's currency defaults to its base. It is a build input, no
--- state: `cella migrate` writes its one row from the coop's `app.toml`,
--- as it writes the catalogue, so no entry carries it and a fold's
--- database holds the same.
+-- with its base currency, its fiscal year and the mode it rounds money
+-- by. It sits in `cella`, beside the currencies, since every feat's SQL
+-- may read `cella.*` and every document's currency defaults to its base.
+-- It is a build input, no state: `cella migrate` writes its one row once,
+-- from the record `cella registry` makes of the coop's `app.toml`, so no
+-- entry carries it and a fold's database holds the same.
+
+-- Rounding by a named mode (architecture.md, "Money"): every rounding of
+-- money to a whole minor unit names its mode, and the coop's is its
+-- jurisdiction record's, never an implicit `round()`. The modes:
+-- `half-away-from-zero`, a half going away from zero, as `round()`
+-- rounds a numeric (2.5 to 3, -2.5 to -3); `half-even`, a half going to
+-- its even neighbour (2.5 to 2, 3.5 to 4); `toward-zero`, any fraction
+-- dropped; `away-from-zero`, any fraction going away from zero.
+CREATE FUNCTION cella.rounding_modes() RETURNS text[]
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+RETURN ARRAY['half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero'];
+
+-- `x` to a whole number by `mode`; a mode not among them is refused. It
+-- names the modes again, not by `cella.rounding_modes()`, so the
+-- analytics role, which has no use of `cella`, may call it from a view.
+CREATE FUNCTION cella.round(x numeric, mode text) RETURNS bigint
+LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE AS $$
+BEGIN
+  IF mode NOT IN ('half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero') THEN
+    RAISE EXCEPTION 'no rounding mode %: name one of half-away-from-zero, half-even, toward-zero, away-from-zero', mode;
+  END IF;
+  RETURN CASE mode
+    WHEN 'half-away-from-zero' THEN round(x)
+    WHEN 'half-even' THEN
+      CASE WHEN abs(x - trunc(x)) = 0.5 THEN trunc(x) + CASE WHEN mod(trunc(x), 2) = 0 THEN 0 ELSE sign(x) END ELSE round(x) END
+    WHEN 'toward-zero' THEN trunc(x)
+    ELSE sign(x) * ceil(abs(x))
+  END::bigint;
+END
+$$;
+
 CREATE TABLE cella.jurisdiction (
   one boolean PRIMARY KEY DEFAULT true CHECK (one),
   -- ISO 3166-1 alpha-2: `FR`.
@@ -23,6 +54,8 @@ CREATE TABLE cella.jurisdiction (
   -- most years, so it is refused.
   fiscal_month smallint NOT NULL DEFAULT 1,
   fiscal_day smallint NOT NULL DEFAULT 1,
+  -- The mode its money is rounded by to a whole minor unit.
+  rounding text NOT NULL DEFAULT 'half-away-from-zero' CHECK (rounding = ANY (cella.rounding_modes())),
   CHECK (fiscal_month BETWEEN 1 AND 12 AND fiscal_day >= 1
          AND fiscal_day <= extract(day FROM make_date(2001, fiscal_month, 1) + interval '1 month - 1 day'))
 );
@@ -61,4 +94,11 @@ RETURN (
        LATERAL (SELECT CASE WHEN day >= t.this THEN t.this ELSE (t.this - interval '1 year')::date END AS s) u
 );
 
-GRANT EXECUTE ON FUNCTION cella.base(), cella.fiscal_year(date) TO cella_app, cella_guards;
+-- The mode the coop rounds its money by, its record's, read as its
+-- owner as the base is.
+CREATE FUNCTION cella.rounding() RETURNS text
+LANGUAGE sql STABLE PARALLEL SAFE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+RETURN (SELECT j.rounding FROM cella.jurisdiction j);
+
+GRANT EXECUTE ON FUNCTION cella.base(), cella.fiscal_year(date), cella.rounding(), cella.round(numeric, text), cella.rounding_modes() TO cella_app, cella_guards;

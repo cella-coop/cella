@@ -233,17 +233,21 @@ test('a jurisdiction record is refused without a country, with a currency the no
     'app.toml\'s [jurisdiction] fiscal_year is 02-29: name the day it starts as "MM-DD", one every year has',
   ])
   assert.deepEqual(judged({ country: 'FR', currency: 'EUR', fiscal_year: '13-01', locality: '' }, 'app.toml', held).length, 2)
+  assert.deepEqual(judged({ country: 'FR', currency: 'EUR', rounding: 'up' }, 'app.toml', held), [
+    "app.toml's [jurisdiction] rounding is up: name one of half-away-from-zero, half-even, toward-zero, away-from-zero, or leave it out for half-away-from-zero",
+  ])
 })
 
 test('another app.toml makes its own record and base, which migrate and the libraries read alike', () => {
   const repo = tree()
   const other = join(repo, 'other.toml')
-  writeFileSync(other, 'coop = "Other"\nfeats = ["motion"]\ngrafts = []\n[jurisdiction]\ncountry = "CA"\nsubdivision = "CA-QC"\ncurrency = "CAD"\nfiscal_year = "04-01"\n')
+  writeFileSync(other, 'coop = "Other"\nfeats = ["motion"]\ngrafts = []\n[jurisdiction]\ncountry = "CA"\nsubdivision = "CA-QC"\ncurrency = "CAD"\nfiscal_year = "04-01"\nrounding = "half-even"\n')
   const wrote = spawnSync(process.execPath, [tool, '--app', other, repo], { encoding: 'utf8' })
   assert.equal(wrote.status, 0, wrote.stderr)
-  assert.deepEqual(JSON.parse(readFileSync(join(repo, RECORD), 'utf8')), { country: 'CA', subdivision: 'CA-QC', locality: null, currency: 'CAD', fiscal_month: 4, fiscal_day: 1 })
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, RECORD), 'utf8')), { country: 'CA', subdivision: 'CA-QC', locality: null, currency: 'CAD', fiscal_month: 4, fiscal_day: 1, rounding: 'half-even' })
   for (const rel of BASES) {
     assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const base = 'CAD'$/m)
+    assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const rounding = 'half-even'$/m)
   }
   assert.equal(spawnSync(process.execPath, [tool, '--check', '--app', other, repo], { encoding: 'utf8' }).status, 0)
 })

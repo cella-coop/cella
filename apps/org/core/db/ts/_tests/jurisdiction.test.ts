@@ -1,13 +1,14 @@
 // The coop's jurisdiction record, core's one row that `cella migrate`
 // writes from app.toml: its base currency is `cella.base()` and the
 // libraries' `base` alike, its fiscal year runs from the day it names, and
-// its hierarchy holds a subdivision within its country. Run by
+// its hierarchy holds a subdivision within its country, and money rounds
+// by its mode, in SQL and in TypeScript alike. Run by
 // `cella test slice db`, on a database holding only the app's core.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { base } from '../src/money.ts'
+import { base, round, rounding, type Rounding } from '../src/money.ts'
 
 const db = new pg.Client()
 
@@ -42,9 +43,10 @@ const refusal = async (sql: string) => {
 }
 
 test('Lanterne\'s record is France, the euro and a calendar year, the base the libraries read', async () => {
-  const { rows } = await db.query('SELECT country, subdivision, locality, currency, fiscal_month, fiscal_day, cella.base() AS base FROM cella.jurisdiction')
-  assert.deepEqual(rows, [{ country: 'FR', subdivision: null, locality: null, currency: 'EUR', fiscal_month: 1, fiscal_day: 1, base: 'EUR' }])
+  const { rows } = await db.query('SELECT country, subdivision, locality, currency, fiscal_month, fiscal_day, rounding, cella.base() AS base FROM cella.jurisdiction')
+  assert.deepEqual(rows, [{ country: 'FR', subdivision: null, locality: null, currency: 'EUR', fiscal_month: 1, fiscal_day: 1, rounding: 'half-away-from-zero', base: 'EUR' }])
   assert.equal(base, rows[0].base)
+  assert.equal(rounding, rows[0].rounding)
 })
 
 test('the fiscal year a day falls in runs from the day the record names to the next', async () => {
@@ -72,5 +74,39 @@ test('a database with no record names no base currency, never guessing one', asy
   await undone(async () => {
     await db.query('DELETE FROM cella.jurisdiction')
     assert.match(await refusal('SELECT cella.base()'), /the coop has no jurisdiction record, so no base currency/)
+  })
+})
+
+test('a rounding names its mode, and SQL and TypeScript round alike by each', async () => {
+  const modes: Rounding[] = ['half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero']
+  const xs = ['2.5', '-2.5', '3.5', '-3.5', '2.4', '-2.6', '0.5', '-0.5', '7', '1.0001', '-1.9999']
+  const { rows } = await db.query<{ mode: Rounding; x: string; r: string }>(
+    'SELECT m AS mode, x::text AS x, cella.round(x, m)::text AS r FROM unnest($1::text[]) m, unnest($2::numeric[]) x',
+    [modes, xs],
+  )
+  const want: Record<Rounding, number[]> = {
+    'half-away-from-zero': [3, -3, 4, -4, 2, -3, 1, -1, 7, 1, -2],
+    'half-even': [2, -2, 4, -4, 2, -3, 0, 0, 7, 1, -2],
+    'toward-zero': [2, -2, 3, -3, 2, -2, 0, 0, 7, 1, -1],
+    'away-from-zero': [3, -3, 4, -4, 3, -3, 1, -1, 7, 2, -2],
+  }
+  for (const r of rows) {
+    const at = xs.indexOf(r.x)
+    assert.equal(Number(r.r), want[r.mode][at], `cella.round(${r.x}, ${r.mode})`)
+    assert.equal(round(Number(r.x), r.mode), want[r.mode][at], `round(${r.x}, ${r.mode})`)
+  }
+  assert.equal(rows.length, modes.length * xs.length)
+  await undone(async () => {
+    assert.match(await refusal(`SELECT cella.round(2.5, 'up')`), /no rounding mode up: name one of half-away-from-zero, half-even, toward-zero, away-from-zero/)
+    assert.match(await refusal(`UPDATE cella.jurisdiction SET rounding = 'up'`), /check constraint/)
+  })
+})
+
+test('a document\'s lines round by the record\'s mode', async () => {
+  const lines = async () => (await db.query<{ a: string; v: string }>('SELECT cella.line_amount(2.5, 1)::text AS a, cella.line_vat(25, 10)::text AS v')).rows[0]
+  assert.deepEqual(await lines(), { a: '3', v: '3' })
+  await undone(async () => {
+    await db.query(`UPDATE cella.jurisdiction SET rounding = 'half-even'`)
+    assert.deepEqual(await lines(), { a: '2', v: '2' })
   })
 })

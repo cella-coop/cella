@@ -25,7 +25,7 @@ const write = (file, text) => {
   writeFileSync(file, text)
 }
 const record = (country, currency) =>
-  write(join(tree, 'apps/org/core/notary/jurisdiction.json'), JSON.stringify({ country, subdivision: null, locality: null, currency, fiscal_month: 1, fiscal_day: 1 }))
+  write(join(tree, 'apps/org/core/notary/jurisdiction.json'), JSON.stringify({ country, subdivision: null, locality: null, currency, fiscal_month: 1, fiscal_day: 1, rounding: 'half-even' }))
 const migrate = () => spawnSync(process.execPath, [join(tree, 'tools/migrate.mjs')], { env: { ...process.env, PGDATABASE: DB }, encoding: 'utf8' })
 async function query(text) {
   const db = new pg.Client({ database: DB })
@@ -52,7 +52,7 @@ before(async () => {
   write(join(core, '001-cella.sql'), `CREATE SCHEMA cella;
 
 CREATE TABLE cella.jurisdiction (one boolean PRIMARY KEY DEFAULT true, country char(2) NOT NULL, subdivision text, locality text,
-  currency char(3) NOT NULL, fiscal_month smallint NOT NULL, fiscal_day smallint NOT NULL);\n`)
+  currency char(3) NOT NULL, fiscal_month smallint NOT NULL, fiscal_day smallint NOT NULL, rounding text NOT NULL);\n`)
   // A later migration reads the base currency as it runs.
   write(join(core, '002-reads.sql'), `CREATE TABLE cella.seen AS SELECT currency FROM cella.jurisdiction;\n`)
 })
@@ -83,7 +83,7 @@ test('a database keeps the record it was made with, a build naming another refus
   record('FR', 'EUR')
   const run = migrate()
   assert.equal(run.status, 1)
-  assert.match(run.stderr, /this database holds another jurisdiction \(CA CAD 1 1\) than the build names \(FR EUR 1 1\): a coop changes its jurisdiction by a rebuild, `cella db reset`/)
+  assert.match(run.stderr, /this database holds another jurisdiction \(CA CAD 1 1 half-even\) than the build names \(FR EUR 1 1 half-even\): a coop changes its jurisdiction by a rebuild, `cella db reset`/)
   assert.deepEqual(await query('SELECT country, currency FROM cella.jurisdiction'), [{ country: 'CA', currency: 'CAD' }])
   record('CA', 'CAD')
   assert.equal(migrate().status, 0)

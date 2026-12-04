@@ -3,11 +3,26 @@
 // It refuses more decimals than the currency has, and never rounds, as
 // the notary's `cella.parse` refuses them (core/notary's index.md).
 
-import { base } from './jurisdiction.ts'
+import { base, rounding } from './jurisdiction.ts'
 
 // The coop's base currency, which a document carries unless it says
-// otherwise, generated from its jurisdiction.
-export { base }
+// otherwise, and the mode it rounds money by, generated from its
+// jurisdiction.
+export { base, rounding }
+
+// The modes money is rounded by to a whole minor unit, as the notary's
+// `cella.rounding_modes()` names them.
+export type Rounding = 'half-away-from-zero' | 'half-even' | 'toward-zero' | 'away-from-zero'
+
+// `x` to a whole number by `mode`, the coop's unless it names another,
+// as the notary's `cella.round` rounds a numeric.
+export function round(x: number, mode: Rounding = rounding): number {
+  const t = Math.trunc(x)
+  const f = Math.abs(x - t)
+  const away = mode === 'half-away-from-zero' ? f >= 0.5 : mode === 'half-even' ? f > 0.5 || (f === 0.5 && t % 2 !== 0) : mode === 'away-from-zero' ? f > 0 : false
+  const r = away ? t + Math.sign(x) : t
+  return r === 0 ? 0 : r
+}
 
 // Each currency and its exponent, its count of minor digits, as
 // `cella.currency` holds them from ISO 4217; a slice test checks they are

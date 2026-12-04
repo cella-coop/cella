@@ -78,8 +78,9 @@ grafts = [
 # The coop's jurisdiction record, a build input: the law its
 # incorporation answers to, a country (ISO 3166-1), a `subdivision`, its
 # state or province (ISO 3166-2), and a `locality`, each optional below
-# the country; its base currency (ISO 4217); and the day its fiscal year
-# starts, month and day. `cella registry` makes the record of it, which
+# the country; its base currency (ISO 4217); the day its fiscal year
+# starts, month and day; and the mode it rounds money by to a whole
+# minor unit, half-away-from-zero unless it names another. `cella registry` makes the record of it, which
 # `cella migrate` writes into core's `cella.jurisdiction`, and the
 # libraries' base currency
 # (_corpus/doc/architecture.md, "The jurisdiction record").
@@ -87,3 +88,4 @@ grafts = [
 country = "FR"
 currency = "EUR"
 fiscal_year = "01-01"
+rounding = "half-away-from-zero"

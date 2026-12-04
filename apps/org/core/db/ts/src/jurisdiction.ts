@@ -3,3 +3,6 @@
 // otherwise, as the notary's `cella.base()` reads it from the
 // jurisdiction record `cella migrate` writes from the same table.
 export const base = 'EUR'
+// The mode it rounds money by to a whole minor unit, as the notary's
+// `cella.rounding()` reads it.
+export const rounding = 'half-away-from-zero'

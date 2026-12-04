@@ -583,6 +583,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../../core/models/ts
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../../../../core/sign/ts

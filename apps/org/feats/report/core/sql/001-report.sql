@@ -49,6 +49,11 @@ CREATE TABLE report.threshold (
   margin numeric NOT NULL CHECK (margin < 100)
 );
 
+-- Each WHEN of report.saves is report's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal. What a definition reads from is JSON, compared as `jsonb`, which
+-- the builder has no term for: that WHEN is its sqlOnly rule, by hand.
+
 -- report:report:save — why a saved report is not the one the write says,
 -- or null: the actor's own custom report, saved on the verdict date, its
 -- definition reading at least one view. A built-in report or another
@@ -61,8 +66,8 @@ BEGIN ATOMIC
     WHEN r.id IS NULL THEN 'no report ' || coalesce(x.id, 'is named')
     WHEN r.owner IS DISTINCT FROM cella.actor() THEN r.id || ' is ' || r.owner || '''s report, not ' || coalesce(cella.actor(), 'no one') || '''s'
     WHEN r.saved IS DISTINCT FROM cella.verdict_date() THEN r.id || ' was not saved by this write'
-    WHEN json_typeof(r.definition -> 'from') IS DISTINCT FROM 'object' OR (r.definition -> 'from')::jsonb = '{}'::jsonb
-      THEN r.id || ' reads no view'
+    WHEN json_typeof(r.definition -> 'from') IS DISTINCT FROM 'object' THEN r.id || ' reads no view'
+    WHEN (r.definition -> 'from')::jsonb = '{}'::jsonb THEN r.id || ' reads no view'
   END
   FROM (SELECT saves.payload ->> 'report' AS id) x
   LEFT JOIN report.drawn d ON d.id = x.id

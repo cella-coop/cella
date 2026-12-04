@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -144,6 +144,21 @@ A report keeps a body, its free-form discussion, a Loro snapshot of core body's 
 saved is the actor's, saved on the verdict date, a `custom` one with a
 definition reading at least one view; a built-in report or another
 member's is never saved over.
+
+Its conditions are report's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the report is none the feat draws, it is there, it is the
+actor's, the write saved it, and its definition reads a view: from an
+object, and no empty one. That last compares JSON as `jsonb`, which
+the builder has no term for, one JSON having many texts: it is
+`sqlOnly`, its `WHEN` SQL's. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard report
+registers, `report.saves` with the columns its rules read and its
+body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella
+test conformance report`) holds the guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Folds
 

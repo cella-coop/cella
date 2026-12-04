@@ -12,6 +12,7 @@
     "@cella/org-analytics": "workspace:*",
     "@cella/org-body": "workspace:*",
     "@cella/org-db": "workspace:*",
+    "@cella/org-models": "workspace:*",
     "@cella/org-sign": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2"

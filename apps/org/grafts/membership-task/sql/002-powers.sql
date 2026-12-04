@@ -3,14 +3,21 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('membership-task:task:assign', 'edit-task', NULL, 'membership-task');
 
+-- Its WHENs are membership-task's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- membership-task:task:assign — the task it names exists. The graft's
 -- trigger refuses a missing task where a row is written; this refuses
 -- one where none is, taking a task from whoever had it.
 CREATE FUNCTION membership_task.assigns(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'no task ' || coalesce(payload ->> 'task', 'is named')
-  WHERE NOT EXISTS (SELECT FROM task.task t WHERE t.id = payload ->> 'task');
+  SELECT CASE
+    WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task, 'is named')
+  END
+  FROM (SELECT payload ->> 'task' AS task) w
+  LEFT JOIN task.task t ON t.id = w.task;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

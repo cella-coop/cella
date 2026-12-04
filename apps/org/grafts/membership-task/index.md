@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-11-25
+updated = 2026-12-04
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -30,6 +30,15 @@ assembly's, unless the write that makes it names another.
 `002-powers.sql` registers the power in `cella.power`, which core
 circle-person's guard checks over the task's circle, the one the write
 names.
+
+Its guard's condition is membership-task's rule, declared once as data
+in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+the task is there. The driver, `ts/src/drivers/rules.ts`, lists the
+guard with the column its rule reads, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+membership-task`) holds its `WHEN` equal to the rule compiled, and
+refusing and allowing as `decide` does over generated states.
 
 ## Folds
 

@@ -14,10 +14,11 @@ CREATE TABLE invoice_transaction.posting (
 
 CREATE UNIQUE INDEX ON invoice_transaction.posting (invoice, event) WHERE event <> 'payment';
 
--- The lines an invoice's issue or void posts, for a French SCOP's chart:
--- an issue debits clients (411) by the total and credits services (706) by
--- the net and VAT collected (44571) by the VAT; a void's credit note
--- reverses it.
+-- The lines an invoice's issue or void posts, each role to its code in
+-- the jurisdiction's chart (`transaction.code`): an issue debits clients
+-- (`customer`, 411 in France) by the total and credits services
+-- (`sales`, 706) by the net and VAT collected (`vat-collected`, 44571)
+-- by the VAT; a void's credit note reverses it.
 CREATE FUNCTION invoice_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -27,16 +28,17 @@ BEGIN ATOMIC
          x.cents
   FROM invoice.invoice i
   CROSS JOIN LATERAL (VALUES
-    ('411', 'debit', cella.minor(i.total)),
-    ('706', 'credit', cella.minor(i.net)),
-    ('44571', 'credit', cella.minor(i.vat))
+    (transaction.code('customer'), 'debit', cella.minor(i.total)),
+    (transaction.code('sales'), 'credit', cella.minor(i.net)),
+    (transaction.code('vat-collected'), 'credit', cella.minor(i.vat))
   ) x (account, side, cents)
   WHERE i.id = ref AND x.cents IS NOT NULL;
 END;
 
--- The lines a payment posts: the bank (512) debited and clients (411)
--- credited by what was received. A payment beyond what is owed leaves the
--- client's 411 in credit: the credit owed to them.
+-- The lines a payment posts: the bank (`bank`, 512 in France) debited
+-- and clients (`customer`, 411) credited by what was received. A payment
+-- beyond what is owed leaves the clients' account in credit: the credit
+-- owed to them.
 CREATE FUNCTION invoice_transaction.payment_lines(ref bigint)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -44,8 +46,8 @@ BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM invoice.payment p
   CROSS JOIN LATERAL (VALUES
-    ('512', 'debit', cella.minor(p.amount)),
-    ('411', 'credit', cella.minor(p.amount))
+    (transaction.code('bank'), 'debit', cella.minor(p.amount)),
+    (transaction.code('customer'), 'credit', cella.minor(p.amount))
   ) x (account, side, cents)
   WHERE p.id = ref;
 END;

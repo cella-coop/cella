@@ -34,8 +34,13 @@ lines never change once recorded: a bill recorded wrong is the
 supplier's to correct with a credit note, which is not built. `overdue`
 is not a state: it is read from `due` on a bill not yet paid.
 
-Its statuses are its lifecycle in its models (`models/status.ts`),
-which `cella check feats` holds equal to `bill.bill`'s CHECK and the UI
+Its statuses and moves are its lifecycle, declared once in its models
+(`models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+approve and pay each move it, on its day, and give the rule that the
+write leaves it in the status it moves to, among its rules; its
+conformance test holds `bill.bill`'s CHECK and its trigger's moves to
+the lifecycle's SQL. `cella check feats` holds its states equal to
+that CHECK too, and the UI
 kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): recorded unstarted,
 approved started, paid completed; a bill's standing is drawn so, but

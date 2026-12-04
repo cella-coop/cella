@@ -2,16 +2,17 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance bill`.
+// TypeScript, by the same rule (core db's suite); and its lifecycle's SQL,
+// the CHECK on its status and its trigger's moves, is the lifecycle's,
+// and judges as it does. Run by `cella test conformance bill`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Judged } from '../src/models/index.ts'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { rules, status, type Judged } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -80,4 +81,9 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+test('its CHECK and its trigger\'s moves are its lifecycle\'s, and judge every pair of statuses as it does', async () => {
+  assert.deepEqual(lifecycleUnheld(sql, status), [])
+  assert.deepEqual(await lifecycleDisagreeing(db, status), [])
 })

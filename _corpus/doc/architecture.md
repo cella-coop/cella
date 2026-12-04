@@ -673,7 +673,7 @@ one status and one move at least; a status no command moves is a
 |---|---|
 | `before` | a rule per move over the record before the write: it is in a status the command moves from. Decide previews by it. |
 | `after<S>(op)` | the rule a move implies over the record as the write leaves it: it is in the status the command moves to, and its stamp is the write's day (`today`). Its types hold the state `S` to the lifecycle: it holds the status as one it declares, and, for a move that stamps one, that field and `today` of one type. The slice places it among its rules, and its guard's `WHEN` is it compiled. |
-| `step(record, op, day)` | the evolve step: the record in the status it moves to, its stamp the day, refused where it is in none the command moves from. Its type is what it returns: the record with its status the one `op` moves to and its stamp the day's type, the rest as it was. A slice's evolve calls it, and keeps the rest of what an event changes. |
+| `step(record, op, day)` | the evolve step: the record in the status it moves to, its stamp the day, refused where it is in none the command moves from. Its type is what it returns: the record with its status the one `op` moves to and its stamp the day's type, the rest as it was, by each move apart where `op` is one of several. A slice's evolve calls it, and keeps the rest of what an event changes. |
 | `allows(from, to)` | whether a move leads from one status to the other. |
 | the kit | its column and states, a `Lifecycle` the board and the pills draw. |
 

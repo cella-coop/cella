@@ -80,6 +80,10 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('project:comment:resolve', 'discuss', NULL, 'project'),
   ('project:comment:react', 'discuss', NULL, 'project');
 
+-- Each guard's WHENs are project's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- project:comment:post: the comment is the actor's own, and is what its
 -- payload names: its project, its parent, its text and its mentions, each in
 -- the order its text gives them. A reply answers a root: a reply to a
@@ -94,10 +98,9 @@ BEGIN ATOMIC
     WHEN r.parent IS NOT NULL THEN 'comment ' || r.id || ' is a reply: reply to its root, comment ' || r.parent
     WHEN u.person IS NOT NULL THEN '@[' || u.person || '] names no one the coop knows: mention someone the picker offers'
     WHEN c.author IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not post as ' || c.author
-    WHEN c.project IS DISTINCT FROM p.project
-      OR c.parent IS DISTINCT FROM p.parent
-      OR c.text IS DISTINCT FROM p.text
-      OR ARRAY(SELECT m.person FROM project.mention m WHERE m.comment = c.id ORDER BY m.n)
+    WHEN c.project IS DISTINCT FROM p.project OR c.parent IS DISTINCT FROM p.parent OR c.text IS DISTINCT FROM p.text
+      THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
+    WHEN ARRAY(SELECT m.person FROM project.mention m WHERE m.comment = c.id ORDER BY m.n)
          IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
       THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
   END

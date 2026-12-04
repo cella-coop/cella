@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -77,6 +77,19 @@ so it only expands (`cella check public`): `project:project:budget`.
   `project.resolves`); a reaction is one of the six, refused where the
   circle turned reactions off (`project.reacts`). An archived project's
   body is frozen with the rest.
+
+Each guard's conditions are project's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+the order its guards try them; that a mention names someone the coop
+knows, that a comment's mentions are those its payload names, that its
+circle has reactions on and that a reaction is on or off as its payload
+names read several records and are `sqlOnly`. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard project registers, its
+four with the columns their rules read and its body's two `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance project`)
+holds each guard's `WHEN`s equal to its rules compiled, and refusing and
+allowing as `decide` does over generated states.
 
 ## What it does not know
 

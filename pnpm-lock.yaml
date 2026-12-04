@@ -1098,6 +1098,9 @@ importers:
       '@cella/org-employment':
         specifier: workspace:*
         version: link:../../../feats/employment/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
         version: link:../../../feats/payslip/core/ts

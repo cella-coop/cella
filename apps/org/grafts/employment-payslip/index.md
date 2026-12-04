@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -20,6 +20,14 @@ whose contract names its last day ends no later than that day, and one
 with no end or a later one is refused there too, so a worker who leaves
 has no salary in force after they leave.
 `employment_payslip.slip`, each payslip with its worker's name and job.
+
+Its guard reads every payslip of the run and every worker's last
+salary, several records, and is no `SELECT CASE`, so its conditions are
+no rule's: its driver, `ts/src/drivers/rules.ts`, lists it `sqlOnly`
+with why, and its rules, `ts/src/models/rules.ts`, are none ([guards
+from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+`ts/_tests/conformance.test.ts` (`cella test conformance
+employment-payslip`) holds every guard it registers listed.
 
 ## Tests
 

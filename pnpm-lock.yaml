@@ -1560,6 +1560,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-returns':
         specifier: workspace:*
         version: link:../../../feats/returns/core/ts

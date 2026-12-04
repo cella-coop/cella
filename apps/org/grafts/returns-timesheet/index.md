@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -32,6 +32,15 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
 - `returns_timesheet.divides`, on `returns:distribution:approve`: the
   parts by time worked are exactly the division by the minutes approved
   that year.
+
+Its condition is no rule ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): it
+reads several records, the parts by hours against the division by the
+minutes approved. So `ts/src/models/rules.ts` declares none, the driver,
+`ts/src/drivers/rules.ts`, lists the guard `sqlOnly`, with why, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+returns-timesheet`) holds that every guard the graft registers is
+listed.
 
 ## Tests
 

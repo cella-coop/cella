@@ -33,9 +33,9 @@ const refusal = async (sql: string) => {
 }
 
 test('each role is France\'s code, as SQL reads it from the build\'s data', async () => {
-  assert.deepEqual(Object.keys(fr.codes).sort(), [...chartRoles].sort())
+  assert.deepEqual(Object.keys(fr.FR.codes).sort(), [...chartRoles].sort())
   const { rows } = await db.query<{ role: string; code: string }>('SELECT r AS role, account.code(r) AS code FROM unnest($1::text[]) r', [chartRoles])
-  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), fr.codes)
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.role, r.code])), fr.FR.codes)
 })
 
 test('a role the data does not map, or data the build does not hold, is refused by name', async () => {

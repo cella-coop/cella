@@ -1776,9 +1776,10 @@ pack folder holds a country.
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
 
-A feat's data for a jurisdiction is plain data, its file importing
-nothing but its shape's type, so the build reads it as it reads
-`app.toml`: `cella registry` reads each installed slice's file for the
+A feat's data for a jurisdiction is plain data, its file holding its
+shape's type import and one default export of literals, so the build
+reads it as it reads `app.toml`, never running it, and refuses anything
+else: `cella registry` reads each installed slice's file for the
 coop's country into `core/notary/jurisdiction-data.json`, and `cella
 migrate` writes it into core's `cella.jurisdiction_data`, one row per
 slice, in every run, so a database holds the data of the build that
@@ -1793,10 +1794,13 @@ A posting names an account role, never a code: `bank`, `supplier`,
 feats map each role to its code in their jurisdiction's chart, in their
 own data: `transaction` the roles an entry posts to, read by
 `transaction.code(role)`, and `account` the accounts its chart keeps
-for members' capital, read by `account.code(role)`, for the grafts that
-join it without the journal. France's are the plan comptable général's
+for members' capital, read by `account.code(role)`, for every graft that
+keeps or reads a capital account. France's are the plan comptable général's
 codes Lanterne has always posted to: `bank` is `512`, `supplier`
 `401`. A role the data leaves out is refused by name, never guessed.
+An entry keeps the codes it posted, and a write that opens an account
+under a role's code keeps that code in its payload, so a fold rebuilds
+what was written, whatever the build's data maps today.
 
 - *enforced* (`cella check registry`, `cella migrate`): a database holds
   the data of its build, `jurisdiction-data.json` what the registry

@@ -1,4 +1,5 @@
-import type { Status } from './member.ts'
+import type { Move, Moves } from '@cella/org-models'
+import type { Membership, Status } from './member.ts'
 import { status } from './status.ts'
 
 // A membership's state evolved from its domain events (architecture.md,
@@ -159,4 +160,27 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
     }
   }
   return state
+}
+
+// What a write of a membership's page would leave it, as the page shows
+// at once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the membership shown by `evolve`, the same evolve replay
+// equality holds equal to the folds. What evolve keeps that the page does
+// not show, an application's day and how the membership ended, stays
+// out, and the rest of the page, its devices and links, stays its own.
+// Null for a page with no membership, for a write that makes no event of
+// a membership it already holds, an invitation, an application, a link
+// or an erasure, and for a move its lifecycle does not make from the
+// status shown, whose refusal the write's answer brings. The server's
+// guard still decides whether the write may be made.
+export function intended(action: string, s: Membership, by: { actor: string; day: string }): Membership | null {
+  const m = s.member
+  const e = m && event({ n: 0, op: `membership:member:${action}`, actor: by.actor, date: by.day, payload: { member: m.address } })
+  const move: Move | undefined = (status.moves as Moves)[`membership:member:${action}`]
+  if (!m || !e || e.type === 'invited' || e.type === 'applied' || (move && !move.from.includes(m.status))) {
+    return null
+  }
+  const { applied: _, exit: __, ...next } = evolve({ ...m, applied: null, exit: null }, e)
+  return { ...s, member: { ...m, ...next } }
 }

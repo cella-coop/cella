@@ -1,6 +1,7 @@
 import { lazy, icons, short, toneOf, type App } from '@cella/org-ui'
 import type { Membership, Status } from '../models/member.ts'
 import { status } from '../models/status.ts'
+import { intended } from '../models/evolve.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Device = lazy(() => import('./blocks/Device.svelte'))
@@ -59,6 +60,8 @@ export const app: App = {
           { tab: 'membership', block: Withdraw },
           { tab: 'membership', block: Erase },
         ],
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

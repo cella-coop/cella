@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -347,6 +347,11 @@ by evolve gives the same memberships, row for row, an admission or an
 ending of someone who stands so already changing nothing in either;
 evolve refuses a move from a status not its, as the trigger does;
 replay starts from the memberships the founding carried.
+`intended.test.ts`: withdrawing ends the membership a page shows as its
+event evolves it, from active or suspended, its devices untouched; an
+invitation, an application, a link, an erasure, a move its lifecycle
+does not make from the status shown and a page holding no membership
+are predicted by none.
 `conformance.test.ts` (`cella test conformance membership`) holds
 each guard's `WHEN`s to its rules, the two agreeing on generated
 states, and `membership.member` to its lifecycle, naming it apart with
@@ -377,7 +382,10 @@ through `accept`, which the feat's slice serves it as `joins`, so the
 shell names no feat; proposing their admission,
 suspension, reinstatement or exclusion is `membership-motion`'s. A member's own
 page offers them Withdraw, which asks them to confirm and signs
-`withdraw`; no one else's page offers it. Once they have left, their own
+`withdraw`, whose result the page shows at once, predicted by its evolve
+(`intended`, [immediate intent](../../core/ui/index.md#immediate-intent))
+until the write's answer reads it again, refused returning as read; no
+one else's page offers it. Once they have left, their own
 page offers them Erase my data instead, which says what the law keeps,
 asks them to confirm and signs `erase`. Seats and powers are this
 feat's `membership/seats` ([seats](#seats)).

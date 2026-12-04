@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1694,12 +1694,15 @@ the record's page predicts it: `Page`'s `intends(action, data, by)` is
 the record as the write `action` would leave it, made by `by.actor` on
 `by.day`, the slice's own evolve applied to the event its command would
 log, or null where the page predicts no such write. The record route
-holds the record's intent (`useRecord`, `RecordState`), one
-`IntentState` per record over the item it read, and draws the page
-from the record intended while a write is under way, from the record
-read otherwise, so the settled entry replaces the prediction as the
+holds the record's intent (`useRecord`, `RecordState`) part by part,
+the owner's item and each extension's data on it, each predicted by
+its own slice's page: one `IntentState` per part over what it read, so
+a membership's Withdraw on a person's page is predicted by
+membership's `intends` over its own data. It draws the page from each
+part intended while a write to it is under way, from the part read
+otherwise, so the settled entry replaces the prediction as the
 write's answer reads the record again. A `Form` on the page whose
-action its page predicts posts through `intend`, one write per record
+action its page predicts posts through `intend`, one write per part
 at a time, the next predicted from the one intended; refused or failed,
 the record returns to the one read last, and the form's button carries
 a mark whose tooltip gives the reason. A record's predicted writes are a
@@ -1710,10 +1713,14 @@ each answered with its reason, which the form of the write that did
 not stand shows. Once every write of a chain has ended, the next write,
 predicted from the record as read, starts a chain of its own, so a
 refused write may be made again; after a write lost on the way, whose
-outcome is unknown, none is sent until a reload. The header's writes are pending
+outcome is unknown, none is sent until a reload. A write no part
+predicts, made while a predicted one is under way, joins that part's
+chain all the same (`after`): it is sent only once the writes before
+it stood, as membership's Erase, which the predicted Withdraw draws,
+is sent only once the Withdraw stood, and never where it did not. The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's, bill's and proposal's until its slice's evolve runs in the browser, posts its
+but expense's, bill's, proposal's and membership's until its slice's evolve runs in the browser, posts its
 forms as before, and the guard decides on the server either way.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of

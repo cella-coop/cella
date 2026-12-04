@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { caseWhens, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import { rules, type Enrolling, type Forgetting, type Profiling, type Revoking } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
@@ -42,20 +42,21 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
 
 // What an erasure erases and restricts is JSON, which its guard compares
 // as jsonb by a sqlOnly rule: one JSON has many texts, `[ "contact" ]` as
-// `["contact"]`; the forget guard lets either stand.
+// `["contact"]`; the forget guard lets either stand, and refuses one that
+// erases or restricts anything else.
 test('what an erasure erases and restricts, the guard compares as jsonb', async () => {
   const mine = rules.filter((r) => r.on.includes('person:person:forget'))
   const at = mine.flatMap((r, i) => ('sqlOnly' in r ? [i] : []))
   const written = caseWhens(sql, 'person.forgets') ?? []
   assert.deepEqual(at.map((i) => written[i]), ['p.erased IS DISTINCT FROM \'["contact"]\'::jsonb OR p.restricted IS DISTINCT FROM \'[]\'::jsonb'])
+  const forgets = (erased: string, restricted: string) =>
+    judging(db, 'person.forgets', camille, `{"erasure": {"$erasure": {"subject": "${camille}", "erased": ${erased}, "restricted": ${restricted}}}}`)
   await db.query('BEGIN')
   try {
-    await db.query(`SELECT set_config('cella.actor', $1, true)`, ['camille@lanterne.example'])
-    const { rows } = await db.query<{ verdict: string | null }>(
-      `SELECT person.forgets(jsonb_build_object('erasure', jsonb_build_object('$erasure', jsonb_build_object('subject', $1::text, 'erased', '[ "contact" ]'::jsonb, 'restricted', '[ ]'::jsonb)))) AS verdict`,
-      ['camille@lanterne.example'],
-    )
-    assert.equal(rows[0].verdict, null)
+    assert.equal(await forgets('[ "contact" ]', '[ ]'), null)
+    assert.equal(await forgets('["contact"]', '[]'), null)
+    assert.equal(await forgets('["contact", "profile"]', '[]'), 'a person erases their contact details alone')
+    assert.equal(await forgets('["contact"]', '["contact"]'), 'a person erases their contact details alone')
   } finally {
     await db.query('ROLLBACK')
   }

@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -38,6 +38,15 @@ expenses the member decided, so it lives here.
   not yet supported, so a period holding another currency is refused,
   naming it, never passed by a second mandate's budget. Its body is
   `allows(actor)`, the guard `allows` of the write's actor.
+
+`within` reads the actor's mandates and every expense they approved over
+each one's period, authority and several records, and is no `SELECT
+CASE`, so its conditions are no rule's: its driver,
+`ts/src/drivers/rules.ts`, lists it `sqlOnly` with why, and its rules,
+`ts/src/models/rules.ts`, are none ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+`ts/_tests/conformance.test.ts` (`cella test conformance
+expense-membership`) holds every guard it registers listed.
 
 A budget is spent per holder of the mandate: each lead has their own
 1 000 € a month. The guard runs under the log's head lock, so two

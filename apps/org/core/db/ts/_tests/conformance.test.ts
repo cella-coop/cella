@@ -139,4 +139,6 @@ BEGIN ATOMIC
 END;`
   assert.deepEqual(caseWhens(records, 'x.records'), ['e.id IS NULL', "e.status <> 'draft' THEN NULL"])
   assert.match(unheld(records, rules.slice(0, 2), [{ fn: 'x.records', on: ['x:y:submit'], columns }]).join('\n'), /WHEN 2/)
+  // So is one whose NULL is cast or in parentheses.
+  assert.deepEqual(caseWhens(records.replace('THEN NULL', 'THEN (NULL::text)'), 'x.records')?.[1], "e.status <> 'draft' THEN NULL")
 })

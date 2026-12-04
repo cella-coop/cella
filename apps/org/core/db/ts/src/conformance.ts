@@ -101,7 +101,7 @@ export function caseWhens(sql: string, fn: string): string[] | null {
     } else if (depth === 1 && w.word === 'THEN' && start >= 0) {
       // A WHEN whose THEN is NULL lets the write stand, which no rule's
       // WHEN does: it is kept with its THEN, so no rule compiles to it.
-      const passes = /^\s*NULL\b/i.test(body.slice(w.end))
+      const passes = /^[\s(]*NULL\b/i.test(body.slice(w.end))
       out.push(spaced(body.slice(start, w.at)) + (passes ? ' THEN NULL' : ''))
       start = -1
     } else if (depth === 1 && w.word === 'ELSE') {

@@ -41,7 +41,6 @@ export const pending = new Set([
   'payslip-returns',
   'payslip-timesheet',
   'payslip-transaction',
-  'task',
 ])
 
 // A slice by its SQL, `<slice>/core/sql` for a feat, `<slice>/sql` for a

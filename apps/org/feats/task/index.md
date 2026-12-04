@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -125,6 +125,19 @@ is a comment of the same task by its key; `task.resolves` refuses
 resolving a reply, naming its
 root. Who may post or resolve is the `discuss` power's, in the circle
 the payload names, which the handler read from the task.
+
+Each comment guard's conditions are task's rules, declared once as data
+in `core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+the order each guard tries them; `task.reacts` refuses a reaction that
+is none of core body's six, one where the comment's circle has
+`reactions` off, and one not on or off as its payload names. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard task registers,
+its comments' three with the columns their rules read and its body's
+two, `task.contributed` and `task.based`, `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance task`)
+holds each guard's `WHEN`s equal to its rules compiled, and refusing and
+allowing as `decide` does over generated states.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning

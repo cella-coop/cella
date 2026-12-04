@@ -1,3 +1,7 @@
+-- Each guard's WHENs are task's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- task:comment:post: the comment is the actor's own, and is what its
 -- payload names: its task, its parent, its text and its mentions, each in
 -- the order its text gives them. A reply answers a root: a reply to a

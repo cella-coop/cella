@@ -102,3 +102,35 @@ SET search_path = pg_catalog, pg_temp
 RETURN (SELECT j.rounding FROM cella.jurisdiction j);
 
 GRANT EXECUTE ON FUNCTION cella.base(), cella.fiscal_year(date), cella.rounding(), cella.round(numeric, text), cella.rounding_modes() TO cella_app, cella_guards;
+
+-- Each installed slice's data for the coop's jurisdiction (architecture.md,
+-- "Jurisdictions in the feats"): a JSON object in the shape the slice's
+-- models declare, from its `models/jurisdictions/<code>.ts`. It is a build
+-- input, as the record is: `cella migrate` writes every row in each run,
+-- from what `cella registry` made of the build's slices, so a database
+-- holds the data of the build that last migrated it.
+CREATE TABLE cella.jurisdiction_data (
+  slice text PRIMARY KEY CHECK (slice ~ '^[a-z]+(-[a-z]+)*$'),
+  data jsonb NOT NULL CHECK (jsonb_typeof(data) = 'object')
+);
+REVOKE ALL ON cella.jurisdiction_data FROM PUBLIC;
+GRANT SELECT ON cella.jurisdiction_data TO PUBLIC;
+
+-- A slice's data, which its SQL reads its own from; a slice the build
+-- holds none for is refused, never read as empty. Read as its owner, as
+-- the base is.
+CREATE FUNCTION cella.jurisdiction_data(slice text) RETURNS jsonb
+LANGUAGE plpgsql STABLE PARALLEL SAFE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  held jsonb;
+BEGIN
+  SELECT d.data INTO held FROM cella.jurisdiction_data d WHERE d.slice = jurisdiction_data.slice;
+  IF held IS NULL THEN
+    RAISE EXCEPTION 'the build holds no jurisdiction data for %: give it a models/jurisdictions/<code>.ts for the coop''s country and run cella registry and cella migrate', slice;
+  END IF;
+  RETURN held;
+END
+$$;
+
+GRANT EXECUTE ON FUNCTION cella.jurisdiction_data(text) TO cella_app, cella_guards;

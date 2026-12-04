@@ -30,7 +30,7 @@
 // circles and people, in theirs.
 //
 // Before them, the jurisdiction record, from the one `cella registry`
-// made from the build's `app.toml`, and
+// made from the build's `app.toml`, each slice's jurisdiction data, and
 // the catalogue, from each feat's `feat.toml`.
 //
 // Then every table a feat or a graft makes is read for the reading rule:
@@ -266,6 +266,26 @@ for (const file of files) {
   ran++
 }
 await jurisdiction()
+// Each slice's jurisdiction data, from what `cella registry` made of the
+// build's slices (`core/notary/jurisdiction-data.json`), written whole in
+// every run, so the database holds the data of the build that last
+// migrated it: a ceiling kept current reaches it by a migration, never by
+// a write.
+if ((await db.query(`SELECT to_regclass('cella.jurisdiction_data') AS t`)).rows[0].t) {
+  const app = apps.find((a) => existsSync(join(a, 'core/notary/jurisdiction-data.json')))
+  if (!app) {
+    await fail('no core/notary/jurisdiction-data.json: run `cella registry` to make it from app.toml')
+  }
+  const data = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction-data.json'), 'utf8'))
+  try {
+    await db.query('DELETE FROM cella.jurisdiction_data')
+    for (const [slice, held] of Object.entries(data)) {
+      await db.query('INSERT INTO cella.jurisdiction_data (slice, data) VALUES ($1, $2)', [slice, held])
+    }
+  } catch (e) {
+    await fail(`the jurisdiction data: ${e.message}`)
+  }
+}
 // The catalogue, core circle's registry of the feats the build holds:
 // each feat this run migrates, from its `feat.toml`, its `category`, the
 // feats it `requires` and whether it is `builtin`, written whole, so a

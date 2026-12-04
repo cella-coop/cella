@@ -2,7 +2,8 @@
 // `cella registry` made, `core/notary/jurisdiction.json`, as soon as
 // core's migration makes its table and before any migration after it,
 // which may read it, and a database keeps it: a build naming another is
-// refused. It runs on the dev
+// refused; and it writes each slice's jurisdiction data whole in every
+// run. It runs on the dev
 // cluster, by the PG* variables `cella test tools` sets, in a database of
 // its own, over a tree of core alone, the migrate tool copied into it.
 
@@ -87,4 +88,23 @@ test('a database keeps the record it was made with, a build naming another refus
   assert.deepEqual(await query('SELECT country, currency FROM cella.jurisdiction'), [{ country: 'CA', currency: 'CAD' }])
   record('CA', 'CAD')
   assert.equal(migrate().status, 0)
+})
+
+test('each slice\'s jurisdiction data is written whole in every run, from the data the registry made', async () => {
+  write(join(core, '003-data.sql'), 'CREATE TABLE cella.jurisdiction_data (slice text PRIMARY KEY, data jsonb NOT NULL);\n')
+  const none = migrate()
+  assert.equal(none.status, 1)
+  assert.match(none.stderr, /no core\/notary\/jurisdiction-data\.json: run `cella registry` to make it from app\.toml/)
+  const data = (held) => write(join(tree, 'apps/org/core/notary/jurisdiction-data.json'), JSON.stringify(held))
+  data({ transaction: { codes: { bank: '1000' } }, account: { codes: { 'paid-capital': '3000' } } })
+  const run = migrate()
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(await query('SELECT slice, data FROM cella.jurisdiction_data ORDER BY slice'), [
+    { slice: 'account', data: { codes: { 'paid-capital': '3000' } } },
+    { slice: 'transaction', data: { codes: { bank: '1000' } } },
+  ])
+  // A later build's data replaces it, a slice it holds none for gone.
+  data({ transaction: { codes: { bank: '1010' } } })
+  assert.equal(migrate().status, 0)
+  assert.deepEqual(await query('SELECT slice, data FROM cella.jurisdiction_data'), [{ slice: 'transaction', data: { codes: { bank: '1010' } } }])
 })

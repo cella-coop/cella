@@ -17,7 +17,10 @@
 // `cella migrate` writes into the database, and its base currency into
 // each library that reads it (`BASES`), refusing an `app.toml` whose
 // record names no country, an unknown currency or a fiscal year no year
-// starts. Before
+// starts; and each installed slice's data for the record's country, its
+// `models/jurisdictions/<code>.ts`, as `DATA`, which `cella migrate`
+// writes too, refusing a file that imports at run time or exports no
+// plain data. Before
 // it writes, it refuses an `app.toml` that names a feat or a graft the
 // tree does not hold, or one twice, leaves out a feat its `feat.toml`
 // marks `builtin`, names a graft without every feat it joins, or leaves
@@ -28,7 +31,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse as parseToml } from 'smol-toml'
 
 export const CLIENT = 'apps/org/core/shells/web/src/lib/feats/registry.ts'
@@ -41,6 +44,10 @@ export const BASES = ['apps/org/core/db/ts/src/jurisdiction.ts', 'apps/org/core/
 // The record itself, which `cella migrate` writes into `cella.jurisdiction`,
 // so a database holds the jurisdiction of the build its registry made.
 export const RECORD = 'apps/org/core/notary/jurisdiction.json'
+// Each installed slice's data for the record's jurisdiction, its
+// `models/jurisdictions/<code>.ts`, which `cella migrate` writes into
+// `cella.jurisdiction_data` (architecture.md, "Jurisdictions in the feats").
+export const DATA = 'apps/org/core/notary/jurisdiction-data.json'
 // The modes the notary rounds money by, as `cella.rounding_modes()` names
 // them, the first the one a record names none.
 export const ROUNDINGS = ['half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero']
@@ -306,6 +313,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const app = parse(readFileSync(path, 'utf8'))
   const made = registry(read(repo), app, shown)
   made.errors.push(...judged(app.jurisdiction, shown, currencies(repo)))
+  const data = await jurisdictionData(repo, app)
+  made.errors.push(...data.errors)
   const currency = app.jurisdiction?.currency
   if (made.errors.length) {
     for (const e of made.errors) {
@@ -320,6 +329,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     ...[...made.barrels].map(([rel, text]) => [join(BARRELS, rel), text]),
     ...BASES.map((rel) => [rel, based(currency, app.jurisdiction?.rounding ?? ROUNDINGS[0], shown)]),
     [RECORD, recordOf(app.jurisdiction)],
+    [DATA, `${JSON.stringify(data.data, null, 2)}\n`],
   ]
   // A barrel no plugin it builds makes any more.
   const gone = files(join(repo, BARRELS))
@@ -401,6 +411,66 @@ export function judged(j, shown, held) {
     out.push(`${shown}'s [jurisdiction] fiscal_year is ${j.fiscal_year}: name the day it starts as "MM-DD", one every year has`)
   }
   return out
+}
+
+// The models folder of an installed slice's package, where it has one.
+function modelsOf(repo, name) {
+  for (const dir of [`apps/org/feats/${name}/core/ts`, `apps/org/feats/${name}/ts`, `apps/org/grafts/${name}/ts`]) {
+    const file = join(repo, dir, 'package.json')
+    const models = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).exports?.['./models'] : null
+    if (typeof models === 'string') {
+      return dirname(join(repo, dir, models))
+    }
+  }
+  return null
+}
+
+// Each installed slice's data for the record's country, by slice: the
+// default export of its `models/jurisdictions/<code>.ts`, plain data, the
+// file importing nothing but types. A slice holding no file for the
+// country holds no data; a file importing anything else, or whose export
+// is no JSON object, is refused.
+export async function jurisdictionData(repo, app) {
+  const errors = []
+  const data = {}
+  const country = app.jurisdiction?.country
+  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) {
+    return { errors, data }
+  }
+  for (const name of [...app.feats, ...app.grafts]) {
+    const models = modelsOf(repo, name)
+    const file = models && join(models, 'jurisdictions', `${country.toLowerCase()}.ts`)
+    if (!file || !existsSync(file)) {
+      continue
+    }
+    const shown = relative(repo, file)
+    if (/^\s*import\s+(?!type\b)/m.test(readFileSync(file, 'utf8'))) {
+      errors.push(`${shown} imports at run time: jurisdiction data is plain data, importing its shape's type alone`)
+      continue
+    }
+    const held = (await import(pathToFileURL(file).href)).default
+    if (!held || typeof held !== 'object' || Array.isArray(held) || !plain(held)) {
+      errors.push(`${shown} exports no plain object by default: export its data, in the shape its models declare`)
+      continue
+    }
+    data[name] = held
+  }
+  return { errors, data }
+}
+
+// Whether a value is JSON as it stands: strings, finite numbers, booleans,
+// null, and arrays and plain objects of them.
+function plain(v) {
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') {
+    return true
+  }
+  if (typeof v === 'number') {
+    return Number.isFinite(v)
+  }
+  if (Array.isArray(v)) {
+    return v.every(plain)
+  }
+  return typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(plain)
 }
 
 // The record as `cella migrate` reads it.

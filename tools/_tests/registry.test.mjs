@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BARRELS, BASES, CLIENT, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
+import { BARRELS, BASES, CLIENT, DATA, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -250,4 +250,46 @@ test('another app.toml makes its own record and base, which migrate and the libr
     assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const rounding = 'half-even'$/m)
   }
   assert.equal(spawnSync(process.execPath, [tool, '--check', '--app', other, repo], { encoding: 'utf8' }).status, 0)
+})
+
+test('each installed slice\'s data for the record\'s country is the data migrate writes, plain data alone', () => {
+  const repo = tree()
+  const write = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  const models = (dir, name) => {
+    const file = join(repo, dir, 'package.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    writeFileSync(file, JSON.stringify({ name, exports: { ...manifest.exports, './models': './src/models/index.ts' } }))
+    write(join(dir, 'src/models/index.ts'), "export * from './jurisdiction.ts'\n")
+    write(join(dir, 'src/models/jurisdiction.ts'), 'export type Data = { codes: Record<string, string> }\n')
+  }
+  models('apps/org/feats/task/core/ts', '@cella/org-task')
+  models('apps/org/feats/report/core/ts', '@cella/org-report')
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { codes: { bank: '512' } } satisfies Data\n")
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/ca.ts', "export default { codes: { bank: '1000' } }\n")
+  write('apps/org/feats/report/core/ts/src/models/jurisdictions/fr.ts', "export default { codes: { bank: '5120' } }\n")
+  const toml = join(repo, 'apps/org/app.toml')
+  // Report is not installed, so its data is not the build's; Canada's is
+  // not France's.
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
+  const wrote = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(wrote.status, 0, wrote.stderr)
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')), { task: { codes: { bank: '512' } } })
+  assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "export default { codes: { bank: '5121' } }\n")
+  const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /apps\/org\/core\/notary\/jurisdiction-data\.json is not what apps\/org\/app\.toml makes/)
+  // A file that imports at run time, or exports what is no plain data, is
+  // refused, naming it.
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import { x } from './x.ts'\n\nexport default { codes: x }\n")
+  const importing = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(importing.status, 1)
+  assert.match(importing.stderr, /apps\/org\/feats\/task\/core\/ts\/src\/models\/jurisdictions\/fr\.ts imports at run time: jurisdiction data is plain data, importing its shape's type alone/)
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', 'export default { codes: { bank: () => 512 } }\n')
+  const unplain = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(unplain.status, 1)
+  assert.match(unplain.stderr, /fr\.ts exports no plain object by default: export its data, in the shape its models declare/)
 })

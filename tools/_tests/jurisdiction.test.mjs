@@ -2,13 +2,14 @@
 // `cella registry` made, `core/notary/jurisdiction.json`, as soon as
 // core's migration makes its table and before any migration after it,
 // which may read it; it writes a changed one to a database whose log is
-// empty, and refuses it where the log holds entries. It runs on the dev
+// empty, and refuses it where the log holds entries, waiting on a write
+// that read the record until it commits. It runs on the dev
 // cluster, by the PG* variables `cella test tools` sets, in a database of
 // its own, over a tree of core alone, the migrate tool copied into it.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -90,4 +91,34 @@ test('a changed record is written while the log is empty, and refused once it ho
   assert.equal(run.status, 1)
   assert.match(run.stderr, /the build names another jurisdiction \(FR, EUR\) than this database's \(IS, ISK\), whose log holds entries: a coop changes its jurisdiction by a rebuild, `cella db reset`/)
   assert.deepEqual(await query('SELECT country, currency FROM cella.jurisdiction'), [{ country: 'IS', currency: 'ISK' }])
+})
+
+test('a write that read the record before the build changed it holds the build back, which then finds its entry and refuses', async () => {
+  record('IS', 'ISK')
+  await query('DELETE FROM cella.log')
+  assert.equal(migrate().status, 0)
+  const writer = new pg.Client({ database: DB })
+  await writer.connect()
+  await writer.query('BEGIN')
+  await writer.query('SELECT currency FROM cella.jurisdiction')
+  record('FR', 'EUR')
+  const run = new Promise((done) => {
+    const child = spawn(process.execPath, [join(tree, 'tools/migrate.mjs')], { env: { ...process.env, PGDATABASE: DB } })
+    let stderr = ''
+    child.stderr.on('data', (d) => (stderr += d))
+    child.on('exit', (status) => done({ status, stderr }))
+  })
+  // The build waits on the write, which appends its entry and commits.
+  let waiting = false
+  for (let i = 0; i < 100 && !waiting; i++) {
+    await new Promise((r) => setTimeout(r, 100))
+    waiting = (await query(`SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND relation = 'cella.jurisdiction'::regclass) AS w`))[0].w
+  }
+  assert.ok(waiting, 'the build waits on the write that read the record')
+  await writer.query('INSERT INTO cella.log VALUES (1)')
+  await writer.query('COMMIT')
+  await writer.end()
+  const { status, stderr } = await run
+  assert.equal(status, 1)
+  assert.match(stderr, /the build names another jurisdiction \(FR, EUR\) than this database's \(IS, ISK\), whose log holds entries/)
 })

@@ -223,9 +223,13 @@ async function jurisdiction() {
     await fail('no core/notary/jurisdiction.json: run `cella registry` to make it from app.toml')
   }
   const j = JSON.parse(readFileSync(join(app, 'core/notary/jurisdiction.json'), 'utf8'))
+  // A write that read the record holds it until it commits, and one that
+  // would read it waits on this run: so the log read below holds every
+  // entry made under the record it compares.
+  await db.query('LOCK TABLE cella.jurisdiction IN ACCESS EXCLUSIVE MODE')
   const was = (await db.query('SELECT country, subdivision, locality, currency, fiscal_month, fiscal_day FROM cella.jurisdiction')).rows[0]
   const fields = ['country', 'subdivision', 'locality', 'currency', 'fiscal_month', 'fiscal_day']
-  if (was && fields.every((k) => (was[k] === null ? null : String(was[k]).trim()) === (j[k] === null ? null : String(j[k])))) {
+  if (was && fields.every((k) => (was[k] === null ? null : String(was[k])) === (j[k] === null ? null : String(j[k])))) {
     return
   }
   if (was && (await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t && (await db.query('SELECT EXISTS (SELECT FROM cella.log) AS e')).rows[0].e) {

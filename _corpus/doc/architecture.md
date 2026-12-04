@@ -665,14 +665,15 @@ export const status = lifecycle({
 ```
 
 The command that makes the record is no move: the record begins in its
-first status, which its column's `DEFAULT` names. From the declaration,
-the lifecycle gives:
+first status, which its column's `DEFAULT` names. A lifecycle declares
+one status and one move at least; a status no command moves is a
+`CHECK`, no lifecycle. From the declaration, the lifecycle gives:
 
 | | |
 |---|---|
 | `before` | a rule per move over the record before the write: it is in a status the command moves from. Decide previews by it. |
-| `after(op)` | the rule a move implies over the record as the write leaves it: it is in the status the command moves to, and its stamp is the write's day (`today`). The slice places it among its rules, and its guard's `WHEN` is it compiled. |
-| `step(record, op, day)` | the evolve step: the record in the status it moves to, its stamp the day, refused where it is in none the command moves from. A slice's evolve calls it, and keeps the rest of what an event changes. |
+| `after<S>(op)` | the rule a move implies over the record as the write leaves it: it is in the status the command moves to, and its stamp is the write's day (`today`). Its types hold the state `S` to the lifecycle: it holds the status as one it declares, and, for a move that stamps one, that field and `today` of one type. The slice places it among its rules, and its guard's `WHEN` is it compiled. |
+| `step(record, op, day)` | the evolve step: the record in the status it moves to, its stamp the day, refused where it is in none the command moves from. Its type is what it returns: the record with its status the one `op` moves to and its stamp the day's type, the rest as it was. A slice's evolve calls it, and keeps the rest of what an event changes. |
 | `allows(from, to)` | whether a move leads from one status to the other. |
 | the kit | its column and states, a `Lifecycle` the board and the pills draw. |
 
@@ -681,11 +682,18 @@ its statuses listed in order, and the transition its trigger refuses
 outside, `(OLD.status, NEW.status) NOT IN ((from, to), …)`, one pair per
 status a move leads from. Conformance holds them: `lifecycleUnheld`
 finds both, token for token, in the slice's migrations; and
-`lifecycleDisagreeing` has Postgres judge every pair of statuses, and
-one no lifecycle declares, by the `CHECK` and the transition, as the
-lifecycle's `before` rules and its states judge them in TypeScript.
+`lifecycleDisagreeing` holds the table as installed to the lifecycle,
+in Postgres, each probe rolled back: its one `CHECK` over the status
+alone lists the declared statuses; a row in each is inserted, and one
+in a status none declares, chosen outside them, is refused by that
+`CHECK`; and from a row in each declared status, an update to each
+status stands, moving that one row, where a move's `before` rule lets
+it and leads there, and is refused, by a trigger, otherwise. A slice's
+conformance runs it on its own table, and with its trigger dropped, a
+refusal added or its `CHECK` dropped, to see each named.
 `cella check feats` holds its states equal to the column's `CHECK`, as
-for any status. Bill's lifecycle is the first so declared.
+for any status. Bill's lifecycle is the first so declared, and its
+evolve the first to call its step.
 
 ### The notary and the log
 

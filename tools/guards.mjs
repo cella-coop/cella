@@ -24,7 +24,6 @@ export const pending = new Set([
   'account-motion',
   'account-returns',
   'account-transaction',
-  'bill',
   'bill-transaction',
   'circle',
   'circle-person',

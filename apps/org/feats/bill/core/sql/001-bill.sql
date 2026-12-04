@@ -144,6 +144,10 @@ SELECT l.bill, l.vat_rate AS rate,
 FROM bill.line l
 GROUP BY l.bill, l.vat_rate;
 
+-- Each guard's WHENs are bill's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- bill:bill:record — the bill was recorded on the verdict date by the
 -- actor, unless the write merged into one recorded before.
 CREATE FUNCTION bill.records(payload jsonb) RETURNS text
@@ -151,8 +155,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
-    WHEN x.merged THEN NULL
-    WHEN b.recorded IS DISTINCT FROM cella.verdict_date() OR b.recorder IS DISTINCT FROM cella.actor()
+    WHEN x.merged <> TRUE AND (b.recorded IS DISTINCT FROM cella.verdict_date() OR b.recorder IS DISTINCT FROM cella.actor())
       THEN b.id || ' was not recorded by this write'
   END
   FROM (SELECT payload ->> 'bill' AS bill, coalesce((payload ->> 'merged')::boolean, false) AS merged) x

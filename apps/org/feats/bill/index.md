@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -140,6 +140,18 @@ A bill keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   payload names, which the mandate's limit caps.
 - `bill.pays`, on `bill:bill:pay`: paid by this write on the verdict
   date, for the total the payload names.
+
+Each guard's conditions are bill's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order; a merge into a bill recorded before is a
+recording's rule's other way to hold, so its guard has no `WHEN` that
+lets the write stand. The driver, `core/ts/src/drivers/rules.ts`, lists
+each guard bill registers, its three with the columns their rules read
+and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+(`cella test conformance bill`) holds each guard's `WHEN`s equal to its
+rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 That approving and paying post their entries is the `bill-transaction`
 graft's guard on the same ops.

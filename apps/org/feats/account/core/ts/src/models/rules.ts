@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 
 // Account's rules, declared once as data (architecture.md, "Rules,
 // enforced twice"). Its guards in `core/sql/` are the authority, run by
@@ -60,10 +60,19 @@ const ownFreeze = 'account:own:freeze'
 const ownWithdraw = 'account:own:withdraw'
 const adopt = 'account:terms:adopt'
 
+// `account.owns`' rule, the rule it names: the capital is the actor's own.
+export const owns: Declared[] = [
+  rule<Owning>({
+    on: [ownFreeze, ownWithdraw],
+    when: (s) => s.whose.eq(s.actor),
+    refuse: { reason: 'a member freezes and withdraws their own capital alone', fix: 'Sign in as the member whose capital it is.' },
+  }),
+]
+
 // In the order each guard tries them: the first that refuses says why.
 // That a freeze or a withdrawal of capital is the actor's own is
-// `account.owns`', a second guard on the member's own freeze, so its rule
-// is a list of its own, `owning`.
+// `account.owns`', a second guard on the member's own freeze, which
+// names its own rule, `owns`; `account.freezes` names every other.
 export const rules = [
   rule<Perioded>({
     on: [close, open],
@@ -125,13 +134,5 @@ export const rules = [
     when: (s) => s.span.le(60),
     refuse: { reason: 'a SCOP repays a departing associate within five years', fix: 'Repay within 60 months of the exit.' },
   }),
-]
-
-// `account.owns`' rule: the capital is the actor's own.
-export const owning = [
-  rule<Owning>({
-    on: [ownFreeze, ownWithdraw],
-    when: (s) => s.whose.eq(s.actor),
-    refuse: { reason: 'a member freezes and withdraws their own capital alone', fix: 'Sign in as the member whose capital it is.' },
-  }),
+  ...owns,
 ]

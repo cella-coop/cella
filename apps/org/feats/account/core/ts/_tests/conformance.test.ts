@@ -1,7 +1,7 @@
 // Account's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order, `account.owns`' from `owning`,
-// a second guard on the member's own freeze; and over generated states,
+// compiled, token for token and in order, the two on the member's own
+// freeze each by the rules it names; and over generated states,
 // the compiled SQL, run by Postgres, refuses and allows as `decide` does
 // in TypeScript, by the same rule (core db's suite). Run by `cella test
 // conformance account`.
@@ -12,8 +12,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { owning, rules, type Adopting, type Freezing, type Owning, type Perioded } from '../src/models/index.ts'
-import { guards, owns } from '../src/drivers/rules.ts'
+import { rules, type Adopting, type Freezing, type Owning, type Perioded } from '../src/models/index.ts'
+import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
 const sql = readdirSync(dir)
@@ -32,16 +32,13 @@ after(async () => {
   await db.end()
 })
 
-const others = guards.filter((g) => g !== owns)
-
 test('every guard account registers is listed, from rules or sqlOnly', async () => {
   const { rows } = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text AS fn FROM cella.guard WHERE owner = 'account'`)
   assert.deepEqual(unlisted(rows, guards), [])
 })
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
-  assert.deepEqual(unheld(sql, rules, others), [])
-  assert.deepEqual(unheld(sql, owning, [owns]), [])
+  assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
@@ -77,8 +74,7 @@ const states = (fn: string) => (op: string) =>
   vary((near[fn === 'account.freezes' ? 'freeze' : fn === 'account.owns' ? 'own' : op]) as Near<object>, 600, seedOf(op))
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
-  for (const g of others) {
+  for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states(g.fn)), [], g.fn)
   }
-  assert.deepEqual(await disagreeing(db, owning, owns, states(owns.fn)), [], owns.fn)
 })

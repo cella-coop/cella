@@ -302,8 +302,9 @@ A period, capital terms and an account each keep a body, its free-form discussio
 Each guard's conditions are account's rules, declared once as data in
 `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
-`account.owns`, a second guard on `account:own:freeze`, holds its own
-list, `owning`. The periods still open before a month and a holder's
+`account.freezes` and `account.owns`, both on `account:own:freeze`,
+each name their own rules, that the capital is the actor's `owns`'. The
+periods still open before a month and a holder's
 accounts left unfrozen are counts a rule reads, as are the periods the
 books hold against the months they span. That a freeze names exactly
 the accounts its holder holds reads them all, and that terms are what

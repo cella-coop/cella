@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Adopting, Freezing, Owning, Perioded } from '../models/rules.ts'
+import { owns, rules, type Adopting, type Freezing, type Owning, type Perioded } from '../models/rules.ts'
 
 // Where each field a rule reads sits in account's guards (`core/sql/`):
 // the payload as `x`, or `p` in a freeze's and an own write's, the period
@@ -35,18 +35,20 @@ const adopting: Columns<Adopting> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// `account.owns`, a second guard on the member's own freeze: its rule is
-// `owning`, the others' `rules`, since a guard's WHENs are every rule of
-// its list on the command it judges.
-export const owns = { fn: 'account.owns', on: ['account:own:freeze', 'account:own:withdraw'], columns: owning } satisfies Guard<Owning>
-
 // Every guard account registers: its five from rules, and its three
-// bodies' three each, SQL's alone, as every body's are.
+// bodies' three each, SQL's alone, as every body's are. Two judge the
+// member's own freeze, so each names its own rules: `account.owns` that
+// the capital is the actor's, `owns`, and `account.freezes` every other.
 export const guards = [
   { fn: 'account.closes', on: ['account:period:close'], columns: perioded } satisfies Guard<Perioded>,
   { fn: 'account.opens', on: ['account:period:open'], columns: perioded } satisfies Guard<Perioded>,
-  { fn: 'account.freezes', on: ['account:account:freeze', 'account:own:freeze'], columns: freezing } satisfies Guard<Freezing>,
-  owns,
+  {
+    fn: 'account.freezes',
+    on: ['account:account:freeze', 'account:own:freeze'],
+    columns: freezing,
+    rules: rules.filter((r) => !owns.includes(r)),
+  } satisfies Guard<Freezing>,
+  { fn: 'account.owns', on: ['account:own:freeze', 'account:own:withdraw'], columns: owning, rules: owns } satisfies Guard<Owning>,
   { fn: 'account.adopts', on: ['account:terms:adopt'], columns: adopting } satisfies Guard<Adopting>,
   { fn: 'account.contributed_account', sqlOnly: 'authority: each contributor holds discuss in the account\'s circle, as the notary reads it' },
   { fn: 'account.based_account', sqlOnly: 'concurrency: the save merged the body the account held, read under its row\'s lock' },

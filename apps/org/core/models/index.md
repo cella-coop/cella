@@ -31,3 +31,10 @@ three-valued reading; `size`, `count` and `sum`; and `decide`'s
 first refusal; a number not whole refused. Core db's
 `_tests/conformance.test.ts` builds rules marked `sqlOnly` and
 `tsOnly`.
+
+`Levels<Country, T>` is the shape of a feat's jurisdiction data for one
+country, its `models/jurisdictions/<code>.ts` ([jurisdictions in the
+feats](../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)):
+the country's key whole, in the feat's shape `T`, and each state,
+province or locality below it `Partly<T>`, what it changes of the level
+above, which the registry merges, the most specific winning.

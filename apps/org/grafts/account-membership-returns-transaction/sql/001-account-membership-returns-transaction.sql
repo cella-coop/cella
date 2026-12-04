@@ -74,7 +74,7 @@ BEGIN ATOMIC
       EXCEPT ALL
       (SELECT transaction.code('work-share'), 'debit'::text, cella.minor(c.amount)
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
-    ) THEN x.entry || ' does not post exactly the shares ' || x.member || '''s part buys: 424 debited and their capital account credited'
+    ) THEN x.entry || ' does not post exactly the shares ' || x.member || '''s part buys: ' || transaction.code('work-share') || ' debited and their capital account credited'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_returns.split s ON s.distribution = x.distribution AND s.worker = x.member AND s.shares > 0

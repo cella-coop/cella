@@ -21,9 +21,12 @@ It holds the conformance suite (`src/conformance.ts`; [rules, enforced
 twice](../../../../_corpus/doc/architecture.md#conformance)), which each
 ruled slice's `_tests/conformance.test.ts` runs: `unlisted` names a
 guard the database holds as the slice's that its driver does not list,
-or one listed and not registered; `unheld` names a guard from rules
-whose `WHEN`s, as its last migration writes them (`caseWhens`), are not
-its rules compiled, and a rule no such guard runs; `disagreeing` runs
+or one listed and not registered, or one from rules registered on
+a command it does not list, or not on one it does; `unheld` names a guard from rules
+whose `WHEN`s, as its last migration writes them (`caseWhens`, one whose `THEN` is
+`NULL`, letting the write stand, kept with it, so no rule matches it), are not
+its rules compiled, and a command a rule judges that no such guard
+runs; `disagreeing` runs
 the compiled `WHEN`s in Postgres over generated states, read as rows,
 and names each state where they and `decide` refuse apart, a rule the
 first to refuse none and a command no state passes; `vary` generates

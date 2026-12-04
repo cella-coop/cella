@@ -99,7 +99,10 @@ export function caseWhens(sql: string, fn: string): string[] | null {
     } else if (depth === 1 && w.word === 'WHEN') {
       start = w.end
     } else if (depth === 1 && w.word === 'THEN' && start >= 0) {
-      out.push(spaced(body.slice(start, w.at)))
+      // A WHEN whose THEN is NULL lets the write stand, which no rule's
+      // WHEN does: it is kept with its THEN, so no rule compiles to it.
+      const passes = /^\s*NULL\b/i.test(body.slice(w.end))
+      out.push(spaced(body.slice(start, w.at)) + (passes ? ' THEN NULL' : ''))
       start = -1
     } else if (depth === 1 && w.word === 'ELSE') {
       out.push('ELSE')
@@ -109,24 +112,40 @@ export function caseWhens(sql: string, fn: string): string[] | null {
 }
 
 // What is wrong between the guards the database holds as the slice's,
-// each `cella.guard`'s `fn` as Postgres writes it, `<schema>.<name>(jsonb)`,
-// and those its driver lists: each must be listed, and each listed one
-// registered.
-export function unlisted(registered: readonly string[], guards: readonly Guard<Any>[]): string[] {
-  const held = new Set(registered.map((f) => f.replace(/\(jsonb\)$/, '')))
+// each `cella.guard` row's command and `fn` as Postgres writes it,
+// `<schema>.<name>(jsonb)`, and those its driver lists: each must be
+// listed, each listed one registered, and a guard from rules registered
+// on exactly the commands it lists, each of them.
+export function unlisted(registered: readonly { op: string; fn: string }[], guards: readonly Guard<Any>[]): string[] {
+  const on = new Map<string, Set<string>>()
+  for (const r of registered) {
+    const fn = r.fn.replace(/\(jsonb\)$/, '')
+    on.set(fn, (on.get(fn) ?? new Set()).add(r.op))
+  }
   const listed = new Set(guards.map((g) => g.fn))
-  return [
-    ...[...held].filter((f) => !listed.has(f)).map((f) => `${f} guards a command, and the driver lists it neither from rules nor sqlOnly`),
-    ...[...listed].filter((f) => !held.has(f)).map((f) => `${f} is listed, and no command is guarded by it`),
+  const problems = [
+    ...[...on.keys()].filter((f) => !listed.has(f)).map((f) => `${f} guards a command, and the driver lists it neither from rules nor sqlOnly`),
+    ...[...listed].filter((f) => !on.has(f)).map((f) => `${f} is listed, and no command is guarded by it`),
   ]
+  for (const g of guards) {
+    const ops = on.get(g.fn)
+    if (!('on' in g) || !ops) {
+      continue
+    }
+    problems.push(
+      ...g.on.filter((op) => !ops.has(op)).map((op) => `${g.fn} is listed on ${op}, and does not guard it`),
+      ...[...ops].filter((op) => !g.on.includes(op)).map((op) => `${g.fn} guards ${op}, which its listing does not name`),
+    )
+  }
+  return problems
 }
 
 // What is wrong between a slice's guards, as its migrations `sql` make
 // them, and its rules: each guard from rules has, on each command it
 // judges, its rules' `WHEN`s, compiled, in order, a `sqlOnly` rule's
 // written by hand at its place; a guard listed `sqlOnly` says why; and
-// every rule but one marked `tsOnly` judges a command a guard from rules
-// runs.
+// each command a rule judges, but one marked `tsOnly`, is one a guard
+// from rules runs.
 export function unheld(sql: string, rules: readonly Declared[], guards: readonly Guard<Any>[]): string[] {
   const problems: string[] = []
   const ruled = guards.filter((g): g is Extract<Guard<Any>, { on: readonly string[] }> => 'on' in g)
@@ -158,8 +177,8 @@ export function unheld(sql: string, rules: readonly Declared[], guards: readonly
   }
   const run = new Set(ruled.flatMap((g) => g.on))
   for (const r of rules) {
-    if ((isSqlOnly(r) || r.tsOnly === undefined) && !r.on.some((op) => run.has(op))) {
-      problems.push(`the rule "${r.refuse.reason}" judges ${r.on.join(', ')}, which no guard from rules runs`)
+    if (isSqlOnly(r) || r.tsOnly === undefined) {
+      problems.push(...r.on.filter((op) => !run.has(op)).map((op) => `the rule "${r.refuse.reason}" judges ${op}, which no guard from rules runs`))
     }
   }
   return problems

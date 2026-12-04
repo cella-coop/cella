@@ -579,7 +579,8 @@ the append (L4).
 Core's db library holds the conformance suite, which each ruled slice's
 `_tests/conformance.test.ts` runs, by `cella test conformance [NAME]`
 and with its slice's tests: every guard the slice registers is one its
-driver lists, and every one listed is registered; each guard from rules
+driver lists, and every one listed is registered, a guard from rules on
+exactly the commands it lists; each guard from rules
 holds its rules compiled; and over states generated near one each
 command lets stand, Postgres runs the compiled `WHEN`s over each state
 read as a row and `decide` interprets the rules over it, and both name

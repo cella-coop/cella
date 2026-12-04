@@ -32,8 +32,8 @@ after(async () => {
 })
 
 test('every guard timesheet registers is listed, from rules or sqlOnly', async () => {
-  const { rows } = await db.query<{ fn: string }>(`SELECT DISTINCT fn::text AS fn FROM cella.guard WHERE owner = 'timesheet'`)
-  assert.deepEqual(unlisted(rows.map((r) => r.fn), guards), [])
+  const { rows } = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text AS fn FROM cella.guard WHERE owner = 'timesheet'`)
+  assert.deepEqual(unlisted(rows, guards), [])
 })
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {

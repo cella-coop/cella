@@ -77,14 +77,19 @@ test('a WHEN its rule does not compile to, a WHEN too many and a guard no CASE a
   assert.match(unheld(drifted, rules, guards).join('\n'), /x\.submits on x:y:submit, WHEN 2/)
   assert.match(unheld(sql, rules.slice(1), guards).join('\n'), /has 4 WHENs, and 3 rules judge it/)
   assert.match(unheld(sql, rules, [{ fn: 'x.owned', on: ['x:y:submit'], columns }]).join('\n'), /x\.owned is no SELECT CASE/)
-  const stray = rule<S>({ on: 'x:y:other', when: (s) => s.id.exists(), refuse: { reason: 'stray', fix: '' } })
+  const stray = rule<S>({ on: ['x:y:submit', 'x:y:other'], when: (s) => s.id.exists(), refuse: { reason: 'stray', fix: '' } })
   assert.match(unheld(sql, [...rules, stray], guards).join('\n'), /"stray" judges x:y:other, which no guard from rules runs/)
 })
 
-test('a guard registered and not listed, and one listed and not registered, are named', () => {
-  assert.deepEqual(unlisted(['x.submits(jsonb)', 'x.owned(jsonb)'], guards), [])
-  assert.match(unlisted(['x.submits(jsonb)', 'x.owned(jsonb)', 'x.new(jsonb)'], guards).join('\n'), /x\.new guards a command/)
-  assert.match(unlisted(['x.submits(jsonb)'], guards).join('\n'), /x\.owned is listed, and no command is guarded by it/)
+test('a guard registered and not listed, one listed and not registered, and one from rules on a command it does not list or not on one it does, are named', () => {
+  const held = [{ op: 'x:y:submit', fn: 'x.submits(jsonb)' }, { op: 'x:y:submit', fn: 'x.owned(jsonb)' }]
+  assert.deepEqual(unlisted(held, guards), [])
+  assert.match(unlisted([...held, { op: 'x:y:submit', fn: 'x.new(jsonb)' }], guards).join('\n'), /x\.new guards a command/)
+  assert.match(unlisted(held.slice(0, 1), guards).join('\n'), /x\.owned is listed, and no command is guarded by it/)
+  // One function on two commands: each registration is held, one missing named.
+  const both: Guard<S>[] = [{ fn: 'x.submits', on: ['x:y:submit', 'x:y:resubmit'], columns }]
+  assert.match(unlisted([{ op: 'x:y:submit', fn: 'x.submits(jsonb)' }], both).join('\n'), /x\.submits is listed on x:y:resubmit, and does not guard it/)
+  assert.match(unlisted([{ op: 'x:y:submit', fn: 'x.submits(jsonb)' }, { op: 'x:y:other', fn: 'x.submits(jsonb)' }], guards.slice(0, 1)).join('\n'), /x\.submits guards x:y:other, which its listing does not name/)
 })
 
 test('the gaps are listed, each with why, and a sqlOnly or tsOnly with none is refused', () => {
@@ -120,4 +125,18 @@ END;`
   assert.deepEqual(unheld(approves, [exists, spread], g), [])
   const draft = rule<S>({ on: 'x:y:approve', when: (s) => s.status.eq('draft'), refuse: { reason: 'draft', fix: '' } })
   assert.match(unheld(approves, [exists, draft], g).join('\n'), /its ELSE refuses, which no rule compiles to/)
+})
+
+test('a WHEN whose THEN is NULL lets the write stand, and no rule compiles to it', () => {
+  const records = `CREATE FUNCTION x.records(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN e.id IS NULL THEN 'none'
+    WHEN e.status <> 'draft' THEN NULL
+  END
+  FROM x;
+END;`
+  assert.deepEqual(caseWhens(records, 'x.records'), ['e.id IS NULL', "e.status <> 'draft' THEN NULL"])
+  assert.match(unheld(records, rules.slice(0, 2), [{ fn: 'x.records', on: ['x:y:submit'], columns }]).join('\n'), /WHEN 2/)
 })

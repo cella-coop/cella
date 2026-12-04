@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -60,6 +60,17 @@ their own candidacy by `opens`.
   the candidacy is the actor's own, who applied on the verdict date; it
   was opened on that day as the payload names it, from their hire to the
   day before, pledging shares.
+
+Each guard's conditions are employment-membership's rules, declared
+once as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+the order each guard tries them; a candidacy's span and shares compare
+field by field, as the rules do. The driver, `ts/src/drivers/rules.ts`,
+lists both guards with the columns their rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+employment-membership`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Folds
 

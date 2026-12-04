@@ -16,7 +16,6 @@ import { fileURLToPath } from 'node:url'
 // The slices whose guards are still hand-written SQL alone, by name, as
 // `cella test slice` names them. Each leaves as its guards become rules.
 export const pending = new Set([
-  'employment-membership',
 ])
 
 // A slice by its SQL, `<slice>/core/sql` for a feat, `<slice>/sql` for a

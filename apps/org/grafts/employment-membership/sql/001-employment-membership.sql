@@ -37,6 +37,10 @@ LEFT JOIN membership.member m ON m.address = x.address
 LEFT JOIN employment_membership.candidacy c ON c.worker = x.address
 WHERE w.address IS NOT NULL OR m.address IS NOT NULL;
 
+-- Each guard's WHENs are employment-membership's rules,
+-- ts/src/models/rules.ts, compiled by its driver;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- membership:member:apply — the applicant has worked a year: hired a year
 -- or more before the verdict date, and employed on it. The year is this
 -- guard's; the policy granting the right marks no value for it.
@@ -70,9 +74,9 @@ BEGIN ATOMIC
       THEN w.address || ' has not applied to join today: a candidacy opens on an application'
     WHEN c.worker IS NULL OR c.opened IS DISTINCT FROM cella.verdict_date()
       THEN w.address || '''s candidacy was not opened by this write'
-    WHEN (c."from", c."to", c.shares) IS DISTINCT FROM (p."from", p."to", p.shares)
+    WHEN c."from" IS DISTINCT FROM p."from" OR c."to" IS DISTINCT FROM p."to" OR c.shares IS DISTINCT FROM p.shares
       THEN w.address || '''s candidacy is not what the write names'
-    WHEN (c."from", c."to") IS DISTINCT FROM (w.start, cella.verdict_date() - 1)
+    WHEN c."from" IS DISTINCT FROM w.start OR c."to" IS DISTINCT FROM cella.verdict_date() - 1
       THEN w.address || '''s candidacy runs from their hire on ' || w.start::text || ' to the day before they applied'
   END
   FROM (

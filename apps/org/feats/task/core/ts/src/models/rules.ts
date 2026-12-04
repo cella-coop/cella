@@ -21,12 +21,11 @@ export interface Posting {
   task: string | null
   parent: number | null
   text: string | null
-  // The people it mentions, in the order its text names them, as a list.
-  mentions: string | null
+  // The people it mentions are a list its guard compares as `text[]`
+  // with those the payload names, by a sqlOnly rule.
   namedTask: string | null
   namedParent: number | null
   namedText: string | null
-  namedMentions: string | null
   actor: string | null
 }
 
@@ -82,8 +81,13 @@ export const rules = [
       s.task
         .eq(s.namedTask)
         .and(s.parent.eq(s.namedParent))
-        .and(s.text.eq(s.namedText))
-        .and(s.mentions.eq(s.namedMentions)),
+        .and(s.text.eq(s.namedText)),
+    refuse: { reason: 'the comment was posted otherwise than its payload names', fix: 'Post it as the payload names it.' },
+  }),
+  // Its mentions, in order, are those the payload names, as `text[]`.
+  rule({
+    on: post,
+    sqlOnly: 'compares text[], which the builder has no term for: one list has many texts as JSON',
     refuse: { reason: 'the comment was posted otherwise than its payload names', fix: 'Post it as the payload names it.' },
   }),
   rule<Resolving>({

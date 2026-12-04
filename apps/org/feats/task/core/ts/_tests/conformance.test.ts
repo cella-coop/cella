@@ -9,7 +9,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import { rules, type Posting, type Reacting, type Resolving } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
@@ -39,8 +39,36 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+// A comment's mentions, in order, against those its payload names are
+// arrays, which its guard compares as text[] by a sqlOnly rule: one list
+// has many texts, `[ "hugo" ]` as `["hugo"]`. The post guard lets a
+// comment whose mentions are its payload's stand, however written, and
+// refuses one whose are not.
+test('a comment\'s mentions, the guard compares as text[]', async () => {
+  const mine = rules.filter((r) => r.on.includes('task:comment:post'))
+  const at = mine.flatMap((r, i) => ('sqlOnly' in r ? [i] : []))
+  const written = caseWhens(sql, 'task.posts') ?? []
+  assert.deepEqual(at.map((i) => written[i]), [
+    'ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n) IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, \'[]\')))',
+  ])
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Sofia Marin'), ($2, 'Hugo Lefèvre'), ($3, 'Inès Haddad') ON CONFLICT DO NOTHING`, [sofia, hugo, ines])
+    await db.query(`INSERT INTO task.task (id, title, created) VALUES ('tk-mentions', 'Mentions', '2026-10-24')`)
+    await db.query(`INSERT INTO task.comment (id, task, author, text, posted) VALUES (90001, 'tk-mentions', $1, 'Over to @[hugo] and @[ines]', '2026-10-24')`, [sofia])
+    await db.query(`INSERT INTO task.mention (comment, n, person) VALUES (90001, 1, $1), (90001, 2, $2)`, [hugo, ines])
+    const posts = (mentions: string) =>
+      judging(db, 'task.posts', sofia, `{"comment": "90001", "task": "tk-mentions", "text": "Over to @[hugo] and @[ines]", "mentions": ${mentions}}`)
+    assert.equal(await posts(`[ "${hugo}" , "${ines}" ]`), null)
+    assert.equal(await posts(`["${hugo}","${ines}"]`), null)
+    assert.equal(await posts(`["${ines}", "${hugo}"]`), 'comment 90001 was posted otherwise than its payload names')
+    assert.equal(await posts(`["${hugo}"]`), 'comment 90001 was posted otherwise than its payload names')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
 
-const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
+const [sofia, hugo, ines] = ['sofia@lanterne.example', 'hugo@lanterne.example', 'ines@lanterne.example']
 
 // States near one each command's guard lets stand: a reply to a root,
 // posted by its author as the payload names it; a root resolved; and a
@@ -55,11 +83,9 @@ const near = {
       task: 'tk-0001',
       parent: 3,
       text: 'Ready for review, @[hugo]',
-      mentions: `["${hugo}"]`,
       namedTask: 'tk-0001',
       namedParent: 3,
       namedText: 'Ready for review, @[hugo]',
-      namedMentions: `["${hugo}"]`,
       actor: sofia,
     } satisfies Posting,
     others: {
@@ -70,9 +96,8 @@ const near = {
       namedTask: [null, 'tk-0002'],
       namedParent: [null, 4],
       namedText: ['Ready'],
-      namedMentions: ['[]'],
     },
-    absent: { id: null, above: null, author: null, task: null, parent: null, text: null, mentions: '[]' },
+    absent: { id: null, above: null, author: null, task: null, parent: null, text: null },
   },
   'task:comment:resolve': {
     fitting: { id: 3, parent: null } satisfies Resolving,

@@ -1,6 +1,8 @@
 -- Each guard's WHENs are task's rules, core/ts/src/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
--- equal.
+-- equal. A comment's mentions, in order, against those its payload names
+-- are arrays, compared as `text[]`, which the builder has no term for:
+-- that WHEN is its sqlOnly rule, by hand.
 
 -- task:comment:post: the comment is the actor's own, and is what its
 -- payload names: its task, its parent, its text and its mentions, each in
@@ -19,7 +21,8 @@ BEGIN ATOMIC
     WHEN c.task IS DISTINCT FROM p.task
       OR c.parent IS DISTINCT FROM p.parent
       OR c.text IS DISTINCT FROM p.text
-      OR ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n)
+      THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
+    WHEN ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n)
          IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
       THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
   END

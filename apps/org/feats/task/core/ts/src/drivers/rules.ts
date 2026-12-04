@@ -13,11 +13,9 @@ const posted: Columns<Posting> = {
   task: { sql: 'c.task' },
   parent: { sql: 'c.parent' },
   text: { sql: 'c.text' },
-  mentions: { sql: 'ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n)' },
   namedTask: { sql: 'p.task' },
   namedParent: { sql: 'p.parent' },
   namedText: { sql: 'p.text' },
-  namedMentions: { sql: 'ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, \'[]\')))' },
   actor: { sql: 'cella.actor()' },
 }
 

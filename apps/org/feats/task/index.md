@@ -131,7 +131,10 @@ in `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order each guard tries them; `task.reacts` refuses a reaction that
 is none of core body's six, one where the comment's circle has
-`reactions` off, and one not on or off as its payload names. The
+`reactions` off, and one not on or off as its payload names. That a
+comment's mentions, in order, are those its payload names compares two
+`text[]`, which the builder has no term for, so it is a `sqlOnly` rule
+at its place, its own `WHEN` with the same refusal. The
 driver, `core/ts/src/drivers/rules.ts`, lists each guard task registers,
 its comments' three with the columns their rules read and its body's
 two, `task.contributed` and `task.based`, `sqlOnly`, and

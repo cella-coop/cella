@@ -74,3 +74,15 @@ grafts = [
   "expense-file",
   "expense-invoice-project-timesheet",
 ]
+
+# The coop's jurisdiction record, a build input: the law its
+# incorporation answers to, a country (ISO 3166-1), a `subdivision`, its
+# state or province (ISO 3166-2), and a `locality`, each optional below
+# the country; its base currency (ISO 4217); and the day its fiscal year
+# starts, month and day. `cella migrate` writes it into core's
+# `cella.jurisdiction` and `cella registry` the libraries' base currency
+# (_corpus/doc/architecture.md, "The jurisdiction record").
+[jurisdiction]
+country = "FR"
+currency = "EUR"
+fiscal_year = "01-01"

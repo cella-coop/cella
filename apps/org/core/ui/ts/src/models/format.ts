@@ -3,13 +3,15 @@
 // formatted from a decimal string, never through a float; dates are ISO
 // days, shown and typed in the app's locale.
 
+import { base } from './jurisdiction.ts'
+
 // The app's locale: how its days are written, shown and typed alike, so a
 // date field reads 16/10/2026 whatever the browser's own language.
 export const locale = 'en-GB'
 
 // The coop's base currency, which a document carries unless it says
-// otherwise, as the notary's `cella.base()` gives it.
-export const base = 'EUR'
+// otherwise, generated from its jurisdiction.
+export { base }
 
 const days = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 

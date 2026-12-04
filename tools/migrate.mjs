@@ -29,6 +29,9 @@
 // in its own schema: `analytics.head`, the log's head; and so do core's
 // circles and people, in theirs.
 //
+// Before them, the jurisdiction record, from the app's `app.toml`, and
+// the catalogue, from each feat's `feat.toml`.
+//
 // Then every table a feat or a graft makes is read for the reading rule:
 // a run that leaves one not under row-level security, enabled and forced,
 // or with no policy the app role reads it by, fails (`circle.unsecured`).
@@ -43,6 +46,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
+import { parse as parseToml } from 'smol-toml'
 import { edited, idOf } from './migrations.mjs'
 
 // A slice's analytical contract, beside its migrations, and the role that
@@ -198,8 +202,43 @@ if (republish) {
   }
 }
 
+// The jurisdiction record, core's one row of the coop's jurisdiction, its
+// base currency and its fiscal year: written from its app's `app.toml`,
+// `[jurisdiction]`, a build input as the catalogue is, so a changed
+// `app.toml` changes it here. It is written as soon as core's migration
+// makes its table, before any migration after it, since a feat's may read
+// the base currency, and once a run on a database that has it already.
+let written = false
+async function jurisdiction() {
+  if (written || !(await db.query(`SELECT to_regclass('cella.jurisdiction') AS t`)).rows[0].t) {
+    return
+  }
+  written = true
+  const app = apps.find((a) => existsSync(join(a, 'app.toml')))
+  const j = app ? parseToml(readFileSync(join(app, 'app.toml'), 'utf8')).jurisdiction : undefined
+  if (!j?.country || !j?.currency) {
+    await fail(`${app ? relative(repo, join(app, 'app.toml')) : 'apps/…/app.toml'} names no [jurisdiction] with a country and a currency: name the coop's`)
+  }
+  if (j.fiscal_year !== undefined && !/^\d{2}-\d{2}$/.test(String(j.fiscal_year))) {
+    await fail(`${relative(repo, join(app, 'app.toml'))}'s fiscal_year is ${j.fiscal_year}: name the day it starts as "MM-DD"`)
+  }
+  const [month, day] = String(j.fiscal_year ?? '01-01').split('-').map(Number)
+  try {
+    await db.query(
+      `INSERT INTO cella.jurisdiction (country, subdivision, locality, currency, fiscal_month, fiscal_day)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (one) DO UPDATE SET country = EXCLUDED.country, subdivision = EXCLUDED.subdivision,
+         locality = EXCLUDED.locality, currency = EXCLUDED.currency,
+         fiscal_month = EXCLUDED.fiscal_month, fiscal_day = EXCLUDED.fiscal_day`,
+      [j.country, j.subdivision ?? null, j.locality ?? null, j.currency, month, day],
+    )
+  } catch (e) {
+    await fail(`the jurisdiction record: ${e.message}`)
+  }
+}
 let ran = 0
 for (const file of files) {
+  await jurisdiction()
   const path = relative(repo, file)
   const id = idOf(path)
   const sql = readFileSync(file, 'utf8')
@@ -219,6 +258,7 @@ for (const file of files) {
   console.log(`migrate: ${path}`)
   ran++
 }
+await jurisdiction()
 // The catalogue, core circle's registry of the feats the build holds:
 // each feat this run migrates, from its `feat.toml`, its `category`, the
 // feats it `requires` and whether it is `builtin`, written whole, so a

@@ -3,9 +3,11 @@
 // It refuses more decimals than the currency has, and never rounds, as
 // the notary's `cella.parse` refuses them (core/notary's index.md).
 
+import { base } from './jurisdiction.ts'
+
 // The coop's base currency, which a document carries unless it says
-// otherwise, as `cella.base()` gives it.
-export const base = 'EUR'
+// otherwise, generated from its jurisdiction.
+export { base }
 
 // Each currency and its exponent, its count of minor digits, as
 // `cella.currency` holds them from ISO 4217; a slice test checks they are

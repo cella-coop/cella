@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BARRELS, CLIENT, SERVER, parse, read, registry } from '../registry.mjs'
+import { BARRELS, BASES, CLIENT, SERVER, parse, read, registry } from '../registry.mjs'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -54,6 +54,9 @@ function tree() {
   return repo
 }
 
+// A jurisdiction record, which an app.toml the tool writes from names.
+const FR = '\n[jurisdiction]\ncountry = "FR"\ncurrency = "EUR"\n'
+
 const app = (feats, grafts) => ({ coop: 'Test', feats, grafts })
 const refusals = (feats, grafts) => registry(read(tree()), app(feats, grafts)).errors
 
@@ -62,6 +65,16 @@ test('an app.toml parses its coop and its two lists, over lines and past comment
     coop: 'Test',
     feats: ['motion', 'task'],
     grafts: ['motion-task'],
+    jurisdiction: null,
+  })
+})
+
+test('an app.toml parses its jurisdiction record, a table after its lists', () => {
+  assert.deepEqual(parse('coop = "Test"\nfeats = []\ngrafts = []\n[jurisdiction]\ncountry = "CA"\nsubdivision = "CA-QC"\ncurrency = "CAD"\nfiscal_year = "04-01"\n').jurisdiction, {
+    country: 'CA',
+    subdivision: 'CA-QC',
+    currency: 'CAD',
+    fiscal_year: '04-01',
   })
 })
 
@@ -107,7 +120,7 @@ test('a graft whose feats are all installed is refused left out, one of SQL alon
 
 test('--check fails on a registry its app.toml no longer makes, and passes once written', () => {
   const repo = tree()
-  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n')
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
   mkdirSync(join(repo, dirname(CLIENT)), { recursive: true })
   mkdirSync(join(repo, dirname(SERVER)), { recursive: true })
   writeFileSync(join(repo, CLIENT), '')
@@ -123,6 +136,24 @@ test('--check fails on a registry its app.toml no longer makes, and passes once 
   const refused = spawnSync(process.execPath, [tool, '--app', other, repo], { encoding: 'utf8' })
   assert.equal(refused.status, 1)
   assert.match(refused.stderr, /motion is builtin, in every coop's build: add it to other\.toml's feats/)
+})
+
+test('the libraries\' base currency is its jurisdiction\'s, --check failing on a stale one, and an app.toml naming none is refused', () => {
+  const repo = tree()
+  const toml = join(repo, 'apps/org/app.toml')
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n' + FR.replace('EUR', 'ISK'))
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  for (const rel of BASES) {
+    assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const base = 'ISK'$/m)
+  }
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n' + FR)
+  const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /apps\/org\/core\/db\/ts\/src\/jurisdiction\.ts is not what apps\/org\/app\.toml makes/)
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
+  const none = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(none.status, 1)
+  assert.match(none.stderr, /apps\/org\/app\.toml names no \[jurisdiction\] currency, an ISO 4217 code: name the coop's base currency/)
 })
 
 // The tree with the plugin task-motion: motion, its host, declares a
@@ -170,7 +201,7 @@ test('a plugin whose owner or host the coop does not install gets no barrels', (
 
 test('--check fails on a barrel missing or stale, and on one no plugin built makes; writing makes and removes them', () => {
   const repo = plugged()
-  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n')
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.ok(existsSync(join(repo, BARRELS, 'src/task-motion/server.ts')))
   rmSync(join(repo, BARRELS, 'src/task-motion/server.ts'))
@@ -181,7 +212,7 @@ test('--check fails on a barrel missing or stale, and on one no plugin built mak
   assert.match(lacking.stderr, /apps\/org\/core\/registry\/ts\/src\/task-motion\/client\.ts is not what apps\/org\/app\.toml makes/)
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
-  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n' + FR)
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)
   assert.match(stale.stderr, /apps\/org\/core\/registry\/ts\/src\/task-motion\/client\.ts is a barrel apps\/org\/app\.toml does not make: run `cella registry`/)

@@ -390,6 +390,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../../core/models/ts
       '@cella/org-pdf':
         specifier: workspace:*
         version: link:../../../../core/pdf/ts

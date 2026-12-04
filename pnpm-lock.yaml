@@ -1447,6 +1447,9 @@ importers:
       '@cella/org-membership':
         specifier: workspace:*
         version: link:../../../feats/membership/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../../feats/project/core/ts

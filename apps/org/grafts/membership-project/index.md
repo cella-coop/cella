@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -53,6 +53,18 @@ rung 2 a device holds its share of the budget offline.
 The graft also attaches `membership_project.covers` to
 `project:project:budget`: a budget never falls below the shares already
 granted from it, which is why setting a budget is ordered.
+
+Each guard's conditions are membership-project's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+a crew's project is there, and not archived. Whether a budget covers
+its shares reads every share of the project, several records, so
+`membership_project.covers` is `sqlOnly`. The driver,
+`ts/src/drivers/rules.ts`, lists each guard it registers, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+membership-project`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.

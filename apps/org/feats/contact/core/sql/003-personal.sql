@@ -15,6 +15,11 @@ INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('contact:contact:erase', 'erase-personal-data', NULL, 'contact');
 
+-- Each guard's WHENs are contact's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal. What an erasure erased is JSON, compared as `jsonb`, which the
+-- builder has no term for: those WHENs are its sqlOnly rules, by hand.
+
 -- contact:contact:erase — the write erased a person's contact data, the
 -- contact's own and their core person's contact details, and that alone:
 -- a company's data is not personal and is never erased.
@@ -24,9 +29,11 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no contact ' || coalesce(p.contact, 'is named')
     WHEN c.kind <> 'person' THEN c.id || ' is a company: its data is not personal'
-    WHEN p.subject IS DISTINCT FROM c.id OR p.erased IS DISTINCT FROM '["contact"]'::jsonb
-      THEN 'the erasure is not of ' || c.id || '''s contact data'
-    WHEN p.details IS DISTINCT FROM c.person OR p.forgot IS DISTINCT FROM '["contact"]'::jsonb
+    WHEN p.subject IS DISTINCT FROM c.id THEN 'the erasure is not of ' || c.id || '''s contact data'
+    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb THEN 'the erasure is not of ' || c.id || '''s contact data'
+    WHEN p.details IS DISTINCT FROM c.person
+      THEN 'the erasure is not of the contact details of ' || c.id || '''s core person'
+    WHEN p.forgot IS DISTINCT FROM '["contact"]'::jsonb
       THEN 'the erasure is not of the contact details of ' || c.id || '''s core person'
   END
   FROM (

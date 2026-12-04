@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -141,6 +141,20 @@ app role may select, insert and update; the guards role,
 `contact.erases`, on `contact:contact:erase`: the contact is a person, and
 the write erased their contact data, and their core person's contact
 details, and nothing else.
+
+Its conditions are contact's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the contact is there, it is a person, and the erasure is of
+its contact data and of its core person's contact details, each its
+subject and then what it erased. What it erased is JSON the guard
+compares as `jsonb`, which the builder has no term for, one JSON having
+many texts: those two rules are `sqlOnly`, their `WHEN`s SQL's. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard contact registers, this
+one with the columns its rules read and its body's three `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance contact`)
+holds the guard's `WHEN`s equal to its rules compiled, and refusing and
+allowing as `decide` does over generated states.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning

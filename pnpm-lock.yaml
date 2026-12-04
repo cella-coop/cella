@@ -261,6 +261,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../../core/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../../core/models/ts
       '@cella/org-person':
         specifier: workspace:*
         version: link:../../../../core/feats/person/ts

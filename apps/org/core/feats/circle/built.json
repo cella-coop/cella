@@ -1,0 +1,22 @@
+[
+  "account",
+  "bill",
+  "contact",
+  "document",
+  "employment",
+  "expense",
+  "file",
+  "import",
+  "invoice",
+  "meeting",
+  "membership",
+  "motion",
+  "payslip",
+  "project",
+  "proposal",
+  "report",
+  "returns",
+  "task",
+  "timesheet",
+  "transaction"
+]

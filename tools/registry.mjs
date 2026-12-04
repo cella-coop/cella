@@ -21,7 +21,9 @@
 // its `models/jurisdictions/<code>.ts` read as syntax and never run, the
 // levels the record names merged, as `DATA`, which `cella migrate` writes
 // too, refusing a file that holds anything but type imports and a
-// default export of literals, or a level outside its country. With
+// default export of literals, or a level outside its country; and the
+// feats it names, as `BUILT`, which `cella migrate` holds the feats a
+// database installed to, refusing one installing a feat the list lacks. With
 // `--view <code>` it writes nothing and prints the registry's view of a
 // jurisdiction, its pack: what each installed slice holds for it, level by
 // level. Before
@@ -53,6 +55,10 @@ export const RECORD = 'apps/org/core/notary/jurisdiction.json'
 // `models/jurisdictions/<code>.ts`, which `cella migrate` writes into
 // `cella.jurisdiction_data` (architecture.md, "Jurisdictions in the feats").
 export const DATA = 'apps/org/core/notary/jurisdiction-data.json'
+// The feats the build carries, those `app.toml` names, against which
+// `cella migrate` holds the feats the database installed
+// (architecture.md, "IV. Composition").
+export const BUILT = 'apps/org/core/feats/circle/built.json'
 // The modes the notary rounds money by, as `cella.rounding_modes()` names
 // them, the first the one a record names none.
 export const ROUNDINGS = ['half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero']
@@ -352,6 +358,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     ...BASES.map((rel) => [rel, based(currency, app.jurisdiction?.rounding ?? ROUNDINGS[0], shown)]),
     [RECORD, recordOf(app.jurisdiction)],
     [DATA, `${JSON.stringify(data.data, null, 2)}\n`],
+    [BUILT, builtOf(app.feats)],
   ]
   // A barrel no plugin it builds makes any more.
   const gone = files(join(repo, BARRELS))
@@ -631,4 +638,10 @@ export function recordOf(j) {
     rounding: j?.rounding ?? 'half-away-from-zero',
   }
   return `${JSON.stringify(record, null, 2)}\n`
+}
+
+// The feats the build carries, as `cella migrate` reads them: those
+// `app.toml` names, in the order of their names.
+export function builtOf(feats) {
+  return `${JSON.stringify([...feats].sort(), null, 2)}\n`
 }

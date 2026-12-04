@@ -8,7 +8,8 @@
 // side off the client's registry. It writes each plugin it builds its two
 // barrels, from its owner's and its host's contracts, and none for one
 // whose feats it does not install, and --check refuses a barrel it no
-// longer makes.
+// longer makes. It writes the feats the build carries, which migrate
+// holds the installs to, and --check refuses a stale list.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,7 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BARRELS, BASES, CLIENT, DATA, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -236,6 +237,17 @@ test('a jurisdiction record is refused without a country, with a currency the no
   assert.deepEqual(judged({ country: 'FR', currency: 'EUR', rounding: 'up' }, 'app.toml', held), [
     "app.toml's [jurisdiction] rounding is up: name one of half-away-from-zero, half-even, toward-zero, away-from-zero, or leave it out for half-away-from-zero",
   ])
+})
+
+test('the feats the build carries are those its app.toml names, which migrate holds the installs to, --check failing on a stale list', () => {
+  const repo = tree()
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["task", "motion"]\ngrafts = ["motion-task"]\n' + FR)
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  assert.deepEqual(JSON.parse(readFileSync(join(repo, BUILT), 'utf8')), ['motion', 'task'])
+  writeFileSync(join(repo, BUILT), '["motion"]\n')
+  const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /apps\/org\/core\/feats\/circle\/built\.json is not what apps\/org\/app\.toml makes: run `cella registry`/)
 })
 
 test('another app.toml makes its own record and base, which migrate and the libraries read alike', () => {

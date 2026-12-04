@@ -31,7 +31,8 @@
 //
 // Before them, the jurisdiction record, from the one `cella registry`
 // made from the build's `app.toml`, each slice's jurisdiction data, and
-// the catalogue, from each feat's `feat.toml`.
+// the catalogue, from each feat's `feat.toml`, and the installs held to
+// the feats the build carries.
 //
 // Then every table a feat or a graft makes is read for the reading rule:
 // a run that leaves one not under row-level security, enabled and forced,
@@ -134,6 +135,8 @@ if (at >= 0 && !slice) {
 }
 
 const apps = sorted(join(repo, 'apps')).map((a) => join(repo, 'apps', a)).filter(isNode)
+// The feats the build carries, which `cella registry` writes from `app.toml`.
+const BUILT = 'core/feats/circle/built.json'
 const dirs = slice ? apps.map((a) => part(a, slice)).find(Boolean) : apps.flatMap(tree)
 if (!dirs) {
   console.error(`migrate: no feat or graft ${slice}`)
@@ -324,6 +327,25 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
     }
   } catch (e) {
     await fail(`the catalogue: ${e.message}`)
+  }
+}
+// The installs the build carries: every feat the database installed by
+// motion, `circle.installed_feat`, is one of the feats the build's
+// `app.toml` names, as `cella registry` wrote them
+// (`core/feats/circle/built.json`), so a coop is served only by a build
+// carrying every feat it installed; a database that installed one the
+// build lacks is refused, naming each. A feat the build carries and the
+// database has not installed is available.
+if ((await db.query(`SELECT to_regclass('circle.installed_feat') AS t`)).rows[0].t) {
+  const app = apps.find((a) => existsSync(join(a, BUILT)))
+  if (!app) {
+    await fail(`no ${BUILT}: run \`cella registry\` to make it from app.toml`)
+  }
+  const built = JSON.parse(readFileSync(join(app, BUILT), 'utf8'))
+  const lacking = (await db.query('SELECT feat FROM circle.installed_feat WHERE feat <> ALL ($1) ORDER BY feat', [built])).rows.map((r) => r.feat)
+  if (lacking.length) {
+    const named = lacking.length > 1 ? `${lacking.slice(0, -1).join(', ')} and ${lacking.at(-1)}` : lacking[0]
+    await fail(`this database installed ${named}, which the build does not carry: build it from an app.toml naming ${lacking.length > 1 ? 'them' : 'it'}, \`cella registry\``)
   }
 }
 if (republish) {

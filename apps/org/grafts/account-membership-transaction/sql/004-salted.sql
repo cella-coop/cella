@@ -23,7 +23,7 @@ BEGIN ATOMIC
     WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may draw only on their own account, not ' || coalesce(x.member, 'no one') || '''s'
     WHEN m.status IS DISTINCT FROM 'active' THEN x.member || ' is ' || coalesce(m.status, 'no member') || ': only an active member draws'
     WHEN w.account IS NULL THEN x.member || ' holds no capital account'
-    WHEN w.frozen THEN w.account || ' is frozen: ' || x.member || ' left, and draws nothing until it is repaid'
+    WHEN w.frozen = TRUE THEN w.account || ' is frozen: ' || x.member || ' left, and draws nothing until it is repaid'
     WHEN d.amount IS NULL THEN coalesce(x.entry, 'the entry') || ' records no draw of ' || x.member || '''s'
     WHEN w.allowance IS NULL OR w.drawn > w.allowance
       THEN 'a draw of ' || d.amount || ' cents exceeds what is left of ' || x.member || '''s draw limit, '

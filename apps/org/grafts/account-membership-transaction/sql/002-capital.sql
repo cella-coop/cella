@@ -67,6 +67,10 @@ BEGIN ATOMIC
   ORDER BY x.n;
 END;
 
+-- Each guard's WHENs are account-membership-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but those it marks
+-- sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- account:capital:pay — an associate pays in on their subscription from
 -- the bank, never more than they owe, and the entry is exactly that.
 CREATE FUNCTION account_membership_transaction.pays(payload jsonb) RETURNS text
@@ -260,7 +264,7 @@ BEGIN ATOMIC
         SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END) FROM transaction.line l WHERE l.account = a.code
       ), 0) <> 0
     ) THEN m.address || '''s capital accounts still hold capital after ' || x.entry
-    WHEN EXISTS (SELECT FROM account_membership_transaction.called c WHERE c.member = m.address AND c.unpaid <> 0)
+    WHEN c.unpaid NOT IN (0)
       THEN 'what ' || m.address || ' had not paid of their subscription is not cancelled'
     WHEN e.other OR e.cancelled IS DISTINCT FROM coalesce(cella.minor(s.cancelled), 0) OR e.uncalled IS DISTINCT FROM e.cancelled
       THEN x.entry || ' is not ' || m.address || '''s withdrawal: their capital accounts debited and 4567 credited, 1012 debited and 4562 credited by what is cancelled, nothing else'
@@ -274,6 +278,7 @@ BEGIN ATOMIC
   LEFT JOIN account.terms t ON t.id = account.capital_for(m.exited)
   LEFT JOIN account_membership_transaction.withdrawal w ON w.member = x.member
   LEFT JOIN account_membership_transaction.subscription s ON s.member = x.member
+  LEFT JOIN account_membership_transaction.called c ON c.member = x.member
   CROSS JOIN LATERAL (
     SELECT coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '4567' AND l.side = 'credit'), 0) AS owed,
            coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '1012' AND l.side = 'debit'), 0) AS cancelled,

@@ -27,6 +27,10 @@ SELECT c.member, c.account, c.frozen, c.allowance,
        coalesce((SELECT sum(cella.minor(d.amount)) FROM account_membership_transaction.draw d WHERE d.member = c.member), 0) AS drawn
 FROM account_membership.capital c;
 
+-- Each guard's WHENs are account-membership-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but those it marks
+-- sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- account:account:draw — a member draws on their own account, while they
 -- are active and it is not frozen, within what is left of their draw
 -- limit; the entry is exactly the draw: 455 debited and the bank, 512,
@@ -38,7 +42,7 @@ BEGIN ATOMIC
     WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may draw only on their own account, not ' || coalesce(x.member, 'no one') || '''s'
     WHEN m.status IS DISTINCT FROM 'active' THEN x.member || ' is ' || coalesce(m.status, 'no member') || ': only an active member draws'
     WHEN w.account IS NULL THEN x.member || ' holds no capital account'
-    WHEN w.frozen THEN w.account || ' is frozen: ' || x.member || ' left, and draws nothing until it is repaid'
+    WHEN w.frozen = TRUE THEN w.account || ' is frozen: ' || x.member || ' left, and draws nothing until it is repaid'
     WHEN w.allowance IS NULL OR w.drawn > w.allowance
       THEN 'a draw of ' || x.amount || ' cents exceeds what is left of ' || x.member || '''s draw limit, '
         || greatest(coalesce(w.allowance, 0) - w.drawn + x.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'

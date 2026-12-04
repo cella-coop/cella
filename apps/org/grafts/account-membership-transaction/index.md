@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -157,6 +157,23 @@ trigger on `membership.member` does it.
   terms governing the day they exited say, whatever day the withdrawal
   settles. That nothing posts into a closed month is
   `account-transaction`'s guard on every entry.
+
+Each guard's conditions are account-membership-transaction's rules,
+declared once as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order: over the member, their capital and the
+subscription, repayment, withdrawal or draw the write leaves, the
+payload, the actor, the command and the day. Those over several records
+are `sqlOnly`: that each entry's lines are exactly what the write
+posts, that a repayment before it is paid, that the capital accounts
+hold nothing after a withdrawal and its repayments add up to what it
+owes, and, another feat's record, that the subscription's account is
+the member's under `1013`. The driver, `ts/src/drivers/rules.ts`, lists
+each guard the graft registers with the columns its rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+account-membership-transaction`) holds each guard's `WHEN`s equal to its
+rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 At rung 1 the guard runs under the log's head lock, so two draws of one
 member are judged one after the other. At rung 2 a device holds the limit

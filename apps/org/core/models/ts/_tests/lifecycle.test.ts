@@ -86,6 +86,12 @@ test('what the step makes of a record is typed as it is: its status the move\'s,
   same<typeof held, { id: string; owner: string; finished: Day | null; status: 'held' }>(true)
   // @ts-expect-error a finished task is done, never held
   same<typeof done, typeof t>(true)
+  // A step by one of two moves is either record, each as its move makes it.
+  const op = 'task:task:hold' as 'task:task:hold' | 'task:task:finish'
+  const either = task.step({ ...t, status: 'open' as Status }, op, today)
+  same<typeof either, { id: string; owner: string; finished: Day | null; status: 'held' } | { id: string; owner: string; status: 'done'; finished: Day }>(true)
+  // @ts-expect-error a held task keeps its finished as it was, never the day
+  same<typeof either, { id: string; owner: string; status: 'held' | 'done'; finished: Day }>(true)
   // A step its types refuse is built, never run.
   // @ts-expect-error a record holds its status as one the lifecycle declares
   void (() => task.step({ ...t, status: 1 }, 'task:task:hold', today))

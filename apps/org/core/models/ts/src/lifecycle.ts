@@ -41,6 +41,11 @@ export type Stepped<R, F extends string, M, D extends string> = Flat<
   Omit<R, F | StampOf<M>> & { [K in F]: M extends { to: infer T } ? T : never } & { [K in StampOf<M>]: D }
 >
 
+// What the evolve step makes of a record `R` by one of the moves `O` of
+// `M`: by each move apart, so a step by one of two moves is either
+// record, never one stamped by a move that stamps nothing.
+export type StepOf<R, F extends string, M, O, D extends string> = O extends keyof M ? Stepped<R, F, M[O], D> : never
+
 // What a record holds for the evolve step to move it by `M`: its status,
 // one of `V`, and the field the move stamps, where it keeps one.
 export type Steppable<F extends string, V extends string, M> = { [K in F]: V } & { [K in StampOf<M>]: string | null }
@@ -90,7 +95,7 @@ export interface Lifecycle<
   // The evolve step: the record in the status `op` moves it to, its
   // stamp the day, the rest of it as it was; refused where it is in none
   // `op` moves from.
-  step<O extends keyof M & string, R extends Steppable<F, V, M[O]>, D extends string>(record: R, op: O, day: D): Stepped<R, F, M[O], D>
+  step<O extends keyof M & string, R extends Steppable<F, V, M[O]>, D extends string>(record: R, op: O, day: D): StepOf<R, F, M, O, D>
 }
 
 const an = (word: string) => (/^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`)
@@ -181,7 +186,7 @@ export function lifecycle<
       if (!m.from.includes(at as string)) {
         throw new Error(`${op}: the ${table} is ${String(at)}, not ${m.from.join(' or ')}`)
       }
-      return { ...record, [field]: m.to, ...(m.stamp ? { [m.stamp]: day } : {}) } as unknown as Stepped<R, F, M[O], D>
+      return { ...record, [field]: m.to, ...(m.stamp ? { [m.stamp]: day } : {}) } as unknown as StepOf<R, F, M, O, D>
     },
     allows: (from, to) => Object.values(moves).some((m) => m.to === to && m.from.includes(from)),
   }

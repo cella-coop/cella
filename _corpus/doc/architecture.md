@@ -1639,7 +1639,7 @@ motion and revocable by motion, so no one votes on every detail.
 Jurisdiction, language and formats vary apart, so each has its own
 owner. Of this, the money is built: an amount in its currency's minor
 units, a document's currency, one parser and no float path, and its
-allocation; the rest is not yet, and each rule below carries its label.
+allocation; and so is the jurisdiction record; the rest is not yet, and each rule below carries its label.
 The detail lives in the
 27 Nov streams, *Money carries its currency, and no amount passes
 through a float*, *A coop's jurisdiction sets its base currency, fiscal
@@ -1660,6 +1660,33 @@ jurisdiction's*; this section says only how they fit the axioms.
 | Attached | A jurisdiction attaches to what it governs, so a second VAT registration or an employment abroad is a row, not a rewrite. |
 | Federated | Several legal entities are several scopes, meeting by federation. |
 | A hierarchy | A jurisdiction is a country, then a state or province, then a locality. |
+
+### The jurisdiction record
+
+A coop has one jurisdiction record, its incorporation's, in core:
+`cella.jurisdiction`, one row in the notary's schema beside the
+currencies. Sealing places it there, since a feat's SQL reads only its
+own schema, `cella.*`, circles and people, and every feat's document
+defaults to the record's base currency ([I. Sealing](#i-sealing)).
+
+| | |
+|---|---|
+| Country | ISO 3166-1 alpha-2, `FR`. |
+| State or province | Optional, its ISO 3166-2 code within the country, `US-CA` or `CA-QC`. |
+| Locality | Optional, by the name its law gives it, within the state or province where there is one. |
+| Base currency | A code `cella.currency` holds; `cella.base()` reads it, and refuses where no record is written. |
+| Fiscal year | The month and day it starts, every year; `cella.fiscal_year(day)` is the year a day falls in. |
+
+The record is a build input, as the catalogue is: `cella migrate` writes
+it from `app.toml`'s `[jurisdiction]` as soon as core makes its table,
+before any feat's migration, and `cella registry` writes the same base
+currency into the libraries' `base`. No command writes it and no entry
+carries it, so a fold's database holds the one its `app.toml` names, and
+a coop changes it by a rebuild. Lanterne's is France, the euro and a
+calendar year.
+
+- *enforced* (`cella migrate`, `cella check registry`): a build names its
+  jurisdiction, with a country and a base currency.
 
 ### Priority markets
 
@@ -1695,7 +1722,7 @@ build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's `app.toml` names none yet. |
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)); no feat holds jurisdiction data yet, so nothing is shaken. |
 | Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 
@@ -2933,8 +2960,8 @@ that currency's minor units beside its code
 
 The **currency belongs to the document**, never to each amount: every
 table holding a `cella.amount` carries `currency char(3) NOT NULL
-DEFAULT cella.base()`, the coop's base currency, the euro until its
-jurisdiction record holds it, or reaches a table that does by its
+DEFAULT cella.base()`, the coop's base currency, its jurisdiction
+record's ([the jurisdiction record](#the-jurisdiction-record)), or reaches a table that does by its
 foreign key, as an invoice's lines and payments reach the invoice, and
 all its amounts are in that currency. `cella check feats` refuses a `cella.amount` column on a table that
 carries no currency and reaches none, by file and line

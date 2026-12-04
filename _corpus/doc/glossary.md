@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-12-01
+updated = 2026-12-04
 +++
 
 # Glossary
@@ -57,7 +57,9 @@ The words of [architecture](architecture.md), by what they name.
 |---|---|
 | **category** | a label grouping feats by who in the coop uses them; for now, installing one installs its feats |
 | **requirement (of a feat)** | a feat that must be installed alongside another, like the books for invoicing, checked at install and never an import |
-| **jurisdiction** | the law that governs something, attached to what it governs: the incorporation, each tax registration, each employment |
+| **jurisdiction** | the law that governs something, attached to what it governs: the incorporation, each tax registration, each employment; a country, a state or province within it, and a locality within that |
+| **jurisdiction record** | a coop's one record of its incorporation's jurisdiction, in core, with its base currency and fiscal year, written from its `app.toml` at build |
+| **base currency** | the currency a coop keeps its books in, its jurisdiction record's, which a document carries unless it names another |
 | **pack** | a registry view of one jurisdiction's data across feats, not a folder |
 | **formats** | how a person sees and types dates and numbers, from their language: their locale |
 | **codec** | a pure mapping of a domain document to and from a standard, like invoice and UBL, declared by the feat that owns the document |

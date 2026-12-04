@@ -175,6 +175,7 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | The registry checks every plug and bridge before deploy, an unmatched plug failing the build | [IV. Composition](architecture.md#iv-composition) | proposed | the registry |
 | No string keys: every reference across slices, to a view, a domain event or a socket, is an import | [IV. Composition](architecture.md#iv-composition) | proposed | ui |
 | Every pipeline run records the authority it used: a motion, a mandate or an upgrade policy | [IV. Composition](architecture.md#iv-composition) | proposed | the notary |
+| A build names its jurisdiction record, with a country and a base currency | [the jurisdiction record](architecture.md#the-jurisdiction-record) | `cella migrate`; the registry, `tools/registry.mjs` | `T/registry.test.mjs`: an app.toml naming no base currency is refused |
 | An install is refused where an enabled jurisdiction or language lacks data in an installed feat | [IV. Composition](architecture.md#iv-composition) | proposed | the registry |
 | Every domain event carries a version, and every version ever written is frozen | [V. Evolution](architecture.md#v-evolution) | proposed | fc |
 | A feat with entries in the log cannot be left out of the build, only retired | [V. Evolution](architecture.md#v-evolution) | proposed | the registry |

@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -102,8 +102,9 @@ ink. Components read roles, never shades:
 - locale: the app's, `locale` in `models/format.ts` (en-GB), writes
   every day (16 Oct 2026) and is how a date field reads and types one
   (16/10/2026), whatever the browser's language. An amount is whole
-  minor units of its document's currency, `base` (EUR, as `cella.base()`
-  gives it) unless it names another: `money(minor, currency?)` writes it
+  minor units of its document's currency, `base` (the coop's, which `cella registry`
+  writes into `models/jurisdiction.ts` from `app.toml`'s jurisdiction, as
+  `cella.base()` reads it) unless it names another: `money(minor, currency?)` writes it
   the French way, 1 234,56 €, 5 000 ISK, formatting its decimal string
   (`decimalOf`, by `places`, the currency's exponent) so no float holds
   it, and `sign(currency?)` is how a form's label names the currency,

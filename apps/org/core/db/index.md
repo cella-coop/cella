@@ -54,7 +54,7 @@ percentage by: `decimal(typed, places)`, a decimal typed with a comma or
 a point and spaces between thousands as an integer of `places`
 decimals, refused past them, for anything but digits or past 2^53;
 `minor(typed, currency?, positive?)`, an amount in a currency's minor
-units by its `exponent`, `base`, the euro as `cella.base()` gives it,
+units by its `exponent`, `base`, the coop's base currency, which `cella registry` writes into `src/jurisdiction.ts` from `app.toml`'s jurisdiction as `cella.base()` reads it,
 unless it names another, refused unless it is more than nothing where
 `positive` holds, as every slice's form reads one; `hundredths(typed)`,
 a percentage, `5,5` or `20`, in whole hundredths of a percent (550,

@@ -72,7 +72,9 @@ meeting none:
 - its margin, what it invoiced less what its time cost and its expenses,
   and that margin as a percent of what it invoiced;
 - its margin at completion (`landing`): its budget, or what it invoiced
-  when it has none, less its costs so far at the pace so far;
+  when it has none, less its costs so far at the pace so far, divided
+  exactly and rounded to the minor unit by the coop's rounding mode, as
+  SQL rounds it (`divided` in `@cella/org-db`);
 - its watch, by the threshold in force on the day, in this order:
   `budget spent`, its burn has reached the threshold while it is under
   way, before its due day; `over budget`, its spend at completion is

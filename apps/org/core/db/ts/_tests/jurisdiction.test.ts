@@ -8,7 +8,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { base, round, rounding, type Rounding } from '../src/money.ts'
+import { base, divided, round, rounding, type Rounding } from '../src/money.ts'
 
 const db = new pg.Client()
 
@@ -109,4 +109,16 @@ test('a document\'s lines round by the record\'s mode', async () => {
     await db.query(`UPDATE cella.jurisdiction SET rounding = 'half-even'`)
     assert.deepEqual(await lines(), { a: '2', v: '2' })
   })
+})
+
+test('minor units divided by a decimal round exactly as SQL rounds the numeric quotient, never through a float', async () => {
+  const pairs: [number, string][] = [[7, '0.28'], [10, '4'], [-10, '4'], [1, '3'], [2, '3'], [5, '0.5000'], [7, '2'], [9, '2'], [123456, '0.3333']]
+  for (const mode of ['half-away-from-zero', 'half-even', 'toward-zero', 'away-from-zero'] as Rounding[]) {
+    for (const [whole, by] of pairs) {
+      const sql = (await db.query<{ r: string }>('SELECT cella.round($1::bigint / $2::numeric, $3)::text AS r', [whole, by, mode])).rows[0].r
+      assert.equal(divided(whole, by, mode), Number(sql), `${whole} / ${by}, ${mode}`)
+    }
+  }
+  assert.equal(divided(7, '0.28', 'toward-zero'), 25)
+  assert.throws(() => divided(1, '0'), /cannot be divided by nothing/)
 })

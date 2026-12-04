@@ -24,6 +24,39 @@ export function round(x: number, mode: Rounding = rounding): number {
   return r === 0 ? 0 : r
 }
 
+// `whole` minor units divided by the decimal `by`, a string as SQL gives
+// a numeric, rounded to a whole number by `mode`, the coop's unless it
+// names another: exactly as the notary's `cella.round` rounds the numeric
+// quotient, never through a float.
+export function divided(whole: number, by: string, mode: Rounding = rounding): number {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(by.trim())
+  if (!m) {
+    throw new Error(`${by} is not a decimal`)
+  }
+  const digits = m[3] ?? ''
+  let d = BigInt(m[2] + digits) * (m[1] ? -1n : 1n)
+  if (d === 0n) {
+    throw new Error(`${whole} cannot be divided by nothing`)
+  }
+  let n = BigInt(whole) * 10n ** BigInt(digits.length)
+  if (d < 0n) {
+    n = -n
+    d = -d
+  }
+  const q = n / d
+  const r = n % d
+  if (r === 0n) {
+    return Number(q)
+  }
+  const twice = 2n * (r < 0n ? -r : r)
+  const away =
+    mode === 'away-from-zero' ? true
+    : mode === 'toward-zero' ? false
+    : twice !== d ? twice > d
+    : mode === 'half-away-from-zero' || q % 2n !== 0n
+  return Number(away ? q + (n < 0n ? -1n : 1n) : q)
+}
+
 // Each currency and its exponent, its count of minor digits, as
 // `cella.currency` holds them from ISO 4217; a slice test checks they are
 // the notary's, every code and every exponent.

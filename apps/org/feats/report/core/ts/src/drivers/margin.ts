@@ -1,5 +1,5 @@
 import type { Analytics, Head, Value } from '@cella/org-analytics'
-import { round, whole } from '@cella/org-db'
+import { divided, whole } from '@cella/org-db'
 import type { Margin, Margins, Watch } from '../models/margin.ts'
 
 const n = (v: Value | undefined) => (v === null || v === undefined ? null : Number(v))
@@ -9,7 +9,7 @@ const n = (v: Value | undefined) => (v === null || v === undefined ? null : Numb
 const m = (v: Value | undefined) => whole(v, true)
 
 // A percent to a tenth, as SQL's `round(x, 1)` shows it, half away from
-// zero: a figure, not money, which rounds by the coop's mode, `round`.
+// zero: a figure, not money, which rounds by the coop's mode, `divided`.
 const tenths = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 10)) / 10
 
 // The threshold in force on a day: the latest from a day not after it.
@@ -78,7 +78,7 @@ export async function margins(port: Analytics): Promise<{ head: Head; margins: M
       spent: m(r['f.spent']) ?? 0,
       burn: n(r['f.burn']),
       forecast: m(r['f.forecast']),
-      landing: elapsed !== null && elapsed > 0 ? (budget ?? invoiced) - round((cost + expenses) / elapsed) : null,
+      landing: elapsed !== null && elapsed > 0 ? (budget ?? invoiced) - divided(cost + expenses, String(r['f.elapsed'])) : null,
     }
     return { project: r['p.id'] as string, title: r['p.title'] as string, ...figures, watch: watch(figures, elapsed, r['p.archived'] !== null, t) }
   })

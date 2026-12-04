@@ -58,7 +58,7 @@ CREATE VIEW project_timesheet.burn AS
 SELECT project,
        sum(hours)::numeric(8, 2) AS hours,
        coalesce(sum(hours) FILTER (WHERE billable), 0)::numeric(8, 2) AS billable,
-       coalesce(round(sum(hours * hourly) FILTER (WHERE billable)), 0)::bigint AS spent
+       coalesce(cella.round(sum(hours * hourly) FILTER (WHERE billable), cella.rounding()), 0) AS spent
 FROM project_timesheet.costed
 GROUP BY project;
 

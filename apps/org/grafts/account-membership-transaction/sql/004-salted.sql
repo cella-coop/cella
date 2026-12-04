@@ -32,7 +32,7 @@ BEGIN ATOMIC
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('member-current') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> d.amount)
       FROM transaction.line l WHERE l.entry = x.entry
-    ) THEN x.entry || ' is not a draw of ' || d.amount || ' cents: 455 debited and 512 credited by it, nothing else'
+    ) THEN x.entry || ' is not a draw of ' || d.amount || ' cents: ' || transaction.code('member-current') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN membership.member m ON m.address = x.member
@@ -62,7 +62,7 @@ BEGIN ATOMIC
       EXCEPT ALL
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, d.amount) p)
     ) THEN x.entry || ' is not a payment of ' || d.amount || ' cents on ' || x.member
-      || '''s subscription: 512 debited and 4562 credited, 1012 debited and ' || c.account || ' credited, nothing else'
+      || '''s subscription: ' || transaction.code('bank') || ' debited and ' || transaction.code('capital-called') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || c.account || ' credited, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

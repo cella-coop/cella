@@ -51,7 +51,7 @@ BEGIN ATOMIC
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> x.amount)
       FROM transaction.line l WHERE l.entry = x.entry
     ) OR NOT EXISTS (SELECT FROM account_membership_transaction.draw d WHERE d.entry = x.entry AND d.member = x.member)
-      THEN coalesce(x.entry, 'the entry') || ' is not a draw of ' || x.amount || ' cents: 455 debited and 512 credited by it, nothing else'
+      THEN coalesce(x.entry, 'the entry') || ' is not a draw of ' || x.amount || ' cents: ' || transaction.code('member-current') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'amount')::bigint AS amount, payload ->> 'entry' AS entry) x
   LEFT JOIN membership.member m ON m.address = x.member

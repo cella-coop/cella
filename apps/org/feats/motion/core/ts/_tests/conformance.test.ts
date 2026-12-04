@@ -3,7 +3,7 @@
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
 // TypeScript, by the same rule (core db's suite). Several guards judge one
-// command here, so each is held to its own rules, `byGuard`. Run by
+// command here, so each is held to the rules it names. Run by
 // `cella test conformance motion`.
 
 import { after, before, test } from 'node:test'
@@ -13,7 +13,7 @@ import pg from 'pg'
 import { day } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary, type Guard } from '@cella/org-db'
 import {
-  byGuard,
+  rules,
   type Adopting,
   type Authoring,
   type Balloting,
@@ -54,12 +54,7 @@ test('every guard motion registers is listed, from rules or sqlOnly', async () =
 })
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
-  assert.deepEqual(unheld(sql, [], guards.filter((g) => 'sqlOnly' in g)), [])
-  for (const g of ruled) {
-    assert.ok(byGuard[g.fn], `${g.fn} declares its rules`)
-    assert.deepEqual(unheld(sql, byGuard[g.fn], [g]), [], g.fn)
-  }
-  assert.deepEqual(Object.keys(byGuard).sort(), ruled.map((g) => g.fn).sort())
+  assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
@@ -198,6 +193,6 @@ const states: Record<string, (op: string) => object[]> = {
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
   for (const g of ruled) {
-    assert.deepEqual(await disagreeing(db, byGuard[g.fn], g as Guard<object>, states[g.fn]), [], g.fn)
+    assert.deepEqual(await disagreeing(db, rules, g as Guard<object>, states[g.fn]), [], g.fn)
   }
 })

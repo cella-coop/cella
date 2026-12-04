@@ -1,5 +1,33 @@
 import type { Columns, Guard } from '@cella/org-db'
-import { cites, type Adopting, type Authoring, type Balloting, type Citing, type Closing, type Deciding, type Ending, type Posting, type Proposing, type Rolled, type Sealing, type Standing } from '../models/rules.ts'
+import {
+  adopts,
+  authored,
+  balloted,
+  carried,
+  cites,
+  closes,
+  decidesBy,
+  ends,
+  mandated,
+  onRoll,
+  ownStance,
+  posts,
+  proposes,
+  seals,
+  sits,
+  type Adopting,
+  type Authoring,
+  type Balloting,
+  type Citing,
+  type Closing,
+  type Deciding,
+  type Ending,
+  type Posting,
+  type Proposing,
+  type Rolled,
+  type Sealing,
+  type Standing,
+} from '../models/rules.ts'
 
 // Where each field a rule reads sits in motion's guards (`core/sql/`):
 // the payload as `p`, the motion as `d`, its action as `m`, the policy as
@@ -140,22 +168,23 @@ const cores = [
 // Every guard motion registers: those from rules, each with the columns
 // its rules read, and those SQL alone writes. `motion.carried` and
 // `motion.mandated` judge every write `motion.cites` lists, which grafts
-// add to; motion's own are its adoption and ending of a policy.
+// add to; motion's own are its adoption and ending of a policy. Several
+// judge one command, so each from rules names its own rules.
 export const guards = [
-  { fn: 'motion.closes', on: ['motion:motion:close'], columns: closing } satisfies Guard<Closing>,
-  { fn: 'motion.authored', on: ['motion:motion:propose'], columns: authoring } satisfies Guard<Authoring>,
-  { fn: 'motion.proposes', on: ['motion:motion:propose'], columns: proposing } satisfies Guard<Proposing>,
-  { fn: 'motion.balloted', on: ['motion:motion:propose'], columns: balloting } satisfies Guard<Balloting>,
-  { fn: 'motion.decides_by', on: ['motion:motion:propose'], columns: deciding } satisfies Guard<Deciding>,
-  { fn: 'motion.sits', on: ['motion:motion:propose', 'motion:motion:close', 'motion:message:post'], columns: citing } satisfies Guard<Citing>,
-  { fn: 'motion.own_stance', on: ['motion:motion:vote'], columns: standing } satisfies Guard<Standing>,
-  { fn: 'motion.on_roll', on: ['motion:motion:vote'], columns: rolled } satisfies Guard<Rolled>,
-  { fn: 'motion.seals', on: ['motion:motion:vote'], columns: sealing } satisfies Guard<Sealing>,
-  { fn: 'motion.posts', on: ['motion:message:post'], columns: posting } satisfies Guard<Posting>,
-  { fn: 'motion.carried', on: cites, columns: citing } satisfies Guard<Citing>,
-  { fn: 'motion.mandated', on: cites, columns: citing } satisfies Guard<Citing>,
-  { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting } satisfies Guard<Adopting>,
-  { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending } satisfies Guard<Ending>,
+  { fn: 'motion.closes', on: ['motion:motion:close'], columns: closing, rules: closes } satisfies Guard<Closing>,
+  { fn: 'motion.authored', on: ['motion:motion:propose'], columns: authoring, rules: authored } satisfies Guard<Authoring>,
+  { fn: 'motion.proposes', on: ['motion:motion:propose'], columns: proposing, rules: proposes } satisfies Guard<Proposing>,
+  { fn: 'motion.balloted', on: ['motion:motion:propose'], columns: balloting, rules: balloted } satisfies Guard<Balloting>,
+  { fn: 'motion.decides_by', on: ['motion:motion:propose'], columns: deciding, rules: decidesBy } satisfies Guard<Deciding>,
+  { fn: 'motion.sits', on: ['motion:motion:propose', 'motion:motion:close', 'motion:message:post'], columns: citing, rules: sits } satisfies Guard<Citing>,
+  { fn: 'motion.own_stance', on: ['motion:motion:vote'], columns: standing, rules: ownStance } satisfies Guard<Standing>,
+  { fn: 'motion.on_roll', on: ['motion:motion:vote'], columns: rolled, rules: onRoll } satisfies Guard<Rolled>,
+  { fn: 'motion.seals', on: ['motion:motion:vote'], columns: sealing, rules: seals } satisfies Guard<Sealing>,
+  { fn: 'motion.posts', on: ['motion:message:post'], columns: posting, rules: posts } satisfies Guard<Posting>,
+  { fn: 'motion.carried', on: cites, columns: citing, rules: carried } satisfies Guard<Citing>,
+  { fn: 'motion.mandated', on: cites, columns: citing, rules: mandated } satisfies Guard<Citing>,
+  { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting, rules: adopts } satisfies Guard<Adopting>,
+  { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending, rules: ends } satisfies Guard<Ending>,
   { fn: 'motion.asks', sqlOnly: 'several records: each policy and each end the motion carries, against the policies in force, their procedures and their defaults' },
   { fn: 'motion.empowers', sqlOnly: 'authority: the motion\'s circle holds a collective mandate for every action it carries, as circle.holds reads it' },
   { fn: 'motion.requires', sqlOnly: 'several records: the procedure every action the motion carries requires, by motion.requirements' },

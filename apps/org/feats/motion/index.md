@@ -220,9 +220,9 @@ registries and name none.
 Each guard's conditions are motion's rules, declared once as data in
 `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), guard
-by guard, since several judge one command: whether the motion, its
-action, its policy and its message are there and as the write leaves
-them, by the payload, the actor and the verdict date; a motion proposed
+by guard, each the rules its guard names as its own, since several judge
+one command: whether the motion, its action, its policy and its message
+are there and as the write leaves them, by the payload, the actor and the verdict date; a motion proposed
 as its own circle is the author rule's other way to hold, so its guard
 has no `WHEN` that lets the write stand. What reads several records, a
 role's tenures, the roll, the tally, the actions a motion carries, the

@@ -649,9 +649,9 @@ fn scenario(
         },
     )
     .and_then(|()| {
-        // Replay equality (architecture.md, "Replay equality"): expense's
-        // state, evolved from the same log by its model, matches the fold
-        // row for row, in every scenario folded.
+        // Replay equality (architecture.md, "Replay equality"): expense's,
+        // bill's and membership's state, each evolved from the same log by
+        // its model, matches the fold row for row, in every scenario folded.
         let mut replayed = dev.on(&worker.db, "node");
         replayed
             .arg(file.with_file_name("replayed.ts"))

@@ -13,6 +13,7 @@ import { readers } from '../drivers/comment.ts'
 
 export { add, adopt, draft, publish, revise, withdraw } from '../handlers/index.ts'
 export { authors, page, proposals, revisions } from '../drivers/proposal.ts'
+export { against } from '../drivers/replay.ts'
 export * as forms from './forms.ts'
 export { saveBody } from '../handlers/body.ts'
 export { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'

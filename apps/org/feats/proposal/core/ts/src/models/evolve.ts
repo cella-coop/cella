@@ -1,0 +1,200 @@
+import type { State } from './proposal.ts'
+import { status } from './status.ts'
+
+// A proposal's state evolved from its domain events (architecture.md,
+// "Lifecycles"): a proposal drafted in its lifecycle's first status, and
+// published, withdrawn and adopted by its lifecycle's step, which refuses
+// a move from a state not its, as its trigger refuses it; proposal's
+// evolve keeps the rest of what an event changes, the motion that
+// adopted it and the revision it adopted. Its authors, revisions and
+// body are their own rows, which its evolve leaves out. The folds stay
+// the authority: its test holds a log folded by them and replayed by
+// this evolve equal, proposal by proposal, as every e2e scenario folded
+// holds its log (`_e2e/fold.ts`).
+
+// An entry of the log, as evolve reads it.
+export interface Entry {
+  n: number
+  op: string
+  actor: string
+  date: string
+  payload: Record<string, unknown>
+}
+
+// A personal value as the log keeps it: its commitment, in hex.
+export interface Commitment {
+  $commit: string
+}
+
+// A personal value of the proposal as the log committed to it, by the
+// entry that did; its commitment null once an erasure took it.
+export interface Committed {
+  commitment: string | null
+  n: number
+}
+
+// A proposal as evolve makes it from the log: as `proposal.proposal`
+// holds it, but its body, its title as its commitment.
+export interface Evolved {
+  circle: string
+  id: string
+  title: Committed
+  joint: string | null
+  state: State
+  created: string
+  opened: string | null
+  ended: string | null
+  motion: string | null
+  adopted: number | null
+}
+
+// Proposal's domain events, each an entry of one of its commands read as
+// its folds read it: the day is the entry's date. An erasure of a
+// proposal's profile data takes its title's commitment, as its fold
+// takes it (`cella.fold_erasures`).
+export type Event =
+  | { type: 'drafted'; n: number; proposal: string; circle: string; title: Commitment; joint: string | null; day: string }
+  | { type: 'published' | 'withdrawn'; n: number; proposal: string; day: string }
+  | { type: 'adopted'; n: number; proposal: string; day: string; motion: string; revision: number }
+  | { type: 'erased'; n: number; proposal: string }
+
+const committed = (value: unknown, n: number, id: string): Committed => {
+  const hex = (value as Partial<Commitment> | null)?.$commit
+  if (!value || typeof value !== 'object' || typeof hex !== 'string') {
+    throw new Error(`proposal: entry ${n} keeps the title of ${id} as ${JSON.stringify(value)}, not as its commitment`)
+  }
+  return { commitment: hex, n }
+}
+
+// The domain event an entry of the log is, or null for one that changes
+// no proposal's row: a revision, an author added, a body's save or a
+// comment.
+export function event(entry: Entry): Event | null {
+  const p = entry.payload
+  const proposal = String(p.proposal)
+  const at = { n: entry.n, proposal, day: entry.date }
+  switch (entry.op) {
+    case 'proposal:proposal:draft':
+      return {
+        type: 'drafted',
+        ...at,
+        circle: String(p.circle),
+        title: p.title as Commitment,
+        joint: typeof p.joint === 'string' ? p.joint : null,
+      }
+    case 'proposal:proposal:publish':
+      return { type: 'published', ...at }
+    case 'proposal:proposal:withdraw':
+      return { type: 'withdrawn', ...at }
+    case 'proposal:proposal:adopt':
+      return { type: 'adopted', ...at, motion: String(p.motion), revision: Number(p.revision) }
+    default:
+      return null
+  }
+}
+
+// The proposal after an event, from the one before it: a draft from
+// none, in its lifecycle's first status, created on its day; a
+// publication, a withdrawal or an adoption of a proposal that is there,
+// by its lifecycle's step, an adoption keeping its motion and revision;
+// an erasure taking its title's commitment.
+export function evolve(s: Evolved | null, e: Event): Evolved {
+  if (e.type === 'drafted') {
+    if (s) {
+      throw new Error(`proposal: entry ${e.n} drafts ${e.proposal}, which is already there`)
+    }
+    return {
+      circle: e.circle,
+      id: e.proposal,
+      title: committed(e.title, e.n, e.proposal),
+      joint: e.joint,
+      state: status.states[0].value,
+      created: e.day,
+      opened: null,
+      ended: null,
+      motion: null,
+      adopted: null,
+    }
+  }
+  if (!s) {
+    throw new Error(`proposal: entry ${e.n} has ${e.proposal} ${e.type}, which no draft made`)
+  }
+  switch (e.type) {
+    case 'published':
+      return status.step(s, 'proposal:proposal:publish', e.day)
+    case 'withdrawn':
+      return status.step(s, 'proposal:proposal:withdraw', e.day)
+    case 'adopted':
+      return { ...status.step(s, 'proposal:proposal:adopt', e.day), motion: e.motion, adopted: e.revision }
+    case 'erased':
+      return { ...s, title: { ...s.title, commitment: null } }
+  }
+}
+
+// The proposals the log's founding, its first entry, carries, as evolve
+// holds them, each as `proposal.proposal` held it but its body, its
+// title the commitment the founding keeps; none for any other entry.
+export function carried(entry: Entry): Evolved[] {
+  if (entry.n !== 1) {
+    return []
+  }
+  const tables = (entry.payload.carried as { tables?: { table: string; rows: Record<string, unknown>[] }[] } | undefined)?.tables ?? []
+  const or = (v: unknown) => (v === null || v === undefined ? null : String(v))
+  return (tables.find((t) => t.table === 'proposal.proposal')?.rows ?? []).map((r) => ({
+    circle: String(r.circle),
+    id: String(r.id),
+    title: committed(r.title, entry.n, String(r.id)),
+    joint: or(r.joint),
+    state: r.state as State,
+    created: String(r.created),
+    opened: or(r.opened),
+    ended: or(r.ended),
+    motion: or(r.motion),
+    adopted: r.adopted === null || r.adopted === undefined ? null : Number(r.adopted),
+  }))
+}
+
+// The proposals whose profile data entry `entry` erased, each `$erasure`
+// its payload keeps naming one as its subject, as `cella.fold_erasures`
+// reads them.
+export function erased(entry: Entry): string[] {
+  const found: string[] = []
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      v.forEach(walk)
+    } else if (v && typeof v === 'object') {
+      for (const [k, w] of Object.entries(v)) {
+        const e = w as { subject?: string; erased?: string[] }
+        if (k === '$erasure' && e.subject && e.erased?.includes('profile')) {
+          found.push(e.subject)
+        }
+        walk(w)
+      }
+    }
+  }
+  walk(entry.payload)
+  return found
+}
+
+// The proposals a log's settled entries make, in order: from the rows its
+// founding carried, each event evolved on the proposal it names. An
+// entry's erasures follow its event, as its folds are followed by them.
+export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
+  const state = new Map<string, Evolved>()
+  for (const entry of entries) {
+    for (const row of carried(entry)) {
+      state.set(row.id, row)
+    }
+    const e = event(entry)
+    if (e) {
+      state.set(e.proposal, evolve(state.get(e.proposal) ?? null, e))
+    }
+    for (const id of erased(entry)) {
+      const s = state.get(id)
+      if (s) {
+        state.set(id, evolve(s, { type: 'erased', n: entry.n, proposal: id }))
+      }
+    }
+  }
+  return state
+}

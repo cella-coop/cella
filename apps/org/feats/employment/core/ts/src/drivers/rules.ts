@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Hiring } from '../models/rules.ts'
+import { carries, hires, type Carrying, type Hiring } from '../models/rules.ts'
 
 // Where each field a rule reads sits in `employment.hires`
 // (`core/sql/001-employment.sql`): the worker as `w`, the payload as `p`,
@@ -18,12 +18,15 @@ const columns: Columns<Hiring> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// Every guard employment registers: its hire's from rules, and the
-// device the hire carries, SQL's alone.
+// Where `employment.carries` (`core/sql/004-device.sql`) reads the key:
+// the payload, `p`.
+const carrying: Columns<Carrying> = {
+  key: { sql: 'p.key' },
+}
+
+// Every guard employment registers, each from rules: `hires` and
+// `carries`, both on a hire, each naming its own.
 export const guards = [
-  { fn: 'employment.hires', on: ['employment:worker:hire'], columns } satisfies Guard<Hiring>,
-  {
-    fn: 'employment.carries',
-    sqlOnly: 'it judges hire beside employment.hires, whose rules judge it, and a command\'s rules are one guard\'s WHENs; the device it enrolled is core person\'s record',
-  } satisfies Guard,
+  { fn: 'employment.hires', on: ['employment:worker:hire'], columns, rules: hires } satisfies Guard<Hiring>,
+  { fn: 'employment.carries', on: ['employment:worker:hire'], columns: carrying, rules: carries } satisfies Guard<Carrying>,
 ]

@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Hiring } from '../src/models/index.ts'
+import { rules, type Carrying, type Hiring } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -73,10 +73,17 @@ const near: Record<string, Parameters<typeof vary<Hiring>>[0]> = {
   },
 }
 
-const states = (op: string) => vary(near[op], 400, seedOf(op))
+// `carries` judges a hire by the key the payload names alone.
+const carrying: Parameters<typeof vary<Carrying>>[0] = {
+  fitting: { key: 'a1b2c3' },
+  others: { key: [null] },
+}
+
+const states = (fn: string) => (op: string) =>
+  (fn === 'employment.carries' ? vary(carrying, 400, seedOf(op)) : vary(near[op], 400, seedOf(op))) as readonly object[]
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
   for (const g of guards) {
-    assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
+    assert.deepEqual(await disagreeing<object>(db, rules, g, states(g.fn)), [], g.fn)
   }
 })

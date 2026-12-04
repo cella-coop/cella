@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 import type { Contract } from './worker.ts'
 
 // Employment's rules, declared once as data (architecture.md, "Rules,
@@ -26,10 +26,17 @@ export interface Hiring {
   today: Day
 }
 
+// What `employment.carries` judges: the first device's key the payload
+// names, null where it names none.
+export interface Carrying {
+  key: string | null
+}
+
 const hire = 'employment:worker:hire'
 
-// In the order its guard tries them: the first that refuses says why.
-export const rules = [
+// Two guards judge a hire, `hires` and `carries`, each naming its own
+// rules, in the order it tries them: the first that refuses says why.
+export const hires: Declared[] = [
   rule<Hiring>({
     on: hire,
     when: (s) => s.address.exists().and(s.hired.eq(s.today)),
@@ -46,3 +53,20 @@ export const rules = [
     refuse: { reason: 'the worker\'s contract is not what the write names', fix: 'Hire them on the contract the write names.' },
   }),
 ]
+
+// `carries`': the hire names its worker's first device, and enrolled it.
+export const carries: Declared[] = [
+  rule<Carrying>({
+    on: hire,
+    when: (s) => s.key.exists(),
+    refuse: { reason: 'the worker is hired with no first device', fix: 'Hire them with the key of their first device.' },
+  }),
+  rule({
+    on: hire,
+    sqlOnly: 'another slice\'s record: the device core person enrolled by this hire, under the worker\'s address on the day',
+    refuse: { reason: 'the worker\'s first device was not enrolled by this hire', fix: 'Enrol the device in the hire\'s own write.' },
+  }),
+]
+
+// Every rule of employment's guards.
+export const rules: Declared[] = [...hires, ...carries]

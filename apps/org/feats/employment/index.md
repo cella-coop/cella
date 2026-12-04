@@ -86,16 +86,16 @@ which the `payslip` feat holds, so the power has no limit.
   their contract to its last
   ([rights](../../core/feats/circle/index.md#rights)).
 
-The conditions of `employment.hires` are employment's rules, declared
+Each guard's conditions are employment's rules, declared
 once as data in `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
-write hired the worker on its day, on the contract it names. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard employment
-registers, `employment.hires` with the columns its rules read and
-`employment.carries` `sqlOnly`: it judges a hire beside
-`employment.hires`, a command's rules are one guard's, and the device it
-enrolled is core person's record. `core/ts/_tests/conformance.test.ts`
-(`cella test conformance employment`) holds the guard's `WHEN`s equal to
+write hired the worker on its day, on the contract it names; and the
+hire names a first device. Both guards judge a hire, so each names its
+own rules; that the hire enrolled the device reads core person's
+record, a rule marked `sqlOnly`, its `WHEN` SQL's alone. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard employment registers
+with the columns its rules read. `core/ts/_tests/conformance.test.ts`
+(`cella test conformance employment`) holds each guard's `WHEN`s equal to
 its rules compiled, and refusing and allowing as `decide` does over
 generated states.
 

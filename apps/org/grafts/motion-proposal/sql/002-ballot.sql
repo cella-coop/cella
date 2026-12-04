@@ -287,6 +287,10 @@ BEGIN ATOMIC
   WHERE x.chosen <> 'keep' AND motion_proposal.carries(ref, x.chosen);
 END;
 
+-- Each guard's WHENs are motion-proposal's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal.
+
 -- motion:motion:propose, and every action that puts a motion: a motion
 -- carries a `choice` or a `proposal` action, never both, and one choice
 -- at most, which names no method: its circle's counts it, whatever its
@@ -322,12 +326,13 @@ BEGIN ATOMIC
     WHEN (SELECT count(*) FROM motion_proposal.option o WHERE o.motion = d.id) < 3
       THEN d.id || ' weighs ' || ((SELECT count(*) FROM motion_proposal.option o WHERE o.motion = d.id) - 1)
         || ' proposals: a choice weighs two or more, each weighed before its first ballot'
-    WHEN motion.own_stance(payload) IS NOT NULL THEN motion.own_stance(payload)
+    WHEN cella.actor() IS NOT NULL AND x.member IS DISTINCT FROM cella.actor() THEN motion.own_stance(payload)
     WHEN motion.on_roll(payload) IS NOT NULL THEN motion.on_roll(payload)
-    WHEN motion.secret(d.id) AND NOT x.committed THEN d.id || ' is a secret ballot: its ballot is logged by its commitment alone'
-    WHEN NOT motion.secret(d.id) AND x.committed THEN d.id || ' is an open ballot: its ballot is logged as cast'
-    WHEN b.receipt IS NULL OR b.motion <> d.id OR b.member <> x.member OR b.at <> cella.verdict_date() OR b.circle <> d.circle
-      OR (NOT x.committed AND b.marks::jsonb <> x.marks)
+    WHEN motion.secret(d.id) = TRUE AND x.committed = FALSE THEN d.id || ' is a secret ballot: its ballot is logged by its commitment alone'
+    WHEN motion.secret(d.id) = FALSE AND x.committed = TRUE THEN d.id || ' is an open ballot: its ballot is logged as cast'
+    WHEN b.receipt IS NULL OR b.motion <> d.id OR b.member IS DISTINCT FROM x.member OR b.at <> cella.verdict_date() OR b.circle <> d.circle
+      THEN d.id || '''s ballot is cast otherwise than its payload names'
+    WHEN NOT x.committed AND b.marks::jsonb <> x.marks
       THEN d.id || '''s ballot is cast otherwise than its payload names'
     ELSE motion_proposal.ballot_flaw(d.id, b.marks::jsonb)
   END
@@ -370,9 +375,8 @@ BEGIN ATOMIC
     WHEN k.motion IS NOT NULL AND (a.proposal IS DISTINCT FROM x.proposal OR a.revision IS DISTINCT FROM x.revision)
       THEN m.id || '''s count adopts ' || coalesce(a.proposal || '@' || a.revision, 'no proposal') || ', not '
         || coalesce(x.proposal, 'none') || '@' || coalesce(x.revision::text, 'none')
-    WHEN k.motion IS NOT NULL THEN NULL
-    WHEN c.motion IS NULL THEN m.id || ' does not adopt ' || coalesce(x.proposal, 'a proposal')
-    WHEN c.revision IS DISTINCT FROM x.revision
+    WHEN k.motion IS NULL AND c.motion IS NULL THEN m.id || ' does not adopt ' || coalesce(x.proposal, 'a proposal')
+    WHEN k.motion IS NULL AND c.revision IS DISTINCT FROM x.revision
       THEN m.id || ' adopts ' || x.proposal || '@' || c.revision || ', not ' || x.proposal || '@' || coalesce(x.revision::text, 'none')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'proposal' AS proposal, (payload ->> 'revision')::integer AS revision) x

@@ -64,6 +64,10 @@ BEGIN ATOMIC
   LEFT JOIN motion.motion o ON o.id = w.motion;
 END;
 
+-- Each guard's WHENs are motion-proposal's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal.
+
 -- motion:motion:propose, and every action that puts a motion: a motion
 -- adopts at most one proposal, by one action of the `proposal` kind, and
 -- that action names a proposal's latest revision, published, adopted by
@@ -105,11 +109,12 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'choice')
       THEN m.id || CASE WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'proposal') THEN ' adopts one proposal and weighs no other' ELSE ' is no choice' END
         || ': weigh several proposals as a choice among them'
-    WHEN coalesce(x.considered, '') = ''
-      OR (SELECT count(*) FROM motion_proposal.considered w WHERE w.motion = m.id AND w.proposal = x.proposal) > 1
+    WHEN x.considered IS NULL OR x.considered = '' THEN m.id || ' weighs ' || x.proposal || ' already'
+    WHEN (SELECT count(*) FROM motion_proposal.considered w WHERE w.motion = m.id AND w.proposal = x.proposal) > 1
       THEN m.id || ' weighs ' || x.proposal || ' already'
     WHEN motion_proposal.weigh_flaw(m.id, x.proposal, x.revision) IS NOT NULL THEN motion_proposal.weigh_flaw(m.id, x.proposal, x.revision)
-    WHEN c.motion IS NULL OR c.revision <> x.revision OR c.considered <> cella.verdict_date() OR c.considered <> x.considered::date OR c.circle <> m.circle OR m.circle <> x.circle
+    WHEN c.motion IS NULL OR c.revision <> x.revision OR c.considered <> cella.verdict_date() OR c.considered <> x.considered::date OR c.circle <> m.circle
+      OR x.circle IS NOT NULL AND m.circle IS DISTINCT FROM x.circle
       THEN m.id || ' weighs ' || x.proposal || ' otherwise than its payload names'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'proposal' AS proposal, (payload ->> 'revision')::integer AS revision,

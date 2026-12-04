@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -321,6 +321,28 @@ graft's slice's `public`, each request fingerprinted in
 - `motion_proposal.withdraws`, on `proposal:proposal:withdraw`: no open
   motion weighs the proposal, since its members are deciding on it; it
   may be withdrawn once that motion closes.
+
+Each guard's conditions are motion-proposal's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+motion is there and open, a choice where a ballot is cast on it; the
+consideration, ballot or copied choices are as the payload names them;
+a ballot is its own member's, logged by its commitment on a secret
+choice and as cast on an open one; and an adoption is of what the
+motion's count chose, or, for a simple motion, of the revision it
+adopts, a choice being a simple motion's rule's other way to hold, so
+`adopts` has no `WHEN` that lets the write stand. Those over several
+records or authority are `sqlOnly`: the stances given, the seat, the
+motion's actions, its considerations, `weigh_flaw`, the options a choice
+weighs, the roll, a ballot's marks compared as `jsonb` and
+`ballot_flaw`. `asks`, `chooses`, `withdraws`, `stands` and `spends` are
+`sqlOnly` whole, each over several records, the first two on every
+command that puts a motion. The driver, `ts/src/drivers/rules.ts`, lists
+each guard the graft registers, its four with the columns their rules
+read, and `ts/_tests/conformance.test.ts` (`cella test conformance
+motion-proposal`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Reaction
 

@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -27,7 +27,8 @@ approved; the payment moves only the balance sheet.
 `bill_transaction` (`sql/`): `posting`, the entry, the bill and the
 event, one of each per bill; `lines(bill, event)`, the lines an event
 posts, which the handlers ask the database for, so the postings are
-SQL's, never TypeScript's.
+SQL's, never TypeScript's; `posts(entry, bill, event)`, whether an
+entry's lines are exactly those.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -39,6 +40,19 @@ assembly's, unless the write that makes it names another.
 - `bill_transaction.charged`, on `bill:bill:approve`, and `.paid`, on
   `bill:bill:pay`: the bill has a posting for the event, dated on it,
   whose lines are exactly the event's.
+
+Each guard's conditions are bill-transaction's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the bill is there, the event posted an entry, dated on the
+event's day; that its lines are exactly the event's reads several
+records, `bill_transaction.posts`, so that rule is `sqlOnly`, its `WHEN`
+written by hand. The driver, `ts/src/drivers/rules.ts`, lists both
+guards with the columns their rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+bill-transaction`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 That the entry lands in an open period is `account-transaction`'s.
 

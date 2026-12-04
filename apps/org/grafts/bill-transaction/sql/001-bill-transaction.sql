@@ -31,42 +31,58 @@ BEGIN ATOMIC
   WHERE b.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;
 
--- Why a bill's event is not in the books as it should be, or NULL: its
--- posting exists, is dated the day of the event, and its lines are exactly
--- the event's.
-CREATE FUNCTION bill_transaction.unposted(ref text, event text) RETURNS text
+-- Whether an entry's lines are exactly those a bill's event posts.
+CREATE FUNCTION bill_transaction.posts(entry text, ref text, event text) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(ref, 'is named')
-    WHEN p.entry IS NULL THEN ref || ' posted no ' || unposted.event
-    WHEN t.date IS DISTINCT FROM CASE unposted.event WHEN 'charge' THEN b.approved ELSE b.paid END
-      THEN p.entry || ' is not dated on ' || ref || '''s ' || unposted.event
-    WHEN EXISTS (
-      (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, unposted.event) l)
+  SELECT NOT (EXISTS (
+      (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, posts.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
       EXCEPT ALL
-      (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, unposted.event) l)
-    ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
-  END
-  FROM (SELECT 1) one
-  LEFT JOIN bill.bill b ON b.id = ref
-  LEFT JOIN bill_transaction.posting p ON p.bill = ref AND p.event = unposted.event
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+      (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, posts.event) l)
+    ));
 END;
+
+-- Each guard's WHENs are bill-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but the one it marks
+-- sqlOnly; ts/_tests/conformance.test.ts holds them equal. A bill's event
+-- is in the books as it should be: its posting exists, is dated the day
+-- of the event, and its lines are exactly the event's.
 
 -- bill:bill:approve — the approval charged the bill to the books.
 CREATE FUNCTION bill_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN bill_transaction.unposted(payload ->> 'bill', 'charge');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
+    WHEN p.entry IS NULL THEN x.bill || ' posted no charge'
+    WHEN t.date IS DISTINCT FROM b.approved THEN p.entry || ' is not dated on ' || x.bill || '''s charge'
+    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'charge') THEN p.entry || ' does not post ' || x.bill || '''s charge'
+  END
+  FROM (SELECT payload ->> 'bill' AS bill) x
+  LEFT JOIN bill.bill b ON b.id = x.bill
+  LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'charge'
+  LEFT JOIN transaction.entry t ON t.id = p.entry;
+END;
 
 -- bill:bill:pay — the payment paid it from the bank.
 CREATE FUNCTION bill_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN bill_transaction.unposted(payload ->> 'bill', 'payment');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
+    WHEN p.entry IS NULL THEN x.bill || ' posted no payment'
+    WHEN t.date IS DISTINCT FROM b.paid THEN p.entry || ' is not dated on ' || x.bill || '''s payment'
+    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'payment') THEN p.entry || ' does not post ' || x.bill || '''s payment'
+  END
+  FROM (SELECT payload ->> 'bill' AS bill) x
+  LEFT JOIN bill.bill b ON b.id = x.bill
+  LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'payment'
+  LEFT JOIN transaction.entry t ON t.id = p.entry;
+END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('bill:bill:approve', 'bill_transaction.charged(jsonb)', 'bill-transaction'),

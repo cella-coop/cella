@@ -381,6 +381,24 @@ export const rules = [
 `)
   assert.match(dated, /rules\.ts:3: day\(s\.today\), a day of no literal, in a rule's when/)
   assert.match(dated, /rules\.ts:4: day\('2026-10-24', 'x'\), a day of no literal, in a rule's when/)
+  // A rule marked sqlOnly has no when and says why; one marked tsOnly
+  // keeps its when and says why; never both.
+  const marked = rules(`import { rule } from '@cella/org-models'
+const why = 'several records'
+export const rules = [
+  rule({ on: 'a', sqlOnly: 'several records: its lines', refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.amount.le(3), tsOnly: 'a preview alone', refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', sqlOnly: why, refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', sqlOnly: 'lines', when: (s) => s.amount.le(3), refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', sqlOnly: 'lines', tsOnly: 'both', refuse: { reason: 'r', fix: 'f' } }),
+  rule({ on: 'a', when: (s) => s.amount.le(3), tsOnly: '', refuse: { reason: 'r', fix: 'f' } }),
+]
+`)
+  assert.doesNotMatch(marked, /rules\.ts:[45]:/)
+  assert.match(marked, /rules\.ts:6: a rule marked sqlOnly says why, as a literal/)
+  assert.match(marked, /rules\.ts:7: a rule marked sqlOnly has no when/)
+  assert.match(marked, /rules\.ts:8: a rule is marked sqlOnly or tsOnly, never both/)
+  assert.match(marked, /rules\.ts:9: a rule marked tsOnly says why, as a literal/)
 })
 
 test('a laid-out package\'s export sits in the folder of the layer its key names', () => {
@@ -747,4 +765,17 @@ test('an e2e scenario covers slices the tree holds, and one driving the shell na
     `feat check: ${e2e}/bare.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives`,
     `feat check: ${e2e}/through.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives`,
   ])
+})
+
+test('a slice that registers a guard holds a conformance test, or is pending, and a pending one holds none', () => {
+  const guard = "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n"
+  const unheld = tree({ files: { 'apps/org/feats/party/core/sql/001-party.sql': guard } })
+  assert.match(unheld, /party registers a guard and holds no _tests\/conformance\.test\.ts; every guard comes from a rule/)
+  const held = tree({ files: { 'apps/org/feats/party/core/sql/001-party.sql': guard, 'apps/org/feats/party/core/ts/_tests/conformance.test.ts': '' } })
+  assert.doesNotMatch(held, /conformance/)
+  // motion is pending: its guards are SQL's alone until they leave the list.
+  const motion = "INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');\n"
+  assert.doesNotMatch(tree({ files: { 'apps/org/feats/motion/core/sql/001-motion.sql': motion } }), /conformance|pending/)
+  const ported = tree({ files: { 'apps/org/feats/motion/core/sql/001-motion.sql': motion, 'apps/org/feats/motion/core/ts/_tests/conformance.test.ts': '' } })
+  assert.match(ported, /motion holds a conformance test and is still pending; take it out of pending/)
 })

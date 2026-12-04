@@ -62,12 +62,30 @@ export interface Refusal {
 }
 
 // A rule: the commands it judges, by their ids, the condition that must
-// hold, as a tree, and what it says when it does not.
+// hold, as a tree, and what it says when it does not. One marked
+// `tsOnly`, with why, has no SQL: decide enforces it alone, and no guard
+// runs it.
 export interface Rule {
   on: readonly string[]
   when: Expr
   refuse: Refusal
+  tsOnly?: string
 }
+
+// A rule marked `sqlOnly`, with why: its condition is SQL's alone, a
+// `WHEN` its guard writes by hand at its place in the order, as one over
+// several records or over what the notary alone reads is. Decide passes
+// over it; the notary enforces it. Its refusal is declared all the same.
+export interface SqlOnly {
+  on: readonly string[]
+  sqlOnly: string
+  refuse: Refusal
+}
+
+// What a slice's rules file declares: rules, and rules SQL alone holds.
+export type Declared = Rule | SqlOnly
+
+export const isSqlOnly = (r: Declared): r is SqlOnly => 'sqlOnly' in r
 
 // A condition: a term that is true or false, or unknown, joined by
 // CEL's `&&`, `||` and `!`.
@@ -174,9 +192,25 @@ const fields = <S>(): Fields<S> =>
     },
   })
 
-// Builds a rule over the state `S`: `when` is called once, here.
-export function rule<S>(def: { on: string | readonly string[]; when: (s: Fields<S>) => Cond; refuse: Refusal }): Rule {
-  return { on: typeof def.on === 'string' ? [def.on] : [...def.on], when: def.when(fields<S>()).expr, refuse: def.refuse }
+const ons = (on: string | readonly string[]) => (typeof on === 'string' ? [on] : [...on])
+
+// Builds a rule over the state `S`: `when` is called once, here. Marked
+// `sqlOnly`, a rule has no `when`; marked `tsOnly`, no SQL. Either says
+// why.
+export function rule<S>(def: { on: string | readonly string[]; when: (s: Fields<S>) => Cond; refuse: Refusal; tsOnly?: string }): Rule
+export function rule(def: { on: string | readonly string[]; sqlOnly: string; refuse: Refusal }): SqlOnly
+export function rule<S>(
+  def: { on: string | readonly string[]; refuse: Refusal } & ({ when: (s: Fields<S>) => Cond; tsOnly?: string } | { sqlOnly: string }),
+): Declared {
+  const why = 'sqlOnly' in def ? def.sqlOnly : def.tsOnly
+  if (why !== undefined && !why.trim()) {
+    throw new Error('a rule marked sqlOnly or tsOnly says why')
+  }
+  if ('sqlOnly' in def) {
+    return { on: ons(def.on), sqlOnly: def.sqlOnly, refuse: def.refuse }
+  }
+  const built: Rule = { on: ons(def.on), when: def.when(fields<S>()).expr, refuse: def.refuse }
+  return def.tsOnly === undefined ? built : { ...built, tsOnly: def.tsOnly }
 }
 
 type Truth = boolean | null
@@ -277,7 +311,8 @@ export function truth(e: Expr, state: State): Truth {
 
 // The first of the rules judging `op` that refuses over `state`, in their
 // order, or null when the write stands: a rule refuses when its condition
-// is false, never when it is unknown.
-export function decide(rules: readonly Rule[], op: string, state: State): Rule | null {
-  return rules.find((r) => r.on.includes(op) && truth(r.when, state) === false) ?? null
+// is false, never when it is unknown. A rule marked `sqlOnly` has no
+// condition here and is passed over: the notary enforces it.
+export function decide(rules: readonly Declared[], op: string, state: State): Rule | null {
+  return rules.find((r): r is Rule => !isSqlOnly(r) && r.on.includes(op) && truth(r.when, state) === false) ?? null
 }

@@ -85,8 +85,15 @@ Only a slice's own commands write its data, each through the notary.**
   twice](_corpus/doc/architecture.md#rules-enforced-twice)).
 - *proposed* (`feat-check`): a refusal is its rule's reason and fix,
   the same words in the preview and from the notary.
-- *proposed* (`cella test`): every driver passes the conformance suite:
-  TypeScript and SQL agree on every generated state and command.
+- *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
+  **every guard comes from a rule, but those listed `sqlOnly`.** A
+  slice's pg driver lists each guard it registers, from its rules or
+  `sqlOnly` with why; its conformance test holds each guard's `WHEN`s
+  equal to its rules compiled, and TypeScript and SQL agreeing on every
+  generated state and command. A slice registering a guard holds that
+  test, but those `tools/guards.mjs` lists pending, a list that only
+  shrinks; a rule or guard marked `sqlOnly` or `tsOnly` is listed
+  ([conformance](_corpus/doc/architecture.md#conformance)).
 - *proposed* (`writes`): only `transaction` writes journal lines.
 - *proposed* (the registry; the notary): every agent has an operator, a
   person, a role or a circle; a human-only command refuses an agent,
@@ -188,9 +195,9 @@ a node's core only when it spans everything below.
   guard in TypeScript by hand. A rule written once as data runs in
   both, compiled to SQL for the notary and interpreted in TypeScript
   for the preview ([rules, enforced
-  twice](_corpus/doc/architecture.md#rules-enforced-twice)); expense's
-  are the first, and its guards stay hand-written SQL, the authority,
-  held equal to its rules compiled.
+  twice](_corpus/doc/architecture.md#rules-enforced-twice)); a
+  slice's guards stay hand-written SQL, the authority, held equal to its
+  rules compiled; expense's are the first.
 - *convention*: **A guard refuses as early as it can and says what
   would fix it.** Where a write's terms are known before it is made, as
   a motion's at its proposal, the same SQL judges them then and again

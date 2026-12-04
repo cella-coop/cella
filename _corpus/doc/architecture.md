@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 # Architecture
@@ -218,12 +218,16 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
   only the builder: no calls, free variables or imports
   ([rules, enforced twice](#rules-enforced-twice)).
-- *proposed* (`cella test`): every driver passes the conformance suite:
-  TypeScript and SQL agree on every generated state and command.
+- *enforced* (`cella test conformance`; `feat-check`): every guard comes
+  from a rule, but those listed `sqlOnly`, and every driver passes the
+  conformance suite: TypeScript and SQL agree on every generated state
+  and command; a slice registering a guard holds the suite, but those
+  pending ([conformance](#conformance)).
 - *proposed* (`feat-check`): a refusal is a rule's reason and fix, the
   same words in the preview and from the notary.
-- *proposed* (`feat-check`): a rule that runs only in SQL or only in
-  TypeScript (`sqlOnly`, `tsOnly`) is listed by the checker.
+- *enforced* (`feat-check`, `tools/guards.mjs`): a rule or a guard that
+  runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) says why
+  and is listed by the checker.
 - *enforced* (the reference index at run time, `sql-check`; `cella
   test e2e refs`): Refs are declared: a slice declares each kind it
   keeps and each role its records store Refs in, once, as itself, and
@@ -549,17 +553,45 @@ DISTINCT FROM`. A column a rule orders names its type, a number or a
 date; an order over any other column, or between a number and a date, is
 refused as the rule compiles, as is a size of a number or a date.
 
-Expense is the first feat with rules (L3, [layers and
-state](#layers-and-state)). Its guards stay hand-written SQL, the
-authority; its pg driver compiles its rules over the guards' columns,
-and its slice tests hold each guard's `WHEN`s equal to its rules
-compiled, token for token and in order, and, over generated states,
-the compiled SQL run by Postgres refusing and allowing as `decide`
-does, by the same rule. A guard judges the record as the write leaves
-it, so expense's rules read that, with the payload and the actor, until
-evolve runs before the append (L4). The conformance suite for every
-driver, the other feats' guards and the gaps' listing are steps 17 and
-18.
+#### Guards from rules
+
+Every guard comes from a rule, but those listed `sqlOnly`. A slice's
+guards stay its SQL, the authority, written where it makes them; its pg
+driver lists each guard it registers in `cella.guard` (`guards`): the
+function, the commands it judges and the columns its rules read there.
+A guard's `WHEN`s are its rules on those commands, compiled, token for
+token and in order. A rule marked `sqlOnly`, with why, has no condition
+in TypeScript: its `WHEN` is written by hand at its place in the order,
+as one over several records or over what the notary alone reads is,
+and `decide` passes over it, its refusal declared all the same. A rule
+marked `tsOnly`, with why, has no `WHEN`. A guard SQL alone writes, not
+as a `SELECT CASE` of `WHEN`s, is listed `sqlOnly` whole, with why, as
+the three every body's save runs are: whether each contributor holds
+`discuss` and whether the saver reads the record are authority, and
+whether the save merged the body the record held is concurrency.
+
+A guard judges the record as the write leaves it, so a slice's rules
+read that, with the payload and the actor, until evolve runs before
+the append (L4).
+
+#### Conformance
+
+Core's db library holds the conformance suite, which each ruled slice's
+`_tests/conformance.test.ts` runs, by `cella test conformance [NAME]`
+and with its slice's tests: every guard the slice registers is one its
+driver lists, and every one listed is registered; each guard from rules
+holds its rules compiled; and over states generated near one each
+command lets stand, Postgres runs the compiled `WHEN`s over each state
+read as a row and `decide` interprets the rules over it, and both name
+the same first refusal, or none, each rule the first to refuse some
+state and some state passing. A new driver passes the same suite.
+
+`cella check feats` refuses a slice whose SQL registers a guard and
+that holds no conformance test, but those still pending, which
+`tools/guards.mjs` lists and which only shrinks; it counts the gaps,
+and `node tools/guards.mjs` lists them, each `sqlOnly` and `tsOnly`
+rule and guard with why. Expense's guards are rules (L3, [layers and
+state](#layers-and-state)); every other slice's are pending.
 
 ### Plural calls
 
@@ -1806,7 +1838,7 @@ stay as they are. Grouped, with where each stands:
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
-| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, expense's rules held to its guards ([the builder, built](#the-builder-built)); not yet: every feat's guards from rules, the conformance suite, lifecycles |
+| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and expense's guards from rules ([guards from rules](#guards-from-rules)); not yet: every other slice's guards from rules, pending in `tools/guards.mjs`, and lifecycles |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
@@ -3143,6 +3175,8 @@ file anywhere else fails `cella test`:
   analytical contract is migrated so even with no test file, which
   applies its contract on its part alone and reads each view as
   `cella_analytics`.
+  `cella test conformance [NAME]` runs, of each slice whose guards are
+  rules, its conformance test alone ([conformance](#conformance)).
 - an **e2e test** is a scenario across slices, from an app root's `_e2e/`.
   `cella test e2e [NAME]` runs each on a database migrated whole and
   seeded with Lanterne, through the handlers. A scenario reaches the

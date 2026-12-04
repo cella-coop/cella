@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -362,7 +362,13 @@ saves nothing itself, since the server signs with none
   the `circle` its payload carries: the feat's `<feat>.owning` reads
   it, circle-person's guard judges the saver's `discuss` over it, and
   the feat's guard each contributor's
-  ([circle-person](../grafts/circle-person/index.md)). Then the browser
+  ([circle-person](../grafts/circle-person/index.md)). The
+  feat's three guards on the save, `<feat>.contributed`, `.based` and
+  `.legible`, are SQL's alone, and a feat whose guards are rules lists
+  them so in its pg driver by `bodyGuards` (`src/api/guards.ts`): who
+  contributes and who reads are authority, the hash the save replaced
+  concurrency ([guards from
+  rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). Then the browser
   posts `saved` to the
   live address: the session reads the snapshot the record holds now, as
   that editor reads it, counts from it who contributed since, and tells

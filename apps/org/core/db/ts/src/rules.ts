@@ -1,4 +1,4 @@
-import type { Expr, Rule } from '@cella/org-models'
+import { isSqlOnly, type Declared, type Expr, type Rule } from '@cella/org-models'
 
 // The rule compiler to SQL: what a pg driver hands its rules to
 // (architecture.md, "Rules, enforced twice"). A rule's tree compiles to
@@ -157,4 +157,22 @@ export function refusing<S>(rule: Rule, columns: Columns<S>): string {
 // The SQL of a condition as it is, unnegated.
 export function compiled<S>(e: Expr, columns: Columns<S>): string {
   return sql(e, columns as Columns<Record<string, unknown>>).text
+}
+
+// A guard a slice's SQL registers in `cella.guard`, as its pg driver
+// lists it: the function, as `<schema>.<name>`, the commands it judges,
+// and the columns its rules read there. Its `WHEN`s are its rules on
+// those commands, compiled in their order: each rule's, or, for a rule
+// marked `sqlOnly`, one its SQL writes by hand; a rule marked `tsOnly`
+// has none. A guard SQL alone writes, not as a `CASE` of `WHEN`s over its
+// rules, is listed `sqlOnly` whole, with why.
+export type Guard<S = Record<string, unknown>> = { fn: string; on: readonly string[]; columns: Columns<S> } | { fn: string; sqlOnly: string }
+
+// The `WHEN`s of a guard on `op`, in order: each rule judging it,
+// compiled, or null where a rule marked `sqlOnly` has its `WHEN` written
+// by hand.
+export function whens<S>(rules: readonly Declared[], op: string, columns: Columns<S>): (string | null)[] {
+  return rules
+    .filter((r) => r.on.includes(op) && (isSqlOnly(r) || r.tsOnly === undefined))
+    .map((r) => (isSqlOnly(r) ? null : refusing(r, columns)))
 }

@@ -488,6 +488,11 @@ pub enum Test {
         /// A feat or graft, such as transaction or membership-motion, or a library of the app's core with tests, such as circle
         name: Option<String>,
     },
+    /// Each ruled slice's conformance, or one's: its guards are its rules compiled, and over generated states TypeScript and SQL refuse and allow alike; needs the dev cluster
+    Conformance {
+        /// A feat or graft whose guards are rules, such as expense
+        name: Option<String>,
+    },
     /// The scenarios across slices on a seeded Lanterne, or one by name; needs the dev cluster
     E2e {
         /// A scenario's file name in apps/org/core/shells/web/_e2e without .test.ts, such as admission

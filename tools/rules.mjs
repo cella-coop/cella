@@ -104,8 +104,24 @@ export function builderOnly(path, text) {
   const walk = (n) => {
     if (ts.isCallExpression(n) && builds(n)) {
       const def = n.arguments[0]
-      const when = def && ts.isObjectLiteralExpression(def) && def.properties.find((p) => p.name?.getText(sf) === 'when')
-      if (!when || !ts.isPropertyAssignment(when) || !ts.isArrowFunction(when.initializer) || !ts.isExpression(when.initializer.body)) {
+      const prop = (name) => def && ts.isObjectLiteralExpression(def) && def.properties.find((p) => p.name?.getText(sf) === name)
+      const when = prop('when')
+      // A rule marked sqlOnly or tsOnly says why, as a literal; one
+      // marked sqlOnly has no when, its condition SQL's alone.
+      const marks = ['sqlOnly', 'tsOnly'].map((m) => [m, prop(m)]).filter(([, p]) => p)
+      for (const [m, p] of marks) {
+        if (!ts.isPropertyAssignment(p) || !(ts.isStringLiteral(p.initializer) || ts.isNoSubstitutionTemplateLiteral(p.initializer)) || !p.initializer.text.trim()) {
+          problems.push(`${at(p)}: a rule marked ${m} says why, as a literal; ${why}`)
+        }
+      }
+      if (prop('sqlOnly')) {
+        if (when) {
+          problems.push(`${at(when)}: a rule marked sqlOnly has no when, its condition SQL's alone; ${why}`)
+        }
+        if (prop('tsOnly')) {
+          problems.push(`${at(n)}: a rule is marked sqlOnly or tsOnly, never both; ${why}`)
+        }
+      } else if (!when || !ts.isPropertyAssignment(when) || !ts.isArrowFunction(when.initializer) || !ts.isExpression(when.initializer.body)) {
         problems.push(`${at(n)}: a rule's when is an arrow over the state, returning its condition; ${why}`)
       } else {
         body(when.initializer)

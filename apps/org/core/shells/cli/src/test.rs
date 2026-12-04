@@ -48,7 +48,7 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             notary(repo, steps)?;
             tools(repo, steps)?;
             pruned::serve(repo, steps)?;
-            slices(repo, steps, None)?;
+            slices(repo, steps, None, None)?;
             e2e(repo, steps, None, None, since, false)
         }
         Some(Test::Guards) => rust(repo, steps, "guards", "cella-guards"),
@@ -56,7 +56,8 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
         Some(Test::Notary) => notary(repo, steps),
         Some(Test::Tools) => tools(repo, steps),
         Some(Test::Pruned) => pruned::serve(repo, steps),
-        Some(Test::Slice { name }) => slices(repo, steps, name.as_deref()),
+        Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None),
+        Some(Test::Conformance { name }) => slices(repo, steps, name.as_deref(), Some(CONFORMANCE)),
         Some(Test::E2e {
             name,
             jobs,
@@ -272,21 +273,33 @@ enum Kind {
     E2e,
 }
 
+/// The file each ruled slice holds its conformance in, `_tests/conformance.test.ts`:
+/// its guards held to its rules and TypeScript to SQL (architecture.md, "Rules,
+/// enforced twice").
+const CONFORMANCE: &str = "conformance";
+
 /// Each slice's test files, slice by slice, each on a database migrated
 /// with the app's core and that slice's part of the tree alone, unseeded.
 /// A slice that publishes an analytical contract is migrated so even with
 /// no test file: the migration applies its contract on its part alone and
 /// reads each view as `cella_analytics`, or fails.
-fn slices(repo: &Repo, steps: &Steps, only: Option<&str>) -> Result {
+/// Given `file`, only the test file of that name each holds runs, and only
+/// the slices holding one: `conformance`, as `cella test conformance` runs.
+fn slices(repo: &Repo, steps: &Steps, only: Option<&str>, file: Option<&str>) -> Result {
     let mut found: Vec<(String, PathBuf)> = tests(repo)?
         .into_iter()
         .filter_map(|(kind, f)| match kind {
             Kind::Slice(s) => Some((s, f)),
             Kind::E2e => None,
         })
+        .filter(|(_, f)| file.is_none_or(|n| stem(f) == n))
         .collect();
     found.sort();
-    let published = contracts(repo);
+    let published = if file.is_some() {
+        Vec::new()
+    } else {
+        contracts(repo)
+    };
     let mut names: Vec<&str> = found
         .iter()
         .map(|(s, _)| s.as_str())

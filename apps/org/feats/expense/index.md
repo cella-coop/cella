@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -140,9 +140,11 @@ in like currencies. Its dates are
 days, the builder's `Day`, and the driver names `day` and the verdict
 date as dates, the columns a rule orders. The guards
 stay hand-written SQL, the authority, and say the refusal's words; the
-pg driver, `server/drivers/pg/rules.ts`, compiles each rule to the
-`WHEN` its guard refuses under, over the guard's columns, and the tests
-hold the two equal.
+pg driver, `server/drivers/pg/rules.ts`, lists each guard expense
+registers (`guards`), its four with the columns their rules read, and
+its body's three `sqlOnly`, and the conformance test holds each guard's
+`WHEN`s equal to its rules compiled ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 
 ## Folds
 
@@ -231,10 +233,12 @@ row, the founding's carried rows among them, before and after an
 erasure takes a member's labels and receipts; evolve refuses a claim
 whose figures do not make its total and an event on an expense not
 there, and a difference is named.
-`core/ts/_tests/rules.test.ts`: each guard's `WHEN`s are its rules
-compiled, token for token and in order, and over generated states the
-compiled SQL, run by Postgres, refuses and allows as `decide` does, by
-the same rule.
+`core/ts/_tests/conformance.test.ts` (`cella test conformance
+expense`), core db's suite: every guard expense registers is one its pg
+driver lists, its four from rules and its body's three `sqlOnly`; each
+guard's `WHEN`s are its rules compiled, token for token and in order;
+and over generated states the compiled SQL, run by Postgres, refuses
+and allows as `decide` does, by the same rule.
 
 ## Shell
 

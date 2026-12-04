@@ -72,7 +72,8 @@ CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, 
   FOR EACH ROW EXECUTE FUNCTION expense.moves();
 
 -- Each guard's WHENs are expense's rules, shared/models/rules.ts,
--- compiled by its pg driver; core/ts/_tests/rules.test.ts holds them equal.
+-- compiled by its pg driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
 
 -- expense:expense:capture — an expense is the actor's own, spent on a day
 -- that has come.

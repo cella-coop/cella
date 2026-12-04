@@ -1,6 +1,6 @@
 +++
 title = "Models"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 What every slice's models build on (`@cella/org-models`), shared by
@@ -16,11 +16,18 @@ list the state declares gives `count` and `sum`; conditions join by
 `and`, `or` and `not`. `truth` reads a condition over a state in
 SQL's three-valued logic, `eq` and `ne` CEL's, missing equal to
 missing, and `decide` names the first rule on a command that refuses:
-one whose condition is false, never unknown. A number a rule reads is
+one whose condition is false, never unknown. A rule marked `sqlOnly`, with
+why, has no `when`: its condition is its guard's SQL alone, and `decide`
+passes over it; one marked `tsOnly`, with why, has no SQL
+([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+A why that is empty is refused. A number a rule reads is
 whole, as cents are, so TypeScript and SQL compare and sum it alike;
 any other is refused. Core's db library compiles
 the same tree to SQL ([db](../db/index.md)).
 
 `ts/_tests/rule.test.ts`: a rule's arrow runs once, to a tree; the
 three-valued reading; `size`, `count` and `sum`; and `decide`'s
-first refusal; a number not whole refused.
+first refusal; a number not whole refused. Core db's
+`_tests/conformance.test.ts` builds rules marked `sqlOnly` and
+`tsOnly`.

@@ -66,6 +66,9 @@
 // whole.
 // Through states.mjs, that each status a slice's models/status.ts
 // declares lists the values its column's CHECK does.
+// Through guards.mjs, that a slice registering a guard holds a
+// conformance test, its guards from rules but those listed sqlOnly, or is
+// pending.
 // `--no-sql` skips the SQL, which needs the npm install; the flake's check
 // runs with it, on the install the built app holds.
 
@@ -78,6 +81,7 @@ import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
+import { marked, unruled } from './guards.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
 
@@ -846,9 +850,15 @@ if (sql) {
   errors.push(...agreeStates(declaredStates, found.listed ?? []))
 }
 
+// Every guard comes from a rule, but those listed sqlOnly: a slice that
+// registers one holds a conformance test, or is pending (guards.mjs).
+const guarded = unruled(repo)
+errors.push(...guarded.errors)
+const gapCount = guarded.ruled.reduce((n, s) => n + marked(repo, s.dir).length, 0)
+
 if (errors.length) {
   console.error(errors.map((e) => `feat check: ${e}`).join('\n'))
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)`)

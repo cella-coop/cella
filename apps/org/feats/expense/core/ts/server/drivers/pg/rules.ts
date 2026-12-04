@@ -1,5 +1,6 @@
-import { refusing, type Columns } from '@cella/org-db'
-import { rules, type Written } from '../../../shared/models/rules.ts'
+import type { Columns, Guard } from '@cella/org-db'
+import { bodyGuards } from '@cella/org-body/api'
+import type { Written } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in expense's guards
 // (`core/sql/001-expense.sql`): the expense as `e`, the payload as `x`,
@@ -23,7 +24,12 @@ export const columns: Columns<Written> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// The `WHEN`s of the guard on `op`, in order: each rule judging it,
-// compiled to the SQL it refuses under.
-export const guard = (op: string, over: Columns<Written> = columns): string[] =>
-  rules.filter((r) => r.on.includes(op)).map((r) => refusing(r, over))
+// Every guard expense registers: its four from rules, and its body's
+// three, SQL's alone, as every body's are.
+export const guards: Guard<Written>[] = [
+  { fn: 'expense.captures', on: ['expense:expense:capture'], columns },
+  { fn: 'expense.submits', on: ['expense:expense:submit'], columns },
+  { fn: 'expense.decides', on: ['expense:expense:approve', 'expense:expense:refuse'], columns },
+  { fn: 'expense.reimburses', on: ['expense:expense:reimburse'], columns },
+  ...bodyGuards('expense'),
+]

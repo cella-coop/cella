@@ -4,3 +4,4 @@
 // own action.
 export { Session, Peer, power, type Mount, type Options, type Using, type Heard, type Posted, type Opened } from './session.ts'
 export { open, post, type At } from './live.ts'
+export { bodyGuards } from './guards.ts'

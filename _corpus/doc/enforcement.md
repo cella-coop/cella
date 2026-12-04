@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 # Enforcement
@@ -17,8 +17,8 @@ negative tests.
 
 `cella check` runs the checks: `cella check feats` runs
 `tools/feat-check.mjs`, which calls `tools/sql-check.mjs`,
-`tools/powers.mjs`, `tools/writes.mjs`, `tools/ui-check.mjs`, `tools/tabs.mjs` and
-`tools/states.mjs`;
+`tools/powers.mjs`, `tools/writes.mjs`, `tools/ui-check.mjs`, `tools/tabs.mjs`,
+`tools/states.mjs`, `tools/rules.mjs` and `tools/guards.mjs`;
 `cella check fixtures` runs `tools/fixture-check.mjs`, `cella check
 public` `tools/public.mjs`, and `cella check pruned` builds core alone by `tools/prune.mjs`. `cella migrate` refuses
 by `tools/migrations.mjs` as it runs. `cella test tools`
@@ -61,6 +61,8 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A server or client layer imports only the layers inside it | [inside a package](architecture.md#inside-a-package), [laid out](architecture.md#laid-out) | fc, by each file's path and each import's, `src/<layer>/` or a laid-out package's folder for it (`tools/layers.mjs`); ui refuses a client import of a server layer | `T/tree.test.mjs`: a model importing a handler; a handler importing a driver; a hook importing a component; the same in a laid-out package, and a component importing a view; `T/ui.test.mjs`: a client import of a server layer, a plugin's server barrel among them |
 | A laid-out package's handlers reach the database only through its ports, calling no query of their own | [ports and drivers, laid out](architecture.md#ports-and-drivers-laid-out) | fc, by each handler's text: a `.query(` call | `T/tree.test.mjs`: a laid-out handler calling `tx.query` |
 | A rule's body uses only the builder: no calls, free variables or imports | [I. Sealing](architecture.md#i-sealing), [the builder, built](architecture.md#the-builder-built) | fc, "a rule's body uses only the builder" (`tools/rules.mjs`) | `T/tree.test.mjs`: a rules file importing another package, a free name, a call of a function or of a method no builder's, an index, a field's field, a `when` that is no arrow, and the builder renamed, kept or read through its namespace but to call it, each refused |
+| Every guard comes from a rule, but those listed `sqlOnly`: a slice's pg driver lists each guard it registers, each guard from rules holds its rules compiled, and TypeScript and SQL agree on every generated state and command; a slice registering a guard holds that suite, but those pending | [I. Sealing](architecture.md#i-sealing), [conformance](architecture.md#conformance) | `cella test conformance` (core db's suite, run by each ruled slice's `_tests/conformance.test.ts`); fc, "registers a guard and holds no conformance test" (`tools/guards.mjs`) | `apps/org/core/db/ts/_tests/conformance.test.ts`: a WHEN its rule does not compile to, a WHEN too many, a guard of no CASE and a rule no guard runs, each named; a guard registered and not listed, and one listed and not registered, named; `T/tree.test.mjs`: a slice registering a guard with no conformance test refused, and a pending one holding one |
+| A rule or guard that runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) says why and is listed | [I. Sealing](architecture.md#i-sealing), [guards from rules](architecture.md#guards-from-rules) | fc, "a rule marked sqlOnly says why" (`tools/rules.mjs`), and its count of the gaps; `node tools/guards.mjs` lists them | `T/tree.test.mjs`: a sqlOnly rule whose why is no literal, one with a when, one marked both, and a tsOnly one whose why is empty, each refused; `apps/org/core/db/ts/_tests/conformance.test.ts`: the gaps listed with why |
 | A laid-out package's every file under `client/`, `server/` and `shared/` sits in its layer's folder, with no `src/` beside them | [laid out](architecture.md#laid-out) | fc, by each file's path | `T/tree.test.mjs`: a file in `server/` outside every layer's folder; a `src/` beside `server/`; an export whose target sits outside its key's folder |
 | Nothing blocks while a write waits: no form or page held by its waiting state, its pending state shown only past 100 ms, and a slice writing only through the kit's write path | [immediate intent](architecture.md#immediate-intent) | ui, "holds the UI", "sets aria-busy", "requests by", a waiting state read by its name | `T/ui.test.mjs`: a form or page held by its waiting state, or `aria-busy` set the moment a write leaves, refused, `pending` and a `Button`'s `busy` passing; a slice's request by fetch, sendBeacon or XMLHttpRequest refused, the kit and core's libraries passing |
 | A graft is named in order and declared by a feat it joins; a feat's name has no hyphen | [where a graft sits](architecture.md#where-a-graft-sits) | fc | `T/tree.test.mjs`: a graft out of order; a graft no feat it joins declares; a feat named with a hyphen |
@@ -151,9 +153,7 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | Only plugins and grafts name two feats | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A feat's sockets and plugs name only core's types and its own | [I. Sealing](architecture.md#i-sealing), [plugins](architecture.md#plugins) | proposed | fc |
 | Core is always installed, and its feats cannot be retired | [I. Sealing](architecture.md#i-sealing) | accepted | no tool yet |
-| Every driver passes the conformance suite: TypeScript and SQL agree on every generated state and command | [I. Sealing](architecture.md#i-sealing) | proposed | `cella test` |
 | A refusal is its rule's reason and fix, the same words in the preview and from the notary | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
-| A rule that runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) is listed | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | Only `transaction` writes journal lines | [I. Sealing](architecture.md#i-sealing), [posting](architecture.md#posting) | proposed | wr |
 | An amount reaches a currency: no `cella.amount` on a table that reaches none | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A support mandate is time-limited and revocable | [I. Sealing](architecture.md#i-sealing) | proposed | the notary |

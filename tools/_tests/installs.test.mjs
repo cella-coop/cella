@@ -87,3 +87,13 @@ test('a build carrying every feat the database installed, and more, passes', asy
   assert.equal(run.status, 0, run.stderr)
   assert.deepEqual((await query('SELECT feat FROM circle.installed_feat ORDER BY feat')).map((r) => r.feat), ['project', 'report', 'returns'])
 })
+
+test('a database already migrated, with no migration left to run, is still refused a build lacking a feat it installed', async () => {
+  // A motion installs one more feat after the last migration ran.
+  await query(`INSERT INTO circle.installed_feat VALUES ('ballot')`)
+  const run = migrate()
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /this database installed ballot, which the build does not carry: build it from an app\.toml naming it, `cella registry`/)
+  built(['ballot', 'motion', 'project', 'report', 'returns', 'task'])
+  assert.equal(migrate().status, 0)
+})

@@ -590,7 +590,9 @@ before it, `was`, which its handler reads in the write's transaction;
 `circle.installs` judges it as written, `install_flaw` against `was`,
 its `feats` those the names name that `was` lacks, and the coop's
 installed now `was` and `feats` together; it folds by
-`circle.fold_install`. Membership-motion registers the action, judges
+`circle.fold_install`, so a log holding an install folds to the
+installs its live write left, which `cella test e2e founding` holds on
+a fresh scope that installs a category by motion. Membership-motion registers the action, judges
 it at the proposal and again as it is written, that the cited motion
 carries it and that its circle's mandate covers the root
 (`circle.installs_over_root`): the mandate it holds is collective,
@@ -1399,7 +1401,8 @@ the state before it (`sql/011-folds.sql`,
   its entry names; each refuses where what its entry says the row was
   is not the circle's.
 - `circle:circle:install` (`circle.fold_install`) installs the feats
-  its entry names; it refuses where one of them is installed already.
+  its entry names, `feats`; it refuses where the installs before it
+  are not those its entry says, `was`, naming both.
 - `circle:seat:add` (`circle.fold_seat_add`) inserts the seat by the id
   its entry carries, from the entry's day: a tenure of the role it
   names, or a membership of the circle where it names none, so a seat

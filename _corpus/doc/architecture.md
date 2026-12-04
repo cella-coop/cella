@@ -379,8 +379,8 @@ its public models and its api.**
 - *proposed* (`ui-check`): no string keys: every reference across
   slices, to a view, a domain event or a socket, is an import.
 - *enforced* (`circle.installs`, `membership_motion.installs`; `cella
-  test e2e install`): **a coop installs a feat, or a whole category, by
-  motion.** Installing is core's command `circle:circle:install`, which
+  test e2e install`, `cella test e2e founding`): **a coop installs a
+  feat, or a whole category, by motion.** Installing is core's command `circle:circle:install`, which
   a passed motion carries out (`install-feat`) under the collective
   mandate `install-feats`, ordered, its entry in the log naming the
   feats it installs and the motion it cites; a category, the `category`
@@ -389,7 +389,9 @@ its public models and its api.**
   What the build holds is the catalogue, `circle.catalogue`, which
   `cella migrate` writes from each feat's `feat.toml`: a feat in it and
   not installed is available. Core is always installed, and so is a
-  feat its `feat.toml` marks `builtin`; neither is installed by motion
+  feat its `feat.toml` marks `builtin`; neither is installed by motion.
+  An install folds as every write does: a fresh scope's log holding an
+  install by motion folds to the installs its live write left
   ([installing](../../apps/org/core/feats/circle/index.md#installing)).
 - *proposed* (the notary): every pipeline run records the authority it
   used: a motion, a mandate or an upgrade policy.
@@ -4819,8 +4821,10 @@ scenario that stages state around the notary, as only the host may,
 undoes it before it ends; one whose logged writes then build on what it
 staged, which no log can rebuild, says why in an `// unfolded:` line,
 and is not folded: today editor, which carries its documents in,
-notarised, which registers a test's effect, and provenance and
-requirements, since no write makes a role yet. The vault's
+notarised, which registers a test's effect, provenance and
+requirements, since no write makes a role yet, and install, which
+stages feats available that Lanterne's founding installed, so a fresh
+scope's install, in founding, folds instead. The vault's
 sweep redacts a restricted class once its clock runs out, on no write,
 so the log holds no entry for it, and a swept scope folds to the
 commitments the sweep has since redacted.

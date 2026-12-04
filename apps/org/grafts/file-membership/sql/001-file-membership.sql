@@ -11,6 +11,10 @@ CREATE TABLE file_membership.record (
   PRIMARY KEY (member, file)
 );
 
+-- Its guard's WHENs are file-membership's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but its ELSE, the file feat's check, which it
+-- marks sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- file-membership:member:attach — a member files a record of their own, a
 -- file they uploaded by this write about themselves, while they are
 -- invited or a member.

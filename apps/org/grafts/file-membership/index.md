@@ -1,6 +1,6 @@
 +++
 title = "file-membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A member's records on file, such as their signed subscription form: files
@@ -28,6 +28,18 @@ of their own; the log commits to its name and BLAKE3.
 - `file_membership.files`, on the write: the record is the actor's own, they
   are invited or a member, and the file was uploaded by this write about
   them, of class `profile`.
+
+The guard's conditions are file-membership's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the member is there, the actor, and has not left, and the
+file is on their record; its `ELSE`, the file feat's `file.stored`, the
+check that the file was uploaded by this write, of its class, about the
+member, is the file feat's own, so that rule is `sqlOnly`. The driver,
+`ts/src/drivers/rules.ts`, lists the guard with the columns its rules
+read, and `ts/_tests/conformance.test.ts` (`cella test conformance
+file-membership`) holds its `WHEN`s equal to its rules compiled, and
+refusing and allowing as `decide` does over generated states.
 
 ## Circles
 

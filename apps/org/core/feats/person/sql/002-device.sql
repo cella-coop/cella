@@ -48,6 +48,9 @@ END;
 
 INSERT INTO cella.keyring (fn, owner) VALUES ('person.verifies(text, bytea)', 'person');
 
+-- Each guard's WHENs are person's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them equal.
+
 -- person:device:enrol — a person enrols a device for their own address, signed
 -- by one of their current devices (the keyring has checked the signer),
 -- and the device was enrolled by this write.
@@ -57,7 +60,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not enrol a device for ' || coalesce(p.address, 'no one')
     WHEN d.key IS NULL THEN 'no device ' || left(coalesce(p.key, 'named'), 16) || ' is enrolled'
-    WHEN d.address <> p.address OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
+    WHEN d.address <> cella.actor() OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
       THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
   END
   FROM (SELECT payload ->> 'address' AS address, payload ->> 'key' AS key) p

@@ -145,6 +145,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../models/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../ui/ts

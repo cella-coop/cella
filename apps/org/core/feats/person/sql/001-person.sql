@@ -12,6 +12,9 @@ CREATE TABLE person.person (
   phone text
 );
 
+-- Each guard's WHENs are person's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them equal.
+
 -- person:person:profile — a person edits their own profile, and no one
 -- else's.
 CREATE FUNCTION person.own_profile(payload jsonb) RETURNS text

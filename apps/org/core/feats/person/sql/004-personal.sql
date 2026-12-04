@@ -12,6 +12,9 @@ INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES
 
 COMMENT ON COLUMN person.person.address IS 'not personal: the pseudonymous address every log entry names the person by';
 
+-- Its WHENs are person's rules, ts/src/models/rules.ts, compiled by its
+-- driver; ts/_tests/conformance.test.ts holds them equal.
+
 -- person:person:forget — a person erases their own contact details, and
 -- no one else's, and nothing more.
 CREATE FUNCTION person.forgets(payload jsonb) RETURNS text
@@ -20,7 +23,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN p.subject IS NULL THEN 'the write erases nothing'
     WHEN p.subject IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not erase ' || p.subject || '''s contact details'
-    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb OR p.restricted IS DISTINCT FROM '[]'::jsonb
+    WHEN p.erased IS DISTINCT FROM '["contact"]' OR p.restricted IS DISTINCT FROM '[]'
       THEN 'a person erases their contact details alone'
   END
   FROM (

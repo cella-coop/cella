@@ -28,7 +28,6 @@ export const pending = new Set([
   'document',
   'document-meeting',
   'document-membership',
-  'document-motion',
   'employment',
   'employment-file',
   'employment-membership',

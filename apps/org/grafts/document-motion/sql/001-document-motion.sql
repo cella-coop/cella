@@ -13,6 +13,11 @@ CREATE TABLE document_motion.adoption (
   PRIMARY KEY (motion, document)
 );
 
+-- Each guard's WHENs, in this file and those after it, are
+-- document-motion's rules, ts/src/models/rules.ts, compiled by its
+-- driver, but those it marks sqlOnly; ts/_tests/conformance.test.ts
+-- holds them equal.
+
 -- document:document:adopt — the cited motion asks to adopt this
 -- document, and the version adopted hashes as the motion names it: the
 -- members voted on that content, whichever version holds it. That it

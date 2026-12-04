@@ -946,6 +946,9 @@ importers:
       '@cella/org-document':
         specifier: workspace:*
         version: link:../../../feats/document/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-motion':
         specifier: workspace:*
         version: link:../../../feats/motion/core/ts

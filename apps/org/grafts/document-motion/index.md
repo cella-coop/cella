@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -40,6 +40,19 @@ assembly's, unless the write that makes it names another.
 - `document_motion.links`, on `motion:message:post`: each link a
   message gives names a document or one of its versions
   (`document_motion.linked`).
+
+Each guard's conditions are document-motion's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+cited motion is there, its action asks to adopt the document, the
+version is there, and it hashes as the action names it, in that order.
+`asks`, over each action a proposal carries, and `links`, over each link
+a message gives, read several records, so both are `sqlOnly` whole. The
+driver, `ts/src/drivers/rules.ts`, lists each guard document-motion
+registers, and `ts/_tests/conformance.test.ts` (`cella test conformance
+document-motion`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 An adoption cites its motion: this graft registers
 `document:document:adopt` by `motion.register_cite`, with its power, `adopt-document`, a collective mandate of the motion's circle, and the motion feat,

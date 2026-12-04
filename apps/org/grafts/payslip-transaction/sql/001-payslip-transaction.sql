@@ -12,10 +12,12 @@ CREATE TABLE payslip_transaction.posting (
   UNIQUE (month, event)
 );
 
--- The lines a run's event posts, for a French SCOP's chart: its approval
--- charges gross pay (641) and the employer's contributions (645), owed to
--- the members as net pay (421) and to the social funds as both parties'
--- contributions (431); its payment settles both from the bank (512).
+-- The lines a run's event posts, each role to its code in the
+-- jurisdiction's chart (`transaction.code`): its approval charges gross
+-- pay (`wages`, 641 in France) and the employer's contributions
+-- (`social-charges`, 645), owed to the members as net pay (`staff`, 421)
+-- and to the social funds as both parties' contributions (`social`, 431);
+-- its payment settles both from the bank (`bank`, 512).
 -- A run's payslips are in one currency (`payslip.currency`), and the
 -- journal is held to the base (`books_in_base`), so its sums are like
 -- with like.
@@ -30,13 +32,13 @@ BEGIN ATOMIC
     FROM payslip.payslip p WHERE p.month = ref
   ) t
   CROSS JOIN LATERAL (VALUES
-    ('accrual', '641', 'debit', t.gross),
-    ('accrual', '645', 'debit', t.employer),
-    ('accrual', '421', 'credit', t.net),
-    ('accrual', '431', 'credit', t.employee + t.employer),
-    ('payment', '421', 'debit', t.net),
-    ('payment', '431', 'debit', t.employee + t.employer),
-    ('payment', '512', 'credit', t.net + t.employee + t.employer)
+    ('accrual', transaction.code('wages'), 'debit', t.gross),
+    ('accrual', transaction.code('social-charges'), 'debit', t.employer),
+    ('accrual', transaction.code('staff'), 'credit', t.net),
+    ('accrual', transaction.code('social'), 'credit', t.employee + t.employer),
+    ('payment', transaction.code('staff'), 'debit', t.net),
+    ('payment', transaction.code('social'), 'debit', t.employee + t.employer),
+    ('payment', transaction.code('bank'), 'credit', t.net + t.employee + t.employer)
   ) x (event, account, side, cents)
   WHERE x.event = lines.event AND x.cents > 0;
 END;

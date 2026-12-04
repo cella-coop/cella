@@ -23,7 +23,7 @@ BEGIN ATOMIC
         EXCEPT ALL
         (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       ) x
-      WHERE x.side = 'credit' AND (x.account = '512' OR x.account IN (SELECT l.account FROM payslip_transaction.lines(ref, unposted.event) l))
+      WHERE x.side = 'credit' AND (x.account = transaction.code('bank') OR x.account IN (SELECT l.account FROM payslip_transaction.lines(ref, unposted.event) l))
     ) OR (
       SELECT coalesce(sum(CASE x.side WHEN 'debit' THEN x.cents ELSE -x.cents END), 0) FROM (
         (SELECT t.account, t.side, cella.minor(t.amount) AS cents FROM transaction.line t WHERE t.entry = p.entry)

@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -133,6 +133,20 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
 - `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
+
+Each guard's conditions are membership's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order; `membership.carries`, a second guard on
+invite, holds its own list, `carrying`. `membership.ends` judges three
+commands, so each of its rules holds on the other two by the command's
+verb, and the acceptance and the link a write names are read by a join
+on their keys, so no guard holds an `EXISTS`. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard membership registers
+with the columns its rules read, none `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance
+membership`) holds each guard's `WHEN`s equal to its rules compiled,
+and refusing and allowing as `decide` does over generated states.
 
 Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
 

@@ -3,6 +3,10 @@
 -- entry names the member by.
 COMMENT ON COLUMN membership.member.address IS 'not personal: the pseudonymous address every log entry names the member by';
 
+-- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- membership:member:erase — one who has left erases their own personal
 -- data, by their right, every class: the member is the actor, they have
 -- left, and the write erased it all, at once or restricted. No one erases

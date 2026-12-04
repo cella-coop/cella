@@ -15,6 +15,10 @@ ALTER TABLE membership.member
   ADD COLUMN exit text CHECK (exit IN ('withdrew', 'excluded')),
   ADD CONSTRAINT exits CHECK (exit IS NULL OR status = 'exited');
 
+-- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- membership:member:invite — the write invited a new member on the verdict
 -- date, by an address no one holds.
 CREATE FUNCTION membership.invites(payload jsonb) RETURNS text

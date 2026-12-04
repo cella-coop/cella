@@ -16,6 +16,10 @@ CREATE TABLE membership.link (
 -- enrolled, the label the invitee gave it and the day.
 ALTER TABLE membership.invitation ADD COLUMN accepted date;
 
+-- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- membership:member:invite — the link its payload names, if any, is the
 -- member's, made by this write.
 CREATE OR REPLACE FUNCTION membership.carries(payload jsonb) RETURNS text
@@ -37,11 +41,12 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN m.address IS NULL THEN 'no one invited is ' || coalesce(p.member, 'named')
     WHEN m.status <> 'invited' THEN m.address || ' is ' || m.status
-    WHEN EXISTS (SELECT FROM membership.invitation i WHERE i.member = p.member) THEN m.address || ' has taken up their invitation'
+    WHEN i.member IS NOT NULL THEN m.address || ' has taken up their invitation'
     WHEN l.member IS DISTINCT FROM p.member OR l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link) p
   LEFT JOIN membership.member m ON m.address = p.member
+  LEFT JOIN membership.invitation i ON i.member = p.member
   LEFT JOIN membership.link l ON encode(l.digest, 'hex') = p.link;
 END;
 
@@ -54,19 +59,19 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN cella.actor() IS DISTINCT FROM p.member THEN 'an invitation is taken up by whom it invites, not ' || cella.actor()
     WHEN m.status IS DISTINCT FROM 'invited' THEN coalesce(p.member, 'no one') || ' is not invited'
-    WHEN NOT EXISTS (SELECT FROM membership.link l WHERE encode(l.digest, 'hex') = p.link AND l.member = p.member)
+    WHEN l.member IS DISTINCT FROM p.member
       THEN 'the link is not ' || p.member || '''s'
     WHEN i.accepted IS DISTINCT FROM cella.verdict_date() OR encode(i.key, 'hex') IS DISTINCT FROM p.key
       THEN p.member || '''s invitation was not taken up by this write'
     WHEN encode(cella.device(), 'hex') IS DISTINCT FROM p.key THEN 'an invitation is taken up by the device it enrols'
-    WHEN NOT EXISTS (
-      SELECT FROM person.device d
-      WHERE d.key = i.key AND d.address = p.member AND d.enrolled_by IS NULL AND d.enrolled = cella.verdict_date()
-    ) THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
+    WHEN d.address IS DISTINCT FROM p.member OR d.enrolled_by IS NOT NULL OR d.enrolled IS DISTINCT FROM cella.verdict_date()
+      THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link, payload ->> 'key' AS key) p
   LEFT JOIN membership.member m ON m.address = p.member
-  LEFT JOIN membership.invitation i ON i.member = p.member;
+  LEFT JOIN membership.link l ON encode(l.digest, 'hex') = p.link
+  LEFT JOIN membership.invitation i ON i.member = p.member
+  LEFT JOIN person.device d ON d.key = i.key;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

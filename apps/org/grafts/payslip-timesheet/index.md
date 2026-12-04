@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-11-07
+updated = 2026-12-04
 +++
 
 A pay run from approved time: each payslip holds the minutes of its
@@ -23,6 +23,16 @@ member logged in a month, summed across circles.
 
 The approval a run waits for is ordered and fixes the month's entries, so
 the time a run reads never changes after.
+
+Its guard reads every payslip of the month against its member's months
+and their minutes, several records, so it is `sqlOnly`, as
+payslip-timesheet's driver, `ts/src/drivers/rules.ts`, lists it
+([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), and
+no rule in `ts/src/models/rules.ts` judges its command;
+`ts/_tests/conformance.test.ts` (`cella test conformance
+payslip-timesheet`) holds that it lists every guard the graft
+registers.
 
 ## Folds
 

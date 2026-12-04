@@ -8,6 +8,9 @@ RETURN (
   WHERE e.member = minutes.member AND timesheet.month_of(e.day) = minutes.month
 );
 
+-- Its WHENs read several records, so the guard is SQL's alone, listed
+-- sqlOnly by its driver, ts/src/drivers/rules.ts.
+
 -- payslip:run:generate — a run is prepared from approved time: every
 -- payslip's member had their month approved in every circle they worked
 -- for, and the payslip holds the minutes of all of them. A month still

@@ -23,7 +23,8 @@ const entry = (n: number, op: string, payload: Record<string, unknown>, actor = 
 const record = (n: number, bill: string, reference: string, merged = false, total = 180_00) =>
   entry(n, 'bill:bill:record', {
     bill, circle, supplier: 'Imprimerie du Parc', reference, issued: '2041-01-28', due: '2041-02-27', label: 'Paper stock', category: '606',
-    net: 150_00, vat: 30_00, total, merged, priced: [],
+    net: 150_00, vat: 30_00, total, merged,
+    priced: [{ n: 1, description: 'Paper, 50 reams', quantity: '1', unit_price: 150_00, amount: 150_00, vat_rate: '20' }],
   })
 const act = (n: number, verb: string, bill: string, actor: string, date: string) =>
   entry(n, `bill:bill:${verb}`, { bill, circle, amount: 180_00, day: date }, actor, date)
@@ -65,6 +66,8 @@ before(async () => {
   await db.query('BEGIN')
   circle = (await db.query<{ c: string }>('SELECT circle.assembly() AS c')).rows[0].c
   await fold(log())
+  // Each bill adds up to its lines, as its deferred trigger holds at commit.
+  await db.query('SET CONSTRAINTS ALL IMMEDIATE')
 })
 
 after(async () => {

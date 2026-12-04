@@ -1,0 +1,131 @@
+import type { Status } from './member.ts'
+import { status } from './status.ts'
+
+// A membership's state evolved from its domain events (architecture.md,
+// "Lifecycles"): a membership invited, in its lifecycle's first status,
+// by an invitation or an application, and moved by its lifecycle's step,
+// which refuses a move from a status not its, as the trigger refuses it;
+// membership's evolve keeps the rest of what an event changes. As its
+// folds do, it leaves alone a membership a settled write could not have
+// moved, as an admission of a member admitted already or an ending of one
+// who stands so already (`017-folds.sql`). The folds stay the authority:
+// its test holds a log folded by them and replayed by this evolve equal,
+// membership by membership.
+
+// An entry of the log, as evolve reads it.
+export interface Entry {
+  n: number
+  op: string
+  actor: string
+  date: string
+  payload: Record<string, unknown>
+}
+
+// A membership as evolve makes it from the log: as `membership.member`
+// holds it, but its circle, the assembly's.
+export interface Evolved {
+  address: string
+  status: Status
+  since: string | null
+  shares: number
+  invited: string | null
+  applied: string | null
+  suspended: string | null
+  reinstated: string | null
+  exited: string | null
+  exit: 'withdrew' | 'excluded' | null
+}
+
+// Membership's domain events, each an entry of one of its commands read
+// as its folds read it: the day is the entry's date.
+export type Event =
+  | { type: 'invited'; n: number; member: string; day: string }
+  | { type: 'applied'; n: number; member: string; day: string }
+  | { type: 'admitted'; n: number; member: string; day: string; shares: number }
+  | { type: 'suspended' | 'reinstated' | 'excluded' | 'withdrew'; n: number; member: string; day: string }
+
+// The domain event an entry of the log is, or null for one that changes
+// no membership: a link, an acceptance or an erasure.
+export function event(entry: Entry): Event | null {
+  const member = String(entry.payload.member)
+  const at = { n: entry.n, member, day: entry.date }
+  switch (entry.op) {
+    case 'membership:member:invite':
+      return { type: 'invited', ...at }
+    case 'membership:member:apply':
+      return { type: 'applied', ...at }
+    case 'membership:member:admit':
+      return { type: 'admitted', ...at, shares: Number(entry.payload.shares) }
+    case 'membership:member:suspend':
+      return { type: 'suspended', ...at }
+    case 'membership:member:reinstate':
+      return { type: 'reinstated', ...at }
+    case 'membership:member:exclude':
+      return { type: 'excluded', ...at }
+    case 'membership:member:withdraw':
+      return { type: 'withdrew', ...at }
+    default:
+      return null
+  }
+}
+
+const invited = (e: Event): Evolved => ({
+  address: e.member,
+  status: status.states[0].value,
+  since: null,
+  shares: 0,
+  invited: e.day,
+  applied: e.type === 'applied' ? e.day : null,
+  suspended: null,
+  reinstated: null,
+  exited: null,
+  exit: null,
+})
+
+// The membership after an event, from the one before it: an invitation
+// from none, in its lifecycle's first status; an application from none,
+// invited and applied that day, or of one invited who has not applied
+// yet, and changing no other; any other event on a membership that is
+// there, by its lifecycle's step, but where its fold takes no row.
+export function evolve(s: Evolved | null, e: Event): Evolved {
+  if (e.type === 'invited') {
+    if (s) {
+      throw new Error(`membership: entry ${e.n} invites ${e.member}, who is there already`)
+    }
+    return invited(e)
+  }
+  if (e.type === 'applied') {
+    if (!s) {
+      return invited(e)
+    }
+    return s.status === 'invited' && s.applied === null ? { ...s, applied: e.day } : s
+  }
+  if (!s) {
+    throw new Error(`membership: entry ${e.n} has ${e.member} ${e.type}, whom no invitation made`)
+  }
+  switch (e.type) {
+    case 'admitted':
+      return s.status === 'invited' ? { ...status.step(s, 'membership:member:admit', e.day), shares: e.shares } : s
+    case 'suspended':
+      return s.status === 'suspended' ? s : { ...status.step(s, 'membership:member:suspend', e.day), reinstated: null, exit: null }
+    case 'reinstated':
+      return s.status === 'suspended' ? status.step(s, 'membership:member:reinstate', e.day) : s
+    case 'excluded':
+      return s.status === 'exited' ? s : { ...status.step(s, 'membership:member:exclude', e.day), exit: 'excluded' }
+    case 'withdrew':
+      return s.status === 'exited' ? s : { ...status.step(s, 'membership:member:withdraw', e.day), exit: 'withdrew' }
+  }
+}
+
+// The memberships a log's entries make, in order, each event evolved on
+// the membership it names.
+export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
+  const state = new Map<string, Evolved>()
+  for (const entry of entries) {
+    const e = event(entry)
+    if (e) {
+      state.set(e.member, evolve(state.get(e.member) ?? null, e))
+    }
+  }
+  return state
+}

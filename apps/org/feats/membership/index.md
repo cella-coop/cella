@@ -71,9 +71,22 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   it raises SQLSTATE `09000` for every move it refuses. The
   app role may select, insert and update; the guards role, `cella_guards`,
   may select.
-  Its statuses are its lifecycle in the models too (`models/status.ts`),
-  each with its chip's word, which `cella check feats` holds equal to
-  the CHECK and the UI kit draws as the `status` kind
+  Its statuses and moves are its lifecycle, declared once in its models
+  (`models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+  inviting or applying makes a membership, invited, and is no move;
+  admit moves it from invited to active, stamping `since`; suspend from
+  active to suspended, reinstate from suspended to active, and exclude
+  and withdraw from active or suspended to exited, each stamping its
+  day. Its guards keep their own rules, which read more than a move's
+  (`membership.ends` judges three commands by the one the write is).
+  Its evolve (`models/evolve.ts`) moves a membership by the
+  lifecycle's step, keeping what else an event changes, and leaves
+  alone one its fold takes no row of. Its conformance test holds the
+  CHECK and the trigger's moves to the lifecycle's SQL as written, and
+  `membership.member` as installed to the lifecycle, every pair of
+  statuses inserted and moved in Postgres. Each state has its chip's
+  word, and `cella check feats` holds them equal to
+  the CHECK, which the UI kit draws as the `status` kind
   ([statuses](../../core/ui/index.md#statuses)): invited unstarted,
   active and suspended started, exited completed, keeping the house's
   tones, a member positive, suspended warning, a former member neutral.
@@ -325,9 +338,17 @@ non-member reading another's tab finds no right on it.
 `moves.test.ts`: a status moves only along the lifecycle, each move
 once, and a suspension written to leave `reinstated` set is refused by
 `membership.ends`, the handler's clearing it.
+`evolve.test.ts`: a fixture log folded by the SQL folds and replayed
+by evolve gives the same memberships, row for row, an admission or an
+ending of someone who stands so already changing nothing in either;
+evolve refuses a move from a status not its, as the trigger does.
+`conformance.test.ts` (`cella test conformance membership`) holds
+each guard's `WHEN`s to its rules, the two agreeing on generated
+states, and `membership.member` to its lifecycle, naming it apart with
+its trigger dropped, a refusal added or its CHECK dropped.
 The slice's files run at once on one database. `invitation.test.ts`
 and `moves.test.ts` commit what their writes make, as each write is a
-transaction of its own, the notary's; `counts`, `holds`, `may` and `why-not` write inside a
+transaction of its own, the notary's; `counts`, `evolve`, `holds`, `may` and `why-not` write inside a
 transaction each rolls back; and `rights.test.ts`, whose read as the
 app's reader is another connection's, commits its rows and reads only
 the rights it registers, never the invitation's.

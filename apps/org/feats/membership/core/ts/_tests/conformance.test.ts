@@ -3,15 +3,19 @@
 // for token and in order, the two on invite each by the rules it names;
 // and over generated states, the compiled SQL, run by Postgres, refuses
 // and allows as `decide` does in TypeScript, by the same rule (core db's
-// suite). Run by `cella test conformance membership`.
+// suite); and its lifecycle's SQL, the CHECK on its status and its
+// trigger's moves, is written as the lifecycle's, and membership.member,
+// as installed, judges every pair of statuses as it does, and is named
+// apart with its trigger dropped, a refusal added or its CHECK dropped.
+// Run by `cella test conformance membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Accepting, type Carrying, type Erasing, type Linking, type Membered } from '../src/models/index.ts'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
+import { rules, status, type Accepting, type Carrying, type Erasing, type Linking, type Membered } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -166,4 +170,73 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states(g.fn)), [], g.fn)
   }
+})
+
+// A membership in a status, each day as the status holds it, so that no
+// CHECK but its status's refuses it, and memberships in two statuses
+// alike but in what a move sets. Its holder holds a device, as admitting
+// someone invited asks (`membership.signs`).
+const holder = 'lifecycle@lanterne.example'
+const installed: Installed = {
+  table: 'membership.member',
+  key: 'address',
+  row: (s) => ({
+    address: holder,
+    status: s,
+    invited: '2026-10-01',
+    since: s === 'invited' ? null : '2026-10-02',
+    shares: s === 'invited' ? 0 : 2,
+    suspended: s === 'suspended' ? '2026-10-03' : null,
+    reinstated: null,
+    exited: s === 'exited' ? '2026-10-04' : null,
+    exit: s === 'exited' ? 'withdrew' : null,
+  }),
+}
+
+// What the installed membership.member names apart from its lifecycle,
+// with `change` made to it first, all of it rolled back after.
+const judged = async (change?: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Lifecycle')`, [holder])
+    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'phone', '2026-10-01')`, ['c3'.repeat(32), holder])
+    if (change) {
+      await db.query(change)
+    }
+    return await lifecycleDisagreeing(db, status, installed)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('its CHECK and its trigger\'s moves are written as its lifecycle\'s', () => {
+  assert.deepEqual(lifecycleUnheld(sql, status), [])
+})
+
+test('membership.member, as installed, judges every pair of statuses, and one undeclared, as its lifecycle does', async () => {
+  assert.deepEqual(await judged(), [])
+})
+
+test('with its trigger dropped, membership.member lets stand the moves its lifecycle refuses, and is named', async () => {
+  const named = await judged('DROP TRIGGER moves ON membership.member')
+  for (const [o, n] of [['invited', 'suspended'], ['exited', 'active'], ['suspended', 'invited'], ['active', 'active']]) {
+    assert.ok(named.includes(`member.status: ${o} to ${n} is let stand, which the lifecycle's moves refuse`), named.join('\n'))
+  }
+})
+
+test('with a refusal its lifecycle has not, membership.member refuses a move its lifecycle lets, and is named', async () => {
+  const named = await judged(`
+    CREATE FUNCTION membership.unsuspended() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.status = 'suspended' THEN RAISE EXCEPTION 'no member is suspended'; END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER unsuspended BEFORE UPDATE ON membership.member FOR EACH ROW EXECUTE FUNCTION membership.unsuspended();`)
+  assert.deepEqual(named, [`member.status: active to suspended is refused, which the lifecycle's moves let: no member is suspended`])
+})
+
+test('with its CHECK on the status dropped, membership.member lets an undeclared status stand, and is named', async () => {
+  const named = await judged(`ALTER TABLE membership.member DROP CONSTRAINT member_status_check`)
+  assert.equal(named[0], 'member.status: 0 CHECKs over the status alone, not one')
+  assert.ok(named.includes('member.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
 })

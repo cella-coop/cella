@@ -7,6 +7,10 @@ Members' capital accounts: who holds each, the value of a share, what each
 member may draw, and the freeze when a member leaves. Declared by
 `account`.
 
+The parent of the members' capital accounts is named by its account role,
+`paid-capital`, its code in the jurisdiction's chart from `account.code`
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)); `1013` below is France's, Lanterne's.
+
 ## Schema
 
 `account_membership` (`sql/`):

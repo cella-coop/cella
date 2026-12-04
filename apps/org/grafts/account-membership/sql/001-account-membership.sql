@@ -81,7 +81,7 @@ SELECT m.address AS member, mp.name, m.status, m.shares, cella.minor(t.share) AS
        cella.minor(w.amount) AS allowance
 FROM membership.member m JOIN person.person mp ON mp.address = m.address
 CROSS JOIN account_membership.terms t
-LEFT JOIN account.account a ON a.holder = m.address AND a.parent = '1013'
+LEFT JOIN account.account a ON a.holder = m.address AND a.parent = account.code('paid-capital')
 LEFT JOIN account_membership.allowance w ON w.member = m.address;
 
 GRANT USAGE ON SCHEMA account_membership TO cella_app, cella_guards;

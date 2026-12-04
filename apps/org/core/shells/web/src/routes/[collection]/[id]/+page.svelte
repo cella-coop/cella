@@ -59,11 +59,18 @@
   // The record as its forms' writes intend it: while a write its page
   // predicts is under way, the record as the write would leave it; else
   // as read, so the settled entry replaces the prediction once the
-  // write's answer reads it again. The record is the data's, never the
-  // address's.
+  // write's answer reads it again: the owner's item by its page, and
+  // each extension's data on it by the extension's. The record is the
+  // data's, never the address's.
+  const part = (d: { name: string; id: string }, slice?: string) => `${d.name}/${d.id}${slice ? `#${slice}` : ''}`
   const record = useRecord(() => {
     const d = one.current
-    return d && { at: `${d.name}/${d.id}`, item: d.item, intends: collection(d.name)?.page?.intends }
+    return (
+      d && [
+        { at: part(d), item: d.item, intends: collection(d.name)?.page?.intends },
+        ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice], intends: e.extension.page?.intends })),
+      ]
+    )
   })
 
   type Data = Awaited<typeof one>
@@ -80,8 +87,9 @@
     const mounted = collection(data.name)
     const page = mounted?.page
     // The owner's record as the page draws it, intended or read.
-    const item = record.shown(`${data.name}/${data.id}`, data.item)
-    const added = extensions(data.name).map((e) => ({ page: e.extension.page ?? {}, data: (data.added as Record<string, unknown>)[e.slice] }))
+    const item = record.shown(part(data), data.item)
+    // Each extension's data as the page draws it, intended or read.
+    const added = extensions(data.name).map((e) => ({ page: e.extension.page ?? {}, data: record.shown(part(data, e.slice), (data.added as Record<string, unknown>)[e.slice]) }))
     const all = <T,>(own: ((d: any) => T[]) | undefined, pick: (p: (typeof added)[number]['page']) => ((d: any) => T[]) | undefined) => [
       ...(own?.(item) ?? []),
       ...added.flatMap((a) => pick(a.page)?.(a.data) ?? []),
@@ -145,8 +153,8 @@
       mounted,
       page,
       item,
-      // Whether a write it predicts is under way on the record.
-      writing: record.writing(`${data.name}/${data.id}`),
+      // Whether a write it predicts is under way on any part of the record.
+      writing: record.writing(),
       properties: page?.history === false ? properties : [...properties, ...stamped],
       // Its slices' computed figures, one panel of them on the overview.
       figures: all(page?.figures, (p) => p.figures),

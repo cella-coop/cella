@@ -110,14 +110,17 @@
             return f.result as Answer
           }, route)
         // A write its record's page predicts shows its result at once, one
-        // write per record at a time (`intend`); any other, once it settles.
+        // write per record at a time (`intend`); any other, once it settles,
+        // sent behind the record's predicted writes under way (`after`).
         const predicted = record?.intends(action, writes.actor)
         let answer: Answer
         if (predicted) {
           answer = (await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))).answer
           await predicted.finish(answer)
         } else {
-          answer = await writes.shown(posting())
+          const behind = record?.after(action)
+          answer = await writes.shown(behind ? behind.posting(posting)() : posting())
+          await behind?.finish(answer)
         }
         if (took(answer)) {
           if (reset) {

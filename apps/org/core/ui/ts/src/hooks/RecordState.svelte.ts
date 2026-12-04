@@ -7,8 +7,10 @@ import { failed, lost, took, type Answer } from '../post.ts'
 // `by.day`, or null where it predicts no such write.
 export type Intends<T> = (action: string, data: T, by: { actor: string; day: string }) => T | null
 
-// The record a page shows now, as the page last read it: its address,
-// the item and its page's prediction, if it makes one.
+// One part of the record a page shows now, as the page last read it: the
+// owner's item, or an extension's data on it, by its own address, with
+// the prediction of the slice's page, if it makes one. A record's page
+// reads its owner's part first, then each extension's.
 export interface Read {
   at: string
   item: unknown
@@ -48,11 +50,14 @@ interface Held {
 // (`Chain`): one is sent only once every write made before it stood;
 // one that did not takes the writes after it with it, and the record,
 // the one read last again, says why by that write's form.
+// Each part of the record, the owner's and each extension's, holds an
+// intent and a chain of its own; a write is predicted by the one part
+// whose page predicts it, as a write's name is one slice's on the record.
 export class RecordState {
-  #read: () => Read | undefined
+  #read: () => Read[] | undefined
   #held: Record<string, Held> = $state({})
 
-  constructor(read: () => Read | undefined) {
+  constructor(read: () => Read[] | undefined) {
     this.#read = read
   }
 
@@ -63,51 +68,83 @@ export class RecordState {
     return held?.intent.writing ? (held.intent.value as T) : item
   }
 
-  // Whether a write to the record at `at` is under way.
-  writing(at: string): boolean {
-    return !!this.#held[at]?.intent.writing
+  // Whether a write to the part at `at` is under way, or, with no `at`,
+  // to any part of the record.
+  writing(at?: string): boolean {
+    return at === undefined ? !!this.#read()?.some((p) => this.#held[p.at]?.intent.writing) : !!this.#held[at]?.intent.writing
   }
 
-  // The write `action` on the record shown, as its page predicts it: the
-  // record's intent and the record it would leave, predicted from the one
-  // shown, so a write made while another flies builds on it; its post
-  // guarded by the record's chain (`posting`); and `finish`, which its
-  // answer is handed to. Null where the page predicts no such write or no
-  // record is read yet. Idle, the intent takes the record read now as
-  // confirmed, which another writer may have moved since. The write is
-  // `actor`'s, on the browser's day.
-  intends(
-    action: string,
-    actor: string,
-  ): { intent: IntentState<unknown>; value: unknown; posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
-    const read = this.#read()
-    if (!read?.intends) {
-      return null
-    }
-    const value = read.intends(action, this.shown(read.at, read.item), { actor, day: today() })
-    if (value === null) {
-      return null
-    }
-    const at = read.at
+  // The part's held intent and chain, made the first time a write to it
+  // is predicted, from the part as read.
+  #hold(part: Read): Held {
+    const at = part.at
     this.#held[at] ??= {
-      intent: new IntentState(read.item),
+      intent: new IntentState(part.item),
       chain: new Chain(answers, (why) => {
         this.#held[at].why = why
       }),
       why: null,
     }
-    const held = this.#held[at]
-    if (!held.intent.writing) {
-      held.intent.intent.confirm(read.item)
+    return this.#held[at]
+  }
+
+  // The write `action` on the record shown, as the page of the part it is
+  // on predicts it: the part's intent and the part it would leave,
+  // predicted from the one shown, so a write made while another flies
+  // builds on it; its post guarded by the part's chain (`posting`); and
+  // `finish`, which its answer is handed to. Null where no part's page
+  // predicts such a write or no record is read yet. Idle, the intent takes
+  // the part read now as confirmed, which another writer may have moved
+  // since. The write is `actor`'s, on the browser's day.
+  intends(
+    action: string,
+    actor: string,
+  ): { intent: IntentState<unknown>; value: unknown; posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
+    for (const part of this.#read() ?? []) {
+      const value = part.intends?.(action, this.shown(part.at, part.item), { actor, day: today() }) ?? null
+      if (value === null) {
+        continue
+      }
+      const held = this.#hold(part)
+      if (!held.intent.writing) {
+        held.intent.intent.confirm(part.item)
+      }
+      return { intent: held.intent, value, ...held.chain.next(action) }
     }
-    return { intent: held.intent, value, ...held.chain.next(action) }
+    return null
+  }
+
+  // A write `action` no part predicts, made on a record whose predicted
+  // writes are under way: it joins the chain of each part that is writing,
+  // so it is sent only once every write before it stood, as a form the
+  // prediction shows is answered by the write that drew it, and is not
+  // sent where one did not stand. Null where no predicted write is under
+  // way, and the write is posted as any other.
+  after(action: string): { posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
+    const chains = (this.#read() ?? []).flatMap((p) => {
+      const held = this.#held[p.at]
+      return held?.intent.writing ? [held.chain.next(action)] : []
+    })
+    if (chains.length === 0) {
+      return null
+    }
+    return {
+      posting: (post) => chains.reduce((p, c) => c.posting(p), post),
+      finish: async (answer) => {
+        await Promise.all(chains.map((c) => c.finish(answer)))
+      },
+    }
   }
 
   // Why the record shown is the one read last again, if `action`'s write
-  // is the one that did not stand, once no write on it is under way.
+  // is the one that did not stand, once no write on its part is under way.
   refused(action: string): string | null {
-    const read = this.#read()
-    const held = read && this.#held[read.at]
-    return held && held.why?.action === action && !held.intent.writing ? held.why.reason : null
+    for (const part of this.#read() ?? []) {
+      const held = this.#held[part.at]
+      if (held && held.why?.action === action && !held.intent.writing) {
+        return held.why.reason
+      }
+    }
+    return null
   }
 }

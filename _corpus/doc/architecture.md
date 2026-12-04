@@ -1771,10 +1771,38 @@ pack folder holds a country.
 | | |
 |---|---|
 | Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/vat`, which exists today, in euros). |
-| Each feat | Its models declare the shape, and each jurisdiction fills it: `capital/shared/models/jurisdictions/fr.ts` holds the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of everything tagged `fr` across the tree, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
+
+A feat's data for a jurisdiction is plain data, its file importing
+nothing but its shape's type, so the build reads it as it reads
+`app.toml`: `cella registry` reads each installed slice's file for the
+coop's country into `core/notary/jurisdiction-data.json`, and `cella
+migrate` writes it into core's `cella.jurisdiction_data`, one row per
+slice, in every run, so a database holds the data of the build that
+last migrated it. A slice's SQL reads its own row through
+`cella.jurisdiction_data(slice)`, and its TypeScript reads it from its
+SQL, never from the file, so the two never disagree.
+
+#### Account roles
+
+A posting names an account role, never a code: `bank`, `supplier`,
+`customer`, `sales` and the others an entry posts to. The ledger's
+feats map each role to its code in their jurisdiction's chart, in their
+own data: `transaction` the roles an entry posts to, read by
+`transaction.code(role)`, and `account` the accounts its chart keeps
+for members' capital, read by `account.code(role)`, for the grafts that
+join it without the journal. France's are the plan comptable général's
+codes Lanterne has always posted to: `bank` is `512`, `supplier`
+`401`. A role the data leaves out is refused by name, never guessed.
+
+- *enforced* (`cella check registry`, `cella migrate`): a database holds
+  the data of its build, `jurisdiction-data.json` what the registry
+  makes of the installed slices' files.
+- *convention*: a slice's SQL reads only its own data, and a posting
+  names a role, never a code.
 
 ### Shaken at install
 
@@ -1783,7 +1811,7 @@ build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)); no feat holds jurisdiction data yet, so nothing is shaken. |
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files. |
 | Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 

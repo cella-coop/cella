@@ -1637,8 +1637,9 @@ motion and revocable by motion, so no one votes on every detail.
 
 Jurisdiction, language and formats vary apart, so each has its own
 owner. Of this, the money is built: an amount in its currency's minor
-units, a document's currency, one parser and no float path, and its
-allocation; and so is the jurisdiction record; the rest is not yet, and each rule below carries its label.
+units, a document's currency, one parser and no float path, its
+allocation and its rounding by a named mode; and so is the jurisdiction
+record; the rest is not yet, and each rule below carries its label.
 The detail lives in the
 27 Nov streams, *Money carries its currency, and no amount passes
 through a float*, *A coop's jurisdiction sets its base currency, fiscal
@@ -1675,6 +1676,7 @@ defaults to the record's base currency ([I. Sealing](#i-sealing)).
 | Locality | Optional, by the name its law gives it, within the state or province where there is one. |
 | Base currency | A code `cella.currency` holds; `cella.base()` reads it, and refuses where no record is written. |
 | Fiscal year | The month and day it starts, every year; `cella.fiscal_year(day)` is the year a day falls in. |
+| Rounding | The mode its money rounds by to a minor unit, `cella.rounding()` ([money](#money)). |
 
 The record is a build input, as the catalogue is: `cella registry` makes
 it from the build's `app.toml`, its `[jurisdiction]`, into
@@ -1765,7 +1767,7 @@ Currency belongs to the document, and an amount alone has no unit.
 |---|---|
 | Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
 | Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
-| Rounding | `cella.round`, a named mode per jurisdiction, half away from zero by default, VAT per line, rate or document as the jurisdiction says. |
+| Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the coop's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
 | Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
 | Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/guards`, ties to the earlier part. |
 

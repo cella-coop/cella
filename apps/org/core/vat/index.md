@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-11-19
+updated = 2026-12-04
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -13,15 +13,17 @@ arithmetic from here, never from each other.
 
 The vat library has no SQL of its own: the two pure functions every
 feat's SQL calls are the notary's, in `cella.*`
-(`core/notary/sql/016-lines.sql`), since a core library makes nothing
+(`core/notary/sql/023-lines.sql`), since a core library makes nothing
 outside its own schema and a feat reads no core library's schema but
 the circles' and the register's
 ([architecture](../../../../_corpus/doc/architecture.md#sql)):
 
 - `cella.line_amount(quantity numeric, unit_price bigint)`: a line's
-  amount in cents, its quantity times its unit price rounded to the cent.
+  amount in cents, its quantity times its unit price rounded to the cent by the
+  coop's rounding mode, `cella.rounding()`.
 - `cella.line_vat(amount bigint, rate numeric)`: the VAT on a line's
-  amount at a rate in percent (`5.50`), rounded to the cent. A document's
+  amount at a rate in percent (`5.50`), rounded to the cent by the same
+  mode. A document's
   VAT is the sum of its lines' VAT, so its VAT by rate adds up to it.
 
 ## TypeScript

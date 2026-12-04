@@ -63,8 +63,9 @@ Wages are owed whatever their size, so no power has a limit.
 
 - a run's payslips are exactly what its salaried workers are due:
   `payslip.due(month)`, the salary in force on the month's first day and
-  the contributions at the terms' rates, to the cent, so a salary that
-  ended before the month is due nothing in it;
+  the contributions at the terms' rates, to the cent by the coop's
+  rounding mode (`cella.round`), so a salary that ended before the month
+  is due nothing in it;
 - a run is approved, then paid, each once, and its payslips are fixed
   from its approval;
 - the highest gross salary of a run is at most the terms' ratio times the

@@ -125,7 +125,8 @@ arrives at rung 3.
   since no column says whose they are (`009-billed.sql`); their clock
   running out redacts them, the one change an issued invoice takes.
 - `invoice.line`: description, quantity (exact decimal), unit price,
-  amount (quantity × unit price, rounded to the cent) and VAT rate, a
+  amount (quantity × unit price, rounded to the cent by the coop's
+  rounding mode, `cella.line_amount`) and VAT rate, a
   percent with two decimals (5,50).
 - `invoice.seller()`: the seller as the coop's particulars in force on
   the verdict date name it (`circle.particulars()`: its legal name, form,

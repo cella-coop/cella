@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 import type { Status } from './member.ts'
 
 // Membership's rules, declared once as data (architecture.md, "Rules,
@@ -104,9 +104,25 @@ const withdraw = 'membership:member:withdraw'
 const erase = 'membership:member:erase'
 const ends = [suspend, reinstate, exclude]
 
+// `membership.carries`' rules, the rules it names on invite: the link an
+// invitation's payload names, if any, is the member's, made by the write.
+export const carries: Declared[] = [
+  rule<Carrying>({
+    on: invite,
+    when: (s) => s.link.exists().not().or(s.linked.eq(s.named)),
+    refuse: { reason: 'the invitation carries no link its payload names', fix: 'Name the link made for the member.' },
+  }),
+  rule<Carrying>({
+    on: invite,
+    when: (s) => s.link.exists().not().or(s.made.eq(s.today)),
+    refuse: { reason: 'the link was not made by the write', fix: 'Make the link as you invite.' },
+  }),
+]
+
 // In the order each guard tries them: the first that refuses says why.
 // An invitation's link is `membership.carries`', a second guard on
-// invite, so its rules are a list of their own, `carrying`.
+// invite, which names its own rules, `carries`; `membership.invites`
+// names every other.
 export const rules = [
   rule<Named>({
     on: [withdraw, apply, erase],
@@ -233,19 +249,5 @@ export const rules = [
     when: (s) => s.holder.eq(s.named).and(s.enroller.exists().not()).and(s.enrolled.eq(s.today)),
     refuse: { reason: 'the write did not enrol the device', fix: 'Enrol the invitee\'s first device as you take it up.' },
   }),
-]
-
-// `membership.carries`' rules: the link an invitation's payload names, if
-// any, is the member's, made by the write.
-export const carrying = [
-  rule<Carrying>({
-    on: invite,
-    when: (s) => s.link.exists().not().or(s.linked.eq(s.named)),
-    refuse: { reason: 'the invitation carries no link its payload names', fix: 'Name the link made for the member.' },
-  }),
-  rule<Carrying>({
-    on: invite,
-    when: (s) => s.link.exists().not().or(s.made.eq(s.today)),
-    refuse: { reason: 'the link was not made by the write', fix: 'Make the link as you invite.' },
-  }),
+  ...carries,
 ]

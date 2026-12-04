@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Accepting, Carrying, Erasing, Linking, Membered } from '../models/rules.ts'
+import { carries, rules, type Accepting, type Carrying, type Erasing, type Linking, type Membered } from '../models/rules.ts'
 
 // Where each field a rule reads sits in membership's guards
 // (`core/sql/`): the payload as `p`, the member it names as `m`, their
@@ -70,14 +70,16 @@ const carrying: Columns<Carrying> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// `membership.carries`, a second guard on invite: its rules are
-// `carrying`, the others' `rules`, since a guard's WHENs are every rule
-// of its list on the command it judges.
-export const carries = { fn: 'membership.carries', on: ['membership:member:invite'], columns: carrying } satisfies Guard<Carrying>
-
-// Every guard membership registers, each from rules.
+// Every guard membership registers, each from rules. Two judge invite,
+// so each names its own: `membership.carries` an invitation's link,
+// `carries`, and `membership.invites` every other rule.
 export const guards = [
-  { fn: 'membership.invites', on: ['membership:member:invite'], columns: membered } satisfies Guard<Membered>,
+  {
+    fn: 'membership.invites',
+    on: ['membership:member:invite'],
+    columns: membered,
+    rules: rules.filter((r) => !carries.includes(r)),
+  } satisfies Guard<Membered>,
   { fn: 'membership.applies', on: ['membership:member:apply'], columns: membered } satisfies Guard<Membered>,
   { fn: 'membership.admitted', on: ['membership:member:admit'], columns: membered } satisfies Guard<Membered>,
   {
@@ -89,5 +91,5 @@ export const guards = [
   { fn: 'membership.erases', on: ['membership:member:erase'], columns: erasing } satisfies Guard<Erasing>,
   { fn: 'membership.links', on: ['membership:member:link'], columns: linking } satisfies Guard<Linking>,
   { fn: 'membership.accepts', on: ['membership:member:accept'], columns: accepting } satisfies Guard<Accepting>,
-  carries,
+  { fn: 'membership.carries', on: ['membership:member:invite'], columns: carrying, rules: carries } satisfies Guard<Carrying>,
 ]

@@ -137,9 +137,9 @@ acceptance commits to it, as the invitation's and as the device's.
 Each guard's conditions are membership's rules, declared once as data in
 `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order; `membership.carries`, a second guard on
-invite, holds its own list, `carrying`. `membership.ends` judges three
-commands, so each of its rules holds on the other two by the command's
+list above in that order; `membership.invites` and `membership.carries`,
+both on invite, each name their own rules, those of the invitation's
+link `carries`'. `membership.ends` judges three commands, so each of its rules holds on the other two by the command's
 verb, and the acceptance and the link a write names are read by a join
 on their keys, so no guard holds an `EXISTS`. The driver,
 `core/ts/src/drivers/rules.ts`, lists each guard membership registers

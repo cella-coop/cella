@@ -1222,6 +1222,9 @@ importers:
       '@cella/org-expense':
         specifier: workspace:*
         version: link:../../../feats/expense/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../../feats/project/core/ts

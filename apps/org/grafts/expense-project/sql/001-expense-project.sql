@@ -11,6 +11,10 @@ CREATE TABLE expense_project.rebill (
 
 CREATE INDEX ON expense_project.rebill (project);
 
+-- Its guard's WHENs are expense-project's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- expense-project:expense:rebill — the member files their own expense
 -- under a live project, while it is not yet reimbursed or refused.
 CREATE FUNCTION expense_project.files(payload jsonb) RETURNS text

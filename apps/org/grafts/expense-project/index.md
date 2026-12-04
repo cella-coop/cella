@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -29,6 +29,15 @@ under a project, replacing any it was under; the last filing wins.
 - `expense_project.files`, on the write: the expense is the actor's own,
   neither refused nor reimbursed, and the project exists and is not
   archived.
+
+The guard's conditions are expense-project's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order. The driver, `ts/src/drivers/rules.ts`, lists
+the guard with the columns its rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+expense-project`) holds its `WHEN`s equal to its rules compiled, and
+refusing and allowing as `decide` does over generated states.
 
 ## Folds
 

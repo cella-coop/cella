@@ -31,42 +31,58 @@ BEGIN ATOMIC
   WHERE e.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;
 
--- Why an expense's event is not in the books as it should be, or NULL:
--- its posting exists, is dated the day of the event, and its lines are
--- exactly the event's.
-CREATE FUNCTION expense_transaction.unposted(ref text, event text) RETURNS text
+-- Whether an entry's lines are exactly those an expense's event posts.
+CREATE FUNCTION expense_transaction.posts(entry text, ref text, event text) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(ref, 'is named')
-    WHEN p.entry IS NULL THEN ref || ' posted no ' || unposted.event
-    WHEN t.date IS DISTINCT FROM CASE unposted.event WHEN 'charge' THEN e.decided ELSE e.reimbursed END
-      THEN p.entry || ' is not dated on ' || ref || '''s ' || unposted.event
-    WHEN EXISTS (
-      (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, unposted.event) l)
+  SELECT NOT (EXISTS (
+      (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, posts.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = p.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
       EXCEPT ALL
-      (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, unposted.event) l)
-    ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
-  END
-  FROM (SELECT 1) one
-  LEFT JOIN expense.expense e ON e.id = ref
-  LEFT JOIN expense_transaction.posting p ON p.expense = ref AND p.event = unposted.event
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+      (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, posts.event) l)
+    ));
 END;
+
+-- Each guard's WHENs are expense-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but the one it marks
+-- sqlOnly; ts/_tests/conformance.test.ts holds them equal. An expense's
+-- event is in the books as it should be: its posting exists, is dated the
+-- day of the event, and its lines are exactly the event's.
 
 -- expense:expense:approve — the approval charged the expense to the books.
 CREATE FUNCTION expense_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN expense_transaction.unposted(payload ->> 'expense', 'charge');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
+    WHEN p.entry IS NULL THEN x.expense || ' posted no charge'
+    WHEN t.date IS DISTINCT FROM e.decided THEN p.entry || ' is not dated on ' || x.expense || '''s charge'
+    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'charge') THEN p.entry || ' does not post ' || x.expense || '''s charge'
+  END
+  FROM (SELECT payload ->> 'expense' AS expense) x
+  LEFT JOIN expense.expense e ON e.id = x.expense
+  LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'charge'
+  LEFT JOIN transaction.entry t ON t.id = p.entry;
+END;
 
 -- expense:expense:reimburse — the reimbursement paid it from the bank.
 CREATE FUNCTION expense_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN expense_transaction.unposted(payload ->> 'expense', 'payment');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
+    WHEN p.entry IS NULL THEN x.expense || ' posted no payment'
+    WHEN t.date IS DISTINCT FROM e.reimbursed THEN p.entry || ' is not dated on ' || x.expense || '''s payment'
+    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'payment') THEN p.entry || ' does not post ' || x.expense || '''s payment'
+  END
+  FROM (SELECT payload ->> 'expense' AS expense) x
+  LEFT JOIN expense.expense e ON e.id = x.expense
+  LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'payment'
+  LEFT JOIN transaction.entry t ON t.id = p.entry;
+END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('expense:expense:approve', 'expense_transaction.charged(jsonb)', 'expense-transaction'),

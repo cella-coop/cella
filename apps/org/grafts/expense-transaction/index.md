@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -23,7 +23,8 @@ For a French SCOP's chart:
 
 `expense_transaction` (`sql/`): `posting`, the entry, the expense and the
 event, one of each per expense; `lines(expense, event)`, the lines an
-event posts, which the handlers ask the database for.
+event posts, which the handlers ask the database for; `posts(entry,
+expense, event)`, whether an entry's lines are exactly those.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -35,6 +36,19 @@ assembly's, unless the write that makes it names another.
 - `expense_transaction.charged`, on `expense:expense:approve`, and
   `.paid`, on `expense:expense:reimburse`: the expense has a posting for
   the event, dated on it, whose lines are exactly the event's.
+
+Each guard's conditions are expense-transaction's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the expense is there, the event posted an entry, dated on
+the event's day; that its lines are exactly the event's reads several
+records, `expense_transaction.posts`, so that rule is `sqlOnly`, its
+`WHEN` written by hand. The driver, `ts/src/drivers/rules.ts`, lists
+both guards with the columns their rules read, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+expense-transaction`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Folds
 

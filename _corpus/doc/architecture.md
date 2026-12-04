@@ -1868,10 +1868,9 @@ L1 to L3 are done for expense alone: its package is laid out
 laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 ([the builder, built](#the-builder-built)). L4 is begun for it: its state
 is evolved from its domain events, and replay equality holds that
-evolve equal to its folds in the fold and finance scenarios and its
-slice test ([replay equality](#replay-equality)). L4 is done once
-every e2e scenario's log replays equal and evolve replaces the folds,
-which stay the authority until then. L5 and L6 are not begun for it:
+evolve equal to its folds in every e2e scenario folded and its slice
+test ([replay equality](#replay-equality)). L4 is done once evolve
+replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. Every other feat still keeps
 its code under `core/ts/src/` and `core/sql/`.
@@ -1898,9 +1897,12 @@ scenario's log and compares each expense, row for row, with
 but the body, a personal one as the fold writes it, `redacted` where a
 commitment stands and null where none does; and every commitment the
 fold applied, by its field, subject and entry, but those an erasure
-took. The fold and finance scenarios call it, and expense's slice test
-folds a fixture log by the SQL folds and replays it by evolve, and
-compares the two the same way.
+took. `cella test e2e` runs it after it folds each scenario
+(`_e2e/replayed.ts`), so every scenario folded fails where its log
+evolves to other expenses than it folds to, naming each difference; the
+fold and finance scenarios call it too, the year asserting it evolves
+expenses, and expense's slice test folds a fixture log by the SQL folds
+and replays it by evolve, and compares the two the same way.
 
 The SQL folds and the handlers' SQL writes stay the authority: evolve
 replaces neither yet: no write and no production replay runs it. Past

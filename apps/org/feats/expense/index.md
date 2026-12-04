@@ -170,7 +170,8 @@ no currency, is refused, as `cella.fold_carried` refuses it, since until
 launch a log is rebuilt with `cella db reset`, never upgraded.
 The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
-commitments a fold applied differ from an evolved state (`against`).
+commitments a fold applied differ from an evolved state (`against`),
+which `cella test e2e` checks after it folds each scenario.
 The folds stay the authority, and evolve serves neither a write nor a
 production replay yet: past the replay-equality checks, it runs only in
 the browser, predicting what a form's write leaves (see [Shell](#shell)).

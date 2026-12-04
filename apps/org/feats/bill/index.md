@@ -212,6 +212,13 @@ figures do not make its total and an event on a bill not there; replay
 starts from the bills the founding carried, refusing one carried in an
 earlier shape.
 
+`core/ts/_tests/intended.test.ts` (`cella test slice bill`): approving
+and paying move the bill a page shows as their events evolve it, its
+lines untouched and its currency its own, a bill read overdue staying
+so until paid, whatever the browser's day; a record, a body's save and
+a move its lifecycle does not make from the status shown are predicted
+by none.
+
 ## Shell
 
 The `bills` collection in Payments, grouped by standing, overdue first,
@@ -219,7 +226,10 @@ then the approval queue, the soonest due first.
 New records one (`record`) with its lines, typed as an invoice's are. A
 bill's page, its header's crumb its id, is titled by its supplier, with
 what it is for and their reference among its properties, and shows its
-next write: approve when recorded, pay when approved. It is laid out as
+next write: approve when recorded, pay when approved, whose result the
+page shows at once, predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+reads the bill again; refused, the bill returns as read. It is laid out as
 `panels` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it
 opens on its Lines, its lines, its VAT by rate where it has several, and

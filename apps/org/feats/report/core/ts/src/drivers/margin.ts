@@ -1,5 +1,5 @@
 import type { Analytics, Head, Value } from '@cella/org-analytics'
-import { whole } from '@cella/org-db'
+import { round, whole } from '@cella/org-db'
 import type { Margin, Margins, Watch } from '../models/margin.ts'
 
 const n = (v: Value | undefined) => (v === null || v === undefined ? null : Number(v))
@@ -8,8 +8,9 @@ const n = (v: Value | undefined) => (v === null || v === undefined ? null : Numb
 // float.
 const m = (v: Value | undefined) => whole(v, true)
 
-// Rounded as SQL's `round` rounds, half away from zero, to `places`.
-const round = (x: number, places = 0) => (Math.sign(x) * Math.round(Math.abs(x) * 10 ** places)) / 10 ** places
+// A percent to a tenth, as SQL's `round(x, 1)` shows it, half away from
+// zero: a figure, not money, which rounds by the coop's mode, `round`.
+const tenths = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 10)) / 10
 
 // The threshold in force on a day: the latest from a day not after it.
 export async function threshold(port: Analytics, day: string): Promise<Margins['threshold']> {
@@ -72,7 +73,7 @@ export async function margins(port: Analytics): Promise<{ head: Head; margins: M
       cost,
       expenses,
       margin,
-      percent: invoiced > 0 ? round((100 * margin) / invoiced, 1) : null,
+      percent: invoiced > 0 ? tenths((100 * margin) / invoiced) : null,
       budget,
       spent: m(r['f.spent']) ?? 0,
       burn: n(r['f.burn']),

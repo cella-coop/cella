@@ -134,10 +134,11 @@ const near: Record<string, Near<object>> = {
   'membership-motion:scope:found': scoping,
 }
 
-const states = (op: string) => vary(near[op], 400, seedOf(op))
+// `admits` judges an admission by the cited motion alone.
+const states = (fn: string) => (op: string) => vary(fn === 'membership_motion.admits' ? carrying : near[op], 400, seedOf(op))
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
   for (const g of guards) {
-    assert.deepEqual(await disagreeing<object>(db, rules, g, states), [], g.fn)
+    assert.deepEqual(await disagreeing<object>(db, rules, g, states(g.fn)), [], g.fn)
   }
 })

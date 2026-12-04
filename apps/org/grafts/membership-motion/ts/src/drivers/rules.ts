@@ -1,16 +1,18 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type {
-  CircleAmending,
-  CircleCreating,
-  Carrying,
-  Closing,
-  Ending,
-  RoleMaking,
-  RoleSeating,
-  RoleUnseating,
-  Scoping,
-  SeatAdding,
-  SeatEnding,
+import {
+  admits,
+  closes,
+  type CircleAmending,
+  type CircleCreating,
+  type Carrying,
+  type Closing,
+  type Ending,
+  type RoleMaking,
+  type RoleSeating,
+  type RoleUnseating,
+  type Scoping,
+  type SeatAdding,
+  type SeatEnding,
 } from '../models/rules.ts'
 
 // Where each field a rule reads sits in membership-motion's guards
@@ -58,7 +60,8 @@ const scoping: Columns<Scoping> = {
 }
 
 // Every guard membership-motion registers: those from rules, and those
-// SQL's alone, each with why.
+// SQL's alone, each with why. `admits` and `closes`, both on an
+// admission, each name their own rules.
 export const guards = [
   { fn: 'membership_motion.ends', on: ['membership:member:suspend', 'membership:member:reinstate', 'membership:member:exclude'], columns: ending } satisfies Guard<Ending>,
   { fn: 'membership_motion.seats', on: ['circle:seat:add'], columns: seatAdding } satisfies Guard<SeatAdding>,
@@ -74,12 +77,9 @@ export const guards = [
   { fn: 'membership_motion.installs', on: ['circle:circle:install'], columns: carrying } satisfies Guard<Carrying>,
   { fn: 'membership_motion.makes', on: ['circle:role:make'], columns: roleMaking } satisfies Guard<RoleMaking>,
   { fn: 'membership_motion.remakes', on: ['circle:role:amend'], columns: roleMaking } satisfies Guard<RoleMaking>,
-  { fn: 'membership_motion.closes', on: ['membership:member:admit'], columns: closing } satisfies Guard<Closing>,
+  { fn: 'membership_motion.closes', on: ['membership:member:admit'], columns: closing, rules: closes } satisfies Guard<Closing>,
+  { fn: 'membership_motion.admits', on: ['membership:member:admit'], columns: carrying, rules: admits } satisfies Guard<Carrying>,
   { fn: 'membership_motion.founds', on: ['membership-motion:scope:found'], columns: scoping } satisfies Guard<Scoping>,
-  {
-    fn: 'membership_motion.admits',
-    sqlOnly: 'it judges membership:member:admit, whose rules are closes\', and a command\'s rules are one list: that the cited motion is there and asks to admit this member with these shares, the latter over its actions, several records',
-  } satisfies Guard,
   ...[
     'membership_motion.asks',
     'membership_motion.circle_asks',

@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 
 // Membership-motion's rules, declared once as data (architecture.md,
 // "Rules, enforced twice"). Its guards in `sql/` are the authority, run by
@@ -72,8 +72,8 @@ export interface CircleAmending {
   motion: string | null
 }
 
-// What `arranges`, `shows`, `hides`, `enables` and `installs` judge: the
-// cited motion.
+// What `arranges`, `shows`, `hides`, `enables`, `installs` and `admits`
+// judge: the cited motion.
 export interface Carrying {
   motion: string | null
 }
@@ -129,6 +129,34 @@ const admit = 'membership:member:admit'
 const found = 'membership-motion:scope:found'
 
 const cited = { reason: 'no such motion is cited', fix: 'Cite the motion that carries the write.' }
+
+// `admits`' and `closes`' rules, two guards on an admission, each naming
+// its own.
+export const admits: Declared[] = [
+  rule<Carrying>({
+    on: admit,
+    when: (s) => s.motion.exists(),
+    refuse: cited,
+  }),
+  rule({
+    on: admit,
+    sqlOnly: 'several records: the cited motion\'s actions, one admitting this member with these shares',
+    refuse: { reason: 'the cited motion does not admit the member with these shares', fix: 'Cite the motion that admits them.' },
+  }),
+]
+
+export const closes: Declared[] = [
+  rule<Closing>({
+    on: admit,
+    when: (s) => s.uncarried.eq(true).or(s.seat.exists().and(s.seated.eq(s.member))),
+    refuse: { reason: 'an admission seats its member in the motion\'s circle', fix: 'Seat the member the admission admits.' },
+  }),
+  rule({
+    on: admit,
+    sqlOnly: 'several records: the seat against the cited motion\'s seats and the member\'s others, by seats',
+    refuse: { reason: 'the admission\'s seat is not one the motion gives', fix: 'Seat the member as the motion gives.' },
+  }),
+]
 
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
@@ -337,17 +365,8 @@ export const rules = [
     sqlOnly: 'several records: the role\'s terms against the circle\'s and the motion\'s, by make_terms or remake_terms',
     refuse: { reason: 'the role is not on the terms a role is made by', fix: 'Make it as make_terms allows.' },
   }),
-  // closes
-  rule<Closing>({
-    on: admit,
-    when: (s) => s.uncarried.eq(true).or(s.seat.exists().and(s.seated.eq(s.member))),
-    refuse: { reason: 'an admission seats its member in the motion\'s circle', fix: 'Seat the member the admission admits.' },
-  }),
-  rule({
-    on: admit,
-    sqlOnly: 'several records: the seat against the cited motion\'s seats and the member\'s others, by seats',
-    refuse: { reason: 'the admission\'s seat is not one the motion gives', fix: 'Seat the member as the motion gives.' },
-  }),
+  ...admits,
+  ...closes,
   // founds
   rule<Scoping>({
     on: found,

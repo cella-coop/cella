@@ -75,8 +75,9 @@ actions ask what the write carries out, whose seat counts and who may
 decide, the terms `role_terms`, `amend_terms`, `make_terms` and
 `remake_terms` judge, and a founding's policies, procedure, founders
 and signer. Every guard on `motion:motion:propose`, `mentions` and
-`puts` is `sqlOnly` whole, each a `SELECT` over several records, and
-`admits` too, since `closes`' rules judge the same command. The driver,
+`puts` is `sqlOnly` whole, each a `SELECT` over several records.
+`admits` and `closes`, both on an admission, each name their own rules;
+`admits`' is the cited motion there, with no other way to hold. The driver,
 `ts/src/drivers/rules.ts`, lists each guard the graft registers, with
 the columns its rules read or why it is SQL's alone, and
 `ts/_tests/conformance.test.ts` (`cella test conformance

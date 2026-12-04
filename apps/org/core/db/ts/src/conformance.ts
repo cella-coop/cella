@@ -310,3 +310,17 @@ export function gaps(rules: readonly Declared[], guards: readonly Guard<Any>[]):
     ...rules.flatMap((r) => (isSqlOnly(r) ? [`rule "${r.refuse.reason}", sqlOnly: ${r.sqlOnly}`] : r.tsOnly !== undefined ? [`rule "${r.refuse.reason}", tsOnly: ${r.tsOnly}`] : [])),
   ]
 }
+
+// A guard `fn`, `<schema>.<name>`, as its migration made it, judging
+// `payload` as `actor` writes it: the notary names `cella.actor()` only
+// while it judges a write, so the guard is copied into `pg_temp`, its
+// actor a literal, and run there. For a sqlOnly rule's test, in a
+// transaction the test rolls back.
+export async function judging(db: Db, fn: string, actor: string, payload: unknown): Promise<string | null> {
+  const name = fn.slice(fn.indexOf('.') + 1)
+  const { rows } = await db.query<{ def: string; actor: string }>(`SELECT pg_get_functiondef($1::regprocedure) AS def, quote_literal($2) AS actor`, [`${fn}(jsonb)`, actor])
+  const { def, actor: literal } = rows[0]
+  await db.query(def.replace(`FUNCTION ${fn}(`, `FUNCTION pg_temp.${name}(`).replaceAll('cella.actor()', `${literal}::text`))
+  const judged = await db.query<{ verdict: string | null }>(`SELECT pg_temp.${name}($1) AS verdict`, [payload])
+  return judged.rows[0].verdict
+}

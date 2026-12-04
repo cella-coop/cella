@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A year's distribution and the motion of the assembly that approves its
@@ -53,6 +53,19 @@ assembly's, unless the write that makes it names another.
   mandates of the motion's circle: `adopt-policy` for the terms adopted,
   `approve-distribution` for approving, the
   distribution and the credits of shares that follow an approval.
+
+Each guard's conditions are motion-returns' rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order: the cited motion is there, and the rule the
+terms copy is one its policy action adopted. Which of the motion's
+actions moves to approve a distribution, and what a proposal asks of the
+returns terms and the drafts, read several records, so that rule and
+`asks` and `asks_to_approve` whole are `sqlOnly`. The driver,
+`ts/src/drivers/rules.ts`, lists each guard motion-returns registers,
+and `ts/_tests/conformance.test.ts` (`cella test conformance
+motion-returns`) holds each guard's `WHEN`s equal to its rules compiled,
+and refusing and allowing as `decide` does over generated states.
 
 ## Folds
 

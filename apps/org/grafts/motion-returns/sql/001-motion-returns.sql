@@ -8,6 +8,11 @@ CREATE TABLE motion_returns.approval (
   motion text NOT NULL
 );
 
+-- Each guard's WHENs, in this file and those after it, are
+-- motion-returns' rules, ts/src/models/rules.ts, compiled by its driver,
+-- but those it marks sqlOnly; ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- returns:distribution:approve — the cited motion is the one that
 -- approves this distribution. That it closed and passed on its roll is
 -- the motion feat's guard, motion.carried, attached through motion.cites.
@@ -67,13 +72,13 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
-      SELECT FROM policy.policy r JOIN motion.action m ON m.motion = r.motion AND m.n = r.n
-      WHERE r.id = p.policy AND r.motion = d.id AND r.kind = 'rule' AND m.kind = 'policy'
-    ) THEN d.id || ' adopted no rule ' || coalesce(p.policy, '')
+    WHEN r.motion IS DISTINCT FROM d.id OR r.kind IS DISTINCT FROM 'rule' OR m.kind IS DISTINCT FROM 'policy'
+      THEN d.id || ' adopted no rule ' || coalesce(p.policy, '')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'policy' AS policy) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.motion d ON d.id = p.motion
+  LEFT JOIN policy.policy r ON r.id = p.policy
+  LEFT JOIN motion.action m ON m.motion = r.motion AND m.n = r.n;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:terms:adopt', 'motion_returns.adopts(jsonb)', 'motion-returns');

@@ -40,11 +40,11 @@ export async function unfold(db: string): Promise<void> {
 
 // Replay equality (architecture.md, "Replay equality"): expense's state
 // evolved from `db`'s log and compared, row for row, with its fold,
-// `<db>_fold`, which `folded` made: how many expenses it evolved, and
-// each way the fold differs.
-export async function evolved(db: string): Promise<{ expenses: number; differ: string[] }> {
+// `into`, `<db>_fold` as `folded` makes it unless named: how many
+// expenses it evolved, and each way the fold differs.
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
-  const fold = new pg.Client({ database: `${db}_fold` })
+  const fold = new pg.Client({ database: into })
   try {
     await source.connect()
     await fold.connect()

@@ -14,7 +14,7 @@ use crate::overlap;
 use crate::pruned;
 use crate::reach;
 use crate::repo::Repo;
-use crate::run::{Fail, Result, Steps, quiet};
+use crate::run::{Fail, Result, Steps, last_line, quiet};
 use crate::shell;
 
 /// The database each slice test file runs on, fresh each time.
@@ -647,7 +647,17 @@ fn scenario(
             every: fold::EVERY,
             compare: true,
         },
-    );
+    )
+    .and_then(|()| {
+        // Replay equality (architecture.md, "Replay equality"): expense's
+        // state, evolved from the same log by its model, matches the fold
+        // row for row, in every scenario folded.
+        let mut replayed = dev.on(&worker.db, "node");
+        replayed
+            .arg(file.with_file_name("replayed.ts"))
+            .args([&worker.db, &worker.fold]);
+        steps.run(&format!("replay e2e/{name}"), &mut [replayed], last_line)
+    });
     let mut drop = dev.on("postgres", "dropdb");
     drop.args(["--if-exists", "--force", &worker.fold]);
     steps.run(&format!("unfold e2e/{name}"), &mut [drop], quiet)?;

@@ -162,6 +162,10 @@ export async function signIn(context: BrowserContext, base: string, actor: strin
   const page = await context.newPage()
   try {
     await page.goto(`${base}/sign-in`)
+    // The member's button signs in by its listener alone: pressed on the
+    // server-rendered page before it attaches, it does nothing, and the
+    // wait for the inbox times out on the sign-in page.
+    await hydrated(page)
     await page.getByTitle(actor).click()
     await page.waitForURL(`${base}/inbox`)
   } finally {

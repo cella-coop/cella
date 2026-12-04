@@ -22,7 +22,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { BrowserContext, Page, Route } from 'playwright-core'
-import { browsers, eachBrowser, serve, signIn } from './browser.ts'
+import { browsers, eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '/tmp/cella-body-shots'
 const lea = 'lea@lanterne.example'
@@ -472,6 +472,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in signOutTasks)) {
       // Thomas's own sign-in, and his writes after it, are not blocked.
       await page.unrouteAll()
 
+      await hydrated(page)
       await page.getByTitle(thomas).click()
       await page.waitForURL(`${base}/inbox`)
       // Firefox: a module import right after this many navigations in
@@ -558,6 +559,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       page2.on('pageerror', (e) => errors.push(`${name}: page 2: ${e.message}`))
       await context.clearCookies()
       await page2.goto(`${base}/sign-in`)
+      await hydrated(page2)
       await page2.getByTitle(thomas).click()
       await page2.waitForURL(`${base}/inbox`)
 

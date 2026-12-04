@@ -6,8 +6,9 @@ import { status } from './status.ts'
 // published, withdrawn and adopted by its lifecycle's step, which refuses
 // a move from a state not its, as its trigger refuses it; proposal's
 // evolve keeps the rest of what an event changes, the motion that
-// adopted it and the revision it adopted. Its authors, revisions and
-// body are their own rows, which its evolve leaves out. The folds stay
+// adopted it and the revision it adopted. Its authors and revisions,
+// rows of their own, and its body, which a body's save folds apart, its
+// evolve leaves out. The folds stay
 // the authority: its test holds a log folded by them and replayed by
 // this evolve equal, proposal by proposal, as every e2e scenario folded
 // holds its log (`_e2e/fold.ts`).

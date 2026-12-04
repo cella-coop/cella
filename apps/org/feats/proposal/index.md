@@ -59,8 +59,9 @@ the state its update names, so every write it let stand before the
 trigger it lets stand, and every one refused is refused alike.
 Its evolve (`core/ts/src/models/evolve.ts`) moves a proposal by the
 lifecycle's step, keeping the motion that adopted it and the revision
-it adopted, and its title as the commitment the log keeps; its authors,
-revisions and body are their own rows, which it leaves out. It replays
+it adopted, and its title as the commitment the log keeps; its authors
+and revisions, rows of their own, and its body, which a body's save
+folds apart, it leaves out. It replays
 a log from the proposals its founding carried, and every e2e scenario
 folded holds it equal to `proposal.proposal`, row for row
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

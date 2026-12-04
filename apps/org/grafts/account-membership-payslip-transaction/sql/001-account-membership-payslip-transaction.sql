@@ -152,7 +152,7 @@ BEGIN ATOMIC
        JOIN account_membership_transaction.called c ON c.member = w.member
        CROSS JOIN LATERAL account_membership_transaction.paying(c.account, cella.minor(w.amount)) y
        WHERE w.month = x.month)
-    ) THEN coalesce(p.entry, 'the payment') || ' does not post what ' || x.month || '''s pay withheld: for each, 512 debited and 4562 credited, 1012 debited and the capital account credited'
+    ) THEN coalesce(p.entry, 'the payment') || ' does not post what ' || x.month || '''s pay withheld: for each, ' || transaction.code('bank') || ' debited and ' || transaction.code('capital-called') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and the capital account credited'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'payment';

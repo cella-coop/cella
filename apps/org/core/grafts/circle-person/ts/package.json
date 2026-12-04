@@ -1,0 +1,12 @@
+{
+  "name": "@cella/org-graft-circle-person",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./models": "./src/models/index.ts"
+  },
+  "dependencies": {
+    "@cella/org-db": "workspace:*",
+    "@cella/org-models": "workspace:*"
+  }
+}

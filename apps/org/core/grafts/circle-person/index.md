@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -185,6 +185,14 @@ and removing one changes no other slice's authorization.
   rows drawn name, in one read too, and each record's menu draws a write
   so refused unavailable, with the reason ([the UI
   core](../../ui/index.md)).
+
+Its one guard is who may act, the authority the notary reads, so it
+comes from no rule: its package, `ts/` (`@cella/org-graft-circle-person`),
+holds its rules, none, and its driver, `ts/src/drivers/rules.ts`, lists
+`circle_person.empowered` `sqlOnly`, with why ([guards from
+rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
+`ts/_tests/conformance.test.ts` (`cella test conformance
+circle-person`) holds every guard it registers listed so.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`), which run it with

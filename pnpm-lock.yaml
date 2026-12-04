@@ -103,6 +103,15 @@ importers:
         specifier: workspace:*
         version: link:../../sign/ts
 
+  apps/org/core/grafts/circle-person/ts:
+    dependencies:
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../models/ts
+
   apps/org/core/grafts/circle-policy/ts:
     dependencies:
       '@cella/org-circle':

@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -51,6 +51,20 @@ stays registered on `returns:distribution:approve` and refuses
 nothing: the cap on the interest on capital is
 `account-membership-returns-transaction`'s, which sees the capital's
 terms that hold its rate.
+
+Each guard's conditions are returns-transaction's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+distribution posted an entry, dated the day it was distributed; whether
+that entry posts the split's lines and no other reads several records
+and is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists each
+guard the graft registers: `posted` with the columns its rules read;
+`reserves` `sqlOnly`, its one condition over the legal share, the
+reserve in the journal and the highest capital; and `interest`
+`sqlOnly`, refusing nothing. `ts/_tests/conformance.test.ts` (`cella
+test conformance returns-transaction`) holds each guard's `WHEN`s equal
+to its rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Folds
 

@@ -55,7 +55,6 @@ export const pending = new Set([
   'payslip-transaction',
   'report',
   'returns-timesheet',
-  'returns-transaction',
   'task',
   'transaction',
 ])

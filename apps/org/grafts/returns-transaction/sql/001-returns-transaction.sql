@@ -43,6 +43,10 @@ RETURN coalesce((
   WHERE EXISTS (SELECT FROM transaction.line l WHERE l.entry = e.id AND l.account LIKE '101%')
 ), 0);
 
+-- Its guards' WHENs are returns-transaction's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly and the guards it
+-- lists sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- returns:distribution:distribute — the distribution is in the books:
 -- one entry, dated the day it was distributed, which posts exactly the
 -- lines of its split and no other. The shares the work share buys are

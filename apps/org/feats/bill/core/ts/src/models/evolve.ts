@@ -1,4 +1,5 @@
-import type { Status } from './bill.ts'
+import type { Move, Moves } from '@cella/org-models'
+import type { Detail, Status } from './bill.ts'
 import { status } from './status.ts'
 
 // Bill's state evolved from its domain events (architecture.md,
@@ -181,4 +182,24 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
     }
   }
   return state
+}
+
+// What a write of a bill's page would leave it, as the page shows at once
+// while the write is under way (immediate intent): the entry its command
+// would log, by `actor` on `day`, read as `event` reads it and applied to
+// the bill shown by `evolve`, the same evolve replay equality holds equal
+// to the folds; its standing the one read, overdue until it is paid,
+// since the browser's day is not the coop's. Its lines and VAT stay the
+// page's. Null for a write that makes no event of a bill it already
+// holds, a record or a body's save, and for a move its lifecycle does not
+// make from the status shown, whose refusal the write's answer brings.
+// The server's guard still decides whether the write may be made.
+export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
+  const e = event({ n: 0, op: `bill:bill:${action}`, actor: by.actor, date: by.day, payload: { bill: s.id } }, s.currency)
+  const move: Move | undefined = (status.moves as Moves)[`bill:bill:${action}`]
+  if (!e || e.type === 'recorded' || (move && !move.from.includes(s.status))) {
+    return null
+  }
+  const { circle: _, ...next } = evolve({ ...s, circle: '' }, e)
+  return { ...s, ...next, standing: next.status === 'paid' || s.standing !== 'overdue' ? next.status : 'overdue' }
 }

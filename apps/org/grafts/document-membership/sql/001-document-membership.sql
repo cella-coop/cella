@@ -21,20 +21,25 @@ CROSS JOIN document.adopted a
 JOIN document.document d ON d.id = a.document
 LEFT JOIN document_membership.reading r ON r.version = a.version AND r.member = m.address;
 
+-- Its guard's WHENs are document-membership's rules,
+-- ts/src/models/rules.ts, compiled by its driver;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- document-membership:version:read — the member marks a version read
 -- themselves, on the verdict date: one of their own, of a version that
--- exists.
+-- exists. A member reads a version once, so the reading is one row.
 CREATE FUNCTION document_membership.reads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may mark only their own reading'
-    WHEN NOT EXISTS (SELECT FROM document.version v WHERE v.id = p.version) THEN 'no version ' || coalesce(p.version, 'is named')
-    WHEN NOT EXISTS (
-      SELECT FROM document_membership.reading r WHERE r.version = p.version AND r.member = p.member AND r.read = cella.verdict_date()
-    ) THEN p.member || '''s reading of ' || p.version || ' was not marked by this write'
+    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version, 'is named')
+    WHEN r.read IS DISTINCT FROM cella.verdict_date()
+      THEN p.member || '''s reading of ' || p.version || ' was not marked by this write'
   END
-  FROM (SELECT payload ->> 'member' AS member, payload ->> 'version' AS version) p;
+  FROM (SELECT payload ->> 'member' AS member, payload ->> 'version' AS version) p
+  LEFT JOIN document.version v ON v.id = p.version
+  LEFT JOIN document_membership.reading r ON r.version = p.version AND r.member = p.member;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

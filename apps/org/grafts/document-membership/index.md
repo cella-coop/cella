@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -36,6 +36,17 @@ assembly's, unless the write that makes it names another.
 - `document_membership.reads`, on `document-membership:version:read`: the
   reading is the actor's own, of a version that exists, marked on the
   verdict date.
+
+The guard's conditions are document-membership's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order; a member reads a version once, so the guard
+reads the version and the member's reading of it as one row each. The
+driver, `ts/src/drivers/rules.ts`, lists the guard with the columns its
+rules read, and `ts/_tests/conformance.test.ts` (`cella test
+conformance document-membership`) holds its `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Folds
 

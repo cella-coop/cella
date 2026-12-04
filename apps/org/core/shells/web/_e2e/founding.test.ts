@@ -6,18 +6,24 @@
 // nowhere are refused first, each saying which and leaving the log
 // empty; the founding settles, its founders seated in the assembly with a vote
 // and every default of the form taken; a founder's next write passes the
-// guards its policies set; and a second founding is refused. Run by
+// guards its policies set; a second founding is refused; and the
+// assembly, which installed nothing at its founding, installs the finance
+// category by motion. The log, an install among its entries, folds into a
+// fresh database holding the installs the live write left. Run by
 // `cella test e2e founding`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { profile } from '@cella/org-person/api'
+import { vote } from '@cella/org-motion/api'
 import { fixture, signer } from '@cella/org-sign'
-import { found } from '@cella/org-graft-membership-motion/api'
+import { install } from '@cella/org-circle/api'
+import { close, found, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps } from '@cella/org-db'
 import { cella } from './cluster.ts'
 import { folded, tables, unfold } from './fold.ts'
+import { reader } from './lanterne.ts'
 
 const name = `${process.env.PGDATABASE ?? 'cella'}_founding`
 const scope = { address: 'atelier.example', name: 'Atelier', legal_name: 'Atelier SCOP SARL', legal_form: 'scop-sarl-fr', timezone: 'Europe/Paris' }
@@ -165,11 +171,51 @@ test('a second founding is refused', async () => {
   assert.equal(await head(), 2)
 })
 
-test('the founding and the profile after it fold into a fresh database that matches it, every table of every slice', async () => {
+// The app's connection with the clock on `date`, as the host's would be
+// that day.
+async function on(date: string) {
+  await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(name)} SET cella.clock = '${date}'`)
+  await app?.end()
+  app = new pg.Client({ user: 'cella_app', database: name })
+  await app.connect()
+}
+const reading = (f = ines): Deps => ({ ...as(app, f), db: reader(app, f.address) })
+const installed = async () => (await su.query<{ feat: string }>('SELECT feat FROM circle.installed_feat ORDER BY feat')).rows.map((r) => r.feat)
+
+test('the assembly, which installed nothing at its founding, installs the finance category by motion', async () => {
+  assert.deepEqual(await installed(), [])
+  await on('2026-10-02')
+  const proposed = await propose(
+    { circle: 'ag', title: 'Install the books', deadline: '2026-10-16', body: '', actions: [{ kind: 'install-feat', args: { feats: 'finance' } }] },
+    reading(),
+  )
+  assert.equal(proposed.state, 'settled', (proposed as { reason?: string }).reason)
+  const { motion } = (proposed as { value: { motion: string } }).value
+  for (const f of founders) {
+    const voted = await vote({ motion, member: f.address, stance: 'consent' }, reading(f))
+    assert.equal(voted.state, 'settled', (voted as { reason?: string }).reason)
+  }
+  await on('2026-10-16')
+  const closed = await close({ motion }, reading())
+  assert.equal(closed.state, 'settled', (closed as { reason?: string }).reason)
+  // The close carries its install as `carried` writes it, `install` citing
+  // the motion; written here as su reads the motion passed, since the
+  // fresh scope grants its founders no read of its motions.
+  assert.equal((await one<{ passes: boolean }>('SELECT (motion.tally($1)).passes', [motion])).passes, true)
+  const out = await install({ names: 'finance', motion }, reading())
+  assert.equal(out.state, 'settled', (out as { reason?: string }).reason)
+  assert.deepEqual(await installed(), ['account', 'bill', 'returns', 'transaction'])
+  const entry = await one<{ p: { names: string; feats: string[]; was: string[] } }>(
+    `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:install'`,
+  )
+  assert.deepEqual([entry.p.names, entry.p.feats, entry.p.was], ['finance', ['account', 'bill', 'returns', 'transaction'], []])
+})
+
+test('the founding, the profile and the install after it fold into a fresh database that matches it, every table of every slice', async () => {
   try {
     assert.match(folded(name), /matches .* row for row/)
     const [source, fold] = [await tables(name), await tables(`${name}_fold`)]
-    for (const t of ['circle.circle', 'motion.vote', 'person.device', 'person.person', 'policy.policy']) {
+    for (const t of ['circle.circle', 'circle.installed_feat', 'motion.vote', 'person.device', 'person.person', 'policy.policy']) {
       assert.ok(source[t], `${t} holds the founding's rows`)
     }
     assert.deepEqual(fold, source)

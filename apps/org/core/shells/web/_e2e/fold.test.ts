@@ -541,7 +541,7 @@ test('its log names every op cella.fold registers but the install, and folds fro
   const { rows: [first] } = await su.query<{ op: string }>('SELECT op FROM cella.log WHERE n = 1')
   assert.equal(first.op, 'membership-motion:scope:found')
   // Lanterne installed every category at its founding, so the year has no
-  // feat left to install: an install's fold is core circle's slice test's.
+  // feat left to install: an install's fold is founding's, on a fresh scope.
   const missed = await all<{ op: string }>(
     `SELECT DISTINCT op FROM cella.fold WHERE op <> 'circle:circle:install' EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
   )

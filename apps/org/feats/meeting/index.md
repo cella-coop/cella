@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -169,6 +169,17 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
   on the verdict date, which is not before its day.
 - `meeting.cancels`, on `meeting:meeting:cancel`: the write cancelled it
   on the verdict date.
+
+Each guard's conditions are meeting's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+list above in that order, after the rule that the meeting is there. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard meeting
+registers, its two with the columns their rules read and its body's
+three `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+conformance meeting`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Handlers
 

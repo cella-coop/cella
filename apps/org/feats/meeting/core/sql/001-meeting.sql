@@ -99,6 +99,10 @@ $$;
 CREATE TRIGGER open_agenda BEFORE INSERT OR UPDATE OR DELETE ON meeting.item
   FOR EACH ROW EXECUTE FUNCTION meeting.open_agenda();
 
+-- Each guard's WHENs are meeting's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- meeting:meeting:hold — the write held a scheduled meeting on the
 -- verdict date, which is not before the meeting's own day.
 CREATE FUNCTION meeting.holds(payload jsonb) RETURNS text

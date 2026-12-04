@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 How a surplus's work share divides among the workers by pay and in equal
@@ -47,6 +47,14 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
   parts by pay and in equal parts are exactly the division among those
   with a salary that year, and a portion by pay is refused where the year's
   salaries are in several currencies, naming them.
+
+Its guard reads the year's salaries and the distribution's parts against
+its work share divided, several records, so it is `sqlOnly`, as
+payslip-returns' driver, `ts/src/drivers/rules.ts`, lists it ([guards
+from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
+and no rule in `ts/src/models/rules.ts` judges its command;
+`ts/_tests/conformance.test.ts` (`cella test conformance
+payslip-returns`) holds that it lists every guard the graft registers.
 
 ## Tests
 

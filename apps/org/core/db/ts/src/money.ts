@@ -29,6 +29,9 @@ export function round(x: number, mode: Rounding = rounding): number {
 // names another: exactly as the notary's `cella.round` rounds the numeric
 // quotient, never through a float.
 export function divided(whole: number, by: string, mode: Rounding = rounding): number {
+  if (!Number.isSafeInteger(whole)) {
+    throw new Error(`${whole} is no whole number of minor units an amount may be`)
+  }
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(by.trim())
   if (!m) {
     throw new Error(`${by} is not a decimal`)
@@ -45,16 +48,18 @@ export function divided(whole: number, by: string, mode: Rounding = rounding): n
   }
   const q = n / d
   const r = n % d
-  if (r === 0n) {
-    return Number(q)
-  }
   const twice = 2n * (r < 0n ? -r : r)
   const away =
-    mode === 'away-from-zero' ? true
+    r === 0n ? false
+    : mode === 'away-from-zero' ? true
     : mode === 'toward-zero' ? false
     : twice !== d ? twice > d
     : mode === 'half-away-from-zero' || q % 2n !== 0n
-  return Number(away ? q + (n < 0n ? -1n : 1n) : q)
+  const out = away ? q + (n < 0n ? -1n : 1n) : q
+  if (out > BigInt(Number.MAX_SAFE_INTEGER) || out < -BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error(`${whole} divided by ${by} is more than an amount may be`)
+  }
+  return Number(out)
 }
 
 // Each currency and its exponent, its count of minor digits, as

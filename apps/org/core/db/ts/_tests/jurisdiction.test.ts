@@ -121,4 +121,6 @@ test('minor units divided by a decimal round exactly as SQL rounds the numeric q
   }
   assert.equal(divided(7, '0.28', 'toward-zero'), 25)
   assert.throws(() => divided(1, '0'), /cannot be divided by nothing/)
+  assert.throws(() => divided(2 ** 53, '1'), /no whole number of minor units an amount may be/)
+  assert.throws(() => divided(Number.MAX_SAFE_INTEGER, '0.5'), /is more than an amount may be/)
 })

@@ -567,7 +567,12 @@ feats it **requires**, which it is installed with, and whether it is
 core's three, and every feat of the catalogue `builtin` or installed;
 `circle.available()` the feats of the catalogue not installed, and
 `circle.categories()` the categories of the catalogue's feats not
-`builtin`, each in the order of its name.
+`builtin`, each in the order of its name. The build carries the feats
+its `app.toml` names, which `cella registry` writes into `built.json`
+beside this doc; `cella migrate` refuses a database that installed a
+feat the list lacks, naming each, so a coop is served only by a build
+carrying every feat it installed ([IV.
+Composition](../../../../../_corpus/doc/architecture.md#iv-composition)).
 
 An install names feats and categories, separated by commas,
 `circle.named(names)` reading them into feats: a name is a feat of the

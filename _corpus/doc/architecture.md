@@ -373,6 +373,16 @@ its public models and its api.**
   `cella check registry` refuses a registry its `app.toml` no longer
   makes. `cella migrate` still migrates every feat of the tree, so the
   catalogue holds them all ([installing](../../apps/org/core/feats/circle/index.md#installing)).
+- *enforced* (`cella migrate`; `installs.test.mjs`): **a database is
+  served only by a build that carries every feat it installed.** The
+  build and the database meet where the build's inputs are written, as
+  the jurisdiction record is: `cella registry` writes the feats
+  `app.toml` names into `core/feats/circle/built.json`, and `cella
+  migrate`, after the catalogue, refuses a database whose installs,
+  `circle.installed_feat`, hold a feat that list lacks, naming each, so
+  a coop that installed a feat by motion is rebuilt from an `app.toml`
+  naming it before it is served again. A feat the build carries and the
+  database has not installed is available, and passes.
 - *proposed* (the registry): the registry checks every plug and bridge
   before deploy, an unmatched plug failing the build; no slice declares
   either yet.

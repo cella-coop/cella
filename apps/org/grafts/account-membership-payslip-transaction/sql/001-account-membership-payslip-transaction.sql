@@ -158,6 +158,14 @@ BEGIN ATOMIC
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'payment';
 END;
 
+-- Its WHENs are account-membership-payslip-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver; `deducted` above
+-- reads every instalment of the month and its payment's lines, several
+-- records, and is SQL's alone; ts/_tests/conformance.test.ts holds them
+-- equal. A plan's instalments and each are compared to the payload's
+-- only where it names its instalments: where it names none, `<>` was
+-- unknown and refused nothing, as now.
+
 -- account:capital:spread — an associate spreads what they owe on their
 -- subscription over monthly instalments from their pay: their own, no
 -- more instalments than the statutes allow less those their pay has
@@ -174,8 +182,9 @@ BEGIN ATOMIC
       THEN x.member || ' spreads their subscription over ' || x.instalments || ' instalments'
         || CASE WHEN k.n > 0 THEN ', ' || k.n || ' already withheld from their pay' ELSE '' END || ': '
         || coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments, 'no adopted terms allow any')
-    WHEN p.member IS NULL OR p.since IS DISTINCT FROM cella.verdict_date() OR p.instalments <> x.instalments
-      OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments OR p.prior <> k.n
+    WHEN p.member IS NULL OR p.since IS DISTINCT FROM cella.verdict_date()
+      OR x.instalments IS NOT NULL AND (p.instalments <> x.instalments OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments)
+      OR p.prior <> k.n
       THEN x.member || '''s plan was not set by this write: ' || x.instalments || ' instalments of what they owe, rounded up to the cent'
     WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may spread only their own subscription, not ' || coalesce(x.member, 'no one') || '''s'
   END

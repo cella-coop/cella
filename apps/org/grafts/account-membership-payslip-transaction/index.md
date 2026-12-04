@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -81,6 +81,18 @@ spreading again offers only what the ceiling has left.
   payment withheld exactly each instalment due, each recorded as paid in
   through pay, and its entry posts exactly those lines beyond the run's
   own.
+
+The spread guard's conditions are this graft's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
+four above in that order; a plan's instalments and each are compared to
+the payload's where it names its instalments. `deducted` reads every
+instalment of the month and its payment's lines, several records, and is
+`sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists both guards, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+account-membership-payslip-transaction`) holds the spread guard's
+`WHEN`s equal to its rules compiled, and refusing and allowing as
+`decide` does over generated states.
 
 ## Folds
 

@@ -40,7 +40,13 @@ jurisdiction's chart, from the feat's jurisdiction data, refusing a role
 the data does not map. A handler reads the codes it posts to the same
 way, by `codes` in its api. The feat declares the roles and the data's
 shape in `models/jurisdiction.ts`, and France fills it in
-`models/jurisdictions/fr.ts`, the plan comptable général's codes:
+`models/jurisdictions/fr.ts`, the plan comptable général's codes. A
+country's file is its `Levels` (`@cella/org-models`), keyed by level:
+the country, by its ISO 3166-1 code, whole in the shape; a state or
+province, by its ISO 3166-2 code, and a locality, by its name after its
+state's or its country's code and a slash, each setting only what it
+changes of the level above. The registry merges the levels a coop's
+record names, the most specific winning. France's codes:
 
 | Role | What it is | France |
 |---|---|---|

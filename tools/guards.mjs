@@ -25,7 +25,6 @@ export const pending = new Set([
   'bill-transaction',
   'document-meeting',
   'document-membership',
-  'employment',
   'employment-file',
   'employment-membership',
   'employment-payslip',

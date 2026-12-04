@@ -44,6 +44,10 @@ BEGIN ATOMIC
   );
 END;
 
+-- Each WHEN of employment.hires is employment's rules,
+-- core/ts/src/models/rules.ts, compiled by its driver;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- employment:worker:hire — the write recorded the worker's hire on the
 -- verdict date, with the contract its payload names.
 CREATE FUNCTION employment.hires(payload jsonb) RETURNS text
@@ -52,7 +56,8 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN w.address IS NULL OR w.hired IS DISTINCT FROM cella.verdict_date()
       THEN coalesce(p.worker, 'no one') || ' was not hired by this write'
-    WHEN (w.contract, w.start, w.until, w.minutes) IS DISTINCT FROM (p.contract, p.start, p.until, p.minutes)
+    WHEN w.contract IS DISTINCT FROM p.contract OR w.start IS DISTINCT FROM p.start OR w.until IS DISTINCT FROM p.until
+      OR w.minutes IS DISTINCT FROM p.minutes
       THEN w.address || '''s contract is not what the write names'
   END
   FROM (

@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -85,6 +85,19 @@ which the `payslip` feat holds, so the power has no limit.
   applies to join, from the first day of
   their contract to its last
   ([rights](../../core/feats/circle/index.md#rights)).
+
+The conditions of `employment.hires` are employment's rules, declared
+once as data in `core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+write hired the worker on its day, on the contract it names. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard employment
+registers, `employment.hires` with the columns its rules read and
+`employment.carries` `sqlOnly`: it judges a hire beside
+`employment.hires`, a command's rules are one guard's, and the device it
+enrolled is core person's record. `core/ts/_tests/conformance.test.ts`
+(`cella test conformance employment`) holds the guard's `WHEN`s equal to
+its rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Schema
 

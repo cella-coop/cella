@@ -17,7 +17,8 @@ BEGIN
 END
 $$;
 
--- account:capital:subscribe: the member's capital account, its label as
+-- account:capital:subscribe: the member's capital account, under the
+-- parent its payload names, the one it was opened under, its label as
 -- its commitment, the shares called in the entry, and the subscription,
 -- in the currency the entry names, the coop's base where it names none.
 CREATE FUNCTION account_membership_transaction.fold_subscribe(entry jsonb) RETURNS void
@@ -25,7 +26,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
-  PERFORM account.fold_holding((entry ->> 'n')::bigint, p ->> 'account', account.code('paid-capital'), p ->> 'member', p -> 'label');
+  PERFORM account.fold_holding((entry ->> 'n')::bigint, p ->> 'account', p ->> 'parent', p ->> 'member', p -> 'label');
   PERFORM account_membership_transaction.fold_posting(entry);
   INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, currency, amount)
   VALUES (p ->> 'member', p ->> 'account', (p ->> 'shares')::integer, p ->> 'entry', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'amount')::bigint));

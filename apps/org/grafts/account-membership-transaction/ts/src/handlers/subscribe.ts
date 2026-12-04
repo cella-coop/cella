@@ -17,10 +17,12 @@ const op = 'account:capital:subscribe' satisfies keyof typeof actions
 // minimum and their month open, and the entry is exactly the
 // subscription.
 export function subscribing(input: Subscribe): Write<Subscribed> {
-  // The entry it posts and the account's label, which its payload keeps
-  // for its fold.
+  // The entry it posts, the account's label and the parent it sits
+  // under, the code paid-capital had when it was written, which its
+  // payload keeps for its fold.
   let posting: Entry | null = null
   let label = ''
+  let parent = ''
   return {
     op,
     request: input,
@@ -44,7 +46,8 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
       }
       const cents = m.shares * whole(m.value)
       label = `Capital — ${m.name}`
-      const account = await holding(tx, { holder: input.member, parent: m.parent, label })
+      parent = m.parent
+      const account = await holding(tx, { holder: input.member, parent, label })
       const at = await codes(tx, ['capital-called', 'capital-unpaid'])
       posting = {
         date: m.day,
@@ -68,7 +71,7 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
     payload: (v) => ({
       ...v,
       motion: input.motion,
-      ...(posting ? { posting: logged(posting), label: personal('account.account.label', v.member, label) } : {}),
+      ...(posting ? { posting: logged(posting), label: personal('account.account.label', v.member, label), parent } : {}),
     }),
   }
 }

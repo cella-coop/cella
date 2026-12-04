@@ -60,7 +60,7 @@ WHERE s.amount IS NOT NULL;
 -- what it pays moved from 1012 to the associate's capital account.
 CREATE FUNCTION account_membership_transaction.paying(capital text, paid bigint)
 RETURNS TABLE (account text, side text, cents bigint)
-LANGUAGE sql IMMUTABLE
+LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.code, x.side, paying.paid
   FROM (VALUES (transaction.code('bank'), 'debit', 1), (transaction.code('capital-called'), 'credit', 2), (transaction.code('capital-unpaid'), 'debit', 3), (paying.capital, 'credit', 4)) x (code, side, n)

@@ -113,6 +113,7 @@ test('admitted, Inès subscribes her 20 shares by the write that follows: her ac
     motion: 'm-2026-012',
     posting: { date: '2026-10-31', label: 'Capital subscribed and called, 101302', lines: [{ account: '4562', side: 'debit', cents: 100000 }, { account: '1012', side: 'credit', cents: 100000 }], currency: 'EUR' },
     label: { $personal: { field: 'account.account.label', subject: ines, value: 'Capital — Inès Haddad' } },
+    parent: '1013',
   })
   const s = await one<{ account: string; shares: number; entry: string }>('SELECT account, shares, entry FROM account_membership_transaction.subscription WHERE member = $1', [ines])
   assert.deepEqual(s, { account: '101302', shares: 20, entry: 'je-0001' })
@@ -377,4 +378,24 @@ test('a subscription and a withdrawal fold into the rows each wrote; a payment i
     },
     'what she had not paid is hers: the log keeps no figure of it in plain',
   )
+})
+
+test('a subscription folds under the parent it was opened under, though the build\'s data now maps paid-capital to another', async () => {
+  const noa = 'noa@lanterne.example'
+  await db.query('BEGIN')
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Noa Petit')`, [noa])
+  await db.query(`INSERT INTO membership.member (address, status, since, shares) VALUES ($1, 'active', '2026-10-31', 20)`, [noa])
+  await db.query('SAVEPOINT written')
+  const w = subscribing({ member: noa, motion: 'm-2026-021' })
+  const payload = logged(w.payload(await w.state(db, {} as never))) as { account: string; parent: string }
+  assert.equal(payload.parent, '1013')
+  await db.query('ROLLBACK TO SAVEPOINT written')
+  try {
+    await db.query(`INSERT INTO account.account (code, label, kind) VALUES ('1019', 'Another parent', 'equity')`)
+    await db.query(`UPDATE cella.jurisdiction_data SET data = jsonb_set(data, '{codes,paid-capital}', '"1019"') WHERE slice = 'account'`)
+    await db.query('SELECT account_membership_transaction.fold_subscribe($1)', [entry(1, w.op, payload)])
+    assert.deepEqual(await one('SELECT parent, holder FROM account.account WHERE code = $1', [payload.account]), { parent: '1013', holder: noa })
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

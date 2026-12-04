@@ -559,10 +559,9 @@ BEGIN ATOMIC
     WHEN r.parent IS NOT NULL THEN 'comment ' || r.id || ' is a reply: reply to its root, comment ' || r.parent
     WHEN u.person IS NOT NULL THEN '@[' || u.person || '] names no one the coop knows: mention someone the picker offers'
     WHEN c.author IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not post as ' || c.author
-    WHEN c.${F} IS DISTINCT FROM p.${F}
-      OR c.parent IS DISTINCT FROM p.parent
-      OR c.text IS DISTINCT FROM p.text
-      OR ARRAY(SELECT m.person FROM ${F}.mention m WHERE m.comment = c.id ORDER BY m.n)
+    WHEN c.${F} IS DISTINCT FROM p.${F} OR c.parent IS DISTINCT FROM p.parent OR c.text IS DISTINCT FROM p.text
+      THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
+    WHEN ARRAY(SELECT m.person FROM ${F}.mention m WHERE m.comment = c.id ORDER BY m.n)
          IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
       THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
   END

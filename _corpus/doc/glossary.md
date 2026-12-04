@@ -62,7 +62,8 @@ The words of [architecture](architecture.md), by what they name.
 | **base currency** | the currency a coop keeps its books in, its jurisdiction record's, which a document carries unless it names another |
 | **jurisdiction data** | what a feat holds for a jurisdiction, in the shape its models declare, in its `models/jurisdictions/<code>.ts`, written into the database from the build |
 | **account role** | what a posting names in place of an account's code, `bank` or `supplier`: the ledger's feats map it to the code of the jurisdiction's chart, `512` or `401` in France |
-| **pack** | a registry view of one jurisdiction's data across feats, not a folder |
+| **pack** | a registry view of one jurisdiction's data across the installed feats, `cella registry --view FR`, not a folder |
+| **level** | a jurisdiction's country, its state or province, or its locality, each of which a feat's jurisdiction data may set values for, the most specific winning |
 | **formats** | how a person sees and types dates and numbers, from their language: their locale |
 | **codec** | a pure mapping of a domain document to and from a standard, like invoice and UBL, declared by the feat that owns the document |
 | **installed** | a feat in this coop's build, its commands and queries live; before that it is **available**, in the catalogue and not built |

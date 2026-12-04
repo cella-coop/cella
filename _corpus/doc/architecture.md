@@ -1772,7 +1772,7 @@ pack folder holds a country.
 |---|---|
 | Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/vat`, which exists today, in euros). |
 | Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
-| A pack | `fr` is a registry view of everything tagged `fr` across the tree, not a folder. |
+| A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
 
@@ -1786,6 +1786,29 @@ slice, in every run, so a database holds the data of the build that
 last migrated it. A slice's SQL reads its own row through
 `cella.jurisdiction_data(slice)`, and its TypeScript reads it from its
 SQL, never from the file, so the two never disagree.
+
+A file holds one country's data, keyed by level, as the jurisdiction
+record's hierarchy is: the country by its ISO 3166-1 code, `FR` or
+`US`, whole, in the shape the feat declares; a state or province by
+its ISO 3166-2 code, `US-CA` or `CA-QC`, and a locality by the name
+its law gives it after its state's or its country's code and a slash,
+`US-CA/San Francisco`, each holding only what it sets apart from the
+level above (`Levels`, in `@cella/org-models`). The registry reads the
+levels the coop's record names and merges them, the most specific level
+that sets a value winning, objects merged key by key and any other value
+replaced whole: a US state's sales tax, a Canadian province's tax and
+language. A key naming another country, or a level the file sets twice,
+is refused.
+
+The registry's view of a jurisdiction, `cella registry --view <code>`,
+lists what each installed slice holds for it, its levels each as its
+file writes them: `FR` is France's pack, a view and
+never a folder. It reads the files as the build does and writes
+nothing.
+
+- *enforced* (`cella registry`): a level is the country's or under it,
+  set once in its file, and the build holds the levels the record names,
+  merged.
 
 #### Account roles
 

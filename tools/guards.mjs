@@ -57,7 +57,6 @@ export const pending = new Set([
   'motion',
   'motion-proposal',
   'motion-returns',
-  'payslip',
   'payslip-returns',
   'payslip-timesheet',
   'payslip-transaction',

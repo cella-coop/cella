@@ -171,6 +171,10 @@ CREATE TRIGGER once BEFORE INSERT ON payslip.run
 CREATE TRIGGER stays BEFORE INSERT OR UPDATE OR DELETE ON payslip.payslip
   FOR EACH ROW EXECUTE FUNCTION payslip.stays();
 
+-- Each guard's WHENs are payslip's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
+
 -- payslip:run:generate — the write prepared the month's run on the verdict
 -- date, with exactly the payslips its salaried members are due, each in
 -- its salary's currency, all in one: a run sums its pay, so one whose

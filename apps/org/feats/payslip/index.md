@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -113,6 +113,20 @@ A payslip keeps a body, its free-form discussion, a Loro snapshot of core body's
 - `payslip.approves`, on `payslip:run:approve`: approved by this write, as
   the actor, and within the ratio.
 - `payslip.pays`, on `payslip:run:pay`: paid by this write.
+
+Each guard's conditions are payslip's rules, declared once as data in
+`core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+run is there, and the write prepared, approved, by its actor, or paid
+it on the verdict date. Those over several records are `sqlOnly`: that
+the month has salaried members, that its payslips are in one currency
+and are what its members are due, and that its spread keeps within the
+coop's ratio, `approves`' `ELSE`. The driver, `core/ts/src/drivers/rules.ts`,
+lists each guard payslip registers, its three with the columns their
+rules read and its body's three `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance payslip`)
+holds each guard's `WHEN`s equal to its rules compiled, and refusing
+and allowing as `decide` does over generated states.
 
 ## Folds
 

@@ -101,6 +101,10 @@ CREATE TRIGGER permanent BEFORE UPDATE OR DELETE ON transaction.entry
 CREATE TRIGGER permanent BEFORE UPDATE OR DELETE ON transaction.line
   FOR EACH ROW EXECUTE FUNCTION transaction.permanent();
 
+-- Each WHEN of transaction.corrects is transaction's rules,
+-- core/ts/src/models/rules.ts, compiled by its driver, but the one it
+-- marks sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
+
 -- transaction:transaction:adjust — the entry corrects the one the payload
 -- names, and that entry's latest correction before it is the base the
 -- payload read: a second correction from the same base is refused.

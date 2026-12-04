@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -170,6 +170,20 @@ A journal entry keeps a body, its free-form discussion, a Loro snapshot of core 
 - `transaction.pays`, on `transaction:transaction:pay`: the entry is two
   lines, `401` debited and `512` credited, each by the payload's `amount`,
   so the mandate's limit caps what left the bank.
+
+Each guard's conditions are transaction's rules, declared once as data
+in `core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+entry is there, a payment names its amount, and a correction corrects
+the entry the payload names. That a payment's lines are exactly the two
+reads several records, and that a correction's base is the latest is
+concurrency: those rules are marked `sqlOnly`, their `WHEN`s SQL's
+alone. The driver, `core/ts/src/drivers/rules.ts`, lists each guard
+transaction registers, its two with the columns their rules read and
+its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+(`cella test conformance transaction`) holds each guard's `WHEN`s equal
+to its rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Folds
 

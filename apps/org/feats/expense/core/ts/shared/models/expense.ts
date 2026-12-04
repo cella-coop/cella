@@ -1,3 +1,4 @@
+import type { Move, Moves } from '@cella/org-models'
 import { status } from './status.ts'
 
 // In the board's order: the way forward, then the way out.
@@ -178,7 +179,10 @@ export function event(entry: Entry, base: string): Event | null {
 
 // The expense after an event, from the one before it: a claim from none,
 // refused where its figures do not make its total, as its fold refuses
-// it; any other event on an expense that is there.
+// it, in its lifecycle's first status; any other event on an expense
+// that is there, a submission, a decision or a reimbursement by its
+// lifecycle's step, which refuses a move from a status not its, as its
+// trigger refuses it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
   if (e.type === 'captured') {
     if (s) {
@@ -203,7 +207,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       net: e.net,
       vat: e.vat,
       receipt: commitment(e.receipt, e.n, 'receipt'),
-      status: 'draft',
+      status: status.states[0].value,
       submitted: null,
       decided: null,
       decider: null,
@@ -215,12 +219,13 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
   switch (e.type) {
     case 'submitted':
-      return { ...s, status: 'submitted', submitted: e.day }
+      return status.step(s, 'expense:expense:submit', e.day)
     case 'approved':
+      return { ...status.step(s, 'expense:expense:approve', e.day), decider: e.decider }
     case 'refused':
-      return { ...s, status: e.type, decided: e.day, decider: e.decider }
+      return { ...status.step(s, 'expense:expense:refuse', e.day), decider: e.decider }
     case 'reimbursed':
-      return { ...s, status: 'reimbursed', reimbursed: e.day }
+      return status.step(s, 'expense:expense:reimburse', e.day)
     case 'erased':
       return { ...s, label: { ...s.label, commitment: null }, receipt: s.receipt && { ...s.receipt, commitment: null } }
   }
@@ -341,12 +346,15 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // equality holds equal to the folds. The fields evolve keeps in their
 // own shape, the label and receipt as commitments and the circle the
 // page never shows, stay the page's. Null for a write that makes no
-// event of an expense it already holds, a claim or a body's save. It
-// keeps the expense's own currency, which no lifecycle event changes.
-// The server's guard still decides whether the write may be made.
+// event of an expense it already holds, a claim or a body's save, and
+// for a move its lifecycle does not make from the status shown, whose
+// refusal the write's answer brings. It keeps the expense's own
+// currency, which no lifecycle event changes. The server's guard still
+// decides whether the write may be made.
 export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
   const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id } }, s.currency)
-  if (!e || e.type === 'captured') {
+  const move: Move | undefined = (status.moves as Moves)[`expense:expense:${action}`]
+  if (!e || e.type === 'captured' || (move && !move.from.includes(s.status))) {
     return null
   }
   const { circle: _, label: __, receipt: ___, ...next } = evolve({ ...s, circle: '', label: { commitment: null, n: 0 }, receipt: null }, e)

@@ -23,10 +23,16 @@ receipt are the claimant's own words and stay out of the log. Its total is
 
 draft → submitted → approved → reimbursed, or submitted → refused. Any
 other move is refused, whatever writes it, and a submitted expense's
-figures never change.
+figures never change. A draft is edited in place: an update that leaves
+it a draft is no move, and is let stand.
 
 Its statuses are its lifecycle in its models (`shared/models/status.ts`),
-which `cella check feats` holds equal to `expense.expense`'s CHECK and
+a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles))
+whose moves are submit, approve, refuse and reimburse, each stamping its
+day, and whose draft is `editable`, edited in place. Its evolve moves an
+expense by the lifecycle's step, and `expense.moves` refuses outside
+the lifecycle's pairs, `lifecycleSql`'s, a draft to a draft among them.
+`cella check feats` holds it equal to `expense.expense`'s CHECK and
 the UI kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): draft unstarted,
 submitted and approved started, reimbursed completed, refused cancelled
@@ -231,15 +237,22 @@ make its total, and moves along its lifecycle on its entries' days.
 `core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
 and replayed by evolve gives the same expenses and commitments, row for
 row, the founding's carried rows among them, before and after an
-erasure takes a member's labels and receipts; evolve refuses a claim
-whose figures do not make its total and an event on an expense not
-there, and a difference is named.
+erasure takes a member's labels and receipts; evolve moves an expense
+by its lifecycle's step, refusing a move from a status not its as
+`expense.moves` refuses it, and refuses a claim whose figures do not
+make its total and an event on an expense not there, and a difference
+is named.
 `core/ts/_tests/conformance.test.ts` (`cella test conformance
 expense`), core db's suite: every guard expense registers is one its pg
 driver lists, its four from rules and its body's three `sqlOnly`; each
 guard's `WHEN`s are its rules compiled, token for token and in order;
 and over generated states the compiled SQL, run by Postgres, refuses
-and allows as `decide` does, by the same rule.
+and allows as `decide` does, by the same rule; and its lifecycle's
+CHECK and trigger are written as `lifecycleSql` writes them, and
+`expense.expense` as installed judges every pair of statuses as the
+lifecycle does, a draft staying a draft let stand, and is named apart
+with its trigger dropped, a refusal added, of a draft's edit or of a
+move, or its CHECK dropped.
 
 ## Shell
 
@@ -264,7 +277,8 @@ page's `intends` reads the entry the write's command would log as
 `event` reads it, by the acting member on the browser's day, and
 applies it to the expense shown with `evolve` (`intended` in
 `shared/models/expense.ts`), so its status, its dates, its decider and
-its next writes move as the write leaves. The settled expense replaces
+its next writes move as the write leaves; a move its lifecycle does not
+make from the status shown it predicts none of. The settled expense replaces
 it as the page reads it again; a refusal returns the expense read last,
 its reason behind a mark by the form's button. The guards still decide,
 in SQL; the browser predicts only what a write would leave.

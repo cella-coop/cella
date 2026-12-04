@@ -2,7 +2,8 @@
 // (architecture.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the expense shown by it, the
 // same `evolve` replay equality holds equal to the folds; a claim or a
-// body's save it predicts none of; the page's own fields stay its own.
+// body's save it predicts none of, nor a move its lifecycle does not make
+// from the status shown; the page's own fields stay its own.
 // Run by `cella test slice expense`.
 
 import { test } from 'node:test'
@@ -52,4 +53,10 @@ test('a claim and a body save are predicted by none, and nothing is judged: a re
   // Hugo is not its member, which the submit guard refuses on the server;
   // the browser predicts all the same and the answer returns it.
   assert.equal(intended('submit', draft, hugo)?.status, 'submitted')
+})
+
+test('a move its lifecycle does not make from the status shown is predicted by none, its refusal the answer\'s', () => {
+  assert.equal(intended('approve', draft, hugo), null)
+  assert.equal(intended('reimburse', { ...draft, status: 'submitted', submitted: '2041-01-31' }, hugo), null)
+  assert.equal(intended('submit', { ...draft, status: 'refused' }, hugo), null)
 })

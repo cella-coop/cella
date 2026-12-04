@@ -3,9 +3,10 @@
 // rolled back after: the log folded by expense's SQL folds and replayed
 // by its evolve gives the same expenses and commitments, row for row,
 // the founding's carried rows among them, an erasure taking a member's
-// from both; evolve refuses a claim whose
-// figures do not make its total and an event on an expense not there;
-// and a difference is named. Run by `cella test slice expense`.
+// from both; evolve moves an expense by its lifecycle's step, refusing
+// a move from a status not its as the trigger refuses it, and refuses a
+// claim whose figures do not make its total and an event on an expense
+// not there; and a difference is named. Run by `cella test slice expense`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -103,6 +104,15 @@ test('an erasure takes the member\'s labels and receipts from both, the carried 
   }
   assert.equal(state.get('ex-9902')?.receipt?.commitment, 'ab'.repeat(32))
   assert.deepEqual(await against(db, state, ids), [])
+})
+
+test('evolve moves an expense by its lifecycle\'s step, refusing a move from a status not its, as the trigger refuses it', async () => {
+  assert.throws(() => replay([...log(), act(10, 'reimburse', 'ex-9902', hugo, '2041-02-08')]), /expense:expense:reimburse: the expense is refused, not approved/)
+  assert.throws(() => replay([...log(), act(10, 'submit', 'ex-9901', sofia, '2041-02-08')]), /expense:expense:submit: the expense is reimbursed, not draft/)
+  assert.throws(() => replay([...log(), act(10, 'approve', 'ex-9900', hugo, '2041-02-08')]), /expense:expense:approve: the expense is approved, not submitted/)
+  await db.query('SAVEPOINT refused')
+  await assert.rejects(fold([act(10, 'reimburse', 'ex-9902', hugo, '2041-02-08')]), /ex-9902 is refused, and cannot become reimbursed/)
+  await db.query('ROLLBACK TO SAVEPOINT refused')
 })
 
 test('evolve refuses a claim whose figures do not make its total, and an event on an expense not there', () => {

@@ -19,7 +19,7 @@ CREATE TABLE expense.expense (
   net cella.amount NOT NULL,
   vat cella.amount,
   receipt text,
-  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved', 'refused', 'reimbursed')),
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved', 'reimbursed', 'refused')),
   submitted date,
   decided date,
   decider text,
@@ -37,17 +37,12 @@ CREATE FUNCTION expense.total(e expense.expense) RETURNS bigint
 LANGUAGE sql IMMUTABLE
 RETURN cella.minor(e.net) + coalesce(cella.minor(e.vat), 0);
 
--- An expense moves only along its lifecycle: drafted, submitted, then
--- approved and reimbursed, or refused; anything else is refused whatever
--- wrote it, and its figures never change once submitted.
+-- An expense moves only along its lifecycle, shared/models/status.ts:
+-- drafted, submitted, then approved and reimbursed, or refused, each step
+-- once; a draft is edited in place, and its figures never change once
+-- submitted. Anything else is refused whatever wrote it.
 CREATE FUNCTION expense.moves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NEW.status <> OLD.status AND (OLD.status, NEW.status) NOT IN (
-    ('draft', 'submitted'), ('submitted', 'approved'), ('submitted', 'refused'), ('approved', 'reimbursed')
-  ) THEN
-    RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status
-      USING ERRCODE = 'triggered_action_exception';
-  END IF;
   IF OLD.status <> 'draft' AND (NEW.currency, expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
     IS DISTINCT FROM (OLD.currency, expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
     RAISE EXCEPTION '% was submitted: its figures never change', OLD.id
@@ -57,6 +52,10 @@ BEGIN
   -- of the same expense is refused.
   IF NEW.status = OLD.status AND OLD.status <> 'draft' THEN
     RAISE EXCEPTION '% is % already', OLD.id, OLD.status
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF (OLD.status, NEW.status) NOT IN (('draft', 'submitted'), ('submitted', 'approved'), ('submitted', 'refused'), ('approved', 'reimbursed'), ('draft', 'draft')) THEN
+    RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.status, NEW.status
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

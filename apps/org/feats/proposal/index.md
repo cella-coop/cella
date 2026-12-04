@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -228,7 +228,11 @@ with what changed, the one adopted marked, and while it is in the making
 a field saying what changed and Save revision in its footer; the motions
 that weighed it are `motion-proposal`'s panel after it. Its header holds
 its own writes, Withdraw first, in a refusal's tone, then Publish, the
-positive one, while it is a draft. Its properties: its state, its circle,
+positive one, while it is a draft, each showing its result at once,
+predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)) until the write's
+answer reads the proposal again; refused, it returns as read. Its
+properties: its state, its circle,
 the circle that authors it jointly, its authors, whose row adds another
 from those who may discuss it, its latest revision, the motion that
 adopted it, and its days. Its Revisions tab reads every revision in
@@ -282,6 +286,12 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
   draft of a proposal there and an event on one not; replay starts from
   the proposals the founding carried, and an erasure of a proposal's
   profile data takes its title's commitment.
+- `core/ts/_tests/intended.test.ts` (`cella test slice proposal`):
+  publishing and withdrawing move the proposal a page shows as their
+  events evolve it, its title, authors and revisions untouched; a
+  draft, a revision, an author, a body's save, an adoption and a move
+  its lifecycle does not make from the state shown are predicted by
+  none.
 - The year (`ts/_e2e/fold.test.ts`) drafts, co-authors, writes, revises,
   publishes, discusses and withdraws proposals, its assembly's motion
   adopts one, and a choice weighs three, so every proposal action folds.

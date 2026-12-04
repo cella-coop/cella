@@ -1713,7 +1713,7 @@ refused write may be made again; after a write lost on the way, whose
 outcome is unknown, none is sent until a reload. The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's and bill's until its slice's evolve runs in the browser, posts its
+but expense's, bill's and proposal's until its slice's evolve runs in the browser, posts its
 forms as before, and the guard decides on the server either way.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of

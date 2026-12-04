@@ -45,6 +45,21 @@ between them is the graft `motion-proposal`, which this feat declares.
 | adopted | a passing motion adopted it at one of its revisions; final | positive |
 | withdrawn | its authors withdrew it; final | negative |
 
+Its states are its lifecycle in its models (`core/ts/src/models/status.ts`),
+a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+draft unstarted, open started, adopted completed, withdrawn cancelled;
+drafting makes a draft, and its moves are publish, from a draft to
+open, stamping `opened`; withdraw, from a draft or an open one to
+withdrawn, stamping `ended`; and adopt, from open to adopted, stamping
+`ended`. `proposal.moves`, its trigger, refuses outside the lifecycle's
+pairs, as `lifecycleSql` writes them, whatever writes it, but the
+notary's redaction of its title; it fires on an update that sets any
+column but the body. Those are the moves its handlers make, each from
+the state its update names, so every write it let stand before the
+trigger it lets stand, and every one refused is refused alike.
+`cella check feats` holds its states equal to `proposal.proposal`'s
+CHECK.
+
 Under consideration and not adopted are not states of this feat but what
 `motion-proposal` reads from the motions that weighed it: a proposal
 weighed by an open motion is under consideration, and one weighed by a
@@ -243,6 +258,15 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
   weighed. Then the board, a proposal's page and its revisions, and a
   motion's considered proposals and its Proposals tab, light and dark.
   Its log folds row for row.
+- `core/ts/_tests/moves.test.ts` (`cella test slice proposal`):
+  publishing, withdrawing and adopting, through their handlers, from
+  each state, settle and are refused alike with `proposal.moves`
+  disabled and enabled, each settling only on a move the lifecycle
+  declares; and an update outside it is refused by the trigger.
+  `core/ts/_tests/conformance.test.ts` (`cella test conformance
+  proposal`) holds its CHECK and its trigger to the lifecycle's SQL, and
+  `proposal.proposal` as installed to the lifecycle, named apart with
+  its trigger dropped, a refusal added or its CHECK dropped.
 - The year (`ts/_e2e/fold.test.ts`) drafts, co-authors, writes, revises,
   publishes, discusses and withdraws proposals, its assembly's motion
   adopts one, and a choice weighs three, so every proposal action folds.

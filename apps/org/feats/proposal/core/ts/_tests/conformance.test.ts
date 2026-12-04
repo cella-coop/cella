@@ -2,16 +2,20 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance proposal`.
+// TypeScript, by the same rule (core db's suite); and its lifecycle's
+// SQL, the CHECK on its state and its trigger's moves, is written as the
+// lifecycle's, and proposal.proposal, as installed, judges every pair
+// of states as it does, and is named apart with its trigger dropped, a
+// refusal added or its CHECK dropped. Run by `cella test conformance
+// proposal`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Commented, type Proposed } from '../src/models/index.ts'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
+import { rules, status, type Commented, type Proposed } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -176,4 +180,68 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// A proposal in a state, each date as the state holds it, so that no
+// CHECK but its state's refuses it, and proposals in two states alike but
+// in what a move sets: a withdrawn one was open first.
+const installed: Installed = {
+  table: 'proposal.proposal',
+  key: 'id',
+  row: (s) => ({
+    id: 'p-lifecycle',
+    title: 'Open on Saturdays',
+    state: s,
+    created: '2026-10-01',
+    opened: s === 'draft' ? null : '2026-10-02',
+    ended: s === 'adopted' || s === 'withdrawn' ? '2026-10-03' : null,
+    motion: s === 'adopted' ? 'm-lifecycle' : null,
+    adopted: s === 'adopted' ? 1 : null,
+  }),
+}
+
+// What the installed proposal.proposal names apart from its lifecycle,
+// with `change` made to it first, all of it rolled back after.
+const judged = async (change?: string) => {
+  await db.query('BEGIN')
+  try {
+    if (change) {
+      await db.query(change)
+    }
+    return await lifecycleDisagreeing(db, status, installed)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('its CHECK and its trigger\'s moves are written as its lifecycle\'s', () => {
+  assert.deepEqual(lifecycleUnheld(sql, status), [])
+})
+
+test('proposal.proposal, as installed, judges every pair of states, and one undeclared, as its lifecycle does', async () => {
+  assert.deepEqual(await judged(), [])
+})
+
+test('with its trigger dropped, proposal.proposal lets stand the moves its lifecycle refuses, and is named', async () => {
+  const named = await judged('DROP TRIGGER moves ON proposal.proposal')
+  for (const [o, n] of [['draft', 'adopted'], ['adopted', 'draft'], ['withdrawn', 'open'], ['open', 'open']]) {
+    assert.ok(named.includes(`proposal.state: ${o} to ${n} is let stand, which the lifecycle's moves refuse`), named.join('\n'))
+  }
+})
+
+test('with a refusal its lifecycle has not, proposal.proposal refuses a move its lifecycle lets, and is named', async () => {
+  const named = await judged(`
+    CREATE FUNCTION proposal.kept() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF OLD.state = 'draft' AND NEW.state = 'withdrawn' THEN RAISE EXCEPTION 'a draft is never withdrawn'; END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER kept BEFORE UPDATE ON proposal.proposal FOR EACH ROW EXECUTE FUNCTION proposal.kept();`)
+  assert.deepEqual(named, [`proposal.state: draft to withdrawn is refused, which the lifecycle's moves let: a draft is never withdrawn`])
+})
+
+test('with its CHECK on the state dropped, proposal.proposal lets an undeclared state stand, and is named', async () => {
+  const named = await judged(`ALTER TABLE proposal.proposal DROP CONSTRAINT proposal_state_check`)
+  assert.equal(named[0], 'proposal.state: 0 CHECKs over the status alone, not one')
+  assert.ok(named.includes('proposal.state: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
 })

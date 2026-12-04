@@ -35,6 +35,31 @@ GRANT SELECT, INSERT, UPDATE ON proposal.proposal TO cella_app;
 GRANT USAGE ON SEQUENCE proposal.number TO cella_app;
 GRANT SELECT ON proposal.proposal TO cella_guards;
 
+-- A proposal moves only along its lifecycle, core/ts/src/models/status.ts:
+-- a draft published, a draft or an open one withdrawn, an open one
+-- adopted, each once; anything else is refused whatever wrote it, but
+-- the notary's redaction of its title (`cella.redacting()`). These are
+-- the moves its writes make, each from the state its handler's update
+-- names, so whatever they let stand stands. It fires by the columns an
+-- update sets, every one but the body, which `005-body.sql` adds and
+-- its authors save, not by the values it changes. A column
+-- `proposal.proposal` gains is added to its list.
+CREATE FUNCTION proposal.moves() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF cella.redacting() THEN
+    RETURN NEW;
+  END IF;
+  IF (OLD.state, NEW.state) NOT IN (('draft', 'open'), ('draft', 'withdrawn'), ('open', 'withdrawn'), ('open', 'adopted')) THEN
+    RAISE EXCEPTION '% is %, and cannot become %', OLD.id, OLD.state, NEW.state
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER moves BEFORE UPDATE OF circle, id, title, joint, state, created, opened, ended, motion, adopted ON proposal.proposal
+  FOR EACH ROW EXECUTE FUNCTION proposal.moves();
+
 -- A proposal's authors, each a person the coop knows, in the order they
 -- joined it: the one who drafted it first. Each edits its body, revises,
 -- publishes and withdraws it, and adds another author.

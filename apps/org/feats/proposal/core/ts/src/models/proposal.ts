@@ -1,10 +1,13 @@
+import { status } from './status.ts'
+
 // A proposal: an idea its authors draft, revise and open for discussion,
 // which a motion may adopt at one of its revisions, or its authors
 // withdraw. Under consideration and not adopted are motion-proposal's to
 // say, from the motions that weighed it.
 
-export const states = ['draft', 'open', 'adopted', 'withdrawn'] as const
-export type State = (typeof states)[number]
+// Its states, its lifecycle's, in order.
+export type State = (typeof status.states)[number]['value']
+export const states: State[] = status.states.map((s) => s.value)
 
 // A proposal as the collection lists it: its latest revision's number,
 // none for a draft never revised, and how many authors it has.

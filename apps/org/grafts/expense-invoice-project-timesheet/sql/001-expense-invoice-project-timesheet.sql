@@ -30,7 +30,7 @@ BEGIN ATOMIC
   SELECT p.id, m.invoiced, m.cost, m.expenses, m.invoiced - m.cost - m.expenses,
          CASE WHEN m.invoiced > 0 THEN round(100.0 * (m.invoiced - m.cost - m.expenses) / m.invoiced, 1) END,
          f.budget, f.spent, f.burn, f.forecast,
-         CASE WHEN f.elapsed > 0 THEN (coalesce(f.budget, m.invoiced) - round((m.cost + m.expenses) / f.elapsed))::bigint END,
+         CASE WHEN f.elapsed > 0 THEN coalesce(f.budget, m.invoiced) - cella.round((m.cost + m.expenses) / f.elapsed, cella.rounding()) END,
          CASE
            WHEN p.archived IS NOT NULL THEN NULL
            WHEN f.burn >= t.burn AND coalesce(f.elapsed, 0) < 1 THEN 'budget spent'

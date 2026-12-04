@@ -37,13 +37,13 @@ COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 -- currencies, until foreign exchange is built.
 CREATE VIEW project_timesheet.forecasts AS
 SELECT p.id AS project, cella.verdict_date() AS day, CASE WHEN p.currency = cella.base() THEN cella.minor(p.budget)::bigint END AS budget,
-       coalesce(cella.round(sum(t.minutes * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)::bigint AS spent,
-       coalesce(cella.round(sum(t.minutes * t.cost) / 60.0, cella.rounding()), 0) AS cost,
+       coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)::bigint AS spent,
+       coalesce(cella.round(sum(t.minutes::numeric * t.cost) / 60.0, cella.rounding()), 0) AS cost,
        CASE WHEN cella.minor(p.budget) > 0 AND p.currency = cella.base()
-            THEN round(100.0 * coalesce(cella.round(sum(t.minutes * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0) / cella.minor(p.budget), 1) END AS burn,
+            THEN round(100.0 * coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0) / cella.minor(p.budget), 1) END AS burn,
        project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) AS elapsed,
        CASE WHEN project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) > 0
-            THEN cella.round(coalesce(cella.round(sum(t.minutes * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)
+            THEN cella.round(coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)
                        / project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()), cella.rounding()) END AS forecast
 FROM project.project p
 CROSS JOIN LATERAL (

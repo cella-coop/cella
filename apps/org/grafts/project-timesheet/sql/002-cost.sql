@@ -29,8 +29,8 @@ CREATE OR REPLACE VIEW project_timesheet.burn AS
 SELECT project,
        sum(hours)::numeric(8, 2) AS hours,
        coalesce(sum(hours) FILTER (WHERE billable), 0)::numeric(8, 2) AS billable,
-       coalesce(cella.round(sum(minutes * hourly) FILTER (WHERE billable) / 60.0, cella.rounding()), 0) AS spent,
-       coalesce(cella.round(sum(minutes * cost) / 60.0, cella.rounding()), 0) AS cost
+       coalesce(cella.round(sum(minutes::numeric * hourly) FILTER (WHERE billable) / 60.0, cella.rounding()), 0) AS spent,
+       coalesce(cella.round(sum(minutes::numeric * cost) / 60.0, cella.rounding()), 0) AS cost
 FROM (
   SELECT b.project, e.minutes / 60.0 AS hours, e.minutes, e.billable,
          (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,

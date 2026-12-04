@@ -66,7 +66,7 @@ test('a rate and a cost are in the coop\'s base, and a project budgeted in anoth
   assert.deepEqual(fn.rows, [{ budget: null, burn: null }])
 })
 
-test('a project\'s spend and cost sum minutes at the rate before they round, by the coop\'s mode, so twenty minutes at 3 an hour are 1 in every mode', async () => {
+test('a project\'s spend and cost sum minutes at the rate before they round, by the coop\'s mode, so twenty minutes at 3 an hour are 1 in every mode and ten a half each mode rounds its own way', async () => {
   await db.query('SAVEPOINT minutes')
   try {
     await db.query(`INSERT INTO project.project (id, title, started) VALUES ('folded-minutes', 'Folded, minutes', '2041-01-02')`)
@@ -80,6 +80,18 @@ test('a project\'s spend and cost sum minutes at the rate before they round, by 
       assert.deepEqual(burn.rows, [{ spent: '1', cost: '1' }], mode)
       const forecasts = await db.query(`SELECT spent::text, cost::text FROM project_timesheet.forecasts WHERE project = 'folded-minutes'`)
       assert.deepEqual(forecasts.rows, [{ spent: '1', cost: '1' }], mode)
+    }
+    // Ten minutes more, on another project, at 3 an hour: a half, which
+    // each mode rounds its own way.
+    await db.query(`INSERT INTO project.project (id, title, started) VALUES ('folded-half', 'Folded, half', '2041-01-02')`)
+    await db.query(`INSERT INTO timesheet.entry (id, member, day, minutes) VALUES (9102, $1, '2041-01-15', 10)`, [sacha])
+    await db.query(`INSERT INTO project_timesheet.booking (entry, project) VALUES (9102, 'folded-half')`)
+    for (const [mode, half] of [['toward-zero', '0'], ['away-from-zero', '1'], ['half-even', '0'], ['half-away-from-zero', '1']]) {
+      await db.query('UPDATE cella.jurisdiction SET rounding = $1', [mode])
+      const burn = await db.query(`SELECT spent::text, cost::text FROM project_timesheet.burn WHERE project = 'folded-half'`)
+      assert.deepEqual(burn.rows, [{ spent: half, cost: half }], mode)
+      const forecasts = await db.query(`SELECT spent::text, cost::text FROM project_timesheet.forecasts WHERE project = 'folded-half'`)
+      assert.deepEqual(forecasts.rows, [{ spent: half, cost: half }], mode)
     }
   } finally {
     await db.query('ROLLBACK TO SAVEPOINT minutes')

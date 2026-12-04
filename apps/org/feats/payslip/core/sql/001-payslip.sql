@@ -66,17 +66,17 @@ LANGUAGE sql IMMUTABLE
 RETURN (to_date(month || '-01', 'YYYY-MM-DD') + interval '1 month')::date;
 
 -- What each salaried member is due for a month: the salary in force on its
--- first day, and the contributions at the terms' rates, to the minor unit,
--- in the salary's currency; a salary that ended before the month is due
--- nothing in it.
+-- first day, and the contributions at the terms' rates, to the minor unit
+-- by the coop's rounding mode, in the salary's currency; a salary that
+-- ended before the month is due nothing in it.
 CREATE FUNCTION payslip.due(month text)
 RETURNS TABLE (member text, gross bigint, employee bigint, employer bigint, net bigint, currency char(3))
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT s.member, s.gross,
-         round(s.gross * t.employee / 100)::bigint,
-         round(s.gross * t.employer / 100)::bigint,
-         s.gross - round(s.gross * t.employee / 100)::bigint,
+         cella.round(s.gross * t.employee / 100, cella.rounding()),
+         cella.round(s.gross * t.employer / 100, cella.rounding()),
+         s.gross - cella.round(s.gross * t.employee / 100, cella.rounding()),
          s.currency
   FROM (
     SELECT DISTINCT ON (x.member) x.member, x.until, x.currency, cella.minor(x.gross) AS gross

@@ -7,7 +7,7 @@ A pay run's approval and its payment post balanced entries, in the same
 database transaction as the run write and under the same verdict.
 Declared by `payslip`.
 
-Each line it posts names an account role, `bank` or `supplier`, and
+Each line it posts names an account role, `wages` or `social`, and
 takes its code in the jurisdiction's chart from `transaction.code`
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
 

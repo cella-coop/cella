@@ -7,7 +7,7 @@ An issued invoice, its payments and its void post balanced transactions,
 in the same database transaction as the invoice write and under the same
 verdict.
 
-Each line it posts names an account role, `bank` or `supplier`, and
+Each line it posts names an account role, `customer` or `sales`, and
 takes its code in the jurisdiction's chart from `transaction.code`
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
 

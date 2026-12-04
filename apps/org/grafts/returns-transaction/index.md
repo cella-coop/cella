@@ -8,7 +8,7 @@ it from the year's result to where each share goes, in one entry, and the
 legal reserve takes its 15 % until it reaches the highest capital.
 Declared by `returns`.
 
-Each line it posts names an account role, `bank` or `supplier`, and
+Each line it posts names an account role, `result` or `legal-reserve`, and
 takes its code in the jurisdiction's chart from `transaction.code`
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
 

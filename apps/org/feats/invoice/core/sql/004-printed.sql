@@ -33,12 +33,12 @@ $$;
 
 -- An invoice's VAT by rate, in cents (CGI, annexe II, art. 242 nonies A,
 -- I, 10° bis): the net of its lines at each rate and the tax on it, each
--- line's tax rounded to the cent as `issue` sums it, so the rates add up
--- to the invoice's `vat`.
+-- line's tax rounded by `cella.line_vat` as `issue` sums it, so the
+-- rates add up to the invoice's `vat`.
 CREATE VIEW invoice.taxed WITH (security_invoker = true) AS
 SELECT l.invoice, l.vat_rate AS rate,
        sum(cella.minor(l.amount))::bigint AS base,
-       sum(round(cella.minor(l.amount) * l.vat_rate / 100))::bigint AS tax
+       sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
 FROM invoice.line l
 GROUP BY l.invoice, l.vat_rate;
 

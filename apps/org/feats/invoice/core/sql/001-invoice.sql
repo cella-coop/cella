@@ -49,7 +49,7 @@ CREATE TABLE invoice.line (
   -- A percentage: 20 for France's standard rate.
   vat_rate numeric(5, 2) NOT NULL CHECK (vat_rate >= 0),
   PRIMARY KEY (invoice, n),
-  CHECK (cella.minor(amount) = round(quantity * cella.minor(unit_price)))
+  CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
 
 -- Money received, a fact from the bank, ordered by its receipt. The bank's

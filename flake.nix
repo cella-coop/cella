@@ -366,7 +366,7 @@
           export HOME=$TMPDIR PGDATA=$TMPDIR/pg PGHOST=$TMPDIR PGUSER=postgres
           cella key init $TMPDIR/notary.key > /dev/null
           cella key init --vault $TMPDIR/vault.key > /dev/null
-          initdb -A trust -U postgres > /dev/null
+          initdb -A trust -U postgres -E UTF8 --locale=C > /dev/null
           cat >> $PGDATA/postgresql.conf <<CONF
           shared_preload_libraries = 'cella'
           listen_addresses = '''
@@ -405,7 +405,7 @@
           nativeBuildInputs = [ (pkgs.postgresql_18.withPackages (_: [ (cellaPg pkgs) ])) ];
         } ''
           export PGDATA=$TMPDIR/pg PGHOST=$TMPDIR PGUSER=postgres
-          initdb -A trust -U postgres > /dev/null
+          initdb -A trust -U postgres -E UTF8 --locale=C > /dev/null
           cat >> $PGDATA/postgresql.conf <<CONF
           shared_preload_libraries = 'cella'
           listen_addresses = '''

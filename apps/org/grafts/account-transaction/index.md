@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -81,6 +81,19 @@ an entry that does not balance or falls in no open period.
   the entry the payload names is in the journal on its date with its
   lines, and each account the payload names as opened is in the chart, of
   its class's kind.
+
+Each guard's conditions are account-transaction's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a
+carry's entry is there, on the date the payload names. Whether its lines
+are those the payload names, and whether each account it opened is in
+the chart of its kind, read several records and are `sqlOnly`, as are
+`cashless` and `restores` whole, which read an entry's lines. The
+driver, `ts/src/drivers/rules.ts`, lists each guard the graft
+registers, and `ts/_tests/conformance.test.ts` (`cella test conformance
+account-transaction`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 The FEC is read by this graft's importer, `fec`, one carry for each
 entry, by its journal and number ([import](../../feats/import/index.md)),

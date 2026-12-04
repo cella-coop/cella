@@ -3,6 +3,9 @@
 -- exactly that. A post keeps the books and touches no cash account; a
 -- correction credits one only to undo what the entry it corrects debited.
 
+-- Both guards here read an entry's lines, several records, so they are
+-- SQL's alone, listed sqlOnly by the driver, ts/src/drivers/rules.ts.
+
 -- transaction:transaction:post — the entry posts to no cash account.
 CREATE FUNCTION account_transaction.cashless(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

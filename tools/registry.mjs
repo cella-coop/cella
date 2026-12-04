@@ -17,17 +17,21 @@
 // `cella migrate` writes into the database, and its base currency into
 // each library that reads it (`BASES`), refusing an `app.toml` whose
 // record names no country, an unknown currency or a fiscal year no year
-// starts; and each installed slice's data for the record's country, its
-// `models/jurisdictions/<code>.ts`, as `DATA`, which `cella migrate`
-// writes too, refusing a file that imports at run time or exports no
-// plain data. Before
+// starts; and each installed slice's data for the record's jurisdiction,
+// its `models/jurisdictions/<code>.ts` read as syntax and never run, the
+// levels the record names merged, as `DATA`, which `cella migrate` writes
+// too, refusing a file that holds anything but type imports and a
+// default export of literals, or a level outside its country. With
+// `--view <code>` it writes nothing and prints the registry's view of a
+// jurisdiction, its pack: what each installed slice holds for it, level by
+// level. Before
 // it writes, it refuses an `app.toml` that names a feat or a graft the
 // tree does not hold, or one twice, leaves out a feat its `feat.toml`
 // marks `builtin`, names a graft without every feat it joins, or leaves
 // out a graft whose feats it installs every one of
 // (_corpus/doc/architecture.md, "IV. Composition").
 //
-//   node tools/registry.mjs [--check] [--app <app.toml>] [<repo>]
+//   node tools/registry.mjs [--check] [--app <app.toml>] [--view <code>] [<repo>]
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -303,7 +307,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2)
   const check = args.includes('--check')
   const at = args.indexOf('--app')
-  const rest = args.filter((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1))
+  const viewing = args.indexOf('--view')
+  const rest = args.filter((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1) && (viewing < 0 || i !== viewing + 1))
   const repo = rest[0] ?? process.cwd()
   const path = at >= 0 ? args[at + 1] : join(repo, 'apps/org/app.toml')
   if (!path || !existsSync(path)) {
@@ -312,6 +317,22 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   const shown = relative(repo, path).startsWith('..') ? path : relative(repo, path)
   const app = parse(readFileSync(path, 'utf8'))
+  // The registry's view of a jurisdiction, its pack: what each installed
+  // slice holds for the country, its levels as its file writes them. It
+  // writes nothing.
+  if (viewing >= 0) {
+    const country = args[viewing + 1]
+    if (!country || !/^[A-Z]{2}$/.test(country)) {
+      console.error(`registry: --view names ${country ?? 'nothing'}: name a country by its ISO 3166-1 code, FR`)
+      process.exit(1)
+    }
+    const view = held(repo, app, country)
+    for (const e of view.errors) {
+      console.error(`registry: ${e}`)
+    }
+    console.log(JSON.stringify(view.levels, null, 2))
+    process.exit(view.errors.length ? 1 : 0)
+  }
   const made = registry(read(repo), app, shown)
   made.errors.push(...judged(app.jurisdiction, shown, currencies(repo)))
   const data = jurisdictionData(repo, app)
@@ -426,34 +447,87 @@ function modelsOf(repo, name) {
   return null
 }
 
-// Each installed slice's data for the record's country, by slice: the
-// default export of its `models/jurisdictions/<code>.ts`. The file is
-// read, never run: it holds type imports and one default export of
-// literals alone, strings, numbers, booleans, null, and arrays and
-// objects of them, which may be `as const` or `satisfies` its shape. A
-// slice holding no file for the country holds no data; a file holding
-// anything else is refused, naming what.
-export function jurisdictionData(repo, app) {
+// What each installed slice holds for a country, by slice, its levels as
+// its `models/jurisdictions/<code>.ts` writes them, or why a file is
+// refused. The file is read, never run: it holds type imports and one
+// default export of literals alone, strings, numbers, booleans, null, and
+// arrays and objects of them, which may be `as const` or `satisfies`
+// its shape, keyed by level: the country by its ISO 3166-1 code, whole; a
+// state or province by its ISO 3166-2 code; a locality by its law's name
+// after its state's or its country's code and a slash. A slice holding
+// no file for the country holds nothing; a file holding anything else, a
+// level outside the country or none for the country itself, is refused,
+// naming what.
+export function held(repo, app, country) {
   const errors = []
-  const data = {}
-  const country = app.jurisdiction?.country
-  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) {
-    return { errors, data }
-  }
+  const levels = {}
   for (const name of [...app.feats, ...app.grafts]) {
     const models = modelsOf(repo, name)
     const file = models && join(models, 'jurisdictions', `${country.toLowerCase()}.ts`)
     if (!file || !existsSync(file)) {
       continue
     }
-    const read = literal(relative(repo, file), readFileSync(file, 'utf8'))
+    const shown = relative(repo, file)
+    const read = literal(shown, readFileSync(file, 'utf8'))
     if (read.error) {
       errors.push(read.error)
-    } else {
-      data[name] = read.value
+      continue
     }
+    const keys = Object.keys(read.value)
+    const outside = keys.find((k) => !levelOf(k, country))
+    if (outside !== undefined) {
+      errors.push(`${shown} sets the level ${outside}, which is not ${country}, a state or province of it by its ISO 3166-2 code, or a locality after either and a slash`)
+      continue
+    }
+    if (!keys.includes(country)) {
+      errors.push(`${shown} sets nothing for ${country} itself: give the country its data whole, the levels under it what they change`)
+      continue
+    }
+    levels[name] = read.value
+  }
+  return { errors, levels }
+}
+
+// Whether a key names a level of a country: the country, a state or
+// province of it, or a locality after either.
+function levelOf(key, country) {
+  return key === country || new RegExp(`^${country}-[A-Z0-9]{1,3}$`).test(key) || new RegExp(`^${country}(-[A-Z0-9]{1,3})?/[^/]+$`).test(key)
+}
+
+// The levels a jurisdiction record names, the country's first: the
+// country, its state or province where it names one, and its locality
+// after the state's code, or the country's where it names none.
+export function levelsOf(j) {
+  return [j.country, ...(j.subdivision ? [j.subdivision] : []), ...(j.locality ? [`${j.subdivision ?? j.country}/${j.locality}`] : [])]
+}
+
+// Each installed slice's data for the record's jurisdiction: the levels
+// its record names merged, the most specific that sets a value winning.
+export function jurisdictionData(repo, app) {
+  const j = app.jurisdiction
+  if (typeof j?.country !== 'string' || !/^[A-Z]{2}$/.test(j.country)) {
+    return { errors: [], data: {} }
+  }
+  const { errors, levels } = held(repo, app, j.country)
+  const data = {}
+  for (const [name, by] of Object.entries(levels)) {
+    data[name] = levelsOf(j).reduce((acc, level) => (by[level] === undefined ? acc : merged(acc, by[level])), {})
   }
   return { errors, data }
+}
+
+// `over` set on `under`: objects merged key by key, any other value
+// replaced whole.
+function merged(under, over) {
+  const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+  if (!object(under) || !object(over)) {
+    return over
+  }
+  const out = { ...under }
+  for (const [k, v] of Object.entries(over)) {
+    out[k] = k in under ? merged(under[k], v) : v
+  }
+  return out
 }
 
 // What a data file's source exports by default, read from its syntax, or
@@ -463,6 +537,13 @@ export function literal(shown, text) {
   const sf = ts.createSourceFile(shown, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const at = (node) => `${shown}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`
   const plain = ': jurisdiction data is plain data, its type imported alone and its default export literals'
+  // A file that does not parse is refused, never read from the tree the
+  // parser recovered.
+  const broken = sf.parseDiagnostics?.[0]
+  if (broken) {
+    const line = sf.getLineAndCharacterOfPosition(broken.start ?? 0).line + 1
+    return { error: `${shown}:${line} does not parse, ${ts.flattenDiagnosticMessageText(broken.messageText, ' ')}${plain}` }
+  }
   let value
   let found = false
   for (const st of sf.statements) {
@@ -523,7 +604,7 @@ function valueOf(ts, node) {
   if (ts.isObjectLiteralExpression(node)) {
     const out = {}
     for (const prop of node.properties) {
-      if (!ts.isPropertyAssignment(prop) || !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name))) {
+      if (!ts.isPropertyAssignment(prop) || !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name)) || Object.hasOwn(out, prop.name.text)) {
         return { bad: prop }
       }
       const read = valueOf(ts, prop.initializer)

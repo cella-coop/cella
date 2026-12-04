@@ -173,6 +173,9 @@ pub enum Command {
         /// The coop's app.toml, apps/org/app.toml unless given
         #[arg(long)]
         app: Option<PathBuf>,
+        /// Print the registry's view of a jurisdiction, its pack, by its ISO 3166-1 code: what each installed slice holds for it, level by level; it writes nothing
+        #[arg(long)]
+        view: Option<String>,
     },
 
     #[cfg(feature = "dev")]

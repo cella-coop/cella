@@ -267,9 +267,9 @@ test('each installed slice\'s data for the record\'s country is the data migrate
   }
   models('apps/org/feats/task/core/ts', '@cella/org-task')
   models('apps/org/feats/report/core/ts', '@cella/org-report')
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { codes: { bank: '512' } } satisfies Data\n")
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/ca.ts', "export default { codes: { bank: '1000' } }\n")
-  write('apps/org/feats/report/core/ts/src/models/jurisdictions/fr.ts', "export default { codes: { bank: '5120' } }\n")
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' } } } satisfies Record<string, Data>\n")
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/ca.ts', "export default { CA: { codes: { bank: '1000' } } }\n")
+  write('apps/org/feats/report/core/ts/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5120' } } }\n")
   const toml = join(repo, 'apps/org/app.toml')
   // Report is not installed, so its data is not the build's; Canada's is
   // not France's.
@@ -278,7 +278,7 @@ test('each installed slice\'s data for the record\'s country is the data migrate
   assert.equal(wrote.status, 0, wrote.stderr)
   assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')), { task: { codes: { bank: '512' } } })
   assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "export default { codes: { bank: '5121' } }\n")
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5121' } } }\n")
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)
   assert.match(stale.stderr, /apps\/org\/core\/notary\/jurisdiction-data\.json is not what apps\/org\/app\.toml makes/)
@@ -295,6 +295,8 @@ test('each installed slice\'s data for the record\'s country is the data migrate
     ["globalThis.x = 1\nexport default { codes: {} }\n", /fr\.ts:1 holds globalThis\.x = 1/],
     ["export default ['512']\n", /fr\.ts:1 exports no object by default/],
     ["export const codes = { bank: '512' }\n", /fr\.ts:1 holds export const codes/],
+    ["export default { FR: { codes: { bank: '512' } }\n", /fr\.ts:2 does not parse/],
+    ["export default { FR: { codes: {} }, FR: { codes: {} } }\n", /fr\.ts:1 FR: \{ codes: \{\} \} is no literal/],
   ]
   for (const [text, why] of refused) {
     write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', text)
@@ -304,7 +306,56 @@ test('each installed slice\'s data for the record\'s country is the data migrate
     assert.match(run.stderr, /jurisdiction data is plain data, its type imported alone and its default export literals/, text)
   }
   // Literals of every kind, as const or satisfying a shape, are read.
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': `x` } as const satisfies Data\n")
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': `x` } } as const satisfies Record<string, Data>\n")
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')).task, { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': 'x' })
+})
+
+// A slice's file for a country, by level: the country whole, a state or
+// province and a locality what they change of it.
+const US = "export default {\n  US: { tax: { rate: '0', name: 'none' }, language: 'en', codes: ['1000'] },\n  'US-CA': { tax: { rate: '7.25' }, codes: ['1100'] },\n  'US-CA/San Francisco': { tax: { rate: '8.625' } },\n  'US-NY': { tax: { rate: '4' } },\n}\n"
+
+test('a slice\'s data is the levels the record names merged, the most specific winning, and a level outside its country refused', () => {
+  const repo = tree()
+  const write = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  const file = join(repo, 'apps/org/feats/task/core/ts/package.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), exports: { ...JSON.parse(readFileSync(file, 'utf8')).exports, './models': './src/models/index.ts' } }))
+  write('apps/org/feats/task/core/ts/src/models/index.ts', 'export {}\n')
+  write('apps/org/feats/task/core/ts/src/models/jurisdictions/us.ts', US)
+  const toml = join(repo, 'apps/org/app.toml')
+  const app = (j) => writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n[jurisdiction]\ncountry = "US"\ncurrency = "CAD"\n' + j)
+  const data = () => {
+    const run = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+    assert.equal(run.status, 0, run.stderr)
+    return JSON.parse(readFileSync(join(repo, DATA), 'utf8')).task
+  }
+  app('')
+  assert.deepEqual(data(), { tax: { rate: '0', name: 'none' }, language: 'en', codes: ['1000'] })
+  app('subdivision = "US-CA"\n')
+  assert.deepEqual(data(), { tax: { rate: '7.25', name: 'none' }, language: 'en', codes: ['1100'] })
+  app('subdivision = "US-CA"\nlocality = "San Francisco"\n')
+  assert.deepEqual(data(), { tax: { rate: '8.625', name: 'none' }, language: 'en', codes: ['1100'] })
+  // A locality with no level of its own, in a state that sets none, reads
+  // the country's.
+  app('subdivision = "US-TX"\nlocality = "Austin"\n')
+  assert.deepEqual(data(), { tax: { rate: '0', name: 'none' }, language: 'en', codes: ['1000'] })
+  // The registry's view lists each level as the file writes it, and writes
+  // nothing.
+  const view = spawnSync(process.execPath, [tool, '--view', 'US', repo], { encoding: 'utf8' })
+  assert.equal(view.status, 0, view.stderr)
+  assert.deepEqual(Object.keys(JSON.parse(view.stdout).task), ['US', 'US-CA', 'US-CA/San Francisco', 'US-NY'])
+  assert.deepEqual(JSON.parse(spawnSync(process.execPath, [tool, '--view', 'FR', repo], { encoding: 'utf8' }).stdout), {})
+  assert.match(spawnSync(process.execPath, [tool, '--view', 'us', repo], { encoding: 'utf8' }).stderr, /--view names us: name a country by its ISO 3166-1 code, FR/)
+  for (const [text, why] of [
+    ["export default { US: {}, 'CA-QC': {} }\n", /us\.ts sets the level CA-QC, which is not US, a state or province of it by its ISO 3166-2 code, or a locality after either and a slash/],
+    ["export default { 'US-CA': {} }\n", /us\.ts sets nothing for US itself: give the country its data whole, the levels under it what they change/],
+  ]) {
+    write('apps/org/feats/task/core/ts/src/models/jurisdictions/us.ts', text)
+    const run = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+    assert.equal(run.status, 1, text)
+    assert.match(run.stderr, why, text)
+  }
 })

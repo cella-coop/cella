@@ -161,11 +161,16 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
 }
 
 /// Writes the shell's registry from a coop's `app.toml`, `apps/org/app.toml`
-/// unless `app` names another.
-pub fn registry(repo: &Repo, steps: &Steps, app: Option<&Path>) -> Result {
+/// unless `app` names another; or, with `view`, prints what each installed
+/// slice holds for that jurisdiction, writing nothing.
+pub fn registry(repo: &Repo, steps: &Steps, app: Option<&Path>, view: Option<&str>) -> Result {
     let mut cmd = repo.node("registry.mjs");
     if let Some(app) = app {
         cmd.arg("--app").arg(app);
+    }
+    if let Some(country) = view {
+        cmd.arg("--view").arg(country).arg(&repo.root);
+        return Steps::exec(&mut cmd);
     }
     cmd.arg(&repo.root);
     steps.run("registry", &mut [cmd], last_line)

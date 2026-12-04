@@ -585,15 +585,17 @@ holds its rules compiled; and over states generated near one each
 command lets stand, Postgres runs the compiled `WHEN`s over each state
 read as a row and `decide` interprets the rules over it, and both name
 the same first refusal, or none, each rule the first to refuse some
-state and some state passing. A new driver passes the same suite.
+state and some state passing. Where several guards of one slice judge
+one command, each names its own rules, and is held to those alone. A
+new driver passes the same suite.
 
 `cella check feats` refuses a slice whose SQL registers a guard and
 that holds no conformance test, but those still pending, which
 `tools/guards.mjs` lists and which only shrinks; it counts the gaps,
 and `node tools/guards.mjs` lists them, each `sqlOnly` and `tsOnly`
 rule and guard with why. Expense's guards are rules (L3, [layers and
-state](#layers-and-state)), and timesheet's, payslip's and bill's; every
-other slice's are pending.
+state](#layers-and-state)), and so are most slices'; the slices still
+pending are those `tools/guards.mjs` lists.
 
 ### Plural calls
 
@@ -1840,7 +1842,7 @@ stay as they are. Grouped, with where each stands:
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
-| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and the guards of expense, timesheet, payslip and bill from rules ([guards from rules](#guards-from-rules)); not yet: every other slice's guards from rules, pending in `tools/guards.mjs`, and lifecycles |
+| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and most slices' guards from rules ([guards from rules](#guards-from-rules)); not yet: the slices still pending in `tools/guards.mjs`, and lifecycles |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |

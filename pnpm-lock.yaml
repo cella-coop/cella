@@ -942,6 +942,9 @@ importers:
       '@cella/org-meeting':
         specifier: workspace:*
         version: link:../../../feats/meeting/core/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../../core/ui/ts

@@ -25,6 +25,10 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON document_meeting.minutes
   FOR EACH ROW EXECUTE FUNCTION document_meeting.resolves();
 
+-- Its guard's WHENs are document-meeting's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- meeting:meeting:minute — the minutes the write names are the meeting's.
 CREATE FUNCTION document_meeting.keeps(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -34,6 +34,14 @@ any document is, live, by the `edit` write, and saved as versions.
 
 - `document_meeting.keeps`, on `meeting:meeting:minute`: a write naming
   a document names the meeting's own minutes.
+
+The guard's condition is document-meeting's rule, declared once as data
+in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
+driver, `ts/src/drivers/rules.ts`, lists the guard with the columns its
+rule reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
+document-meeting`) holds its `WHEN` equal to the rule compiled, and
+refusing and allowing as `decide` does over generated states.
 
 Minutes bind as written unless their circle adopts them by motion
 (the meeting feat's setting); then they are adopted as any document is,

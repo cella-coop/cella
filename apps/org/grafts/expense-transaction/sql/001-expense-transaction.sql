@@ -11,10 +11,12 @@ CREATE TABLE expense_transaction.posting (
   UNIQUE (expense, event)
 );
 
--- The lines an expense's event posts, for a French SCOP's chart: its
--- approval charges its category by the amount before VAT and deductible
--- VAT (44566) by the VAT, owed to the member (421) in all; its
--- reimbursement settles what is owed them (421) from the bank (512).
+-- The lines an expense's event posts, each role to its code in the
+-- jurisdiction's chart (`transaction.code`): its approval charges its
+-- category by the amount before VAT and deductible VAT
+-- (`vat-deductible`, 44566 in France) by the VAT, owed to the member
+-- (`staff`, 421) in all; its reimbursement settles what is owed them
+-- from the bank (`bank`, 512).
 CREATE FUNCTION expense_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -23,10 +25,10 @@ BEGIN ATOMIC
   FROM expense.expense e
   CROSS JOIN LATERAL (VALUES
     ('charge', e.category, 'debit', cella.minor(e.net)),
-    ('charge', '44566', 'debit', cella.minor(e.vat)),
-    ('charge', '421', 'credit', expense.total(e)),
-    ('payment', '421', 'debit', expense.total(e)),
-    ('payment', '512', 'credit', expense.total(e))
+    ('charge', transaction.code('vat-deductible'), 'debit', cella.minor(e.vat)),
+    ('charge', transaction.code('staff'), 'credit', expense.total(e)),
+    ('payment', transaction.code('staff'), 'debit', expense.total(e)),
+    ('payment', transaction.code('bank'), 'credit', expense.total(e))
   ) x (event, account, side, cents)
   WHERE e.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;

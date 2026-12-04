@@ -7,6 +7,10 @@ An expense's approval and its reimbursement post balanced entries, in the
 same database transaction as the expense write and under the same
 verdict. Declared by `expense`.
 
+Each line it posts names an account role, `bank` or `supplier`, and
+takes its code in the jurisdiction's chart from `transaction.code`
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+
 Each entry it posts is in the currency of the expense it posts, which the
 entry and its payload name ([money](../../../../_corpus/doc/architecture.md#money)).
 

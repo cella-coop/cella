@@ -39,7 +39,9 @@ Its statuses and moves are its lifecycle, declared once in its models
 approve and pay each move it, on its day, and give the rule that the
 write leaves it in the status it moves to, among its rules. Its evolve
 (`models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
-who approved it. Its conformance test holds `bill.bill`'s CHECK and its
+who approved it; it replays a log from the bills its founding carried,
+and every e2e scenario folded holds it equal to `bill.bill`, row for row
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds `bill.bill`'s CHECK and its
 trigger's moves to the lifecycle's SQL as written, and `bill.bill` as
 installed to the lifecycle, every pair of statuses inserted and moved
 in Postgres. `cella check feats` holds its states equal to
@@ -206,7 +208,9 @@ their entries' days, and a move repeated or out of order is refused.
 by bill's folds and replayed by its evolve gives the same bills, row for
 row; evolve moves a bill by its lifecycle's step, refusing a move from a
 status not its as the trigger refuses it, and refuses a record whose
-figures do not make its total and an event on a bill not there.
+figures do not make its total and an event on a bill not there; replay
+starts from the bills the founding carried, refusing one carried in an
+earlier shape.
 
 ## Shell
 

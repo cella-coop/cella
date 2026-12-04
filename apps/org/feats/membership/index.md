@@ -81,7 +81,11 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   (`membership.ends` judges three commands by the one the write is).
   Its evolve (`models/evolve.ts`) moves a membership by the
   lifecycle's step, keeping what else an event changes, and leaves
-  alone one its fold takes no row of. Its conformance test holds the
+  alone one its fold takes no row of. It replays a log from the
+  memberships its founding carried, and every e2e scenario folded holds
+  it equal to `membership.member`, row for row, but the shares an
+  extender credited, which are its graft's
+  ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds the
   CHECK and the trigger's moves to the lifecycle's SQL as written, and
   `membership.member` as installed to the lifecycle, every pair of
   statuses inserted and moved in Postgres. Each state has its chip's
@@ -341,7 +345,8 @@ once, and a suspension written to leave `reinstated` set is refused by
 `evolve.test.ts`: a fixture log folded by the SQL folds and replayed
 by evolve gives the same memberships, row for row, an admission or an
 ending of someone who stands so already changing nothing in either;
-evolve refuses a move from a status not its, as the trigger does.
+evolve refuses a move from a status not its, as the trigger does;
+replay starts from the memberships the founding carried.
 `conformance.test.ts` (`cella test conformance membership`) holds
 each guard's `WHEN`s to its rules, the two agreeing on generated
 states, and `membership.member` to its lifecycle, naming it apart with

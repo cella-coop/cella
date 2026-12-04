@@ -68,15 +68,44 @@ BEGIN ATOMIC
   LEFT JOIN transaction.entry e ON e.id = p.entry;
 END;
 
+-- Each guard's WHENs are payslip-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but the last, whether
+-- the entry's lines are the event's, which `unposted` judges over several
+-- records, sqlOnly; ts/_tests/conformance.test.ts holds them equal. Each
+-- reaches its last WHEN past the three `unposted` tries first, so it
+-- refuses there by its lines alone.
+
 -- payslip:run:approve — the approval accrued the run's pay in the books.
 CREATE FUNCTION payslip_transaction.accrued(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN payslip_transaction.unposted(payload ->> 'month', 'accrual');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
+    WHEN p.entry IS NULL THEN x.month || '''s run posted no accrual'
+    WHEN e.date IS DISTINCT FROM payslip.after(r.month) - 1 THEN p.entry || ' is not dated on ' || x.month || '''s accrual'
+    WHEN payslip_transaction.unposted(x.month, 'accrual') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'accrual')
+  END
+  FROM (SELECT payload ->> 'month' AS month) x
+  LEFT JOIN payslip.run r ON r.month = x.month
+  LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'accrual'
+  LEFT JOIN transaction.entry e ON e.id = p.entry;
+END;
 
 -- payslip:run:pay — the payment settled it from the bank.
 CREATE FUNCTION payslip_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN payslip_transaction.unposted(payload ->> 'month', 'payment');
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
+    WHEN p.entry IS NULL THEN x.month || '''s run posted no payment'
+    WHEN e.date IS DISTINCT FROM r.paid THEN p.entry || ' is not dated on ' || x.month || '''s payment'
+    WHEN payslip_transaction.unposted(x.month, 'payment') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'payment')
+  END
+  FROM (SELECT payload ->> 'month' AS month) x
+  LEFT JOIN payslip.run r ON r.month = x.month
+  LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'payment'
+  LEFT JOIN transaction.entry e ON e.id = p.entry;
+END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('payslip:run:approve', 'payslip_transaction.accrued(jsonb)', 'payslip-transaction'),

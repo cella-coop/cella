@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-01
+updated = 2026-12-04
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -47,6 +47,19 @@ assembly's, unless the write that makes it names another.
   balance among themselves and credit neither the bank nor an account the
   event's own lines post to, and the graft that adds them checks they are
   exactly its own.
+
+Each guard's conditions are payslip-transaction's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+the run is there, its event posted an entry, dated on its day. Whether
+the entry's lines are the event's reads the run's payslips and the
+entry's lines, several records, and is `sqlOnly`: its `WHEN` asks
+`payslip_transaction.unposted`, which tries the same three first. The
+driver, `ts/src/drivers/rules.ts`, lists both guards with the columns
+their rules read, and `ts/_tests/conformance.test.ts` (`cella test
+conformance payslip-transaction`) holds each guard's `WHEN`s equal to
+its rules compiled, and refusing and allowing as `decide` does over
+generated states.
 
 ## Folds
 

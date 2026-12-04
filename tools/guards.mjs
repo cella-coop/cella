@@ -21,7 +21,6 @@ export const pending = new Set([
   'account-motion',
   'account-transaction',
   'employment-membership',
-  'payslip-transaction',
 ])
 
 // A slice by its SQL, `<slice>/core/sql` for a feat, `<slice>/sql` for a

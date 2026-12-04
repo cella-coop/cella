@@ -57,6 +57,13 @@ notary's redaction of its title; it fires on an update that sets any
 column but the body. Those are the moves its handlers make, each from
 the state its update names, so every write it let stand before the
 trigger it lets stand, and every one refused is refused alike.
+Its evolve (`core/ts/src/models/evolve.ts`) moves a proposal by the
+lifecycle's step, keeping the motion that adopted it and the revision
+it adopted, and its title as the commitment the log keeps; its authors,
+revisions and body are their own rows, which it leaves out. It replays
+a log from the proposals its founding carried, and every e2e scenario
+folded holds it equal to `proposal.proposal`, row for row
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 `cella check feats` holds its states equal to `proposal.proposal`'s
 CHECK.
 
@@ -267,6 +274,13 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
   proposal`) holds its CHECK and its trigger to the lifecycle's SQL, and
   `proposal.proposal` as installed to the lifecycle, named apart with
   its trigger dropped, a refusal added or its CHECK dropped.
+- `core/ts/_tests/evolve.test.ts` (`cella test slice proposal`): a log
+  folded by proposal's folds and replayed by its evolve gives the same
+  proposals, row for row, each title's commitment as the fold applies
+  it; evolve refuses a move from a state not its, as the trigger does, a
+  draft of a proposal there and an event on one not; replay starts from
+  the proposals the founding carried, and an erasure of a proposal's
+  profile data takes its title's commitment.
 - The year (`ts/_e2e/fold.test.ts`) drafts, co-authors, writes, revises,
   publishes, discusses and withdraws proposals, its assembly's motion
   adopts one, and a choice weighs three, so every proposal action folds.

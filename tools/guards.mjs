@@ -33,7 +33,6 @@ export const pending = new Set([
   'expense-membership',
   'expense-project',
   'expense-transaction',
-  'file',
   'file-membership',
   'import',
   'meeting',

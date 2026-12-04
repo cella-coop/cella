@@ -1,0 +1,23 @@
+import type { Columns, Guard } from '@cella/org-db'
+import { bodyGuards } from '@cella/org-body/api'
+import type { Storing } from '../models/rules.ts'
+
+// Where each field a rule reads sits in `file.uploads`
+// (`core/sql/001-file.sql`): the file as `f`, what the write names as
+// `x`, and the notary's actor and verdict date.
+const columns: Columns<Storing> = {
+  id: { sql: 'f.id' },
+  uploader: { sql: 'f.uploader' },
+  uploaded: { sql: 'f.uploaded' },
+  class: { sql: 'f.class' },
+  subject: { sql: 'f.subject' },
+  bytes: { sql: 'f.bytes' },
+  namedClass: { sql: 'x.class' },
+  namedSubject: { sql: 'x.subject' },
+  actor: { sql: 'cella.actor()' },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+}
+
+// Every guard file registers: its upload's from rules, and its body's
+// three, SQL's alone, as every body's are.
+export const guards: Guard<Storing>[] = [{ fn: 'file.uploads', on: ['file:file:upload'], columns }, ...bodyGuards('file')]

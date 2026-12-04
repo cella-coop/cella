@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'
@@ -95,6 +95,17 @@ A file keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   guard calls it.
 - `file.uploads`, on `file:file:upload`: a file of the coop's own,
   stored by this write.
+
+The conditions of `file.uploads` are file's rules, declared once as data
+in `core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
+`file.stored`'s in that order, of the class `none` and about no one,
+which its `WHEN`s write out. The driver, `core/ts/src/drivers/rules.ts`,
+lists each guard file registers, `file.uploads` with the columns its
+rules read and its body's three `sqlOnly`, and
+`core/ts/_tests/conformance.test.ts` (`cella test conformance file`)
+holds the guard's `WHEN`s equal to its rules compiled, and refusing and
+allowing as `decide` does over generated states.
 
 ## Schema
 

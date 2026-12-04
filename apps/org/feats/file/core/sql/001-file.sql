@@ -94,12 +94,27 @@ BEGIN ATOMIC
   LEFT JOIN file.file f ON f.id = x.id;
 END;
 
+-- Each WHEN of file.uploads is file's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal. They are file.stored's, of the class `none` and about no one.
+
 -- file:file:upload — a file of the coop's own, uploaded by the actor on
 -- the verdict date; a personal file comes in through the graft that
 -- attaches it, under that graft's guard.
 CREATE FUNCTION file.uploads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN file.stored(payload ->> 'file', 'none', NULL);
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN f.id IS NULL THEN 'no file ' || coalesce(x.id, 'is named')
+    WHEN f.uploader IS DISTINCT FROM cella.actor() OR f.uploaded IS DISTINCT FROM cella.verdict_date()
+      THEN f.id || ' was not uploaded by this write'
+    WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
+    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns ' || coalesce(f.subject, 'no one') || ', not ' || coalesce(x.subject, 'no one')
+    WHEN f.bytes IS NULL THEN f.id || ' holds nothing'
+  END
+  FROM (SELECT payload ->> 'file' AS id, 'none' AS class, NULL::text AS subject) x
+  LEFT JOIN file.file f ON f.id = x.id;
+END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('file:file:upload', 'file.uploads(jsonb)', 'file');

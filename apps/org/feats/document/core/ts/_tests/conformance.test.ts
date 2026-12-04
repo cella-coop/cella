@@ -11,7 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Generating, type Handmade } from '../src/models/index.ts'
+import { rules, type Adopting, type Generating, type Handmade } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -57,10 +57,19 @@ const near = {
   'document:document:adopt': handmade,
 } as const
 
-const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
+// `adopts` judges adopt and generate by the write's adoption alone: one
+// of a version the document holds.
+const adopting = {
+  fitting: { receipt: 7, version: 'statutes-v3' } satisfies Adopting,
+  others: { receipt: [null], version: [null] },
+  absent: { receipt: null, version: null },
+}
+
+const states = (fn: string) => (op: string) =>
+  vary((fn === 'document.adopts' ? adopting : near[op as keyof typeof near]) as Parameters<typeof vary>[0], 400, seedOf(op))
 
 test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
   for (const g of guards) {
-    assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
+    assert.deepEqual(await disagreeing(db, rules, g, states(g.fn)), [], g.fn)
   }
 })

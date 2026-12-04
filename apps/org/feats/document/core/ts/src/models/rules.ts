@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 
 // Document's rules, declared once as data (architecture.md, "Rules,
 // enforced twice"). Its guards in `core/sql/` are the authority, run by
@@ -33,10 +33,23 @@ export interface Handmade {
   generated: string | null
 }
 
-const generate = 'document:document:generate'
+// What `document.adopts` judges: the write's adoption, the one at its
+// receipt of the document and version the payload names, and that
+// version, every field of each null where there is none.
+export interface Adopting {
+  // The adoption's receipt, where the write adopted the version.
+  receipt: number | null
+  // The version it adopts, where the document holds it.
+  version: string | null
+}
 
-// In the order each guard tries them: the first that refuses says why.
-export const rules = [
+const generate = 'document:document:generate'
+const adopt = 'document:document:adopt'
+
+// Three guards judge generate or adopt: `generates`, `handmade` and
+// `adopts`, each naming its own rules, in the order it tries them: the
+// first that refuses says why.
+export const generates: Declared[] = [
   rule<Generating>({
     on: generate,
     when: (s) => s.generated.exists(),
@@ -77,9 +90,41 @@ export const rules = [
     sqlOnly: 'several records: the circle\'s policies in force on the day against the lines the version reads',
     refuse: { reason: 'the version does not read the policies in force', fix: 'Generate it again from the policies in force.' },
   }),
+]
+
+export const handmade: Declared[] = [
   rule<Handmade>({
-    on: ['document:document:edit', 'document:document:version', 'document:document:adopt'],
+    on: ['document:document:edit', 'document:document:version', adopt],
     when: (s) => s.generated.exists().not(),
     refuse: { reason: 'a generated document changes only as its circle\'s policies do', fix: 'Change the policies, by a motion.' },
   }),
 ]
+
+// `adopts`', on adopt and generate: the write adopted a version the
+// document holds; that it adopted from the binding version, and a later
+// one, read the adoptions before it.
+export const adopts: Declared[] = [
+  rule<Adopting>({
+    on: [adopt, generate],
+    when: (s) => s.receipt.exists(),
+    refuse: { reason: 'the write adopts no version at its receipt', fix: 'Adopt the version the write names.' },
+  }),
+  rule<Adopting>({
+    on: [adopt, generate],
+    when: (s) => s.version.exists(),
+    refuse: { reason: 'the document has no such version to adopt', fix: 'Adopt a version the document holds.' },
+  }),
+  rule({
+    on: [adopt, generate],
+    sqlOnly: 'several records and concurrency: the base against the latest adoption before it, so two adoptions from one base cannot both settle',
+    refuse: { reason: 'the document moved: its adopted version is not the base', fix: 'Adopt again from the version now binding.' },
+  }),
+  rule({
+    on: [adopt, generate],
+    sqlOnly: 'several records: the version against the one the latest adoption before it made binding',
+    refuse: { reason: 'the version is not later than the one adopted', fix: 'Adopt a later version.' },
+  }),
+]
+
+// Every rule of document's guards.
+export const rules: Declared[] = [...generates, ...handmade, ...adopts]

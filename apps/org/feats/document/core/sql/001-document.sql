@@ -141,6 +141,11 @@ CREATE TRIGGER quotes BEFORE INSERT ON document.comment
 -- cannot both settle. Edits to the draft never refuse it. A write's
 -- adoption is the one at its receipt of the document and version it
 -- names, since one write may adopt twice (`n`).
+--
+-- Its WHENs are document's rules, core/ts/src/models/rules.ts, compiled
+-- by its driver, but the base and the order, which read the adoptions
+-- before it and are marked sqlOnly; core/ts/_tests/conformance.test.ts
+-- holds them equal.
 CREATE FUNCTION document.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC

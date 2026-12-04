@@ -4,8 +4,9 @@
 // booked to the project its entry names, one naming none left the coop's
 // own, and one booked to an archived project refused as its handler's
 // was; a rate and a cost held to the coop's base, and a project budgeted
-// in ISK given no budget nor burn against them. Run by `cella test slice
-// project-timesheet`.
+// in ISK given no budget nor burn against them; and its spend and cost
+// summed by minutes before they round, by the coop's mode. Run by `cella
+// test slice project-timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -63,4 +64,24 @@ test('a rate and a cost are in the coop\'s base, and a project budgeted in anoth
   assert.deepEqual(rows, [{ budget: null, burn: null }])
   const fn = await db.query(`SELECT budget, burn FROM project_timesheet.forecast('2041-01-20') WHERE project = 'folded-reykjavik'`)
   assert.deepEqual(fn.rows, [{ budget: null, burn: null }])
+})
+
+test('a project\'s spend and cost sum minutes at the rate before they round, by the coop\'s mode, so twenty minutes at 3 an hour are 1 in every mode', async () => {
+  await db.query('SAVEPOINT minutes')
+  try {
+    await db.query(`INSERT INTO project.project (id, title, started) VALUES ('folded-minutes', 'Folded, minutes', '2041-01-02')`)
+    await db.query(`INSERT INTO project_timesheet.rate (since, hourly) VALUES ('2041-01-01', cella.amount(3))`)
+    await db.query(`INSERT INTO project_timesheet.cost (since, hourly) VALUES ('2041-01-01', cella.amount(3))`)
+    await db.query(`INSERT INTO timesheet.entry (id, member, day, minutes) VALUES (9101, $1, '2041-01-15', 20)`, [sacha])
+    await db.query(`INSERT INTO project_timesheet.booking (entry, project) VALUES (9101, 'folded-minutes')`)
+    for (const mode of ['toward-zero', 'away-from-zero', 'half-even', 'half-away-from-zero']) {
+      await db.query('UPDATE cella.jurisdiction SET rounding = $1', [mode])
+      const burn = await db.query(`SELECT spent::text, cost::text FROM project_timesheet.burn WHERE project = 'folded-minutes'`)
+      assert.deepEqual(burn.rows, [{ spent: '1', cost: '1' }], mode)
+      const forecasts = await db.query(`SELECT spent::text, cost::text FROM project_timesheet.forecasts WHERE project = 'folded-minutes'`)
+      assert.deepEqual(forecasts.rows, [{ spent: '1', cost: '1' }], mode)
+    }
+  } finally {
+    await db.query('ROLLBACK TO SAVEPOINT minutes')
+  }
 })

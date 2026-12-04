@@ -45,10 +45,13 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON project_timesheet.booking
   FOR EACH ROW EXECUTE FUNCTION project_timesheet.resolves();
 
--- Each booked entry with the rate in force on its day, in cents an hour.
+-- Each booked entry with the rate in force on its day, in cents an hour,
+-- and its minutes, which money is summed by before it is divided into
+-- hours, so it rounds exactly.
 CREATE VIEW project_timesheet.costed AS
 SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.billable,
-       (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly
+       (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
+       e.minutes
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry;
 
@@ -58,7 +61,7 @@ CREATE VIEW project_timesheet.burn AS
 SELECT project,
        sum(hours)::numeric(8, 2) AS hours,
        coalesce(sum(hours) FILTER (WHERE billable), 0)::numeric(8, 2) AS billable,
-       coalesce(cella.round(sum(hours * hourly) FILTER (WHERE billable), cella.rounding()), 0) AS spent
+       coalesce(cella.round(sum(minutes * hourly) FILTER (WHERE billable) / 60.0, cella.rounding()), 0) AS spent
 FROM project_timesheet.costed
 GROUP BY project;
 

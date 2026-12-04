@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -27,9 +27,11 @@ to no project is the coop's own time, not invalid. Declared by
   hours worked. A parameter as the rate is; a cost per member, or one
   read from the pay runs, is not built.
 - `project_timesheet.costed`: each booked entry with the rate and the
-  cost in force on its day; `project_timesheet.burn`: each project's
+  cost in force on its day and its minutes; `project_timesheet.burn`: each project's
   hours, billable hours, what they spent, billable hours at the rate, and
-  what they cost, every hour at the cost.
+  what they cost, every hour at the cost, each summed by minutes at the
+  rate before it is divided into hours and rounded to the minor unit by
+  the coop's rounding mode, as the forecast's spend and pace are.
 - `project_timesheet.forecast(day)`: each project's budget burn on a
   day, what its billable time spent and the percent of its budget that
   is, the budget and its percent read only for a project budgeted in the

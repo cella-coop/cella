@@ -229,7 +229,10 @@ person gains is registered personal by its address, as their name is.
 Each guard's conditions are person's rules, declared once as data in
 `ts/src/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order; the keyring is no guard, and has none. The
+list above in that order; the keyring is no guard, and has none. That
+the forget erases the class contact and restricts nothing compares JSON
+as `jsonb`, which the builder has no term for, one JSON having many
+texts: that rule is `sqlOnly`, its `WHEN` SQL's. The
 driver, `ts/src/drivers/rules.ts`, lists each guard person registers,
 all four with the columns their rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance person`) holds

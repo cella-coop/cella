@@ -16,8 +16,6 @@ const profiled: Columns<Profiling> = {
 
 const forgot: Columns<Forgetting> = {
   subject: { sql: 'p.subject' },
-  erased: { sql: 'p.erased' },
-  restricted: { sql: 'p.restricted' },
   actor: { sql: 'cella.actor()', notNull: true },
 }
 

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { caseWhens, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import { rules, type Enrolling, type Forgetting, type Profiling, type Revoking } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
@@ -40,6 +40,27 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+// What an erasure erases and restricts is JSON, which its guard compares
+// as jsonb by a sqlOnly rule: one JSON has many texts, `[ "contact" ]` as
+// `["contact"]`; the forget guard lets either stand.
+test('what an erasure erases and restricts, the guard compares as jsonb', async () => {
+  const mine = rules.filter((r) => r.on.includes('person:person:forget'))
+  const at = mine.flatMap((r, i) => ('sqlOnly' in r ? [i] : []))
+  const written = caseWhens(sql, 'person.forgets') ?? []
+  assert.deepEqual(at.map((i) => written[i]), ['p.erased IS DISTINCT FROM \'["contact"]\'::jsonb OR p.restricted IS DISTINCT FROM \'[]\'::jsonb'])
+  await db.query('BEGIN')
+  try {
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, ['camille@lanterne.example'])
+    const { rows } = await db.query<{ verdict: string | null }>(
+      `SELECT person.forgets(jsonb_build_object('erasure', jsonb_build_object('$erasure', jsonb_build_object('subject', $1::text, 'erased', '[ "contact" ]'::jsonb, 'restricted', '[ ]'::jsonb)))) AS verdict`,
+      ['camille@lanterne.example'],
+    )
+    assert.equal(rows[0].verdict, null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 const [camille, hugo] = ['camille@lanterne.example', 'hugo@lanterne.example']
 const [laptop, phone] = ['aa'.repeat(32), 'bb'.repeat(32)]
 const today = day('2026-10-24')
@@ -54,8 +75,8 @@ const near = {
     absent: { person: null },
   },
   'person:person:forget': {
-    fitting: { subject: camille, erased: '["contact"]', restricted: '[]', actor: camille } satisfies Forgetting,
-    others: { subject: [null, hugo], erased: [null, '["profile"]', '["contact", "profile"]'], restricted: [null, '["contact"]'], actor: [hugo] },
+    fitting: { subject: camille, actor: camille } satisfies Forgetting,
+    others: { subject: [null, hugo], actor: [hugo] },
   },
   'person:device:enrol': {
     fitting: { address: camille, key: phone, holder: camille, enrolled: today, enrolledBy: laptop, actor: camille, device: laptop, today } satisfies Enrolling,

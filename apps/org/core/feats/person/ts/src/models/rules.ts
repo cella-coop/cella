@@ -18,11 +18,9 @@ export interface Profiling {
 
 // What `person.forgets` judges: the erasure the payload carries.
 export interface Forgetting {
-  // Whose data it erases, and the classes it erases and restricts, each
-  // a list as JSON.
+  // Whose data it erases. The classes it erases and restricts are JSON
+  // its guard compares as `jsonb`, by a sqlOnly rule.
   subject: string | null
-  erased: string | null
-  restricted: string | null
   actor: string | null
 }
 
@@ -80,9 +78,10 @@ export const rules = [
     when: (s) => s.subject.eq(s.actor),
     refuse: { reason: 'a person erases their own contact details alone', fix: 'Sign in as the person whose details they are.' },
   }),
-  rule<Forgetting>({
+  // It erases `["contact"]` and restricts `[]`, as jsonb.
+  rule({
     on: forget,
-    when: (s) => s.erased.eq('["contact"]').and(s.restricted.eq('[]')),
+    sqlOnly: 'compares jsonb, which the builder has no term for: one JSON has many texts',
     refuse: { reason: 'a person erases their contact details alone', fix: 'Erase the class contact, and restrict nothing.' },
   }),
   rule<Enrolling>({

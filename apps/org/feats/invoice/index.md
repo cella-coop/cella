@@ -184,13 +184,15 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
 Each guard's conditions are invoice's rules, declared once as data in
 `core/ts/src/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order; that no number before it is missing nor dated
-after it, and that the invoice holds no payment, read several records
-and are `sqlOnly`. The driver, `core/ts/src/drivers/rules.ts`, lists
-each guard invoice registers: `numbered` and `voids` with the columns
-their rules read; `identified` `sqlOnly`, since a blank mention is a
-pattern the builder has no term for and the VAT number is due by the
-invoice's lines; and its body's three `sqlOnly`.
+list above in that order; `numbered` and `identified`, both on issue,
+each name their own, the invoice there the first of each. That no
+number before it is missing nor dated after it, and that the invoice
+holds no payment, read several records and are `sqlOnly`, as is that
+each mention is there, since a blank mention is a pattern the builder
+has no term for and the VAT number is due by the invoice's lines. The
+driver, `core/ts/src/drivers/rules.ts`, lists each guard invoice
+registers: `numbered`, `identified` and `voids` with the columns their
+rules read, and its body's three `sqlOnly`.
 `core/ts/_tests/conformance.test.ts` (`cella test conformance invoice`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.

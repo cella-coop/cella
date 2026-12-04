@@ -1,4 +1,4 @@
-import { rule, type Day } from '@cella/org-models'
+import { rule, type Day, type Declared } from '@cella/org-models'
 
 // Invoice's rules, declared once as data (architecture.md, "Rules,
 // enforced twice"). Its guards in `core/sql/001-invoice.sql` are the
@@ -25,13 +25,17 @@ export interface Invoiced {
 const issue = 'invoice:invoice:issue'
 const void_ = 'invoice:invoice:void'
 
-// In the order each guard tries them: the first that refuses says why.
-export const rules = [
-  rule<Invoiced>({
-    on: [issue, void_],
-    when: (s) => s.id.exists(),
-    refuse: { reason: 'no such invoice', fix: 'Name an invoice the coop holds.' },
-  }),
+// That the payload names an invoice: the first rule of each guard.
+const there = rule<Invoiced>({
+  on: [issue, void_],
+  when: (s) => s.id.exists(),
+  refuse: { reason: 'no such invoice', fix: 'Name an invoice the coop holds.' },
+})
+
+// `invoice.numbered`'s rules, in the order it tries them: the first that
+// refuses says why.
+export const numbered: Declared[] = [
+  there,
   rule<Invoiced>({
     on: issue,
     when: (s) => s.issued.eq(s.today),
@@ -52,6 +56,24 @@ export const rules = [
     sqlOnly: 'several records: the earlier numbers of its series and their days',
     refuse: { reason: 'the invoice is dated before an earlier number of its series', fix: 'Issue it on or after the day of the number before it.' },
   }),
+]
+
+// `invoice.identified`'s, a second guard on issue: the invoice there,
+// and every mention it prints, none blank.
+export const identified: Declared[] = [
+  there,
+  rule({
+    on: issue,
+    sqlOnly: 'a mention is blank by a pattern match the builder has no term for, and the seller\'s VAT number is due by the invoice\'s lines, several records',
+    refuse: { reason: 'the invoice does not issue without each mention it prints', fix: 'Have the assembly adopt particulars marking each.' },
+  }),
+]
+
+// Every rule of invoice's guards: `numbered`'s, `identified`'s, which
+// each names as its own on issue, and `invoice.voids`'.
+export const rules: Declared[] = [
+  ...numbered,
+  ...identified.filter((r) => !numbered.includes(r)),
   rule<Invoiced>({
     on: void_,
     when: (s) => s.voided.eq(s.today),

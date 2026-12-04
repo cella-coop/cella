@@ -641,6 +641,52 @@ once, and Cella writes the decide and evolve that move between them and
 the SQL that holds them, so a lifecycle is enforced twice as any rule
 is.
 
+A slice declares it in its models' `status.ts`, with `lifecycle` from
+core's models library: the column it is, `<table>.<column>`, its
+statuses in order, each in one of the kit's five categories, and its
+moves, each command that moves the record by its id, with the statuses
+it moves from, the one it moves to and, where it keeps one, the field
+it sets to the write's day.
+
+```ts
+// bill/core/ts/src/models/status.ts
+export const status = lifecycle({
+  column: 'bill.status',
+  states: [
+    { value: 'recorded', category: 'unstarted' },
+    { value: 'approved', category: 'started' },
+    { value: 'paid', category: 'completed' },
+  ],
+  moves: {
+    'bill:bill:approve': { from: ['recorded'], to: 'approved', stamp: 'approved' },
+    'bill:bill:pay': { from: ['approved'], to: 'paid', stamp: 'paid' },
+  },
+}) satisfies Lifecycle
+```
+
+The command that makes the record is no move: the record begins in its
+first status, which its column's `DEFAULT` names. From the declaration,
+the lifecycle gives:
+
+| | |
+|---|---|
+| `before` | a rule per move over the record before the write: it is in a status the command moves from. Decide previews by it. |
+| `after(op)` | the rule a move implies over the record as the write leaves it: it is in the status the command moves to, and its stamp is the write's day (`today`). The slice places it among its rules, and its guard's `WHEN` is it compiled. |
+| `step(record, op, day)` | the evolve step: the record in the status it moves to, its stamp the day, refused where it is in none the command moves from. A slice's evolve calls it, and keeps the rest of what an event changes. |
+| `allows(from, to)` | whether a move leads from one status to the other. |
+| the kit | its column and states, a `Lifecycle` the board and the pills draw. |
+
+Its SQL is core db's to write (`lifecycleSql`): the column's `CHECK`,
+its statuses listed in order, and the transition its trigger refuses
+outside, `(OLD.status, NEW.status) NOT IN ((from, to), …)`, one pair per
+status a move leads from. Conformance holds them: `lifecycleUnheld`
+finds both, token for token, in the slice's migrations; and
+`lifecycleDisagreeing` has Postgres judge every pair of statuses, and
+one no lifecycle declares, by the `CHECK` and the transition, as the
+lifecycle's `before` rules and its states judge them in TypeScript.
+`cella check feats` holds its states equal to the column's `CHECK`, as
+for any status. Bill's lifecycle is the first so declared.
+
 ### The notary and the log
 
 The notary is the only path that appends to the log: one append is one

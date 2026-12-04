@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -85,6 +85,18 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 - `meeting_membership.records`, on `meeting-membership:attendance:record`:
   the member recorded is seated in the meeting's circle on its day; any
   other member marks themselves, as a guest.
+
+Each guard's conditions are meeting-membership's rules, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a member marks
+themselves alone, the meeting is there, and an agenda's write has an
+actor. Whether one holds
+a seat in the meeting's circle reads its seats, several records, and
+is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists each guard
+with the columns its rules read, and `ts/_tests/conformance.test.ts`
+(`cella test conformance meeting-membership`) holds each guard's
+`WHEN`s equal to its rules compiled, and refusing and allowing as
+`decide` does over generated states.
 
 Quorum is a reading, not a refusal: a meeting held without it is held,
 and reads as inquorate; what it decides is the motions' own guards.

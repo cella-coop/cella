@@ -18,7 +18,6 @@ import { fileURLToPath } from 'node:url'
 export const pending = new Set([
   'account-membership-payslip-transaction',
   'account-membership-returns-transaction',
-  'account-motion',
   'employment-membership',
 ])
 

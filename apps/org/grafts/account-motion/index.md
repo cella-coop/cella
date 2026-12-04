@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-11-06
+updated = 2026-12-04
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the
@@ -75,6 +75,18 @@ The app role and the guards role may use the schema.
   excluding the member whose capital is withdrawn, or the `holder`
   whose accounts are frozen; one that excluded someone else is refused,
   `<motion> does not exclude <member>`.
+
+Each guard's conditions are account-motion's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+cited motion is there. Whether it admitted or excluded the member, or
+adopted the rule the terms copy, reads its actions, several records, and
+is `sqlOnly`; so are `asks` and `subscribes` whole, which read every
+action a motion asks and are no `SELECT CASE`. The driver,
+`ts/src/drivers/rules.ts`, lists each guard the graft registers, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+account-motion`) holds each guard's `WHEN`s equal to its rules compiled,
+and refusing and allowing as `decide` does over generated states.
 
 ## Reaction
 

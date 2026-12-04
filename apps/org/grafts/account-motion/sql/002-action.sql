@@ -5,6 +5,10 @@ SELECT motion.register_cite('account:capital:subscribe', 'admit-member', 'accoun
 SELECT motion.register_cite('account:capital:withdraw', 'exclude-member', 'account-motion');
 SELECT motion.register_cite('account:account:freeze', 'exclude-member', 'account-motion');
 
+-- Each guard's WHENs are account-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- account:capital:subscribe — the cited motion carries an action
 -- admitting the member who subscribes, as the motion feat records it.
 CREATE FUNCTION account_motion.admits(payload jsonb) RETURNS text

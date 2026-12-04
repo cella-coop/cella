@@ -1,5 +1,10 @@
 CREATE SCHEMA account_motion;
 
+-- Each guard's WHENs are account-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and `asks` and
+-- `subscribes`, no SELECT CASE over what a motion asks, SQL's alone;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- motion:motion:propose — each rule the motion would adopt that marks a
 -- value of the account feat's is sound capital terms
 -- (`account.terms_flaw`) and replaces the rule of the latest terms, those

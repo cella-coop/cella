@@ -10,7 +10,10 @@ import { status } from './status.ts'
 // moved, as an admission of a member admitted already or an ending of one
 // who stands so already (`017-folds.sql`). The folds stay the authority:
 // its test holds a log folded by them and replayed by this evolve equal,
-// membership by membership.
+// membership by membership. It reads membership's own commands alone:
+// shares an extender credits (`membership.fold_credit`, as
+// returns:part:employ's fold calls it) are its graft's, so a log holding
+// such entries replays equal only once that graft's evolve does its part.
 
 // An entry of the log, as evolve reads it.
 export interface Entry {

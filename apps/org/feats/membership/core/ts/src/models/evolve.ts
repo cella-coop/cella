@@ -10,10 +10,12 @@ import { status } from './status.ts'
 // moved, as an admission of a member admitted already or an ending of one
 // who stands so already (`017-folds.sql`). The folds stay the authority:
 // its test holds a log folded by them and replayed by this evolve equal,
-// membership by membership. It reads membership's own commands alone:
-// shares an extender credits (`membership.fold_credit`, as
-// returns:part:employ's fold calls it) are its graft's, so a log holding
-// such entries replays equal only once that graft's evolve does its part.
+// membership by membership, as every e2e scenario folded holds its log
+// (`_e2e/fold.ts`). It reads membership's own commands alone: shares an
+// extender credits (`membership.fold_credit`, as returns:part:employ's
+// fold calls it) are its graft's, so a log holding such entries replays
+// equal only once that graft's evolve does its part, and the scenarios
+// leave those members' shares out until then.
 
 // An entry of the log, as evolve reads it.
 export interface Entry {
@@ -120,11 +122,37 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
 }
 
-// The memberships a log's entries make, in order, each event evolved on
-// the membership it names.
+// The memberships the log's founding, its first entry, carries, as
+// evolve holds them, each as `membership.member` held it but its circle;
+// none for any other entry.
+export function carried(entry: Entry): Evolved[] {
+  if (entry.n !== 1) {
+    return []
+  }
+  const tables = (entry.payload.carried as { tables?: { table: string; rows: Record<string, unknown>[] }[] } | undefined)?.tables ?? []
+  const day = (v: unknown) => (v === null || v === undefined ? null : String(v))
+  return (tables.find((t) => t.table === 'membership.member')?.rows ?? []).map((r) => ({
+    address: String(r.address),
+    status: r.status as Status,
+    since: day(r.since),
+    shares: Number(r.shares),
+    invited: day(r.invited),
+    applied: day(r.applied),
+    suspended: day(r.suspended),
+    reinstated: day(r.reinstated),
+    exited: day(r.exited),
+    exit: (r.exit ?? null) as Evolved['exit'],
+  }))
+}
+
+// The memberships a log's settled entries make, in order: from the rows
+// its founding carried, each event evolved on the membership it names.
 export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
+    for (const row of carried(entry)) {
+      state.set(row.address, row)
+    }
     const e = event(entry)
     if (e) {
       state.set(e.member, evolve(state.get(e.member) ?? null, e))

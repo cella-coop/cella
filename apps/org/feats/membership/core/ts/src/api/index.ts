@@ -4,5 +4,6 @@
 export { accept, admit, admitting, applying, crediting, erase, exclude, invite, inviting, link, reinstate, suspend, withdraw } from '../handlers/index.ts'
 export { first, invitation, links, member, memberships } from '../drivers/member.ts'
 export { inbox } from '../drivers/inbox.ts'
+export { against } from '../drivers/replay.ts'
 export { slice } from './slice.ts'
 export * as seats from './seats.ts'

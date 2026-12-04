@@ -5,7 +5,8 @@
 // moves a membership by its lifecycle's step, refusing a move from a
 // status not its as the trigger refuses it, leaves alone one a settled
 // write could not have moved, as its fold does, and refuses an
-// invitation of someone there and an event on someone not. Run by
+// invitation of someone there and an event on someone not; replay starts
+// from the memberships the founding carried. Run by
 // `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
@@ -106,4 +107,18 @@ test('evolve moves a membership by its lifecycle\'s step, refusing a move from a
 test('evolve refuses an invitation of someone there, and an event on someone not', () => {
   assert.throws(() => replay([entry(1, 'invite', ana, '2041-02-01'), entry(2, 'invite', ana, '2041-02-02')]), /entry 2 invites ana@evolved.example, who is there already/)
   assert.throws(() => evolve(null, { type: 'admitted', n: 9, member: bo, day: '2041-02-03', shares: 1 }), /entry 9 has bo@evolved.example admitted, whom no invitation made/)
+})
+
+test('replay starts from the memberships the founding carried', () => {
+  const row = {
+    circle: 'assembly', address: ana, status: 'active', since: '2041-01-10', shares: 4, invited: '2041-01-05', applied: null,
+    suspended: null, reinstated: null, exited: null, exit: null,
+  }
+  const founding: Entry = {
+    n: 1, op: 'membership-motion:scope:found', actor: ana, date: '2041-02-01',
+    payload: { carried: { tables: [{ table: 'membership.member', rows: [row] }] } },
+  }
+  const state = replay([founding, entry(2, 'suspend', ana, '2041-02-07')])
+  const { circle: _, ...held } = row
+  assert.deepEqual(state.get(ana), { ...held, status: 'suspended', suspended: '2041-02-07' })
 })

@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-03
+updated = 2026-12-04
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -87,6 +87,19 @@ that approved the split, which `motion-returns` checks.
   and the journal: the guard needs no membership. That the rate is
   within art. 14's ceiling, the TMO plus
   two points, is not checked: the TMO is not known here.
+
+The employ guard's conditions are this graft's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+the order above: the part buys shares, the write credited them, as the
+split gives, to an open capital account of the member's. Whether the
+entry posts exactly those lines reads its lines, several records, and is
+`sqlOnly`, as is `interest` whole, which reads the distribution's
+portions and the journal's capital. The driver, `ts/src/drivers/rules.ts`,
+lists both guards, and `ts/_tests/conformance.test.ts` (`cella test
+conformance account-membership-returns-transaction`) holds the employ
+guard's `WHEN`s equal to its rules compiled, and refusing and allowing as
+`decide` does over generated states.
 
 ## Folds
 

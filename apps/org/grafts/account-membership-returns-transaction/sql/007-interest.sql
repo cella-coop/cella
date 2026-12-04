@@ -1,3 +1,7 @@
+-- Its WHEN reads the distribution's portions and the journal's capital,
+-- several records, so the guard is SQL's alone, listed sqlOnly by the
+-- driver, ts/src/drivers/rules.ts.
+
 -- returns:distribution:approve — the interest on capital comes to no
 -- more than the rate `account_returns.rate` gives its year of the
 -- members' capital (loi n° 47-1775 du 10 septembre 1947, art. 14), to the

@@ -41,6 +41,10 @@ REVOKE EXECUTE ON FUNCTION account_membership_returns_transaction.employable(tex
 GRANT EXECUTE ON FUNCTION account_membership_returns_transaction.employable(text) TO cella_app;
 COMMENT ON FUNCTION account_membership_returns_transaction.employable(text) IS 'audience: shared by ref: who a distributed split credits, for whoever reads the distribution';
 
+-- Its WHENs are account-membership-returns-transaction's rules,
+-- ts/src/models/rules.ts, compiled by its driver, but those it marks
+-- sqlOnly; ts/_tests/conformance.test.ts holds them equal.
+
 -- returns:part:employ — the member's part of the distribution buys
 -- shares, as account_membership_returns.split gives on the verdict date;
 -- this write made their one credit, of exactly those shares at that value,
@@ -56,9 +60,9 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN s.worker IS NULL THEN coalesce(x.member, 'no one') || '''s part of ' || coalesce(x.distribution, 'no distribution') || ' buys no shares'
     WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited ' || x.member || ' no shares of ' || x.distribution
-    WHEN (c.shares, cella.minor(c.amount)::numeric, c.until) IS DISTINCT FROM (s.shares, s.capital::numeric, s.until)
+    WHEN c.shares IS DISTINCT FROM s.shares OR cella.minor(c.amount)::numeric IS DISTINCT FROM s.capital::numeric OR c.until IS DISTINCT FROM s.until
       THEN x.distribution || ' does not employ in shares what its terms give ' || x.member
-    WHEN NOT EXISTS (SELECT FROM account.account a WHERE a.code = c.account AND a.holder = x.member AND a.parent = '1013' AND NOT a.frozen)
+    WHEN a.code IS NULL OR a.holder IS DISTINCT FROM x.member OR a.parent IS DISTINCT FROM '1013' OR a.frozen IS DISTINCT FROM FALSE
       THEN c.account || ' is no open capital account of ' || x.member
     WHEN EXISTS (
       (SELECT '424'::text AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
@@ -74,7 +78,8 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_returns.split s ON s.distribution = x.distribution AND s.worker = x.member AND s.shares > 0
-  LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = x.distribution AND c.member = x.member;
+  LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = x.distribution AND c.member = x.member
+  LEFT JOIN account.account a ON a.code = c.account;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

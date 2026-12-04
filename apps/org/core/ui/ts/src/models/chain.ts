@@ -38,6 +38,8 @@ export class Chain<A> {
   #latest = 0
   // The writes made that have not ended yet.
   #open = 0
+  // Whether a write was lost on the way, after which none is sent.
+  #barred = false
   readonly #answers: Answers<A>
   readonly #shown: (why: { action: string; reason: string } | null) => void
 
@@ -46,6 +48,12 @@ export class Chain<A> {
   constructor(answers: Answers<A>, shown: (why: { action: string; reason: string } | null) => void) {
     this.#answers = answers
     this.#shown = shown
+  }
+
+  // Whether a write sent now would wait on the chain: one made on it
+  // has not ended, or one was lost on the way, after which none is sent.
+  get holding(): boolean {
+    return this.#open > 0 || this.#barred
   }
 
   // The next write on the record, `action`: its post guarded (`posting`),
@@ -68,6 +76,9 @@ export class Chain<A> {
         end(l)
         if (--this.#open === 0 && !l.lost) {
           this.#last = Promise.resolve(standing)
+        }
+        if (l.lost) {
+          this.#barred = true
         }
       }
     }

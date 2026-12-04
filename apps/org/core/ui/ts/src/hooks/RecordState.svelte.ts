@@ -114,18 +114,22 @@ export class RecordState {
     return null
   }
 
-  // A write `action` no part predicts, made on a record whose predicted
-  // writes are under way: it joins the chain of each part that is writing,
-  // so it is sent only once every write before it stood, as a form the
-  // prediction shows is answered by the write that drew it, and is not
-  // sent where one did not stand. Null where no predicted write is under
-  // way, and the write is posted as any other.
+  // A write `action` no part predicts, made while a part's chain holds,
+  // a write on it not yet ended or one lost on the way: it joins each such
+  // chain, so it is sent only once every write before it stood, as a form
+  // the prediction draws is answered by the write that drew it, and is
+  // not sent where one did not. Null where no chain holds, and the write
+  // is posted as any other; a reason the record kept for an earlier
+  // `action` that did not stand is dropped then, since it is made again.
   after(action: string): { posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
-    const chains = (this.#read() ?? []).flatMap((p) => {
-      const held = this.#held[p.at]
-      return held?.intent.writing ? [held.chain.next(action)] : []
-    })
+    const parts = (this.#read() ?? []).flatMap((p) => (this.#held[p.at] ? [this.#held[p.at]] : []))
+    const chains = parts.filter((h) => h.chain.holding).map((h) => h.chain.next(action))
     if (chains.length === 0) {
+      for (const held of parts) {
+        if (held.why?.action === action) {
+          held.why = null
+        }
+      }
       return null
     }
     return {

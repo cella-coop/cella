@@ -1,0 +1,165 @@
+// A record's writes as its page predicts them, part by part
+// (`RecordState`): a write is predicted by the part whose page predicts
+// it, an extension's over its own data; a write no part predicts, made
+// while a part's chain holds, is sent only once the writes before it
+// stood, and never where one did not or one was lost on the way; made
+// again once the chain is done, it is sent at once and the reason kept
+// for it is dropped; another record's address holds nothing of this one.
+// Run by `cella test slice ui`.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { failed, took, type Answer } from '../src/post.ts'
+
+// The runes as plain values: the chain is what is tested, not what draws it.
+Object.assign(globalThis, { $state: Object.assign(<T>(v: T) => v, { raw: <T>(v: T) => v }) })
+const { RecordState } = await import('../src/hooks/RecordState.svelte.ts')
+
+type Member = { status: string }
+const stood: Answer = { status: 200, done: { state: 'settled' } } as Answer
+const refused = (reason: string): Answer => failed(409, reason, 'refused')
+
+// A person's page, its owner predicting nothing and membership, its
+// extension, predicting Withdraw over its own data.
+function page(at = 'people/ines') {
+  const parts = [
+    { at, item: { name: 'Ines' }, intends: () => null },
+    {
+      at: `${at}#membership`,
+      item: { status: 'active' } as Member,
+      intends: (action: string, data: Member) => (action === 'withdraw' && data.status === 'active' ? { status: 'exited' } : null),
+    },
+  ]
+  return { parts, record: new RecordState(() => parts) }
+}
+
+// A post the test answers when it likes, and whether it was sent.
+function post() {
+  let answer: (a: Answer) => void = () => {}
+  const p = { sent: false, answer: (a: Answer) => answer(a), run: () => ((p.sent = true), new Promise<Answer>((done) => (answer = done))) }
+  return p
+}
+
+// A predicted write made as `Form` makes one: its intent started, its
+// post guarded by the chain, its answer settling the intent and the chain.
+function predict(record: InstanceType<typeof RecordState>, action: string) {
+  const p = record.intends(action, 'ines@example')
+  assert.ok(p, `${action} is predicted`)
+  const n = p.intent.intent.start(p.value)
+  const wire = post()
+  const done = p.posting(wire.run)().then(async (a) => {
+    p.intent.intent.settle(n, took(a) ? null : 'refused')
+    await p.finish(a)
+    return a
+  })
+  return { value: p.value, wire, done }
+}
+
+// An unpredicted write made as `Form` makes one: behind the chain where it
+// holds, else at once.
+function unpredicted(record: InstanceType<typeof RecordState>, action: string) {
+  const behind = record.after(action)
+  const wire = post()
+  const done = (behind ? behind.posting(wire.run)() : wire.run()).then(async (a) => {
+    await behind?.finish(a)
+    return a
+  })
+  return { behind, wire, done }
+}
+
+const tick = () => new Promise((done) => setTimeout(done, 0))
+
+test("an extension's write is predicted over its own data, the owner's untouched", async () => {
+  const { parts, record } = page()
+  const w = predict(record, 'withdraw')
+  assert.deepEqual(w.value, { status: 'exited' })
+  assert.deepEqual(record.shown(parts[1].at, parts[1].item), { status: 'exited' }, 'membership is drawn intended')
+  assert.equal(record.shown(parts[0].at, parts[0].item), parts[0].item, "the person is drawn as read")
+  assert.ok(record.writing(), 'a part of the record is writing')
+  assert.equal(record.intends('rename', 'ines@example'), null, 'a write no part predicts')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  assert.equal(record.writing(), false)
+})
+
+test('an unpredicted write waits behind a predicted one, and stays in the chain while it flies after the prediction settled', async () => {
+  const { record } = page()
+  const w = predict(record, 'withdraw')
+  const erase = unpredicted(record, 'erase')
+  assert.ok(erase.behind, 'Erase joins the chain')
+  await tick()
+  assert.equal(w.wire.sent, true)
+  assert.equal(erase.wire.sent, false, 'Erase waits behind Withdraw')
+  w.wire.answer(stood)
+  await w.done
+  await tick()
+  assert.equal(erase.wire.sent, true, 'sent once Withdraw stood')
+  assert.equal(record.writing(), false, 'the prediction has settled')
+  const again = unpredicted(record, 'note')
+  assert.ok(again.behind, 'a write made while Erase flies still waits on the chain')
+  await tick()
+  assert.equal(again.wire.sent, false)
+  erase.wire.answer(stood)
+  await erase.done
+  await tick()
+  assert.equal(again.wire.sent, true)
+  again.wire.answer(stood)
+  await again.done
+})
+
+test('refused, a predicted write takes the unpredicted one behind it with it, never sent', async () => {
+  const { record } = page()
+  const w = predict(record, 'withdraw')
+  const erase = unpredicted(record, 'erase')
+  await tick()
+  w.wire.answer(refused('the membership is not yours to end'))
+  await w.done
+  const a = await erase.done
+  assert.equal(erase.wire.sent, false, 'Erase never left')
+  assert.match(String((a as { done?: { reason?: string } }).done?.reason ?? ''), /not yours to end/)
+  assert.equal(record.refused('withdraw'), 'the membership is not yours to end', "Withdraw's form says why")
+})
+
+test("an unpredicted write's reason is dropped when it is made again with the chain done, and sent at once", async () => {
+  const { record } = page()
+  const w = predict(record, 'withdraw')
+  const erase = unpredicted(record, 'erase')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  await tick()
+  erase.wire.answer(refused('the erasure is not of all the data'))
+  await erase.done
+  assert.equal(record.refused('erase'), 'the erasure is not of all the data')
+  const retry = unpredicted(record, 'erase')
+  assert.equal(retry.behind, null, 'the chain is done: sent as any write')
+  assert.equal(record.refused('erase'), null, 'the reason kept for it is dropped')
+  assert.equal(retry.wire.sent, true)
+  retry.wire.answer(stood)
+  await retry.done
+})
+
+test('after a predicted write lost on the way, an unpredicted one is never sent', async () => {
+  const { record } = page()
+  const p = record.intends('withdraw', 'ines@example')!
+  const n = p.intent.intent.start(p.value)
+  const lost = p.posting(() => Promise.reject(new Error('the connection dropped')))
+  await assert.rejects(lost())
+  p.intent.intent.settle(n, 'lost')
+  const erase = unpredicted(record, 'erase')
+  assert.ok(erase.behind, 'the chain still holds after a lost write')
+  await erase.done
+  assert.equal(erase.wire.sent, false, 'nothing more is sent until a reload')
+})
+
+test("another record's address holds nothing of this one's writes", async () => {
+  const one = page('people/ines')
+  const w = predict(one.record, 'withdraw')
+  const other = page('people/sam')
+  assert.equal(other.record.writing(), false)
+  assert.equal(other.record.after('erase'), null)
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+})

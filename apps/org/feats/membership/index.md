@@ -348,10 +348,10 @@ ending of someone who stands so already changing nothing in either;
 evolve refuses a move from a status not its, as the trigger does;
 replay starts from the memberships the founding carried.
 `intended.test.ts`: withdrawing ends the membership a page shows as its
-event evolves it, from active or suspended, its devices untouched; an
-invitation, an application, a link, an erasure, a move its lifecycle
-does not make from the status shown and a page holding no membership
-are predicted by none.
+event evolves it, from active or suspended, its devices untouched; every
+other write, an admission, a suspension or an erasure among them, a
+withdrawal its lifecycle does not make from the status shown and a page
+holding no membership are predicted by none.
 `conformance.test.ts` (`cella test conformance membership`) holds
 each guard's `WHEN`s to its rules, the two agreeing on generated
 states, and `membership.member` to its lifecycle, naming it apart with

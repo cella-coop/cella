@@ -1714,10 +1714,13 @@ not stand shows. Once every write of a chain has ended, the next write,
 predicted from the record as read, starts a chain of its own, so a
 refused write may be made again; after a write lost on the way, whose
 outcome is unknown, none is sent until a reload. A write no part
-predicts, made while a predicted one is under way, joins that part's
-chain all the same (`after`): it is sent only once the writes before
-it stood, as membership's Erase, which the predicted Withdraw draws,
-is sent only once the Withdraw stood, and never where it did not. The header's writes are pending
+predicts, made while a part's chain holds, a write on it not yet ended
+or one lost on the way (`Chain`'s `holding`), joins that chain all the
+same (`after`): it is sent only once the writes before it stood, as
+membership's Erase, which the predicted Withdraw draws, is sent only
+once the Withdraw stood, and never where it did not; made again once
+the chain is done, it is sent at once and the reason kept for it goes
+(`ts/_tests/record.test.ts`). The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
 but expense's, bill's, proposal's and membership's until its slice's evolve runs in the browser, posts its

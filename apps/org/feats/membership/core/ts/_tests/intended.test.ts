@@ -39,11 +39,12 @@ test('withdrawing ends the membership shown as its event evolves it, the page\'s
   assert.equal(intended('withdraw', suspended, sofia)?.member?.status, 'exited')
 })
 
-test('an invitation, an application, a link and an erasure are predicted by none, nor a page holding no membership', () => {
-  for (const action of ['invite', 'apply', 'link', 'erase']) {
+test('every write but Withdraw is predicted by none, an admission, a suspension and an erasure among them, nor a page holding no membership or no data', () => {
+  for (const action of ['invite', 'apply', 'link', 'erase', 'admit', 'suspend', 'reinstate', 'exclude']) {
     assert.equal(intended(action, active, sofia), null, action)
   }
   assert.equal(intended('withdraw', { ...active, member: null }, sofia), null)
+  assert.equal(intended('withdraw', undefined, sofia), null)
 })
 
 test('a move its lifecycle does not make from the status shown is predicted by none, its refusal the answer\'s', () => {

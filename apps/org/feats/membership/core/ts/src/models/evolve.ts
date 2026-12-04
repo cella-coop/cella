@@ -169,16 +169,19 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
 // equality holds equal to the folds. What evolve keeps that the page does
 // not show, an application's day and how the membership ended, stays
 // out, and the rest of the page, its devices and links, stays its own.
-// Null for a page with no membership, for a write that makes no event of
-// a membership it already holds, an invitation, an application, a link
-// or an erasure, and for a move its lifecycle does not make from the
-// status shown, whose refusal the write's answer brings. The server's
-// guard still decides whether the write may be made.
-export function intended(action: string, s: Membership, by: { actor: string; day: string }): Membership | null {
-  const m = s.member
+// The page offers one such write, the member's own Withdraw; every other
+// write, an admission, a suspension or an erasure among them, is
+// predicted by none and shows its result once it settles. Null too for a
+// page with no membership, and for a withdrawal its lifecycle does not
+// make from the status shown, whose refusal the write's answer brings.
+// The server's guard still decides whether the write may be made.
+const predicted = new Set(['withdraw'])
+
+export function intended(action: string, s: Membership | undefined, by: { actor: string; day: string }): Membership | null {
+  const m = predicted.has(action) ? s?.member : undefined
   const e = m && event({ n: 0, op: `membership:member:${action}`, actor: by.actor, date: by.day, payload: { member: m.address } })
   const move: Move | undefined = (status.moves as Moves)[`membership:member:${action}`]
-  if (!m || !e || e.type === 'invited' || e.type === 'applied' || (move && !move.from.includes(m.status))) {
+  if (!s || !m || !e || (move && !move.from.includes(m.status))) {
     return null
   }
   const { applied: _, exit: __, ...next } = evolve({ ...m, applied: null, exit: null }, e)

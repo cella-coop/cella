@@ -25,7 +25,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
-  PERFORM account.fold_holding((entry ->> 'n')::bigint, p ->> 'account', '1013', p ->> 'member', p -> 'label');
+  PERFORM account.fold_holding((entry ->> 'n')::bigint, p ->> 'account', account.code('paid-capital'), p ->> 'member', p -> 'label');
   PERFORM account_membership_transaction.fold_posting(entry);
   INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, currency, amount)
   VALUES (p ->> 'member', p ->> 'account', (p ->> 'shares')::integer, p ->> 'entry', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'amount')::bigint));

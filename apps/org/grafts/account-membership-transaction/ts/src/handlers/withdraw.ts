@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { whole, done, plus, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
-import { logged, record } from '@cella/org-transaction/api'
+import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry, Line } from '@cella/org-transaction/models'
 import type { Withdraw, Withdrawn } from '../models/capital.ts'
 
@@ -33,7 +33,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
            SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)::bigint AS cents
            FROM transaction.line l WHERE l.account = a.code
          ) b ON b.cents > 0
-         WHERE a.holder = $1 AND a.parent = '1013'
+         WHERE a.holder = $1 AND a.parent = account.code('paid-capital')
          ORDER BY a.code`,
         [input.member],
       )
@@ -45,13 +45,14 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
       )
       const owed = plus(...held.rows.map((r) => whole(r.cents)))
       const cancelled = whole(rows[0].unpaid ?? 0)
+      const at = await codes(tx, ['capital-repayable', 'capital-unpaid', 'capital-called'])
       const lines: Line[] = [
         ...held.rows.map((r) => ({ account: r.account, side: 'debit' as const, cents: whole(r.cents), person: input.member })),
-        ...(owed > 0 ? [{ account: '4567', side: 'credit' as const, cents: owed, person: input.member }] : []),
+        ...(owed > 0 ? [{ account: at['capital-repayable'], side: 'credit' as const, cents: owed, person: input.member }] : []),
         ...(cancelled > 0
           ? [
-              { account: '1012', side: 'debit' as const, cents: cancelled, person: input.member },
-              { account: '4562', side: 'credit' as const, cents: cancelled, person: input.member },
+              { account: at['capital-unpaid'], side: 'debit' as const, cents: cancelled, person: input.member },
+              { account: at['capital-called'], side: 'credit' as const, cents: cancelled, person: input.member },
             ]
           : []),
       ]

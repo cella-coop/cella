@@ -2,7 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { holding } from '@cella/org-account/api'
-import { logged, record } from '@cella/org-transaction/api'
+import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Subscribe, Subscribed } from '../models/capital.ts'
 
@@ -25,11 +25,12 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string; shares: number; name: string; value: string | null; currency: string; flaw: string | null }>(
+      const { rows } = await tx.query<{ day: string; shares: number; name: string; value: string | null; currency: string; flaw: string | null; parent: string }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day, m.shares, p.name,
                 account_membership.value(cella.verdict_date()) AS value,
                 coalesce((SELECT t.currency FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())), cella.base()) AS currency,
-                account.subscribe_flaw(m.shares, cella.verdict_date()) AS flaw
+                account.subscribe_flaw(m.shares, cella.verdict_date()) AS flaw,
+                account.code('paid-capital') AS parent
          FROM membership.member m JOIN person.person p ON p.address = m.address
          WHERE m.address = $1`,
         [input.member],
@@ -43,13 +44,14 @@ export function subscribing(input: Subscribe): Write<Subscribed> {
       }
       const cents = m.shares * whole(m.value)
       label = `Capital — ${m.name}`
-      const account = await holding(tx, { holder: input.member, parent: '1013', label })
+      const account = await holding(tx, { holder: input.member, parent: m.parent, label })
+      const at = await codes(tx, ['capital-called', 'capital-unpaid'])
       posting = {
         date: m.day,
         label: `Capital subscribed and called, ${account}`,
         lines: [
-          { account: '4562', side: 'debit', cents },
-          { account: '1012', side: 'credit', cents },
+          { account: at['capital-called'], side: 'debit', cents },
+          { account: at['capital-unpaid'], side: 'credit', cents },
         ],
         currency: m.currency,
       }

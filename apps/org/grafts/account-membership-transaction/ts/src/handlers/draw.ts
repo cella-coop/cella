@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
-import { logged, record } from '@cella/org-transaction/api'
+import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Draw, Drawn } from '../models/draw.ts'
 
@@ -27,12 +27,13 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
         [input.member],
       )
       const { day, currency } = rows[0]
+      const at = await codes(tx, ['member-current', 'bank'])
       posting = {
         date: day,
         label: 'Draw on a member’s account',
         lines: [
-          { account: '455', side: 'debit', cents: input.cents, person: input.member },
-          { account: '512', side: 'credit', cents: input.cents, person: input.member },
+          { account: at['member-current'], side: 'debit', cents: input.cents, person: input.member },
+          { account: at.bank, side: 'credit', cents: input.cents, person: input.member },
         ],
         currency,
       }

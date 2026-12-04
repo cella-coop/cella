@@ -63,7 +63,7 @@ RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql IMMUTABLE
 BEGIN ATOMIC
   SELECT x.code, x.side, paying.paid
-  FROM (VALUES ('512', 'debit', 1), ('4562', 'credit', 2), ('1012', 'debit', 3), (paying.capital, 'credit', 4)) x (code, side, n)
+  FROM (VALUES (transaction.code('bank'), 'debit', 1), (transaction.code('capital-called'), 'credit', 2), (transaction.code('capital-unpaid'), 'debit', 3), (paying.capital, 'credit', 4)) x (code, side, n)
   ORDER BY x.n;
 END;
 
@@ -142,7 +142,7 @@ BEGIN ATOMIC
     WHEN EXISTS (SELECT FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.n < x.n AND e.paid IS NULL)
       THEN x.member || '''s repayment ' || (SELECT min(e.n) FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL) || ' comes first'
     WHEN (
-      SELECT count(*) FILTER (WHERE NOT ((l.account = '4567' AND l.side = 'debit') OR (l.account = '512' AND l.side = 'credit'))) <> 0
+      SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('capital-repayable') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(r.amount))
       FROM transaction.line l WHERE l.entry = x.entry
     ) THEN coalesce(x.entry, 'the entry') || ' is not ' || x.member || '''s repayment ' || x.n || ' of ' || cella.minor(r.amount)
@@ -193,11 +193,11 @@ BEGIN ATOMIC
       THEN coalesce(x.entry, 'the entry') || ' is not the member''s subscription'
     WHEN s.shares <> m.shares OR cella.minor(s.amount) IS DISTINCT FROM m.shares * cella.minor(t.share)
       THEN 'the subscription is not the member''s ' || m.shares || ' shares at ' || cella.minor(t.share) || ' cents each'
-    WHEN NOT EXISTS (SELECT FROM account.account a WHERE a.code = s.account AND a.holder = m.address AND a.parent = '1013')
-      THEN s.account || ' is no capital account of the member''s under 1013'
+    WHEN NOT EXISTS (SELECT FROM account.account a WHERE a.code = s.account AND a.holder = m.address AND a.parent = account.code('paid-capital'))
+      THEN s.account || ' is no capital account of the member''s under ' || account.code('paid-capital')
     WHEN (
       SELECT count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(s.amount))
-        OR count(*) FILTER (WHERE (l.account = '4562' AND l.side = 'debit') OR (l.account = '1012' AND l.side = 'credit')) <> 2
+        OR count(*) FILTER (WHERE (l.account = transaction.code('capital-called') AND l.side = 'debit') OR (l.account = transaction.code('capital-unpaid') AND l.side = 'credit')) <> 2
       FROM transaction.line l WHERE l.entry = x.entry
     ) THEN x.entry || ' is not a subscription of ' || cella.minor(s.amount) || ' cents: 4562 debited and 1012 credited by it, nothing else'
   END
@@ -231,7 +231,7 @@ BEGIN ATOMIC
       OR coalesce((
         SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
         FROM transaction.line l JOIN account.account a ON a.code = l.account
-        WHERE a.holder = holds.member AND a.parent = '1013'
+        WHERE a.holder = holds.member AND a.parent = account.code('paid-capital')
       ), 0) > 0
     );
 END;
@@ -260,7 +260,7 @@ BEGIN ATOMIC
     WHEN t.id IS NULL THEN 'no terms govern an exit on ' || m.exited
     WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry THEN coalesce(x.entry, 'the entry') || ' is not ' || m.address || '''s withdrawal'
     WHEN EXISTS (
-      SELECT FROM account.account a WHERE a.holder = m.address AND a.parent = '1013' AND coalesce((
+      SELECT FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital') AND coalesce((
         SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END) FROM transaction.line l WHERE l.account = a.code
       ), 0) <> 0
     ) THEN m.address || '''s capital accounts still hold capital after ' || x.entry
@@ -280,12 +280,12 @@ BEGIN ATOMIC
   LEFT JOIN account_membership_transaction.subscription s ON s.member = x.member
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member
   CROSS JOIN LATERAL (
-    SELECT coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '4567' AND l.side = 'credit'), 0) AS owed,
-           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '1012' AND l.side = 'debit'), 0) AS cancelled,
-           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = '4562' AND l.side = 'credit'), 0) AS uncalled,
+    SELECT coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = transaction.code('capital-repayable') AND l.side = 'credit'), 0) AS owed,
+           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = transaction.code('capital-unpaid') AND l.side = 'debit'), 0) AS cancelled,
+           coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.account = transaction.code('capital-called') AND l.side = 'credit'), 0) AS uncalled,
            coalesce(bool_or(NOT (
-             (l.account = '4567' AND l.side = 'credit') OR (l.account = '1012' AND l.side = 'debit') OR (l.account = '4562' AND l.side = 'credit')
-             OR (l.side = 'debit' AND EXISTS (SELECT FROM account.account a WHERE a.code = l.account AND a.holder = x.member AND a.parent = '1013'))
+             (l.account = transaction.code('capital-repayable') AND l.side = 'credit') OR (l.account = transaction.code('capital-unpaid') AND l.side = 'debit') OR (l.account = transaction.code('capital-called') AND l.side = 'credit')
+             OR (l.side = 'debit' AND EXISTS (SELECT FROM account.account a WHERE a.code = l.account AND a.holder = x.member AND a.parent = account.code('paid-capital')))
            )), false) AS other
     FROM transaction.line l WHERE l.entry = x.entry
   ) e;

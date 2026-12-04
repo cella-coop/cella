@@ -29,7 +29,7 @@ BEGIN ATOMIC
       THEN 'a draw of ' || d.amount || ' cents exceeds what is left of ' || x.member || '''s draw limit, '
         || greatest(coalesce(w.allowance, 0) - w.drawn + d.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'
     WHEN (
-      SELECT count(*) FILTER (WHERE NOT ((l.account = '455' AND l.side = 'debit') OR (l.account = '512' AND l.side = 'credit'))) <> 0
+      SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('member-current') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> d.amount)
       FROM transaction.line l WHERE l.entry = x.entry
     ) THEN x.entry || ' is not a draw of ' || d.amount || ' cents: 455 debited and 512 credited by it, nothing else'

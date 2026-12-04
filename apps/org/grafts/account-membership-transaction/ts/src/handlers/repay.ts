@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { whole, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
-import { logged, record } from '@cella/org-transaction/api'
+import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Repaid, Repay } from '../models/capital.ts'
 
@@ -30,12 +30,13 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
       if (cents === null) {
         return { ...input, currency, amount: 0, entry: null }
       }
+      const at = await codes(tx, ['capital-repayable', 'bank'])
       posting = {
         date: day,
         label: `Capital repaid, ${input.n}`,
         lines: [
-          { account: '4567', side: 'debit', cents: whole(cents) },
-          { account: '512', side: 'credit', cents: whole(cents) },
+          { account: at['capital-repayable'], side: 'debit', cents: whole(cents) },
+          { account: at.bank, side: 'credit', cents: whole(cents) },
         ],
         currency,
       }

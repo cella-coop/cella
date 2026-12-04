@@ -10,6 +10,11 @@ the chart (account), the member and the journal (transaction);
 it builds on `account-membership` and `account-transaction`. Declared by
 `account`.
 
+Each line it posts names an account role, its code in the
+jurisdiction's chart from `transaction.code`, and the parent of the
+members' capital accounts its own, `paid-capital`, from `account.code`
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+
 ## Schema
 
 `account_membership_transaction` (`sql/`):

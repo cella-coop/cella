@@ -4,6 +4,10 @@
 DROP TRIGGER whose ON timesheet.entry;
 DROP FUNCTION membership_timesheet.whose();
 
+-- Its WHENs are membership-timesheet's rules, ts/src/models/rules.ts,
+-- compiled by its driver; ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- timesheet:entry:log — whose time an entry is, as the members see it: no
 -- member's who is suspended or has left. A worker logs their own while
 -- employed, member or not, by employment-timesheet's own ops, which this
@@ -13,10 +17,11 @@ DROP FUNCTION membership_timesheet.whose();
 CREATE FUNCTION membership_timesheet.whose(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT p.member || ' is a member suspended or gone: they log no time'
+  SELECT CASE
+    WHEN m.status IN ('suspended', 'exited') THEN p.member || ' is a member suspended or gone: they log no time'
+  END
   FROM (SELECT payload ->> 'member' AS member) p
-  JOIN membership.member m ON m.address = p.member
-  WHERE m.status IN ('suspended', 'exited');
+  LEFT JOIN membership.member m ON m.address = p.member;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

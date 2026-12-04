@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-11-20
+updated = 2026-12-04
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -17,7 +17,16 @@ power covers ([circles](#circles)). Declared by `timesheet`.
 `timesheet:entry:log`: the entry is no member's who is suspended or has
 left. A worker who is no member, as Inès before her admission, is not
 this graft's to judge, and logs by the same write. The graft holds no table,
-no view and no write of its own, and has no client or server package.
+no view and no write of its own.
+
+Its guard's condition is membership-timesheet's rule, declared once
+as data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
+the member's status is neither suspended nor exited. The driver,
+`ts/src/drivers/rules.ts`, lists the guard with the column its rule
+reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
+membership-timesheet`) holds its `WHEN` equal to the rule compiled,
+and refusing and allowing as `decide` does over generated states.
 
 ## Invariants
 

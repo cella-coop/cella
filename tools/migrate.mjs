@@ -232,7 +232,14 @@ async function jurisdiction() {
   if (was && fields.every((k) => (was[k] === null ? null : String(was[k])) === (j[k] === null ? null : String(j[k])))) {
     return
   }
-  if (was && (await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t && (await db.query('SELECT EXISTS (SELECT FROM cella.log) AS e')).rows[0].e) {
+  // A write appending to the log, whether or not it read the record, is
+  // waited on before the log is read, and none appends until this run
+  // commits.
+  const logged = (await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t
+  if (logged) {
+    await db.query('LOCK TABLE cella.log IN SHARE MODE')
+  }
+  if (was && logged && (await db.query('SELECT EXISTS (SELECT FROM cella.log) AS e')).rows[0].e) {
     await fail(`the build names another jurisdiction (${j.country}, ${j.currency}) than this database's (${was.country}, ${was.currency}), whose log holds entries: a coop changes its jurisdiction by a rebuild, \`cella db reset\``)
   }
   try {

@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-11-25
+updated = 2026-12-04
 +++
 
 # Legal forms
@@ -83,6 +83,7 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `extraordinary` | procedure | the extraordinary assembly, which amends the statutes: two thirds of the votes cast, a quorum of half | Code de commerce art. L223-30; loi n° 47-1775 art. 4 |
 | `propose` | mandate | every seat proposes and closes its circle's motions | cella |
 | `discuss` | mandate | every seat discusses its circle's motions | cella |
+| `read` | mandate | every seat reads its own circle's records, so a coop's founders read their assembly's from its founding | cella |
 | `admit-member` | mandate | the assembly admits members, by motion | loi n° 47-1775 art. 7 |
 | `suspend-member` | mandate | the assembly suspends a member, by motion | cella |
 | `exclude-member` | mandate | the assembly excludes a member, by motion | loi n° 47-1775 art. 7; Code de commerce art. L231-6 |

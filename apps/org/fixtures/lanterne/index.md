@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-01
+updated = 2026-12-04
 +++
 
 # Lanterne
@@ -298,7 +298,7 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   motion, `m-2021-001/79` to `/81`, are how Lanterne reads: `The {role:
   participant} role holds {power: read}, to read the records of its
   {scope: own} circle`, and of the `{scope: ag}` circle, the whole
-  coop's; and open books, `The {role: member} role holds {power: read},
+  coop's, the first taking the form's default; and open books, `The {role: member} role holds {power: read},
   to read every circle's records`. Every seat reads its own circle's
   records and the assembly's, and every member every circle's, so Inès,
   employed, no member and seated in Web, Care and Tools, reads Web's expenses and

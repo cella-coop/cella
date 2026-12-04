@@ -11,10 +11,11 @@ CREATE TABLE bill_transaction.posting (
   UNIQUE (bill, event)
 );
 
--- The lines a bill's event posts, for a French SCOP's chart: its approval
--- charges its category by the net and deductible VAT (44566) by the VAT,
--- owed to the supplier (401) in all; its payment settles what is owed them
--- (401) from the bank (512).
+-- The lines a bill's event posts, each role to its code in the
+-- jurisdiction's chart (`transaction.code`): its approval charges its
+-- category by the net and deductible VAT (`vat-deductible`, 44566 in
+-- France) by the VAT, owed to the supplier (`supplier`, 401) in all; its
+-- payment settles what is owed them from the bank (`bank`, 512).
 CREATE FUNCTION bill_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -23,10 +24,10 @@ BEGIN ATOMIC
   FROM bill.bill b
   CROSS JOIN LATERAL (VALUES
     ('charge', b.category, 'debit', cella.minor(b.net)),
-    ('charge', '44566', 'debit', cella.minor(b.vat)),
-    ('charge', '401', 'credit', cella.minor(b.total)),
-    ('payment', '401', 'debit', cella.minor(b.total)),
-    ('payment', '512', 'credit', cella.minor(b.total))
+    ('charge', transaction.code('vat-deductible'), 'debit', cella.minor(b.vat)),
+    ('charge', transaction.code('supplier'), 'credit', cella.minor(b.total)),
+    ('payment', transaction.code('supplier'), 'debit', cella.minor(b.total)),
+    ('payment', transaction.code('bank'), 'credit', cella.minor(b.total))
   ) x (event, account, side, cents)
   WHERE b.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;

@@ -821,6 +821,15 @@ importers:
         specifier: 5.57.2
         version: 5.57.2
 
+  apps/org/grafts/account-returns/ts:
+    dependencies:
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../../core/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../../core/models/ts
+
   apps/org/grafts/account-transaction/ts:
     dependencies:
       '@cella/org-account':

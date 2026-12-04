@@ -19,7 +19,6 @@ export const pending = new Set([
   'account-membership-payslip-transaction',
   'account-membership-returns-transaction',
   'account-motion',
-  'account-returns',
   'account-transaction',
   'bill-transaction',
   'document-meeting',

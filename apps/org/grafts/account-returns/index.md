@@ -1,6 +1,6 @@
 +++
 title = "account-returns"
-updated = 2026-11-23
+updated = 2026-12-04
 +++
 
 A year's surplus is approved only once its books are closed, and its
@@ -15,6 +15,15 @@ shell.
 - `account_returns.closed`, on `returns:distribution:approve`: every
   period of the distribution's year is closed, or the refusal names the
   first one still open.
+
+Its guard reads every period of the distribution's year, several
+records of the account feat's, and is no `SELECT CASE`, so its
+conditions are no rule's: its package, `ts/`, holds account-returns'
+rules, none, and its driver, `ts/src/drivers/rules.ts`, lists the guard
+`sqlOnly` with why ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+`ts/_tests/conformance.test.ts` (`cella test conformance
+account-returns`) holds every guard it registers listed.
 
 ## Reads
 

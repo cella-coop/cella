@@ -463,6 +463,11 @@ BEGIN ATOMIC
   LIMIT 1;
 END;
 
+-- Each guard's WHENs are circle's rules, ts/src/models/rules.ts,
+-- compiled by its driver, a flaw a motion's proposal judges too written
+-- by hand at its place; ts/_tests/conformance.test.ts holds them equal.
+-- `circle.arranged` is SQL's alone: what it reads is several records.
+
 -- circle:feature:arrange and circle:circle:arrange — the layout a holder
 -- of `arrange-features` over the root wrote, at once or by the motion it
 -- cites, is a sound listing of it, judged against what its entry says it
@@ -500,19 +505,20 @@ END;
 CREATE FUNCTION circle.showed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(
-    CASE WHEN jsonb_typeof(payload -> 'shown') IS DISTINCT FROM 'boolean'
-      THEN 'a group is shown or not: say which, shown true or false' END,
-    CASE WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
-      THEN 'a group''s write says whether it was shown before: was true or false' END,
-    circle.row_flaw(payload ->> 'circle', payload ->> 'group'),
-    CASE WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean
+  SELECT CASE
+    WHEN jsonb_typeof(payload -> 'shown') IS DISTINCT FROM 'boolean'
+      THEN 'a group is shown or not: say which, shown true or false'
+    WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
+      THEN 'a group''s write says whether it was shown before: was true or false'
+    WHEN circle.row_flaw(payload ->> 'circle', payload ->> 'group') IS NOT NULL
+      THEN circle.row_flaw(payload ->> 'circle', payload ->> 'group')
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean
       THEN (payload ->> 'circle') || CASE WHEN (payload ->> 'shown')::boolean THEN ' shows ' ELSE ' does not show ' END
-        || (payload ->> 'group') || ' already: show or hide another group' END,
-    CASE WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = payload ->> 'circle' AND s."group" = payload ->> 'group')
-        IS DISTINCT FROM (payload ->> 'shown')::boolean
-      THEN (payload ->> 'circle') || ' does not show ' || (payload ->> 'group') || ' as its entry says' END
-  );
+        || (payload ->> 'group') || ' already: show or hide another group'
+    WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = payload ->> 'circle' AND s."group" = payload ->> 'group')
+        <> (payload ->> 'shown')::boolean
+      THEN (payload ->> 'circle') || ' does not show ' || (payload ->> 'group') || ' as its entry says'
+  END;
 END;
 
 -- circle:item:hide and circle:circle:hide-item — the circle hides the
@@ -522,19 +528,20 @@ END;
 CREATE FUNCTION circle.hid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(
-    CASE WHEN jsonb_typeof(payload -> 'hidden') IS DISTINCT FROM 'boolean'
-      THEN 'a menu item is hidden or not: say which, hidden true or false' END,
-    CASE WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
-      THEN 'a menu item''s write says whether it was hidden before: was true or false' END,
-    circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')),
-    CASE WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean
+  SELECT CASE
+    WHEN jsonb_typeof(payload -> 'hidden') IS DISTINCT FROM 'boolean'
+      THEN 'a menu item is hidden or not: say which, hidden true or false'
+    WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
+      THEN 'a menu item''s write says whether it was hidden before: was true or false'
+    WHEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')) IS NOT NULL
+      THEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', ''))
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean
       THEN (payload ->> 'circle') || CASE WHEN (payload ->> 'hidden')::boolean THEN ' hides ' ELSE ' does not hide ' END
-        || (payload ->> 'item') || ' already: hide or show another menu item' END,
-    CASE WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = payload ->> 'circle' AND h.feat = payload ->> 'item')
-        IS DISTINCT FROM (payload ->> 'hidden')::boolean
-      THEN (payload ->> 'circle') || ' does not hide ' || (payload ->> 'item') || ' as its entry says' END
-  );
+        || (payload ->> 'item') || ' already: hide or show another menu item'
+    WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = payload ->> 'circle' AND h.feat = payload ->> 'item')
+        <> (payload ->> 'hidden')::boolean
+      THEN (payload ->> 'circle') || ' does not hide ' || (payload ->> 'item') || ' as its entry says'
+  END;
 END;
 
 -- A circle's row set as a write gives it: a group shown or not, a menu

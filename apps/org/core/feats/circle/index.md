@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1330,6 +1330,27 @@ The circles' own:
   every one it holds, is refused; so is a write that leaves a mandate
   standing under one that no longer stands, which `circle.revoke`
   revokes with it ([revocation](#revocation)).
+
+Each guard's conditions are circle's rules, declared once as data in
+`ts/src/models/rules.ts` ([guards from
+rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)): a
+row's write, a group shown, a menu item hidden or a feature enabled,
+says its value and what it was, each a boolean, that differ, and leaves
+the circle's row as it says; a view's save names a circle there is, its
+spec an object, and says whether it is published; an install gives its
+feats and what was installed, each a list. A flaw a motion's proposal
+judges too (`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`), an
+install's feats against the catalogue and the coop's installs, and a
+view's collection and name, each a pattern, are rules `sqlOnly`, written
+by hand at their place, so the proposal and the write are judged by one
+SQL. The driver, `ts/src/drivers/rules.ts`, lists each guard circle
+registers, `circle.showed`, `circle.hid`, `circle.enabled_as`,
+`circle.viewed` and `circle.installs` with the columns their rules read,
+and `circle.arranged` and `circle.enabling` `sqlOnly`, each over several
+records and no `SELECT CASE`. `ts/_tests/conformance.test.ts` (`cella
+test conformance circle`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states. `circle.narrows` is the motion feat's to attach.
 
 ## Handlers
 

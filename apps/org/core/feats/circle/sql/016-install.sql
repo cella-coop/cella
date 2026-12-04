@@ -103,6 +103,10 @@ BEGIN ATOMIC
   INSERT INTO circle.installed_feat (feat) SELECT DISTINCT f FROM unnest(install.feats) f ON CONFLICT DO NOTHING;
 END;
 
+-- Its WHENs are circle's rules, ts/src/models/rules.ts, compiled by its
+-- driver, those over several records written by hand at their place;
+-- ts/_tests/conformance.test.ts holds them equal.
+
 -- circle:circle:install — the names its entry carries are sound against
 -- the feats it says were installed before it (`was`, `install_flaw`), its
 -- `feats` those the names name that `was` lacks, and the coop's installs
@@ -111,20 +115,21 @@ END;
 CREATE FUNCTION circle.installs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(
-    CASE WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
-      THEN 'an install says the feats it installs and those installed before it: feats and was, each a list' END,
-    circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))),
-    CASE WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
+  SELECT CASE
+    WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
+      THEN 'an install says the feats it installs and those installed before it: feats and was, each a list'
+    WHEN circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))) IS NOT NULL
+      THEN circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was')))
+    WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
         IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
                                WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
       THEN 'the install of ' || (payload ->> 'names') || ' installs '
         || coalesce((SELECT string_agg(f, ', ' ORDER BY f) FROM circle.named(payload ->> 'names') f
-                     WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say' END,
-    CASE WHEN ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
+                     WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say'
+    WHEN ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
         IS DISTINCT FROM ARRAY(SELECT f FROM (SELECT jsonb_array_elements_text(payload -> 'was') UNION SELECT jsonb_array_elements_text(payload -> 'feats')) x(f) ORDER BY f)
-      THEN 'the coop does not have installed what its entry says was installed, and ' || (payload ->> 'names') END
-  );
+      THEN 'the coop does not have installed what its entry says was installed, and ' || (payload ->> 'names')
+  END;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

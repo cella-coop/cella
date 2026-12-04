@@ -65,6 +65,11 @@ BEGIN ATOMIC
   ORDER BY x.i;
 END;
 
+-- Each guard's WHENs are circle's rules, ts/src/models/rules.ts,
+-- compiled by its driver, a flaw a motion's proposal judges too written
+-- by hand at its place; ts/_tests/conformance.test.ts holds them equal.
+-- `circle.enabling` is SQL's alone: no CASE, on every op with a power.
+
 -- Every op a feat or a graft registers a power for: each feature it
 -- concerns (`circle.concerns`) is enabled in the circle its payload
 -- names. Refused, it names the feature and the circle, what the circle
@@ -129,18 +134,19 @@ END;
 CREATE FUNCTION circle.enabled_as(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(
-    CASE WHEN jsonb_typeof(payload -> 'enabled') IS DISTINCT FROM 'boolean'
-      THEN 'a feature is enabled or not: say which, enabled true or false' END,
-    CASE WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
-      THEN 'a feature''s write says whether it was enabled before: was true or false' END,
-    circle.enable_flaw(payload ->> 'circle', payload ->> 'feature'),
-    CASE WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean
+  SELECT CASE
+    WHEN jsonb_typeof(payload -> 'enabled') IS DISTINCT FROM 'boolean'
+      THEN 'a feature is enabled or not: say which, enabled true or false'
+    WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
+      THEN 'a feature''s write says whether it was enabled before: was true or false'
+    WHEN circle.enable_flaw(payload ->> 'circle', payload ->> 'feature') IS NOT NULL
+      THEN circle.enable_flaw(payload ->> 'circle', payload ->> 'feature')
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean
       THEN (payload ->> 'circle') || CASE WHEN (payload ->> 'enabled')::boolean THEN ' enables ' ELSE ' does not enable ' END
-        || (payload ->> 'feature') || ' already: enable or disable another feature' END,
-    CASE WHEN circle.enabled(payload ->> 'circle', payload ->> 'feature') IS DISTINCT FROM (payload ->> 'enabled')::boolean
-      THEN (payload ->> 'circle') || ' does not enable ' || (payload ->> 'feature') || ' as its entry says' END
-  );
+        || (payload ->> 'feature') || ' already: enable or disable another feature'
+    WHEN circle.enabled(payload ->> 'circle', payload ->> 'feature') <> (payload ->> 'enabled')::boolean
+      THEN (payload ->> 'circle') || ' does not enable ' || (payload ->> 'feature') || ' as its entry says'
+  END;
 END;
 
 -- A circle's row set as a write gives it: a feature enabled or not;

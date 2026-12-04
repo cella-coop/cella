@@ -61,6 +61,7 @@ const near = {
       account: '101301',
       holder: sofia,
       parent: '1013',
+      under: '1013',
       frozen: false,
     } satisfies Employing,
     others: {
@@ -73,6 +74,7 @@ const near = {
       account: [null],
       holder: [null, hugo],
       parent: [null, '1012'],
+      under: ['1012'],
       frozen: [true],
     },
   },

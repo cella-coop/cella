@@ -34,7 +34,7 @@ BEGIN ATOMIC
   WHERE p.distribution = ref AND p.shares > 0
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT circle.reads('{returns}'))::text[]))
     AND NOT EXISTS (SELECT FROM account_membership_returns_transaction.credit c WHERE c.distribution = ref AND c.member = p.worker)
-  ORDER BY (SELECT min(a.code) FROM account.account a WHERE a.holder = p.worker AND a.parent = '1013' AND NOT a.frozen), p.worker;
+  ORDER BY (SELECT min(a.code) FROM account.account a WHERE a.holder = p.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen), p.worker;
 END;
 
 REVOKE EXECUTE ON FUNCTION account_membership_returns_transaction.employable(text) FROM PUBLIC;
@@ -62,17 +62,17 @@ BEGIN ATOMIC
     WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited ' || x.member || ' no shares of ' || x.distribution
     WHEN c.shares IS DISTINCT FROM s.shares OR cella.minor(c.amount)::numeric IS DISTINCT FROM s.capital::numeric OR c.until IS DISTINCT FROM s.until
       THEN x.distribution || ' does not employ in shares what its terms give ' || x.member
-    WHEN a.code IS NULL OR a.holder IS DISTINCT FROM x.member OR a.parent IS DISTINCT FROM '1013' OR a.frozen IS DISTINCT FROM FALSE
+    WHEN a.code IS NULL OR a.holder IS DISTINCT FROM x.member OR a.parent IS DISTINCT FROM account.code('paid-capital') OR a.frozen IS DISTINCT FROM FALSE
       THEN c.account || ' is no open capital account of ' || x.member
     WHEN EXISTS (
-      (SELECT '424'::text AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
+      (SELECT transaction.code('work-share') AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
       EXCEPT ALL
       (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
     ) OR EXISTS (
       (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
       EXCEPT ALL
-      (SELECT '424'::text, 'debit'::text, cella.minor(c.amount)
+      (SELECT transaction.code('work-share'), 'debit'::text, cella.minor(c.amount)
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
     ) THEN x.entry || ' does not post exactly the shares ' || x.member || '''s part buys: 424 debited and their capital account credited'
   END

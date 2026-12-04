@@ -23,7 +23,7 @@ export async function employed(db: Db, statement: string): Promise<Employed | nu
          OVER (ORDER BY e.date, l.entry, l.n) AS balance
      FROM transaction.line l
      JOIN transaction.entry e ON e.id = l.entry
-     JOIN account.account a ON a.code = l.account AND a.parent = '1013' AND a.holder = $1
+     JOIN account.account a ON a.code = l.account AND a.parent = account.code('paid-capital') AND a.holder = $1
      ORDER BY e.date, l.entry, l.n`,
     [s.worker],
   )

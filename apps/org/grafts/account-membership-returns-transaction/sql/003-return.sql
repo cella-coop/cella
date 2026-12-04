@@ -24,7 +24,7 @@ BEGIN ATOMIC
          (SELECT coalesce(sum(c.subscribed), 0) FROM account_membership.capital c WHERE c.status = 'active')::numeric,
          (SELECT coalesce(sum(c.subscribed), 0) FROM account_membership.capital c
           WHERE c.status = 'active' AND EXISTS (SELECT FROM returns.statement s WHERE s.distribution = a.id AND s.worker = c.member))::numeric,
-         coalesce((SELECT -b.balance FROM account_transaction.balance b WHERE b.code = '1061'), 0)::numeric,
+         coalesce((SELECT -b.balance FROM account_transaction.balance b WHERE b.code = transaction.code('legal-reserve')), 0)::numeric,
          returns_transaction.highest()::numeric
   FROM returns.distribution a
   WHERE a.id = federation.ref AND a.distributed IS NOT NULL;

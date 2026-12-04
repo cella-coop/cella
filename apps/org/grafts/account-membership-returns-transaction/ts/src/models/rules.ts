@@ -33,6 +33,9 @@ export interface Employing {
   account: string | null
   holder: string | null
   parent: string | null
+  // The code of the parent every member's capital account sits under, in
+  // the jurisdiction's chart (`account.code('paid-capital')`).
+  under: string | null
   frozen: boolean | null
 }
 
@@ -57,12 +60,12 @@ export const rules = [
   }),
   rule<Employing>({
     on: employ,
-    when: (s) => s.account.exists().and(s.holder.eq(s.member)).and(s.parent.eq('1013')).and(s.frozen.eq(false)),
-    refuse: { reason: 'the account is no open capital account of the member', fix: 'Credit their capital account under 1013, not frozen.' },
+    when: (s) => s.account.exists().and(s.holder.eq(s.member)).and(s.parent.eq(s.under)).and(s.frozen.eq(false)),
+    refuse: { reason: 'the account is no open capital account of the member', fix: 'Credit their capital account under the members\' paid capital, not frozen.' },
   }),
   rule({
     on: employ,
-    sqlOnly: 'several records: the entry\'s lines, against 424 debited and the capital account credited',
-    refuse: { reason: 'the entry does not post exactly the shares the part buys', fix: 'Post 424 debited and their capital account credited, and no other line.' },
+    sqlOnly: 'several records: the entry\'s lines, against the work share debited and the capital account credited',
+    refuse: { reason: 'the entry does not post exactly the shares the part buys', fix: 'Post the work share owed debited and their capital account credited, and no other line.' },
   }),
 ]

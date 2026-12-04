@@ -21,6 +21,7 @@ const employed: Columns<Employing> = {
   account: { sql: 'a.code' },
   holder: { sql: 'a.holder' },
   parent: { sql: 'a.parent' },
+  under: { sql: "account.code('paid-capital')" },
   frozen: { sql: 'a.frozen' },
 }
 

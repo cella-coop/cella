@@ -14,6 +14,11 @@ builds on `account-membership-returns` for the split and
 `returns-transaction` for the distribution's entry. Declared by
 `returns`.
 
+Each line it posts names an account role, its code in the
+jurisdiction's chart from `transaction.code`, and the parent of the
+members' capital accounts its own, `paid-capital`, from `account.code`
+([account roles](../../../../_corpus/doc/architecture.md#account-roles)); the codes below are France's, Lanterne's.
+
 ## Schema
 
 `account_membership_returns_transaction` (`sql/`):

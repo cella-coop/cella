@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -73,6 +73,18 @@ An import run keeps a body, its free-form discussion, a Loro snapshot of core bo
 - `import.records`, on `import:run:record`: the run is the actor's on the
   verdict date, with the kind, the dry run and the counts the write names.
 - The table checks that the counts add up to the lines.
+
+The conditions of `import.records` are import's rules, declared once as
+data in `core/ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
+that order: the run is there, the write recorded it, by its actor on its
+day, and it is the run the write names. The driver,
+`core/ts/src/drivers/rules.ts`, lists each guard import registers,
+`import.records` with the columns its rules read and its body's three
+`sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+conformance import`) holds the guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Schema
 

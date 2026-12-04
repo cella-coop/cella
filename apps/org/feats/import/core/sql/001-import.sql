@@ -24,6 +24,10 @@ CREATE TABLE import.run (
 
 COMMENT ON COLUMN import.run.name IS 'not personal: the name the imported file was uploaded under, such as members.csv';
 
+-- Each WHEN of import.records is import's rules, core/ts/src/models/rules.ts,
+-- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
+-- equal.
+
 -- import:run:record — the write recorded the run it names, as the actor
 -- on the verdict date, with the counts it names.
 CREATE FUNCTION import.records(payload jsonb) RETURNS text
@@ -32,7 +36,9 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN r.id IS NULL THEN 'no run ' || coalesce(x.run, 'is named')
     WHEN r.actor IS DISTINCT FROM cella.actor() OR r.day IS DISTINCT FROM cella.verdict_date() THEN r.id || ' was not recorded by this write'
-    WHEN (r.kind, r.dry, r.settled, r.refused) IS DISTINCT FROM (x.kind, x.dry, x.settled, x.refused) THEN r.id || ' is not the run the write names'
+    WHEN r.kind IS DISTINCT FROM x.kind OR r.dry IS DISTINCT FROM x.dry OR r.settled IS DISTINCT FROM x.settled
+      OR r.refused IS DISTINCT FROM x.refused
+      THEN r.id || ' is not the run the write names'
   END
   FROM (
     SELECT payload ->> 'run' AS run, payload ->> 'kind' AS kind, (payload ->> 'dry')::boolean AS dry,

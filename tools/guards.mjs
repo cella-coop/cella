@@ -41,7 +41,6 @@ export const pending = new Set([
   'import',
   'meeting',
   'meeting-membership',
-  'membership-motion',
   'membership-project',
   'membership-task',
   'membership-timesheet',

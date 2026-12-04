@@ -29,6 +29,12 @@ FROM membership_motion.action a
 JOIN motion.motion d ON d.id = a.motion
 WHERE a.kind = 'admit';
 
+-- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
+-- write citing a motion that has not carried is the motion feat's to
+-- refuse, so each WHEN of such a guard holds only where it has.
+
 -- circle:seat:add — the seat is one the cited motion gives,
 -- to an active member, from the verdict date, where they held no such
 -- seat before.
@@ -64,11 +70,10 @@ CREATE FUNCTION membership_motion.unseats(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN s.id IS NULL THEN 'no seat ' || coalesce(p.member, 'of no one') || ' holds in ' || coalesce(p.circle, 'no circle')
-    WHEN s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.member, 'of no one') || ' holds in ' || coalesce(p.circle, 'no circle')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'unseat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
     ) THEN d.id || ' does not end ' || s.member || '''s seat in ' || s.circle
@@ -163,16 +168,15 @@ CREATE FUNCTION membership_motion.seats_role(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN s.id IS NULL OR s.role IS NULL THEN 'no seat of a role ' || coalesce(p.seat::text, 'is named')
-    WHEN s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.role IS NULL) THEN 'no seat of a role ' || coalesce(p.seat::text, 'is named')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL)
       THEN 'seat ' || s.id || ' was not added by this write'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.action m
       WHERE m.motion = d.id AND m.kind = 'seat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
     ) THEN d.id || ' does not seat the ' || s.role || ' role in ' || s.circle
-    ELSE membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id)
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE THEN membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id)
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.member s ON s.id = p.seat
@@ -185,12 +189,11 @@ CREATE FUNCTION membership_motion.unseats_role(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN s.id IS NULL OR s.role IS NULL
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.role IS NULL)
       THEN 'the ' || coalesce(p.role, 'no') || ' role holds no seat in ' || coalesce(p.circle, 'no circle') || ' to end'
-    WHEN s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.action m
       WHERE m.motion = d.id AND m.kind = 'unseat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
     ) THEN d.id || ' does not end the ' || s.role || ' role''s seat in ' || s.circle
@@ -214,16 +217,15 @@ CREATE FUNCTION membership_motion.creates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN c.id IS NULL THEN 'no circle ' || coalesce(p.circle, 'is named')
-    WHEN c.assembly THEN c.id || ' is the assembly, which the founding makes'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.id IS NULL THEN 'no circle ' || coalesce(p.circle, 'is named')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.assembly = TRUE THEN c.id || ' is the assembly, which the founding makes'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.action m
       WHERE m.motion = d.id AND m.kind = 'circle' AND m.args ->> 'id' = c.id
         AND m.args ->> 'name' = c.name AND coalesce(m.args ->> 'purpose', '') = c.purpose
     ) THEN d.id || ' does not create ' || c.id || ' as ' || c.name
-    WHEN p.bundle IS DISTINCT FROM to_jsonb(circle.bundle(cella.verdict_date()))
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND p.bundle IS DISTINCT FROM to_jsonb(circle.bundle(cella.verdict_date()))
       THEN 'the creation of ' || c.id || ' names no bundle but the one in force on its verdict date'
   END
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion, payload -> 'bundle' AS bundle) p
@@ -716,12 +718,11 @@ CREATE FUNCTION membership_motion.makes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(p.motion) THEN NULL
-    WHEN r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion makes a role this write made'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN m.n IS NULL
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion makes a role this write made'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND m.n IS NULL
       THEN d.id || ' does not make the ' || r.id || ' role in ' || r.circle || ' as ' || r.name
-    ELSE membership_motion.make_terms(d.id, m.n, m.args, r.id)
+    WHEN membership_motion.uncarried(p.motion) <> TRUE THEN membership_motion.make_terms(d.id, m.n, m.args, r.id)
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.role r ON r.id = p.role
@@ -743,16 +744,15 @@ CREATE FUNCTION membership_motion.remakes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(p.motion) THEN NULL
-    WHEN r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion amends a role there is, by its id'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion amends a role there is, by its id'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND NOT EXISTS (
       SELECT FROM motion.action m
       WHERE m.motion = d.id AND m.kind = 'amend-role' AND m.args ->> 'role' = r.id
         AND (m.args - 'role') = p.terms
         AND NOT EXISTS (SELECT FROM jsonb_each(p.terms) t WHERE t.value IS DISTINCT FROM membership_motion.duties(r.id) -> t.key)
     ) THEN d.id || ' does not amend the ' || r.id || ' role to ' || p.terms::text
-    ELSE membership_motion.remake_terms(r.id, p.terms, p.was)
+    WHEN membership_motion.uncarried(p.motion) <> TRUE THEN membership_motion.remake_terms(r.id, p.terms, p.was)
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion,
                payload - ARRAY['role', 'motion', 'was'] AS terms, payload -> 'was' AS was) p

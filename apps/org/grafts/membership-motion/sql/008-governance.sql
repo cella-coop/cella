@@ -33,6 +33,12 @@ BEGIN ATOMIC
   LIMIT 1;
 END;
 
+-- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
+-- write citing a motion that has not carried is the motion feat's to
+-- refuse, so each WHEN of such a guard holds only where it has.
+
 -- membership:member:admit — an admission a close carries, an effect in
 -- the close's transaction, seats the member it admits in the motion's
 -- circle as `member`, as `seats` judges a seat of its own. That the
@@ -44,10 +50,9 @@ CREATE FUNCTION membership_motion.closes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN s.id IS NULL OR s.member IS DISTINCT FROM payload ->> 'member'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.member IS DISTINCT FROM payload ->> 'member')
       THEN coalesce(payload ->> 'motion', 'no motion') || ' admits a member this write seats nowhere: an admission seats its member in the motion''s circle'
-    ELSE membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion'))
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE THEN membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion'))
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat) p
   LEFT JOIN circle.seat s ON s.id = p.seat;

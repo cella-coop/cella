@@ -27,6 +27,12 @@ CREATE FUNCTION membership_motion.uncarried(ref text) RETURNS boolean
 LANGUAGE sql STABLE
 RETURN NOT coalesce((SELECT d.closed IS NOT NULL AND motion.passes(d.id) FROM motion.motion d WHERE d.id = ref), false);
 
+-- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
+-- write citing a motion that has not carried is the motion feat's to
+-- refuse, so each WHEN of such a guard holds only where it has.
+
 -- motion:motion:propose — each action of this graft's kinds names a
 -- member it can apply to: someone invited, with shares, to admit; an
 -- active member to suspend; a suspended one to reinstate; an active or
@@ -76,9 +82,8 @@ CREATE FUNCTION membership_motion.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.action m
       WHERE m.motion = d.id AND m.kind = split_part(cella.action(), ':', 3) AND m.member = p.member
     ) THEN d.id || ' does not ' || split_part(cella.action(), ':', 3) || ' ' || coalesce(p.member, 'anyone')

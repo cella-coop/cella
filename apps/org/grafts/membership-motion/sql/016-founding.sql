@@ -24,6 +24,12 @@ BEGIN ATOMIC
   WHERE d.id = ref AND d.closed IS NOT NULL;
 END;
 
+-- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
+-- write citing a motion that has not carried is the motion feat's to
+-- refuse, so each WHEN of such a guard holds only where it has.
+
 -- membership-motion:scope:found — the founding, the log's first
 -- entry, its check `first`: refused once the log holds any, so a coop is
 -- founded once. It names the legal form the coop chose, one cella

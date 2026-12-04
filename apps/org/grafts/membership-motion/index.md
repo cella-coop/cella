@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-02
+updated = 2026-12-04
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -61,6 +61,28 @@ first. A member's
 withdrawal, and their erasure once they have left, are their own rights,
 no motion's, so neither is this
 graft's ([membership](../../feats/membership/index.md)).
+
+Each guard's conditions are membership-motion's rules, declared once as
+data in `ts/src/models/rules.ts` ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
+cited motion is there, and the seat, circle or role the write left is
+there and as it should be on the day; a motion that has not carried is
+each such rule's other way to hold, so no guard has a `WHEN` that lets
+the write stand; and a founding is the log's first entry, of a form
+cella offers, with one assembly, by a closed motion of it. Those over
+several records or authority are `sqlOnly`: that the cited motion's
+actions ask what the write carries out, whose seat counts and who may
+decide, the terms `role_terms`, `amend_terms`, `make_terms` and
+`remake_terms` judge, and a founding's policies, procedure, founders
+and signer. Every guard on `motion:motion:propose`, `mentions` and
+`puts` is `sqlOnly` whole, each a `SELECT` over several records, and
+`admits` too, since `closes`' rules judge the same command. The driver,
+`ts/src/drivers/rules.ts`, lists each guard the graft registers, with
+the columns its rules read or why it is SQL's alone, and
+`ts/_tests/conformance.test.ts` (`cella test conformance
+membership-motion`) holds each guard's `WHEN`s equal to its rules
+compiled, and refusing and allowing as `decide` does over generated
+states.
 
 ## Folds
 

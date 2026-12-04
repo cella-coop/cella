@@ -1,3 +1,9 @@
+-- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- compiled by its driver, but those it marks sqlOnly, and the guards it
+-- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
+-- write citing a motion that has not carried is the motion feat's to
+-- refuse, so each WHEN of such a guard holds only where it has.
+
 -- Whose seat counts is core's to say, on a day (`circle_person.counts`),
 -- as each kind of person says what bars one: membership the assembly's
 -- but an active member's, and any of one it suspended or let go. A seat
@@ -8,19 +14,18 @@ CREATE OR REPLACE FUNCTION membership_motion.seats(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') THEN NULL
-    WHEN s.id IS NULL THEN 'no seat ' || coalesce(p.seat::text, 'is named')
-    WHEN s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.seat::text, 'is named')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL)
       THEN 'seat ' || s.id || ' was not added by this write'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN NOT EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'seat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
     ) THEN d.id || ' does not seat ' || s.member || ' in ' || s.circle || coalesce(' as ' || s.role, '')
-    WHEN NOT circle_person.counts(s.member, s.circle, cella.verdict_date())
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT circle_person.counts(s.member, s.circle, cella.verdict_date())
       THEN s.member || ' may not sit in ' || s.circle || ': '
         || circle_person.unseated(s.member, s.circle, cella.verdict_date())
-    WHEN EXISTS (
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND EXISTS (
       SELECT FROM circle.seat o
       WHERE o.id <> s.id AND o.circle = s.circle AND o.member = s.member AND o.role IS NOT DISTINCT FROM s.role
         AND (o.until IS NULL OR o.until > cella.verdict_date())

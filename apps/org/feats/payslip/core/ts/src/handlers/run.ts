@@ -1,22 +1,22 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Ran, Run } from '../models/payslip.ts'
+import type { Open, Payslips } from '../interfaces/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+
+// Each handler reaches the database only through the Payslips port,
+// which `open` opens on the write's transaction; the api hands it the pg
+// driver.
 
 // The run's day of this write, how many payslips it holds, their gross and
 // its one currency, `payslip.currency`'s, which refuses a run whose
 // salaries name several: its gross sums like with like, never unlike
 // currencies, until foreign exchange is built.
-async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran> {
-  const { rows } = await tx.query<{ payslips: string; gross: string; currency: string }>(
-    `SELECT count(*) AS payslips, coalesce(sum(cella.minor(gross)), 0) AS gross, payslip.currency($1) AS currency
-     FROM payslip.payslip WHERE month = $1`,
-    [month],
-  )
-  return { month, day: day ?? '', payslips: Number(rows[0].payslips), gross: whole(rows[0].gross), currency: rows[0].currency }
+async function ran(payslips: Payslips, month: string, day: string | undefined): Promise<Ran> {
+  return { month, day: day ?? '', ...(await payslips.tally(month)) }
 }
 
 // Each payslip's figures as the payload commits to them, its member the
@@ -25,16 +25,11 @@ async function ran(tx: Db, month: string, day: string | undefined): Promise<Ran>
 const columns = ['gross', 'employee', 'employer', 'net'] as const
 type Figures = Record<string, unknown>[]
 
-async function figures(tx: Db, month: string): Promise<Figures> {
-  const { rows } = await tx.query<Record<(typeof columns)[number] | 'member' | 'currency', string>>(
-    `SELECT member, currency, cella.minor(gross) AS gross, cella.minor(employee) AS employee, cella.minor(employer) AS employer, cella.minor(net) AS net
-     FROM payslip.payslip WHERE month = $1 ORDER BY member`,
-    [month],
-  )
-  return rows.map((p) => ({
+async function figures(payslips: Payslips, month: string): Promise<Figures> {
+  return (await payslips.figures(month)).map((p) => ({
     member: p.member,
     currency: p.currency,
-    ...Object.fromEntries(columns.map((c) => [c, personal(`payslip.payslip.${c}`, p.member, whole(p[c]))])),
+    ...Object.fromEntries(columns.map((c) => [c, personal(`payslip.payslip.${c}`, p.member, p[c])])),
   }))
 }
 
@@ -43,89 +38,65 @@ async function figures(tx: Db, month: string): Promise<Figures> {
 // figures committed to in the payload beside the run's totals. The
 // payslip-timesheet graft wraps it with the hours of their approved
 // months, which it requires.
-export const generating = (input: Run): Write<Ran> => {
-  let payslips: Figures = []
+export const generating = (input: Run, open: Open): Write<Ran> => {
+  let committed: Figures = []
   return {
     op: 'payslip:run:generate' satisfies Action,
     request: input,
     state: async (tx) => {
+      const payslips = open(tx)
       // Refused before any payslip is made where the dues name several
       // currencies.
-      await tx.query(`SELECT payslip.currency($1)`, [input.month])
-      const { rows } = await tx.query<{ day: string }>(
-        `INSERT INTO payslip.run (month, generated) VALUES ($1, cella.verdict_date()) RETURNING to_char(generated, 'YYYY-MM-DD') AS day`,
-        [input.month],
-      )
-      await tx.query(
-        `INSERT INTO payslip.payslip (month, member, currency, gross, employee, employer, net)
-         SELECT $1, d.member, d.currency, cella.amount(d.gross), cella.amount(d.employee), cella.amount(d.employer), cella.amount(d.net)
-         FROM payslip.due($1) d`,
-        [input.month],
-      )
-      payslips = await figures(tx, input.month)
-      return ran(tx, input.month, rows[0]?.day)
+      await payslips.currency(input.month)
+      const day = await payslips.prepare(input.month)
+      await payslips.fill(input.month)
+      committed = await figures(payslips, input.month)
+      return ran(payslips, input.month, day)
     },
-    payload: (v) => ({ ...v, figures: payslips }),
+    payload: (v) => ({ ...v, figures: committed }),
   }
 }
 
-export async function generate(input: Run, deps: Deps): Out<'payslip:run:generate', Ran> {
-  return write(deps, generating(input))
+export async function generate(input: Run, deps: Deps, open: Open): Out<'payslip:run:generate', Ran> {
+  return write(deps, generating(input, open))
 }
 
 // Sets the minutes each payslip of a month's run was worked, inside the
 // write that generates it, and returns their sum: what a graft that times
 // the run, as payslip-timesheet does from approved months, gives it. A
 // member the run holds no payslip of is passed over.
-export async function timing(tx: Db, month: string, minutes: { member: string; minutes: number }[]): Promise<number> {
-  const { rows } = await tx.query<{ minutes: string }>(
-    `WITH timed AS (
-       UPDATE payslip.payslip p SET minutes = t.minutes
-       FROM jsonb_to_recordset($2::jsonb) AS t(member text, minutes integer)
-       WHERE p.month = $1 AND p.member = t.member
-       RETURNING p.minutes
-     )
-     SELECT coalesce(sum(minutes), 0) AS minutes FROM timed`,
-    [month, JSON.stringify(minutes)],
-  )
-  return Number(rows[0].minutes)
+export async function timing(tx: Db, month: string, minutes: { member: string; minutes: number }[], open: Open): Promise<number> {
+  return open(tx).time(month, minutes)
 }
 
 // Approves a run on the verdict date, as the actor. The
 // payslip-transaction graft wraps it with the entry accruing its pay.
-export const approving = (input: Run, actor: string): Write<Ran> => ({
+export const approving = (input: Run, actor: string, open: Open): Write<Ran> => ({
   op: 'payslip:run:approve' satisfies Action,
   request: input,
   state: async (tx) => {
-    const { rows } = await tx.query<{ day: string }>(
-      `UPDATE payslip.run SET approved = cella.verdict_date(), approver = $2 WHERE month = $1
-       RETURNING to_char(approved, 'YYYY-MM-DD') AS day`,
-      [input.month, actor],
-    )
-    return ran(tx, input.month, rows[0]?.day)
+    const payslips = open(tx)
+    return ran(payslips, input.month, await payslips.approve(input.month, actor))
   },
   payload: (v) => ({ ...v }),
 })
 
-export async function approve(input: Run, deps: Deps): Out<'payslip:run:approve', Ran> {
-  return write(deps, approving(input, deps.actor))
+export async function approve(input: Run, deps: Deps, open: Open): Out<'payslip:run:approve', Ran> {
+  return write(deps, approving(input, deps.actor, open))
 }
 
 // Pays an approved run on the verdict date. The payslip-transaction graft
 // wraps it with the payment from the bank.
-export const paying = (input: Run): Write<Ran> => ({
+export const paying = (input: Run, open: Open): Write<Ran> => ({
   op: 'payslip:run:pay' satisfies Action,
   request: input,
   state: async (tx) => {
-    const { rows } = await tx.query<{ day: string }>(
-      `UPDATE payslip.run SET paid = cella.verdict_date() WHERE month = $1 RETURNING to_char(paid, 'YYYY-MM-DD') AS day`,
-      [input.month],
-    )
-    return ran(tx, input.month, rows[0]?.day)
+    const payslips = open(tx)
+    return ran(payslips, input.month, await payslips.pay(input.month))
   },
   payload: (v) => ({ ...v }),
 })
 
-export async function pay(input: Run, deps: Deps): Out<'payslip:run:pay', Ran> {
-  return write(deps, paying(input))
+export async function pay(input: Run, deps: Deps, open: Open): Out<'payslip:run:pay', Ran> {
+  return write(deps, paying(input, open))
 }

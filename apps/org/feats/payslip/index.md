@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -42,6 +42,18 @@ and `paying` specs; `payslip-timesheet` sets each payslip's minutes
 through this feat's `timing`, inside the write that generates the run.
 Who a run waits on, the holders of `approve-payroll`
 and then of `pay-payroll`, is `membership-payslip`'s, in their inbox.
+
+The handlers reach the database only through one port, `Payslips`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to prepare a month's run in its one
+currency and make its payslips, read their figures and its totals, time
+them, approve and pay the run, and lock and save a payslip's body. Its
+pg driver, `core/ts/src/drivers/payslips.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/src/api/writes.ts`), so
+`generating`, `timing`, `approving` and `paying`, as the
+`payslip-timesheet` and `payslip-transaction` grafts call them, and
+every write a test calls take no port.
 
 ## Public
 

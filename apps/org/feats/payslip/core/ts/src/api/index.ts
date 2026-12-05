@@ -7,9 +7,8 @@ import type { Run } from '../models/payslip.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { approve, approving, generate, generating, pay, paying, timing } from '../handlers/index.ts'
+export { approve, approving, generate, generating, pay, paying, saveBody, timing } from './writes.ts'
 export { next, payslip, payslips } from '../drivers/payslip.ts'
-export { saveBody } from '../handlers/body.ts'
 
 // The run a form names, `YYYY-MM`, or the run of the payslip a page shows.
 export function run(form: Form, id: string | undefined): Run {

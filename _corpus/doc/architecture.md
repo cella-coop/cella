@@ -2041,8 +2041,10 @@ out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
-timesheet and membership too, each held the same way. Every other
-feat still keeps its code under `core/ts/src/` and `core/sql/`.
+timesheet and membership too, each held the same way. L2 is done for
+payslip too: its SQL is behind its ports, its code still under
+`core/ts/src/`. Every other feat still keeps its code under
+`core/ts/src/` and `core/sql/`.
 
 #### Replay equality
 
@@ -3604,7 +3606,8 @@ and a test call a write by its name and never see the port.
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
 the second, task the third, invoice the fourth, proposal the fifth,
-timesheet the sixth and membership the seventh; every other package's
+timesheet the sixth and membership the seventh, and payslip's handlers
+reach the database through its ports too; every other package's
 handlers keep their SQL until its turn.
 
 ### Client state

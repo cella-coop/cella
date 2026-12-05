@@ -2429,8 +2429,9 @@ carried record's Refs in it are read from those rows, by a function
 declared IMMUTABLE in its own schema (`cella.lets_ref`'s `carried`), reading what
 its row keeps, as a document keeps its draft's embeds. The log's trigger
 runs it as its superuser owner, so it is `LANGUAGE sql` with a `BEGIN
-ATOMIC` body, its references bound as it is created: it is the one query
-it declares and runs no dynamic SQL, and `cella.lets_ref` refuses any
+ATOMIC` body, its references bound as it is created: its own body runs
+no dynamic SQL and what it calls is fixed when it is made, and
+`cella.lets_ref` refuses any
 other. The founding stores
 Refs in a role declared by a slice whose rows it carries, only those
 its rows hold as that slice reads them, and a fold, copying its entry,

@@ -65,8 +65,8 @@ REVOKE EXECUTE ON FUNCTION cella.lets_refer(text, text) FROM PUBLIC;
 -- IMMUTABLE function `(carried jsonb) RETURNS jsonb`, declared so, is
 -- refused, and so is one that is not `LANGUAGE sql` with a `BEGIN
 -- ATOMIC` body (or its one-statement form, `RETURN`): its references are
--- bound as it is created, so it is the query it declares and runs no
--- dynamic SQL.
+-- bound as it is created, so its own body runs no dynamic SQL and what
+-- it calls is fixed when it is made.
 CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text, carried regprocedure DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE

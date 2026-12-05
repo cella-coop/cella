@@ -147,9 +147,9 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     )
     await su.query('ROLLBACK TO SAVEPOINT volatile')
     // Declared IMMUTABLE is not bound: a reading in another language, or
-    // in sql with a string body, could run dynamic SQL or a volatile
-    // function, so each is refused; only a BEGIN ATOMIC body is bound as
-    // it is created.
+    // in sql with a string body, could run dynamic SQL, or call what
+    // it names only at run time, so each is refused; only a BEGIN ATOMIC
+    // body binds what it calls as it is created.
     for (const [name, body] of [
       ['dynamic', `LANGUAGE plpgsql IMMUTABLE AS $$ DECLARE got jsonb; BEGIN EXECUTE 'SELECT ''[]''::jsonb' INTO got; RETURN got; END $$`],
       ['quoted', `LANGUAGE sql IMMUTABLE AS $$ SELECT '[]'::jsonb $$`],

@@ -7,7 +7,7 @@
 -- here or not at all; the refusal names each, and for the seller's the
 -- value of the coop's particulars that marks it.
 --
--- Its WHENs are invoice's rules, core/ts/src/models/rules.ts, compiled
+-- Its WHENs are invoice's rules, core/ts/shared/models/rules.ts, compiled
 -- by its driver, but the mentions, which it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 CREATE FUNCTION invoice.identified(payload jsonb) RETURNS text

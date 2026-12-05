@@ -35,7 +35,7 @@ BEGIN ATOMIC
   WHERE p.id = final_flaw.proposal AND p.state IN ('adopted', 'withdrawn');
 END;
 
--- Each guard's WHENs are proposal's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are proposal's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

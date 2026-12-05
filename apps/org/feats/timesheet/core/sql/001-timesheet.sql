@@ -97,7 +97,7 @@ FROM timesheet.period p
 LEFT JOIN timesheet.entry e ON e.member = p.member AND timesheet.month_of(e.day) = p.month AND e.circle = p.circle
 GROUP BY p.circle, p.member, p.month, p.submitted, p.approved, p.approver;
 
--- Each guard's WHENs are timesheet's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are timesheet's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

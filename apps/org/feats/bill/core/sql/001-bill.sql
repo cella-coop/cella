@@ -144,7 +144,7 @@ SELECT l.bill, l.vat_rate AS rate,
 FROM bill.line l
 GROUP BY l.bill, l.vat_rate;
 
--- Each guard's WHENs are bill's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are bill's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

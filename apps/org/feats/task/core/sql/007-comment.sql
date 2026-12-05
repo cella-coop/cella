@@ -1,4 +1,4 @@
--- Each guard's WHENs are task's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are task's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal. A comment's mentions, in order, against those its payload names
 -- are arrays, compared as `text[]`, which the builder has no term for:

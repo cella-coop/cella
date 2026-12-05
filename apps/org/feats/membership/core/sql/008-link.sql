@@ -16,7 +16,7 @@ CREATE TABLE membership.link (
 -- enrolled, the label the invitee gave it and the day.
 ALTER TABLE membership.invitation ADD COLUMN accepted date;
 
--- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are membership's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

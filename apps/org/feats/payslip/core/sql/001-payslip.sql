@@ -171,7 +171,7 @@ CREATE TRIGGER once BEFORE INSERT ON payslip.run
 CREATE TRIGGER stays BEFORE INSERT OR UPDATE OR DELETE ON payslip.payslip
   FOR EACH ROW EXECUTE FUNCTION payslip.stays();
 
--- Each guard's WHENs are payslip's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are payslip's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

@@ -35,7 +35,7 @@ GRANT SELECT, INSERT, UPDATE ON proposal.proposal TO cella_app;
 GRANT USAGE ON SEQUENCE proposal.number TO cella_app;
 GRANT SELECT ON proposal.proposal TO cella_guards;
 
--- A proposal moves only along its lifecycle, core/ts/src/models/status.ts:
+-- A proposal moves only along its lifecycle, core/ts/shared/models/status.ts:
 -- a draft published, a draft or an open one withdrawn, an open one
 -- adopted, each once; anything else is refused whatever wrote it, but
 -- the notary's redaction of its title (`cella.redacting()`). These are

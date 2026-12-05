@@ -15,7 +15,7 @@ INSERT INTO cella.personal (schema, tab, col, class, subject, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('contact:contact:erase', 'erase-personal-data', NULL, 'contact');
 
--- Each guard's WHENs are contact's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are contact's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal. What an erasure erased is JSON, compared as `jsonb`, which the
 -- builder has no term for: those WHENs are its sqlOnly rules, by hand.

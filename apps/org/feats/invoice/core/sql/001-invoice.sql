@@ -193,7 +193,7 @@ LEFT JOIN (
   SELECT invoice, sum(cella.minor(amount))::bigint AS paid FROM invoice.payment GROUP BY invoice
 ) p ON p.invoice = i.id;
 
--- Each guard's WHENs are invoice's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are invoice's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

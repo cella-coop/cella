@@ -38,7 +38,7 @@ $$;
 CREATE TRIGGER moves BEFORE UPDATE OF status ON membership.member
   FOR EACH ROW EXECUTE FUNCTION membership.moves();
 
--- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are membership's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

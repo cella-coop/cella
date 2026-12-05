@@ -3,7 +3,7 @@
 -- entry names the member by.
 COMMENT ON COLUMN membership.member.address IS 'not personal: the pseudonymous address every log entry names the member by';
 
--- Each guard's WHENs are membership's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are membership's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

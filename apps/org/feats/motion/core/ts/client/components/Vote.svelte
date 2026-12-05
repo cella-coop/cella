@@ -1,0 +1,149 @@
+<script lang="ts">
+  import type { Component } from 'svelte'
+  import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
+  import { stanceTone, stances, stateTone, type Detail, type Labelled, type Stance } from '../../shared/models/motion.ts'
+
+  // The motion's vote, one panel after its body: its state and
+  // deadline at its head, the tally so far, where it stands by its
+  // procedure, and what it decides, each action as its kind names it with
+  // its arguments as chips, a policy linking to the motion that made it,
+  // and each default a legal form's policy its actions leave. Its footer
+  // holds the stances its method takes, one run at its right end, each
+  // in its own tone with its icon, and on its left the reader's own
+  // stance; closed, or off its roll, the buttons give way to why. The
+  // vote itself is `motion:motion:vote`, cast as the Stances tab's form
+  // casts it; this never computes it.
+  let { data, viewer }: { data: Detail; id: string; viewer?: Viewer | null } = $props()
+
+  const closed = $derived(!!data.closed)
+  const secret = $derived(data.ballot === 'secret')
+  const options = $derived(stances[data.method])
+  // The reader's own latest stance: `given` is newest first, and a
+  // secret ballot's row-level security already keeps everyone else's out
+  // of it until the close, so the first match is always theirs.
+  const mine = $derived(viewer ? (data.given.find((g) => g.member === viewer.actor) ?? null) : null)
+
+  // How many, of those who gave a stance, gave each: an open ballot's
+  // `given` holds every member's, so the latest per member counts.
+  const counts = $derived.by(() => {
+    const tally = new Map(options.map((s) => [s, 0]))
+    const latest = new Map<string, Stance>()
+    for (const g of data.given) {
+      if (!latest.has(g.member)) {
+        latest.set(g.member, g.stance)
+      }
+    }
+    for (const s of latest.values()) {
+      tally.set(s, (tally.get(s) ?? 0) + 1)
+    }
+    return tally
+  })
+  const bars = $derived(options.map((s) => ({ label: s, value: counts.get(s) ?? 0, tone: stanceTone[s] })))
+
+  // Each stance's own lead icon: an affirmative one a check, an
+  // objection a raised hand, an abstention a dash.
+  const leads: Record<Stance, Component<any>> = {
+    consent: icons.Check,
+    for: icons.Check,
+    object: icons.Hand,
+    against: icons.Hand,
+    abstain: icons.Minus,
+  }
+  // A stance's tone, narrowed to a button's own palette: once the
+  // reader has given one, the others step back to quiet.
+  const buttonTone = (s: Stance): 'positive' | 'danger' | 'quiet' => (stanceTone[s] === 'positive' ? 'positive' : stanceTone[s] === 'negative' ? 'danger' : 'quiet')
+  const tone = (s: Stance) => (mine && mine.stance !== s ? 'quiet' : buttonTone(s))
+  const word = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
+
+  const state = $derived(closed ? (data.tally.passes ? 'passed' : 'rejected') : 'open')
+  const by = $derived(data.terms.label.toLowerCase())
+  // Where it stands, as the database computes it: passing or not while
+  // open, passed or rejected once closed, short of its quorum if it is.
+  const outcome = $derived.by(() => {
+    if (secret && !closed) {
+      return 'sealed until the close'
+    }
+    if (data.tally.passes === null) {
+      return 'no stance counts'
+    }
+    const verb = closed ? (data.tally.passes ? 'passed' : 'rejected') : data.tally.passes ? 'passes' : 'does not pass'
+    return `${verb} by ${by}${data.tally.quorate === false ? ', short of its quorum' : ''}`
+  })
+  const turnout = $derived(data.tally.counted === null ? null : `${data.tally.given ?? 0} of ${data.tally.counted} stances`)
+  const votes = $derived(!closed && !!viewer && !!data.seated)
+
+  // An action's arguments as chips: a member as their name, a policy as a
+  // link to the motion that adopted it, a day as a date, any other by its
+  // label as it reads, without what the form asking for it adds; a
+  // wording that marks values is a sentence of its own below them.
+  const given = (m: Labelled) => m.fields.filter((f) => m.args[f.name] !== undefined && m.args[f.name] !== '')
+  const worded = (m: Labelled) => given(m).filter((f) => marked(String(m.args[f.name])))
+  const shown = (label: string) => label.split(',')[0].replace(/\s*\(.*\)$/, '')
+  const valued = (name: string, v: unknown) => (name === 'power' || name === 'role' ? power(v) : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? date(v) : v)
+  const args = (m: Labelled) =>
+    given(m)
+      .filter((f) => !marked(String(m.args[f.name])))
+      .map((f) => {
+        const v = m.args[f.name]
+        if (f.name === 'member') {
+          return { key: f.name, value: v, kind: 'person' as const }
+        }
+        if (f.name === 'policy') {
+          return { key: f.name, value: v, href: `/motions/${String(v).split('/')[0]}`, record: 'motions' }
+        }
+        return { key: f.name, value: `${shown(f.label)}: ${valued(f.name, v)}` }
+      })
+</script>
+
+{#snippet why()}
+  {#if closed}
+    The vote is closed.
+  {:else if !viewer}
+    Sign in as a member to vote.
+  {:else if !data.seated}
+    You are not on this motion's roll, so you may not vote.
+  {:else if mine}
+    Your stance: {mine.stance}, given {date(mine.at)}.
+  {:else}
+    You have given no stance yet.
+  {/if}
+{/snippet}
+
+{#snippet cast()}
+  {#each options as s (s)}
+    <Form action="vote" button submit={word(s)} tone={tone(s)} lead={leads[s]}>
+      <Hidden name="stance" value={s} />
+    </Form>
+  {/each}
+{/snippet}
+
+<Panel
+  title="Vote"
+  icon={icons.Scales}
+  status={{ label: state, tone: stateTone(state) }}
+  meta="{closed ? 'Closed' : 'Closes'} {date(closed ? data.closed : data.deadline)}"
+  help={why}
+  actions={votes ? cast : undefined}
+>
+  {#if secret && !closed}
+    <Note text="Secret ballot: {turnout ?? 'sealed until the close'} given; the tally opens at the close." />
+  {:else if !closed}
+    <Tally items={bars} of={data.tally.counted ?? undefined} />
+  {/if}
+  <Note text={[outcome, turnout].filter(Boolean).join(' · ')} />
+
+  {#each data.actions as m (m.id)}
+    <Row>
+      <Note text="Decides: {m.label.toLowerCase()}." subtle />
+      {#each args(m) as a (a.key)}
+        <Cell value={a.value} kind={a.kind} record={a.record} href={a.href} />
+      {/each}
+    </Row>
+    {#each worded(m) as f (f.name)}
+      <Wording legal={String(m.args[f.name])} label={shown(f.label)} />
+    {/each}
+  {/each}
+  {#each data.leaves as l (l.id)}
+    <Note text="Leaves the {l.form} default, by {l.action}: {l.sentence}." subtle />
+  {/each}
+</Panel>

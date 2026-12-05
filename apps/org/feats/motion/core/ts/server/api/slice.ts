@@ -1,0 +1,53 @@
+import { action, type Slice } from '@cella/org-db'
+import { defaults, kinds as policyKinds, register } from '@cella/org-policy'
+import { close, post, propose, vote } from './writes.ts'
+import { authors, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
+import type { Stance } from '../../shared/models/motion.ts'
+import * as forms from './forms.ts'
+import { contract } from './contract.ts'
+
+// The feat's server side as the shell mounts it: the motions, a new
+// one with what it decides, a stance and a message as the acting member,
+// and closing a motion.
+export const slice: Slice = {
+  name: 'motion',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs).
+  public: [
+    'motion:message:post',
+    'motion:motion:close',
+    'motion:motion:propose',
+    'motion:motion:vote',
+    'motion:policy:adopt',
+    'motion:policy:end',
+  ],
+  queries: contract,
+  collections: {
+    motions: {
+      list: listing,
+      about: async (db, actor) => ({
+        kinds: await kinds(db),
+        authors: await authors(db, actor ?? null),
+        procedures: await procedures(db),
+        // The choices a policy's kind, what it replaces, the procedure that
+        // alone changes it and the default it takes are offered from.
+        policyKinds,
+        policies: (await register(db)).filter((p) => p.ends === null).map((p) => ({ value: p.id, label: `${p.id}: ${p.sentence}` })),
+        protections: (await procedures(db)).map((p) => ({ value: p.id, label: p.label })),
+        defaults: (await defaults(db)).map((d) => ({ value: d.id, label: `${d.form}: ${d.sentence}` })),
+      }),
+      item: motion,
+      index: async (db) => (await motions(db)).map((d) => ({ id: d.id, title: d.title, sub: d.id })),
+      actions: {
+        propose: action('motion:motion:propose', (form, _, deps) => forms.propose(form, deps.db), propose),
+        vote: action(
+          'motion:motion:vote',
+          (form, id, deps) => ({ motion: id ?? '', member: deps.actor, stance: form.get('stance') as Stance }),
+          vote,
+        ),
+        close: action('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close),
+        post: action('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), post),
+      },
+    },
+  },
+}

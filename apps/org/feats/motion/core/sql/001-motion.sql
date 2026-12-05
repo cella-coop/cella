@@ -78,9 +78,9 @@ CREATE TRIGGER open_for_votes BEFORE INSERT ON motion.vote
   FOR EACH ROW EXECUTE FUNCTION motion.open_for_votes();
 
 -- Each guard's WHENs, in this file and those after it, are motion's
--- rules, core/ts/src/models/rules.ts, guard by guard, compiled by its
--- driver, but those it marks sqlOnly; core/ts/_tests/conformance.test.ts
--- holds them equal.
+-- rules, core/ts/shared/models/rules.ts, guard by guard, compiled by
+-- its driver, but those it marks sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- motion:motion:close — the write closed the motion on the verdict
 -- date, and not before its deadline.

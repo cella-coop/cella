@@ -35,7 +35,7 @@ so it only expands (`cella check public`): `motion:message:post`, `motion:motion
 - `motion.party`: a procedure's parties, each a grantee by one key into core's `circle.grantee`, the key a mandate's recipient is too ([circle](../../core/feats/circle/index.md#entities)), with its kind: `votes`, a role whose seats in the motion's circle vote, none for every seat; `vetoes`, a role whose seats on the roll may veto; `consulted`, the circle whose seats must have spoken on a motion before it closes. Only a procedure policy's adoption makes them, and they are fixed as its terms are (`motion.party_kept`); the built-in procedures have none.
 - `motion.vote`: a stance by receipt, the motion, the member's address and the day they give. Receipts order stances; only those received before the cutoff count. A stance is personal data of its member, of class `books`, so a secret one is logged by its commitment ([below](#ballots)); ten years after a former member's erasure, `cella vault sweep` redacts their stances to `redacted`, which counts as none given.
 
-- `motion.message`: a motion's deliberation, by receipt: its author's address, the message it answers (one of the same motion, received before it), its text, the handles it mentions (`@amina`, or a whole address) and the documents it links (`[[internal-rules]]`), and the day. The table generates the mentions and the links from the text (`motion.mentions`, `motion.links`), by the grammar `models/thread.ts` draws it with: a handle after a space or at the start, its trailing `._-` dropped, a link by its id, each lowered and each once, in the order given. So no row mentions or links what its text does not give, whatever its writer names. A closed motion takes no message (`open_for_messages`). The handles and links are resolved and checked by `membership-motion` and `document-motion`; the text is its member's words, personal data of class `profile`, which the log commits to and the vault keeps.
+- `motion.message`: a motion's deliberation, by receipt: its author's address, the message it answers (one of the same motion, received before it), its text, the handles it mentions (`@amina`, or a whole address) and the documents it links (`[[internal-rules]]`), and the day. The table generates the mentions and the links from the text (`motion.mentions`, `motion.links`), by the grammar `shared/models/thread.ts` draws it with: a handle after a space or at the start, its trailing `._-` dropped, a link by its id, each lowered and each once, in the order given. So no row mentions or links what its text does not give, whatever its writer names. A closed motion takes no message (`open_for_messages`). The handles and links are resolved and checked by `membership-motion` and `document-motion`; the text is its member's words, personal data of class `profile`, which the log commits to and the vault keeps.
 - `motion.carries`: the actions a motion can carry, each a kind the graft that carries it out registers by `motion.register_carries(action, label, fields, op, owner)` from its migration, with the action, `op`, that carries it out (`membership:member:admit` for `admit`) (`policy`, adopting a policy, and `end`, ending one, by this feat itself; `admit`, `suspend` and `exit` by `membership-motion`; `seat` and `unseat` by `membership-motion`; `adopt` by `document-motion`), with the arguments its actions take as the New form asks for them: text, a number, or one of the choices a graft adds to the collection's `about` under the key the argument's `options` names, or, where it keys them by circle, those of the circle the form has chosen; an argument `readonly` is shown, never asked: the form names the first of its choices as text and posts nothing for it, its `help` the tooltip of an icon beside its label, as `motion-proposal` names a circle's voting method. An argument left empty is left out, for the kind's guard to refuse if it needs it, and a number typed as none is given as none, JSON's null, for the guard to judge, as `amend-role` lifts a cap. This feat knows no kind but its own; it keeps the register, as it keeps `motion.cites`, and its register functions alone write either.
 - `motion.action`: the actions a motion carries, numbered in the order proposed, each of a kind `motion.carries` lists, with its arguments as JSON. The kind's graft reads it and its guards check it.
 
@@ -218,7 +218,7 @@ registries and name none.
 - `motion.ends`, on `motion:policy:end`: the policy the cited motion's action names ended on the verdict date, by that action, was the motion's circle's, and is not protected from the motion. That a mandate policy's mandate is copied or revoked with it is core's circles' guard on both actions, which this feat attaches ([circles](#circles)).
 
 Each guard's conditions are motion's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), guard
 by guard, each the rules its guard names as its own, since several judge
 one command: whether the motion, its action, its policy and its message
@@ -231,7 +231,7 @@ circle holds a mandate, which is authority, is SQL's alone: rules marked
 `sqlOnly` at their places, and `asks`, `empowers`, `requires`,
 `circle_asks`, `fixed`, `counted_roll`, `consulted` and `passes_down`
 whole, as are core's four guards this feat attaches to a policy's
-adoption and end. The driver, `core/ts/src/drivers/rules.ts`, lists each
+adoption and end. The driver, `core/ts/server/drivers/pg/rules.ts`, lists each
 guard motion registers, and `core/ts/_tests/conformance.test.ts` (`cella
 test conformance motion`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
@@ -321,7 +321,7 @@ its entry carries, on its day, its text as its commitment.
 
 The handlers, the circles' `adopt`, `end` and `putting` among them,
 reach the database only through one port, `Motions`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction, and `putting`'s on the reader's
 connection: to propose a motion under the lock on the numbering, record
@@ -329,8 +329,8 @@ its actions and fix its roll, record a stance, close a motion and count
 its roll, post a message, read the policy a motion's action adopts or
 ends, ask `motion.replacement_flaw`, copy a procedure policy's values,
 read a policy's hash, and judge a proposal about a circle. Its pg
-driver, `core/ts/src/drivers/motions.ts`, holds their SQL; the api binds
-the handlers to it (`core/ts/src/api/writes.ts`), so the shell, a graft
+driver, `core/ts/server/drivers/pg/motions.ts`, holds their SQL; the api binds
+the handlers to it (`core/ts/server/api/writes.ts`), so the shell, a graft
 and every write a test calls take no port. The register's and core's
 circles' writes, `adopting`, `ending`, `granting` and `revoking`, take
 the write's transaction as before.
@@ -341,7 +341,8 @@ The circles' powers, by motion: the mandates core's circles and roles
 hold, each a policy a circle adopts and ends
 ([mandates](../../core/feats/circle/index.md#mandates)), and whom a circle's
 motion decides about (`010-circle.sql` to `012-requirements.sql`, and
-in the shell `motion/circles`, `api/circles.ts` and `app/circles.ts`).
+in the shell `motion/circles`, `server/api/circles.ts` and
+`client/api/views/circles.ts`).
 Who sits where needs members as well, so seats by motion are
 `membership-motion`'s, which builds on this feat.
 
@@ -567,7 +568,7 @@ stands; the fewest people a total may count, 5 by default, from 2 to
 100 %. Each row gives the value in force and the value proposed, and
 beside the value proposed the study's plain words on whether it
 exposes personal data and why, marked as it is typed, before anything
-is proposed (`exposure`, in the feat's `models/disclosure.ts`):
+is proposed (`exposure`, in the feat's `shared/models/disclosure.ts`):
 **Exposes personal data** where a member can work out another's figure
 from the totals alone (sharing on, two people, a check turned off at
 100 %), **Weaker than the default** where it hides fewer totals than
@@ -638,7 +639,7 @@ another that may decide about the circle and holds `adopt-policy` by
 motion (`issuers`), or else the first that holds a mandate to issue it
 under, or the assembly (`motion.decider`). The form writes the mandate
 policy's sentence with its values marked (`worded`, in the feat's
-`models/circles.ts`), shows it as it will read as it is typed, and
+`shared/models/circles.ts`), shows it as it will read as it is typed, and
 proposes a motion of the issuer carrying Adopt a policy, its procedure
 the one its requirements fix. Change one of its mandates is the same
 form filled with the chosen mandate's values, or with the values of
@@ -715,10 +716,29 @@ thread is the UI core's `Conversation`, by its own `id`, and its reply
 and comment boxes are the UI core's `Composer`; its mandate links are
 `Cell`'s own `href`, never a wrapping `<a>`. No raw element, no `class=`,
 no `phosphor-svelte` and no `Intl` of its own. Its tones are its own
-maps in `models/motion.ts` (a stance's, the vote's state's, an effect's,
+maps in `shared/models/motion.ts` (a stance's, the vote's state's, an effect's,
 a motion's card's, closed or open)
-and `models/circles.ts` (a policy's default, a departed one), never a
+and `shared/models/circles.ts` (a policy's default, a departed one), never a
 literal in a block's markup.
+
+## Code
+
+Motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the motion, its actions, stances, procedures and tones, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
+| `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
+| `server/handlers/` | handlers | `propose`, `vote`, `close`, `post`, `adopt` and `end`, the writes a graft extends, the circles' `adopt` and `end`, and `putting`, each handed its port |
+| `server/drivers/pg/` | drivers | the `Motions` port over `motion.*`, its reads of motions, its circles' reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
+| `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |
+| `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |
+| `client/api/views/` | app | the `motions` collection and its circles' part, which the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Domain
 
@@ -726,4 +746,4 @@ Ported from seedling's `specs/feat/06-motions.md` under this repo's labels and g
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `motion.motions` and `motion.procedures` to the analytics shell: each motion, its procedure and its days. Stances are not shared: a secret ballot's roll is never shown, and an open one's is on the motion's page. `motion.motions` is scoped by `circle`, the circle that owns the motion, and `motion.procedures` is shared by `id`, as the legal form's. Each of its views is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `motion.motions` and `motion.procedures` to the analytics shell: each motion, its procedure and its days. Stances are not shared: a secret ballot's roll is never shown, and an open one's is on the motion's page. `motion.motions` is scoped by `circle`, the circle that owns the motion, and `motion.procedures` is shared by `id`, as the legal form's. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

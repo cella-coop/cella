@@ -7,7 +7,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { conversations, links, mentions, parts, threaded, type Message } from '../src/models/thread.ts'
+import { conversations, links, mentions, parts, threaded, type Message } from '../shared/models/thread.ts'
 
 const db = new pg.Client()
 

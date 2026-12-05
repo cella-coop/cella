@@ -11,9 +11,9 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Db } from '@cella/org-db'
-import { disclosed } from '../src/handlers/put.ts'
-import { putting } from '../src/api/writes.ts'
-import { defaults, exposure } from '../src/models/disclosure.ts'
+import { disclosed } from '../server/handlers/put.ts'
+import { putting } from '../server/api/writes.ts'
+import { defaults, exposure } from '../shared/models/disclosure.ts'
 
 const db = new pg.Client()
 

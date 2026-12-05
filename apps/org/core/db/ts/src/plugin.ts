@@ -3,7 +3,8 @@ import type { Deps } from './index.ts'
 import type { Action, Done, Form, Slice } from './slice.ts'
 
 // A domain event a plugin hooks: an entry of one of its host's public
-// writes, settled, with the request its writer signed.
+// writes, settled, with its request: a decision's, which its writer
+// signed, or an in-transaction effect's own, which is never signed.
 export interface Event {
   op: Permission
   entry: number

@@ -58,7 +58,7 @@ let
   # a group, a file, a regex, or one of the protected roles' own names,
   # alone or in a list.
   wideIn = mine: r: lib.length r > 2 && !(lib.elem (lib.concatStringsSep " " r) mine)
-    && lib.any (u: builtins.match "(all|[+@/].*)" u != null || lib.elem u (protected mine)) (lib.splitString "," (lib.elemAt r 2));
+    && lib.any (u: builtins.match "(all|[+@/].*)" u != null || lib.elem u (protected mine)) (map (u: lib.removePrefix "\"" (lib.removeSuffix "\"" u)) (lib.splitString "," (lib.elemAt r 2)));
   everyoneIn = rules: mine: lib.lists.findFirstIndex (wideIn mine) (lib.length rules) rules;
   firstIn = rules: mine: rule: atIn rules rule != null && atIn rules rule < everyoneIn rules mine;
   # And among themselves in the order given, each allow before its reject.
@@ -100,6 +100,15 @@ let
     local all /^demo_v_[0-9a-f]{16}$ reject
     host all /^demo_v_[0-9a-f]{16}$ all reject
   '') mine;
+  shadowedByQuoted = orderedIn (parseRules ''
+    local postgres demo_front peer map=cellavisitors
+    local all "demo_front" trust
+    local all demo_front reject
+    host all demo_front all reject
+    local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256
+    local all /^demo_v_[0-9a-f]{16}$ reject
+    host all /^demo_v_[0-9a-f]{16}$ all reject
+  '') mine;
 
   facts = holds scope ++ holds demo ++ holds visitors
     ++ units scope [ "cella-scope-setup" "cella-scope-analytics" "cella-scope" "cella-backup" ]
@@ -125,6 +134,7 @@ let
       { ok = ordered mine; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP, or a rule for every user, or a reject before its allow, decides first"; }
       { ok = !shadowedByLiteral; says = "an earlier rule naming `demo_front` by its own literal name is not caught as shadowing it"; }
       { ok = !shadowedByList; says = "an earlier rule naming `demo_front` in a list of users is not caught as shadowing it"; }
+      { ok = !shadowedByQuoted; says = "an earlier rule naming `demo_front` in quotes is not caught as shadowing it"; }
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];

@@ -2420,18 +2420,22 @@ its payload, and an empty `to` drops them. The index is no state table:
 the log alone makes it, so a fold, copying the log into a fresh
 database, makes it again, entry for entry.
 
-A record carried in by the founding enters the index at its next
-settled write, whose entry states its Refs: the founding carries rows,
-not `refs`, so until then what it links to and embeds is missing from
-the index, and the records it points at show no Linked from for it, as
-Lanterne's rate card and the motion it embeds. A follow-up derives
-Refs from the carried rows.
+A record carried in by the founding enters the index with the founding:
+its entry states, as its `refs`, the Refs of the records it carries in,
+read from the rows it carries (`cella.carried_refs`), so the records
+they point at show it in their Linked from from the start, as the motion
+Lanterne's rate card embeds does. A slice declaring a role says how a
+carried record's Refs in it are read from those rows, by a function in
+its own schema (`cella.lets_ref`'s `carried`), reading what its row
+keeps, as a document keeps its draft's embeds; the founding stores
+Refs in a role declared by a slice whose rows it carries, and a fold,
+copying its entry, makes them again.
 
 - *enforced* (the index at run time; `cella test e2e refs`): **Refs are
   declared.** A slice declares each kind of record it keeps
   (`cella.lets_refer(kind, owner)`) and each role a record of a kind
   stores Refs in, with the words the record they point at shows it by
-  (`cella.lets_ref(kind, role, label, owner)`), from its migration; an
+  (`cella.lets_ref(kind, role, label, owner[, carried])`), from its migration; an
   entry storing a Ref from a record whose kind and role no slice
   declares, or to a kind none keeps, is refused, naming the Ref and the
   declaration that would allow it, and the write with it. **A slice
@@ -2441,7 +2445,8 @@ Refs from the carried rows.
   role is refused unless a slice whose write the entry carries declared
   it, the op's own or one registering its fold, as a graft extending
   the op does, or one of them joins the slice that did, as a graft
-  running a feat's published write in its own.
+  running a feat's published write in its own, or, for the founding,
+  one whose rows it carries.
 - *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
   The app reads the index only through `cella.linking(kind, id)`, the
   Refs to one record, and the web shell resolves each through its
@@ -4742,7 +4747,10 @@ trigger and no key checked, each table's rows in place of what the
 migrations wrote there, each personal value by its commitment, a number
 that takes no null as one, and each sequence at its value. So a folded
 founding holds every row the founding wrote, the roles and circles
-Lanterne begins with among them. Until launch a log is rebuilt, never
+Lanterne begins with among them. Its entry states the Refs of the
+records it carries in too, read from those rows (`cella.carried_refs`),
+which the reference index restates as it is appended, in a fold as in
+the source ([references](#references)). Until launch a log is rebuilt, never
 upgraded: migrations are rewritten in place and every database is
 rebuilt by `cella db reset` (the operator's ruling of 23 Nov, nothing
 is live), so a founding carried in a shape before its tables', a column

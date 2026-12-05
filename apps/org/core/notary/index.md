@@ -1,6 +1,6 @@
 +++
 title = "Notary"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The `cella` Postgres extension (pgrx, Postgres 18): the notary and the guard primitives as SQL, in schema `cella`. Every item is a thin wrapper over `cella-guards` (`core/guards/rs`) with no logic of its own, and the whole SQL surface is declared in one file, `rs/src/surface.rs`, whose header lists it; `rs/src/notary.rs` is the SPI plumbing `submit` and `verify_log` need.
@@ -172,19 +172,20 @@ Org's core keeps the reference index beside the notary
 | SQL | What |
 |---|---|
 | `cella.ref_kind`, `cella.lets_refer(kind, owner)` | the kinds of record a Ref may name or be stored on, each a collection by the name its address takes, `tasks`, and the slice keeping it, declared by that slice from its migration, a superuser's; declared again by that slice nothing changes, and by another it is refused |
-| `cella.ref_role`, `cella.lets_ref(kind, role, label, owner)` | the roles a record of a kind stores Refs in, each with the words the record a Ref points at shows the one storing it by in its Linked from, "embeds it", declared by the slice storing them from its migration, a superuser's, the only slice whose writes store Refs in it; declared again by that slice its words are restated, and by another it is refused |
+| `cella.ref_role`, `cella.lets_ref(kind, role, label, owner[, carried])` | the roles a record of a kind stores Refs in, each with the words the record a Ref points at shows the one storing it by in its Linked from, "embeds it", and, where its slice names one, `carried`, a function `(carried jsonb) RETURNS jsonb` in its own schema that reads the Refs in it of the records a founding carries in from the rows it carries, declared by the slice storing them from its migration, a superuser's, the only slice whose writes store Refs in it; declared again by that slice its words and its reading are restated, and by another it is refused; a reading that is no such function is refused |
+| `cella.carried_refs(carried)` | the Refs of the records a founding carries in, read from what `cella.carry` gives by each role's `carried`, as an entry's `refs` states them, for the founding's own entry to state; a reading answering anything but a list of its own kind's and role's Refs raises SQLSTATE `09000` naming it; the app's, which founds |
 | `cella.ref` | one row per stored Ref, `(from_kind, from_id, role, to_kind, to_id, entry)`, `entry` the one that first stored it, indexed by what it points at; no role reads it but its owner's |
-| `cella.refs()`, `cella.restate_refs(n, op, refs)` | the log's trigger and what it runs: a settled entry whose logged payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role": "<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that record's Refs in that role, restates them as it is appended, by `submit`, by `follow` or copied into a fold's database, dropping those it no longer lists and adding those it does, each kept with the entry that first stored it. A Ref of no `<kind>/<id>` shape, from a kind and role no slice declares, or to a kind none keeps, raises SQLSTATE `09000` naming it and the declaration that would allow it, so the write is refused; so does one in a role declared by a slice whose write the entry does not carry: the op's own, one registering a fold of it (`cella.folds_of`), as a graft extending the op does, or a slice one of them joins, as a graft running a feat's published write in its own |
+| `cella.refs()`, `cella.restate_refs(n, op, refs[, carrying])` | the log's trigger and what it runs: a settled entry whose logged payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role": "<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that record's Refs in that role, restates them as it is appended, by `submit`, by `follow` or copied into a fold's database, dropping those it no longer lists and adding those it does, each kept with the entry that first stored it. A Ref of no `<kind>/<id>` shape, from a kind and role no slice declares, or to a kind none keeps, raises SQLSTATE `09000` naming it and the declaration that would allow it, so the write is refused; so does one in a role declared by a slice whose write the entry does not carry: the op's own, one registering a fold of it (`cella.folds_of`), as a graft extending the op does, or a slice one of them joins, as a graft running a feat's published write in its own, or, for the founding, the log's first entry carrying rows, a slice whose tables it carries, `carrying` |
 | `cella.linking(kind, id)` | the Refs to one record, newest first, each by the record storing it, its role, the role's words and its entry; the app's, which the web shell asks only of a record its reader has read, resolving each record it names as the reader |
 
 The trigger, `refs` on `cella.log`, is org core's, outside the
 extension: an upgrade script that recreates `cella.log` drops it, so it
 recreates the trigger too.
 
-A record carried in by the founding enters the index at its next
-settled write: the founding's entry carries rows, not `refs`, so until
-then its Refs, and the Linked from they would give, are missing; a
-follow-up derives Refs from the carried rows
+A record carried in by the founding enters the index with the founding:
+its entry states, beside the rows it carries, their Refs as `refs`,
+read from those rows (`cella.carried_refs`), so the Linked from they
+give shows from the start
 ([references](../../../../_corpus/doc/architecture.md#references)).
 
 The index is no state table: the log alone writes it, so a fold makes it

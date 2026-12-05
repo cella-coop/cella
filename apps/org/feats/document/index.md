@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -47,11 +47,13 @@ lock it holds until it commits (`hold`, `holding` in
 so concurrent edits restate in the order the log keeps them, each from
 the draft as the last left it, and two editors each embedding a record,
 or each removing one of two blocks embedding the same one, leave the
-index as the merged draft is. A document carried in by the founding, as
-Lanterne's rate card, enters the index at its first edit or
-generation: until then its embeds are missing from it, and the records
-it embeds show no Linked from for it; a follow-up derives them from the
-carried rows. A record's Linked from names the documents embedding
+index as the merged draft is. Each such write keeps the set on the
+document's row too, its `embeds`, which its fold sets from the entry's
+`refs`; so a document carried in by the founding, as Lanterne's rate
+card, enters the index with the founding, whose entry states its Refs
+read from its carried row (`document.carried_embeds`, this feat's
+`carried` reading of the role), and the records it embeds show it in
+their Linked from before any edit. A record's Linked from names the documents embedding
 it; an embed with no record chosen yet, or of a kind no slice keeps, is
 none.
 

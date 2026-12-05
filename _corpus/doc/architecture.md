@@ -3601,9 +3601,9 @@ binds each handler to the pg driver and exports it bound, so a graft
 and a test call a write by its name and never see the port.
 
 `cella check feats` refuses a laid-out package's handler that calls a
-query of its own, `.query(` (`tree.test.mjs`). Expense is the first and
-bill the second, and task's handlers reach the database through its
-ports too; every other package's handlers keep their SQL until its turn.
+query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
+the second and task the third; every other package's handlers keep
+their SQL until its turn.
 
 ### Client state
 

@@ -50,5 +50,5 @@ export interface Threads {
 
 // Opens each port on the transaction a write hands its state, so its
 // statements run inside the notary's transaction.
-export type Open = (tx: Db) => Tasks
+export type OpenTasks = (tx: Db) => Tasks
 export type OpenThreads = (tx: Db) => Threads

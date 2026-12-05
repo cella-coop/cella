@@ -1,8 +1,8 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Tasks } from '../../ports/index.ts'
+import type { OpenTasks, Tasks } from '../../ports/index.ts'
 
 // The Tasks port over `task.task`, on a write's transaction.
-export const postgres: Open = (tx: Db): Tasks => ({
+export const postgres: OpenTasks = (tx: Db): Tasks => ({
   async create(input) {
     const { rows } = await tx.query<{ id: string; created: string }>(
       `INSERT INTO task.task (title, priority, due, status, created)

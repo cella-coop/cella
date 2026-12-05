@@ -2,7 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
-import type { Open } from '../ports/index.ts'
+import type { OpenTasks } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -13,7 +13,7 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // Creates a task on the verdict date, numbered by the server. A graft
 // that files a new task under something of its own, as a project, runs
 // this in its own write.
-export const creating = (input: Create, open: Open): Write<Created> => ({
+export const creating = (input: Create, open: OpenTasks): Write<Created> => ({
   op: 'task:task:create' satisfies Action,
   request: input,
   state: (tx) => open(tx).create(input),
@@ -28,13 +28,13 @@ export const creating = (input: Create, open: Open): Write<Created> => ({
   }),
 })
 
-export async function create(input: Create, deps: Deps, open: Open): Out<'task:task:create', Created> {
+export async function create(input: Create, deps: Deps, open: OpenTasks): Out<'task:task:create', Created> {
   return write(deps, creating(input, open))
 }
 
 // Sets the status register, short of done: moving a done task back
 // reopens it.
-export async function move(input: Move, deps: Deps, open: Open): Out<'task:task:move', Moved> {
+export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:task:move', Moved> {
   return write(deps, {
     op: 'task:task:move' satisfies Action,
     request: input,
@@ -50,7 +50,7 @@ export async function move(input: Move, deps: Deps, open: Open): Out<'task:task:
 
 // Sets the priority or the due day, whichever the input names; a due day
 // of null clears it. The entry carries what it changed, which its fold sets.
-export async function change(input: Change, deps: Deps, open: Open): Out<'task:task:set', Changed> {
+export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'task:task:set', Changed> {
   const changed: Changed = { task: input.task }
   return write(deps, {
     op: 'task:task:set' satisfies Action,
@@ -73,7 +73,7 @@ export async function change(input: Change, deps: Deps, open: Open): Out<'task:t
 
 // Sets the status done on the verdict date; completing a done task keeps
 // its first day.
-export async function complete(input: Complete, deps: Deps, open: Open): Out<'task:task:complete', Moved> {
+export async function complete(input: Complete, deps: Deps, open: OpenTasks): Out<'task:task:complete', Moved> {
   return write(deps, {
     op: 'task:task:complete' satisfies Action,
     request: input,
@@ -97,7 +97,7 @@ export async function complete(input: Complete, deps: Deps, open: Open): Out<'ta
 // under the row's lock; the feat's guard refuses the save where they
 // differ, so a stale snapshot never erases another editor's save. A
 // snapshot with no canonical form is refused by the column.
-export async function save(input: Save, deps: Deps, open: Open): Out<'task:body:save', Saved> {
+export async function save(input: Save, deps: Deps, open: OpenTasks): Out<'task:body:save', Saved> {
   let snapshot: unknown = null
   let replaced = ''
   return write(deps, {

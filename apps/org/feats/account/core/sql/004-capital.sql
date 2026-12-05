@@ -17,7 +17,7 @@ CREATE TRIGGER stays_frozen BEFORE UPDATE OF frozen ON account.account
 GRANT INSERT ON account.account TO cella_app;
 GRANT UPDATE (frozen) ON account.account TO cella_app;
 
--- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are account's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

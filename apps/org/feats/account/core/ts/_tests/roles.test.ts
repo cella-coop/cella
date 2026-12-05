@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { chartRoles } from '@cella/org-account/models'
-import fr from '../src/models/jurisdictions/fr.ts'
+import fr from '../shared/models/jurisdictions/fr.ts'
 
 const db = new pg.Client()
 

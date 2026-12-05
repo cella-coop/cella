@@ -72,7 +72,7 @@ BEGIN
 END
 $$;
 
--- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are account's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but the one it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

@@ -316,7 +316,7 @@ A period, capital terms and an account each keep a body, its free-form discussio
   left by their own withdrawal is the grafts' guards'.
 
 Each guard's conditions are account's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
 `account.freezes` and `account.owns`, both on `account:own:freeze`,
 each name their own rules, that the capital is the actor's `owns`'. The
@@ -325,7 +325,7 @@ accounts left unfrozen are counts a rule reads, as are the periods the
 books hold against the months they span. That a freeze names exactly
 the accounts its holder holds reads them all, and that terms are what
 their rule marks reads the policy register: both are `sqlOnly`. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard account
+driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard account
 registers, its five with the columns their rules read and its three
 bodies' three each `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
 (`cella test conformance account`) holds each guard's `WHEN`s equal
@@ -370,14 +370,14 @@ account-membership-payslip-transaction's.
   its own; `account-transaction` carries an entry over with it.
 
 The handlers reach the database only through one port, `Books`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to open a period and close it, make
 terms from a rule, freeze a holder's accounts, open an account the chart
 lacks or a holder's capital account, and lock and save the body of an
-account, a period or terms. Its pg driver, `core/ts/src/drivers/books.ts`,
+account, a period or terms. Its pg driver, `core/ts/server/drivers/pg/books.ts`,
 holds their SQL; the api binds each handler to it
-(`core/ts/src/api/writes.ts`), so the shell, the grafts that compose
+(`core/ts/server/api/writes.ts`), so the shell, the grafts that compose
 `freezing`, `opening` and `holding` inside their own writes, and every
 write a test calls take no port.
 
@@ -423,6 +423,24 @@ Notes, its body, after its panels, a terms' page opening on its clauses
 said as the statutes say them; the
 motion that adopted a terms' rule, `account-motion`'s.
 
+## Code
+
+Account is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`; `./models` |
+| `server/ports/` | interfaces | `Books`, what its handlers need of storage |
+| `server/handlers/` | handlers | `open`, `close`, `adopt`, `freeze` and `freezeOwn`, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
+| `server/drivers/pg/` | drivers | the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its bodies' mounts and its analytical contract; `./api` |
+| `client/components/` | components | `Open`, `Close` and `Clauses`: opening a period, closing one, and the capital terms' clauses |
+| `client/api/views/` | app | the `accounts`, `periods` and `terms` collections the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 - The chart is a part of the PCG: `512` the bank at Crédit Coopératif,
@@ -444,4 +462,4 @@ motion that adopted a terms' rule, `account-motion`'s.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. Each of its views is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

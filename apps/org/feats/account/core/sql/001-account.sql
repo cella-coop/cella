@@ -46,7 +46,7 @@ $$;
 CREATE TRIGGER stays_closed BEFORE UPDATE OF circle, month, closed ON account.period
   FOR EACH ROW EXECUTE FUNCTION account.stays_closed();
 
--- Each guard's WHENs are account's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are account's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

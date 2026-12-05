@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Recorded, Recording } from '../models/run.ts'
-import type { Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Recorded, Recording } from '../../shared/models/run.ts'
+import type { Open } from '../ports/index.ts'
 
 const op = 'import:run:record' satisfies keyof typeof actions
 

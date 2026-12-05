@@ -24,9 +24,9 @@ CREATE TABLE import.run (
 
 COMMENT ON COLUMN import.run.name IS 'not personal: the name the imported file was uploaded under, such as members.csv';
 
--- Each WHEN of import.records is import's rules, core/ts/src/models/rules.ts,
--- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
--- equal.
+-- Each WHEN of import.records is import's rules,
+-- core/ts/shared/models/rules.ts, compiled by its driver;
+-- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- import:run:record — the write recorded the run it names, as the actor
 -- on the verdict date, with the counts it names.

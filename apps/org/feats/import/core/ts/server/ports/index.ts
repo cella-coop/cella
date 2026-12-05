@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Line } from '../models/run.ts'
+import type { Line } from '../../shared/models/run.ts'
 
 // A run to keep, counted, as its importer made it.
 export interface Counted {
@@ -14,7 +14,7 @@ export interface Counted {
 
 // What import's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/runs.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/runs.ts`, implements it.
 export interface Runs {
   // Records a run, on the verdict date, and returns its id.
   record(run: Counted): Promise<string>

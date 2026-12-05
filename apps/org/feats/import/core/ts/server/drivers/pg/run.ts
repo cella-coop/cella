@@ -1,5 +1,5 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
-import type { Run } from '../models/run.ts'
+import type { Run } from '../../../shared/models/run.ts'
 
 const columns = (dry: string) => `r.id, r.kind, r.name, r.actor, to_char(r.day, 'YYYY-MM-DD') AS day, ${dry} AS dry, r.settled, r.refused, r.lines`
 

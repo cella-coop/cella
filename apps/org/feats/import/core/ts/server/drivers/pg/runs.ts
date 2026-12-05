@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Runs } from '../interfaces/index.ts'
+import type { Open, Runs } from '../../ports/index.ts'
 
 // The Runs port over `import.run`, on a write's transaction.
 export const postgres: Open = (tx: Db): Runs => ({

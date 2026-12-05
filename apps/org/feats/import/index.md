@@ -65,13 +65,13 @@ a person's name: a person among the contacts is `a person, line 4`.
 | `POST /api/import/record` | confluent, `record-import` | the record of an import is a fact, the importer's own; every person's right |
 
 The handlers, `record` and the body's save, reach the database only
-through one port, `Runs` (`core/ts/src/interfaces/`, [ports and
+through one port, `Runs` (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to record a run on the verdict date,
 and to lock and save a run's body. Its pg driver,
-`core/ts/src/drivers/runs.ts`, holds their SQL; the api binds the
-handlers to it (`core/ts/src/api/writes.ts`), so the shell, the root's
-import and every write a test calls take no port.
+`core/ts/server/drivers/pg/runs.ts`, holds their SQL; the api binds
+the handlers to it (`core/ts/server/api/writes.ts`), so the shell, the
+root's import and every write a test calls take no port.
 
 ## Body
 
@@ -84,11 +84,11 @@ An import run keeps a body, its free-form discussion, a Loro snapshot of core bo
 - The table checks that the counts add up to the lines.
 
 The conditions of `import.records` are import's rules, declared once as
-data in `core/ts/src/models/rules.ts` ([guards from
+data in `core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the run is there, the write recorded it, by its actor on its
 day, and it is the run the write names. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard import registers,
+`core/ts/server/drivers/pg/rules.ts`, lists each guard import registers,
 `import.records` with the columns its rules read and its body's three
 `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
 conformance import`) holds the guard's `WHEN`s equal to its rules
@@ -135,9 +135,27 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)). `cella imp
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its tones are its own, in `models/run.ts`: `lineTone`, a line's own
-outcome; `dryTone`, whether the run took effect; `refusedTone`, whether
-any line was; never a literal in a block's markup.
+Its tones are its own, in `shared/models/run.ts`: `lineTone`, a line's
+own outcome; `dryTone`, whether the run took effect; `refusedTone`,
+whether any line was; never a literal in a block's markup.
+
+## Code
+
+Import is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the run, its lines and their tones, the kinds of file, its actions, its body's save and its rules; `./models` |
+| `server/ports/` | interfaces | `Runs`, what its handlers need of storage |
+| `server/handlers/` | handlers | `record` and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Runs` port over `import.run`, its reads of runs, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |
+| `client/api/views/` | app | the `imports` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -146,4 +164,4 @@ file of each kind.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

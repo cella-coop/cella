@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Kind, Run } from '../../models/run.ts'
+  import type { Kind, Run } from '../../shared/models/run.ts'
 
   // A file from another tool, of a kind the coop imports, tried first in
   // a dry run, which makes every write and undoes them, or imported, as

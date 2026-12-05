@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Judged } from '../models/rules.ts'
+import type { Judged } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `import.records`
 // (`core/sql/001-import.sql`): the run as `r`, the payload as `x`, and

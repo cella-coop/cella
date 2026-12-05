@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { record, run, runs } from '../src/api/index.ts'
+import { record, run, runs } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

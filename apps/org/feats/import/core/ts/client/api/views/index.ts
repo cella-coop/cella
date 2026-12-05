@@ -1,10 +1,10 @@
 import { lazy, icons, type App } from '@cella/org-ui'
-import { dryTone, refusedTone, type Listed, type Run } from '../models/run.ts'
+import { dryTone, refusedTone, type Listed, type Run } from '../../../shared/models/run.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Create = lazy(() => import('./blocks/Create.svelte'))
-const Lines = lazy(() => import('./blocks/Lines.svelte'))
+const Create = lazy(() => import('../../components/Create.svelte'))
+const Lines = lazy(() => import('../../components/Lines.svelte'))
 
 // The feat's client side: the imports made, a file imported or tried in a
 // dry run from the list, and each import's page, which opens on its lines,

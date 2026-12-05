@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, Table, type Column } from '@cella/org-ui'
-  import { lineTone, type Line, type Run } from '../../models/run.ts'
+  import { lineTone, type Line, type Run } from '../../shared/models/run.ts'
 
   // What each line of the file came to: the write it made and how, with
   // the guard's reason where it was refused.

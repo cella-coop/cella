@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, money, Panel, Table, type Column, type Total } from '@cella/org-ui'
-  import type { Detail, Lined } from '../../models/invoice.ts'
+  import type { Detail, Lined } from '../../shared/models/invoice.ts'
 
   // What the invoice bills, line by line, and its totals ruled off under
   // them, in the document's currency: the overview's first panel.

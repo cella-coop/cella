@@ -1,6 +1,6 @@
 <script lang="ts">
   import { date, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
-  import { standing, standingTone, type Detail, type Received } from '../../models/invoice.ts'
+  import { standing, standingTone, type Detail, type Received } from '../../shared/models/invoice.ts'
 
   // Where the invoice stands: what was received for it and what is still
   // owed, its standing and when it falls due at the panel's head.

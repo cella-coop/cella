@@ -1,6 +1,6 @@
 import { base, minor, type Form } from '@cella/org-db'
 import { lines } from '@cella/org-vat'
-import type { Issue, Payment, Send, Void } from '../models/invoice.ts'
+import type { Issue, Payment, Send, Void } from '../../shared/models/invoice.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Amounts are
 // typed in the base currency and read by string into its minor units, VAT

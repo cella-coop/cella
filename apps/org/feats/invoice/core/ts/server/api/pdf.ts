@@ -1,6 +1,6 @@
 import { base, exponent } from '@cella/org-db'
 import { A4, Pdf, width, wrap, type Page, type Style } from '@cella/org-pdf'
-import type { Printed } from '../models/invoice.ts'
+import type { Printed } from '../../shared/models/invoice.ts'
 
 // An issued invoice as a PDF a client's accountant accepts: in English,
 // since the prototype is not bound to French law, with the mentions of the

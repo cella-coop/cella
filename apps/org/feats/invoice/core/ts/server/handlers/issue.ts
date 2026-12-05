@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, whole, write, type Deps, type Write } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
-import type { actions } from '../models/actions.ts'
-import type { Issue, Issued } from '../models/invoice.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Issue, Issued } from '../../shared/models/invoice.ts'
 
 const op = 'invoice:invoice:issue' satisfies keyof typeof actions
 

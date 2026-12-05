@@ -13,8 +13,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { hundredths, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { issue, pdf, printed, slice } from '../src/api/index.ts'
-import type { Issue } from '../src/models/index.ts'
+import { issue, pdf, printed, slice } from '../server/api/index.ts'
+import type { Issue } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -332,7 +332,7 @@ test('the seller\'s VAT number is required where a line carries VAT, and not on 
 // it, never the base for a invoice in another.
 test('the invoice\'s lines and totals are drawn in its currency', async () => {
   const { readFileSync } = await import('node:fs')
-  const src = readFileSync(new URL('../src/app/blocks/Lines.svelte', import.meta.url), 'utf8')
+  const src = readFileSync(new URL('../client/components/Lines.svelte', import.meta.url), 'utf8')
   const tables = [...src.matchAll(/<Table [^>]*>/g)].map((m) => m[0])
   assert.ok(tables.length, 'its lines draw a table')
   for (const t of tables) {

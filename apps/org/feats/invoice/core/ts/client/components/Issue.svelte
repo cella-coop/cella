@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button, verb, Field, Form, sign } from '@cella/org-ui'
-  import type { Issuing, Listed } from '../../models/invoice.ts'
-  import { useIssue } from '../../hooks/useIssue.ts'
+  import type { Issuing, Listed } from '../../shared/models/invoice.ts'
+  import { useIssue } from '../hooks/useIssue.ts'
 
   // A new invoice: numbered next in its series by the server, dated on the
   // verdict, its amounts computed in SQL from its lines.

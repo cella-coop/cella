@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's and task's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's and invoice's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2042,7 +2042,8 @@ drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). L1 to L3 are done for task too: its package
 is laid out, its SQL behind its ports, and its guards written as rules
-its conformance test holds equal to the SQL. Every other feat still
+its conformance test holds equal to the SQL. L1 is done for invoice too:
+its package is laid out ([laid out](#laid-out)). Every other feat still
 keeps its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
@@ -3559,7 +3560,7 @@ A slice's package is **laid out** once its feat's turn moves it: its
 code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
 `src/` beside them (`tools/layers.mjs`). Expense is the first, bill
-the second and task the third; every other package keeps `src/<layer>/`
+the second, task the third and invoice the fourth; every other package keeps `src/<layer>/`
 until its own turn, and the checks read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |

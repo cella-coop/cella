@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -183,7 +183,7 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   and the void uses no verdict number.
 
 Each guard's conditions are invoice's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; `numbered` and `identified`, both on issue,
 each name their own, the invoice there the first of each. That no
@@ -191,7 +191,7 @@ number before it is missing nor dated after it, and that the invoice
 holds no payment, read several records and are `sqlOnly`, as is that
 each mention is there, since a blank mention is a pattern the builder
 has no term for and the VAT number is due by the invoice's lines. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard invoice
+driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard invoice
 registers: `numbered`, `identified` and `voids` with the columns their
 rules read, and its body's three `sqlOnly`.
 `core/ts/_tests/conformance.test.ts` (`cella test conformance invoice`)
@@ -239,6 +239,24 @@ Issue and payment can still be refused at rung 1, by a gap or by a closed
 period, so their handlers return `Refused` beside `Settled` although their
 labels never wait.
 
+## Code
+
+Invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the invoice, its body, its actions and its rules; `./models` |
+| `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save |
+| `server/drivers/pg/` | drivers | its reads of `invoice.*` and its body's, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
+| `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed |
+| `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
+| `client/api/views/` | app | the `invoices` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Shell
 
 The `invoices` collection, grouped by standing, overdue first, the
@@ -253,14 +271,14 @@ links its PDF. It is laid out as `panels`
 it opens on its Lines, its lines with their net, VAT and total ruled off
 under them, then its Payments, what was paid and is owed, its standing
 and due day at the panel's head, then the panels its extenders add and
-its Notes, its body; its postings are its Postings tab. `api/forms.ts` reads the shell's forms into the handlers' inputs,
+its Notes, its body; its postings are its Postings tab. `server/api/forms.ts` reads the shell's forms into the handlers' inputs,
 amounts typed in the base currency, read by string into its minor units, and VAT rates in percent (`5,5`), so a graft's writes read the same forms:
 `invoice-transaction` replaces issue, payment and void with the writes
 that post them. Whom an invoice bills is `contact-invoice`'s.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its standing's tone is its own map, `standingTone` in `models/invoice.ts`,
+Its standing's tone is its own map, `standingTone` in `shared/models/invoice.ts`,
 read with `standing`, which the collection, the properties and the
 Payments panel all call alike, never a literal in a block's markup.
 
@@ -332,4 +350,4 @@ not verified.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. Each of its views is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

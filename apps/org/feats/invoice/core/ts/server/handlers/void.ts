@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Void, Voided } from '../models/invoice.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Void, Voided } from '../../shared/models/invoice.ts'
 
 const op = 'invoice:invoice:void' satisfies keyof typeof actions
 

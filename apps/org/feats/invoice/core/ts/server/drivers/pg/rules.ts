@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import { identified, numbered, type Invoiced } from '../models/rules.ts'
+import { identified, numbered, type Invoiced } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in invoice's guards
 // (`core/sql/001-invoice.sql`, `007-identified.sql`): the invoice as `i`,

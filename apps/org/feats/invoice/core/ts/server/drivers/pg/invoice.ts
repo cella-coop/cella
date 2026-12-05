@@ -1,6 +1,6 @@
 import { whole, type Db, type Read } from '@cella/org-db'
 import type { Taxed } from '@cella/org-vat'
-import type { Detail, Issuing, Lined, Listed, Printed, Received, Seller } from '../models/invoice.ts'
+import type { Detail, Issuing, Lined, Listed, Printed, Received, Seller } from '../../../shared/models/invoice.ts'
 
 // An invoice is overdue when something is owed past its due date, the
 // scope's day (`cella.verdict_date()`): a read, so no guard depends on it.

@@ -52,12 +52,12 @@ confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them.
 
 The handlers reach the database only through one port, `Timesheets`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to log an entry, correct it,
 submit or approve its month, and lock and save its body. Its pg
-driver, `core/ts/src/drivers/timesheets.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/src/api/writes.ts`), so `logging`,
+driver, `core/ts/server/drivers/pg/timesheets.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/server/api/writes.ts`), so `logging`,
 as `project-timesheet` calls it, and every write a graft or a test
 calls take no port.
 
@@ -114,14 +114,14 @@ correction; time missed is an entry of its own. Once the month is
 approved its entries stand, and correcting one then is not built.
 
 Each guard's conditions are timesheet's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): an
 entry is its worker's own, on a day that has come; a month is
 submitted by its member, the write submitting it, with time in it; it
 is approved, by the write's actor on the verdict date, by someone other
 than its member, once it is over; and an entry is corrected by its
 worker. The guards stay hand-written SQL, the authority, and say the
-refusal's words; the driver, `core/ts/src/drivers/rules.ts`, lists
+refusal's words; the driver, `core/ts/server/drivers/pg/rules.ts`, lists
 each guard timesheet registers, its four with the columns their rules
 read and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
 (`cella test conformance timesheet`) holds each guard's `WHEN`s equal
@@ -195,8 +195,26 @@ circle's, with the same writes (`employment-timesheet`).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-A period's tone is its own map, `stateTone` in `models/timesheet.ts`,
+A period's tone is its own map, `stateTone` in `shared/models/timesheet.ts`,
 never a literal in a block's markup.
+
+## Code
+
+Timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the entry, the period and the sheet, its actions, its body's save and its rules; `./models` |
+| `server/ports/` | interfaces | `Timesheets`, what its handlers need of storage |
+| `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, the specs `logging`, `correcting` and `submitting`, and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Log`, `Period` and `Sheet` |
+| `client/api/views/` | app | the `timesheets` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -219,7 +237,7 @@ a lead's `approve-time` holds on their own circle alone.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, Stats } from '@cella/org-ui'
-  import { stateTone, type Detail } from '../../models/timesheet.ts'
+  import { stateTone, type Detail } from '../../shared/models/timesheet.ts'
 
   // The month this entry belongs to, its member's timesheet in its
   // circle: its hours and where it stands. The overview's panel.

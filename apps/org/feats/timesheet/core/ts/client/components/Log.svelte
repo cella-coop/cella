@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Entry } from '../../models/timesheet.ts'
+  import type { Entry } from '../../shared/models/timesheet.ts'
 
   // Time the acting member worked: always their own, never into a month
   // already approved.

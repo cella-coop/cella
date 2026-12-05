@@ -1,5 +1,5 @@
 import type { Db, Form } from '@cella/org-db'
-import type { Correct, Log, Period } from '../models/timesheet.ts'
+import type { Correct, Log, Period } from '../../shared/models/timesheet.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Hours are
 // typed as a decimal, a comma or a point, and sent in whole minutes; time

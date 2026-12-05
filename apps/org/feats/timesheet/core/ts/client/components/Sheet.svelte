@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form, type Viewer } from '@cella/org-ui'
-  import type { Detail } from '../../models/timesheet.ts'
+  import type { Detail } from '../../shared/models/timesheet.ts'
 
   // The month's writes: its member corrects an entry down while the month
   // is not approved, submits it while it is open, and someone else

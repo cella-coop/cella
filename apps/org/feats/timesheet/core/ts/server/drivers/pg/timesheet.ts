@@ -1,5 +1,5 @@
 import type { Db, Read } from '@cella/org-db'
-import type { Detail, Entry, Sheet } from '../models/timesheet.ts'
+import type { Detail, Entry, Sheet } from '../../../shared/models/timesheet.ts'
 
 const hours = '(e.minutes / 60.0)::float8'
 

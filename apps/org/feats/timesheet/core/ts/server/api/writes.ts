@@ -1,9 +1,9 @@
 import type { Deps } from '@cella/org-db'
 import * as timesheets from '../handlers/timesheet.ts'
 import { saveBody as saving } from '../handlers/body.ts'
-import { postgres } from '../drivers/timesheets.ts'
-import type { Correct, Log, Period } from '../models/timesheet.ts'
-import type { BodySave } from '../models/body.ts'
+import { postgres } from '../drivers/pg/timesheets.ts'
+import type { Correct, Log, Period } from '../../shared/models/timesheet.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Timesheets port's pg
 // driver, so the shell, a graft and a test call them by name and never

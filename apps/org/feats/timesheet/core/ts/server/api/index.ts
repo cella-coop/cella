@@ -3,13 +3,13 @@
 // and its slice, which the shell mounts.
 import { action, today, type Slice } from '@cella/org-db'
 import { approve, correct, log, submit } from './writes.ts'
-import { entries, entry } from '../drivers/timesheet.ts'
+import { entries, entry } from '../drivers/pg/timesheet.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, correct, correcting, log, logging, saveBody, submit, submitting } from './writes.ts'
-export { entries, entry, sheet, sheets } from '../drivers/timesheet.ts'
+export { entries, entry, sheet, sheets } from '../drivers/pg/timesheet.ts'
 export * as forms from './forms.ts'
 
 // The entries, logging one as the acting member, and on an entry's page

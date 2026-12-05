@@ -1,9 +1,9 @@
 import type { Db } from '@cella/org-db'
-import type { Correct, Log, Period } from '../models/timesheet.ts'
+import type { Correct, Log, Period } from '../../shared/models/timesheet.ts'
 
 // What timesheet's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/timesheets.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/timesheets.ts`, implements it.
 export interface Timesheets {
   // Logs an entry in the circle it names, the root's where it names none,
   // and returns its id and its circle.

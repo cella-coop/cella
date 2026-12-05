@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Approving, Correcting, Logging, Submitting } from '../models/rules.ts'
+import type { Approving, Correcting, Logging, Submitting } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in timesheet's guards (`core/sql/`):
 // the payload as `w`, the month as `s`, read from the sheet, or `p`, the

@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Timesheets } from '../interfaces/index.ts'
+import type { Open, Timesheets } from '../../ports/index.ts'
 
 // The Timesheets port over `timesheet.entry` and `timesheet.period`, on a
 // write's transaction.

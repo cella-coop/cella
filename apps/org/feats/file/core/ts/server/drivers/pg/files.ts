@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Files, Open } from '../interfaces/index.ts'
+import type { Files, Open } from '../../ports/index.ts'
 
 // The Files port over `file.file`, on a write's transaction.
 export const postgres: Open = (tx: Db): Files => ({

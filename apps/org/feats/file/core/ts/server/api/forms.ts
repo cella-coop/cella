@@ -1,5 +1,5 @@
 import type { Form } from '@cella/org-db'
-import type { Class, Store } from '../models/file.ts'
+import type { Class, Store } from '../../shared/models/file.ts'
 
 // The file a form uploads, of a class and about a subject; refused when
 // the form carries none.

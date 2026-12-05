@@ -48,11 +48,11 @@ graft's write: a receipt with `expense-file`, an employment record with
 this feat's spec, `storing`, and commits to it with `committed`.
 
 The handlers reach the database only through one port, `Files`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to store a file and to lock and save
-its body. Its pg driver, `core/ts/src/drivers/files.ts`, holds their
-SQL; the api binds each handler to it (`core/ts/src/api/writes.ts`),
+its body. Its pg driver, `core/ts/server/drivers/pg/files.ts`, holds their
+SQL; the api binds each handler to it (`core/ts/server/api/writes.ts`),
 `storing` on the transaction a graft's write hands it, so the shell, the
 `expense-file`, `employment-file` and `file-membership` grafts and every
 write a test calls take no port.
@@ -81,7 +81,7 @@ unless it is a picture, a PDF or plain text, and sandboxed.
 
 A file is previewed inside any body by its Ref, `files/<id>`
 (`sql/006-refs.sql`): the feat's plug into core's embed socket, its
-page's `embed` (`components/Preview.svelte`;
+page's `embed` (`core/ts/client/components/Preview.svelte`;
 [embeds](../../../../_corpus/doc/architecture.md#embeds)), a card of the
 UI core's own `Card`, `Chip`, `Value` and `Meta`: its name linking to
 its page, its kind, its type and size, and Open in its header, opening
@@ -107,10 +107,10 @@ A file keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   stored by this write.
 
 The conditions of `file.uploads` are file's rules, declared once as data
-in `core/ts/src/models/rules.ts` ([guards from
+in `core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
 `file.stored`'s in that order, of the class `none` and about no one,
-which its `WHEN`s write out. The driver, `core/ts/src/drivers/rules.ts`,
+which its `WHEN`s write out. The driver, `core/ts/server/drivers/pg/rules.ts`,
 lists each guard file registers, `file.uploads` with the columns its
 rules read and its body's three `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance file`)
@@ -168,7 +168,25 @@ Its pages and blocks draw only the UI core's own components: its size
 is the kit's own `bytes`, never the feat's own formatter, and its
 columns are the kit's `Table` and `Value` kinds; no raw element, no
 `class=` and no `Intl` of its own. Its class's tone is its own map,
-`classTone` in `models/file.ts`, never a literal in a block's markup.
+`classTone` in `core/ts/shared/models/file.ts`, never a literal in a block's markup.
+
+## Code
+
+File is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the file, its classes and their parts, its actions, its body's save and its rules; `./models` |
+| `server/ports/` | interfaces | `Files`, what its handlers need of storage |
+| `server/handlers/` | handlers | `upload` and `storing`, what the log commits to of a stored file, and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |
+| `client/api/views/` | app | the `files` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -178,4 +196,4 @@ on their October expenses ([the fixture](../../fixtures/lanterne/index.md)).
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

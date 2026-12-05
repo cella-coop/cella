@@ -1,9 +1,9 @@
 import type { Db, Deps } from '@cella/org-db'
 import * as uploads from '../handlers/upload.ts'
 import { saveBody as saving } from '../handlers/body.ts'
-import { postgres } from '../drivers/files.ts'
-import type { Store } from '../models/file.ts'
-import type { BodySave } from '../models/body.ts'
+import { postgres } from '../drivers/pg/files.ts'
+import type { Store } from '../../shared/models/file.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 
 export { committed, request } from '../handlers/upload.ts'
 

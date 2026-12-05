@@ -94,7 +94,7 @@ BEGIN ATOMIC
   LEFT JOIN file.file f ON f.id = x.id;
 END;
 
--- Each WHEN of file.uploads is file's rules, core/ts/src/models/rules.ts,
+-- Each WHEN of file.uploads is file's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal. They are file.stored's, of the class `none` and about no one.
 

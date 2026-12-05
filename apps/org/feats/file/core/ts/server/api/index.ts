@@ -2,13 +2,13 @@
 // its own write, its reads, and its slice, which the shell mounts.
 import { action, type Slice } from '@cella/org-db'
 import { upload } from './writes.ts'
-import { content, file, files, listing } from '../drivers/file.ts'
+import { content, file, files, listing } from '../drivers/pg/file.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { committed, request, saveBody, storing, upload, uploading } from './writes.ts'
-export { content, file, files } from '../drivers/file.ts'
+export { content, file, files } from '../drivers/pg/file.ts'
 export * as forms from './forms.ts'
 
 // The files the coop keeps, each one's bytes for whoever may open them,

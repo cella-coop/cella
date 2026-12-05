@@ -1,6 +1,6 @@
 <script lang="ts">
   import { bytes, Button, Card, Chip, icons, Meta, Value } from '@cella/org-ui'
-  import { classTone, kinds, type File } from '../models/file.ts'
+  import { classTone, kinds, type File } from '../../shared/models/file.ts'
 
   // A file previewed inside a body, by its Ref, through core's embed
   // socket: its name linking to its page, its kind, type and size, and

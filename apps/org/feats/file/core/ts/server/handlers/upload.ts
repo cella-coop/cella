@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import { largest, parts, type Store, type Stored } from '../models/file.ts'
-import type { Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import { largest, parts, type Store, type Stored } from '../../shared/models/file.ts'
+import type { Open } from '../ports/index.ts'
 
 const op = 'file:file:upload' satisfies keyof typeof actions
 

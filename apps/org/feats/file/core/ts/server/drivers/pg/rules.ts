@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Storing } from '../models/rules.ts'
+import type { Storing } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `file.uploads`
 // (`core/sql/001-file.sql`): the file as `f`, what the write names as

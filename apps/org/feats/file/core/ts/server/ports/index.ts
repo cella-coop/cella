@@ -1,9 +1,9 @@
 import type { Db } from '@cella/org-db'
-import type { Store } from '../models/file.ts'
+import type { Store } from '../../shared/models/file.ts'
 
 // What file's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/files.ts`, implements it.
+// Its pg driver, `drivers/pg/files.ts`, implements it.
 export interface Files {
   // Stores a file uploaded by the actor on the verdict date, and returns
   // its id and the BLAKE3 of its bytes, in hex, which the database

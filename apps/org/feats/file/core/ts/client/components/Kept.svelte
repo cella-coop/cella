@@ -1,6 +1,6 @@
 <script lang="ts">
   import { bytes, Button, Empty, Field, icons, Panel, Row } from '@cella/org-ui'
-  import { kinds, type File } from '../../models/file.ts'
+  import { kinds, type File } from '../../shared/models/file.ts'
 
   // What the coop keeps on file: its name, type and size, read-only, and
   // opening its bytes in its footer, or that they were erased. The

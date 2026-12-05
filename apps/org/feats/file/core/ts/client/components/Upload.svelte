@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { File } from '../../models/file.ts'
+  import type { File } from '../../shared/models/file.ts'
 
   // A file of the coop's own, such as its statutes as signed, uploaded
   // as the acting member. Receipts, contracts and members' records come

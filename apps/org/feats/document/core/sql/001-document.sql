@@ -148,7 +148,7 @@ CREATE TRIGGER quotes BEFORE INSERT ON document.comment
 -- adoption is the one at its receipt of the document and version it
 -- names, since one write may adopt twice (`n`).
 --
--- Its WHENs are document's rules, core/ts/src/models/rules.ts, compiled
+-- Its WHENs are document's rules, core/ts/shared/models/rules.ts, compiled
 -- by its driver, but the base and the order, which read the adoptions
 -- before it and are marked sqlOnly; core/ts/_tests/conformance.test.ts
 -- holds them equal.

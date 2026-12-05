@@ -47,7 +47,7 @@ BEGIN ATOMIC
   SELECT greatest(reads.day, (SELECT max(g.day) FROM document.generation g WHERE g.version = reads.base));
 END;
 
--- Each guard's WHENs here are document's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs here are document's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 

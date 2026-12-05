@@ -261,7 +261,7 @@ circle whose policies it reads, which it names always.
   `:adopt`: the document is not generated.
 
 Each guard's conditions are document's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order. `adopts` judges generate beside `generates`
 and adopt beside `handmade`, so each names its own rules; `adopts`' are
@@ -269,7 +269,7 @@ that the write adopted a version the document holds. Whether the motion
 changed the circle's policies, whether the version reads those in
 force, and the adoption's base and order against the latest adoption
 before it, read several records, rules marked `sqlOnly`, their
-`WHEN`s SQL's alone. The driver, `core/ts/src/drivers/rules.ts`, lists
+`WHEN`s SQL's alone. The driver, `core/ts/server/drivers/pg/rules.ts`, lists
 each guard document registers with the columns its rules read.
 `core/ts/_tests/conformance.test.ts` (`cella
 test conformance document`) holds each guard's `WHEN`s equal to its
@@ -306,7 +306,7 @@ generated states.
 - `generate` (ordered, `base: 'adopted'`), and `generating`, its write:
   reads the template and the circle's policies in force on the day
   `document.reads` gives from the adopted version, in their order,
-  generates the blocks (`models/generated.ts`), patches them
+  generates the blocks (`shared/models/generated.ts`), patches them
   onto the merged draft and appends what changed as an update by the
   actor, saves the snapshot as the next version and adopts it on the
   verdict date, from the adopted version before it, inserting the
@@ -315,7 +315,7 @@ generated states.
 - `draft(db, document)`: the merged draft's canonical form, for reading.
 
 The handlers reach the database only through one port, `Documents`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to start a document, append an
 update to its draft and read its updates, hold it while a write
@@ -323,9 +323,9 @@ restates its embeds, save a version, add a comment, adopt a version,
 and read a generated document's template and the day it reads and
 record its generation. An edit and a comment open it on the database
 too, for the draft and the version they read before their write. Its
-pg driver, `core/ts/src/drivers/documents.ts`, holds their SQL; the api
+pg driver, `core/ts/server/drivers/pg/documents.ts`, holds their SQL; the api
 binds each handler, and `draft` and `merged`, to it
-(`core/ts/src/api/writes.ts`), so the shell, the `document-meeting` and
+(`core/ts/server/api/writes.ts`), so the shell, the `document-meeting` and
 `document-motion` grafts and every write a test calls take no port.
 `generate` reads the circle's policies through core policy's
 `inOrder` and `departures` on the transaction.
@@ -414,7 +414,7 @@ rather than a wrapping div naming it, and its reply and comment boxes
 are the UI core's `Composer`; no raw element, no `class=`, no
 `phosphor-svelte` and no `Intl` of its own. Where a tone is drawn (a
 version's Binding, a document's Adopted), it is `document`'s own tone
-map (`tone`, `models/document.ts`): adopted is positive, binding; a
+map (`tone`, `shared/models/document.ts`): adopted is positive, binding; a
 draft still subject to change is neutral.
 
 ## Tests
@@ -472,6 +472,25 @@ draft still subject to change is neutral.
   selection as the window narrows. Real IMEs, touch, screen readers and
   right-to-left text are not tested.
 
+## Code
+
+Document is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the document, its versions, comments and adoptions, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
+| `server/ports/` | interfaces | `Documents`, what its handlers need of storage |
+| `server/handlers/` | handlers | `create`, `edit`, `version`, `comment`, `adopt` and `generate`, with `creating` and `generating`, each handed its port, and the draft merged, read and held through it |
+| `server/drivers/pg/` | drivers | the `Documents` port over `document.*`, its reads of documents and versions, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes and the draft's readers bound to the pg driver, the live relay and its analytical contract; `./api` |
+| `client/hooks/` | hooks | `useDraft` and `useQuote`, and the lazy loading of the editor |
+| `client/components/` | components | the draft and its live editor, the New form, the New version dialog, the comment box and the version history |
+| `client/api/views/` | app | the `documents` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 - The statutes are generated from the assembly's policies, around the
@@ -497,4 +516,4 @@ draft still subject to change is neutral.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

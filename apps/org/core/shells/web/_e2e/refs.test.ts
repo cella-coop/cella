@@ -138,7 +138,7 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     )
     await su.query('ROLLBACK TO SAVEPOINT reading')
     await su.query('SAVEPOINT stray')
-    await su.query(`CREATE FUNCTION task.stray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "projects/p-1", "role": "against", "to": []}]'`)
+    await su.query(`CREATE FUNCTION task.stray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "projects/p-1", "role": "against", "to": []}]'::jsonb`)
     await su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.stray(jsonb)')`)
     await assert.rejects(
       su.query(`SELECT cella.carried_refs('{"tables": []}')`),

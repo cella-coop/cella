@@ -13,7 +13,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { baseOf, createDoc, edits, thread } from '@cella/org-body/models'
-import { comments } from '../src/drivers/comment.ts'
+import { comments } from '../server/drivers/pg/comment.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@folded.example'

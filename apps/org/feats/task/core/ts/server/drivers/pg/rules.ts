@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Posting, Reacting, Resolving } from '../models/rules.ts'
+import type { Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in task's guards
 // (`core/sql/007-comment.sql`): the comment as `c`, its parent as `r`, a

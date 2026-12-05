@@ -1,7 +1,7 @@
 import type { Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import { priorities, statuses, type Change, type Create, type Move, type Priority, type Save } from '../models/task.ts'
-import type { Post, React, Resolve } from '../models/comment.ts'
+import { priorities, statuses, type Change, type Create, type Move, type Priority, type Save } from '../../shared/models/task.ts'
+import type { Post, React, Resolve } from '../../shared/models/comment.ts'
 
 // What the shell's forms send, read into the handlers' inputs.
 

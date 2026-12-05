@@ -1,6 +1,6 @@
 import type { Db, Read } from '@cella/org-db'
 import { b64, type Canon } from '@cella/org-body/models'
-import type { Page, Task } from '../models/task.ts'
+import type { Page, Task } from '../../../shared/models/task.ts'
 import { comments, discusses, reacting } from './comment.ts'
 
 const columns = `id, title, status, priority, to_char(due, 'YYYY-MM-DD') AS due,

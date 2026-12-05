@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Of, OpenThreads, Threads } from '../interfaces/index.ts'
+import type { Of, OpenThreads, Threads } from '../../ports/index.ts'
 
 // The Threads port over `task.comment`, `task.mention` and
 // `task.reaction`, on a write's transaction.

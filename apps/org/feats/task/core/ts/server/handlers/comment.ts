@@ -1,9 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
-import type { actions } from '../models/actions.ts'
-import type { Post, Posted, React, Reacted, Resolve, Resolved } from '../models/comment.ts'
-import type { OpenThreads } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Post, Posted, React, Reacted, Resolve, Resolved } from '../../shared/models/comment.ts'
+import type { OpenThreads } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>

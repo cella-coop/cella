@@ -1,10 +1,10 @@
 import type { Db } from '@cella/org-db'
-import type { Post } from '../models/comment.ts'
-import type { Change, Create, Created, Move } from '../models/task.ts'
+import type { Post } from '../../shared/models/comment.ts'
+import type { Change, Create, Created, Move } from '../../shared/models/task.ts'
 
 // What task's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/tasks.ts` and `drivers/threads.ts`,
+// Its pg driver, `drivers/pg/tasks.ts` and `drivers/pg/threads.ts`,
 // implements them.
 
 export interface Tasks {

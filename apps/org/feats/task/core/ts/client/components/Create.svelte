@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import { priorities, type Task } from '../../models/task.ts'
+  import { priorities, type Task } from '../../shared/models/task.ts'
 
   // A new task, next, numbered by the server. Who does it and its project
   // are set on its page.

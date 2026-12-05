@@ -24,7 +24,7 @@ the grafts'.
 | done | completed, on its day | completed |
 
 The statuses are the task's lifecycle, `status` in its models
-(`models/status.ts`), which `cella check feats` holds equal to
+(`shared/models/status.ts`), which `cella check feats` holds equal to
 `task.task`'s CHECK, and the UI kit draws as the `status` kind
 ([statuses](../../core/ui/index.md#statuses)): each its category's
 glyph and tone, review's circle fuller than active's. They run in that
@@ -82,16 +82,16 @@ Nothing a task write changes is read by an ordered write's guard, so none
 waits. `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
 
-The handlers reach the database only through two ports (`src/interfaces/`,
+The handlers reach the database only through two ports (`server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 each opened on the write's transaction: `Tasks`, to create a task,
 move it, change its priority or due day, complete it, and lock and save
 its body; and `Threads`, to post a comment with its mentions, resolve
 or reopen a root, read a comment's task and circle, and turn a
-reaction on or off. Their pg driver, `src/drivers/tasks.ts` and
-`src/drivers/threads.ts`, holds their SQL; the api binds each
-handler to it (`src/api/writes.ts`), so `creating`, as
+reaction on or off. Their pg driver, `server/drivers/pg/tasks.ts` and
+`server/drivers/pg/threads.ts`, holds their SQL; the api binds each
+handler to it (`server/api/writes.ts`), so `creating`, as
 `project-task` calls it, takes no port.
 
 ## Public
@@ -139,7 +139,7 @@ root. Who may post or resolve is the `discuss` power's, in the circle
 the payload names, which the handler read from the task.
 
 Each comment guard's conditions are task's rules, declared once as data
-in `core/ts/src/models/rules.ts` ([guards from
+in `core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order each guard tries them; `task.reacts` refuses a reaction that
 is none of core body's six, one where the comment's circle has
@@ -147,7 +147,7 @@ is none of core body's six, one where the comment's circle has
 comment's mentions, in order, are those its payload names compares two
 `text[]`, which the builder has no term for, so it is a `sqlOnly` rule
 at its place, its own `WHEN` with the same refusal. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard task registers,
+driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard task registers,
 its comments' three with the columns their rules read and its body's
 two, `task.contributed` and `task.based`, `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance task`)
@@ -202,6 +202,24 @@ inbox](../../core/feats/person/index.md#shell)). Its page is laid out as
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)), and
 it has no tab of its own.
 
+## Code
+
+Task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the task, its comments, its actions, its lifecycle and its rules; `./models` |
+| `server/ports/` | interfaces | `Tasks` and `Threads`, what its handlers need of storage |
+| `server/handlers/` | handlers | `create`, `move`, `complete`, `change`, the spec `creating`, the body's save, and a comment's `post`, `resolve` and `react`, each handed its port |
+| `server/drivers/pg/` | drivers | the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
+| `client/components/` | components | `Comments`, `Complete` and `Create` |
+| `client/api/views/` | app | the `tasks` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 Thirty-seven tasks across the projects and the coop's own work, each
@@ -254,4 +272,4 @@ Yusuf's Inbox until he answers.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

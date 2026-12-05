@@ -1,10 +1,10 @@
 import type { Deps } from '@cella/org-db'
 import * as tasks from '../handlers/task.ts'
 import * as comments from '../handlers/comment.ts'
-import { postgres } from '../drivers/tasks.ts'
-import { postgres as threads } from '../drivers/threads.ts'
-import type { Change, Complete, Create, Move, Save } from '../models/task.ts'
-import type { Post, React, Resolve } from '../models/comment.ts'
+import { postgres } from '../drivers/pg/tasks.ts'
+import { postgres as threads } from '../drivers/pg/threads.ts'
+import type { Change, Complete, Create, Move, Save } from '../../shared/models/task.ts'
+import type { Post, React, Resolve } from '../../shared/models/comment.ts'
 
 // The feat's writes, each handler bound to the pg driver of its port,
 // Tasks or Threads, so the shell, a graft and a test call them by name

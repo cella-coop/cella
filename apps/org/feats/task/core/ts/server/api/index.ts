@@ -4,14 +4,14 @@
 // and the mentions waiting on a person to their Inbox.
 import { action, type Slice } from '@cella/org-db'
 import { change, complete, create, move, post, react, resolve, save } from './writes.ts'
-import { circleOf, listing, page, saved, tasks } from '../drivers/task.ts'
-import { mentions, readers } from '../drivers/comment.ts'
+import { circleOf, listing, page, saved, tasks } from '../drivers/pg/task.ts'
+import { mentions, readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 
 export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
-export { task, tasks } from '../drivers/task.ts'
-export { comments, mentions } from '../drivers/comment.ts'
+export { task, tasks } from '../drivers/pg/task.ts'
+export { comments, mentions } from '../drivers/pg/comment.ts'
 export * as forms from './forms.ts'
 
 export const slice: Slice = {

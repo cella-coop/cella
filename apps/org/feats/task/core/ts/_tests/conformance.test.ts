@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Posting, type Reacting, type Resolving } from '../src/models/index.ts'
-import { guards } from '../src/drivers/rules.ts'
+import { rules, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
+import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
 const sql = readdirSync(dir)

@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Tasks } from '../interfaces/index.ts'
+import type { Open, Tasks } from '../../ports/index.ts'
 
 // The Tasks port over `task.task`, on a write's transaction.
 export const postgres: Open = (tx: Db): Tasks => ({

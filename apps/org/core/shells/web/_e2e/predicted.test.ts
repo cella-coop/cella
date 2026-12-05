@@ -164,14 +164,14 @@ eachBrowser((engine, launch) => {
       assert.equal(await status(id), 'draft', `${engine}: before the server has it`)
       await waiting(hers.page).waitFor({ timeout: 2_000 })
       const predicted = await submittedOn(hers.page)
-      assert.match(predicted ?? '', /24/, `${engine}: the Claim says it was submitted on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
+      assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the Claim says it was submitted on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
       hers.release()
       for (let i = 0; i < 100 && (await status(id)) !== 'submitted'; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
       assert.equal(await status(id), 'submitted', `${engine}: the write settled`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
-      assert.match((await submittedOn(hers.page)) ?? '', /24/, `${engine}: settled, submitted on the same day, ${clock}`)
+      assert.equal(await submittedOn(hers.page), predicted, `${engine}: settled, submitted on the same day, ${clock}`)
       await form(hers.page, 'approve').waitFor()
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: the server's expense stands where the prediction was`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)

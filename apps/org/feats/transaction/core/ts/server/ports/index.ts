@@ -4,7 +4,7 @@ import type { Entry, Line } from '../../shared/models/transaction.ts'
 
 // What transaction's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/entries.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/entries.ts`, implements it.
 export interface Entries {
   // Writes an entry, numbered from the journal's sequence and ordered by
   // a receipt, correcting the entry `corrects` names, if any, in the

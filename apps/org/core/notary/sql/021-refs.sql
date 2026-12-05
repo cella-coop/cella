@@ -62,7 +62,7 @@ REVOKE EXECUTE ON FUNCTION cella.lets_refer(text, text) FROM PUBLIC;
 -- it; again by the same slice, its words and its reading are restated,
 -- and by another, it is refused, naming the slice that declared it. A
 -- reading that is no IMMUTABLE function `(carried jsonb) RETURNS jsonb`,
--- a pure function of the payload, is refused: the log's trigger runs it
+-- declared so, is refused: the log's trigger runs it
 -- as its superuser owner.
 CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text, carried regprocedure DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$

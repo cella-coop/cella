@@ -72,7 +72,9 @@ export class RecordState {
   }
 
   // Whether a write to the part at `at` is under way, or, with no `at`,
-  // to any part of the record.
+  // to any part of the record as last read: by the read, so a page's
+  // render asks by the parts it draws instead, since a client-side jump
+  // moves the read to the next record before the page draws it.
   writing(at?: string): boolean {
     return at === undefined ? !!this.#read()?.some((p) => this.#held[p.at]?.intent.writing) : !!this.#held[at]?.intent.writing
   }

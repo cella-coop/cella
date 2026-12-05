@@ -63,6 +63,9 @@
   // each extension's data on it by the extension's. The record is the
   // data's, never the address's.
   const part = (d: { name: string; id: string }, slice?: string) => `${d.name}/${d.id}${slice ? `#${slice}` : ''}`
+  // Every part of the record `d`, by its address: the owner's, then each
+  // extension's.
+  const parts = (d: { name: string; id: string }) => [part(d), ...extensions(d.name).map((e) => part(d, e.slice))]
   const record = useRecord(() => {
     const d = one.current
     return (
@@ -153,8 +156,11 @@
       mounted,
       page,
       item,
-      // Whether a write it predicts is under way on any part of the record.
-      writing: record.writing(),
+      // Whether a write it predicts is under way on any part of the record
+      // drawn, asked by `data`'s own parts: never by the query's current
+      // read, which a client-side jump moves to the next record before
+      // this one is drawn.
+      writing: parts(data).some((at) => record.writing(at)),
       properties: page?.history === false ? properties : [...properties, ...stamped],
       // Its slices' computed figures, one panel of them on the overview.
       figures: all(page?.figures, (p) => p.figures),

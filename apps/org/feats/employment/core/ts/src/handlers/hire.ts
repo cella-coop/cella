@@ -3,6 +3,7 @@ import { personal, write, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
 import type { actions } from '../models/actions.ts'
 import { contracts, type Hire, type Hired } from '../models/worker.ts'
+import type { Open } from '../interfaces/index.ts'
 
 type Action = keyof typeof actions
 
@@ -14,8 +15,10 @@ type Action = keyof typeof actions
 // log commits to it and the vault keeps it. The payload commits to the
 // key, and to the device's label, and to the person's name where the hire
 // enters them new. `employment.hires` checks the write made the
-// row, and `employment.carries` that it enrolled the device.
-export function hiring(input: Hire): Write<Hired> {
+// row, and `employment.carries` that it enrolled the device. It reaches
+// the database only through the Staff port, which `open` opens on the
+// write's transaction; the api hands it the pg driver.
+export function hiring(input: Hire, open: Open): Write<Hired> {
   if (!contracts.includes(input.contract)) {
     throw new Error(`“${input.contract}” is no contract: ${contracts.join(', ')}`)
   }
@@ -31,16 +34,12 @@ export function hiring(input: Hire): Write<Hired> {
     // The key as the payload restates it, so the member signs that.
     request: { ...input, key },
     state: async (tx) => {
-      const taken = await tx.query('SELECT FROM employment.worker WHERE address = $1', [input.worker])
-      if (taken.rowCount) {
+      const staff = open(tx)
+      if (await staff.taken(input.worker)) {
         throw new Error(`${input.worker} is a worker's address already`)
       }
       fresh = (await entering(tx, { address: input.worker, name: input.name })).new
-      const { rows } = await tx.query<{ hired: string }>(
-        `INSERT INTO employment.worker (address, name, job, contract, start, until, minutes, hired)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, cella.verdict_date()) RETURNING to_char(hired, 'YYYY-MM-DD') AS hired`,
-        [input.worker, input.name, input.job, input.contract, input.start, input.until ?? null, input.minutes],
-      )
+      const hired = await staff.hire(input)
       await enrolling(tx, { key, address: input.worker, label: input.label.trim() })
       return {
         worker: input.worker,
@@ -49,7 +48,7 @@ export function hiring(input: Hire): Write<Hired> {
         start: input.start,
         until: input.until ?? null,
         minutes: input.minutes,
-        hired: rows[0].hired,
+        hired,
         key,
       }
     },
@@ -62,6 +61,6 @@ export function hiring(input: Hire): Write<Hired> {
   }
 }
 
-export async function hire(input: Hire, deps: Deps): Promise<Outcome<(typeof actions)['employment:worker:hire'], Hired>> {
-  return write(deps, hiring(input))
+export async function hire(input: Hire, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['employment:worker:hire'], Hired>> {
+  return write(deps, hiring(input, open))
 }

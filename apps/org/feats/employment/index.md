@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -140,6 +140,17 @@ it enrols.
   in lower case, as the payload restates it. A key that is not 32 bytes
   in hex, or one enrolled already, is refused before it reaches the
   notary.
+
+The handler reaches the database only through one port, `Staff`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to ask whether an address is a
+worker's already and to record the worker and their contract. Its pg
+driver, `core/ts/src/drivers/staff.ts`, holds their SQL; the api binds
+the handler to it (`core/ts/src/api/writes.ts`), so the shell and every
+write a test calls take no port. Bringing the person in and enrolling
+their device are core person's writes, `entering` and `enrolling`,
+called on the same transaction.
 
 ## Tests
 

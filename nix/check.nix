@@ -40,22 +40,66 @@ let
   holds = config: map (a: { ok = a.assertion; says = "a failed assertion: ${a.message}"; }) config.assertions;
 
   front = visitors.systemd.services.cella-demo;
-  # Postgres's rules on the visiting host, in order, each its fields; the
-  # first that matches a connection decides it, so the front's and the
-  # copies' must come before any rule that may match other users (`all`,
-  # a group's `+`, a file's `@`, a regex's `/`, alone or in a list),
-  # which would decide first.
-  rules = map (l: lib.filter (f: lib.isString f && f != "") (builtins.split "[[:space:]]+" l))
-    (lib.filter (l: builtins.match "[[:space:]]*(#.*)?" l == null) (lib.splitString "\n" (plain visitors.services.postgresql.authentication)));
-  at = rule: lib.lists.findFirstIndex (r: lib.concatStringsSep " " r == rule) null rules;
-  # A rule outside the given ones that may match another user.
-  wide = mine: r: lib.length r > 2 && !(lib.elem (lib.concatStringsSep " " r) mine)
-    && lib.any (u: builtins.match "(all|[+@/].*)" u != null) (lib.splitString "," (lib.elemAt r 2));
-  everyone = mine: lib.lists.findFirstIndex (wide mine) (lib.length rules) rules;
-  first = mine: rule: at rule != null && at rule < everyone mine;
+  # Postgres's rules, in order, each its fields; the first that matches a
+  # connection decides it, so the front's and the copies' must come before
+  # any rule that may match other users (`all`, a group's `+`, a file's
+  # `@`, a regex's `/`, or one of the protected roles' own names, alone or
+  # in a list), which would decide first. Parameterised on its text and on
+  # the rules it protects so a fixture can be checked the same way as the
+  # visiting host's real ones.
+  parseRules = text: map (l: lib.filter (f: lib.isString f && f != "") (builtins.split "[[:space:]]+" l))
+    (lib.filter (l: builtins.match "[[:space:]]*(#.*)?" l == null) (lib.splitString "\n" text));
+  user = rule: lib.elemAt (lib.splitString " " rule) 2;
+  # The literal role names the given rules name, never a wildcard or a
+  # regex of its own: what a wide rule naming one by name would shadow.
+  protected = mine: lib.unique (lib.filter (u: builtins.match "(all|[+@/].*)" u == null) (map user mine));
+  atIn = rules: rule: lib.lists.findFirstIndex (r: lib.concatStringsSep " " r == rule) null rules;
+  # A rule outside the given ones that may match another user: a wildcard,
+  # a group, a file, a regex, or one of the protected roles' own names,
+  # alone or in a list.
+  wideIn = mine: r: lib.length r > 2 && !(lib.elem (lib.concatStringsSep " " r) mine)
+    && lib.any (u: builtins.match "(all|[+@/].*)" u != null || lib.elem u (protected mine)) (lib.splitString "," (lib.elemAt r 2));
+  everyoneIn = rules: mine: lib.lists.findFirstIndex (wideIn mine) (lib.length rules) rules;
+  firstIn = rules: mine: rule: atIn rules rule != null && atIn rules rule < everyoneIn rules mine;
   # And among themselves in the order given, each allow before its reject.
-  ordered = mine: lib.all (first mine) mine && lib.all (i: at (lib.elemAt mine i) < at (lib.elemAt mine (i + 1))) (lib.range 0 (lib.length mine - 2));
+  orderedIn = rules: mine: lib.all (firstIn rules mine) mine
+    && lib.all (i: atIn rules (lib.elemAt mine i) < atIn rules (lib.elemAt mine (i + 1))) (lib.range 0 (lib.length mine - 2));
+
+  rules = parseRules (plain visitors.services.postgresql.authentication);
+  ordered = orderedIn rules;
   backup = scope.systemd.services.cella-backup;
+
+  # The front's and the copies' own rules, protected from a wider or a
+  # later rule deciding first.
+  mine = [
+    "local postgres demo_front peer map=cellavisitors"
+    "local all demo_front reject"
+    "host all demo_front all reject"
+    "local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256"
+    "local all /^demo_v_[0-9a-f]{16}$ reject"
+    "host all /^demo_v_[0-9a-f]{16}$ all reject"
+  ];
+  # Fixtures: an earlier rule naming `demo_front` by its own literal name,
+  # alone or in a list, shadows it as surely as a wildcard would, and
+  # `ordered` must say so.
+  shadowedByLiteral = orderedIn (parseRules ''
+    local postgres demo_front peer map=cellavisitors
+    local all demo_front trust
+    local all demo_front reject
+    host all demo_front all reject
+    local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256
+    local all /^demo_v_[0-9a-f]{16}$ reject
+    host all /^demo_v_[0-9a-f]{16}$ all reject
+  '') mine;
+  shadowedByList = orderedIn (parseRules ''
+    local postgres demo_front peer map=cellavisitors
+    local all other_role,demo_front trust
+    local all demo_front reject
+    host all demo_front all reject
+    local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256
+    local all /^demo_v_[0-9a-f]{16}$ reject
+    host all /^demo_v_[0-9a-f]{16}$ all reject
+  '') mine;
 
   facts = holds scope ++ holds demo ++ holds visitors
     ++ units scope [ "cella-scope-setup" "cella-scope-analytics" "cella-scope" "cella-backup" ]
@@ -78,14 +122,9 @@ let
       { ok = front.serviceConfig.NoNewPrivileges && front.serviceConfig.ProtectSystem == "strict" && front.serviceConfig.KillMode == "mixed"; says = "the front is not hardened, or ends its copies' servers itself"; }
       { ok = lib.all (has front.serviceConfig.ExecStart) [ "demo serve --template demo_template" "--cap 2" "--per-address 1" "--idle 90" "--lifetime 150" "--memory 512" "--trust-proxy" "--sockets /run/cella-demo" ]; says = "the front is not started with the scope's limits: ${plain front.serviceConfig.ExecStart}"; }
       { ok = has visitors.systemd.services.cella-demo-setup.script ''ALTER ROLE "demo_front" LOGIN CREATEDB CREATEROLE NOSUPERUSER NOBYPASSRLS''; says = "the front's role may be a superuser, or make no database"; }
-      { ok = ordered [
-          "local postgres demo_front peer map=cellavisitors"
-          "local all demo_front reject"
-          "host all demo_front all reject"
-          "local sameuser /^demo_v_[0-9a-f]{16}$ scram-sha-256"
-          "local all /^demo_v_[0-9a-f]{16}$ reject"
-          "host all /^demo_v_[0-9a-f]{16}$ all reject"
-        ]; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP, or a rule for every user, or a reject before its allow, decides first"; }
+      { ok = ordered mine; says = "Postgres lets the front past `postgres`, or a copy's role past its own database, or either in over TCP, or a rule for every user, or a reject before its allow, decides first"; }
+      { ok = !shadowedByLiteral; says = "an earlier rule naming `demo_front` by its own literal name is not caught as shadowing it"; }
+      { ok = !shadowedByList; says = "an earlier rule naming `demo_front` in a list of users is not caught as shadowing it"; }
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];

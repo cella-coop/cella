@@ -11,8 +11,8 @@ import { deciding, issuing, proposing, revising } from '../drivers/proposing.ts'
 import type { Kind, Put } from '../models/circles.ts'
 
 export { deciding, issuing, proposing, revising } from '../drivers/proposing.ts'
-export { putting, worded } from '../handlers/put.ts'
-export { adopt, end } from '../handlers/policy.ts'
+export { worded } from '../handlers/put.ts'
+export { putting, adoptGranting as adopt, endRevoking as end } from './writes.ts'
 
 // What a grant, a change and a revocation ask for: a mandate is a policy,
 // so its form is this feat's, and `putting` words it. A grant names its

@@ -2,6 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Cast, Vote } from '../models/motion.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'motion:motion:vote'
 
@@ -11,21 +12,17 @@ const op = 'motion:motion:vote'
 // and the vault the stance. A stance on a closed motion is refused by
 // the feat's trigger; one for another member by `motion.own_stance`, and
 // one off the roll by the membership-motion graft's guard, each as
-// Refused.
-export async function vote(input: Vote, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Cast>> {
+// Refused. It reaches the database only through the Motions port, which
+// `open` opens on the write's transaction.
+export async function vote(input: Vote, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Cast>> {
   let secret = false
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ receipt: string; secret: boolean }>(
-        `INSERT INTO motion.vote (receipt, motion, member, stance, at)
-         VALUES (cella.receipt(), $1, $2, $3, cella.verdict_date())
-         RETURNING receipt, motion.secret(motion) AS secret`,
-        [input.motion, input.member, input.stance],
-      )
-      secret = rows[0].secret
-      return { receipt: Number(rows[0].receipt) }
+      const cast = await open(tx).vote(input.motion, input.member, input.stance)
+      secret = cast.secret
+      return { receipt: Number(cast.receipt) }
     },
     payload: (cast) => ({
       ...input,

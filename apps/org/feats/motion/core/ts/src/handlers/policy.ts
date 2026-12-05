@@ -3,6 +3,7 @@ import { write, type Deps } from '@cella/org-db'
 import { adopting, ending } from './adopt.ts'
 import type { Adopt, Adopted, End, Ended } from '../models/index.ts'
 import { granting, revoking } from '@cella/org-graft-circle-policy/api'
+import type { Open } from '../interfaces/index.ts'
 import type { Granted } from '@cella/org-graft-circle-policy/models'
 
 const none: Granted = { mandate: null, revoked: [] }
@@ -18,8 +19,8 @@ const none: Granted = { mandate: null, revoked: [] }
 // that it is narrower than that parent, or a root the assembly issued. A
 // refused mandate refuses the adoption. It submits the mandate and each
 // mandate it revoked.
-export async function adopt(input: Adopt, deps: Deps): Promise<Settled<Adopted & Granted> | Refused> {
-  const w = adopting(input)
+export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Settled<Adopted & Granted> | Refused> {
+  const w = adopting(input, open)
   return write(deps, {
     op: w.op,
     request: w.request,
@@ -37,8 +38,8 @@ export async function adopt(input: Adopt, deps: Deps): Promise<Settled<Adopted &
 // and `circle.narrows` judge it, the latter two refusing an end that
 // leaves a mandate issued under it standing. It submits the mandate and
 // each mandate it revoked.
-export async function end(input: End, deps: Deps): Promise<Settled<Ended & Granted> | Refused> {
-  const w = ending(input)
+export async function end(input: End, deps: Deps, open: Open): Promise<Settled<Ended & Granted> | Refused> {
+  const w = ending(input, open)
   return write(deps, {
     op: w.op,
     request: w.request,

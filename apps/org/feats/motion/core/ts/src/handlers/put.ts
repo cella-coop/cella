@@ -1,6 +1,7 @@
 import { minor, type Db } from '@cella/org-db'
 import type { Propose } from '../models/index.ts'
 import { worded, type Put } from '../models/circles.ts'
+import type { Open } from '../interfaces/index.ts'
 
 export { worded } from '../models/circles.ts'
 
@@ -73,44 +74,26 @@ function granting(args: Put['args'], deadline: string | null) {
 // force; a refusal names the field it is about. The title says what is
 // decided; `motion.circle_asks` checks the action and that circle's say
 // over it. membership-motion puts it by the procedure its requirements
-// fix, fixing its roll in the same write.
-export async function putting(input: Put, db: Db): Promise<Propose> {
+// fix, fixing its roll in the same write. It reads only through the
+// Motions port, which `open` opens on the reader's connection.
+export async function putting(input: Put, db: Db, open: Open): Promise<Propose> {
   const { args } = input
   const mandating = input.kind === 'grant' || input.kind === 'change'
   const wording = mandating ? worded(args) : null
   const day = (v: string | number | undefined) => (v === undefined || v === '' ? null : String(v))
-  const { rows } = await db.query<{ decider: string | null; name: string; grantee: string | null; mandate: string | null; standing: string | null; flaw: string | null; field: string | null }>(
-    `SELECT d.decider, c.name,
-            (SELECT coalesce(r.name, g.name) FROM (SELECT) x
-             LEFT JOIN circle.role r ON r.id = $3 LEFT JOIN circle.circle g ON g.id = $8) AS grantee,
-            (SELECT x.power || ' from ' || coalesce(r.name, g.name, x.grantee) FROM circle.mandate x
-             LEFT JOIN circle.role r ON r.id = x.grantee LEFT JOIN circle.circle g ON g.id = x.grantee WHERE x.policy = $4) AS mandate,
-            (SELECT s.policy FROM circle.disclosed(cella.verdict_date()) s) AS standing,
-            coalesce(CASE WHEN $2 = 'withhold' THEN motion.withhold_flaw($1, $4, cella.verdict_date()) END, f.reason) AS flaw,
-            f.field
-     FROM circle.circle c
-     CROSS JOIN LATERAL (
-       SELECT CASE WHEN $2 IN ('revoke', 'change') THEN (SELECT r.circle FROM policy.policy r WHERE r.id = $4)
-                   WHEN $2 IN ('disclose', 'withhold') THEN circle.assembly()
-                   ELSE coalesce($9, motion.decider(c.id, ARRAY['adopt-policy', $5::jsonb ->> 'power'], cella.verdict_date(), $5::jsonb)) END AS decider
-     ) d
-     LEFT JOIN LATERAL motion.grant_flaw(d.decider, $6, coalesce($7::date, $10::date, cella.verdict_date()), $11::date) f ON $6 IS NOT NULL
-     WHERE c.id = $1`,
-    [
-      input.circle,
-      input.kind,
-      args.role === undefined ? null : String(args.role),
-      args.policy === undefined ? null : String(args.policy),
-      mandating ? JSON.stringify(granting(args, input.deadline || null)) : null,
-      wording,
-      day(args.from),
-      args.circle === undefined ? null : String(args.circle),
-      day(args.issuer),
-      input.deadline || null,
-      day(args.until),
-    ],
-  )
-  const found = rows[0]
+  const found = await open(db).decide({
+    circle: input.circle,
+    kind: input.kind,
+    role: args.role === undefined ? null : String(args.role),
+    policy: args.policy === undefined ? null : String(args.policy),
+    grant: mandating ? JSON.stringify(granting(args, input.deadline || null)) : null,
+    wording,
+    from: day(args.from),
+    grantee: args.circle === undefined ? null : String(args.circle),
+    issuer: day(args.issuer),
+    deadline: input.deadline || null,
+    until: day(args.until),
+  })
   if (found?.flaw) {
     throw new Error(found.field ? `${fields[found.field] ?? found.field}: ${found.flaw}` : found.flaw)
   }

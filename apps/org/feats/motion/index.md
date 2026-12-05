@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -318,6 +318,22 @@ its entry carries, on its day, its text as its commitment.
 - `close` (ordered), and `closing`, the same as a write a graft extends in its transaction: sets the closed date to `cella.verdict_date()` and the cutoff to the close's own receipt, then submits `{ motion, closed, cutoff }`. Its write, `closing`, counts the motion's roll in the same transaction (`motion.count`, [the roll](#the-roll)); `membership-motion` replaces it in the shell with a close that carries what the motion passed as its effects, in the same transaction.
 - `adopt` (ordered): adopts the policy a passed motion carries as its action `n`, through the register's `policy.adopt` (`adopting` in `@cella/org-policy`), in the motion's circle, from the day the action names or the verdict date, whichever is later, protected by the procedure the action names, if any, taking the default it names, if any, and copies a procedure policy's values into the procedure they make (`motion.procedure_from`). It first asks `motion.replacement_flaw`, the SQL `motion.adopts` judges by, whether the policy the action replaces is still its to replace; where another motion replaced it while this one was open, it writes nothing to the register, and the guard refuses the action with that reason. Submits `{ policy, motion, n, applies, hash }`, the hash of its wordings in hex. `membership-motion` runs it for each policy a passing motion carries, as it carries out the motion's other actions. `adopting`, the same as a write a graft extends in its transaction, is what this feat's circles' `adopt` extends with core's copy of a mandate.
 - `end` (ordered), and `ending`, the same as a write a graft extends: ends the policy a passed motion's action `n` names on the verdict date, through the register's `policy.end` (`ending` in `@cella/org-policy`). Submits `{ policy, motion, n, ends }`. `membership-motion` runs the circles' `end`, which extends it, for each policy a passing motion ends.
+
+The handlers, the circles' `adopt`, `end` and `putting` among them,
+reach the database only through one port, `Motions`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction, and `putting`'s on the reader's
+connection: to propose a motion under the lock on the numbering, record
+its actions and fix its roll, record a stance, close a motion and count
+its roll, post a message, read the policy a motion's action adopts or
+ends, ask `motion.replacement_flaw`, copy a procedure policy's values,
+read a policy's hash, and judge a proposal about a circle. Its pg
+driver, `core/ts/src/drivers/motions.ts`, holds their SQL; the api binds
+the handlers to it (`core/ts/src/api/writes.ts`), so the shell, a graft
+and every write a test calls take no port. The register's and core's
+circles' writes, `adopting`, `ending`, `granting` and `revoking`, take
+the write's transaction as before.
 
 ## Circles
 

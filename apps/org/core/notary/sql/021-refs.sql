@@ -60,10 +60,13 @@ REVOKE EXECUTE ON FUNCTION cella.lets_refer(text, text) FROM PUBLIC;
 -- the founding's carried rows, a superuser's, from the migration of the
 -- slice that stores them, the only slice whose writes may store Refs in
 -- it; again by the same slice, its words and its reading are restated,
--- and by another, it is refused, naming the slice that declared it. A
--- reading that is no IMMUTABLE function `(carried jsonb) RETURNS jsonb`,
--- declared so, is refused: the log's trigger runs it
--- as its superuser owner.
+-- and by another, it is refused, naming the slice that declared it. The
+-- log's trigger runs a reading as its superuser owner, so one that is no
+-- IMMUTABLE function `(carried jsonb) RETURNS jsonb`, declared so, is
+-- refused, and so is one that is not `LANGUAGE sql` with a `BEGIN
+-- ATOMIC` body (or its one-statement form, `RETURN`): its references are
+-- bound as it is created, so it is the query it declares and runs no
+-- dynamic SQL.
 CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text, carried regprocedure DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -74,6 +77,13 @@ BEGIN
       AND p.prorettype = 'jsonb'::regtype AND p.prokind = 'f' AND p.provolatile = 'i') THEN
     RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
       '%s reads the carried Refs of %s in the role %s by %s, which is no IMMUTABLE function (carried jsonb) RETURNS jsonb',
+      lets_ref.owner, lets_ref.kind, lets_ref.role, lets_ref.carried);
+  END IF;
+  IF lets_ref.carried IS NOT NULL AND NOT EXISTS (
+    SELECT FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+    WHERE p.oid = lets_ref.carried AND l.lanname = 'sql' AND p.prosqlbody IS NOT NULL) THEN
+    RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+      '%s reads the carried Refs of %s in the role %s by %s, which is no LANGUAGE sql function with a BEGIN ATOMIC body, bound as it is created',
       lets_ref.owner, lets_ref.kind, lets_ref.role, lets_ref.carried);
   END IF;
   INSERT INTO cella.ref_role (kind, role, label, owner, carried) VALUES (lets_ref.kind, lets_ref.role, lets_ref.label, lets_ref.owner, lets_ref.carried)

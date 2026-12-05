@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { AddAuthor, Added, Adopt, Adopted, Change, Draft, Drafted, Published, Revise, Revised, Withdrawn } from '../models/proposal.ts'
-import type { OpenProposals } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { AddAuthor, Added, Adopt, Adopted, Change, Draft, Drafted, Published, Revise, Revised, Withdrawn } from '../../shared/models/proposal.ts'
+import type { OpenProposals } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>

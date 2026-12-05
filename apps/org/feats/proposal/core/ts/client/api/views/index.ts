@@ -1,14 +1,14 @@
 import { lazy, icons, type App, type Tone } from '@cella/org-ui'
-import { states, type Page, type Proposal, type State } from '../models/proposal.ts'
-import { intended } from '../models/evolve.ts'
+import { states, type Page, type Proposal, type State } from '../../../shared/models/proposal.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Actions = lazy(() => import('./blocks/Actions.svelte'))
-const Create = lazy(() => import('./blocks/Create.svelte'))
-const History = lazy(() => import('./blocks/History.svelte'))
-const Revisions = lazy(() => import('./blocks/Revisions.svelte'))
-const Comments = lazy(() => import('./blocks/Comments.svelte'))
+const Actions = lazy(() => import('../../components/Actions.svelte'))
+const Create = lazy(() => import('../../components/Create.svelte'))
+const History = lazy(() => import('../../components/History.svelte'))
+const Revisions = lazy(() => import('../../components/Revisions.svelte'))
+const Comments = lazy(() => import('../../components/Comments.svelte'))
 
 // The states read as a lifecycle: in the making, open for discussion,
 // then adopted or withdrawn.

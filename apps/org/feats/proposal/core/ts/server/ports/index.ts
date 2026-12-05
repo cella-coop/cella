@@ -1,11 +1,11 @@
 import type { Db } from '@cella/org-db'
-import type { CommentPost } from '../models/comment.ts'
-import type { Draft, Drafted } from '../models/proposal.ts'
+import type { CommentPost } from '../../shared/models/comment.ts'
+import type { Draft, Drafted } from '../../shared/models/proposal.ts'
 
 // What proposal's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/proposals.ts` and
-// `drivers/threads.ts`, implements them.
+// drivers"). Its pg driver, `drivers/pg/proposals.ts` and
+// `drivers/pg/threads.ts`, implements them.
 
 export interface Proposals {
   // Drafts a proposal on the verdict date, numbered by the server, in

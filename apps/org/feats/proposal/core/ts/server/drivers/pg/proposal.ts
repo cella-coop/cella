@@ -1,5 +1,5 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
-import type { Named, Page, Proposal, Revision } from '../models/proposal.ts'
+import type { Named, Page, Proposal, Revision } from '../../../shared/models/proposal.ts'
 
 const columns = `p.id, p.title, p.state, p.circle, to_char(p.created, 'YYYY-MM-DD') AS created,
   to_char(p.opened, 'YYYY-MM-DD') AS opened, to_char(p.ended, 'YYYY-MM-DD') AS ended,

@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Commented, Proposed } from '../models/rules.ts'
+import type { Commented, Proposed } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in proposal's guards
 // (`core/sql/003-guards.sql`): the payload as `x`, the proposal as `p`,

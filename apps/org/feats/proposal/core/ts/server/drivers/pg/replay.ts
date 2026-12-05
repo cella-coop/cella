@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Evolved } from '../models/evolve.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
 
 const field = 'proposal.proposal.title'
 

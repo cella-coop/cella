@@ -45,7 +45,7 @@ between them is the graft `motion-proposal`, which this feat declares.
 | adopted | a passing motion adopted it at one of its revisions; final | positive |
 | withdrawn | its authors withdrew it; final | negative |
 
-Its states are its lifecycle in its models (`core/ts/src/models/status.ts`),
+Its states are its lifecycle in its models (`core/ts/shared/models/status.ts`),
 a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
 draft unstarted, open started, adopted completed, withdrawn cancelled;
 drafting makes a draft, and its moves are publish, from a draft to
@@ -57,7 +57,7 @@ notary's redaction of its title; it fires on an update that sets any
 column but the body. Those are the moves its handlers make, each from
 the state its update names, so every write it let stand before the
 trigger it lets stand, and every one refused is refused alike.
-Its evolve (`core/ts/src/models/evolve.ts`) moves a proposal by the
+Its evolve (`core/ts/shared/models/evolve.ts`) moves a proposal by the
 lifecycle's step, keeping the motion that adopted it and the revision
 it adopted, and its title as the commitment the log keeps; its authors
 and revisions, rows of their own, and its body, which a body's save
@@ -124,7 +124,7 @@ of the adopting motion's circle, which `motion-proposal` registers in
 `motion.cites`, so no seat's mandate allows it: only a passing motion
 adopts a proposal.
 
-The handlers reach the database only through two ports (`src/interfaces/`,
+The handlers reach the database only through two ports (`server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 each opened on the write's transaction: `Proposals`, to draft a
@@ -133,8 +133,9 @@ freeze its next revision, publish, withdraw or adopt it, add an author,
 and lock and save its body; and `Threads`, to post a comment with its
 mentions, resolve or reopen a root, read a comment's proposal and
 circle, and turn a reaction on or off. Their pg driver,
-`src/drivers/proposals.ts` and `src/drivers/threads.ts`, holds their
-SQL; the api binds each handler to it (`src/api/writes.ts`), so
+`server/drivers/pg/proposals.ts` and `server/drivers/pg/threads.ts`,
+holds their SQL; the api binds each handler to it
+(`server/api/writes.ts`), so
 `adopt`, as `motion-proposal` calls it, takes no port.
 
 ## Guards
@@ -180,7 +181,7 @@ An adopted or withdrawn proposal takes no change (`proposal.final_flaw`):
 a new proposal takes it further.
 
 Each guard's conditions are proposal's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), its
 thread's three among them, the list above in that order. Who authors a
 proposal reads its authors and the seats of the circle that authors it
@@ -190,7 +191,7 @@ as is that a comment's mentions are those its payload names, in order;
 the drafter, the joint circle, the person an author adds and the
 revisions it holds are read by a join on their keys or a count, each a
 column a rule reads. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard proposal registers,
+`core/ts/server/drivers/pg/rules.ts`, lists each guard proposal registers,
 its ten with the columns their rules read and its body's three
 `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
 conformance proposal`) holds each guard's `WHEN`s equal to its rules
@@ -250,6 +251,24 @@ the circle that authors it jointly, its authors, whose row adds another
 from those who may discuss it, its latest revision, the motion that
 adopted it, and its days. Its Revisions tab reads every revision in
 full, newest first. Under its Activity, its threads, as a task's.
+
+## Code
+
+Proposal is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the proposal, its revisions, its body, its comments, its actions, its lifecycle, its evolve and its rules; `./models` |
+| `server/ports/` | interfaces | `Proposals` and `Threads`, what its handlers need of storage |
+| `server/handlers/` | handlers | `draft`, `revise`, `publish`, `withdraw`, `add`, `adopt`, the body's save, and a comment's post, resolve and react, each handed its port |
+| `server/drivers/pg/` | drivers | the `Proposals` and `Threads` ports over `proposal.*`, its reads of `proposal.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded proposals compared for replay equality |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's and its threads' mounts, and its analytical contract; `./api` |
+| `client/components/` | components | `Actions`, `Comments`, `Create`, `History` and `Revisions` |
+| `client/api/views/` | app | the `proposals` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -314,7 +333,7 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts),
 `core/sql/analytics.sql`, publishes `proposal.proposals`: each
 proposal, its state and its days, scoped by `circle`, its title
-commented personal, declared a published query in `core/ts/src/api/contract.ts`.
+commented personal, declared a published query in `core/ts/server/api/contract.ts`.
 
 ## Open
 

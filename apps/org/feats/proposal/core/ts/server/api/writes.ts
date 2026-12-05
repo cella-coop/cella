@@ -2,11 +2,11 @@ import type { Deps } from '@cella/org-db'
 import * as proposals from '../handlers/proposal.ts'
 import * as comments from '../handlers/comment.ts'
 import { saveBody as saving } from '../handlers/body.ts'
-import { postgres } from '../drivers/proposals.ts'
-import { postgres as threads } from '../drivers/threads.ts'
-import type { AddAuthor, Adopt, Change, Draft, Revise } from '../models/proposal.ts'
-import type { BodySave } from '../models/body.ts'
-import type { CommentPost, CommentReact, CommentResolve } from '../models/comment.ts'
+import { postgres } from '../drivers/pg/proposals.ts'
+import { postgres as threads } from '../drivers/pg/threads.ts'
+import type { AddAuthor, Adopt, Change, Draft, Revise } from '../../shared/models/proposal.ts'
+import type { BodySave } from '../../shared/models/body.ts'
+import type { CommentPost, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
 
 // The feat's writes, each handler bound to the pg driver of its port,
 // Proposals or Threads, so the shell, a graft and a test call them by

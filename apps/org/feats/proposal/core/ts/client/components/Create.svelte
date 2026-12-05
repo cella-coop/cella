@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Proposal } from '../../models/proposal.ts'
+  import type { Proposal } from '../../shared/models/proposal.ts'
 
   // A new proposal, a draft whose drafter is its first author: its
   // title, the circle it belongs to, the assembly unless another is

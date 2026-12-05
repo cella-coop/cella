@@ -13,8 +13,8 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { createDoc, edits } from '@cella/org-body/models'
-import { adopt, publish, withdraw } from '../src/api/index.ts'
-import { status, states } from '../src/models/index.ts'
+import { adopt, publish, withdraw } from '../server/api/index.ts'
+import { status, states } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const scope = 'moves.example'

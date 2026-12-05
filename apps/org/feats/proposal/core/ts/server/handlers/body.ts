@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { BodySave, BodySaved } from '../models/body.ts'
-import type { OpenProposals } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { BodySave, BodySaved } from '../../shared/models/body.ts'
+import type { OpenProposals } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 

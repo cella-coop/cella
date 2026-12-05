@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
-import type { Drafted } from '../models/proposal.ts'
-import type { OpenProposals, Proposals } from '../interfaces/index.ts'
+import type { Drafted } from '../../../shared/models/proposal.ts'
+import type { OpenProposals, Proposals } from '../../ports/index.ts'
 
 // The Proposals port over `proposal.proposal`, `proposal.author` and
 // `proposal.revision`, on a write's transaction.

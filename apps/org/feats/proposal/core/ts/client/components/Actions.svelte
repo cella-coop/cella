@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Form, icons } from '@cella/org-ui'
-  import type { Page } from '../../models/proposal.ts'
+  import type { Page } from '../../shared/models/proposal.ts'
 
   // A proposal's own writes, in its header, its authors' alone: Withdraw
   // first, a negative choice in a refusal's tone, then Publish last, the

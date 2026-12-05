@@ -1,5 +1,5 @@
 import type { Form } from '@cella/org-db'
-import type { AddAuthor, Draft, Revise } from '../models/proposal.ts'
+import type { AddAuthor, Draft, Revise } from '../../shared/models/proposal.ts'
 
 // What the shell's forms send, read into the handlers' inputs.
 

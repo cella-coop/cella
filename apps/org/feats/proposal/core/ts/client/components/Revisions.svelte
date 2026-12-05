@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, Field, Form, icons, Panel, Table, type Column } from '@cella/org-ui'
-  import type { Page, Revision } from '../../models/proposal.ts'
+  import type { Page, Revision } from '../../shared/models/proposal.ts'
 
   // A proposal's revisions, newest first, each the text frozen with what
   // changed in its authors' words: what a motion weighs. While it is in

@@ -9,7 +9,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { intended, type Page } from '../src/models/index.ts'
+import { intended, type Page } from '../shared/models/index.ts'
 
 const draft: Page = {
   id: 'p-42',

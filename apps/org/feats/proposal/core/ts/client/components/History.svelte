@@ -2,7 +2,7 @@
   import { Panel, icons } from '@cella/org-ui'
   import { Reader } from '@cella/org-body/app'
   import type { Canon } from '@cella/org-body/models'
-  import type { Page } from '../../models/proposal.ts'
+  import type { Page } from '../../shared/models/proposal.ts'
 
   // Every revision in full, newest first, each its text as the database
   // canonicalised it as it was saved, with its day and what changed: the

@@ -1,11 +1,12 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
 import { departures, inOrder } from '@cella/org-policy'
-import { canonical, edits, type Fragment } from '@cella/org-body/models'
+import { canonical, edits } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import { fill } from '../models/generated.ts'
 import type { Frontier, Generate, Generated } from '../models/document.ts'
-import { embedding, hold, merged, snapshot } from './loro.ts'
+import { embedding, merged, snapshot } from './loro.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'document:document:generate' satisfies keyof typeof actions
 
@@ -31,60 +32,36 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 // adoption's number, so the fold rebuilds each row; and the draft's embeds
 // as its Refs, which core's reference index restates, read in its turn on
 // the document, as an edit's are.
-export const generating = (input: Generate, author: string): Write<Generated> => {
+export const generating = (input: Generate, author: string, open: Open): Write<Generated> => {
   let made: Record<string, unknown> = {}
   return {
     op,
     request: input,
     state: async (tx) => {
-      const found = await tx.query<{ circle: string; template: Fragment[] }>('SELECT circle, template FROM document.generated WHERE document = $1', [input.document])
-      const g = found.rows[0]
+      const documents = open(tx)
+      const g = await documents.generated(input.document)
       if (!g) {
         throw new Error(`${input.document} is not generated from policies`)
       }
-      const reads = await tx.query<{ day: string | null }>(
-        `SELECT to_char(document.reads((SELECT a.version FROM document.adopted a WHERE a.document = $1), $2::date), 'YYYY-MM-DD') AS day`,
-        [input.document, input.day],
-      )
-      const day = reads.rows[0].day ?? input.day
+      const day = (await documents.reads(input.document, input.day)) ?? input.day
       const policies = await inOrder(tx, g.circle, day)
       // Its turn on the document, so the draft it patches, and whose embeds
       // it restates, is the last committed one.
-      await hold(tx, input.document)
-      const doc = await merged(tx, input.document)
+      await documents.hold(input.document)
+      const doc = await merged(documents, input.document)
       const from = doc.version()
       edits.patch(doc, undefined, fill(g.template, policies, await departures(tx, g.circle, day)))
       doc.commit()
       const update = doc.export({ mode: 'update', from })
       let appended: { n: string; update: string } | undefined
       if (doc.version().compare(from) !== 0) {
-        const put = await tx.query<{ n: string; update: string }>(
-          `INSERT INTO document.update (receipt, document, author, at, bytes) VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
-           RETURNING n, encode(bytes, 'hex') AS update`,
-          [input.document, author, update],
-        )
-        appended = put.rows[0]
+        appended = await documents.append(input.document, author, update)
       }
       const frontier = doc.frontiers() as Frontier
       const vv = Object.fromEntries(doc.version().toJSON())
-      const saved = await tx.query<{ id: string; n: number; hash: string; snapshot: string }>(
-        `INSERT INTO document.version (document, saved, snapshot, frontier, vv)
-         VALUES ($1, cella.verdict_date(), $2, $3, $4)
-         RETURNING id, n, encode(hash, 'hex') AS hash, encode(snapshot, 'hex') AS snapshot`,
-        [input.document, snapshot(doc), JSON.stringify(frontier), JSON.stringify(vv)],
-      )
-      const v = saved.rows[0]
-      await tx.query(
-        `INSERT INTO document.generation (document, version, motion, day) VALUES ($1, $2, $3, $4)`,
-        [input.document, v.id, input.motion, day],
-      )
-      const adopted = await tx.query<{ receipt: string; n: string; adopted: string; base: string | null }>(
-        `INSERT INTO document.adoption (receipt, document, version, base, adopted)
-         VALUES (cella.receipt(), $1, $2, (SELECT a.version FROM document.adopted a WHERE a.document = $1), cella.verdict_date())
-         RETURNING receipt, n, to_char(adopted, 'YYYY-MM-DD') AS adopted, base`,
-        [input.document, v.id],
-      )
-      const a = adopted.rows[0]
+      const v = await documents.save(input.document, snapshot(doc), frontier, vv)
+      await documents.generation(input.document, v.id, input.motion, day)
+      const a = await documents.supersede(input.document, v.id)
       made = {
         appended: appended ? Number(appended.n) : null,
         update: appended?.update ?? null,
@@ -94,7 +71,7 @@ export const generating = (input: Generate, author: string): Write<Generated> =>
         vv,
         reads: day,
         adoption: Number(a.n),
-        refs: await embedding(tx, input.document, canonical(doc)),
+        refs: await embedding(documents, input.document, canonical(doc)),
       }
       return { document: input.document, version: v.id, hash: v.hash, base: a.base, adopted: a.adopted, receipt: Number(a.receipt), policies: policies.map((p) => p.id) }
     },
@@ -102,6 +79,6 @@ export const generating = (input: Generate, author: string): Write<Generated> =>
   }
 }
 
-export async function generate(input: Generate, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Generated>> {
-  return write(deps, generating(input, deps.actor))
+export async function generate(input: Generate, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Generated>> {
+  return write(deps, generating(input, deps.actor, open))
 }

@@ -1,6 +1,6 @@
 import { action, type Deps, type Slice } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import { comment, create, edit, version } from '../handlers/index.ts'
+import { comment, create, edit, version } from './writes.ts'
 import { document, documents, listing } from '../drivers/document.ts'
 import type { Edit } from '../models/document.ts'
 import { live, publish } from './live.ts'

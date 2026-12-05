@@ -3,6 +3,7 @@ import { personal, write, type Deps } from '@cella/org-db'
 import { anchor, createDoc } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Comment, Commented } from '../models/document.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'document:document:comment' satisfies keyof typeof actions
 
@@ -13,14 +14,14 @@ const op = 'document:document:comment' satisfies keyof typeof actions
 // text is its author's words: the log commits to it and the vault keeps
 // it; the quote, the version's own text, and the anchor the log keeps as
 // they are.
-export async function comment(input: Comment, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Commented>> {
+export async function comment(input: Comment, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Commented>> {
   const quote = input.quote || null
   let where = null
   if (quote) {
-    const { rows } = await deps.db.query<{ snapshot: Uint8Array }>('SELECT snapshot FROM document.version WHERE id = $1', [input.version])
-    if (rows[0]) {
+    const snapshot = await open(deps.db).snapshot(input.version)
+    if (snapshot) {
       const doc = createDoc()
-      doc.import(new Uint8Array(rows[0].snapshot))
+      doc.import(snapshot)
       where = anchor(doc, quote)
     }
   }
@@ -28,13 +29,8 @@ export async function comment(input: Comment, deps: Deps): Promise<Outcome<(type
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ id: string }>(
-        `INSERT INTO document.comment (version, author, at, quote, anchor, text)
-         VALUES ($1, $2, cella.verdict_date(), $3, $4, $5)
-         RETURNING id`,
-        [input.version, deps.actor, quote, where && JSON.stringify(where), input.text],
-      )
-      return { comment: Number(rows[0].id), version: input.version }
+      const comment = await open(tx).comment(input.version, deps.actor, quote, where, input.text)
+      return { comment, version: input.version }
     },
     payload: (v) => ({
       ...v,

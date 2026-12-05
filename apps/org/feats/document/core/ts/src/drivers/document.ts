@@ -2,6 +2,7 @@ import type { Db, Read } from '@cella/org-db'
 import { b64, canonical, hash, type Canon } from '@cella/org-body/models'
 import type { Listed, Note, Page, Shown, Update, Version } from '../models/document.ts'
 import { merged } from '../handlers/loro.ts'
+import { postgres } from './documents.ts'
 
 const listed = (adopted: string) => `SELECT d.id, d.title, d.circle, (SELECT count(*)::int FROM document.version v WHERE v.document = d.id) AS versions,
   ${adopted} AS adopted, (SELECT to_char(max(at), 'YYYY-MM-DD') FROM document.update u WHERE u.document = d.id) AS edited
@@ -45,7 +46,7 @@ export async function document(db: Db, id: string): Promise<Page | null> {
      FROM document.update WHERE document = $1 ORDER BY receipt DESC, n DESC`,
     [id],
   )
-  const doc = await merged(db, id)
+  const doc = await merged(postgres(db), id)
   return {
     id: d.id,
     title: d.title,

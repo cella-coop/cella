@@ -4,6 +4,7 @@ import { canonical } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Edit, Edited } from '../models/document.ts'
 import { embedding, holding, reading } from './loro.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'document:document:edit' satisfies keyof typeof actions
 
@@ -12,8 +13,8 @@ const op = 'document:document:edit' satisfies keyof typeof actions
 // import onto the draft and leave it a document of blocks, one with a
 // canonical form; bytes that are not, are a fault of the caller, thrown
 // rather than logged.
-export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Edited>> {
-  const { doc, seen } = await reading(deps.db, input.document)
+export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Edited>> {
+  const { doc, seen } = await reading(open(deps.db), input.document)
   try {
     doc.import(input.update)
   } catch {
@@ -31,19 +32,15 @@ export async function edit(input: Edit, deps: Deps): Promise<Outcome<(typeof act
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ receipt: string; digest: string; n: string; update: string }>(
-        `INSERT INTO document.update (receipt, document, author, at, bytes)
-         VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
-         RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update`,
-        [input.document, deps.actor, input.update],
-      )
-      appended = Number(rows[0].n)
-      update = rows[0].update
+      const documents = open(tx)
+      const put = await documents.append(input.document, deps.actor, input.update)
+      appended = Number(put.n)
+      update = put.update
       // The draft's embeds as the log will hold them: the document held
       // until this write commits, the updates committed since it was read
       // merged in, so concurrent edits restate in turn, each the whole set.
-      refs = await embedding(tx, input.document, canonical(await holding(tx, input.document, doc, seen)))
-      return { document: input.document, receipt: Number(rows[0].receipt), digest: rows[0].digest }
+      refs = await embedding(documents, input.document, canonical(await holding(documents, input.document, doc, seen)))
+      return { document: input.document, receipt: Number(put.receipt), digest: put.digest }
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its
     // number, so the fold rebuilds it row for row, and the draft's embeds

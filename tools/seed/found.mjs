@@ -30,6 +30,7 @@
 import { anchor, canonical, createDoc, edits, outline } from '../../apps/org/core/body/ts/src/models/index.ts'
 import { fill } from '../../apps/org/feats/document/core/ts/src/models/index.ts'
 import { embedding } from '../../apps/org/feats/document/core/ts/src/handlers/loro.ts'
+import { postgres as documentStore } from '../../apps/org/feats/document/core/ts/src/drivers/documents.ts'
 import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/src/index.ts'
 import { fixture, signer } from '../../apps/org/core/sign/ts/src/index.ts'
 import { found } from '../../apps/org/grafts/membership-motion/ts/src/handlers/found.ts'
@@ -377,7 +378,7 @@ export async function seed(db, read0, { from, dir }) {
       }
       // Its draft's embeds kept on its row, as a write restating them
       // keeps them, so the founding states them as its Refs.
-      await embedding(db, d.id, canonical(loro))
+      await embedding(documentStore(db), d.id, canonical(loro))
     }
     // A comment anchors where its version holds its quote, as the comment
     // write does.

@@ -3,6 +3,7 @@ import { write, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Frontier, Save, Saved } from '../models/document.ts'
 import { merged, snapshot } from './loro.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'document:document:version' satisfies keyof typeof actions
 
@@ -13,23 +14,19 @@ const op = 'document:document:version' satisfies keyof typeof actions
 // document under a lock. The log keeps its number, its snapshot, in hex,
 // its frontier and its version vector, the coop's text, so the fold
 // rebuilds it row for row, and its hash.
-export async function version(input: Save, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Saved>> {
+export async function version(input: Save, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Saved>> {
   let kept: { snapshot: string; vv: Record<string, number> } | undefined
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const doc = await merged(tx, input.document)
+      const documents = open(tx)
+      const doc = await merged(documents, input.document)
       const frontier = (input.frontier ?? doc.frontiers()) as Frontier
       const vv = Object.fromEntries(doc.frontiersToVV(frontier).toJSON())
-      const { rows } = await tx.query<{ id: string; n: number; hash: string; snapshot: string }>(
-        `INSERT INTO document.version (document, saved, snapshot, frontier, vv)
-         VALUES ($1, cella.verdict_date(), $2, $3, $4)
-         RETURNING id, n, encode(hash, 'hex') AS hash, encode(snapshot, 'hex') AS snapshot`,
-        [input.document, snapshot(doc, frontier), JSON.stringify(frontier), JSON.stringify(vv)],
-      )
-      kept = { snapshot: rows[0].snapshot, vv }
-      return { version: rows[0].id, n: rows[0].n, hash: rows[0].hash, frontier }
+      const saved = await documents.save(input.document, snapshot(doc, frontier), frontier, vv)
+      kept = { snapshot: saved.snapshot, vv }
+      return { version: saved.id, n: saved.n, hash: saved.hash, frontier }
     },
     payload: (v) => ({ document: input.document, version: v.version, hash: v.hash, n: v.n, frontier: v.frontier, ...kept }),
   })

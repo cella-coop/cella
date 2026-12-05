@@ -4,6 +4,7 @@ import { canonical, createDoc, edits } from '@cella/org-body/models'
 import type { actions } from '../models/actions.ts'
 import type { Create, Created } from '../models/document.ts'
 import { embedding } from './loro.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'document:document:create' satisfies keyof typeof actions
 
@@ -29,25 +30,22 @@ export const slug = (title: string) =>
 // rebuilds row for row; and its opening blocks' embeds as its Refs, which
 // core's reference index restates. A graft running it in its own write
 // carries them as its own entry's `refs`.
-export const creating = (input: Create, author: string): Write<Created> => {
+export const creating = (input: Create, author: string, open: Open): Write<Created> => {
   let made: { title: string; circle: string; appended: number | null; update: string | null; refs?: Awaited<ReturnType<typeof embedding>> } | undefined
   return {
     op,
     request: input,
     state: async (tx) => {
+      const documents = open(tx)
       const id = input.id ?? slug(input.title)
       if (!id) {
         throw new Error(`“${input.title}” names no document`)
       }
-      const taken = await tx.query('SELECT FROM document.document WHERE id = $1', [id])
-      if (taken.rowCount) {
+      if (await documents.taken(id)) {
         throw new Error(`a document ${id} exists already`)
       }
-      const started = await tx.query<{ circle: string }>(
-        'INSERT INTO document.document (id, title, circle) VALUES ($1, $2, coalesce($3, circle.assembly())) RETURNING circle',
-        [id, input.title, input.circle ?? null],
-      )
-      made = { title: input.title, circle: started.rows[0].circle, appended: null, update: null }
+      const circle = await documents.start(id, input.title, input.circle ?? null)
+      made = { title: input.title, circle, appended: null, update: null }
       if (!input.blocks?.length) {
         return { document: id, receipt: null, digest: null }
       }
@@ -55,19 +53,14 @@ export const creating = (input: Create, author: string): Write<Created> => {
       edits.paste(doc, undefined, 0, input.blocks)
       doc.commit()
       const canon = canonical(doc)
-      const { rows } = await tx.query<{ receipt: string; digest: string; n: string; update: string }>(
-        `INSERT INTO document.update (receipt, document, author, at, bytes)
-         VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
-         RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update`,
-        [id, author, doc.export({ mode: 'update' })],
-      )
-      made = { ...made, appended: Number(rows[0].n), update: rows[0].update, refs: await embedding(tx, id, canon) }
-      return { document: id, receipt: Number(rows[0].receipt), digest: rows[0].digest }
+      const appended = await documents.append(id, author, doc.export({ mode: 'update' }))
+      made = { ...made, appended: Number(appended.n), update: appended.update, refs: await embedding(documents, id, canon) }
+      return { document: id, receipt: Number(appended.receipt), digest: appended.digest }
     },
     payload: (v) => ({ ...v, ...made }),
   }
 }
 
-export async function create(input: Create, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Created>> {
-  return write(deps, creating(input, deps.actor))
+export async function create(input: Create, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Created>> {
+  return write(deps, creating(input, deps.actor, open))
 }

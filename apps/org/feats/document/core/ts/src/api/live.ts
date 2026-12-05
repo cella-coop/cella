@@ -1,6 +1,6 @@
 import type { Stream } from '@cella/org-db'
 import { b64, since, type Relayed } from '@cella/org-body/models'
-import { merged } from '../handlers/loro.ts'
+import { merged } from './writes.ts'
 
 // The live relay: each settled edit is published to the streams open on
 // its document, as server-sent events, so every member with it open

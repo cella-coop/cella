@@ -314,6 +314,22 @@ generated states.
   `{ document, version, hash, base, adopted, receipt, motion, day }`.
 - `draft(db, document)`: the merged draft's canonical form, for reading.
 
+The handlers reach the database only through one port, `Documents`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to start a document, append an
+update to its draft and read its updates, hold it while a write
+restates its embeds, save a version, add a comment, adopt a version,
+and read a generated document's template and the day it reads and
+record its generation. An edit and a comment open it on the database
+too, for the draft and the version they read before their write. Its
+pg driver, `core/ts/src/drivers/documents.ts`, holds their SQL; the api
+binds each handler, and `draft` and `merged`, to it
+(`core/ts/src/api/writes.ts`), so the shell, the `document-meeting` and
+`document-motion` grafts and every write a test calls take no port.
+`generate` reads the circle's policies through core policy's
+`inOrder` and `departures` on the transaction.
+
 Loro is core's blocks', and this feat holds no copy of it.
 
 ## Live editing

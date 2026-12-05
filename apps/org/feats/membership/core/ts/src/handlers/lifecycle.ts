@@ -1,11 +1,15 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { personal, write, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
 import type { actions } from '../models/actions.ts'
 import type { Accept, Accepted, Applied, Apply, End, Ended, Invite, Invited, Link, Withdraw } from '../models/member.ts'
+import type { Open } from '../interfaces/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+
+// Each handler reaches the database only through the Members port, which
+// `open` opens on the write's transaction; the api hands it the pg driver.
 
 // The invitation: a person invited on the verdict date, holding nothing,
 // and the link it is taken up by, if it comes with one. Someone the coop
@@ -15,7 +19,7 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // write made the row and `membership.carries` that the link its payload
 // names is the member's. A link that is not 32 bytes in hex is refused
 // before it reaches the notary.
-export function inviting(input: Invite): Write<Invited> {
+export function inviting(input: Invite, open: Open): Write<Invited> {
   const link = input.link ? digest(input.link) : undefined
   // Whether the invitation brought a new person in, so its payload commits
   // to their name.
@@ -24,27 +28,23 @@ export function inviting(input: Invite): Write<Invited> {
     op: 'membership:member:invite' satisfies Action,
     request: input,
     state: async (tx) => {
-      const taken = await tx.query('SELECT FROM membership.member WHERE address = $1', [input.address])
-      if (taken.rowCount) {
+      const members = open(tx)
+      if (await members.has(input.address)) {
         throw new Error(`${input.address} is a member's address already`)
       }
       fresh = (await entering(tx, { address: input.address, name: input.name })).new
-      const { rows } = await tx.query<{ invited: string }>(
-        `INSERT INTO membership.member (address, status, invited) VALUES ($1, 'invited', cella.verdict_date())
-         RETURNING to_char(invited, 'YYYY-MM-DD') AS invited`,
-        [input.address],
-      )
+      const invited = await members.invite(input.address)
       if (link) {
-        await linked(tx, input.address, link)
+        await members.link(input.address, link)
       }
-      return { member: input.address, invited: rows[0].invited, ...(link ? { link } : {}) }
+      return { member: input.address, invited, ...(link ? { link } : {}) }
     },
     payload: (v) => ({ ...v, ...(fresh ? { name: personal('person.person.name', input.address, input.name) } : {}) }),
   }
 }
 
-export async function invite(input: Invite, deps: Deps): Out<'membership:member:invite', Invited> {
-  return write(deps, inviting(input))
+export async function invite(input: Invite, deps: Deps, open: Open): Out<'membership:member:invite', Invited> {
+  return write(deps, inviting(input, open))
 }
 
 // The application, an employee asking to join by their own right: invites
@@ -55,22 +55,16 @@ export async function invite(input: Invite, deps: Deps): Out<'membership:member:
 // membership-motion's `apply` runs, in the transaction that puts
 // the motion to admit them: `membership.applies` checks the write made
 // the row, and that graft's guard that it put the motion.
-export function applying(input: Apply): Write<Applied> {
+export function applying(input: Apply, open: Open): Write<Applied> {
   return {
     op: 'membership:member:apply' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ applied: string }>(
-        `INSERT INTO membership.member (address, status, invited, applied) VALUES ($1, 'invited', cella.verdict_date(), cella.verdict_date())
-         ON CONFLICT (address) DO UPDATE SET applied = cella.verdict_date()
-         WHERE membership.member.status = 'invited' AND membership.member.applied IS NULL
-         RETURNING to_char(applied, 'YYYY-MM-DD') AS applied`,
-        [input.member],
-      )
-      if (!rows[0]) {
+      const applied = await open(tx).apply(input.member)
+      if (applied === null) {
         throw new Error(`${input.member} is or was a member, or has applied already: one applies once`)
       }
-      return { member: input.member, applied: rows[0].applied }
+      return { member: input.member, applied }
     },
     payload: (v) => ({ ...v }),
   }
@@ -85,32 +79,29 @@ export function digest(link: string): string {
   return d
 }
 
-async function linked(tx: Db, member: string, link: string) {
-  await tx.query(`INSERT INTO membership.link (digest, member, made) VALUES (decode($1, 'hex'), $2, cella.verdict_date())`, [link, member])
-}
-
 // A new link for someone invited, under the power to invite, as a lost
 // link is replaced or an imported member is first given one; someone the
 // coop never invited is refused before the notary, and `membership.links`
 // checks the rest.
-export function linking(input: Link): Write<Link> {
+export function linking(input: Link, open: Open): Write<Link> {
   const link = digest(input.link)
   return {
     op: 'membership:member:link' satisfies Action,
     request: input,
     state: async (tx) => {
-      if (!(await tx.query('SELECT FROM membership.member WHERE address = $1', [input.member])).rowCount) {
+      const members = open(tx)
+      if (!(await members.has(input.member))) {
         throw new Error(`no one invited is ${input.member}`)
       }
-      await linked(tx, input.member, link)
+      await members.link(input.member, link)
       return { member: input.member, link }
     },
     payload: (v) => ({ ...v }),
   }
 }
 
-export async function link(input: Link, deps: Deps): Out<'membership:member:link', Link> {
-  return write(deps, linking(input))
+export async function link(input: Link, deps: Deps, open: Open): Out<'membership:member:link', Link> {
+  return write(deps, linking(input, open))
 }
 
 // An invitation taken up by its link, signed by the first device it
@@ -119,7 +110,7 @@ export async function link(input: Link, deps: Deps): Out<'membership:member:link
 // acceptance keeps its label. A secret no link of theirs is the digest
 // of, or an invitation taken up already, is refused before the notary;
 // `membership.accepts` checks the rest.
-export function accepting(input: Accept): Write<Accepted> {
+export function accepting(input: Accept, open: Open): Write<Accepted> {
   const secret = digest(input.secret)
   const key = input.key.trim().toLowerCase()
   if (!/^[0-9a-f]{64}$/.test(key)) {
@@ -130,23 +121,17 @@ export function accepting(input: Accept): Write<Accepted> {
     op: 'membership:member:accept' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ link: string }>(
-        `SELECT encode(digest, 'hex') AS link FROM membership.link WHERE digest = sha256(decode($1, 'hex')) AND member = $2`,
-        [secret, input.member],
-      )
-      if (!rows[0]) {
+      const members = open(tx)
+      const link = await members.linked(secret, input.member)
+      if (link === null) {
         throw new Error(`this link is not an invitation of ${input.member}`)
       }
-      if ((await tx.query('SELECT FROM membership.invitation WHERE member = $1', [input.member])).rowCount) {
+      if (await members.accepted(input.member)) {
         throw new Error(`${input.member} has taken up their invitation already`)
       }
       await enrolling(tx, { key, address: input.member, label })
-      const accepted = await tx.query<{ accepted: string }>(
-        `INSERT INTO membership.invitation (member, key, label, accepted) VALUES ($1, decode($2, 'hex'), $3, cella.verdict_date())
-         RETURNING to_char(accepted, 'YYYY-MM-DD') AS accepted`,
-        [input.member, key, label],
-      )
-      return { member: input.member, link: rows[0].link, key, accepted: accepted.rows[0].accepted }
+      const accepted = await members.accept(input.member, key, label)
+      return { member: input.member, link, key, accepted }
     },
     // The label is the invitee's wording and stays out.
     payload: (v) => ({
@@ -157,8 +142,8 @@ export function accepting(input: Accept): Write<Accepted> {
   }
 }
 
-export async function accept(input: Accept, deps: Deps): Out<'membership:member:accept', Accepted> {
-  return write(deps, accepting(input))
+export async function accept(input: Accept, deps: Deps, open: Open): Out<'membership:member:accept', Accepted> {
+  return write(deps, accepting(input, open))
 }
 
 // A suspension or an exclusion, each citing the motion that asks it, or a
@@ -172,42 +157,35 @@ export async function accept(input: Accept, deps: Deps): Out<'membership:member:
 // the books reacts to `membership:member:exclude` with a write of its own,
 // citing the same motion, and to `membership:member:withdraw` with the
 // member's own, as the member's capital is frozen and withdrawn.
+// A suspension sets the status `suspended` and clears the day the last
+// one was lifted; an exclusion or a withdrawal sets it `exited`, with how
+// they left (the Members port's `end`).
 function ending<O extends 'membership:member:suspend' | 'membership:member:exclude' | 'membership:member:withdraw'>(
   op: O,
   input: End | Withdraw,
+  open: Open,
 ): Write<Ended> {
-  // The status a write leaves, and the column dating it, are one name.
-  const status = op === 'membership:member:suspend' ? 'suspended' : 'exited'
-  // How an exited member left; a suspension leaves it none.
-  const exit = { 'membership:member:suspend': null, 'membership:member:exclude': 'excluded', 'membership:member:withdraw': 'withdrew' }[op]
-  // A suspension clears the day the last one was lifted, so `suspended`
-  // and `reinstated` bound the latest.
-  const lifted = op === 'membership:member:suspend' ? ', reinstated = NULL' : ''
+  const move = ({ 'membership:member:suspend': 'suspend', 'membership:member:exclude': 'exclude', 'membership:member:withdraw': 'withdraw' } as const)[op]
   return {
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ on: string }>(
-        `UPDATE membership.member SET status = $2, ${status} = cella.verdict_date(), exit = $3${lifted}
-         WHERE address = $1
-         RETURNING to_char(${status}, 'YYYY-MM-DD') AS on`,
-        [input.member, status, exit],
-      )
+      const on = await open(tx).end(input.member, move)
       // Someone who is no member withdrawing is refused before the notary;
       // a carried write naming no one is left to its guards, and one
       // repeating a move to the lifecycle's trigger, which refuse it and
       // let the motion's next action go.
-      if (!rows[0] && op === 'membership:member:withdraw') {
+      if (on === null && op === 'membership:member:withdraw') {
         throw new Error(`${input.member} is no member`)
       }
-      return { member: input.member, on: rows[0]?.on ?? '' }
+      return { member: input.member, on: on ?? '' }
     },
     payload: (v) => ({ member: v.member, ...('motion' in input ? { motion: input.motion } : {}) }),
   }
 }
 
-export async function suspend(input: End, deps: Deps): Out<'membership:member:suspend', Ended> {
-  return write(deps, ending('membership:member:suspend', input))
+export async function suspend(input: End, deps: Deps, open: Open): Out<'membership:member:suspend', Ended> {
+  return write(deps, ending('membership:member:suspend', input, open))
 }
 
 // A suspension lifted, citing the motion that asks it: the member active
@@ -216,26 +194,19 @@ export async function suspend(input: End, deps: Deps): Out<'membership:member:su
 // refused by the lifecycle's trigger, even that day; one invited, by
 // `membership.ends`, since only admit makes them active. The
 // membership-motion graft's guard checks the cited motion asks it.
-export async function reinstate(input: End, deps: Deps): Out<'membership:member:reinstate', Ended> {
+export async function reinstate(input: End, deps: Deps, open: Open): Out<'membership:member:reinstate', Ended> {
   return write(deps, {
     op: 'membership:member:reinstate',
     request: input,
-    state: async (tx) => {
-      const { rows } = await tx.query<{ on: string }>(
-        `UPDATE membership.member SET status = 'active', reinstated = cella.verdict_date() WHERE address = $1
-         RETURNING to_char(reinstated, 'YYYY-MM-DD') AS on`,
-        [input.member],
-      )
-      return { member: input.member, on: rows[0]?.on ?? '' }
-    },
+    state: async (tx) => ({ member: input.member, on: (await open(tx).reinstate(input.member)) ?? '' }),
     payload: (v) => ({ member: v.member, motion: input.motion }),
   })
 }
 
-export async function exclude(input: End, deps: Deps): Out<'membership:member:exclude', Ended> {
-  return write(deps, ending('membership:member:exclude', input))
+export async function exclude(input: End, deps: Deps, open: Open): Out<'membership:member:exclude', Ended> {
+  return write(deps, ending('membership:member:exclude', input, open))
 }
 
-export async function withdraw(input: Withdraw, deps: Deps): Out<'membership:member:withdraw', Ended> {
-  return write(deps, ending('membership:member:withdraw', { member: input.member }))
+export async function withdraw(input: Withdraw, deps: Deps, open: Open): Out<'membership:member:withdraw', Ended> {
+  return write(deps, ending('membership:member:withdraw', { member: input.member }, open))
 }

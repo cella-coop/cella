@@ -2047,8 +2047,9 @@ and proposal too: their packages are laid out, their SQL behind their
 ports, and their guards written as rules their conformance tests hold
 equal to the SQL. L1 to L3 are done for timesheet too: its package is
 laid out, its SQL behind its ports, and its guards written as rules its
-conformance test holds equal to the SQL. Every other feat still keeps
-its code under `core/ts/src/` and `core/sql/`.
+conformance test holds equal to the SQL. L2 is done for membership too:
+its SQL is behind its ports, its code still under `core/ts/src/`. Every
+other feat still keeps its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
 
@@ -3609,7 +3610,8 @@ and a test call a write by its name and never see the port.
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
 the second, task the third, invoice the fourth, proposal the fifth and
-timesheet the sixth; every other package's handlers keep their SQL
+timesheet the sixth, and membership's handlers reach the database
+through its ports too; every other package's handlers keep their SQL
 until its turn.
 
 ### Client state

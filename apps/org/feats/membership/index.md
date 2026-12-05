@@ -223,6 +223,21 @@ commitment.
 - `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 
+They reach the database only through the `Members` port
+(`src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: whether an address holds a
+membership, `invite` someone, record a `link`, `apply`, the digest a
+secret is `linked` to and whether an invitation was `accepted`,
+`accept` it, `admit`, `credit` shares, `end` a membership by a
+suspension, an exclusion or a withdrawal, the move keying what it
+sets, and `reinstate`. Its pg driver, `src/drivers/members.ts`, holds
+their SQL; the api binds each handler to it (`src/api/writes.ts`), so
+`inviting`, `applying`, `admitting` and `crediting`, as the grafts
+call them, take no port. Bringing a person in and enrolling a device
+stay the person's writes, `entering` and `enrolling`, run on the same
+transaction.
+
 ### The exit's hook
 
 An exit, a withdrawal or an exclusion, and an admission change the

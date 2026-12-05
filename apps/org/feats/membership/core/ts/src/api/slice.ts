@@ -1,6 +1,6 @@
 import { action, type Slice } from '@cella/org-db'
 import { devices } from '@cella/org-person/api'
-import { accept, erase, invite, link, withdraw } from '../handlers/index.ts'
+import { accept, erase, invite, link, withdraw } from './writes.ts'
 import { first, invitation, links, member, memberships } from '../drivers/member.ts'
 import { inbox } from '../drivers/inbox.ts'
 import { judge, may } from '../drivers/seat.ts'

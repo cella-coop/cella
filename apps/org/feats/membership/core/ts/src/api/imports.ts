@@ -1,5 +1,5 @@
 import { csv, type Importer } from '@cella/org-db'
-import { invite } from '../handlers/index.ts'
+import { invite } from './writes.ts'
 
 // Members from another tool's list, a CSV with the columns `address` (or
 // `email`) and `name`: each invited, as the importing member, under their

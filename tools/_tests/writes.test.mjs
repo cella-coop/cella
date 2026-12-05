@@ -312,12 +312,15 @@ test('a Ref kind or role declared as another, or not by literals, is refused', a
 SELECT cella.lets_ref('invoices', 'about', 'is about it', 'invoice-member');
 SELECT cella.lets_refer('members', 'member-motion');
 SELECT cella.lets_ref('invoices', 'against', 'is against it', 'invoice');
-SELECT cella.lets_ref('invoices', lower('from'), 'is from it', 'invoice-member');`],
+SELECT cella.lets_ref('invoices', lower('from'), 'is from it', 'invoice-member');
+SELECT cella.lets_ref('invoices', 'billed', 'bills it', 'invoice-member', 'invoice_member.carried_billed(jsonb)');
+SELECT cella.lets_ref('invoices', 'paid', 'pays it', 'invoice-member', 'invoice.carried_paid(jsonb)');`],
   })
   assert.deepEqual(errors.map((e) => e.replace(/^.*?: /, '')), [
     'registers by cella.lets_refer as member-motion, not as itself, invoice-member',
     'registers by cella.lets_ref as invoice, not as itself, invoice-member',
     'calls cella.lets_ref with an argument that is no literal string, which the check cannot see',
+    "reads the carried Refs of invoices in the role paid by invoice.carried_paid(jsonb): a reading is a function in its owner's own schema, invoice_member",
   ])
 })
 

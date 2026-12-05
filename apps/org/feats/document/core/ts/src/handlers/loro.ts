@@ -30,9 +30,11 @@ export async function draft(db: Db, document: string): Promise<Canon> {
 
 // The draft's embeds as the document's Refs in the role `embeds`, each
 // once, as its entry restates them in core's reference index
-// (architecture.md, "Embeds"): an embed with no record chosen yet is
-// none, nor one of a kind no slice keeps, its feat retired or pruned,
-// which stays in the draft and draws as unavailable.
+// (architecture.md, "Embeds"), and as its row keeps them, its `embeds`,
+// which this sets, so a founding carrying the document in states them
+// from its rows: an embed with no record chosen yet is none, nor one of
+// a kind no slice keeps, its feat retired or pruned, which stays in the
+// draft and draws as unavailable.
 export async function embedding(db: Db, document: string, canon: Canon): Promise<{ from: string; role: 'embeds'; to: string[] }[]> {
   const kept = new Set((await db.query<{ kind: string }>('SELECT kind FROM cella.ref_kind')).rows.map((r) => r.kind))
   const to = new Set<string>()
@@ -44,6 +46,10 @@ export async function embedding(db: Db, document: string, canon: Canon): Promise
       walk(b.children ?? [])
     })
   walk(canon.blocks)
+  const set = await db.query('UPDATE document.document SET embeds = $2 WHERE id = $1', [document, [...to]])
+  if (set.rowCount !== 1) {
+    throw new Error(`no document ${document} to restate the embeds of`)
+  }
   return [{ from: `documents/${document}`, role: 'embeds', to: [...to] }]
 }
 

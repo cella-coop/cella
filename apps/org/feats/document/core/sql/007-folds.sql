@@ -3,7 +3,8 @@
 -- update's bytes and each version's snapshot, frontier and version
 -- vector, as the entry carries them in hex, so the fold rebuilds every
 -- row, the generated columns of a version computed from its snapshot as
--- they were; a comment's text as its commitment.
+-- they were; a draft's embeds from the `refs` its entry restates; a
+-- comment's text as its commitment.
 
 -- An update appended on the entry's day by its actor, under the number and
 -- at the receipt the entry names, its bytes the entry's; bytes whose digest
@@ -39,11 +40,24 @@ BEGIN
 END
 $$;
 
+-- The draft's embeds as the entry restates them, its Refs in the role
+-- `embeds`: each document its `refs` name takes them as its `embeds`, in
+-- the order the entry lists them, as the write's `embedding` set them; a
+-- document it names none of keeps its own.
+CREATE FUNCTION document.fold_embeds(p jsonb) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE document.document d
+  SET embeds = ARRAY(SELECT x.t FROM jsonb_array_elements_text(r.e -> 'to') WITH ORDINALITY x(t, i) ORDER BY x.i)
+  FROM jsonb_array_elements(coalesce(p -> 'refs', '[]')) r(e)
+  WHERE r.e ->> 'role' = 'embeds' AND r.e ->> 'from' = 'documents/' || d.id;
+END;
+
 -- A document started as `creating` started it, from the entry carrying
 -- its creation: under its id, with its title, in its circle, and its
--- opening update, where it has one, as its actor's. Published for a slice
--- whose own write starts a document by `creating`, as document-meeting's
--- minutes do, to fold from its entry.
+-- opening update, where it has one, as its actor's, with its embeds.
+-- Published for a slice whose own write starts a document by `creating`,
+-- as document-meeting's minutes do, to fold from its entry.
 CREATE FUNCTION document.fold_creating(n bigint, actor text, day date, p jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -51,6 +65,7 @@ BEGIN
   IF p ->> 'update' IS NOT NULL THEN
     PERFORM document.fold_update(fold_creating.n, fold_creating.actor, fold_creating.day, p ->> 'document', p);
   END IF;
+  PERFORM document.fold_embeds(p);
 END
 $$;
 
@@ -63,12 +78,14 @@ BEGIN ATOMIC
                                 (fold_create.entry ->> 'date')::date, fold_create.entry -> 'payload');
 END;
 
--- document:document:edit: the update its entry appends.
+-- document:document:edit: the update its entry appends, and the draft's
+-- embeds it restates.
 CREATE FUNCTION document.fold_edit(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
   SELECT document.fold_update((fold_edit.entry ->> 'n')::bigint, fold_edit.entry ->> 'actor', (fold_edit.entry ->> 'date')::date,
                               fold_edit.entry -> 'payload' ->> 'document', fold_edit.entry -> 'payload');
+  SELECT document.fold_embeds(fold_edit.entry -> 'payload');
 END;
 
 -- document:document:version: the version its entry saves.
@@ -122,7 +139,8 @@ END;
 
 -- document:document:generate: what the generation wrote, in its order: the
 -- update, where the draft changed, the version, the motion and the day it
--- reads, as the entry carries them, and the version's adoption.
+-- reads, as the entry carries them, the version's adoption, and the
+-- draft's embeds it restates.
 CREATE FUNCTION document.fold_generate(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -137,6 +155,7 @@ BEGIN
   INSERT INTO document.generation (document, version, motion, day)
   VALUES (p ->> 'document', p ->> 'version', p ->> 'motion', (p ->> 'reads')::date);
   PERFORM document.fold_adoption(n, day, p);
+  PERFORM document.fold_embeds(p);
 END
 $$;
 

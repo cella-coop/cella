@@ -1,4 +1,7 @@
-// The reference index, on a seeded Lanterne: a write whose payload carries
+// The reference index, on a seeded Lanterne: the founding's entry states
+// the Refs of the records it carries in, read from its carried rows, so
+// the rate card's embed of m-2026-011 shows in that motion's Linked from
+// with no edit first; a write whose payload carries
 // `refs` stores them in core's index as its entry is appended, one row
 // per Ref, kept with the entry that stored it; a later entry restating a
 // record's Refs in a role drops those it no longer lists and keeps the
@@ -70,6 +73,27 @@ before(async () => {
 
 after(async () => {
   await su.end()
+})
+
+test('the founding states the Refs of the records it carries in: the rate card embedding m-2026-011 shows in its Linked from, with no edit', async () => {
+  assert.equal((await su.query<{ n: string }>('SELECT n::text FROM cella.head')).rows[0].n, '1', 'the log holds the founding alone')
+  assert.deepEqual(await pointing('motions', 'm-2026-011'), [{ from: 'documents/rate-card-2027', role: 'embeds', entry: '1' }])
+  const founding = (await su.query<{ refs: unknown }>(`SELECT form -> 'refs' AS refs FROM cella.log WHERE n = 1`)).rows[0].refs
+  assert.deepEqual(
+    (founding as { from: string; role: string; to: string[] }[]).find((r) => r.from === 'documents/rate-card-2027'),
+    { from: 'documents/rate-card-2027', role: 'embeds', to: ['motions/m-2026-011'] },
+    'the founding\'s own entry states them, read from its carried rows',
+  )
+  await su.query('BEGIN')
+  try {
+    await su.query('SET LOCAL ROLE cella_app')
+    await su.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
+    assert.deepEqual(await linking(su, 'motions', 'm-2026-011'), [
+      { label: 'Rate card 2027', sub: 'embeds it', href: '/documents/rate-card-2027', collection: 'documents' },
+    ])
+  } finally {
+    await su.query('ROLLBACK')
+  }
 })
 
 test('a write stores the Refs its payload carries, restated by record and role, resolved as the reader, and an undeclared one is refused', async () => {

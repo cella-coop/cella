@@ -20,11 +20,14 @@ export interface Founding {
 // motion, where the founding came from, how many rows of each kind it
 // wrote, and the rows it carries: each state table's, by its name, a
 // personal value marked for the vault, and the value each sequence
-// reached (`cella.carry`).
+// reached (`cella.carry`); and the Refs of the records it carries in,
+// read from those rows, as an entry's `refs` states them
+// (`cella.carried_refs`).
 export interface Founded {
   form: string
   motion: string
   from: string
   founded: Record<string, number>
   carried: { tables: { table: string; rows: Record<string, unknown>[] }[]; sequences: Record<string, number> }
+  refs: { from: string; role: string; to: string[] }[]
 }

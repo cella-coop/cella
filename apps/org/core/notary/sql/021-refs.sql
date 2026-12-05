@@ -21,12 +21,16 @@ GRANT SELECT ON cella.ref_kind TO PUBLIC;
 
 -- The roles a record of a kind stores Refs in, each with the words the
 -- record a Ref points at shows the one storing it by, in its Linked from:
--- "embeds it", "is about it".
+-- "embeds it", "is about it"; and, where its slice says, how the Refs in
+-- it of the records a founding carries in are read from the rows it
+-- carries, `carried`: a function `(carried jsonb) RETURNS jsonb` of what
+-- `cella.carry` gives, answering them as an entry's `refs` states them.
 CREATE TABLE cella.ref_role (
   kind text NOT NULL REFERENCES cella.ref_kind,
   role text NOT NULL CHECK (role ~ '^[a-z][a-z0-9-]*$'),
   label text NOT NULL CHECK (btrim(label) <> ''),
   owner text NOT NULL,
+  carried regprocedure,
   PRIMARY KEY (kind, role)
 );
 REVOKE ALL ON cella.ref_role FROM PUBLIC;
@@ -51,27 +55,36 @@ END
 $$;
 REVOKE EXECUTE ON FUNCTION cella.lets_refer(text, text) FROM PUBLIC;
 
--- Declares a role a record of a kind stores Refs in, with its words, a
--- superuser's, from the migration of the slice that stores them, the only
--- slice whose writes may store Refs in it; again by the same slice, its
--- words are restated, and by another, it is refused, naming the slice
--- that declared it.
-CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text) RETURNS void
+-- Declares a role a record of a kind stores Refs in, with its words and,
+-- where it names one, how a carried record's Refs in it are read from
+-- the founding's carried rows, a superuser's, from the migration of the
+-- slice that stores them, the only slice whose writes may store Refs in
+-- it; again by the same slice, its words and its reading are restated,
+-- and by another, it is refused, naming the slice that declared it. A
+-- reading that is no function `(carried jsonb) RETURNS jsonb` is refused.
+CREATE FUNCTION cella.lets_ref(kind text, role text, label text, owner text, carried regprocedure DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   held text;
 BEGIN
-  INSERT INTO cella.ref_role (kind, role, label, owner) VALUES (lets_ref.kind, lets_ref.role, lets_ref.label, lets_ref.owner)
+  IF lets_ref.carried IS NOT NULL AND NOT EXISTS (
+    SELECT FROM pg_proc p WHERE p.oid = lets_ref.carried AND p.pronargs = 1 AND p.proargtypes[0] = 'jsonb'::regtype
+      AND p.prorettype = 'jsonb'::regtype AND p.prokind = 'f') THEN
+    RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+      '%s reads the carried Refs of %s in the role %s by %s, which is no function (carried jsonb) RETURNS jsonb',
+      lets_ref.owner, lets_ref.kind, lets_ref.role, lets_ref.carried);
+  END IF;
+  INSERT INTO cella.ref_role (kind, role, label, owner, carried) VALUES (lets_ref.kind, lets_ref.role, lets_ref.label, lets_ref.owner, lets_ref.carried)
   ON CONFLICT ON CONSTRAINT ref_role_pkey DO NOTHING;
   SELECT x.owner INTO held FROM cella.ref_role x WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
   IF held IS DISTINCT FROM lets_ref.owner THEN
     RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
       '%s declares the role %s of %s, which %s declared; a role is declared once, by the slice storing its Refs', lets_ref.owner, lets_ref.role, lets_ref.kind, held);
   END IF;
-  UPDATE cella.ref_role x SET label = lets_ref.label WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
+  UPDATE cella.ref_role x SET label = lets_ref.label, carried = lets_ref.carried WHERE x.kind = lets_ref.kind AND x.role = lets_ref.role;
 END
 $$;
-REVOKE EXECUTE ON FUNCTION cella.lets_ref(text, text, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.lets_ref(text, text, text, text, regprocedure) FROM PUBLIC;
 
 -- One row per stored Ref: the record storing it, its role, the record it
 -- points at, and the entry that first stored it.
@@ -114,10 +127,12 @@ REVOKE EXECUTE ON FUNCTION cella.ref_parts(bigint, jsonb) FROM PUBLIC;
 -- write with it; so is one in a role declared by a slice whose write the
 -- entry does not carry: the op's, `op`, or one registering its fold, as a
 -- graft extending the op does, or a slice one of them joins, as a graft
--- runs a feat's published write in its own. A slice's writes store only
--- its own Refs (AGENTS.md, "Ownership"). A superuser's: the log's
--- trigger runs it.
-CREATE FUNCTION cella.restate_refs(n bigint, op text, refs jsonb) RETURNS void
+-- runs a feat's published write in its own; or, for the founding, a slice
+-- whose rows it carries, by its schema among `carrying`, since it states
+-- the Refs of the records it carries in. A slice's writes store only its
+-- own Refs (AGENTS.md, "Ownership"). A superuser's: the log's trigger
+-- runs it.
+CREATE FUNCTION cella.restate_refs(n bigint, op text, refs jsonb, carrying text[] DEFAULT '{}') RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   r jsonb;
@@ -145,7 +160,7 @@ BEGIN
     IF NOT EXISTS (
       SELECT FROM (SELECT slice AS owner UNION SELECT w.owner FROM cella.folds_of(op, n) w) w
       WHERE string_to_array(held, '-') <@ string_to_array(w.owner, '-')
-    ) THEN
+    ) AND NOT replace(held, '-', '_') = ANY (carrying) THEN
       RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
         'entry %s, of %s, stores a Ref from %s in the role %s, which %s declared; only the writes of %s, or of a graft joining it, store it, or %s declares a role of its own by cella.lets_ref(%L, <role>, <its words>, %L)',
         n, op, r ->> 'from', r ->> 'role', held, held, slice, f.kind, slice);
@@ -166,15 +181,59 @@ BEGIN
   END LOOP;
 END
 $$;
-REVOKE EXECUTE ON FUNCTION cella.restate_refs(bigint, text, jsonb) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.restate_refs(bigint, text, jsonb, text[]) FROM PUBLIC;
+
+-- The Refs of the records a founding carries in, read from the rows it
+-- carries (`cella.carry`): each role's whose slice declared how
+-- (`cella.lets_ref`'s `carried`), in the order of its kind and role, as an
+-- entry's `refs` states them, for the founding's own entry to state. A
+-- reading answering anything but a list of its own kind's and role's
+-- Refs is refused, naming it. The app's, which founds.
+CREATE FUNCTION cella.carried_refs(carried jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  x record;
+  got jsonb;
+  refs jsonb := '[]';
+BEGIN
+  FOR x IN SELECT k.kind, k.role, k.carried, s.nspname::text AS schema, p.proname::text AS name
+           FROM cella.ref_role k
+           JOIN pg_proc p ON p.oid = k.carried
+           JOIN pg_namespace s ON s.oid = p.pronamespace
+           ORDER BY k.kind COLLATE "C", k.role COLLATE "C" LOOP
+    EXECUTE format('SELECT %I.%I($1)', x.schema, x.name) INTO got USING carried;
+    IF jsonb_typeof(got) IS DISTINCT FROM 'array' OR EXISTS (
+      SELECT FROM jsonb_array_elements(got) e
+      WHERE jsonb_typeof(e) IS DISTINCT FROM 'object' OR e ->> 'role' IS DISTINCT FROM x.role
+         OR split_part(e ->> 'from', '/', 1) IS DISTINCT FROM x.kind
+    ) THEN
+      RAISE EXCEPTION USING ERRCODE = '09000', MESSAGE = format(
+        '%s reads the carried Refs of %s in the role %s as %s, which is no list of Refs from %s in the role %s',
+        x.carried, x.kind, x.role, coalesce(got::text, 'null'), x.kind, x.role);
+    END IF;
+    refs := refs || got;
+  END LOOP;
+  RETURN refs;
+END
+$$;
+REVOKE EXECUTE ON FUNCTION cella.carried_refs(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cella.carried_refs(jsonb) TO cella_app;
 
 -- The log's trigger: a settled entry carrying `refs` restates them as it
--- is appended, by `submit` or `follow`, or copied into a fold's database.
+-- is appended, by `submit` or `follow`, or copied into a fold's database;
+-- the founding, the log's first entry, carrying rows (`carried`), as the
+-- slices whose tables it carries.
 CREATE FUNCTION cella.refs() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  carrying text[] := '{}';
 BEGIN
   IF NEW.settled AND jsonb_typeof(NEW.form) = 'object' AND NEW.form ? 'refs' THEN
-    PERFORM cella.restate_refs(NEW.n, NEW.op, NEW.form -> 'refs');
+    IF NEW.n = 1 AND jsonb_typeof(NEW.form -> 'carried') = 'object' THEN
+      SELECT coalesce(array_agg(DISTINCT split_part(t ->> 'table', '.', 1)), '{}') INTO carrying
+      FROM jsonb_array_elements(coalesce(NEW.form -> 'carried' -> 'tables', '[]')) t;
+    END IF;
+    PERFORM cella.restate_refs(NEW.n, NEW.op, NEW.form -> 'refs', carrying);
   END IF;
   RETURN NULL;
 END

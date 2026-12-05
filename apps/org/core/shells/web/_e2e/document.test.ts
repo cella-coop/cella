@@ -88,11 +88,9 @@ test('the seed carries the documents over: internal-rules@3 is adopted, the card
   assert.equal(remark.author, malik)
   assert.equal(remark.quote, 'from 4 800 €')
   assert.ok(remark.anchor?.block, 'the comment is anchored to a block by cursors')
-  // Carried in by the founding, whose entry carries rows and not `refs`,
-  // the card is not yet in the reference index: what it embeds shows no
-  // Linked from for it until its next settled write. A follow-up derives
-  // Refs from the carried rows, and flips this.
-  assert.deepEqual(await cardRefs(), [], 'the carried card is not in the index before an edit')
+  // Carried in by the founding, whose entry states the Refs its carried
+  // rows hold, the card is in the reference index before any edit.
+  assert.deepEqual(await cardRefs(), ['motions/m-2026-011'], 'the carried card is in the index from the founding')
 })
 
 test('two editors\' concurrent Loro updates merge to one document', async () => {
@@ -116,7 +114,7 @@ test('two editors\' concurrent Loro updates merge to one document', async () => 
   assert.equal(a.state, 'settled')
   assert.equal(b.state, 'settled')
   assert.deepEqual([a.entry, b.entry], [2, 3])
-  assert.deepEqual(await cardRefs(), ['motions/m-2026-011'], 'its first edit puts the carried card in the index')
+  assert.deepEqual(await cardRefs(), ['motions/m-2026-011'], 'its first edit restates the card\'s embeds')
   assert.match(b.value.digest, /^[0-9a-f]{64}$/)
 
   const merged = jcs(await draft(reader(app, malik), card))

@@ -1151,19 +1151,25 @@ function follows(call, o, fail, found) {
 }
 
 // `cella.lets_refer(kind, owner)` and `cella.lets_ref(kind, role, label,
-// owner)`: a kind of record a slice keeps and a role its records store
-// Refs in, declared under its own name, each argument a literal, so the
-// reference index ties a role to the slice whose writes store it
-// (architecture.md, "References").
+// owner[, carried])`: a kind of record a slice keeps and a role its
+// records store Refs in, declared under its own name, each argument a
+// literal, so the reference index ties a role to the slice whose writes
+// store it, and how a carried record's Refs in it are read, by a function
+// in its own schema (architecture.md, "References").
 function refers(f, call, o, fail) {
   const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
-  if (args.length !== (f === 'cella.lets_ref' ? 4 : 2) || args.includes(undefined)) {
+  const arity = f === 'cella.lets_ref' ? [4, 5] : [2]
+  if (!arity.includes(args.length) || args.includes(undefined)) {
     fail(`calls ${f} with an argument that is no literal string, which the check cannot see`)
     return
   }
   const name = o.name ?? o.lib
-  if (args.at(-1) !== name) {
-    fail(`registers by ${f} as ${args.at(-1)}, not as itself, ${name}`)
+  const owner = args[arity[0] - 1]
+  if (owner !== name) {
+    fail(`registers by ${f} as ${owner}, not as itself, ${name}`)
+  }
+  if (args.length === 5 && args[4].split('.')[0] !== schemaOf(name)) {
+    fail(`reads the carried Refs of ${args[0]} in the role ${args[1]} by ${args[4]}: a reading is a function in its owner's own schema, ${schemaOf(name)}`)
   }
 }
 

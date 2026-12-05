@@ -3,5 +3,6 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('document:document:create', 'edit-document', NULL, 'document');
 
--- The app role starts documents; it never renames or removes one.
-GRANT INSERT ON document.document TO cella_app;
+-- The app role starts documents and restates a draft's embeds on its
+-- row; it never renames or removes one.
+GRANT INSERT, UPDATE (embeds) ON document.document TO cella_app;

@@ -1,9 +1,15 @@
 CREATE SCHEMA document;
 
+-- A document, by its id, its title and the circle owning it, and its
+-- draft's embeds as Refs, each `<kind>/<id>`, as the last write restating
+-- them left them: the Refs the reference index holds of it in the role
+-- `embeds` (architecture.md, "References"), kept on its row so a document
+-- the founding carries in brings them in its carried rows.
 CREATE TABLE document.document (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   id text PRIMARY KEY,
-  title text NOT NULL
+  title text NOT NULL,
+  embeds text[] NOT NULL DEFAULT '{}'
 );
 
 -- The draft's history: Loro updates, appended in receipt order and merged

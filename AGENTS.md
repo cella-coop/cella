@@ -134,9 +134,11 @@ notary.**
   slice declares each kind it keeps and each role it stores Refs in,
   once, as itself (`cella.lets_refer`, `cella.lets_ref`), and an entry
   storing a Ref no slice whose write it carries declared is refused
-  with its write, but the founding's, which stores the Refs its carried
-  rows hold in a role of a slice whose rows it carries, as that slice
-  reads them from those rows (`cella.carried_refs`), and no other. A Ref
+  with its write, but the founding's, which stores, in another slice's
+  role, only the Refs its carried rows derive: each role's reading is
+  its own slice's, an immutable function of the founding's payload
+  (`cella.lets_ref`'s `carried`), and the index derives them again from
+  that payload (`cella.carried_refs`). A Ref
   resolves as the viewer: the app reads the index only through
   `cella.linking`, and a record the reader cannot read shows as
   Restricted

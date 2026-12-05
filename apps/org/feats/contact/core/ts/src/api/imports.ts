@@ -1,5 +1,5 @@
 import { csv, type Importer } from '@cella/org-db'
-import { add } from '../handlers/index.ts'
+import { add } from './writes.ts'
 import type { Kind } from '../models/contact.ts'
 
 // A contact's id from its name, as the URL names it.

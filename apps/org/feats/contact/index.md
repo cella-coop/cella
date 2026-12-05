@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -193,6 +193,17 @@ core person's as `details`, which the notary carries out as it settles:
 their values and salts deleted from the vault, their fields redacted,
 any later value for them refused. Their name, of class `profile`, is
 core person's to erase.
+
+The handlers reach the database only through one port, `Contacts`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to add a contact, set its fields,
+read the address of its core person, and lock and save its body. Its pg
+driver, `core/ts/src/drivers/contacts.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/src/api/writes.ts`), so the shell,
+the importer, the `contact-invoice` graft's test and every write a test
+calls take no port. `add` runs core person's `entering` on the
+transaction, as core person's published write.
 
 ## Shell
 

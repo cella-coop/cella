@@ -1,7 +1,7 @@
 <script lang="ts">
   import { icons, money, Panel, Table, type Column, type Total } from '@cella/org-ui'
   import type { Taxed } from '@cella/org-vat'
-  import type { Detail, Lined } from '../../models/bill.ts'
+  import type { Detail, Lined } from '../../shared/models/bill.ts'
 
   // What the bill charges, line by line, its VAT by rate, and its totals
   // ruled off under them, in the bill's currency: the overview's first panel.

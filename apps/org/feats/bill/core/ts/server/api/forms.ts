@@ -1,6 +1,6 @@
 import type { Form } from '@cella/org-db'
 import { lines } from '@cella/org-vat'
-import { categories, type Act, type Incoming } from '../models/bill.ts'
+import { categories, type Act, type Incoming } from '../../shared/models/bill.ts'
 
 // What the shell's forms send, read into the handlers' inputs. A bill's
 // lines are typed as an invoice's are, amounts in euros and VAT rates in

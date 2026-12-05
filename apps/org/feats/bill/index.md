@@ -35,10 +35,10 @@ supplier's to correct with a credit note, which is not built. `overdue`
 is not a state: it is read from `due` on a bill not yet paid.
 
 Its statuses and moves are its lifecycle, declared once in its models
-(`models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+(`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
 approve and pay each move it, on its day, and give the rule that the
 write leaves it in the status it moves to, among its rules. Its evolve
-(`models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
+(`shared/models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
 who approved it; it replays a log from the bills its founding carried,
 and every e2e scenario folded holds it equal to `bill.bill`, row for row
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds `bill.bill`'s CHECK and its
@@ -152,11 +152,11 @@ A bill keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   date, for the total the payload names.
 
 Each guard's conditions are bill's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; a merge into a bill recorded before is a
 recording's rule's other way to hold, so its guard has no `WHEN` that
-lets the write stand. The driver, `core/ts/src/drivers/rules.ts`, lists
+lets the write stand. The driver, `core/ts/server/drivers/pg/rules.ts`, lists
 each guard bill registers, its three with the columns their rules read
 and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
 (`cella test conformance bill`) holds each guard's `WHEN`s equal to its
@@ -190,6 +190,24 @@ and lines. The supplier's name and the label enter the log as they are:
 a supplier may be a person, a sole trader, but nothing of a bill says
 whose, so neither is registered personal, and the entries a bill posts
 name only its id (`Bill bi-0007`), so the log held neither before.
+
+## Code
+
+Bill is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the bill, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
+| `server/handlers/` | handlers | `record`, `approve`, `pay`, the specs and the body's save |
+| `server/drivers/pg/` | drivers | its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
+| `server/api/` | api | its slice, forms and analytical contract; `./api` |
+| `client/hooks/` | hooks | `RecordState`, a new bill's lines while they are typed |
+| `client/components/` | components | `Lines`, `Record` and `Status` |
+| `client/api/views/` | app | the `bills` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Tests
 
@@ -238,7 +256,7 @@ Postings tab.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its standing's tone is its own, `overdue` in `models/bill.ts`, read
+Its standing's tone is its own, `overdue` in `shared/models/bill.ts`, read
 by the collection and the properties alike, never a literal in a
 block's markup.
 
@@ -250,4 +268,4 @@ rent for October, 900 € and 180 €.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

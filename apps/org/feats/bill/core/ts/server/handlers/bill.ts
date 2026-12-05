@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
-import type { actions } from '../models/actions.ts'
-import type { Act, Acted, Incoming, Recorded } from '../models/bill.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>

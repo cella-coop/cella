@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
-import { evolve, replay as replayed, type Entry, type Evolved } from '../src/models/index.ts'
+import { evolve, replay as replayed, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const replay = (entries: Entry[]) => replayed(entries, base)

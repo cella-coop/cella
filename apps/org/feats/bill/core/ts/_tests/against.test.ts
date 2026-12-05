@@ -7,8 +7,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Db } from '@cella/org-db'
-import { against } from '../src/drivers/replay.ts'
-import type { Evolved } from '../src/models/index.ts'
+import { against } from '../server/drivers/pg/replay.ts'
+import type { Evolved } from '../shared/models/index.ts'
 
 const circle = 'ci-9900'
 const sofia = 'sofia@against.example'

@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's package laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's and bill's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -663,7 +663,7 @@ statuses whose record is edited in place, an update that leaves it in
 such a status, as a draft's, being declared and no move.
 
 ```ts
-// bill/core/ts/src/models/status.ts
+// bill/core/ts/shared/models/status.ts
 export const status = lifecycle({
   column: 'bill.status',
   states: [
@@ -2025,7 +2025,7 @@ must match the database. Then feat by feat.
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
 
-L1 to L3 are done for expense alone: its package is laid out
+L1 to L3 are done for expense: its package is laid out
 ([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
 laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 ([the builder, built](#the-builder-built)). L4 is begun for it: its state
@@ -2036,7 +2036,8 @@ proposal's evolve, which their lifecycles step, are held so in every
 scenario too. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
-still written by hand. Every other feat still keeps
+still written by hand. L1 is done for bill too: its package is laid
+out ([laid out](#laid-out)). Every other feat still keeps
 its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
@@ -3552,8 +3553,8 @@ package but a node's root.
 A slice's package is **laid out** once its feat's turn moves it: its
 code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
-`src/` beside them (`tools/layers.mjs`). Expense is the first; every
-other package keeps `src/<layer>/` until its own turn, and the checks
+`src/` beside them (`tools/layers.mjs`). Expense is the first and bill
+the second; every other package keeps `src/<layer>/` until its own turn, and the checks
 read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |

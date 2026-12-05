@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Evolved } from '../models/evolve.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
 
 // Replay equality (architecture.md, "Replay equality"): each way the
 // bills `db`, a folded scope, holds differ from `state`, evolved from its

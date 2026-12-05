@@ -8,7 +8,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { intended, type Detail } from '../src/models/index.ts'
+import { intended, type Detail } from '../shared/models/index.ts'
 
 const recorded: Detail = {
   id: 'b-0042',

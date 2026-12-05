@@ -150,7 +150,7 @@ test('a bill is owned by the circle it names, the root where it names none, and 
 // it, never the base for a bill in another.
 test('the bill\'s lines and totals are drawn in its currency', async () => {
   const { readFileSync } = await import('node:fs')
-  const src = readFileSync(new URL('../src/app/blocks/Lines.svelte', import.meta.url), 'utf8')
+  const src = readFileSync(new URL('../client/components/Lines.svelte', import.meta.url), 'utf8')
   const tables = [...src.matchAll(/<Table [^>]*>/g)].map((m) => m[0])
   assert.ok(tables.length, 'its lines draw a table')
   for (const t of tables) {

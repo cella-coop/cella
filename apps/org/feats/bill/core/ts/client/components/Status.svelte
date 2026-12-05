@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Form } from '@cella/org-ui'
-  import type { Detail } from '../../models/bill.ts'
+  import type { Detail } from '../../shared/models/bill.ts'
 
   // The bill's next write: someone other than its recorder approves it,
   // within their mandate's limit; finance pays it once approved. The guards

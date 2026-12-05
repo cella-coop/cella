@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button, verb, Field, Form, sign } from '@cella/org-ui'
-  import { categories, type Listed, type Recording } from '../../models/bill.ts'
-  import { useRecord } from '../../hooks/useRecord.ts'
+  import { categories, type Listed, type Recording } from '../../shared/models/bill.ts'
+  import { useRecord } from '../hooks/useRecord.ts'
 
   // A supplier's bill as it came: who sent it and their number for it, the
   // date it bears, what it is charged to, and its lines, its amounts

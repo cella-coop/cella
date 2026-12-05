@@ -2,6 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Adopt, Adopted } from '../models/terms.ts'
+import type { Open } from '../interfaces/index.ts'
 
 const op = 'returns:terms:adopt' satisfies keyof typeof actions
 
@@ -12,16 +13,14 @@ const op = 'returns:terms:adopt' satisfies keyof typeof actions
 // `returns.adopts` that they divide the whole work share and govern no
 // year already approved, motion-returns's that the motion adopted the
 // rule, and membership-motion's that it passed. Adopted terms
-// never change.
-export async function adopt(input: Adopt, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
+// never change. It reaches the database only through the Returns port.
+export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const made = await tx.query<{ terms: string | null }>('SELECT returns.terms_from($1) AS terms', [input.policy])
-      const terms = made.rows[0]?.terms ?? ''
-      const { rows } = await tx.query<{ adopted: string }>(`SELECT to_char(adopted, 'YYYY-MM-DD') AS adopted FROM returns.terms WHERE id = $1`, [terms])
-      return { ...input, terms, adopted: rows[0]?.adopted ?? '' }
+      const { terms, adopted } = await open(tx).adopt(input.policy)
+      return { ...input, terms, adopted }
     },
     payload: (v) => ({ ...v }),
   })

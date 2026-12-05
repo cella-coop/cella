@@ -2,7 +2,7 @@
 // exists, the write spec a graft composes, its reads, and its slice, which
 // the shell mounts.
 import { action, today, type Slice } from '@cella/org-db'
-import { approve, draft } from '../handlers/index.ts'
+import { approve, draft } from './writes.ts'
 import { distribution, distributions, years } from '../drivers/distribution.ts'
 import { basis, bases } from '../drivers/terms.ts'
 import { parts, statement, statements } from '../drivers/statement.ts'
@@ -11,12 +11,10 @@ import { contract } from './contract.ts'
 import { bodyActionsDistribution, bodyMountDistribution, withBodyDistribution } from './body-distribution.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
-export { adopt, approve, distributing, draft } from '../handlers/index.ts'
+export { adopt, approve, distributing, draft, saveBodyDistribution, saveBodyTerms } from './writes.ts'
 export { distribution, distributions } from '../drivers/distribution.ts'
 export { basis, bases } from '../drivers/terms.ts'
 export { statement, statements } from '../drivers/statement.ts'
-export { saveBodyDistribution } from '../handlers/body-distribution.ts'
-export { saveBodyTerms } from '../handlers/body-terms.ts'
 
 // Each year's distribution and its split, the statutes' terms for the
 // work share and each worker's statement; drafting a split, which finance

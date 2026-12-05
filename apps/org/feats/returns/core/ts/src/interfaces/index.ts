@@ -1,0 +1,53 @@
+import type { Db } from '@cella/org-db'
+
+// The records of returns whose body an editor saves, each by its id.
+export type Bodied = 'terms' | 'distribution'
+
+// A worker's part of a distribution on one basis, as the approval made
+// it: its quantity, the currency a part by pay was paid in, and its
+// amount in cents, each as SQL gives it, or null.
+export interface Made {
+  worker: string
+  basis: string
+  quantity: string | null
+  paid_in: string | null
+  cents: string | null
+}
+
+// What returns' handlers need of storage, said by what the feat does and
+// never by how a system does it (architecture.md, "Ports and drivers").
+// Its pg driver, `drivers/returns.ts`, implements it.
+export interface Returns {
+  // Copies the rule a policy marks into terms, and returns their id and
+  // the day they were adopted, each empty where none were made.
+  adopt(policy: string): Promise<{ terms: string; adopted: string }>
+  // Drafts a year's distribution of a surplus in cents, or drafts it
+  // again, under the basis of the terms governing the year, and returns
+  // its id and currency.
+  draft(year: number, surplus: number): Promise<{ id: string; currency: string }>
+  // Splits a distribution's surplus in cents into its shares, one of each
+  // kind at its percent in hundredths, to the cent, replacing those it
+  // held; a share of nothing has no row.
+  split(distribution: string, surplus: number, kinds: readonly string[], percents: number[]): Promise<void>
+  // Approves a distribution on the verdict date and returns the day and
+  // its currency, or null where there is no such distribution.
+  approve(distribution: string): Promise<{ approved: string; currency: string } | null>
+  // Makes the workers' parts of an approved distribution, as each basis's
+  // registered division answers them, and returns them by worker and
+  // basis.
+  divide(distribution: string): Promise<Made[]>
+  // Marks a distribution distributed on the verdict date and returns the
+  // day, its year, its surplus in cents and its currency, or null where
+  // there is no such distribution.
+  distribute(distribution: string): Promise<{ distributed: string; year: number; surplus: string; currency: string } | null>
+  // Locks a record's row and returns the hash of its saved body, empty for
+  // none.
+  lock(record: Bodied, id: string): Promise<string>
+  // Saves a record's body and returns its owning circle and the snapshot
+  // as the log keeps it, or null where there is no such record.
+  save(record: Bodied, id: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
+}
+
+// Opens the port on the transaction a write hands its state, so its
+// statements run inside the notary's transaction.
+export type Open = (tx: Db) => Returns

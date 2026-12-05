@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -300,11 +300,24 @@ folds.
 - `adopt` (ordered): copies the rule's values into terms by
   `returns.terms_from`, adopted the day the rule was.
 - `approve` (ordered): sets the distribution's `approved` to the verdict
-  date, after which the basis grafts' triggers make its parts.
+  date, and in the same write makes its parts by `returns.divide`, as
+  each basis's registered division answers them.
 - `distributing`: the spec that marks a distribution distributed on the
   verdict date, which `returns-transaction` wraps with its entry.
 - `part.employ` has no spec here: it changes nothing of this feat's, and
   its handler is `account-membership-returns-transaction`'s.
+
+The handlers reach the database only through one port
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: `Returns`, to copy a rule into terms,
+draft a year's distribution and split its surplus into its shares,
+approve it and make its parts, mark it distributed, and lock and save a
+terms' or a distribution's body. Its pg driver,
+`core/ts/src/drivers/returns.ts`, holds their SQL; the api binds each
+handler to it (`core/ts/src/api/writes.ts`), so the shell,
+`motion-returns`, `returns-transaction` and every write a test calls
+take no port.
 
 ## Tests
 

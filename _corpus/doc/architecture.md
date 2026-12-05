@@ -2041,8 +2041,8 @@ out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
-timesheet and membership too, each held the same way. Every other feat still keeps its code under `core/ts/src/` and
-`core/sql/`.
+timesheet and membership too, each held the same way. Every other
+feat still keeps its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
 

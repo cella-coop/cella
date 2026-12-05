@@ -134,9 +134,12 @@ notary.**
   slice declares each kind it keeps and each role it stores Refs in,
   once, as itself (`cella.lets_refer`, `cella.lets_ref`), and an entry
   storing a Ref no slice whose write it carries declared is refused
-  with its write. A Ref resolves as the viewer: the app reads the index
-  only through `cella.linking`, and a record the reader cannot read
-  shows as Restricted
+  with its write, but the founding's, which stores the Refs its carried
+  rows hold in a role of a slice whose rows it carries, as that slice
+  reads them from those rows (`cella.carried_refs`), and no other. A Ref
+  resolves as the viewer: the app reads the index only through
+  `cella.linking`, and a record the reader cannot read shows as
+  Restricted
   ([references](_corpus/doc/architecture.md#references)).
 - *enforced* (`powers`): **Every command has a label, a permission, a
   power and a fold.** Its label and permission are in its feat's

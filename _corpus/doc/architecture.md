@@ -2428,8 +2428,9 @@ Lanterne's rate card embeds does. A slice declaring a role says how a
 carried record's Refs in it are read from those rows, by a function in
 its own schema (`cella.lets_ref`'s `carried`), reading what its row
 keeps, as a document keeps its draft's embeds; the founding stores
-Refs in a role declared by a slice whose rows it carries, and a fold,
-copying its entry, makes them again.
+Refs in a role declared by a slice whose rows it carries, only those
+its rows hold as that slice reads them, and a fold, copying its entry,
+makes them again.
 
 - *enforced* (the index at run time; `cella test e2e refs`): **Refs are
   declared.** A slice declares each kind of record it keeps
@@ -2446,7 +2447,9 @@ copying its entry, makes them again.
   it, the op's own or one registering its fold, as a graft extending
   the op does, or one of them joins the slice that did, as a graft
   running a feat's published write in its own, or, for the founding,
-  one whose rows it carries.
+  a slice whose rows it carries, and then only the Refs those rows hold
+  as that slice reads them (`cella.carried_refs`), which the index
+  derives again from the rows the founding carries.
 - *enforced* (`cella test e2e refs`): **A Ref resolves as the viewer.**
   The app reads the index only through `cella.linking(kind, id)`, the
   Refs to one record, and the web shell resolves each through its

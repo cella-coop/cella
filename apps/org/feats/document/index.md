@@ -53,8 +53,8 @@ document's row too, its `embeds`, which its fold sets from the entry's
 card, enters the index with the founding, whose entry states its Refs
 read from its carried row (`document.carried_embeds`, this feat's
 `carried` reading of the role), and the records it embeds show it in
-their Linked from before any edit. A record's Linked from names the documents embedding
-it; an embed with no record chosen yet, or of a kind no slice keeps, is
+their Linked from before any edit. A record's Linked from names the
+documents embedding it; an embed with no record chosen yet, or of a kind no slice keeps, is
 none.
 
 ## Generated documents

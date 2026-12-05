@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, money, Table, type Column } from '@cella/org-ui'
-  import type { Detail, Share } from '../../models/distribution.ts'
+  import type { Detail, Share } from '../../shared/models/distribution.ts'
 
   // The split as the statutes set it: each share, its percent and its
   // amount, which add up to the surplus ruled off under them. The

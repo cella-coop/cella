@@ -1,5 +1,5 @@
 import { literal, type Db, type Read } from '@cella/org-db'
-import { divides, type Terms } from '../models/terms.ts'
+import { divides, type Terms } from '../../../shared/models/terms.ts'
 
 const fields = (basis: string) => `t.id, t.policy, t."from", t.salary::float8 AS salary, t.hours::float8 AS hours, t.equal::float8 AS equal,
   t.capital::float8 AS capital, t.interest::float8 AS interest, to_char(t.adopted, 'YYYY-MM-DD') AS adopted, ${basis} AS basis`

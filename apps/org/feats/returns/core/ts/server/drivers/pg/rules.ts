@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Adopting, Distributing } from '../models/rules.ts'
+import type { Adopting, Distributing } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in returns' guards (`core/sql/`):
 // the distribution as `d` and the payload as `x`, the terms as `t`, and

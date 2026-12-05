@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form, sign } from '@cella/org-ui'
-  import type { Distribution } from '../../models/distribution.ts'
+  import type { Distribution } from '../../shared/models/distribution.ts'
 
   // A year's split, drafted by finance for the assembly to approve: its
   // surplus, and each share's percent of it, which add up to 100. Drafting

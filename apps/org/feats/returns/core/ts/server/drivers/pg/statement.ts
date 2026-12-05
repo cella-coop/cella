@@ -1,5 +1,5 @@
 import { whole, type Db, type Read } from '@cella/org-db'
-import type { Line, Sheet, Statement } from '../models/statement.ts'
+import type { Line, Sheet, Statement } from '../../../shared/models/statement.ts'
 import { basis } from './terms.ts'
 
 const columns = `s.id, s.distribution, s.year, s.worker,

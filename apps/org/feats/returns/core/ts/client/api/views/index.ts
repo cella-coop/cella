@@ -1,14 +1,14 @@
 import { lazy, icons, type App } from '@cella/org-ui'
 import { Body } from '@cella/org-body/app'
-import { stage, stageTone, type Detail, type Distribution } from '../models/distribution.ts'
-import { divides, termsTone, type Terms } from '../models/terms.ts'
-import type { Sheet, Statement } from '../models/statement.ts'
+import { stage, stageTone, type Detail, type Distribution } from '../../../shared/models/distribution.ts'
+import { divides, termsTone, type Terms } from '../../../shared/models/terms.ts'
+import type { Sheet, Statement } from '../../../shared/models/statement.ts'
 
 // Its components, each fetched only by a route that draws it.
-const Shares = lazy(() => import('./blocks/Shares.svelte'))
-const Basis = lazy(() => import('./blocks/Basis.svelte'))
-const Divides = lazy(() => import('./blocks/Divides.svelte'))
-const Draft = lazy(() => import('./blocks/Draft.svelte'))
+const Shares = lazy(() => import('../../components/Shares.svelte'))
+const Basis = lazy(() => import('../../components/Basis.svelte'))
+const Divides = lazy(() => import('../../components/Divides.svelte'))
+const Draft = lazy(() => import('../../components/Draft.svelte'))
 
 // A row as its collection lists it: its state, and how terms divide, as
 // the list shows them.

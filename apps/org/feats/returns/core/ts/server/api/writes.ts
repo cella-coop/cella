@@ -5,11 +5,11 @@ import { distributing as distributes } from '../handlers/distribute.ts'
 import { draft as drafting } from '../handlers/draft.ts'
 import { saveBodyDistribution as savingDistribution } from '../handlers/body-distribution.ts'
 import { saveBodyTerms as savingTerms } from '../handlers/body-terms.ts'
-import { postgres } from '../drivers/returns.ts'
-import type { Approve, Distribute, Draft } from '../models/distribution.ts'
-import type { Adopt } from '../models/terms.ts'
-import type { BodySaveDistribution } from '../models/body-distribution.ts'
-import type { BodySaveTerms } from '../models/body-terms.ts'
+import { postgres } from '../drivers/pg/returns.ts'
+import type { Approve, Distribute, Draft } from '../../shared/models/distribution.ts'
+import type { Adopt } from '../../shared/models/terms.ts'
+import type { BodySaveDistribution } from '../../shared/models/body-distribution.ts'
+import type { BodySaveTerms } from '../../shared/models/body-terms.ts'
 
 // The feat's writes, each handler bound to the Returns port's pg driver,
 // so the shell, a graft and a test call them by name and never see the

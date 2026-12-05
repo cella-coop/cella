@@ -16,7 +16,7 @@ export interface Made {
 
 // What returns' handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/returns.ts`, implements it.
+// Its pg driver, `drivers/pg/returns.ts`, implements it.
 export interface Returns {
   // Copies the rule a policy marks into terms, and returns their id and
   // the day they were adopted, each empty where none were made.

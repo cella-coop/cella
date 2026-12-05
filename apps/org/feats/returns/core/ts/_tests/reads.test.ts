@@ -8,7 +8,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { statements } from '../src/drivers/statement.ts'
+import { statements } from '../server/drivers/pg/statement.ts'
 
 const su = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })

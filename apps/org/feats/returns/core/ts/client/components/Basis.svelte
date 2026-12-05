@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, Table, money, type Column } from '@cella/org-ui'
-  import type { Line, Sheet } from '../../models/statement.ts'
+  import type { Line, Sheet } from '../../shared/models/statement.ts'
 
   // A worker's part of the year's work share, basis by basis: what it
   // divides by for them, the weight the terms give the basis, the whole

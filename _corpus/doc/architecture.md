@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's and report's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's and returns' packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2042,10 +2042,9 @@ drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
-import, file, project, motion and report too, each held the same way.
-L2 is done for returns too: its SQL is behind its ports, its code still
-under `core/ts/src/`. Every other feat still keeps its code under
-`core/ts/src/` and `core/sql/`.
+import, file, project, motion, report and returns too, each held the same
+way. Every other feat still keeps its code under `core/ts/src/` and
+`core/sql/`.
 
 #### Replay equality
 
@@ -3565,9 +3564,9 @@ the second, task the third, invoice the fourth, proposal the fifth,
 timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
-project the fifteenth, motion the sixteenth and report the seventeenth;
-every other package keeps `src/<layer>/` until its own turn, and the
-checks read either by the folder each path names.
+project the fifteenth, motion the sixteenth, report the seventeenth and
+returns the eighteenth; every other package keeps `src/<layer>/` until
+its own turn, and the checks read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -3614,9 +3613,9 @@ the second, task the third, invoice the fourth, proposal the fifth,
 timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
-project the fifteenth, motion the sixteenth and report the seventeenth,
-and returns' handlers reach the database through its ports too; every
-other package's handlers keep their SQL until its turn.
+project the fifteenth, motion the sixteenth, report the seventeenth and
+returns the eighteenth; every other package's handlers keep their SQL
+until its turn.
 
 ### Client state
 

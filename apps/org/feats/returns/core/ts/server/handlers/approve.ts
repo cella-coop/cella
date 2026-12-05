@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, whole, write, type Deps } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Approve, Approved } from '../models/distribution.ts'
-import type { Made, Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Approve, Approved } from '../../shared/models/distribution.ts'
+import type { Made, Open } from '../ports/index.ts'
 
 const op = 'returns:distribution:approve' satisfies keyof typeof actions
 

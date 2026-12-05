@@ -3,9 +3,9 @@
 -- year again replaces it, the latest standing, until it is approved,
 -- after which it never changes (`stays_approved`, `share_fixed`).
 
--- Its guard's WHENs are returns' rules, core/ts/src/models/rules.ts,
--- compiled by its driver, but those it marks sqlOnly;
--- core/ts/_tests/conformance.test.ts holds them equal.
+-- Its guard's WHENs are returns' rules,
+-- core/ts/shared/models/rules.ts, compiled by its driver, but those it
+-- marks sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
 
 -- returns:distribution:draft — the write drafted the year's split as
 -- its request says, not yet approved: a surplus, which an amount holds

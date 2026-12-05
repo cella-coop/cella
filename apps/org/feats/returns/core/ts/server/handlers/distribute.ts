@@ -1,7 +1,7 @@
 import { whole, type Write } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Distribute, Distributed } from '../models/distribution.ts'
-import type { Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Distribute, Distributed } from '../../shared/models/distribution.ts'
+import type { Open } from '../ports/index.ts'
 
 const op = 'returns:distribution:distribute' satisfies keyof typeof actions
 

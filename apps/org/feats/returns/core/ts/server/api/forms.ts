@@ -1,5 +1,5 @@
 import { minor, hundredths, type Form } from '@cella/org-db'
-import type { Draft } from '../models/distribution.ts'
+import type { Draft } from '../../shared/models/distribution.ts'
 
 // What the shell's drafting forms send, read into the handlers' inputs: a
 // year, amounts read by string into the base currency's minor units, and

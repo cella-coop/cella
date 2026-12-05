@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Bodied, Made, Open, Returns } from '../interfaces/index.ts'
+import type { Bodied, Made, Open, Returns } from '../../ports/index.ts'
 
 // Each bodied record's statements, keyed on the record: the lock that
 // reads the hash of its saved body, and the save that writes it.

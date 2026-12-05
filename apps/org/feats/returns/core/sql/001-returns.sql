@@ -229,9 +229,10 @@ FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
 GROUP BY p.distribution, d.year, p.worker, d.circle;
 
--- Each guard's WHENs are returns' rules, core/ts/src/models/rules.ts,
--- compiled by its driver, but those it marks sqlOnly and the guards it
--- lists sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
+-- Each guard's WHENs are returns' rules,
+-- core/ts/shared/models/rules.ts, compiled by its driver, but those it
+-- marks sqlOnly and the guards it lists sqlOnly;
+-- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- returns:distribution:approve — the write approved the split on the
 -- verdict date, once its year was over; the shares add up to the surplus,

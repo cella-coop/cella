@@ -3,18 +3,18 @@
 // the shell mounts.
 import { action, today, type Slice } from '@cella/org-db'
 import { approve, draft } from './writes.ts'
-import { distribution, distributions, years } from '../drivers/distribution.ts'
-import { basis, bases } from '../drivers/terms.ts'
-import { parts, statement, statements } from '../drivers/statement.ts'
+import { distribution, distributions, years } from '../drivers/pg/distribution.ts'
+import { basis, bases } from '../drivers/pg/terms.ts'
+import { parts, statement, statements } from '../drivers/pg/statement.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActionsDistribution, bodyMountDistribution, withBodyDistribution } from './body-distribution.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
 export { adopt, approve, distributing, draft, saveBodyDistribution, saveBodyTerms } from './writes.ts'
-export { distribution, distributions } from '../drivers/distribution.ts'
-export { basis, bases } from '../drivers/terms.ts'
-export { statement, statements } from '../drivers/statement.ts'
+export { distribution, distributions } from '../drivers/pg/distribution.ts'
+export { basis, bases } from '../drivers/pg/terms.ts'
+export { statement, statements } from '../drivers/pg/statement.ts'
 
 // Each year's distribution and its split, the statutes' terms for the
 // work share and each worker's statement; drafting a split, which finance

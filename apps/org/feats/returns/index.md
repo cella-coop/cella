@@ -266,7 +266,7 @@ Terms and a distribution each keep a body, its free-form discussion, a Loro snap
   in.
 
 Each guard's conditions are returns' rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order its guards try them; `returns.drafts`' too, on
 `returns:distribution:draft`. What a split's shares and parts hold
@@ -274,7 +274,7 @@ against its surplus and art. 33's floors, which terms govern a year,
 whether a worker has a part and whether a year the terms would govern
 is approved read several records, and terms' weights are percents in
 hundredths where a rule reads whole numbers: those are `sqlOnly`. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard returns
+driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard returns
 registers: its five with the columns their rules read; `divides`
 `sqlOnly`, every condition of it over the terms and the parts, and
 `copies` `sqlOnly`, no `SELECT CASE`, over the rule's policy; and each
@@ -308,14 +308,14 @@ folds.
   its handler is `account-membership-returns-transaction`'s.
 
 The handlers reach the database only through one port
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `Returns`, to copy a rule into terms,
 draft a year's distribution and split its surplus into its shares,
 approve it and make its parts, mark it distributed, and lock and save a
 terms' or a distribution's body. Its pg driver,
-`core/ts/src/drivers/returns.ts`, holds their SQL; the api binds each
-handler to it (`core/ts/src/api/writes.ts`), so the shell,
+`core/ts/server/drivers/pg/returns.ts`, holds their SQL; the api binds
+each handler to it (`core/ts/server/api/writes.ts`), so the shell,
 `motion-returns`, `returns-transaction` and every write a test calls
 take no port.
 
@@ -383,9 +383,28 @@ document.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its tones are its own maps in `models/distribution.ts` (a distribution's
-stage) and `models/terms.ts` (terms governing the year, a clause
-adopted or still drafted), never a literal in a block's markup.
+Its tones are its own maps in `shared/models/distribution.ts` (a
+distribution's stage) and `shared/models/terms.ts` (terms governing the
+year, a clause adopted or still drafted), never a literal in a block's
+markup.
+
+## Code
+
+Returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions and its rules; `./models` |
+| `server/ports/` | interfaces | `Returns`, what its handlers need of storage |
+| `server/handlers/` | handlers | `adopt`, `draft`, `approve`, the `distributing` spec, and each body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its bodies' mounts, and its analytical contract; `./api` |
+| `client/components/` | components | `Basis`, `Divides`, `Draft` and `Shares` |
+| `client/api/views/` | app | the `distributions`, `bases` and `statements` collections the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -406,4 +425,4 @@ adopted or still drafted), never a literal in a block's markup.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

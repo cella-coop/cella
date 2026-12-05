@@ -1,8 +1,8 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import type { BodySaveDistribution } from '../models/body-distribution.ts'
+import type { BodySaveDistribution } from '../../shared/models/body-distribution.ts'
 import { saveBodyDistribution } from './writes.ts'
-import { bodiedDistribution, bodyCircleDistribution, savedBodyDistribution } from '../drivers/body-distribution.ts'
+import { bodiedDistribution, bodyCircleDistribution, savedBodyDistribution } from '../drivers/pg/body-distribution.ts'
 
 // A record's body: the save its page's editor posts, the mount handing
 // core body's session the record's bodies and that save, and its page's

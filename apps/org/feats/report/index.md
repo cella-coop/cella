@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -175,6 +175,15 @@ the guard refused the write.
 `save` (`report:report:save`) checks the definition against the port's
 catalog first, so a report the port would refuse is refused with its
 reasons and never saved, then upserts the actor's report.
+
+The handlers reach the database only through one port, `Reports`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to save a report, and to lock and
+save its body. Its pg driver, `core/ts/src/drivers/reports.ts`, holds
+their SQL; the api binds each handler to it
+(`core/ts/src/api/writes.ts`), `save` handed the analytics port as
+before, so the shell and every write a test calls take no port.
 
 ## Schema
 

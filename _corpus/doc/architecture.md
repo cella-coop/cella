@@ -2042,8 +2042,10 @@ drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
-import, file, project and motion too, each held the same way. Every
-other feat still keeps its code under `core/ts/src/` and `core/sql/`.
+import, file, project and motion too, each held the same way. L2 is
+done for report too: its SQL is behind its ports, its code still under
+`core/ts/src/`. Every other feat still keeps its code under
+`core/ts/src/` and `core/sql/`.
 
 #### Replay equality
 
@@ -3611,7 +3613,8 @@ the second, task the third, invoice the fourth, proposal the fifth,
 timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
-project the fifteenth and motion the sixteenth; every other package's
+project the fifteenth and motion the sixteenth, and report's handlers
+reach the database through its ports too; every other package's
 handlers keep their SQL until its turn.
 
 ### Client state

@@ -1,5 +1,5 @@
 import { minor, type Form } from '@cella/org-db'
-import type { Add, Budget, Complete, Create, Icon } from '../models/project.ts'
+import type { Add, Budget, Complete, Create, Icon } from '../../shared/models/project.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Amounts are
 // typed in the base currency and read by string into its minor units.

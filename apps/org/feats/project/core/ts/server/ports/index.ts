@@ -1,10 +1,10 @@
 import type { Db } from '@cella/org-db'
-import type { CommentPost } from '../models/comment.ts'
-import type { Create } from '../models/project.ts'
+import type { CommentPost } from '../../shared/models/comment.ts'
+import type { Create } from '../../shared/models/project.ts'
 
 // What project's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/projects.ts` and `drivers/threads.ts`,
+// Its pg driver, `drivers/pg/projects.ts` and `drivers/pg/threads.ts`,
 // implements them.
 
 export interface Projects {

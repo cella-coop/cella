@@ -1,13 +1,13 @@
 import { lazy, icons, recordIcon, recordIcons, type App, type Tone } from '@cella/org-ui'
-import type { Detail, Project, State } from '../models/project.ts'
+import type { Detail, Project, State } from '../../../shared/models/project.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Archive = lazy(() => import('./blocks/Archive.svelte'))
-const Budget = lazy(() => import('./blocks/Budget.svelte'))
-const Create = lazy(() => import('./blocks/Create.svelte'))
-const Milestones = lazy(() => import('./blocks/Milestones.svelte'))
-const Comments = lazy(() => import('./blocks/Comments.svelte'))
+const Archive = lazy(() => import('../../components/Archive.svelte'))
+const Budget = lazy(() => import('../../components/Budget.svelte'))
+const Create = lazy(() => import('../../components/Create.svelte'))
+const Milestones = lazy(() => import('../../components/Milestones.svelte'))
+const Comments = lazy(() => import('../../components/Comments.svelte'))
 
 const tones: Record<State, Tone> = { active: 'accent', done: 'positive' }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Offered, Project } from '../../models/project.ts'
+  import type { Offered, Project } from '../../shared/models/project.ts'
 
   // A new project, started on the verdict date; its id is its title's
   // slug. Its budget, milestones and contact are set on its page.

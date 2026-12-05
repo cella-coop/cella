@@ -3,8 +3,8 @@
 // slice, which the shell mounts, with projects imported from a spreadsheet.
 import { action, type Slice } from '@cella/org-db'
 import { add, archive, budget, complete, create, icon } from './writes.ts'
-import { item, listing, offered, projects } from '../drivers/project.ts'
-import { readers } from '../drivers/comment.ts'
+import { item, listing, offered, projects } from '../drivers/pg/project.ts'
+import { readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
 import { projects as imported } from './imports.ts'
 import { contract } from './contract.ts'
@@ -13,7 +13,7 @@ import { commentActions, inbox, withThreads } from './comments.ts'
 
 export { add, archive, budget, complete, create, icon, postComment, reactToComment, resolveComment, saveBody } from './writes.ts'
 export { slug } from '../handlers/project.ts'
-export { item as project, offered, projects } from '../drivers/project.ts'
+export { item as project, offered, projects } from '../drivers/pg/project.ts'
 export * as forms from './forms.ts'
 
 export const slice: Slice = {

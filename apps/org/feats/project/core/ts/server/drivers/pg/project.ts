@@ -1,5 +1,5 @@
 import { whole, type Db, type Read } from '@cella/org-db'
-import type { Detail, Milestone, Offered, Project } from '../models/project.ts'
+import type { Detail, Milestone, Offered, Project } from '../../../shared/models/project.ts'
 
 const columns = `p.id, p.title, p.circle, p.icon, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
   p.currency, cella.minor(p.budget) AS budget, g.milestones AS total, g.completed, g.next`

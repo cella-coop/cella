@@ -1,6 +1,6 @@
 import type { Db, Read } from '@cella/org-db'
 import type { Comment, Named } from '@cella/org-body/models'
-import type { Threaded } from '../models/comment.ts'
+import type { Threaded } from '../../../shared/models/comment.ts'
 
 // A project's comments, oldest first, each with its author's name, the names
 // of those it mentions as they stand now, `redacted` once erased, and its

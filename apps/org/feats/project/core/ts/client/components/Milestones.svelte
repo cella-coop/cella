@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form, Section, Table, type Column } from '@cella/org-ui'
-  import type { Detail, Milestone } from '../../models/project.ts'
+  import type { Detail, Milestone } from '../../shared/models/project.ts'
 
   // The project's milestones in order: completing one, and adding the
   // next. An archived project changes no more.

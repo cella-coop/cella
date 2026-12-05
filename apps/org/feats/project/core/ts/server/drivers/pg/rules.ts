@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Budgeting, Posting, Reacting, Resolving } from '../models/rules.ts'
+import type { Budgeting, Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in project's guards (`core/sql/`):
 // the project as `p` and the payload as `w` in `project.budgets`; the

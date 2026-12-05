@@ -1,8 +1,8 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import type { BodySave } from '../models/body.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 import { saveBody } from './writes.ts'
-import { bodied, bodyCircle, savedBody } from '../drivers/body.ts'
+import { bodied, bodyCircle, savedBody } from '../drivers/pg/body.ts'
 
 // A project's body, written by `cella scaffold body project`: the save its
 // page's editor posts, the mount handing core body's session the project's

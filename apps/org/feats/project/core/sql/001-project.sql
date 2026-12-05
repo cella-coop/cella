@@ -72,9 +72,9 @@ FROM project.project p
 LEFT JOIN project.milestone m ON m.project = p.id
 GROUP BY p.id;
 
--- Its guard's WHENs are project's rules, core/ts/src/models/rules.ts,
--- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
--- equal.
+-- Its guard's WHENs are project's rules,
+-- core/ts/shared/models/rules.ts, compiled by its driver;
+-- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- project:project:budget — the write set the budget it names. Whether the
 -- budget still covers what was shared from it is the membership-project

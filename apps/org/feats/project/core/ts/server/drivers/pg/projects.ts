@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { OpenProjects, Projects } from '../interfaces/index.ts'
+import type { OpenProjects, Projects } from '../../ports/index.ts'
 
 // The Projects port over `project.project` and `project.milestone`, on a
 // write's transaction.

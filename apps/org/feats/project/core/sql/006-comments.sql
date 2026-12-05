@@ -80,9 +80,9 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('project:comment:resolve', 'discuss', NULL, 'project'),
   ('project:comment:react', 'discuss', NULL, 'project');
 
--- Each guard's WHENs are project's rules, core/ts/src/models/rules.ts,
--- compiled by its driver, but those it marks sqlOnly;
--- core/ts/_tests/conformance.test.ts holds them equal.
+-- Each guard's WHENs are project's rules,
+-- core/ts/shared/models/rules.ts, compiled by its driver, but those it
+-- marks sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
 
 -- project:comment:post: the comment is the actor's own, and is what its
 -- payload names: its project, its parent, its text and its mentions, each in

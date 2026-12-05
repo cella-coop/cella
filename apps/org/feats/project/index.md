@@ -48,7 +48,7 @@ membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
 
 The handlers reach the database only through two ports
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 each opened on the write's transaction: `Projects`, to start a project
 under an id not taken, hold it while a milestone is numbered, add and
@@ -56,10 +56,10 @@ complete a milestone, set its budget, archive it, set its icon, and
 lock and save its body; and `Threads`, to post a comment with its
 mentions, resolve or reopen a root, read a comment's project and
 circle, and turn a reaction on or off. Their pg driver,
-`core/ts/src/drivers/projects.ts` and `core/ts/src/drivers/threads.ts`,
-holds their SQL; the api binds each handler to it
-(`core/ts/src/api/writes.ts`), so the shell, the importer and every
-write a test calls take no port.
+`core/ts/server/drivers/pg/projects.ts` and
+`core/ts/server/drivers/pg/threads.ts`, holds their SQL; the api binds
+each handler to it (`core/ts/server/api/writes.ts`), so the shell, the
+importer and every write a test calls take no port.
 
 ## Public
 
@@ -93,14 +93,15 @@ so it only expands (`cella check public`): `project:project:budget`.
   body is frozen with the rest.
 
 Each guard's conditions are project's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order its guards try them; that a mention names someone the coop
 knows, that a comment's mentions are those its payload names, that its
 circle has reactions on and that a reaction is on or off as its payload
 names read several records and are `sqlOnly`. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard project registers, its
-four with the columns their rules read and its body's two `sqlOnly`, and
+`core/ts/server/drivers/pg/rules.ts`, lists each guard project
+registers, its four with the columns their rules read and its body's
+two `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance project`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
@@ -183,6 +184,24 @@ has them, `circle`, `summary` and `due`: the importer `projects`, each
 line a `project:project:create` as the importing member
 ([import](../import/index.md)).
 
+## Code
+
+Project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the project, its milestones, its body, its comments, its actions and its rules; `./models` |
+| `server/ports/` | interfaces | `Projects` and `Threads`, what its handlers need of storage |
+| `server/handlers/` | handlers | `create`, `add`, `complete`, `budget`, `archive`, `icon`, the body's save, and a comment's post, resolve and react, each handed its port |
+| `server/drivers/pg/` | drivers | the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
+| `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |
+| `client/api/views/` | app | the `projects` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 Eleven projects: eight, one for each piece of work its clients
@@ -204,4 +223,4 @@ commissioned, and three of the circles' own, for no client:
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

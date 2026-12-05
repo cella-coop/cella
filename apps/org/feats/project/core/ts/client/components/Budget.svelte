@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form, Note, Section, Stats, sign } from '@cella/org-ui'
-  import type { Detail } from '../../models/project.ts'
+  import type { Detail } from '../../shared/models/project.ts'
 
   // The pot shares and time are spent against, as a figure. Setting it is
   // ordered, and refused below what was already shared from it.

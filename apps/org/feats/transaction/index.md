@@ -39,8 +39,8 @@ this feat, and every graft that posts through it, names the role, and
 jurisdiction's chart, from the feat's jurisdiction data, refusing a role
 the data does not map. A handler reads the codes it posts to the same
 way, by `codes` in its api. The feat declares the roles and the data's
-shape in `models/jurisdiction.ts`, and France fills it in
-`models/jurisdictions/fr.ts`, the plan comptable général's codes. A
+shape in `shared/models/jurisdiction.ts`, and France fills it in
+`shared/models/jurisdictions/fr.ts`, the plan comptable général's codes. A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
@@ -214,13 +214,13 @@ A journal entry keeps a body, its free-form discussion, a Loro snapshot of core 
   so the mandate's limit caps what left the bank.
 
 Each guard's conditions are transaction's rules, declared once as data
-in `core/ts/src/models/rules.ts` ([guards from
+in `core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 entry is there, a payment names its amount, and a correction corrects
 the entry the payload names. That a payment's lines are exactly the two
 reads several records, and that a correction's base is the latest is
 concurrency: those rules are marked `sqlOnly`, their `WHEN`s SQL's
-alone. The driver, `core/ts/src/drivers/rules.ts`, lists each guard
+alone. The driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard
 transaction registers, its two with the columns their rules read and
 its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
 (`cella test conformance transaction`) holds each guard's `WHEN`s equal
@@ -257,14 +257,14 @@ fold calls it as its handler calls `record`.
   naming the entry it corrects and the base it read.
 
 The handlers, `record`, `codes` and a body's save among them, reach the
-database only through one port, `Entries` (`core/ts/src/interfaces/`,
+database only through one port, `Entries` (`core/ts/server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction, and `codes`' on whatever connection
 its caller hands it: to write an entry and then its lines, read the
 codes roles stand for, and lock an entry's body and save it. Its pg
-driver, `core/ts/src/drivers/entries.ts`, holds their SQL; the api binds
-the handlers to it (`core/ts/src/api/writes.ts`), so the shell, a graft
+driver, `core/ts/server/drivers/pg/entries.ts`, holds their SQL; the api binds
+the handlers to it (`core/ts/server/api/writes.ts`), so the shell, a graft
 that posts through `record(tx, entry)` and `codes(tx, roles)`, and every
 write a test calls take no port.
 
@@ -318,6 +318,24 @@ bills and expenses, through their grafts.
   which `payslip-transaction` links to their runs; October's run posts
   through the payslip feat.
 
+## Code
+
+Transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, and its rules; `./models` |
+| `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
+| `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, and its analytical contract; `./api` |
+| `client/components/` | components | `Lines`, an entry's lines |
+| `client/api/views/` | app | the `transactions` collection, which the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums over every line: each month's entries and what they moved. It is shared by `month`. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums over every line: each month's entries and what they moved. It is shared by `month`. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

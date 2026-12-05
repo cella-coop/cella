@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Correcting, Paying } from '../models/rules.ts'
+import type { Correcting, Paying } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in transaction's guards
 // (`core/sql/`): the entry as `e`, and the payload as `p` or `x`.

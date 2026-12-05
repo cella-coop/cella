@@ -4,7 +4,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('transaction:transaction:pay', 'pay-supplier', 'amount', 'transaction');
 
 -- Each WHEN of transaction.pays is transaction's rules,
--- core/ts/src/models/rules.ts, compiled by its driver, but the one it
+-- core/ts/shared/models/rules.ts, compiled by its driver, but the one it
 -- marks sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
 
 -- transaction:transaction:pay — the entry is exactly a payment: the

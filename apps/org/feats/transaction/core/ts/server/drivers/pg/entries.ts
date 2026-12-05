@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Entries, OpenEntries } from '../interfaces/index.ts'
+import type { Entries, OpenEntries } from '../../ports/index.ts'
 
 // The Entries port over `transaction.entry` and `transaction.line`, on a
 // write's transaction.

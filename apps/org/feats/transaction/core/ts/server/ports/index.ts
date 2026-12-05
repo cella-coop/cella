@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
-import type { Role } from '../models/jurisdiction.ts'
-import type { Entry, Line } from '../models/transaction.ts'
+import type { Role } from '../../shared/models/jurisdiction.ts'
+import type { Entry, Line } from '../../shared/models/transaction.ts'
 
 // What transaction's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and

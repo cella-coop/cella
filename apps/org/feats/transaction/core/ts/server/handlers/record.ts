@@ -1,7 +1,7 @@
 import { personal, plus, type Db } from '@cella/org-db'
-import type { Role } from '../models/jurisdiction.ts'
-import type { Entry, Posted } from '../models/transaction.ts'
-import type { OpenEntries } from '../interfaces/index.ts'
+import type { Role } from '../../shared/models/jurisdiction.ts'
+import type { Entry, Posted } from '../../shared/models/transaction.ts'
+import type { OpenEntries } from '../ports/index.ts'
 
 // Writes an entry and its lines inside a write's transaction, numbered from
 // the journal's sequence and ordered by a receipt. Whether it balances is the

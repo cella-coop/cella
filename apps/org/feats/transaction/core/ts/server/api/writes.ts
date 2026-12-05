@@ -4,10 +4,10 @@ import * as posts from '../handlers/post.ts'
 import * as payments from '../handlers/pay.ts'
 import * as corrections from '../handlers/adjust.ts'
 import { saveBody as saving } from '../handlers/body.ts'
-import { postgres } from '../drivers/entries.ts'
-import type { Role } from '../models/jurisdiction.ts'
-import type { Adjust, Entry, Pay } from '../models/transaction.ts'
-import type { BodySave } from '../models/body.ts'
+import { postgres } from '../drivers/pg/entries.ts'
+import type { Role } from '../../shared/models/jurisdiction.ts'
+import type { Adjust, Entry, Pay } from '../../shared/models/transaction.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Entries port's pg driver,
 // so the shell, a graft and a test call them by name and never see the

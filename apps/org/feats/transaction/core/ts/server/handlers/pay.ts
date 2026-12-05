@@ -1,8 +1,8 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Entry, Pay, Posted } from '../models/transaction.ts'
-import type { OpenEntries } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Entry, Pay, Posted } from '../../shared/models/transaction.ts'
+import type { OpenEntries } from '../ports/index.ts'
 import { codes, committed, record } from './record.ts'
 
 const op = 'transaction:transaction:pay' satisfies keyof typeof actions

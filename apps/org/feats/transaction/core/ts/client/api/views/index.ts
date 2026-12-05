@@ -1,9 +1,9 @@
 import { lazy, icons, type App } from '@cella/org-ui'
-import type { Detail, Journaled } from '../models/transaction.ts'
+import type { Detail, Journaled } from '../../../shared/models/transaction.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Lines = lazy(() => import('./blocks/Lines.svelte'))
+const Lines = lazy(() => import('../../components/Lines.svelte'))
 
 // The feat's client side: the journal as the shell's transactions, and an
 // entry's page, named by its label, which opens on its lines, then its

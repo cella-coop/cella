@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, money, Panel, Table, type Column } from '@cella/org-ui'
-  import type { Booked, Detail } from '../../models/transaction.ts'
+  import type { Booked, Detail } from '../../shared/models/transaction.ts'
 
   // An entry's lines; its debits and credits balance, or it never posted.
   // The overview's panel.

@@ -372,7 +372,7 @@ test('the journal lists je-10000 before je-9999, the latest first, by its number
 })
 
 test('the amount an entry commits to, which a mandate caps, is its debits added exactly, never rounded', async () => {
-  const { committed } = await import('../src/handlers/record.ts')
+  const { committed } = await import('../server/handlers/record.ts')
   const posted = { entry: 'tr-0001', receipt: 1, currency: 'EUR' }
   const big = Number.MAX_SAFE_INTEGER - 1
   const entry = (cents: number[]) => ({

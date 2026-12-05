@@ -48,7 +48,7 @@ const refused = (pattern: RegExp) => (e: Error & { code?: string }) => {
 
 // A write by hand, as a handler makes one, `import:run:record`, its
 // payload carrying `refs` beside its run.
-async function recording(refs: unknown) {
+async function recording(refs: unknown, extra: Record<string, unknown> = {}) {
   const op = 'import:run:record'
   const request = { kind: 'members', name: 'by-hand.csv', dry: true, lines: 0 }
   const proof = await sign(camille)(op, request)
@@ -59,7 +59,7 @@ async function recording(refs: unknown) {
      VALUES ('members', 'by-hand.csv', $1, cella.verdict_date(), true, 0, 0, '[]') RETURNING id`,
     [camille],
   )
-  const payload = { run: rows[0].id, kind: 'members', name: 'by-hand.csv', dry: true, settled: 0, refused: 0, lines: [], refs }
+  const payload = { run: rows[0].id, kind: 'members', name: 'by-hand.csv', dry: true, settled: 0, refused: 0, lines: [], refs, ...extra }
   await su.query('SELECT cella.submit($1, $2, $3, $4)', [op, payload, camille, { request, ...proof }])
 }
 
@@ -128,6 +128,46 @@ test('a write stores the Refs its payload carries, restated by record and role, 
       await assert.rejects(su.query(sql), refused(pattern))
       await su.query('ROLLBACK TO SAVEPOINT declared')
     }
+
+    // A reading of carried Refs is a function (carried jsonb) RETURNS
+    // jsonb, and one answering another kind's or role's Refs is refused.
+    await su.query('SAVEPOINT reading')
+    await assert.rejects(
+      su.query(`SELECT cella.lets_ref('tasks', 'about', 'is about it', 'import', 'cella.ref_parts(bigint, jsonb)')`),
+      refused(/import reads the carried Refs of tasks in the role about by cella.ref_parts\(bigint,jsonb\), which is no function \(carried jsonb\) RETURNS jsonb/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT reading')
+    await su.query('SAVEPOINT stray')
+    await su.query(`CREATE FUNCTION task.stray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "projects/p-1", "role": "against", "to": []}]'`)
+    await su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.stray(jsonb)')`)
+    await assert.rejects(
+      su.query(`SELECT cella.carried_refs('{"tables": []}')`),
+      refused(/task.stray\(jsonb\) reads the carried Refs of tasks in the role against as .*, which is no list of Refs from tasks in the role against/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT stray')
+
+    // Carrying rows is no founding's licence for any other entry: a
+    // write that is not the log's first, `carried` in its payload, may
+    // store no Ref in a role another slice declared; nor may the log's
+    // first, past what its carried rows hold as their slices read them.
+    await su.query('SAVEPOINT carrying')
+    await assert.rejects(
+      recording([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }], { carried: { tables: [{ table: 'task.task', rows: [] }], sequences: {} } }),
+      refused(/stores a Ref from tasks\/\S+ in the role against, which task declared/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT carrying')
+    await su.query('SAVEPOINT founding')
+    await assert.rejects(
+      su.query(`SELECT cella.restate_refs(1, 'import:run:record', $1, $2)`, [
+        JSON.stringify([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }]),
+        JSON.stringify([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p2}`] }]),
+      ]),
+      refused(/stores a Ref from tasks\/\S+ in the role against, which task declared/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT founding')
+    await su.query(`SELECT cella.restate_refs(1, 'import:run:record', $1, $1)`, [JSON.stringify([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }])])
+    assert.deepEqual(await pointing('projects', p1), [{ from: `tasks/${task.id}`, role: 'against', entry: '1' }], 'the founding stores what its carried rows hold')
+    await su.query(`SELECT cella.restate_refs(1, 'import:run:record', $1, $1)`, [JSON.stringify([{ from: `tasks/${task.id}`, role: 'against', to: [] }])])
 
     await recording([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`] }])
     const head = (await su.query<{ n: string }>('SELECT n::text FROM cella.head')).rows[0].n

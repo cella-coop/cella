@@ -109,12 +109,21 @@ test('two editors\' concurrent Loro updates merge to one document', async () => 
   edits.after(his, last.id, 'paragraph', {}, [{ text: 'Retainers renewed before 1 March 2027 keep their 2026 rate.' }])
   his.commit()
 
+  // The founding's Ref of the card dropped by hand, so the edit is seen
+  // to restate it: a Ref that stays keeps the entry that first stored it.
+  await su.query(`DELETE FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1`, [card])
+  assert.deepEqual(await cardRefs(), [])
   const a = await edit({ document: card, update: hers.export({ mode: 'update', from }) }, as(camille))
   const b = await edit({ document: card, update: his.export({ mode: 'update', from }) }, as(malik))
   assert.equal(a.state, 'settled')
   assert.equal(b.state, 'settled')
   assert.deepEqual([a.entry, b.entry], [2, 3])
   assert.deepEqual(await cardRefs(), ['motions/m-2026-011'], 'its first edit restates the card\'s embeds')
+  assert.deepEqual(
+    await all<{ entry: string }>(`SELECT entry::text FROM cella.ref WHERE from_kind = 'documents' AND from_id = $1`, [card]),
+    [{ entry: '2' }],
+    'stored again by the first edit\'s entry',
+  )
   assert.match(b.value.digest, /^[0-9a-f]{64}$/)
 
   const merged = jcs(await draft(reader(app, malik), card))

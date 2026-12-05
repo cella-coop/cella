@@ -72,14 +72,14 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   app role may select, insert and update; the guards role, `cella_guards`,
   may select.
   Its statuses and moves are its lifecycle, declared once in its models
-  (`models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
+  (`shared/models/status.ts`, [lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
   inviting or applying makes a membership, invited, and is no move;
   admit moves it from invited to active, stamping `since`; suspend from
   active to suspended, reinstate from suspended to active, and exclude
   and withdraw from active or suspended to exited, each stamping its
   day. Its guards keep their own rules, which read more than a move's
   (`membership.ends` judges three commands by the one the write is).
-  Its evolve (`models/evolve.ts`) moves a membership by the
+  Its evolve (`shared/models/evolve.ts`) moves a membership by the
   lifecycle's step, keeping what else an event changes, and leaves
   alone one its fold takes no row of. It replays a log from the
   memberships its founding carried, and every e2e scenario folded holds
@@ -152,14 +152,14 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
 Each guard's conditions are membership's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; `membership.invites` and `membership.carries`,
 both on invite, each name their own rules, those of the invitation's
 link `carries`'. `membership.ends` judges three commands, so each of its rules holds on the other two by the command's
 verb, and the acceptance and the link a write names are read by a join
 on their keys, so no guard holds an `EXISTS`. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard membership registers
+`core/ts/server/drivers/pg/rules.ts`, lists each guard membership registers
 with the columns its rules read, none `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance
 membership`) holds each guard's `WHEN`s equal to its rules compiled,
@@ -224,15 +224,15 @@ commitment.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
 
 They reach the database only through the `Members` port
-(`src/interfaces/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: whether an address holds a
 membership, `invite` someone, record a `link`, `apply`, the digest a
 secret is `linked` to and whether an invitation was `accepted`,
 `accept` it, `admit`, `credit` shares, `end` a membership by a
 suspension, an exclusion or a withdrawal, the move keying what it
-sets, and `reinstate`. Its pg driver, `src/drivers/members.ts`, holds
-their SQL; the api binds each handler to it (`src/api/writes.ts`), so
+sets, and `reinstate`. Its pg driver, `server/drivers/pg/members.ts`, holds
+their SQL; the api binds each handler to it (`server/api/writes.ts`), so
 `inviting`, `applying`, `admitting` and `crediting`, as the grafts
 call them, take no port. Bringing a person in and enrolling a device
 stay the person's writes, `entering` and `enrolling`, run on the same
@@ -276,7 +276,7 @@ the refused alone, which the page and the menus draw unavailable with
 the reason ([who may
 act](../../core/grafts/circle-person/index.md#who-may-act)).
 Its SQL is `010-standing.sql`; its part of the shell, `membership/seats`,
-is `api/seats.ts` and `app/seats.ts`.
+is `server/api/seats.ts` and `client/api/views/seats.ts`.
 
 - `membership.standing(person, circle, day)` (`010-standing.sql`),
   registered by `circle_person.register_standing`: why a seat does not
@@ -378,6 +378,25 @@ transaction each rolls back; and `rights.test.ts`, whose read as the
 app's reader is another connection's, commits its rows and reads only
 the rights it registers, never the invitation's.
 
+## Code
+
+Membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the member, its status, its evolve, its powers, its actions and its rules; `./models` |
+| `server/ports/` | interfaces | `Members`, what its handlers need of storage |
+| `server/handlers/` | handlers | `invite`, `link`, `accept`, `admit`, `suspend`, `reinstate`, `exclude`, `withdraw` and `erase`, the writes the grafts run, `inviting`, `applying`, `admitting` and `crediting`, each handed the port |
+| `server/drivers/pg/` | drivers | the `Members` port over `membership.*`, its reads of members, seats and the inbox, its replay, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its seats' slice, its importer, its writes bound to the pg driver and its analytical contract; `./api` |
+| `client/hooks/` | hooks | `LinkState`, an invitation's link while it is made, reached through `useLink` |
+| `client/components/` | components | `Invite`, `Device`, `Joining`, `Standing`, `Rights`, `Withdraw`, `Erase`, and the seats' `Circles`, `Decides`, `Members`, `Powers` and `Seats` |
+| `client/api/views/` | app | its extension of the people collection and its seats', which the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Shell
 
 The people are core's person's, so the membership adds to the `people`
@@ -452,7 +471,7 @@ while they are invited, to take up on their Membership tab.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its tones are its own maps in `models/member.ts`: a status badge's
+Its tones are its own maps in `shared/models/member.ts`: a status badge's
 (`statusTone`, drawn on the Membership panel) and a joining step's
 (`stepTone`, drawn by Joining, Circles and Devices alike), never a
 literal in a block's markup.
@@ -479,4 +498,4 @@ Inès's invited on 30 September 2026, who took up her invitation on
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

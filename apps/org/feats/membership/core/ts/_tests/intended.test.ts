@@ -9,7 +9,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { intended, type Membership } from '../src/models/index.ts'
+import { intended, type Membership } from '../shared/models/index.ts'
 
 const active: Membership = {
   member: {

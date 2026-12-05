@@ -12,7 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, replay, type Entry, type Evolved } from '../src/models/index.ts'
+import { evolve, replay, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const [ana, bo, cy, dan] = ['ana@evolved.example', 'bo@evolved.example', 'cy@evolved.example', 'dan@evolved.example']

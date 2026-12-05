@@ -12,7 +12,7 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { write } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { admitting, suspend } from '../src/api/index.ts'
+import { admitting, suspend } from '../server/api/index.ts'
 
 const db = new pg.Client()
 

@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Permission } from '@cella/org-actions'
-import { judge } from '../src/drivers/seat.ts'
+import { judge } from '../server/drivers/pg/seat.ts'
 
 const db = new pg.Client()
 const hugo = 'hugo@judged'

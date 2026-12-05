@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's and timesheet's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's and membership's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2040,16 +2040,9 @@ still written by hand. L1 to L3 are done for bill too: its package is laid
 out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
-built](#the-builder-built)). L1 to L3 are done for task too: its package
-is laid out, its SQL behind its ports, and its guards written as rules
-its conformance test holds equal to the SQL. L1 to L3 are done for invoice
-and proposal too: their packages are laid out, their SQL behind their
-ports, and their guards written as rules their conformance tests hold
-equal to the SQL. L1 to L3 are done for timesheet too: its package is
-laid out, its SQL behind its ports, and its guards written as rules its
-conformance test holds equal to the SQL. L2 is done for membership too:
-its SQL is behind its ports, its code still under `core/ts/src/`. Every
-other feat still keeps its code under `core/ts/src/` and `core/sql/`.
+built](#the-builder-built)). They are done for task, invoice, proposal,
+timesheet and membership too, each held the same way. Every other feat still keeps its code under `core/ts/src/` and
+`core/sql/`.
 
 #### Replay equality
 
@@ -3565,9 +3558,10 @@ A slice's package is **laid out** once its feat's turn moves it: its
 code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
 `src/` beside them (`tools/layers.mjs`). Expense is the first, bill
-the second, task the third, invoice the fourth, proposal the fifth and
-timesheet the sixth; every other package keeps `src/<layer>/` until its
-own turn, and the checks read either by the folder each path names.
+the second, task the third, invoice the fourth, proposal the fifth,
+timesheet the sixth and membership the seventh; every other package
+keeps `src/<layer>/` until its own turn, and the checks read either by
+the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -3609,10 +3603,9 @@ and a test call a write by its name and never see the port.
 
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
-the second, task the third, invoice the fourth, proposal the fifth and
-timesheet the sixth, and membership's handlers reach the database
-through its ports too; every other package's handlers keep their SQL
-until its turn.
+the second, task the third, invoice the fourth, proposal the fifth,
+timesheet the sixth and membership the seventh; every other package's
+handlers keep their SQL until its turn.
 
 ### Client state
 

@@ -3,7 +3,7 @@
 // proposal's page its revision, its publishing and withdrawal, and
 // another author added.
 import { action, type Slice } from '@cella/org-db'
-import { add, draft, publish, revise, withdraw } from '../handlers/index.ts'
+import { add, draft, publish, revise, withdraw } from './writes.ts'
 import { circles, listing, page, proposals } from '../drivers/proposal.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
@@ -11,12 +11,10 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 import { commentActions, inbox, withThreads } from './comments.ts'
 import { readers } from '../drivers/comment.ts'
 
-export { add, adopt, draft, publish, revise, withdraw } from '../handlers/index.ts'
+export { add, adopt, draft, postComment, publish, reactToComment, resolveComment, revise, saveBody, withdraw } from './writes.ts'
 export { authors, page, proposals, revisions } from '../drivers/proposal.ts'
 export { against } from '../drivers/replay.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
-export { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'
 
 export const slice: Slice = {
   name: 'proposal',

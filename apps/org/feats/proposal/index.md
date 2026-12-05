@@ -124,6 +124,19 @@ of the adopting motion's circle, which `motion-proposal` registers in
 `motion.cites`, so no seat's mandate allows it: only a passing motion
 adopts a proposal.
 
+The handlers reach the database only through two ports (`src/interfaces/`,
+[ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+each opened on the write's transaction: `Proposals`, to draft a
+proposal with its drafter as its first author, read or lock its circle,
+freeze its next revision, publish, withdraw or adopt it, add an author,
+and lock and save its body; and `Threads`, to post a comment with its
+mentions, resolve or reopen a root, read a comment's proposal and
+circle, and turn a reaction on or off. Their pg driver,
+`src/drivers/proposals.ts` and `src/drivers/threads.ts`, holds their
+SQL; the api binds each handler to it (`src/api/writes.ts`), so
+`adopt`, as `motion-proposal` calls it, takes no port.
+
 ## Guards
 
 Each refuses as early as it can and says what would fix it, naming no

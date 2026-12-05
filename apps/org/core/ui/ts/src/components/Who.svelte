@@ -3,7 +3,7 @@
   import Info from 'phosphor-svelte/lib/Info'
   import LockSimple from 'phosphor-svelte/lib/LockSimple'
   import Scales from 'phosphor-svelte/lib/Scales'
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import type { Who } from '../models/settings.ts'
   import Icon from './Icon.svelte'
 
@@ -22,10 +22,10 @@
 </script>
 
 <span class="who">
-  <button type="button" class="icon {who.kind}" aria-label={who.label} aria-describedby="{id}-tip" data-who={who.kind}>
+  <button type="button" class="icon {who.kind}" aria-label={who.label} aria-describedby="{id}-tip" data-who={who.kind} {...tipped}>
     <Icon icon={icons[who.kind]} size="0.95rem" />
   </button>
-  <span class="tip" id="{id}-tip" role="tooltip" popover="manual" {@attach tip}>
+  <span class="tip" id="{id}-tip" role="tooltip" popover="manual">
     <strong>{who.label}</strong>
     {#if who.text}<span>{who.text}</span>{/if}
   </span>

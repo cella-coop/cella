@@ -917,7 +917,7 @@ draws.
   and breathing past 400 ms (`pending`, [immediate intent](#immediate-intent)); `refused`, why the reader
   may not make the write it makes, as the server judged it before, draws
   it unavailable, `aria-disabled` and kept focusable, a press doing
-  nothing, with the reason as its tooltip (`tip`) and its description; a filled tone, `primary`,
+  nothing, with the reason as its tooltip (`tipped`) and its description; a filled tone, `primary`,
   `info`, `danger` or `positive`, is one of the brand's cells, as the site's row of
   actions is, from the same geometry (`@cella/brand`'s `actions.ts`):
   flat along its top and foot, its ends pointed past its words; a row

@@ -1,34 +1,16 @@
-import type { Attachment } from 'svelte/attachments'
-
-// A tooltip in the top layer, kept inside the window: attached to the
-// popover that sits right after the button it explains, shown as the
-// pointer rests on the button or the keyboard focuses it, hidden by
-// Escape, a pointer leaving or the button losing focus. The app's one way
-// to put a sentence behind an icon, never a native `title`. Opens below
-// its button, flipped above where there is no room left under it, as a
-// trigger near the viewport's own foot (a demo's banner) needs.
-export const tip: Attachment<HTMLElement> = (el) => {
-  const button = el.previousElementSibling as HTMLElement
-  const on = handlers(() => el)
-  const listeners = [['pointerenter', on.onpointerenter], ['focus', on.onfocus], ['pointerleave', on.onpointerleave], ['blur', on.onblur], ['keydown', on.onkeydown]] as const
-  for (const [type, fn] of listeners) {
-    button.addEventListener(type, fn as EventListener)
-  }
-  return () => {
-    hide(el)
-    for (const [type, fn] of listeners) {
-      button.removeEventListener(type, fn as EventListener)
-    }
-  }
-}
-
-// The same tooltip given by its button instead, spread on it, which
-// finds its popover by `aria-describedby`: for a tooltip drawn after its
-// page, as a mark is when a write settles, where the attachment was seen
-// never to run (Svelte's async mode appears to defer its effect, which
-// never then runs), so the tooltip never showed; a button's own handlers
-// are bound with it.
-export const tipped = handlers((button) => button.ownerDocument.getElementById(button.getAttribute('aria-describedby') ?? ''))
+// A tooltip in the top layer, kept inside the window: the popover its
+// button names by `aria-describedby`, or by `aria-labelledby` where it is
+// the button's name, shown as the pointer rests on the
+// button or the keyboard focuses it, hidden by Escape, a pointer leaving
+// or the button losing focus. The app's one way to put a sentence behind
+// an icon, never a native `title`; spread on the button (`{...tipped}`),
+// so its handlers are bound with it. Never an attachment on the popover:
+// one on a tooltip drawn after its page was seen never to run (Svelte's
+// async mode appears to defer its effect, which never then runs), so the
+// tooltip never showed. Opens below its button, flipped above where
+// there is no room left under it, as a trigger near the viewport's own
+// foot (a demo's banner) needs.
+export const tipped = handlers((button) => button.ownerDocument.getElementById(button.getAttribute('aria-describedby') ?? button.getAttribute('aria-labelledby') ?? ''))
 
 function handlers(popover: (button: HTMLElement) => HTMLElement | null) {
   const at = (e: Event) => {

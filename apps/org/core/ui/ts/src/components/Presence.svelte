@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import { useShell } from '../hooks/useShell.ts'
   import Avatar from './Avatar.svelte'
 
@@ -19,14 +19,14 @@
 {#if named.length}
   <div class="presence" role="group" aria-label="Also here" data-presence>
     {#each named.slice(0, shown) as p, i (p.address)}
-      <button type="button" class="face" aria-label="{p.name} is here too" data-present={p.address}>
+      <button type="button" class="face" aria-labelledby="{id}-{i}" data-present={p.address} {...tipped}>
         <Avatar name={p.name} />
       </button>
-      <span class="tip" id="{id}-{i}" role="tooltip" popover="manual" {@attach tip}>{p.name} is here too</span>
+      <span class="tip" id="{id}-{i}" role="tooltip" popover="manual">{p.name} is here too</span>
     {/each}
     {#if more.length}
-      <button type="button" class="face more" aria-label="{more.map((p) => p.name).join(', ')} are here too">+{more.length}</button>
-      <span class="tip" id="{id}-more" role="tooltip" popover="manual" {@attach tip}>{more.map((p) => p.name).join(', ')}</span>
+      <button type="button" class="face more" aria-labelledby="{id}-more" {...tipped}>+{more.length}</button>
+      <span class="tip" id="{id}-more" role="tooltip" popover="manual">{more.map((p) => p.name).join(', ')} are here too</span>
     {/if}
   </div>
 {/if}

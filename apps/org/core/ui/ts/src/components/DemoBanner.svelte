@@ -3,7 +3,7 @@
   import LinkSimple from 'phosphor-svelte/lib/LinkSimple'
   import Timer from 'phosphor-svelte/lib/Timer'
   import { tick } from 'svelte'
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import { useCountdown } from '../hooks/useCountdown.ts'
   import { useDismiss } from '../hooks/useDismiss.ts'
   import { useInvite } from '../hooks/useInvite.ts'
@@ -92,11 +92,11 @@
 {#if !dismiss.hidden}
   <div class="demo" role="note" {@attach reserve}>
     <span class="about">
-      <button type="button" class="trigger" aria-describedby="{id}-tip">
+      <button type="button" class="trigger" aria-describedby="{id}-tip" {...tipped}>
         <Icon icon={TestTube} />
         <span>Prototype · mock coop</span>
       </button>
-      <span class="tip" id="{id}-tip" role="tooltip" popover="manual" {@attach tip}>
+      <span class="tip" id="{id}-tip" role="tooltip" popover="manual">
         <span
           >Lanterne is a mock coop: anyone may sign in as its members, whose keys anyone can derive.{#if copy}
             This copy of it is yours alone to share; it resets after {countdown.span} idle.{/if}</span

@@ -1,7 +1,7 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySave } from '../models/body.ts'
-import { saveBody } from '../handlers/body.ts'
+import { saveBody } from './writes.ts'
 import { bodied, bodyCircle, savedBody } from '../drivers/body.ts'
 
 // A project's body, written by `cella scaffold body project`: the save its

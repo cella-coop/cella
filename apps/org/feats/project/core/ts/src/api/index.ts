@@ -2,7 +2,7 @@
 // its reads, the form readers a graft reads the same forms with, and its
 // slice, which the shell mounts, with projects imported from a spreadsheet.
 import { action, type Slice } from '@cella/org-db'
-import { add, archive, budget, complete, create, icon } from '../handlers/index.ts'
+import { add, archive, budget, complete, create, icon } from './writes.ts'
 import { item, listing, offered, projects } from '../drivers/project.ts'
 import { readers } from '../drivers/comment.ts'
 import * as forms from './forms.ts'
@@ -11,11 +11,10 @@ import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 import { commentActions, inbox, withThreads } from './comments.ts'
 
-export { add, archive, budget, complete, create, icon, slug } from '../handlers/index.ts'
+export { add, archive, budget, complete, create, icon, postComment, reactToComment, resolveComment, saveBody } from './writes.ts'
+export { slug } from '../handlers/project.ts'
 export { item as project, offered, projects } from '../drivers/project.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
-export { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'
 
 export const slice: Slice = {
   name: 'project',

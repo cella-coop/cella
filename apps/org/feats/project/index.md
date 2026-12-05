@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -46,6 +46,20 @@ while a share is granted could leave the shares above it, which the
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
+
+The handlers reach the database only through two ports
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+each opened on the write's transaction: `Projects`, to start a project
+under an id not taken, hold it while a milestone is numbered, add and
+complete a milestone, set its budget, archive it, set its icon, and
+lock and save its body; and `Threads`, to post a comment with its
+mentions, resolve or reopen a root, read a comment's project and
+circle, and turn a reaction on or off. Their pg driver,
+`core/ts/src/drivers/projects.ts` and `core/ts/src/drivers/threads.ts`,
+holds their SQL; the api binds each handler to it
+(`core/ts/src/api/writes.ts`), so the shell, the importer and every
+write a test calls take no port.
 
 ## Public
 

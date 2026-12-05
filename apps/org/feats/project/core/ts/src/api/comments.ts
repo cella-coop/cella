@@ -1,6 +1,6 @@
 import { action, type Db, type Form } from '@cella/org-db'
 import type { CommentPost, CommentReact, CommentResolve, Threaded } from '../models/comment.ts'
-import { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'
+import { postComment, reactToComment, resolveComment } from './writes.ts'
 import { mentions, threaded } from '../drivers/comment.ts'
 
 // A project's threads, written by `cella scaffold comments project`: the writes

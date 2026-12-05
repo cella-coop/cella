@@ -1,5 +1,6 @@
 import { csv, type Importer } from '@cella/org-db'
-import { create, slug } from '../handlers/index.ts'
+import { create } from './writes.ts'
+import { slug } from '../handlers/project.ts'
 
 // A day as YYYY-MM-DD, from that or DD/MM/YYYY.
 const day = (typed: string) => {

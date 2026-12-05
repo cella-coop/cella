@@ -2,16 +2,15 @@
 // exists, the write spec and form readers a graft composes, its reads,
 // and its slice, which the shell mounts.
 import { action, today, type Slice } from '@cella/org-db'
-import { approve, correct, log, submit } from '../handlers/index.ts'
+import { approve, correct, log, submit } from './writes.ts'
 import { entries, entry } from '../drivers/timesheet.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { approve, correct, correcting, log, logging, submit, submitting } from '../handlers/index.ts'
+export { approve, correct, correcting, log, logging, saveBody, submit, submitting } from './writes.ts'
 export { entries, entry, sheet, sheets } from '../drivers/timesheet.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
 
 // The entries, logging one as the acting member, and on an entry's page
 // correcting it, and submitting or approving its member's month.

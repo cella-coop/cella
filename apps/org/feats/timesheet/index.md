@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -50,6 +50,16 @@ stands; approved first, it is refused. Approval is therefore ordered, as
 closing a period of the books is, and every log and correction stays
 confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them.
+
+The handlers reach the database only through one port, `Timesheets`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to log an entry, correct it,
+submit or approve its month, and lock and save its body. Its pg
+driver, `core/ts/src/drivers/timesheets.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/src/api/writes.ts`), so `logging`,
+as `project-timesheet` calls it, and every write a graft or a test
+calls take no port.
 
 ## Public
 

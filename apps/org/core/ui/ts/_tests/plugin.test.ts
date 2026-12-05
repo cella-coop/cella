@@ -58,6 +58,17 @@ test("an outcome lists what plugins' effects did after it, nested, each with its
   ])
 })
 
+test('an outcome lists a then child\'s own after, nested beneath it', () => {
+  const effect: Outcome = { op: 'task:task:tag', state: 'settled', entry: 20, then: [] }
+  const child: Outcome = { op: 'task:task:create', state: 'settled', entry: 11, then: [], after: [effect] }
+  const root: Outcome = { op: 'meeting:item:agree', state: 'settled', entry: 10, then: [child] }
+  assert.deepEqual(listed(root).map((l) => [l.outcome.entry ?? l.outcome.reason, l.then, l.after]), [
+    [10, false, false],
+    [11, true, false],
+    [20, true, true],
+  ])
+})
+
 test('an outcome lists what reacted to what reacted, however deep, with its reason', () => {
   const deep: Outcome = { op: 'motion:motion:open', state: 'settled', entry: 1, then: [{ op: 'meeting:item:add', state: 'settled', entry: 2, then: [{ op: 'task:task:create', state: 'refused', verdict: 3, reason: 'no title', then: [] }] }] }
   assert.deepEqual(listed(deep).map((l) => [l.outcome.entry ?? l.outcome.reason, l.then, l.after]), [

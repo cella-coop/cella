@@ -30,7 +30,7 @@ export interface Line {
 export function listed(o: Outcome, after = false, then = after): Line[] {
   return [
     { outcome: o, then, after },
-    ...o.then.flatMap((t) => listed({ ...t, after: undefined }, after, true)),
+    ...o.then.flatMap((t) => listed(t, after, true)),
     ...(o.after ?? []).flatMap((a) => listed(a, true)),
   ]
 }

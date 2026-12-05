@@ -1,7 +1,7 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySaveAccount } from '../models/body-account.ts'
-import { saveBodyAccount } from '../handlers/body-account.ts'
+import { saveBodyAccount } from './writes.ts'
 import { bodiedAccount, bodyCircleAccount, savedBodyAccount } from '../drivers/body-account.ts'
 
 // A record's body: the save its page's editor posts, the mount handing

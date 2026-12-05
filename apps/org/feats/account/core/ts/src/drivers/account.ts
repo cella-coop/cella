@@ -1,5 +1,6 @@
 import type { Db, Read } from '@cella/org-db'
 import type { Account, Period } from '../models/account.ts'
+import type { OpenPeriod } from '../models/period.ts'
 
 const columns = 'code AS id, code, label, kind, parent, holder, frozen, cash'
 
@@ -34,4 +35,14 @@ export async function period(db: Db, month: string): Promise<Period | null> {
     [month],
   )
   return rows[0] ?? null
+}
+
+// The month the books open next: the one after the latest they hold, or
+// the verdict date's where they hold none.
+export async function nextPeriod(db: Db): Promise<OpenPeriod> {
+  const { rows } = await db.query<{ month: string }>(
+    `SELECT coalesce(to_char(to_date(max(month), 'YYYY-MM') + interval '1 month', 'YYYY-MM'), to_char(cella.verdict_date(), 'YYYY-MM')) AS month
+     FROM account.period`,
+  )
+  return { month: rows[0].month }
 }

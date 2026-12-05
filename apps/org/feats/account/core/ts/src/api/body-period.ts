@@ -1,7 +1,7 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySavePeriod } from '../models/body-period.ts'
-import { saveBodyPeriod } from '../handlers/body-period.ts'
+import { saveBodyPeriod } from './writes.ts'
 import { bodiedPeriod, bodyCirclePeriod, savedBodyPeriod } from '../drivers/body-period.ts'
 
 // A record's body: the save its page's editor posts, the mount handing

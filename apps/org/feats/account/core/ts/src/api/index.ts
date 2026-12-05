@@ -2,21 +2,18 @@
 // the write spec a graft composes, its reads, and its slice, which the
 // shell mounts.
 import { action, type Slice } from '@cella/org-db'
-import { close, nextPeriod, open } from '../handlers/index.ts'
-import { account, accounts, chart, period, periods } from '../drivers/account.ts'
+import { close, open } from './writes.ts'
+import { account, accounts, chart, nextPeriod, period, periods } from '../drivers/account.ts'
 import { term, terms } from '../drivers/terms.ts'
 import { contract } from './contract.ts'
 import { bodyActionsAccount, bodyMountAccount, withBodyAccount } from './body-account.ts'
 import { bodyActionsPeriod, bodyMountPeriod, withBodyPeriod } from './body-period.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
-export { adopt, close, freeze, freezeOwn, freezing, holding, nextPeriod, open, opening } from '../handlers/index.ts'
-export { account, accounts, period, periods } from '../drivers/account.ts'
+export { adopt, close, freeze, freezeOwn, freezing, holding, open, opening, saveBodyAccount, saveBodyPeriod, saveBodyTerms } from './writes.ts'
+export { account, accounts, nextPeriod, period, periods } from '../drivers/account.ts'
 export { term, terms } from '../drivers/terms.ts'
 export { report, reports } from '../drivers/report.ts'
-export { saveBodyAccount } from '../handlers/body-account.ts'
-export { saveBodyPeriod } from '../handlers/body-period.ts'
-export { saveBodyTerms } from '../handlers/body-terms.ts'
 
 // The chart, the periods and the statutes' capital clauses; opening the
 // next period, and

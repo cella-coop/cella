@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -350,8 +350,8 @@ account-membership-payslip-transaction's.
 ## Handlers
 
 - `open` (ordered): makes the period's row, or keeps it as it is;
-  `nextPeriod` names the month after the latest, which the New form
-  offers.
+  `nextPeriod`, a read, names the month after the latest, which the New
+  form offers.
 - `close` (ordered): sets the period's `closed` to the verdict date. The
   update takes the period's row, which the graft's trigger reads `FOR
   SHARE`, so a concurrent post waits for the close or sees it.
@@ -368,6 +368,18 @@ account-membership-payslip-transaction's.
 - `opening`: the spec that opens, inside a write, the accounts the chart
   lacks, each of its code's kind and under the longest code that begins
   its own; `account-transaction` carries an entry over with it.
+
+The handlers reach the database only through one port, `Books`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to open a period and close it, make
+terms from a rule, freeze a holder's accounts, open an account the chart
+lacks or a holder's capital account, and lock and save the body of an
+account, a period or terms. Its pg driver, `core/ts/src/drivers/books.ts`,
+holds their SQL; the api binds each handler to it
+(`core/ts/src/api/writes.ts`), so the shell, the grafts that compose
+`freezing`, `opening` and `holding` inside their own writes, and every
+write a test calls take no port.
 
 ## Tests
 

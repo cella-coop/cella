@@ -2,6 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
+import type { Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 
@@ -11,27 +12,21 @@ type Action = keyof typeof actions
 // Its `base`, the hash of the saved body the browser merged, goes in the
 // payload with `replaced`, the hash of the body it replaces, read under
 // the row's lock; the feat's guard refuses the save where they differ.
-export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(typeof actions)['invoice:body:save'], BodySaved>> {
+export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['invoice:body:save'], BodySaved>> {
   let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
     op: 'invoice:body:save' satisfies Action,
     request: input,
     state: async (tx) => {
-      const held = await tx.query<{ replaced: string }>(
-        `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM invoice.invoice WHERE id = $1 FOR UPDATE`,
-        [input.invoice],
-      )
-      replaced = held.rows[0]?.replaced ?? ''
-      const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
-        `UPDATE invoice.invoice SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('invoice.invoice', 'id', id::text, body) AS snapshot`,
-        [input.invoice, input.snapshot],
-      )
-      if (!rows[0]) {
+      const invoices = open(tx)
+      replaced = await invoices.lock(input.invoice)
+      const saved = await invoices.save(input.invoice, input.snapshot)
+      if (!saved) {
         throw new Error(`no record ${input.invoice}`)
       }
-      snapshot = rows[0].snapshot
-      return { invoice: input.invoice, circle: rows[0].circle }
+      snapshot = saved.snapshot
+      return { invoice: input.invoice, circle: saved.circle }
     },
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),
   })

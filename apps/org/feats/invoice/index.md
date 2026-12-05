@@ -239,6 +239,16 @@ Issue and payment can still be refused at rung 1, by a gap or by a closed
 period, so their handlers return `Refused` beside `Settled` although their
 labels never wait.
 
+They reach the database only through the `Invoices` port
+(`server/ports/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+opened on the write's transaction: `issue` an invoice with its lines on
+the series' next number, `send` it, `receive` a payment, merging into
+one recorded under the same bank reference, `void` it, and `lock` and
+`save` its body. Its pg driver, `server/drivers/pg/invoices.ts`, holds
+their SQL; the api binds each handler to it, so `issuing`, `paying` and
+`voiding`, as the graft calls them, take no port.
+
 ## Code
 
 Invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -248,8 +258,9 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the invoice, its body, its actions and its rules; `./models` |
-| `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save |
-| `server/drivers/pg/` | drivers | its reads of `invoice.*` and its body's, and its rules compiled to its guards' SQL |
+| `server/ports/` | interfaces | `Invoices`, what its handlers need of storage |
+| `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
+| `server/drivers/pg/` | drivers | the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |

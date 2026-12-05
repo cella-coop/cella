@@ -2,9 +2,8 @@
 // The write specs let a graft add its own state to an invoice write, in
 // the same transaction and under the same verdict; the form readers let it
 // read the same forms. Its reads, and its slice, which the shell mounts.
-export { annul, issue, issuing, paying, payment, send, voiding } from '../handlers/index.ts'
+export { annul, issue, issuing, paying, payment, saveBody, send, voiding } from './writes.ts'
 export { invoice, invoices, offered, printed } from '../drivers/pg/invoice.ts'
 export { pdf } from './pdf.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
 export { slice } from './slice.ts'

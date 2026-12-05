@@ -137,6 +137,24 @@ test('a write stores the Refs its payload carries, restated by record and role, 
       refused(/import reads the carried Refs of tasks in the role about by cella.ref_parts\(bigint,jsonb\), which is no function \(carried jsonb\) RETURNS jsonb/),
     )
     await su.query('ROLLBACK TO SAVEPOINT reading')
+    // The log's trigger runs a reading as its superuser owner, so one
+    // that is not IMMUTABLE, a pure function of the payload, is refused.
+    await su.query('SAVEPOINT volatile')
+    await su.query(`CREATE FUNCTION task.volatile(carried jsonb) RETURNS jsonb LANGUAGE sql VOLATILE RETURN '[]'::jsonb`)
+    await assert.rejects(
+      su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.volatile(jsonb)')`),
+      refused(/task reads the carried Refs of tasks in the role against by task.volatile\(jsonb\), which is no IMMUTABLE function \(carried jsonb\) RETURNS jsonb/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT volatile')
+    // A reading answering Refs of its own kind in another role is refused.
+    await su.query('SAVEPOINT role')
+    await su.query(`CREATE FUNCTION task.astray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "tasks/t-1", "role": "about", "to": []}]'::jsonb`)
+    await su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.astray(jsonb)')`)
+    await assert.rejects(
+      su.query(`SELECT cella.carried_refs('{"tables": []}')`),
+      refused(/task.astray\(jsonb\) reads the carried Refs of tasks in the role against as .*, which is no list of Refs from tasks in the role against/),
+    )
+    await su.query('ROLLBACK TO SAVEPOINT role')
     await su.query('SAVEPOINT stray')
     await su.query(`CREATE FUNCTION task.stray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "projects/p-1", "role": "against", "to": []}]'::jsonb`)
     await su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.stray(jsonb)')`)
@@ -148,12 +166,18 @@ test('a write stores the Refs its payload carries, restated by record and role, 
 
     // Carrying rows is no founding's licence for any other entry: a
     // write that is not the log's first, `carried` in its payload, may
-    // store no Ref in a role another slice declared; nor may the log's
-    // first, past what its carried rows hold as their slices read them.
+    // store no Ref in a role another slice declared, even the very Ref
+    // its carried rows derive; nor may the log's first, past what its
+    // carried rows hold as their slices read them. The log's first entry
+    // is the seed's founding, so that case is driven through
+    // `cella.restate_refs`, as the trigger calls it, with what it derived.
+    const carried = { tables: [{ table: 'document.document', rows: [{ id: 'x', circle: 'assembly', title: 'X', embeds: ['motions/m-2026-011'] }] }], sequences: {} }
+    const stated = [{ from: 'documents/x', role: 'embeds', to: ['motions/m-2026-011'] }]
+    assert.deepEqual((await su.query(`SELECT cella.carried_refs($1) AS r`, [carried])).rows[0].r, stated, 'the carried row derives exactly the Ref stated')
     await su.query('SAVEPOINT carrying')
     await assert.rejects(
-      recording([{ from: `tasks/${task.id}`, role: 'against', to: [`projects/${p1}`] }], { carried: { tables: [{ table: 'task.task', rows: [] }], sequences: {} } }),
-      refused(/stores a Ref from tasks\/\S+ in the role against, which task declared/),
+      recording(stated, { carried }),
+      refused(/of import:run:record, stores a Ref from documents\/x in the role embeds, which document declared/),
     )
     await su.query('ROLLBACK TO SAVEPOINT carrying')
     await su.query('SAVEPOINT founding')

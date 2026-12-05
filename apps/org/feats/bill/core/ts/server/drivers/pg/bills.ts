@@ -64,7 +64,7 @@ export const postgres: Open = (tx: Db): Bills => ({
     const { rows } = await tx.query<{ circle: string; currency: string; total: string; day: string }>(
       `UPDATE bill.bill SET ${sets[to]} WHERE id = $1
        RETURNING circle, currency, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
-      sets[to].includes('$2') ? [bill, approver] : [bill],
+      to === 'approved' ? [bill, approver] : [bill],
     )
     return { bill, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: whole(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
   },

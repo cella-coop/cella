@@ -2036,9 +2036,11 @@ proposal's evolve, which their lifecycles step, are held so in every
 scenario too. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
-still written by hand. L1 and L2 are done for bill too: its package is laid
+still written by hand. L1 to L3 are done for bill too: its package is laid
 out ([laid out](#laid-out)), its SQL behind its ports ([ports and
-drivers, laid out](#ports-and-drivers-laid-out)). Every other feat still keeps
+drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
+as rules its conformance test holds equal to the SQL ([the builder,
+built](#the-builder-built)). Every other feat still keeps
 its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality

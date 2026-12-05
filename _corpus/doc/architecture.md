@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 # Architecture
@@ -1172,7 +1172,7 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and the request its writer signed, and `call`. |
+| Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
 | Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
 

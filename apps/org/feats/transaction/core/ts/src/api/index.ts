@@ -6,9 +6,8 @@ import { entry, journal, listing } from '../drivers/journal.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { adjust, adjusting, codes, logged, pay, paying, post, posting, record } from '../handlers/index.ts'
+export { adjust, adjusting, codes, logged, pay, paying, post, posting, record, saveBody } from './writes.ts'
 export { entry, journal } from '../drivers/journal.ts'
-export { saveBody } from '../handlers/body.ts'
 
 // The journal, as the shell's transactions. Posting through the shell is
 // not offered yet: the pilot's entries come from invoices, through the

@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -255,6 +255,18 @@ fold calls it as its handler calls `record`.
   commits its amount; refused beyond the payer's limit.
 - `adjust` (ordered, `base: 'corrected'`): records a correcting entry,
   naming the entry it corrects and the base it read.
+
+The handlers, `record`, `codes` and a body's save among them, reach the
+database only through one port, `Entries` (`core/ts/src/interfaces/`,
+[ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction, and `codes`' on whatever connection
+its caller hands it: to write an entry and then its lines, read the
+codes roles stand for, and lock an entry's body and save it. Its pg
+driver, `core/ts/src/drivers/entries.ts`, holds their SQL; the api binds
+the handlers to it (`core/ts/src/api/writes.ts`), so the shell, a graft
+that posts through `record(tx, entry)` and `codes(tx, roles)`, and every
+write a test calls take no port.
 
 Entry ids are gapless, as the FEC export at rung 3 requires a continuous
 journal. A trigger numbers each entry from `transaction.journal`, a counter

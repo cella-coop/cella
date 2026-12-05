@@ -45,7 +45,7 @@ BEGIN ATOMIC
 END;
 
 -- Each WHEN of employment.hires is employment's rules,
--- core/ts/src/models/rules.ts, compiled by its driver;
+-- core/ts/shared/models/rules.ts, compiled by its driver;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- employment:worker:hire — the write recorded the worker's hire on the

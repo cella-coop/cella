@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, date, icons, Panel, Prose } from '@cella/org-ui'
-  import { terms, type Employment } from '../../models/worker.ts'
+  import { terms, type Employment } from '../../shared/models/worker.ts'
 
   // The person's contract, said in a sentence: their job, its terms, its
   // hours and since when, or when it ended; summarising their Work tab,

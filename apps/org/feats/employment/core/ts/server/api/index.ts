@@ -3,12 +3,12 @@
 // slice, which the shell mounts.
 import { action, type Form, type Slice } from '@cella/org-db'
 import { hire } from './writes.ts'
-import { employments, today, worker } from '../drivers/worker.ts'
-import type { Contract, Hire } from '../models/worker.ts'
+import { employments, today, worker } from '../drivers/pg/worker.ts'
+import type { Contract, Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 
 export { hire, hiring } from './writes.ts'
-export { employments, today, worker } from '../drivers/worker.ts'
+export { employments, today, worker } from '../drivers/pg/worker.ts'
 
 // Hours a week, typed as a decimal, a comma or a point, sent in whole
 // minutes.

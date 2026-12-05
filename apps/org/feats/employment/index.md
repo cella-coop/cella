@@ -87,13 +87,13 @@ which the `payslip` feat holds, so the power has no limit.
   ([rights](../../core/feats/circle/index.md#rights)).
 
 Each guard's conditions are employment's rules, declared
-once as data in `core/ts/src/models/rules.ts` ([guards from
+once as data in `core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 write hired the worker on its day, on the contract it names; and the
 hire names a first device. Both guards judge a hire, so each names its
 own rules; that the hire enrolled the device reads core person's
 record, a rule marked `sqlOnly`, its `WHEN` SQL's alone. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard employment registers
+`core/ts/server/drivers/pg/rules.ts`, lists each guard employment registers
 with the columns its rules read. `core/ts/_tests/conformance.test.ts`
 (`cella test conformance employment`) holds each guard's `WHEN`s equal to
 its rules compiled, and refusing and allowing as `decide` does over
@@ -142,12 +142,12 @@ it enrols.
   notary.
 
 The handler reaches the database only through one port, `Staff`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to ask whether an address is a
 worker's already and to record the worker and their contract. Its pg
-driver, `core/ts/src/drivers/staff.ts`, holds their SQL; the api binds
-the handler to it (`core/ts/src/api/writes.ts`), so the shell and every
+driver, `core/ts/server/drivers/pg/staff.ts`, holds their SQL; the api binds
+the handler to it (`core/ts/server/api/writes.ts`), so the shell and every
 write a test calls take no port. Bringing the person in and enrolling
 their device are core person's writes, `entering` and `enrolling`,
 called on the same transaction.
@@ -175,6 +175,24 @@ Work tab, which the grafts joining employment fill: their months
 (`employment-timesheet`), their payslips (`employment-payslip`) and
 their employment records (`employment-file`).
 
+## Code
+
+Employment is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules; `./models` |
+| `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
+| `server/handlers/` | handlers | `hire` and `hiring`, handed its port |
+| `server/drivers/pg/` | drivers | the `Staff` port over `employment.*`, its reads of each person's employment and the day, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
+| `client/components/` | components | `Hire` and `Contract`: the hire form, with the worker's first device, and the Work panel saying a person's contract |
+| `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 Twelve workers, all on permanent contracts of 35 hours: the four
@@ -185,4 +203,4 @@ and not yet a member.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

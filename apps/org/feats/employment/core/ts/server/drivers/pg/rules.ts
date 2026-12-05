@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import { carries, hires, type Carrying, type Hiring } from '../models/rules.ts'
+import { carries, hires, type Carrying, type Hiring } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `employment.hires`
 // (`core/sql/001-employment.sql`): the worker as `w`, the payload as `p`,

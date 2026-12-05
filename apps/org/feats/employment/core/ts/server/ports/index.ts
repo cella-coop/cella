@@ -1,9 +1,9 @@
 import type { Db } from '@cella/org-db'
-import type { Hire } from '../models/worker.ts'
+import type { Hire } from '../../shared/models/worker.ts'
 
 // What employment's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/staff.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/staff.ts`, implements it.
 export interface Staff {
   // Whether an address is a worker's already.
   taken(address: string): Promise<boolean>

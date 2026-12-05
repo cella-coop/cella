@@ -4,7 +4,7 @@
 -- signs their own writes from their first day, member or not; a hire with
 -- no device is refused, so no one is hired unable to sign.
 --
--- Its WHENs are employment's rules, core/ts/src/models/rules.ts, compiled
+-- Its WHENs are employment's rules, core/ts/shared/models/rules.ts, compiled
 -- by its driver, but the device enrolled, core person's record, which it
 -- marks sqlOnly; core/ts/_tests/conformance.test.ts holds them equal.
 CREATE FUNCTION employment.carries(payload jsonb) RETURNS text

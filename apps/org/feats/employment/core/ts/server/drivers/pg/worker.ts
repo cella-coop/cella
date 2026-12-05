@@ -1,5 +1,5 @@
 import { literal, type Db } from '@cella/org-db'
-import { terms, type Worker } from '../models/worker.ts'
+import { terms, type Worker } from '../../../shared/models/worker.ts'
 
 const columns = `w.address AS id, w.address, p.name, w.job, w.contract, to_char(w.start, 'YYYY-MM-DD') AS start,
   to_char(w.until, 'YYYY-MM-DD') AS until, (w.minutes / 60.0)::float8 AS hours, to_char(w.hired, 'YYYY-MM-DD') AS hired,

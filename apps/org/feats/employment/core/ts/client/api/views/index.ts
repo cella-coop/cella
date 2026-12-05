@@ -1,9 +1,9 @@
 import { lazy, icons, type App, type Tone } from '@cella/org-ui'
-import { terms, type Employment, type Worker } from '../models/worker.ts'
+import { terms, type Employment, type Worker } from '../../../shared/models/worker.ts'
 
 // Its components, each fetched only by a route that draws it.
-const Contract = lazy(() => import('./blocks/Contract.svelte'))
-const Hire = lazy(() => import('./blocks/Hire.svelte'))
+const Contract = lazy(() => import('../../components/Contract.svelte'))
+const Hire = lazy(() => import('../../components/Hire.svelte'))
 
 const tone = (w: Worker): Tone => (w.employed ? 'positive' : 'neutral')
 const standing = (w: Worker) => (w.employed ? 'worker' : 'former worker')

@@ -1,9 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
-import type { actions } from '../models/actions.ts'
-import { contracts, type Hire, type Hired } from '../models/worker.ts'
-import type { Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import { contracts, type Hire, type Hired } from '../../shared/models/worker.ts'
+import type { Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 

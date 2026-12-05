@@ -2036,8 +2036,9 @@ proposal's evolve, which their lifecycles step, are held so in every
 scenario too. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
-still written by hand. L1 is done for bill too: its package is laid
-out ([laid out](#laid-out)). Every other feat still keeps
+still written by hand. L1 and L2 are done for bill too: its package is laid
+out ([laid out](#laid-out)), its SQL behind its ports ([ports and
+drivers, laid out](#ports-and-drivers-laid-out)). Every other feat still keeps
 its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
@@ -3596,8 +3597,8 @@ binds each handler to the pg driver and exports it bound, so a graft
 and a test call a write by its name and never see the port.
 
 `cella check feats` refuses a laid-out package's handler that calls a
-query of its own, `.query(` (`tree.test.mjs`). Expense is the first;
-every other package's handlers keep their SQL until its turn.
+query of its own, `.query(` (`tree.test.mjs`). Expense is the first and
+bill the second; every other package's handlers keep their SQL until its turn.
 
 ### Client state
 

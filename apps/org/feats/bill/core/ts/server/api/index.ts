@@ -2,17 +2,16 @@
 // the write specs and form readers a graft composes, its reads, and its
 // slice, which the shell mounts.
 import { action, type Slice } from '@cella/org-db'
-import { approve, pay, record } from '../handlers/index.ts'
+import { approve, pay, record } from './writes.ts'
 import { bill, bills, listing, offered } from '../drivers/pg/bill.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { approve, approving, pay, paying, record, recording } from '../handlers/index.ts'
+export { approve, approving, pay, paying, record, recording, saveBody } from './writes.ts'
 export { bill, bills } from '../drivers/pg/bill.ts'
 export { against } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
 
 // The bills, a new one recorded, and on a bill's page approving and paying
 // it. A graft that posts a bill to the books replaces approve and pay with

@@ -191,6 +191,17 @@ a supplier may be a person, a sole trader, but nothing of a bill says
 whose, so neither is registered personal, and the entries a bill posts
 name only its id (`Bill bi-0007`), so the log held neither before.
 
+They reach the database only through the `Bills` port
+(`server/ports/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+opened on the write's transaction: `record` a bill with its lines,
+merging into one recorded under the same supplier's reference, `move` a
+bill to the next status of its lifecycle, by the actor where an approval
+names its approver, and `lock` and `save` its body. Its pg driver,
+`server/drivers/pg/bills.ts`, holds their SQL; the api binds each
+handler to it, so `approving` and `paying`, as the graft calls them,
+take no port.
+
 ## Code
 
 Bill is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -200,8 +211,9 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the bill, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
-| `server/handlers/` | handlers | `record`, `approve`, `pay`, the specs and the body's save |
-| `server/drivers/pg/` | drivers | its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
+| `server/ports/` | interfaces | `Bills`, what its handlers need of storage |
+| `server/handlers/` | handlers | `record`, `approve`, `pay`, the specs and the body's save, each handed the port |
+| `server/drivers/pg/` | drivers | the `Bills` port over `bill.*`, its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/hooks/` | hooks | `RecordState`, a new bill's lines while they are typed |
 | `client/components/` | components | `Lines`, `Record` and `Status` |

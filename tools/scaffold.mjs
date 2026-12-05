@@ -8,9 +8,13 @@
 // under the record's Activity. Each is a new migration of the feat's
 // `sql/` and new files of its layers, and a few lines in the files that
 // mount them: `models/actions.ts`, `models/index.ts`, `api/index.ts`,
-// `app/index.ts` and `package.json`. It refuses a feat that has them
-// already, or whose files it cannot place them in, and writes nothing
-// then.
+// `app/index.ts` and `package.json`. Each layer's files sit in its folder
+// as `home` (tools/layers.mjs) finds it, `src/<layer>/` or a laid-out
+// package's; in a laid-out one the save's handler reaches the database
+// through a port of its own, `Bodies`, as the feat's other handlers do,
+// and threads are refused, since their handlers are written by hand behind
+// its ports. It refuses a feat that has them already, or whose files it
+// cannot place them in, and writes nothing then.
 //
 //   node tools/scaffold.mjs body|comments <feat> [repo]
 //
@@ -20,6 +24,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { home, laidOut } from './layers.mjs'
 
 export class Refused extends Error {}
 
@@ -51,6 +56,20 @@ function locate(repo, feat) {
   return found[0]
 }
 
+// The folder, relative to the package at `ts`, a layer's files sit in, by
+// `home` (tools/layers.mjs): `src/<layer>/`, or in a laid-out package its
+// layer's folder, a driver in its system's, `pg/`.
+const folder = (ts, layer) => (layer === 'drivers' && laidOut(ts) ? `${home(ts, layer)}/pg` : home(ts, layer))
+
+// A file of a layer, relative to the package at `ts`.
+const at = (ts, layer, name) => `${folder(ts, layer)}/${name}`
+
+// How a file of the layer `from` imports a file of the layer `to`.
+function spec(ts, from, to, name) {
+  const r = relative(folder(ts, from), folder(ts, to))
+  return `${r === '' ? '.' : r.startsWith('.') ? r : `./${r}`}/${name}`
+}
+
 // What the scaffold reads of a feat: its SQL, its record table's key and
 // title, its collection, and the powers its reads register.
 function read(repo, feat) {
@@ -60,7 +79,7 @@ function read(repo, feat) {
   const dir = locate(repo, feat)
   const sqlDir = join(dir, 'core', 'sql')
   const ts = join(dir, 'core', 'ts')
-  for (const f of ['src/models/actions.ts', 'src/models/index.ts', 'src/api/index.ts', 'src/app/index.ts', 'package.json']) {
+  for (const f of [at(ts, 'models', 'actions.ts'), at(ts, 'models', 'index.ts'), at(ts, 'api', 'index.ts'), at(ts, 'app', 'index.ts'), 'package.json']) {
     if (!existsSync(join(ts, f))) {
       refuse(`${relative(repo, join(ts, f))} is missing: the scaffold mounts what it writes there`)
     }
@@ -78,10 +97,10 @@ function read(repo, feat) {
   if (!/^\s*title text\b/m.test(table[1])) {
     refuse(`${feat}.${feat} has no title: a mention in the Inbox and the editor name the record by it`)
   }
-  const api = readFileSync(join(ts, 'src/api/index.ts'), 'utf8')
+  const api = readFileSync(join(ts, at(ts, 'api', 'index.ts')), 'utf8')
   const collection = api.match(/collections:\s*\{\s*\n\s*(\w+):\s*\{/)?.[1]
   if (!collection) {
-    refuse(`${relative(repo, join(ts, 'src/api/index.ts'))} mounts no collection: the record's page is its collection's`)
+    refuse(`${relative(repo, join(ts, at(ts, 'api', 'index.ts')))} mounts no collection: the record's page is its collection's`)
   }
   const reading = [...sql.matchAll(new RegExp(`\\('${feat}', NULL, '([a-z-]+)', '${feat}'\\)`, 'g'))].map((m) => m[1])
   const numbers = files.map((f) => Number(f.match(/^(\d+)-/)?.[1])).filter((n) => !Number.isNaN(n))
@@ -144,12 +163,12 @@ function bodyBlock(repo, file, text) {
 }
 
 const has = (repo, f, ts, feat, files, ops, keys) => {
-  const api = readFileSync(join(ts, 'src/api/index.ts'), 'utf8')
+  const api = readFileSync(join(ts, at(ts, 'api', 'index.ts')), 'utf8')
   const key = keys.find((k) => new RegExp(`^\\s+${k}: action\\(`, 'm').test(api))
   if (key) {
     refuse(`${feat}'s collection has a ${key} action already, which the scaffold would mount`)
   }
-  const actions = readFileSync(join(ts, 'src/models/actions.ts'), 'utf8')
+  const actions = readFileSync(join(ts, at(ts, 'models', 'actions.ts')), 'utf8')
   const op = ops.find((o) => actions.includes(`'${o}'`))
   if (op) {
     refuse(`${feat} has ${f} already: its models/actions.ts declares ${op}`)
@@ -176,50 +195,65 @@ export function scaffold(repo, part, feat) {
   const writes = new Map()
   const put = (path, text) => writes.set(path, text)
   const text = (path) => writes.get(path) ?? readFileSync(path, 'utf8')
-  const ts = (p) => join(f.ts, p)
+  // A file of a layer, by its absolute path; how one layer's file imports
+  // another's; and whether the package is laid out, whose handlers reach
+  // the database only through its ports.
+  const file = (layer, name) => join(f.ts, at(f.ts, layer, name))
+  const from = (layer) => (to, name) => spec(f.ts, layer, to, name)
+  const laid = laidOut(f.ts)
   if (part === 'body') {
-    has(repo, 'a body', f.ts, feat, ['src/models/body.ts', 'src/handlers/body.ts', 'src/drivers/body.ts', 'src/api/body.ts'], [`${feat}:body:save`], ['save'])
+    const files = [at(f.ts, 'models', 'body.ts'), at(f.ts, 'handlers', 'body.ts'), at(f.ts, 'drivers', 'body.ts'), at(f.ts, 'api', 'body.ts')]
+    has(repo, 'a body', f.ts, feat, laid ? [...files, at(f.ts, 'interfaces', 'body.ts')] : files, [`${feat}:body:save`], ['save'])
     if (new RegExp(`ADD COLUMN body\\b|^\\s+body bytea`, 'm').test(f.sql)) {
       refuse(`${feat} has a body already: its SQL makes a body column`)
     }
     fresh(feat, f.sql, ['contributed', 'based', 'fold_body_save'])
     put(join(f.sqlDir, `${pad(f.next)}-body.sql`), bodySql(feat))
-    put(ts('src/models/body.ts'), bodyModels(feat))
-    put(ts('src/handlers/body.ts'), bodyHandler(feat))
-    put(ts('src/drivers/body.ts'), bodyDrivers(feat))
-    put(ts('src/api/body.ts'), bodyApi(feat))
-    put(ts('src/models/actions.ts'), declare(repo, ts('src/models/actions.ts'), text(ts('src/models/actions.ts')), [
+    put(file('models', 'body.ts'), bodyModels(feat))
+    if (laid) {
+      put(file('interfaces', 'body.ts'), bodyPort(feat))
+    }
+    put(file('handlers', 'body.ts'), bodyHandler(feat, from('handlers'), laid))
+    put(file('drivers', 'body.ts'), bodyDrivers(feat, from('drivers'), laid))
+    put(file('api', 'body.ts'), bodyApi(feat, from('api'), laid))
+    put(file('models', 'actions.ts'), declare(repo, file('models', 'actions.ts'), text(file('models', 'actions.ts')), [
       `  // each save carries the whole merged snapshot, so the later receipt holds every edit before it`,
       `  '${feat}:body:save': confluent({ power: 'discuss' }),`,
     ]))
-    put(ts('src/models/index.ts'), text(ts('src/models/index.ts')).trimEnd() + `\nexport * from './body.ts'\n`)
-    let api = text(ts('src/api/index.ts'))
-    api = imports(repo, ts('src/api/index.ts'), api, [`import { bodyActions, bodyMount, withBody } from './body.ts'`])
-    api = wrapItem(repo, ts('src/api/index.ts'), api, 'withBody')
-    api = within(repo, ts('src/api/index.ts'), api, 'actions', '...bodyActions,', 'the save action')
-    api = edit(repo, ts('src/api/index.ts'), api, /^(\s+)actions: \{$/m, (m, sp) => `${sp}body: bodyMount,\n${m}`, 'the body mount')
-    api = api.replace(/\n\nexport const slice/, `\nexport { saveBody } from '../handlers/body.ts'\n\nexport const slice`)
-    put(ts('src/api/index.ts'), api)
-    let app = text(ts('src/app/index.ts'))
-    app = imports(repo, ts('src/app/index.ts'), app, [`import { Body } from '@cella/org-body/app'`])
-    app = bodyBlock(repo, ts('src/app/index.ts'), app)
-    put(ts('src/app/index.ts'), app)
+    put(file('models', 'index.ts'), text(file('models', 'index.ts')).trimEnd() + `\nexport * from './body.ts'\n`)
+    let api = text(file('api', 'index.ts'))
+    api = imports(repo, file('api', 'index.ts'), api, [`import { bodyActions, bodyMount, withBody } from './body.ts'`])
+    api = wrapItem(repo, file('api', 'index.ts'), api, 'withBody')
+    api = within(repo, file('api', 'index.ts'), api, 'actions', '...bodyActions,', 'the save action')
+    api = edit(repo, file('api', 'index.ts'), api, /^(\s+)actions: \{$/m, (m, sp) => `${sp}body: bodyMount,\n${m}`, 'the body mount')
+    // The save as the api offers it: the handler itself, or in a laid-out
+    // package the handler bound to its port's pg driver.
+    const saved = laid ? './body.ts' : from('api')('handlers', 'body.ts')
+    api = api.replace(/\n\nexport const slice/, `\nexport { saveBody } from '${saved}'\n\nexport const slice`)
+    put(file('api', 'index.ts'), api)
+    let app = text(file('app', 'index.ts'))
+    app = imports(repo, file('app', 'index.ts'), app, [`import { Body } from '@cella/org-body/app'`])
+    app = bodyBlock(repo, file('app', 'index.ts'), app)
+    put(file('app', 'index.ts'), app)
   } else {
-    has(repo, 'threads', f.ts, feat, ['src/models/comment.ts', 'src/handlers/comment.ts', 'src/drivers/comment.ts', 'src/api/comments.ts', 'src/app/blocks/Comments.svelte'], [`${feat}:comment:post`, `${feat}:comment:resolve`, `${feat}:comment:react`], ['post', 'resolve', 'react'])
+    if (laid) {
+      refuse(`${relative(repo, f.ts)} is laid out, and its handlers reach the database only through its ports: the scaffold writes threads only into a package still in src/, and a laid-out one's are written by hand, as task's are`)
+    }
+    has(repo, 'threads', f.ts, feat, [at(f.ts, 'models', 'comment.ts'), at(f.ts, 'handlers', 'comment.ts'), at(f.ts, 'drivers', 'comment.ts'), at(f.ts, 'api', 'comments.ts'), at(f.ts, 'app', 'blocks/Comments.svelte')], [`${feat}:comment:post`, `${feat}:comment:resolve`, `${feat}:comment:react`], ['post', 'resolve', 'react'])
     if (new RegExp(`CREATE TABLE ${feat}\\.(comment|mention|reaction) `).test(f.sql)) {
       refuse(`${feat} has threads already: its SQL makes ${feat}.comment, ${feat}.mention or ${feat}.reaction`)
     }
     if (/^\s+inbox:/m.test(f.api)) {
-      refuse(`${relative(repo, ts('src/api/index.ts'))} extends the Inbox already: add the mentions to its rows by hand`)
+      refuse(`${relative(repo, file('api', 'index.ts'))} extends the Inbox already: add the mentions to its rows by hand`)
     }
     fresh(feat, f.sql, ['in_its_thread', 'posts', 'resolves', 'reacts', 'fold_comment_post', 'fold_comment_resolve', 'fold_comment_react'])
     put(join(f.sqlDir, `${pad(f.next)}-comments.sql`), commentSql(feat))
-    put(ts('src/models/comment.ts'), commentModels(feat))
-    put(ts('src/handlers/comment.ts'), commentHandlers(feat))
-    put(ts('src/drivers/comment.ts'), commentDrivers(feat, f.collection, f.reading))
-    put(ts('src/api/comments.ts'), commentApi(feat))
-    put(ts('src/app/blocks/Comments.svelte'), commentsSvelte(feat))
-    put(ts('src/models/actions.ts'), declare(repo, ts('src/models/actions.ts'), text(ts('src/models/actions.ts')), [
+    put(file('models', 'comment.ts'), commentModels(feat))
+    put(file('handlers', 'comment.ts'), commentHandlers(feat))
+    put(file('drivers', 'comment.ts'), commentDrivers(feat, f.collection, f.reading))
+    put(file('api', 'comments.ts'), commentApi(feat))
+    put(file('app', 'blocks/Comments.svelte'), commentsSvelte(feat))
+    put(file('models', 'actions.ts'), declare(repo, file('models', 'actions.ts'), text(file('models', 'actions.ts')), [
       `  // a fact: comments are appended, each numbered by receipt`,
       `  '${feat}:comment:post': confluent({ power: 'discuss' }),`,
       `  // resolving a root or reopening it is a register: the last writer wins`,
@@ -227,25 +261,26 @@ export function scaffold(repo, part, feat) {
       `  // a toggle: one reaction per comment, person and emoji, the last writer wins`,
       `  '${feat}:comment:react': confluent({ power: 'discuss' }),`,
     ]))
-    put(ts('src/models/index.ts'), text(ts('src/models/index.ts')).trimEnd() + `\nexport * from './comment.ts'\n`)
-    let api = text(ts('src/api/index.ts'))
-    api = imports(repo, ts('src/api/index.ts'), api, [`import { commentActions, inbox, withThreads } from './comments.ts'`])
-    api = wrapItem(repo, ts('src/api/index.ts'), api, 'withThreads')
-    api = within(repo, ts('src/api/index.ts'), api, 'actions', '...commentActions,', 'the comment actions')
+    put(file('models', 'index.ts'), text(file('models', 'index.ts')).trimEnd() + `\nexport * from './comment.ts'\n`)
+    let api = text(file('api', 'index.ts'))
+    api = imports(repo, file('api', 'index.ts'), api, [`import { commentActions, inbox, withThreads } from './comments.ts'`])
+    api = wrapItem(repo, file('api', 'index.ts'), api, 'withThreads')
+    api = within(repo, file('api', 'index.ts'), api, 'actions', '...commentActions,', 'the comment actions')
     api = /^ {2}extends: \{$/m.test(api)
-      ? within(repo, ts('src/api/index.ts'), api, 'extends', '// The mentions waiting on the acting person, in their Inbox.\n    inbox,', 'the Inbox')
-      : edit(repo, ts('src/api/index.ts'), api, /\n\}\n?$/, `\n  extends: {\n    // The mentions waiting on the acting person, in their Inbox.\n    inbox,\n  },\n}\n`, 'the Inbox')
+      ? within(repo, file('api', 'index.ts'), api, 'extends', '// The mentions waiting on the acting person, in their Inbox.\n    inbox,', 'the Inbox')
+      : edit(repo, file('api', 'index.ts'), api, /\n\}\n?$/, `\n  extends: {\n    // The mentions waiting on the acting person, in their Inbox.\n    inbox,\n  },\n}\n`, 'the Inbox')
     api = api.replace(/\n\nexport const slice/, `\nexport { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'\n\nexport const slice`)
-    put(ts('src/api/index.ts'), api)
-    let app = text(ts('src/app/index.ts'))
+    put(file('api', 'index.ts'), api)
+    let app = text(file('app', 'index.ts'))
     if (/^\s+comment:/m.test(app)) {
-      refuse(`${relative(repo, ts('src/app/index.ts'))}: its page has a comment box already`)
+      refuse(`${relative(repo, file('app', 'index.ts'))}: its page has a comment box already`)
     }
-    app = imports(repo, ts('src/app/index.ts'), app, [`import Comments from './blocks/Comments.svelte'`])
-    app = within(repo, ts('src/app/index.ts'), app, 'page', 'comment: Comments,', 'the comment box')
-    put(ts('src/app/index.ts'), app)
+    app = imports(repo, file('app', 'index.ts'), app, [`import Comments from './blocks/Comments.svelte'`])
+    app = within(repo, file('app', 'index.ts'), app, 'page', 'comment: Comments,', 'the comment box')
+    put(file('app', 'index.ts'), app)
   }
-  put(ts('package.json'), depend(text(ts('package.json'))))
+  const manifest = join(f.ts, 'package.json')
+  put(manifest, depend(text(manifest)))
   for (const [path, body] of writes) {
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, body)
@@ -345,29 +380,43 @@ export interface BodySaved {
 }
 `
 
-const bodyHandler = (F) => `import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { BodySave, BodySaved } from '../models/body.ts'
+// What a laid-out package's body save needs of storage, its port, in its
+// interfaces layer, which its pg driver implements.
+const bodyPort = (F) => `import type { Db } from '@cella/org-db'
 
-type Action = keyof typeof actions
+// What a ${F}'s body save needs of storage, written by \`cella scaffold
+// body ${F}\` and said by what it does, never by how a system does it
+// (architecture.md, "Ports and drivers, laid out"). Its pg driver,
+// \`drivers/pg/body.ts\`, implements it.
+export interface Bodies {
+  // Locks a ${F}'s row and returns the hash of its saved body, empty for
+  // none.
+  lock(${F}: string): Promise<string>
+  // Saves a ${F}'s body and returns its owning circle and the snapshot as
+  // the log keeps it, or null where there is no such ${F}.
+  save(${F}: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
+}
 
-// Saves a ${F}'s body: the merged snapshot an editor's browser signs, with
-// who contributed since the last save, each of whom the feat's guard asks
-// holds \`discuss\` in the ${F}'s circle, as the saver must. The payload
-// names the circle the handler read, which the power's guard reads. Its
-// \`base\`, the hash of the saved body the browser merged, goes in the
-// payload with \`replaced\`, the hash of the body it replaces, read under
-// the row's lock; the feat's guard refuses the save where they differ,
-// so a stale snapshot never erases another editor's save. A snapshot
-// with no canonical form is refused by the column.
-export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(typeof actions)['${F}:body:save'], BodySaved>> {
-  let snapshot: unknown = null
-  let replaced = ''
-  return write(deps, {
-    op: '${F}:body:save' satisfies Action,
-    request: input,
-    state: async (tx) => {
+// Opens the port on the transaction a write hands its state, so its
+// statements run inside the notary's transaction.
+export type OpenBodies = (tx: Db) => Bodies
+`
+
+// The save's state: its SQL on the write's transaction, or in a laid-out
+// package the port's, which the api hands the handler.
+const bodyState = (F, laid) =>
+  laid
+    ? `    state: async (tx) => {
+      const bodies = open(tx)
+      replaced = await bodies.lock(input.${F})
+      const saved = await bodies.save(input.${F}, input.snapshot)
+      if (!saved) {
+        throw new Error(\`no ${F} \${input.${F}}\`)
+      }
+      snapshot = saved.snapshot
+      return { ${F}: input.${F}, circle: saved.circle }
+    },`
+    : `    state: async (tx) => {
       const held = await tx.query<{ replaced: string }>(
         \`SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM ${F}.${F} WHERE id = $1 FOR UPDATE\`,
         [input.${F}],
@@ -382,7 +431,31 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
       }
       snapshot = rows[0].snapshot
       return { ${F}: input.${F}, circle: rows[0].circle }
-    },
+    },`
+
+const bodyHandler = (F, to, laid) => `import type { Outcome } from '@cella/org-actions'
+import { write, type Deps } from '@cella/org-db'
+import type { actions } from '${to('models', 'actions.ts')}'
+import type { BodySave, BodySaved } from '${to('models', 'body.ts')}'
+${laid ? `import type { OpenBodies } from '${to('interfaces', 'body.ts')}'\n` : ''}
+type Action = keyof typeof actions
+
+// Saves a ${F}'s body: the merged snapshot an editor's browser signs, with
+// who contributed since the last save, each of whom the feat's guard asks
+// holds \`discuss\` in the ${F}'s circle, as the saver must. The payload
+// names the circle the handler read, which the power's guard reads. Its
+// \`base\`, the hash of the saved body the browser merged, goes in the
+// payload with \`replaced\`, the hash of the body it replaces, read under
+// the row's lock; the feat's guard refuses the save where they differ,
+// so a stale snapshot never erases another editor's save. A snapshot
+// with no canonical form is refused by the column.${laid ? `\n// It reaches the database only through the Bodies port, which \`open\`\n// opens on the write's transaction; the api hands it the pg driver.` : ''}
+export async function saveBody(input: BodySave, deps: Deps${laid ? ', open: OpenBodies' : ''}): Promise<Outcome<(typeof actions)['${F}:body:save'], BodySaved>> {
+  let snapshot: unknown = null
+  let replaced = ''
+  return write(deps, {
+    op: '${F}:body:save' satisfies Action,
+    request: input,
+${bodyState(F, laid)}
     // The log keeps the snapshot, in hex or, where its body is personal, as
     // its commitment (\`cella.body_logged\`), which its fold sets the body by,
     // the base it was merged from and the hash of the body it replaced, and
@@ -392,9 +465,31 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
 }
 `
 
-const bodyDrivers = (F) => `import type { Db } from '@cella/org-db'
-import { b64, type Bodied, type Canon } from '@cella/org-body/models'
+// The Bodies port over the record's table, in a laid-out package's pg driver.
+const bodyPortDriver = (F) => `
+// The Bodies port over \`${F}.${F}\`, on a write's transaction.
+export const bodies: OpenBodies = (tx: Db): Bodies => ({
+  async lock(id) {
+    const { rows } = await tx.query<{ replaced: string }>(
+      \`SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM ${F}.${F} WHERE id = $1 FOR UPDATE\`,
+      [id],
+    )
+    return rows[0]?.replaced ?? ''
+  },
 
+  async save(id, snapshot) {
+    const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
+      \`UPDATE ${F}.${F} SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('${F}.${F}', 'id', id::text, body) AS snapshot\`,
+      [id, snapshot],
+    )
+    return rows[0] ?? null
+  },
+})
+`
+
+const bodyDrivers = (F, to, laid) => `import type { Db } from '@cella/org-db'
+import { b64, type Bodied, type Canon } from '@cella/org-body/models'
+${laid ? `import type { Bodies, OpenBodies } from '${to('interfaces', 'body.ts')}'\n` : ''}
 // A ${F}'s body as its page reads it: its snapshot, its canonical
 // form, and whether erasure took it.
 export async function bodied(db: Db, id: string): Promise<Bodied> {
@@ -422,18 +517,22 @@ export async function savedBody(db: Db, id: string): Promise<Uint8Array | null> 
   const { rows } = await db.query<{ body: Uint8Array | null }>('SELECT body FROM ${F}.${F} WHERE id = $1', [id])
   return rows[0]?.body ? new Uint8Array(rows[0].body) : null
 }
-`
+${laid ? bodyPortDriver(F) : ''}`
 
-const bodyApi = (F) => `import { action, type Body, type Db, type Form } from '@cella/org-db'
+const bodyApi = (F, to, laid) => `import { action, type Body, type Db, ${laid ? 'type Deps, ' : ''}type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
-import type { BodySave } from '../models/body.ts'
-import { saveBody } from '../handlers/body.ts'
-import { bodied, bodyCircle, savedBody } from '../drivers/body.ts'
+import type { BodySave } from '${to('models', 'body.ts')}'
+${laid ? `import { saveBody as handle } from '${to('handlers', 'body.ts')}'` : `import { saveBody } from '${to('handlers', 'body.ts')}'`}
+import { ${laid ? 'bodied, bodies, bodyCircle, savedBody' : 'bodied, bodyCircle, savedBody'} } from '${to('drivers', 'body.ts')}'
 
 // A ${F}'s body, written by \`cella scaffold body ${F}\`: the save its
 // page's editor posts, the mount handing core body's session the ${F}'s
 // bodies and that save, and its page's item with its body.
-
+${laid ? `
+// The save, its handler bound to the Bodies port's pg driver, so the
+// shell, a graft and a test call it by name and never see the port.
+export const saveBody = (input: BodySave, deps: Deps) => handle(input, deps, bodies)
+` : ''}
 // An editor's save, as its browser posts it: the merged snapshot in
 // base64 in \`snapshot\`, the hash of the saved body it merged in \`base\`,
 // and one \`contributor\` an address.

@@ -374,6 +374,12 @@ it("a second visitor gets a copy of their own; the first one's write changes nei
   assert.ok((await head(a)) > base, "the first visitor's write did not reach their copy")
   cella(['log', 'verify', '--url', url(a)], env)
   assert.equal(await head(b), base, "the first visitor's write reached the second's copy")
+  // The template is closed to every connection, so it is read the way a
+  // fresh copy would read it: by copying it again, straight past the
+  // front and its cap.
+  cella(['demo', 'copy', 'template_check', '--url', url('demo_template')], env)
+  assert.equal(await head('template_check'), base, "the first visitor's write reached the template")
+  await su.query('DROP DATABASE template_check')
 })
 
 it("a copy's role reaches its own database alone, and is no superuser", async () => {

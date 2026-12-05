@@ -5,7 +5,7 @@
   import { useRefusals } from '../hooks/useRefusals.ts'
   import { useWrites } from '../hooks/useWrites.ts'
   import { onRecord } from '../hooks/useRecord.ts'
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import Warning from 'phosphor-svelte/lib/Warning'
   import Icon from './Icon.svelte'
   import { formOf } from '../models/bound.ts'
@@ -151,8 +151,8 @@
      again, and why is behind a mark beside its button. -->
 {#snippet mark()}
   {#if why}
-    <button type="button" class="refusal" aria-label="Why {submit} was not done" aria-describedby="{n}-why"><Icon icon={Warning} size="1em" /></button>
-    <span class="why" id="{n}-why" role="tooltip" popover="manual" {@attach tip}>Not done: {why}</span>
+    <button type="button" class="refusal" aria-label="Why {submit} was not done" aria-describedby="{n}-why" {...tipped}><Icon icon={Warning} size="1em" /></button>
+    <span class="why" id="{n}-why" role="tooltip" popover="manual">Not done: {why}</span>
   {/if}
 {/snippet}
 

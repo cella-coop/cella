@@ -7,7 +7,7 @@
   import ClockCounterClockwise from 'phosphor-svelte/lib/ClockCounterClockwise'
   import { editValue, intended, type Prop } from '../models/view.ts'
   import { pending } from '../attachments/pending.ts'
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import { show } from '../models/format.ts'
   import { none } from '../models/outcome.ts'
   import { mark, record, sections, word } from '../models/drawer.ts'
@@ -154,8 +154,8 @@
       <Field bare live {label} {icon} {lead} href={p.href} {editor} open={state.fresh === p.label} onclose={() => (state.fresh = null)} children={shown} />
       {#if i?.reason && !i.writing}
         <!-- Its last write did not stand: the row shows the value in force again, and why behind a mark. -->
-        <button type="button" class="refused" aria-label="Why {given.label} was not changed" aria-describedby={why}><Icon icon={Warning} size="1em" /></button>
-        <span class="why" id={why} role="tooltip" popover="manual" {@attach tip}>Not changed: {i.reason}</span>
+        <button type="button" class="refused" aria-label="Why {given.label} was not changed" aria-describedby={why} {...tipped}><Icon icon={Warning} size="1em" /></button>
+        <span class="why" id={why} role="tooltip" popover="manual">Not changed: {i.reason}</span>
       {/if}
     </li>
   {:else}

@@ -243,7 +243,8 @@ const panel = (page: Page, name: string) => page.getByRole('complementary', { na
 // a prior click or navigation leaves the pointer resting where the next
 // page happens to draw the same button, and a browser then sees no
 // pointer move to answer; where only the amount refuses it, it is
-// pressed and the page shows the guard's reason.
+// pressed, the predicted approval is undone, and the guard's reason is
+// the tooltip of a mark beside the button.
 async function approving(w: Walker, bill: string): Promise<{ early: boolean; said: string }> {
   await w.open(`/bills/${bill}`)
   const button = w.page().locator('form[data-write="approve"] button[type="submit"]')
@@ -254,9 +255,12 @@ async function approving(w: Walker, bill: string): Promise<{ early: boolean; sai
     return { early: true, said: (await tip.textContent()) ?? '' }
   }
   await button.click()
-  const said = w.page().getByText(/the actor holds/).first()
-  await said.waitFor()
-  return { early: false, said: (await said.textContent()) ?? '' }
+  const mark = w.page().locator('form[data-write="approve"] button.refusal')
+  await mark.waitFor()
+  const tip = w.page().locator(`[id="${await mark.getAttribute('aria-describedby')}"]`)
+  await mark.focus()
+  await tip.waitFor()
+  return { early: false, said: ((await tip.textContent()) ?? '').replace(/^Not done: /, '') }
 }
 
 // Records a bill from the Bills list's New form, as the signed-in

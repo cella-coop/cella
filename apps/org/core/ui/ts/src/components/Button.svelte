@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Component, Snippet } from 'svelte'
   import { pending } from '../attachments/pending.ts'
-  import { tip } from '../attachments/tip.ts'
+  import { tipped } from '../attachments/tip.ts'
   import Icon from './Icon.svelte'
 
   let {
@@ -66,6 +66,7 @@
   <a class="button {tone}" class:icon {href} {download} {title} {onclick} aria-label={ariaLabel} aria-keyshortcuts={kbd} data-cell={shape}>{#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd aria-hidden="true">{kbd}</kbd>{/if}</a>
 {:else}
   <button
+    {...tipped}
     class="button {tone}"
     class:icon
     {type}
@@ -83,7 +84,7 @@
   >
     {#if lead}<Icon icon={lead} size="1em" />{/if}{@render children()}{#if kbd}<kbd aria-hidden="true">{kbd}</kbd>{/if}
   </button>
-  {#if refused}<span class="why" id="{id}-why" role="tooltip" popover="manual" {@attach tip}>{refused}</span>{/if}
+  {#if refused}<span class="why" id="{id}-why" role="tooltip" popover="manual">{refused}</span>{/if}
 {/if}
 
 <style>

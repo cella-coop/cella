@@ -149,6 +149,8 @@ eachBrowser((engine, launch) => {
       assert.equal(await form(his.page, 'reimburse').count(), 0, `${engine}: the approval made on it went with it`)
       const tip = his.page.locator(`[id="${await mark.getAttribute('aria-describedby')}"]`)
       assert.equal(await tip.getAttribute('role'), 'tooltip')
+      await mark.focus()
+      await tip.waitFor({ timeout: 2_000 })
       assert.match((await tip.textContent()) ?? '', /^Not done: hugo@lanterne\.example may not submit sofia@lanterne\.example's expense$/, `${engine}: the guard's reason`)
       assert.equal(await status(id), 'draft')
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)

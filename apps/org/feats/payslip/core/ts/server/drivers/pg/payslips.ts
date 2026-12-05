@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Open, Payslips } from '../interfaces/index.ts'
+import type { Open, Payslips } from '../../ports/index.ts'
 
 // The Payslips port over `payslip.run` and `payslip.payslip`, on a
 // write's transaction.

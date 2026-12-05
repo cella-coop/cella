@@ -1,6 +1,6 @@
 <script lang="ts">
   import { icons, Panel, Table, type Total } from '@cella/org-ui'
-  import type { Payslip } from '../../models/payslip.ts'
+  import type { Payslip } from '../../shared/models/payslip.ts'
 
   // The payslip line by line: gross pay, the employee's contributions
   // taken from it, net pay ruled off, and what the employer pays on top,

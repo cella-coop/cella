@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Running } from '../models/rules.ts'
+import type { Running } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in payslip's guards
 // (`core/sql/001-payslip.sql`): the run as `r`, and the notary's actor

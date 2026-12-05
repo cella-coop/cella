@@ -1,5 +1,5 @@
 import { whole, type Db, type Read } from '@cella/org-db'
-import type { Payslip } from '../models/payslip.ts'
+import type { Payslip } from '../../../shared/models/payslip.ts'
 
 const columns = `p.month || '~' || p.member AS id, p.month, p.member, (p.minutes / 60.0)::float8 AS hours,
   cella.minor(p.gross) AS gross, cella.minor(p.employee) AS employee, cella.minor(p.employer) AS employer,

@@ -1,9 +1,9 @@
 import type { Db, Deps } from '@cella/org-db'
 import * as runs from '../handlers/run.ts'
 import { saveBody as saving } from '../handlers/body.ts'
-import { postgres } from '../drivers/payslips.ts'
-import type { Run } from '../models/payslip.ts'
-import type { BodySave } from '../models/body.ts'
+import { postgres } from '../drivers/pg/payslips.ts'
+import type { Run } from '../../shared/models/payslip.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Payslips port's pg driver,
 // so the shell, a graft and a test call them by name and never see the

@@ -44,13 +44,13 @@ Who a run waits on, the holders of `approve-payroll`
 and then of `pay-payroll`, is `membership-payslip`'s, in their inbox.
 
 The handlers reach the database only through one port, `Payslips`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to prepare a month's run in its one
 currency and make its payslips, read their figures and its totals, time
 them, approve and pay the run, and lock and save a payslip's body. Its
-pg driver, `core/ts/src/drivers/payslips.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/src/api/writes.ts`), so
+pg driver, `core/ts/server/drivers/pg/payslips.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/server/api/writes.ts`), so
 `generating`, `timing`, `approving` and `paying`, as the
 `payslip-timesheet` and `payslip-transaction` grafts call them, and
 every write a test calls take no port.
@@ -128,13 +128,13 @@ A payslip keeps a body, its free-form discussion, a Loro snapshot of core body's
 - `payslip.pays`, on `payslip:run:pay`: paid by this write.
 
 Each guard's conditions are payslip's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 run is there, and the write prepared, approved, by its actor, or paid
 it on the verdict date. Those over several records are `sqlOnly`: that
 the month has salaried members, that its payslips are in one currency
 and are what its members are due, and that its spread keeps within the
-coop's ratio, `approves`' `ELSE`. The driver, `core/ts/src/drivers/rules.ts`,
+coop's ratio, `approves`' `ELSE`. The driver, `core/ts/server/drivers/pg/rules.ts`,
 lists each guard payslip registers, its three with the columns their
 rules read and its body's three `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance payslip`)
@@ -179,8 +179,26 @@ body.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its run's tone is its own map, `tones` in `models/payslip.ts`, never a
+Its run's tone is its own map, `tones` in `shared/models/payslip.ts`, never a
 literal in a block's markup.
+
+## Code
+
+Payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the payslip, the run and its states' tones, its actions, its body's save and its rules; `./models` |
+| `server/ports/` | interfaces | `Payslips`, what its handlers need of storage |
+| `server/handlers/` | handlers | `generate`, `approve` and `pay`, the specs `generating`, `approving` and `paying`, `timing`, and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Prepare`, `Run` and `Slip` |
+| `client/api/views/` | app | the `payslips` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -195,4 +213,4 @@ run's, so October's run holds eleven payslips, 28 200 € gross.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's gross pay in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's gross pay in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

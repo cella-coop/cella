@@ -2,7 +2,7 @@ import type { Db } from '@cella/org-db'
 
 // What payslip's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/payslips.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/payslips.ts`, implements it.
 export interface Payslips {
   // The one currency of a month's dues, refusing a month whose salaries
   // name several.

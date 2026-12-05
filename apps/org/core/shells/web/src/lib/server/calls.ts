@@ -263,10 +263,12 @@ export const item = {
     if (!m || !one) {
       throw new Missing(`There is no collection ${name} with pages`)
     }
-    const [found, added, stamped] = await Promise.all([
+    const [found, added, stamped, day] = await Promise.all([
       borrow((db) => one(db, id, new URLSearchParams(search))),
       Promise.all(m.extensions.filter((e) => e.extension.item).map((e) => borrow(async (db) => [e.slice.name, await e.extension.item?.(db, id, who.actor)] as const))),
       borrow((db) => made(db, [id])),
+      // The scope's day, which a write the page predicts is dated by.
+      borrow((db) => today(db)),
     ])
     if (!found) {
       throw new Missing(`${name} has no ${id}`)
@@ -289,6 +291,7 @@ export const item = {
       viewer,
       refused,
       made: stamped[id] ?? null,
+      day,
       jumps: jumped,
       linking: linked,
       embedded: embeds,

@@ -67,8 +67,8 @@
     const d = one.current
     return (
       d && [
-        { at: part(d), item: d.item, intends: collection(d.name)?.page?.intends },
-        ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice], intends: e.extension.page?.intends })),
+        { at: part(d), item: d.item, intends: collection(d.name)?.page?.intends, day: d.day },
+        ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice], intends: e.extension.page?.intends, day: d.day })),
       ]
     )
   })

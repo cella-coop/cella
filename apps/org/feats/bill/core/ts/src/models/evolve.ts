@@ -189,7 +189,7 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // would log, by `actor` on `day`, read as `event` reads it and applied to
 // the bill shown by `evolve`, the same evolve replay equality holds equal
 // to the folds; its standing the one read, overdue until it is paid,
-// since the browser's day is not the coop's. Its lines and VAT stay the
+// as the day the page read may have passed since. Its lines and VAT stay the
 // page's. Null for a write that makes no event of a bill it already
 // holds, a record or a body's save, and for a move its lifecycle does not
 // make from the status shown, whose refusal the write's answer brings.

@@ -10,14 +10,17 @@ export type Intends<T> = (action: string, data: T, by: { actor: string; day: str
 // One part of the record a page shows now, as the page last read it: the
 // owner's item, or an extension's data on it, by its own address, with
 // the prediction of the slice's page, if it makes one. A record's page
-// reads its owner's part first, then each extension's.
+// reads its owner's part first, then each extension's. `day` is the
+// scope's day the page read it on, as the notary dates a verdict
+// (`cella.verdict_date()`), which a write it predicts is dated by.
 export interface Read {
   at: string
   item: unknown
   intends?: Intends<any>
+  day?: string
 }
 
-// Today as this browser counts it, as a log entry's date reads.
+// Today as this browser counts it, for a read that gives no day.
 const today = (): string => {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
@@ -95,13 +98,14 @@ export class RecordState {
   // `finish`, which its answer is handed to. Null where no part's page
   // predicts such a write or no record is read yet. Idle, the intent takes
   // the part read now as confirmed, which another writer may have moved
-  // since. The write is `actor`'s, on the browser's day.
+  // since. The write is `actor`'s, on the scope's day the part was read
+  // on, the browser's where the read gives none.
   intends(
     action: string,
     actor: string,
   ): { intent: IntentState<unknown>; value: unknown; posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
     for (const part of this.#read() ?? []) {
-      const value = part.intends?.(action, this.shown(part.at, part.item), { actor, day: today() }) ?? null
+      const value = part.intends?.(action, this.shown(part.at, part.item), { actor, day: part.day || today() }) ?? null
       if (value === null) {
         continue
       }

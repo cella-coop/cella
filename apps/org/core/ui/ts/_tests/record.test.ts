@@ -4,7 +4,8 @@
 // while a part's chain holds, is sent only once the writes before it
 // stood, and never where one did not or one was lost on the way; made
 // again once the chain is done, it is sent at once and the reason kept
-// for it is dropped; another record's address holds nothing of this one.
+// for it is dropped; another record's address holds nothing of this one;
+// a predicted write is dated by the scope's day its part was read on.
 // Run by `cella test slice ui`.
 
 import { test } from 'node:test'
@@ -162,4 +163,14 @@ test("another record's address holds nothing of this one's writes", async () => 
   await tick()
   w.wire.answer(stood)
   await w.done
+})
+
+test("a predicted write is dated by the scope's day the part was read on, the browser's only where the read gives none", () => {
+  const dated: string[] = []
+  const parts = [{ at: 'bills/b-1', item: {}, day: '2026-10-24', intends: (_a: string, d: object, by: { day: string }) => (dated.push(by.day), d) }]
+  new RecordState(() => parts).intends('approve', 'ines@example')
+  const bare = [{ at: 'bills/b-2', item: {}, intends: (_a: string, d: object, by: { day: string }) => (dated.push(by.day), d) }]
+  new RecordState(() => bare).intends('approve', 'ines@example')
+  assert.equal(dated[0], '2026-10-24')
+  assert.match(dated[1], /^\d{4}-\d{2}-\d{2}$/)
 })

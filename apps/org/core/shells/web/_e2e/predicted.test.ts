@@ -9,10 +9,11 @@
 // the approval made on it is never sent, and the page returns to the
 // draft, Submit carrying a mark whose tooltip gives the guard's reason.
 // Sofia then presses Submit, held back the same way: submitted at once
-// on the browser's day, the header pending, nothing yet in the log; let
-// through, it settles, the header idle again and its Claim saying it
-// was submitted on the server's day, its clock set apart, with no mark. The browser predicts by expense's own evolve; the
-// guard decides on the server. Run by `cella test e2e predicted`.
+// on the coop's day the page read, its clock set apart from the
+// browser's, the header pending, nothing yet in the log; let through, it
+// settles, the header idle again and its Claim still saying that day,
+// with no mark. The browser predicts by expense's own evolve; the guard
+// decides on the server. Run by `cella test e2e predicted`.
 // covers: expense
 
 import { after, before, test } from 'node:test'
@@ -163,15 +164,14 @@ eachBrowser((engine, launch) => {
       assert.equal(await status(id), 'draft', `${engine}: before the server has it`)
       await waiting(hers.page).waitFor({ timeout: 2_000 })
       const predicted = await submittedOn(hers.page)
-      assert.ok(predicted, `${engine}: the Claim says it was submitted, on the browser's day`)
+      assert.match(predicted ?? '', /24/, `${engine}: the Claim says it was submitted on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
       hers.release()
       for (let i = 0; i < 100 && (await status(id)) !== 'submitted'; i++) {
         await new Promise((done) => setTimeout(done, 100))
       }
       assert.equal(await status(id), 'submitted', `${engine}: the write settled`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
-      await hers.page.waitForFunction((was) => [...document.querySelectorAll('span')].some((s) => /^Submitted on /.test(s.textContent?.trim() ?? '') && s.textContent?.trim() !== was), predicted, { timeout: 20_000 })
-      assert.match((await submittedOn(hers.page)) ?? '', /24/, `${engine}: submitted on the server's day, ${clock}`)
+      assert.match((await submittedOn(hers.page)) ?? '', /24/, `${engine}: settled, submitted on the same day, ${clock}`)
       await form(hers.page, 'approve').waitFor()
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: the server's expense stands where the prediction was`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)

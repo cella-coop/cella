@@ -2427,7 +2427,11 @@ they point at show it in their Linked from from the start, as the motion
 Lanterne's rate card embeds does. A slice declaring a role says how a
 carried record's Refs in it are read from those rows, by a function
 declared IMMUTABLE in its own schema (`cella.lets_ref`'s `carried`), reading what
-its row keeps, as a document keeps its draft's embeds; the founding stores
+its row keeps, as a document keeps its draft's embeds. The log's trigger
+runs it as its superuser owner, so it is `LANGUAGE sql` with a `BEGIN
+ATOMIC` body, its references bound as it is created: it is the one query
+it declares and runs no dynamic SQL, and `cella.lets_ref` refuses any
+other. The founding stores
 Refs in a role declared by a slice whose rows it carries, only those
 its rows hold as that slice reads them, and a fold, copying its entry,
 makes them again.

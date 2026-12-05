@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, Field, Form, icons, Panel } from '@cella/org-ui'
-  import { stages, type Contact } from '../../models/contact.ts'
+  import { stages, type Contact } from '../../shared/models/contact.ts'
 
   // The client role, a field of its own: a stage of its lifecycle, or none
   // for a contact the coop does not bill, its choice in the body and

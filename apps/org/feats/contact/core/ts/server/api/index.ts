@@ -2,14 +2,14 @@
 // its reads, its import of contacts from another tool, and its slice, which the shell mounts.
 import { action, type Slice } from '@cella/org-db'
 import { update } from './writes.ts'
-import { contact, contacts, listing } from '../drivers/contact.ts'
-import { stages, type Stage } from '../models/contact.ts'
+import { contact, contacts, listing } from '../drivers/pg/contact.ts'
+import { stages, type Stage } from '../../shared/models/contact.ts'
 import { contacts as imported } from './imports.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { add, archive, erase, saveBody, update } from './writes.ts'
-export { contact, contacts } from '../drivers/contact.ts'
+export { contact, contacts } from '../drivers/pg/contact.ts'
 
 // The client role a form names: a stage, or none when it is left empty.
 function stage(typed: string): Stage | null {

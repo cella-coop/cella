@@ -1,9 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
 import { erasure, personal, write, type Deps } from '@cella/org-db'
 import { entering } from '@cella/org-person/api'
-import type { actions } from '../models/actions.ts'
-import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../models/contact.ts'
-import type { Column, Contacts, Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
+import type { Column, Contacts, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 

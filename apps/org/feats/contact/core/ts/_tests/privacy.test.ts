@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { canonical, fixture, plain, signer } from '@cella/org-sign'
-import { add, erase, update } from '../src/api/index.ts'
+import { add, erase, update } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

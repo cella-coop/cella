@@ -1,6 +1,6 @@
 import { csv, type Importer } from '@cella/org-db'
 import { add } from './writes.ts'
-import type { Kind } from '../models/contact.ts'
+import type { Kind } from '../../shared/models/contact.ts'
 
 // A contact's id from its name, as the URL names it.
 const slug = (name: string) =>

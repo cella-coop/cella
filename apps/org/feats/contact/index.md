@@ -143,14 +143,14 @@ the write erased their contact data, and their core person's contact
 details, and nothing else.
 
 Its conditions are contact's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the contact is there, it is a person, and the erasure is of
 its contact data and of its core person's contact details, each its
 subject and then what it erased. What it erased is JSON the guard
 compares as `jsonb`, which the builder has no term for, one JSON having
 many texts: those two rules are `sqlOnly`, their `WHEN`s SQL's. The driver,
-`core/ts/src/drivers/rules.ts`, lists each guard contact registers, this
+`core/ts/server/drivers/pg/rules.ts`, lists each guard contact registers, this
 one with the columns its rules read and its body's three `sqlOnly`, and
 `core/ts/_tests/conformance.test.ts` (`cella test conformance contact`)
 holds the guard's `WHEN`s equal to its rules compiled, and refusing and
@@ -195,12 +195,12 @@ any later value for them refused. Their name, of class `profile`, is
 core person's to erase.
 
 The handlers reach the database only through one port, `Contacts`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to add a contact, set its fields,
 read the address of its core person, and lock and save its body. Its pg
-driver, `core/ts/src/drivers/contacts.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/src/api/writes.ts`), so the shell,
+driver, `core/ts/server/drivers/pg/contacts.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/server/api/writes.ts`), so the shell,
 the importer, the `contact-invoice` graft's test and every write a test
 calls take no port. `add` runs core person's `entering` on the
 transaction, as core person's published write.
@@ -236,6 +236,24 @@ person known by their email as their address, so a person's line with
 no email is refused; it is labelled by their line, never their name
 ([import](../import/index.md)).
 
+## Code
+
+Contact is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the contact, its kinds and the client role's stages, its actions, its body's save and its rules; `./models` |
+| `server/ports/` | interfaces | `Contacts`, what its handlers need of storage |
+| `server/handlers/` | handlers | `add`, `update`, `archive` and `erase`, and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Client`, a contact's client role |
+| `client/api/views/` | app | the `contacts` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
+
 ## Lanterne
 
 Nine contacts: the eight organisations Lanterne works for, mostly coops,
@@ -264,7 +282,7 @@ contact's form matters to the rate card.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 

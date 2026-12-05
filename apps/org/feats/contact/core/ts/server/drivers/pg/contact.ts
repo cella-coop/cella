@@ -1,5 +1,5 @@
 import type { Db, Read } from '@cella/org-db'
-import type { Contact } from '../models/contact.ts'
+import type { Contact } from '../../../shared/models/contact.ts'
 
 // A person contact's name, email and phone are core person's, which
 // `contact.named` reads beside a company's own.

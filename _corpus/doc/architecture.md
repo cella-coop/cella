@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's and payslip's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's and contact's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2041,10 +2041,9 @@ out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
-timesheet, membership and payslip too, each held the same way. L2 is
-done for contact too: its SQL is behind its ports, its code still under
-`core/ts/src/`. Every other feat still keeps its code under
-`core/ts/src/` and `core/sql/`.
+timesheet, membership, payslip and contact too, each held the same way.
+Every other feat still keeps its code under `core/ts/src/` and
+`core/sql/`.
 
 #### Replay equality
 
@@ -3561,9 +3560,9 @@ code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
 `src/` beside them (`tools/layers.mjs`). Expense is the first, bill
 the second, task the third, invoice the fourth, proposal the fifth,
-timesheet the sixth, membership the seventh and payslip the eighth;
-every other package keeps `src/<layer>/` until its own turn, and the
-checks read either by the folder each path names.
+timesheet the sixth, membership the seventh, payslip the eighth and
+contact the ninth; every other package keeps `src/<layer>/` until its
+own turn, and the checks read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -3606,9 +3605,9 @@ and a test call a write by its name and never see the port.
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
 the second, task the third, invoice the fourth, proposal the fifth,
-timesheet the sixth, membership the seventh and payslip the eighth,
-and contact's handlers reach the database through its ports too; every
-other package's handlers keep their SQL until its turn.
+timesheet the sixth, membership the seventh, payslip the eighth and
+contact the ninth; every other package's handlers keep their SQL until
+its turn.
 
 ### Client state
 

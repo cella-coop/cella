@@ -5,7 +5,7 @@ export type Column = 'kind' | 'name' | 'form' | 'email' | 'phone' | 'address' | 
 
 // What contact's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/contacts.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/contacts.ts`, implements it.
 export interface Contacts {
   // Adds a contact of a kind: a person by their core person's address, a
   // company by its own name.

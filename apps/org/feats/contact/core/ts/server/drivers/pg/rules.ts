@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Erasing } from '../models/rules.ts'
+import type { Erasing } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in contact's guard
 // (`core/sql/003-personal.sql`): the contact as `c`, and the payload's

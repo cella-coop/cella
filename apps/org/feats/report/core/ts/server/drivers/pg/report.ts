@@ -1,6 +1,6 @@
 import type { Analytics } from '@cella/org-analytics'
 import { today, type Db, type Read } from '@cella/org-db'
-import type { Drawn, Report } from '../models/report.ts'
+import type { Drawn, Report } from '../../../shared/models/report.ts'
 import { chosen, spans, statement } from './statement.ts'
 import { margins } from './margin.ts'
 import { federation } from './federation.ts'

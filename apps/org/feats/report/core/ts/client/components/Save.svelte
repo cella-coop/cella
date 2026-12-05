@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Report } from '../../models/report.ts'
+  import type { Report } from '../../shared/models/report.ts'
 
   // Saving a member's own report: its title, what it is about, and its
   // definition, a port report as JSON with how it is charted. The port

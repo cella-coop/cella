@@ -2,9 +2,9 @@ import type { Analytics } from '@cella/org-analytics'
 import type { Deps } from '@cella/org-db'
 import * as saves from '../handlers/save.ts'
 import { saveBody as savingBody } from '../handlers/body.ts'
-import { postgres } from '../drivers/reports.ts'
-import type { Save } from '../models/report.ts'
-import type { BodySave } from '../models/body.ts'
+import { postgres } from '../drivers/pg/reports.ts'
+import type { Save } from '../../shared/models/report.ts'
+import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Reports port's pg driver,
 // so the shell, a graft and a test call them by name and never see the

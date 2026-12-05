@@ -1,5 +1,5 @@
 import type { Analytics, Head } from '@cella/org-analytics'
-import type { Custom, Saved } from '../models/report.ts'
+import type { Custom, Saved } from '../../../shared/models/report.ts'
 
 // A custom report run as its definition says, and its chart's bars: one
 // for each row, labelled by the field it runs over and as long as the

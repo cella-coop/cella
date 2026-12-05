@@ -1,6 +1,6 @@
 import type { Analytics, Head } from '@cella/org-analytics'
 import { whole } from '@cella/org-db'
-import type { Federation } from '../models/federation.ts'
+import type { Federation } from '../../../shared/models/federation.ts'
 
 // A distributed year's figures, the latest unless one is asked, through
 // the port: its split, what its entry posted by account, the capital it

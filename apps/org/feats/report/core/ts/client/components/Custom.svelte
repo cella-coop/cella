@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Bars, Empty, icons, Panel, Table, type Column } from '@cella/org-ui'
   import type { Value } from '@cella/org-analytics'
-  import type { Custom, Drawn } from '../../models/report.ts'
+  import type { Custom, Drawn } from '../../shared/models/report.ts'
 
   // A member's own report: its chart over its rows, as the port ran it.
   let { data }: { data: Drawn<Custom>; id: string } = $props()

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { base, Empty, icons, Panel, Sheet } from '@cella/org-ui'
-  import type { Drawn } from '../../models/report.ts'
-  import type { Statement } from '../../models/statement.ts'
+  import type { Drawn } from '../../shared/models/report.ts'
+  import type { Statement } from '../../shared/models/statement.ts'
 
   // A financial statement over a span against the span before it, in the
   // PCG's rubrics, a panel of its own; the spans to move between are the

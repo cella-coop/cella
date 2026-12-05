@@ -1,6 +1,6 @@
 import type { Analytics, Head } from '@cella/org-analytics'
 import { plus, whole } from '@cella/org-db'
-import type { Gathered, Rubric, Span, Statement } from '../models/statement.ts'
+import type { Gathered, Rubric, Span, Statement } from '../../../shared/models/statement.ts'
 
 type Sheet = Statement['sheet']
 

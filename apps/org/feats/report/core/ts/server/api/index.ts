@@ -2,20 +2,20 @@
 // mounts, made with the analytics port the server hands it at assembly.
 import { scoped, type Analytics } from '@cella/org-analytics'
 import { action, type Slice } from '@cella/org-db'
-import type { Saved } from '../models/report.ts'
+import type { Saved } from '../../shared/models/report.ts'
 import { save } from './writes.ts'
-import { draw, listing, reports } from '../drivers/report.ts'
-import { margins } from '../drivers/margin.ts'
+import { draw, listing, reports } from '../drivers/pg/report.ts'
+import { margins } from '../drivers/pg/margin.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount } from './body.ts'
-import { bodied } from '../drivers/body.ts'
+import { bodied } from '../drivers/pg/body.ts'
 
 export { save, saveBody, saving } from './writes.ts'
-export { draw, report, reports } from '../drivers/report.ts'
-export { chosen, spans, statement } from '../drivers/statement.ts'
-export { margins, threshold, watch } from '../drivers/margin.ts'
-export { federation } from '../drivers/federation.ts'
-export { custom } from '../drivers/custom.ts'
+export { draw, report, reports } from '../drivers/pg/report.ts'
+export { chosen, spans, statement } from '../drivers/pg/statement.ts'
+export { margins, threshold, watch } from '../drivers/pg/margin.ts'
+export { federation } from '../drivers/pg/federation.ts'
+export { custom } from '../drivers/pg/custom.ts'
 
 // A custom report's id from its title: lowercase words joined by hyphens.
 export const slug = (title: string) =>

@@ -148,14 +148,14 @@ definition reading at least one view; a built-in report or another
 member's is never saved over.
 
 Its conditions are report's rules, declared once as data in
-`core/ts/src/models/rules.ts` ([guards from
+`core/ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the report is none the feat draws, it is there, it is the
 actor's, the write saved it, and its definition reads a view: from an
 object, and no empty one. That last compares JSON as `jsonb`, which
 the builder has no term for, one JSON having many texts: it is
 `sqlOnly`, its `WHEN` SQL's. The
-driver, `core/ts/src/drivers/rules.ts`, lists each guard report
+driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard report
 registers, `report.saves` with the columns its rules read and its
 body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella
 test conformance report`) holds the guard's `WHEN`s equal to its rules
@@ -177,12 +177,12 @@ catalog first, so a report the port would refuse is refused with its
 reasons and never saved, then upserts the actor's report.
 
 The handlers reach the database only through one port, `Reports`
-(`core/ts/src/interfaces/`, [ports and
+(`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to save a report, and to lock and
-save its body. Its pg driver, `core/ts/src/drivers/reports.ts`, holds
+save its body. Its pg driver, `core/ts/server/drivers/pg/reports.ts`, holds
 their SQL; the api binds each handler to it
-(`core/ts/src/api/writes.ts`), `save` handed the analytics port as
+(`core/ts/server/api/writes.ts`), `save` handed the analytics port as
 before, so the shell and every write a test calls take no port.
 
 ## Schema
@@ -240,10 +240,28 @@ Notes, its body. The New form saves a custom report from its title and its defin
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its tones are its own: `kindTone` in `models/report.ts`, a custom
+Its tones are its own: `kindTone` in `core/ts/shared/models/report.ts`, a custom
 report's; `watchTone`, `marginTone` and `watchedTone` in
-`models/margin.ts`, a project's watch; never a literal in a block's
+`core/ts/shared/models/margin.ts`, a project's watch; never a literal in a block's
 markup.
+
+## Code
+
+Report is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `core/ts`, holds its code in `client/`, `server/` and
+`shared/`, each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its body's save, its rules and its tones; `./models` |
+| `server/ports/` | interfaces | `Reports`, what its handlers need of storage |
+| `server/handlers/` | handlers | `save` and `saving`, and the body's save, each handed its port |
+| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, what it draws through the analytics port, its body's reads, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Save`, its New form, and `Statement`, `Margins`, `Federation` and `Custom`, its panels |
+| `client/api/views/` | app | the `reports` collection the shell mounts; `./app` |
+
+Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -258,4 +276,4 @@ invoiced less 172 hours at 23,64 €.
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts),
 `core/sql/analytics.sql`, publishes the thresholds as `report.thresholds`,
-which the margins read. It is scoped by `circle`, the circle that owns the threshold. Its view is declared a published query, in `core/ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+which the margins read. It is scoped by `circle`, the circle that owns the threshold. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

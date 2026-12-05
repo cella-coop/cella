@@ -1,9 +1,9 @@
 import type { Db } from '@cella/org-db'
-import type { Save } from '../models/report.ts'
+import type { Save } from '../../shared/models/report.ts'
 
 // What report's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/reports.ts`, implements it.
+// Its pg driver, `drivers/pg/reports.ts`, implements it.
 export interface Reports {
   // Saves the actor's custom report on the verdict date, or saves it
   // again over their own; a built-in report or another member's keeps

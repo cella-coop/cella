@@ -1,9 +1,9 @@
 import { check, type Analytics } from '@cella/org-analytics'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../models/actions.ts'
-import type { Save, Stored } from '../models/report.ts'
-import type { Open } from '../interfaces/index.ts'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Save, Stored } from '../../shared/models/report.ts'
+import type { Open } from '../ports/index.ts'
 
 const op = 'report:report:save' satisfies keyof typeof actions
 

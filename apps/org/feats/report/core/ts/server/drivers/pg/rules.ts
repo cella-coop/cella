@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Saving } from '../models/rules.ts'
+import type { Saving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `report.saves`
 // (`core/sql/001-report.sql`): a report the feat draws as `d`, a member's

@@ -1,15 +1,15 @@
 import { lazy, icons, type App } from '@cella/org-ui'
-import { kindTone, type Drawn, type Report } from '../models/report.ts'
-import type { Statement as Sheet } from '../models/statement.ts'
-import type { Federation as Figures } from '../models/federation.ts'
+import { kindTone, type Drawn, type Report } from '../../../shared/models/report.ts'
+import type { Statement as Sheet } from '../../../shared/models/statement.ts'
+import type { Federation as Figures } from '../../../shared/models/federation.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Save = lazy(() => import('./blocks/Save.svelte'))
-const Statement = lazy(() => import('./blocks/Statement.svelte'))
-const Margins = lazy(() => import('./blocks/Margins.svelte'))
-const Federation = lazy(() => import('./blocks/Federation.svelte'))
-const Custom = lazy(() => import('./blocks/Custom.svelte'))
+const Save = lazy(() => import('../../components/Save.svelte'))
+const Statement = lazy(() => import('../../components/Statement.svelte'))
+const Margins = lazy(() => import('../../components/Margins.svelte'))
+const Federation = lazy(() => import('../../components/Federation.svelte'))
+const Custom = lazy(() => import('../../components/Custom.svelte'))
 
 // The spans or years a page moves between: a statement's years and
 // quarters, and the months of the year its span is in; the federation

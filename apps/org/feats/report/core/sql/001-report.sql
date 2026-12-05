@@ -49,7 +49,7 @@ CREATE TABLE report.threshold (
   margin numeric NOT NULL CHECK (margin < 100)
 );
 
--- Each WHEN of report.saves is report's rules, core/ts/src/models/rules.ts,
+-- Each WHEN of report.saves is report's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal. What a definition reads from is JSON, compared as `jsonb`, which
 -- the builder has no term for: that WHEN is its sqlOnly rule, by hand.

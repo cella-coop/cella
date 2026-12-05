@@ -1,6 +1,6 @@
 import type { Analytics, Head, Value } from '@cella/org-analytics'
 import { divided, whole } from '@cella/org-db'
-import type { Margin, Margins, Watch } from '../models/margin.ts'
+import type { Margin, Margins, Watch } from '../../../shared/models/margin.ts'
 
 const n = (v: Value | undefined) => (v === null || v === undefined ? null : Number(v))
 

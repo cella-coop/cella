@@ -1,7 +1,7 @@
 <script lang="ts">
   import { base, Empty, icons, money, Panel, Stats, Table, type Column } from '@cella/org-ui'
-  import type { Drawn } from '../../models/report.ts'
-  import type { Federation } from '../../models/federation.ts'
+  import type { Drawn } from '../../shared/models/report.ts'
+  import type { Federation } from '../../shared/models/federation.ts'
 
   // A distributed year's figures for the federation: its split, what its
   // entry posted, the capital it credited and its work share by basis, a

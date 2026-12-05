@@ -1,7 +1,7 @@
 <script lang="ts">
   import { base, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
-  import type { Drawn } from '../../models/report.ts'
-  import { marginTone, watchedTone, watchTone, type Margin, type Margins } from '../../models/margin.ts'
+  import type { Drawn } from '../../shared/models/report.ts'
+  import { marginTone, watchedTone, watchTone, type Margin, type Margins } from '../../shared/models/margin.ts'
 
   // Each project's margin on the scope's day, its burn and its forecasts,
   // under the margin, the time cost and how many projects are watched,

@@ -11,8 +11,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { write, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { report, reports, saving, slug } from '../src/api/index.ts'
-import type { Save } from '../src/models/report.ts'
+import { report, reports, saving, slug } from '../server/api/index.ts'
+import type { Save } from '../shared/models/report.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

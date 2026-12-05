@@ -146,6 +146,22 @@ test('a write stores the Refs its payload carries, restated by record and role, 
       refused(/task reads the carried Refs of tasks in the role against by task.volatile\(jsonb\), which is no IMMUTABLE function \(carried jsonb\) RETURNS jsonb/),
     )
     await su.query('ROLLBACK TO SAVEPOINT volatile')
+    // Declared IMMUTABLE is not bound: a reading in another language, or
+    // in sql with a string body, could run dynamic SQL or a volatile
+    // function, so each is refused; only a BEGIN ATOMIC body is bound as
+    // it is created.
+    for (const [name, body] of [
+      ['dynamic', `LANGUAGE plpgsql IMMUTABLE AS $$ DECLARE got jsonb; BEGIN EXECUTE 'SELECT ''[]''::jsonb' INTO got; RETURN got; END $$`],
+      ['quoted', `LANGUAGE sql IMMUTABLE AS $$ SELECT '[]'::jsonb $$`],
+    ]) {
+      await su.query('SAVEPOINT unbound')
+      await su.query(`CREATE FUNCTION task.${name}(carried jsonb) RETURNS jsonb ${body}`)
+      await assert.rejects(
+        su.query(`SELECT cella.lets_ref('tasks', 'against', 'is against it', 'task', 'task.${name}(jsonb)')`),
+        refused(new RegExp(`task reads the carried Refs of tasks in the role against by task\\.${name}\\(jsonb\\), which is no LANGUAGE sql function with a BEGIN ATOMIC body, bound as it is created`)),
+      )
+      await su.query('ROLLBACK TO SAVEPOINT unbound')
+    }
     // A reading answering Refs of its own kind in another role is refused.
     await su.query('SAVEPOINT role')
     await su.query(`CREATE FUNCTION task.astray(carried jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE RETURN '[{"from": "tasks/t-1", "role": "about", "to": []}]'::jsonb`)

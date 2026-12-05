@@ -134,7 +134,7 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     await su.query('SAVEPOINT reading')
     await assert.rejects(
       su.query(`SELECT cella.lets_ref('tasks', 'about', 'is about it', 'import', 'cella.ref_parts(bigint, jsonb)')`),
-      refused(/import reads the carried Refs of tasks in the role about by cella.ref_parts\(bigint,jsonb\), which is no function \(carried jsonb\) RETURNS jsonb/),
+      refused(/import reads the carried Refs of tasks in the role about by cella.ref_parts\(bigint,jsonb\), which is no IMMUTABLE function \(carried jsonb\) RETURNS jsonb/),
     )
     await su.query('ROLLBACK TO SAVEPOINT reading')
     // The log's trigger runs a reading as its superuser owner, so one

@@ -3573,7 +3573,7 @@ checks read either by the folder each path names.
 | models | `src/models/` | `shared/models/` |
 | interfaces | `src/interfaces/` | `server/ports/` ([ports and drivers, laid out](#ports-and-drivers-laid-out)) |
 | handlers | `src/handlers/` | `server/handlers/` |
-| drivers | `src/drivers/` | `server/drivers/`, a folder per system, `pg/` |
+| drivers | `src/drivers/` | `server/drivers/`, a folder per system, `pg/` or `analytics/` |
 | api | `src/api/` | `server/api/` |
 | hooks | `src/hooks/` | `client/hooks/` |
 | components | `src/components/`, an app's `blocks/` | `client/components/` |
@@ -3594,9 +3594,10 @@ A laid-out package's handlers reach the database only through its
 as a type in `server/ports/`, the interfaces layer. A port names what
 the feat does, never how a system does it: capture an expense, move it
 to a status, lock its body and save it. Its **driver** implements it
-for one system, in `server/drivers/<system>/`, `pg/` the one there
-is, and holds every SQL statement the handlers run, beside the feat's
-reads ([drivers](#drivers)).
+for one system, in `server/drivers/<system>/`: `pg/`, which holds
+every SQL statement the handlers run beside the feat's reads, and
+`analytics/`, where report draws through the analytics port
+([drivers](#drivers)).
 
 A port is opened on the transaction `write` hands a handler's state,
 so a driver's statements run inside the notary's transaction as a

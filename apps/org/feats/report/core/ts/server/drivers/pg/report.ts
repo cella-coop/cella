@@ -1,10 +1,10 @@
 import type { Analytics } from '@cella/org-analytics'
 import { today, type Db, type Read } from '@cella/org-db'
 import type { Drawn, Report } from '../../../shared/models/report.ts'
-import { chosen, spans, statement } from './statement.ts'
-import { margins } from './margin.ts'
-import { federation } from './federation.ts'
-import { custom } from './custom.ts'
+import { chosen, spans, statement } from '../analytics/statement.ts'
+import { margins } from '../analytics/margin.ts'
+import { federation } from '../analytics/federation.ts'
+import { custom } from '../analytics/custom.ts'
 
 const kinds = `array_position(ARRAY['income', 'balance', 'margins', 'federation', 'custom'], kind)`
 

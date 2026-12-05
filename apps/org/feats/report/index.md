@@ -256,7 +256,8 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its body's save, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Reports`, what its handlers need of storage |
 | `server/handlers/` | handlers | `save` and `saving`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, what it draws through the analytics port, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/analytics/` | drivers | what it draws through the analytics port: its statements, margins, federation figures and custom reports |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Save`, its New form, and `Statement`, `Margins`, `Federation` and `Custom`, its panels |
 | `client/api/views/` | app | the `reports` collection the shell mounts; `./app` |

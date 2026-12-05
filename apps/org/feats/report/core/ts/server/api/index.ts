@@ -5,17 +5,17 @@ import { action, type Slice } from '@cella/org-db'
 import type { Saved } from '../../shared/models/report.ts'
 import { save } from './writes.ts'
 import { draw, listing, reports } from '../drivers/pg/report.ts'
-import { margins } from '../drivers/pg/margin.ts'
+import { margins } from '../drivers/analytics/margin.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount } from './body.ts'
 import { bodied } from '../drivers/pg/body.ts'
 
 export { save, saveBody, saving } from './writes.ts'
 export { draw, report, reports } from '../drivers/pg/report.ts'
-export { chosen, spans, statement } from '../drivers/pg/statement.ts'
-export { margins, threshold, watch } from '../drivers/pg/margin.ts'
-export { federation } from '../drivers/pg/federation.ts'
-export { custom } from '../drivers/pg/custom.ts'
+export { chosen, spans, statement } from '../drivers/analytics/statement.ts'
+export { margins, threshold, watch } from '../drivers/analytics/margin.ts'
+export { federation } from '../drivers/analytics/federation.ts'
+export { custom } from '../drivers/analytics/custom.ts'
 
 // A custom report's id from its title: lowercase words joined by hyphens.
 export const slug = (title: string) =>

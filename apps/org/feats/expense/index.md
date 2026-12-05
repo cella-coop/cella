@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -274,7 +274,7 @@ Its page's forms, Submit, Approve, Refuse and Reimburse, show their
 result at once ([immediate
 intent](../../../../_corpus/doc/architecture.md#immediate-intent)): the
 page's `intends` reads the entry the write's command would log as
-`event` reads it, by the acting member on the browser's day, and
+`event` reads it, by the acting member on the coop's day the page read, and
 applies it to the expense shown with `evolve` (`intended` in
 `shared/models/expense.ts`), so its status, its dates, its decider and
 its next writes move as the write leaves; a move its lifecycle does not

@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -215,7 +215,7 @@ earlier shape.
 `core/ts/_tests/intended.test.ts` (`cella test slice bill`): approving
 and paying move the bill a page shows as their events evolve it, its
 lines untouched and its currency its own, a bill read overdue staying
-so until paid, whatever the browser's day; a record, a body's save and
+so until paid, whatever the day; a record, a body's save and
 a move its lifecycle does not make from the status shown are predicted
 by none.
 

@@ -1692,7 +1692,9 @@ twice; a proof is never sent again.
 A form's write whose result its slice decides shows it at once where
 the record's page predicts it: `Page`'s `intends(action, data, by)` is
 the record as the write `action` would leave it, made by `by.actor` on
-`by.day`, the slice's own evolve applied to the event its command would
+`by.day`, the scope's day the record was read on (the record read's
+`day`, `cella.verdict_date()`, as the notary dates a verdict; the
+browser's where a read gives none), the slice's own evolve applied to the event its command would
 log, or null where the page predicts no such write. The record route
 holds the record's intent (`useRecord`, `RecordState`) part by part,
 the owner's item and each extension's data on it, each predicted by

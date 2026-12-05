@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -81,6 +81,18 @@ refusal naming the circle and the rule that turned it off.
 Nothing a task write changes is read by an ordered write's guard, so none
 waits. `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
+
+The handlers reach the database only through two ports (`src/interfaces/`,
+[ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+each opened on the write's transaction: `Tasks`, to create a task,
+move it, change its priority or due day, complete it, and lock and save
+its body; and `Threads`, to post a comment with its mentions, resolve
+or reopen a root, read a comment's task and circle, and turn a
+reaction on or off. Their pg driver, `src/drivers/tasks.ts` and
+`src/drivers/threads.ts`, holds their SQL; the api binds each
+handler to it (`src/api/writes.ts`), so `creating`, as
+`project-task` calls it, takes no port.
 
 ## Public
 

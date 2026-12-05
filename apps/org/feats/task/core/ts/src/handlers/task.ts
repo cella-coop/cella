@@ -2,25 +2,21 @@ import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../models/task.ts'
+import type { Open } from '../interfaces/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
+// Each handler reaches the database only through the Tasks port, which
+// `open` opens on the write's transaction; the api hands it the pg driver.
+
 // Creates a task on the verdict date, numbered by the server. A graft
 // that files a new task under something of its own, as a project, runs
 // this in its own write.
-export const creating = (input: Create): Write<Created> => ({
+export const creating = (input: Create, open: Open): Write<Created> => ({
   op: 'task:task:create' satisfies Action,
   request: input,
-  state: async (tx) => {
-    const { rows } = await tx.query<{ id: string; created: string }>(
-      `INSERT INTO task.task (title, priority, due, status, created)
-       VALUES ($1, $2, $3, $4, cella.verdict_date())
-       RETURNING id, to_char(created, 'YYYY-MM-DD') AS created`,
-      [input.title, input.priority ?? 'normal', input.due || null, input.status ?? 'next'],
-    )
-    return { task: rows[0].id, created: rows[0].created }
-  },
+  state: (tx) => open(tx).create(input),
   // The task as it was made, which its fold writes. The title may name a
   // person, so the log keeps its commitment and the vault the title.
   payload: (v) => ({
@@ -32,19 +28,18 @@ export const creating = (input: Create): Write<Created> => ({
   }),
 })
 
-export async function create(input: Create, deps: Deps): Out<'task:task:create', Created> {
-  return write(deps, creating(input))
+export async function create(input: Create, deps: Deps, open: Open): Out<'task:task:create', Created> {
+  return write(deps, creating(input, open))
 }
 
 // Sets the status register, short of done: moving a done task back
 // reopens it.
-export async function move(input: Move, deps: Deps): Out<'task:task:move', Moved> {
+export async function move(input: Move, deps: Deps, open: Open): Out<'task:task:move', Moved> {
   return write(deps, {
     op: 'task:task:move' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rowCount } = await tx.query('UPDATE task.task SET status = $2, completed = NULL WHERE id = $1', [input.task, input.status])
-      if (!rowCount) {
+      if (!(await open(tx).move(input))) {
         throw new Error(`no task ${input.task}`)
       }
       return { task: input.task, status: input.status, completed: null }
@@ -55,19 +50,13 @@ export async function move(input: Move, deps: Deps): Out<'task:task:move', Moved
 
 // Sets the priority or the due day, whichever the input names; a due day
 // of null clears it. The entry carries what it changed, which its fold sets.
-export async function change(input: Change, deps: Deps): Out<'task:task:set', Changed> {
+export async function change(input: Change, deps: Deps, open: Open): Out<'task:task:set', Changed> {
   const changed: Changed = { task: input.task }
   return write(deps, {
     op: 'task:task:set' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rowCount } = await tx.query(
-        `UPDATE task.task
-         SET priority = coalesce($2::text, priority), due = CASE WHEN $3::boolean THEN $4::date ELSE due END
-         WHERE id = $1`,
-        [input.task, input.priority ?? null, input.due !== undefined, input.due ?? null],
-      )
-      if (!rowCount) {
+      if (!(await open(tx).change(input))) {
         throw new Error(`no task ${input.task}`)
       }
       if (input.priority !== undefined) {
@@ -84,20 +73,16 @@ export async function change(input: Change, deps: Deps): Out<'task:task:set', Ch
 
 // Sets the status done on the verdict date; completing a done task keeps
 // its first day.
-export async function complete(input: Complete, deps: Deps): Out<'task:task:complete', Moved> {
+export async function complete(input: Complete, deps: Deps, open: Open): Out<'task:task:complete', Moved> {
   return write(deps, {
     op: 'task:task:complete' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ completed: string }>(
-        `UPDATE task.task SET status = 'done', completed = coalesce(completed, cella.verdict_date())
-         WHERE id = $1 RETURNING to_char(completed, 'YYYY-MM-DD') AS completed`,
-        [input.task],
-      )
-      if (!rows[0]) {
+      const completed = await open(tx).complete(input.task)
+      if (completed === null) {
         throw new Error(`no task ${input.task}`)
       }
-      return { task: input.task, status: 'done' as const, completed: rows[0].completed }
+      return { task: input.task, status: 'done' as const, completed }
     },
     payload: (v) => ({ ...v }),
   })
@@ -112,27 +97,21 @@ export async function complete(input: Complete, deps: Deps): Out<'task:task:comp
 // under the row's lock; the feat's guard refuses the save where they
 // differ, so a stale snapshot never erases another editor's save. A
 // snapshot with no canonical form is refused by the column.
-export async function save(input: Save, deps: Deps): Out<'task:body:save', Saved> {
+export async function save(input: Save, deps: Deps, open: Open): Out<'task:body:save', Saved> {
   let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
     op: 'task:body:save' satisfies Action,
     request: input,
     state: async (tx) => {
-      const held = await tx.query<{ replaced: string }>(
-        `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM task.task WHERE id = $1 FOR UPDATE`,
-        [input.task],
-      )
-      replaced = held.rows[0]?.replaced ?? ''
-      const { rows } = await tx.query<{ circle: string; snapshot: unknown }>(
-        `UPDATE task.task SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('task.task', 'id', id::text, body) AS snapshot`,
-        [input.task, input.snapshot],
-      )
-      if (!rows[0]) {
+      const tasks = open(tx)
+      replaced = await tasks.lock(input.task)
+      const saved = await tasks.save(input.task, input.snapshot)
+      if (!saved) {
         throw new Error(`no task ${input.task}`)
       }
-      snapshot = rows[0].snapshot
-      return { task: input.task, circle: rows[0].circle }
+      snapshot = saved.snapshot
+      return { task: input.task, circle: saved.circle }
     },
     // The log keeps the snapshot, in hex or, where its body is personal, as
     // its commitment (`cella.body_logged`), which its fold sets the body by,

@@ -2040,8 +2040,9 @@ still written by hand. L1 to L3 are done for bill too: its package is laid
 out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
-built](#the-builder-built)). Every other feat still keeps
-its code under `core/ts/src/` and `core/sql/`.
+built](#the-builder-built)). L2 is done for task too: its SQL is behind
+its ports, its code still under `core/ts/src/`. Every other feat still
+keeps its code under `core/ts/src/` and `core/sql/`.
 
 #### Replay equality
 
@@ -3600,7 +3601,8 @@ and a test call a write by its name and never see the port.
 
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first and
-bill the second; every other package's handlers keep their SQL until its turn.
+bill the second, and task's handlers reach the database through its
+ports too; every other package's handlers keep their SQL until its turn.
 
 ### Client state
 

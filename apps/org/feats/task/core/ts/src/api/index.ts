@@ -3,13 +3,13 @@
 // slice, which the shell mounts, its bodies handed to core body's session
 // and the mentions waiting on a person to their Inbox.
 import { action, type Slice } from '@cella/org-db'
-import { change, complete, create, move, post, react, resolve, save } from '../handlers/index.ts'
+import { change, complete, create, move, post, react, resolve, save } from './writes.ts'
 import { circleOf, listing, page, saved, tasks } from '../drivers/task.ts'
 import { mentions, readers } from '../drivers/comment.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 
-export { change, complete, create, creating, move, post, react, resolve, save } from '../handlers/index.ts'
+export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
 export { task, tasks } from '../drivers/task.ts'
 export { comments, mentions } from '../drivers/comment.ts'
 export * as forms from './forms.ts'

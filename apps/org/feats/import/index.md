@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -63,6 +63,15 @@ a person's name: a person among the contacts is `a person, line 4`.
 | Action | Label | Why |
 |---|---|---|
 | `POST /api/import/record` | confluent, `record-import` | the record of an import is a fact, the importer's own; every person's right |
+
+The handlers, `record` and the body's save, reach the database only
+through one port, `Runs` (`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to record a run on the verdict date,
+and to lock and save a run's body. Its pg driver,
+`core/ts/src/drivers/runs.ts`, holds their SQL; the api binds the
+handlers to it (`core/ts/src/api/writes.ts`), so the shell, the root's
+import and every write a test calls take no port.
 
 ## Body
 

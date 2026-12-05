@@ -7,9 +7,8 @@ import { listing, run, runs } from '../drivers/run.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { record } from '../handlers/index.ts'
+export { record, saveBody } from './writes.ts'
 export { run, runs } from '../drivers/run.ts'
-export { saveBody } from '../handlers/body.ts'
 
 export const slice: Slice = {
   name: 'import',

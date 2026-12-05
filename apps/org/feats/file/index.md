@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-04
+updated = 2026-12-05
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'
@@ -46,6 +46,16 @@ A personal file comes in through the graft that attaches it, in that
 graft's write: a receipt with `expense-file`, an employment record with
 `employment-file`, a member's record with `file-membership`. Each stores it with
 this feat's spec, `storing`, and commits to it with `committed`.
+
+The handlers reach the database only through one port, `Files`
+(`core/ts/src/interfaces/`, [ports and
+drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
+opened on the write's transaction: to store a file and to lock and save
+its body. Its pg driver, `core/ts/src/drivers/files.ts`, holds their
+SQL; the api binds each handler to it (`core/ts/src/api/writes.ts`),
+`storing` on the transaction a graft's write hands it, so the shell, the
+`expense-file`, `employment-file` and `file-membership` grafts and every
+write a test calls take no port.
 
 ## What the log keeps
 

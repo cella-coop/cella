@@ -1,16 +1,15 @@
 // The feat's public write, the spec a graft composes to store a file in
 // its own write, its reads, and its slice, which the shell mounts.
 import { action, type Slice } from '@cella/org-db'
-import { upload } from '../handlers/index.ts'
+import { upload } from './writes.ts'
 import { content, file, files, listing } from '../drivers/file.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { committed, request, storing, upload, uploading } from '../handlers/index.ts'
+export { committed, request, saveBody, storing, upload, uploading } from './writes.ts'
 export { content, file, files } from '../drivers/file.ts'
 export * as forms from './forms.ts'
-export { saveBody } from '../handlers/body.ts'
 
 // The files the coop keeps, each one's bytes for whoever may open them,
 // and a file of the coop's own uploaded from the collection's page.

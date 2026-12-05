@@ -262,7 +262,7 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
-| `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed |
+| `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
 | `client/api/views/` | app | the `invoices` collection the shell mounts; `./app` |
 

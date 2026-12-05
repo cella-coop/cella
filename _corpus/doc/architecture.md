@@ -3561,8 +3561,9 @@ A slice's package is **laid out** once its feat's turn moves it: its
 code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
 `src/` beside them (`tools/layers.mjs`). Expense is the first, bill
-the second, task the third and invoice the fourth; every other package keeps `src/<layer>/`
-until its own turn, and the checks read either by the folder each path names.
+the second, task the third and invoice the fourth; every other
+package keeps `src/<layer>/` until its own turn, and the checks read
+either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|

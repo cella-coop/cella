@@ -1,4 +1,4 @@
-import type { Priority, Status } from './task.ts'
+import type { Page, Priority, Status } from './task.ts'
 
 // A task's state evolved from its domain events (architecture.md,
 // "Replay equality"): a task created in the status its entry names, its
@@ -204,4 +204,28 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
     }
   }
   return state
+}
+
+// What a write of a task's page would leave it, as the page shows at once
+// while the write is under way (immediate intent): the entry its command
+// would log, by `actor` on `day`, read as `event` reads it and applied to
+// the task shown by `evolve`, the same evolve replay equality holds equal
+// to the folds: a completion sets it done on the day, keeping the first
+// day of one done already. Its title, which evolve keeps as its
+// commitment, stays the page's, as do its body and its threads, which a
+// completion leaves as they are. The page offers one such form, Complete;
+// a move, a change and the status picked done are its properties', which
+// show the value chosen at once, and a body's save and a comment are
+// predicted by none. The server's guard still decides whether the write
+// may be made.
+const predicted = new Set(['complete'])
+
+export function intended(action: string, s: Page, by: { actor: string; day: string }): Page | null {
+  const e = predicted.has(action) ? event({ n: 0, op: `task:task:${action}`, actor: by.actor, date: by.day, payload: { task: s.id } }) : null
+  if (!e) {
+    return null
+  }
+  const shown: Evolved = { ...s, title: { commitment: null, n: 0 } }
+  const { title: _, ...next } = evolve(shown, e)
+  return { ...s, ...next }
 }

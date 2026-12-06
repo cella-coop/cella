@@ -1,6 +1,7 @@
 import { lazy, icons, open, within, type App } from '@cella/org-ui'
 import { status } from '../../../shared/models/status.ts'
 import { priorities, statuses, type Page, type Priority, type Task } from '../../../shared/models/task.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -79,6 +80,8 @@ export const app: App = {
         body: Body,
         comment: Comments,
         actions: Complete,
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

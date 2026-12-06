@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -217,6 +217,25 @@ the receipt of its write, and one that merged adds nothing; a void
 voids it on its day, its reason as its commitment. The entry each posts
 folds by `invoice-transaction`'s folds.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes an invoice from its
+domain events as its folds do: issued as its entry keeps it, on the
+number its id names in its series, the name and address billed as the
+commitments the log keeps; sent once, on the day its entry names, and
+never once voided; voided once, on its day, its reason as its
+commitment; and an erasure of the invoice's `books` data takes their
+commitments. Its lines, payments and series, rows of their own, its
+body, which a body's save folds apart, and its circle, the assembly's,
+it leaves out. It replays a log from the invoices its founding carried,
+and every e2e scenario folded holds it equal to `invoice.invoice`, row
+for row, each commitment as the fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice invoice`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+invoices; evolve refuses an issue of an invoice there or off its
+series' numbering, a second void and an event on an invoice not there.
+`core/ts/_tests/against.test.ts` holds that the comparison names an
+invoice the replay misses, one it holds alone and a changed column.
+
 ## Handlers
 
 Each handler is also a write spec (`issuing`, `paying`, `voiding`) that a
@@ -257,10 +276,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the invoice, its body, its actions and its rules; `./models` |
+| `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Invoices`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
-| `server/drivers/pg/` | drivers | the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
 | `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |

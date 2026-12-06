@@ -2032,8 +2032,8 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 is evolved from its domain events, and replay equality holds that
 evolve equal to its folds in every e2e scenario folded and its slice
 test ([replay equality](#replay-equality)); bill's, membership's,
-proposal's and task's evolve are held so in every scenario too, a
-lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
+proposal's, task's and invoice's evolve are held so in every scenario
+too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. L1 to L3 are done for bill too: its package is laid
@@ -2068,12 +2068,15 @@ scenario's log and compares each expense, row for row, with
 but the body, a personal one as the fold writes it, `redacted` where a
 commitment stands and null where none does; and every commitment the
 fold applied, by its field, subject and entry, but those an erasure
-took. It replays bills, memberships and proposals too, each by its
-own evolve from the rows the founding carried, and compares each bill
-with `bill.bill`, each membership with `membership.member` and each
-proposal with `proposal.proposal`, every column but a bill's and a
-proposal's body and a membership's circle, a proposal's title as the
-fold writes it and its commitment as the fold applied it, and a
+took. It replays bills, memberships, proposals and invoices too, each
+by its own evolve from the rows the founding carried, and compares each
+bill with `bill.bill`, each membership with `membership.member`, each
+proposal with `proposal.proposal` and each invoice with
+`invoice.invoice`, every column but a bill's, a proposal's and an
+invoice's body and a membership's and an invoice's circle, a
+proposal's title and an invoice's name and address billed and reason
+as the fold writes them and their commitments as the fold applied
+them, and a
 member's shares only where no extender credited them: shares
 `returns:part:employ` credits (its fold calls `membership.fold_credit`)
 are that graft's to evolve, and no graft evolves yet. It replays tasks
@@ -2082,7 +2085,7 @@ too, from the rows the founding carried, and compares each with
 fold writes it and its commitment as the fold applied it. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals or tasks than it folds to, naming each difference; the
+memberships, proposals, tasks or invoices than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

@@ -1,6 +1,7 @@
 import { lazy, icons, type App } from '@cella/org-ui'
 import type { Account, Period } from '../../../shared/models/account.ts'
 import type { Terms } from '../../../shared/models/terms.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -86,6 +87,8 @@ export const app: App = {
         layout: 'panels',
         body: Body,
         actions: Close,
+        // Its close shows its result at once, by its own evolve.
+        intends: intended,
       },
     },
     terms: {

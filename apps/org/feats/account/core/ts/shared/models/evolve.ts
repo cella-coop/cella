@@ -1,4 +1,4 @@
-import type { Kind } from './account.ts'
+import type { Kind, Period } from './account.ts'
 
 // The account feat's state evolved from its domain events
 // (architecture.md, "Domain events over time"): the chart, its accounts
@@ -320,4 +320,30 @@ export function replay(entries: Iterable<Entry>, grafted?: (entry: Entry) => Eve
     }
   }
   return state
+}
+
+// What a write of a period's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the period shown by `evolve`, the same evolve replay
+// equality holds equal to the folds: a close sets its closed day to the
+// day. The entries and balances its panels sum are no evolve's of this
+// feat, so they stay as read until the write's answer reads the period
+// again. Null for a write that makes no such event of a period it holds,
+// and for a close of a period closed, which evolve refuses, whose
+// refusal the write's answer brings. The server's guard still decides
+// whether the write may be made: the month ended, every month before it
+// closed and its closer holding close-period.
+const predicted = new Set(['close'])
+
+export function intended(action: string, p: Period, by: { actor: string; day: string }): Period | null {
+  if (!predicted.has(action) || p.closed !== null) {
+    return null
+  }
+  const e = event({ n: 0, op: `account:period:${action}`, actor: by.actor, date: by.day, payload: { month: p.month } })
+  if (!e) {
+    return null
+  }
+  const next = evolve({ ...empty(), periods: new Map([[p.month, { month: p.month, closed: p.closed }]]) }, e).periods.get(p.month)
+  return next ? { ...p, closed: next.closed } : null
 }

@@ -29,9 +29,11 @@ const sentOn = async (id: string) => (await one<{ sent: string | null }>("SELECT
 // The log's entries about the invoice: the browsers write side by side.
 const logged = async (id: string) => (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'invoice' = $1", [id])).n
 
-// The server's day, which the browser's is not, so what the server
-// settles is told apart from what the browser predicted.
+// The server's day, and the browser's pinned a month later, so the
+// prediction is told apart from what the browser's own day would give,
+// whenever the test runs.
 const clock = '2026-10-24'
+const browserDay = new Date('2026-11-24T12:00:00Z')
 
 before(async () => {
   await su.connect()
@@ -71,6 +73,7 @@ async function make(label: string): Promise<string> {
 async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[]; posts: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
   contexts.push(context)
+  await context.clock.setFixedTime(browserDay)
   await signIn(context, base, actor)
   const page = await context.newPage()
   const errors: string[] = []

@@ -2,7 +2,7 @@ import { check, type Analytics } from '@cella/org-analytics'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
-import type { Save, Stored } from '../../shared/models/report.ts'
+import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'report:report:save' satisfies keyof typeof actions
@@ -21,11 +21,17 @@ export const saving = (input: Save, actor: string, open: Open): Write<Stored> =>
 })
 
 // Saves a custom report once the port's catalog allows its definition: one
-// the port would refuse is refused with every reason, and never saved.
+// the port would refuse is refused with every reason, and never saved. It
+// is saved naming its columns' order, as given or as written, so no fold
+// of it reorders them; an order that is not exactly the columns it shows
+// is refused.
 export async function save(port: Analytics, input: Save, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Stored>> {
-  const { chart, ...report } = input.definition
+  const { chart, columns: named, ...report } = input.definition
   const reasons = check(report, await port.catalog(), true)
-  const shown = [...(report.fields ?? []), ...Object.keys(report.measures ?? {})]
+  const shown = ordered(report)
+  if (named && (named.length !== shown.length || new Set(named).size !== named.length || named.some((c) => !shown.includes(c)))) {
+    reasons.push(`columns ${named.join(', ')}: a report orders exactly the fields it shows and its measures, each once`)
+  }
   for (const [what, field] of chart ? Object.entries(chart) : []) {
     if (!shown.includes(field)) {
       reasons.push(`chart ${what} ${field}: a chart reads a field or a measure the report shows`)
@@ -34,5 +40,5 @@ export async function save(port: Analytics, input: Save, deps: Deps, open: Open)
   if (reasons.length) {
     throw new Error(`the analytics port refuses this report: ${reasons.join('; ')}`)
   }
-  return write(deps, saving(input, deps.actor, open))
+  return write(deps, saving({ ...input, definition: { ...input.definition, columns: named ?? shown } }, deps.actor, open))
 }

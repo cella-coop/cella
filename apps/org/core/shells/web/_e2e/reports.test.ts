@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { approve } from '@cella/org-graft-expense-transaction/api'
 import { custom, draw, margins, save, spans, statement } from '@cella/org-report/api'
-import type { Rubric, Statement } from '@cella/org-report/models'
+import type { Custom, Rubric, Saved, Statement } from '@cella/org-report/models'
 import type { Deps } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics'
 import { reader, sign } from './lanterne.ts'
@@ -223,6 +223,25 @@ test('a member saves a report of their own, which runs through the port; one rea
   const drawn = await draw(port(), app, 'spent-by-circle')
   const { custom: run } = await custom(port(), definition)
   assert.deepEqual(drawn?.drawn, run)
+  const names = (c: { result: { columns: { name: string }[] } }) => c.result.columns.map((x) => x.name)
+  assert.deepEqual(names(run), ['p.circle', 'budget', 'spent'], 'its columns as they were written')
+  // The log holds the definition as jsonb, which orders keys by their length
+  // first: folded again, its measures' keys reorder, and its columns do not.
+  const [stored] = await all<{ definition: Saved }>(`SELECT definition::jsonb AS definition FROM report.report WHERE id = 'spent-by-circle'`)
+  assert.deepEqual(Object.keys(stored.definition.measures ?? {}), ['spent', 'budget'])
+  assert.deepEqual(stored.definition.columns, ['p.circle', 'budget', 'spent'])
+  assert.deepEqual(names((await custom(port(), stored.definition)).custom), ['p.circle', 'budget', 'spent'])
+  for (const columns of [['budget', 'spent'], ['p.circle', 'budget', 'budget'], ['p.circle', 'budget', 'p.title']]) {
+    await assert.rejects(
+      save(port(), { id: 'misordered', title: 'Misordered', caption: '', definition: { ...definition, columns } }, as(camille)),
+      new RegExp(`columns ${columns.join(', ')}: a report orders exactly the fields it shows and its measures, each once`),
+    )
+  }
+  // An order of its own, measures first, is kept as named.
+  const named = { ...definition, columns: ['spent', 'p.circle', 'budget'] }
+  const renamed = await save(port(), { id: 'spent-first', title: 'Spent first', caption: '', definition: named }, as(camille))
+  assert.equal(renamed.state, 'settled', renamed.state === 'refused' ? renamed.reason : '')
+  assert.deepEqual(names((await draw(port(), app, 'spent-first'))!.drawn as Custom), ['spent', 'p.circle', 'budget'])
   const [time] = await all<{ spent: string }>(`SELECT sum(spent) AS spent FROM project_timesheet.burn`)
   assert.equal(run.bars.reduce((s, b) => s + b.value, 0), Number(time.spent))
   await assert.rejects(

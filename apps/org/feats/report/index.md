@@ -119,6 +119,15 @@ running one report each read the rows their own mandates open. Saving
 one checks it against the catalog; reading its rows is the run's
 reader's alone.
 
+Its table's columns come in the order `columns` names, every field it
+shows and every measure, each once, in any order. Saving one without
+`columns` names its fields, then its measures, in the order they were
+written, and an order that leaves one out,
+names another or names one twice is refused. The order is named because
+the log holds a definition as `jsonb`, which keeps no key order: folded
+again, a definition's measures come back in another order, and its
+columns would follow them.
+
 ## Lifecycle
 
 A built-in report is made by the migration and never changes. A custom

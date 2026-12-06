@@ -15,8 +15,17 @@ export interface Chart {
   value: string
 }
 
-// A custom report's definition: a port report, and its chart.
-export type Saved = Definition & { chart?: Chart }
+// A custom report's definition: a port report, its chart, and the order
+// of its columns, the fields it shows then its measures as they were
+// written. The order is named, never read from the measures' keys: the log
+// holds a definition as jsonb, which keeps no key order, so a definition
+// folded again would reorder them.
+export type Saved = Definition & { chart?: Chart; columns?: string[] }
+
+// The columns a definition shows, in its named order, or, where it names
+// none, in the order its fields and measures were written.
+export const ordered = (definition: Saved): string[] =>
+  definition.columns ?? [...(definition.fields ?? []), ...Object.keys(definition.measures ?? {})]
 
 // A saved report as the collection lists it.
 export interface Report {

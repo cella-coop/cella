@@ -12,7 +12,7 @@ import { against } from '../server/drivers/pg/replay.ts'
 import type { Evolved } from '../shared/models/index.ts'
 
 const report = (id: string, minutes: string): Evolved => ({
-  id, title: 'Hours', caption: '', definition: { from: { 'timesheet.entries': {}, 'timesheet.people': {} }, fields: ['month'], measures: { minutes, entries: 'count' } }, owner: 'sacha@against.example', saved: '2041-02-03',
+  id, title: 'Hours', caption: '', definition: { from: { 'timesheet.entries': {}, 'timesheet.people': {} }, fields: ['month'], measures: { minutes, entries: 'count' }, columns: ['month', 'minutes', 'entries'] }, owner: 'sacha@against.example', saved: '2041-02-03',
 })
 const replayed = () => new Map([report('hours', 'sum'), report('peak', 'max')].map((r) => [r.id, r]))
 
@@ -60,4 +60,11 @@ test('a column changed on one report, or its definition, is named with both its 
   const redefined = await against(folded(defined), replayed())
   assert.equal(redefined.length, 1)
   assert.match(redefined[0], /^peak: evolved .*"minutes":"max".*, folded .*"minutes":"min"/)
+})
+
+test('a definition whose columns come in another order is named, since an array keeps its order through jsonb', async () => {
+  const reordered = rows().map((r) => (r.id === 'hours' ? { ...r, definition: { ...(r.definition as object), columns: ['month', 'entries', 'minutes'] } } : r))
+  const differ = await against(folded(reordered), replayed())
+  assert.equal(differ.length, 1)
+  assert.match(differ[0], /^hours: evolved .*"columns":\["month","minutes","entries"\].*, folded .*"columns":\["month","entries","minutes"\]/)
 })

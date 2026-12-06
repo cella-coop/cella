@@ -18,8 +18,9 @@ INSERT INTO report.drawn (id, title, caption, kind) VALUES
   ('federation', 'Federation figures', 'A distributed year''s split, what it posted and the capital it credited', 'federation');
 
 -- The members' own reports, each a port report as JSON with how it is
--- charted, its keys in the order they were written, which orders its
--- columns, saved by its owner on a day.
+-- charted and the order of its columns, which it names in `columns`
+-- since no meaning rides on its keys' order (a fold reads it as jsonb),
+-- saved by its owner on a day.
 CREATE TABLE report.report (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   id text PRIMARY KEY CHECK (id ~ '^[a-z0-9][a-z0-9-]*$'),

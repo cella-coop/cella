@@ -4,4 +4,5 @@ export { create, creating, edit, version, comment, adopt, generate, generating, 
 export { slug } from '../handlers/create.ts'
 export { snapshot } from '../handlers/loro.ts'
 export { document, documents, shown } from '../drivers/pg/document.ts'
+export { against } from '../drivers/pg/replay.ts'
 export { slice } from './slice.ts'

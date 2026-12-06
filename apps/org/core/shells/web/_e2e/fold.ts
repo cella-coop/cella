@@ -20,6 +20,8 @@ import { against as timesheetAgainst } from '@cella/org-timesheet/api'
 import * as timesheet from '@cella/org-timesheet/models'
 import { against as payslipAgainst } from '@cella/org-payslip/api'
 import * as payslip from '@cella/org-payslip/models'
+import { against as contactAgainst } from '@cella/org-contact/api'
+import * as contact from '@cella/org-contact/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -53,13 +55,13 @@ export async function unfold(db: string): Promise<void> {
 }
 
 // Replay equality (architecture.md, "Replay equality"): expense's, bill's,
-// membership's, proposal's, task's, invoice's, timesheet's and payslip's state, each evolved from `db`'s log by its
+// membership's, proposal's, task's, invoice's, timesheet's, payslip's and contact's state, each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many expenses, bills, memberships,
-// proposals, tasks, invoices, timesheet entries and months and payslip runs it evolved, and each way the fold differs. A member's shares an extender
+// proposals, tasks, invoices, timesheet entries and months, payslip runs and contacts it evolved, and each way the fold differs. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out.
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -74,6 +76,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
     const invoices = invoice.replay(log, base)
     const timesheets = timesheet.replay(log)
     const runs = payslip.replay(log, base)
+    const contacts = contact.replay(log)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
       ...(await against(fold, expenses)),
@@ -84,8 +87,9 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       ...(await invoiceAgainst(fold, invoices)),
       ...(await timesheetAgainst(fold, timesheets)),
       ...(await payslipAgainst(fold, runs)),
+      ...(await contactAgainst(fold, contacts)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, differ }
+    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

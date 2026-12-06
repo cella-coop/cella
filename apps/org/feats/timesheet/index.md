@@ -182,7 +182,9 @@ entries and months its founding carried, a carried entry's minutes
 none, and every e2e scenario folded holds it equal to `timesheet.entry`
 and `timesheet.period`, row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-The folds stay the authority: no write runs it.
+The folds stay the authority: no write runs it, and past the
+replay-equality checks it runs only in the browser, predicting what a
+form's write leaves (see [Shell](#shell)).
 
 `core/ts/_tests/evolve.test.ts` (`cella test slice timesheet`) folds a
 fixture log by timesheet's folds and replays it by its evolve, and
@@ -196,6 +198,15 @@ member's `payroll` data takes their minutes and commitments.
 entry the replay misses, one it holds and the fold does not, a changed
 column, a changed month and a changed commitment, and none where the
 two agree.
+
+`core/ts/_tests/intended.test.ts` (`cella test slice timesheet`):
+submitting and approving move the month an entry's page shows, and the
+entry's standing with it, as their events evolve it, dated by the day
+given and approved by its actor, its hours and entries untouched; a
+month submitted again keeps its first day; a log, a correction and a
+body's save are predicted by none, nor what evolve refuses from the
+month shown, an approval of a month open or approved and a submission
+of one approved.
 
 ## Reads
 
@@ -223,7 +234,12 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)), with
 no tab; in its
 header, it lets its worker correct the entry's hours down while the month is not approved,
 and submits the entry's month, its circle's, while open or approves it
-once submitted; a person's page lists their months, a row for each
+once submitted, whose result the page shows at once, its month's
+standing, day and approver, predicted by its evolve (`intended`,
+[immediate intent](../../core/ui/index.md#immediate-intent)) until the
+write's answer reads the entry again; refused, the entry returns as
+read. A correction's hours are personal, which evolve holds only as
+their commitment, so the page shows them once the correction settles; a person's page lists their months, a row for each
 circle's, with the same writes (`employment-timesheet`).
 
 Its pages and blocks draw only the UI core's own components: no raw

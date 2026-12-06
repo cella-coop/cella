@@ -1,4 +1,4 @@
-import type { Seller } from './invoice.ts'
+import type { Detail, Seller } from './invoice.ts'
 
 // An invoice's state evolved from its domain events (architecture.md,
 // "Domain events over time"): an invoice issued as its entry keeps it,
@@ -272,4 +272,30 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
     }
   }
   return state
+}
+
+// What a write of an invoice's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the invoice shown by `evolve`, the same evolve replay
+// equality holds equal to the folds: a send dates it sent on the day,
+// keeping the first day of one already sent and leaving a voided one
+// unsent. What evolve keeps in its own shape, the name and address billed
+// and the reason as their commitments and the seller, stays the page's,
+// as do its lines, payments and standing, which a send leaves as they
+// are. The page offers one such write, Mark sent; an issue, a payment, a
+// void and a body's save are predicted by none and show their result
+// once they settle. The server's guard still decides whether the write
+// may be made.
+const predicted = new Set(['send'])
+const unread: Seller = { name: null, form: null, capital: null, siren: null, rcs: null, vat: null, seat: null }
+
+export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
+  const e = predicted.has(action) ? event({ n: 0, op: `invoice:invoice:${action}`, actor: by.actor, date: by.day, payload: { invoice: s.id, sent: by.day } }, s.currency) : null
+  if (!e) {
+    return null
+  }
+  const shown: Evolved = { ...s, bill_to: { commitment: null, n: 0 }, bill_address: null, reason: null, seller: unread }
+  const { bill_to: _, bill_address: __, reason: ___, seller: ____, ...next } = evolve(shown, e)
+  return { ...s, ...next }
 }

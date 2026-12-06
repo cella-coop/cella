@@ -1,5 +1,6 @@
 import { lazy, icons, money, type App } from '@cella/org-ui'
 import { standing, standingTone, type Detail, type Listed } from '../../../shared/models/invoice.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -64,6 +65,8 @@ export const app: App = {
         body: Body,
         blocks: [Lines, Payments],
         actions: Send,
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

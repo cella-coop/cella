@@ -6,4 +6,5 @@ export { annul, issue, issuing, paying, payment, saveBody, send, voiding } from 
 export { invoice, invoices, offered, printed } from '../drivers/pg/invoice.ts'
 export { pdf } from './pdf.ts'
 export * as forms from './forms.ts'
+export { against } from '../drivers/pg/replay.ts'
 export { slice } from './slice.ts'

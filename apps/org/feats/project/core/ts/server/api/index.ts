@@ -14,6 +14,7 @@ import { commentActions, inbox, withThreads } from './comments.ts'
 export { add, archive, budget, complete, create, icon, postComment, reactToComment, resolveComment, saveBody } from './writes.ts'
 export { slug } from '../handlers/project.ts'
 export { item as project, offered, projects } from '../drivers/pg/project.ts'
+export { against } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
 export const slice: Slice = {

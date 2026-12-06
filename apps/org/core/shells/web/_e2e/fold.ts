@@ -30,6 +30,8 @@ import { against as employmentAgainst } from '@cella/org-employment/api'
 import * as employment from '@cella/org-employment/models'
 import { against as accountAgainst } from '@cella/org-account/api'
 import * as account from '@cella/org-account/models'
+import { against as returnsAgainst } from '@cella/org-returns/api'
+import * as returns from '@cella/org-returns/models'
 import { against as motionAgainst } from '@cella/org-motion/api'
 import * as motion from '@cella/org-motion/models'
 import { cella } from './cluster.ts'
@@ -65,17 +67,17 @@ export async function unfold(db: string): Promise<void> {
 }
 
 // Replay equality (architecture.md, "Replay equality"): expense's, bill's,
-// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's and account's state, each evolved from `db`'s log by its
+// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's and returns' state, each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many expenses, bills, memberships,
-// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions and accounts it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
+// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts and distributions it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out. The accounts a
 // graft's write opens through account's folds, a carry's by
 // `account.fold_opening` and a subscription's by `account.fold_holding`,
 // account's evolve opens from what their entry names, as the graft's fold
 // calls them.
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -102,6 +104,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       }
       return e.op === 'account:capital:subscribe' ? [account.held(e.n, String(p.account), String(p.parent), String(p.member), p.label)] : []
     })
+    const distributions = returns.replay(log, base)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
       ...(await against(fold, expenses)),
@@ -118,8 +121,9 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       ...(await employmentAgainst(fold, workers)),
       ...(await motionAgainst(fold, motions)),
       ...(await accountAgainst(fold, accounts)),
+      ...(await returnsAgainst(fold, distributions)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, differ }
+    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

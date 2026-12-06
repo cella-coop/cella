@@ -2,7 +2,7 @@
 // no database: `against`, given a fold's entries, lines, counter and
 // commitments as a stand-in connection answers them and a replay of its
 // own, names each entry the two hold unlike, one on one side alone or a
-// column changed, a line's among them, the counter at another number
+// column changed, a line's among them, the counter at another number or missing,
 // and a commitment on one side alone, and finds none where they agree.
 // Run by `cella test slice transaction`.
 
@@ -37,15 +37,20 @@ const lines = () =>
 const commitments = () => replayed().commitments.map((k) => ({ c: `transaction.line.amount ${k.subject} ${k.n} ${k.commitment}` }))
 
 // A connection answering `against`'s reads with what the fold holds.
-const folded = (held = rows(), booked: Record<string, unknown>[] = lines(), last = 2, applied = commitments()): Db => ({
+const folded = (held = rows(), booked: Record<string, unknown>[] = lines(), last: number | null = 2, applied = commitments()): Db => ({
   query: async <R>(sql: string) => ({
-    rows: (sql.includes('cella.commitment') ? applied : sql.includes('transaction.journal') ? [{ last }] : sql.includes('transaction.line') ? booked : held) as R[],
+    rows: (sql.includes('cella.commitment') ? applied : sql.includes('transaction.journal') ? (last === null ? [] : [{ last }]) : sql.includes('transaction.line') ? booked : held) as R[],
     rowCount: null,
   }),
 })
 
 test('a replay equal to its fold differs in nothing', async () => {
   assert.deepEqual(await against(folded(), replayed()), [])
+})
+
+test('a fold missing its journal counter is named, though the replay counts none', async () => {
+  const empty: Journal = { entries: new Map(), last: 0, commitments: [] }
+  assert.deepEqual(await against(folded([], [], null, []), empty), ['journal: folded 0 counter rows, not one'])
 })
 
 test('an entry the replay misses is named as folded and evolved from no entry', async () => {

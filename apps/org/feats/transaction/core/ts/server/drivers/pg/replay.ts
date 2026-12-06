@@ -45,9 +45,10 @@ export async function against(db: Db, state: Journal): Promise<string[]> {
     }
   }
   const { rows: counter } = await db.query<{ last: number }>('SELECT last FROM transaction.journal')
-  const last = counter[0]?.last ?? 0
-  if (last !== state.last) {
-    differ.push(`journal: evolved its last entry ${state.last}, folded ${last}`)
+  if (counter.length !== 1) {
+    differ.push(`journal: folded ${counter.length} counter rows, not one`)
+  } else if (counter[0].last !== state.last) {
+    differ.push(`journal: evolved its last entry ${state.last}, folded ${counter[0].last}`)
   }
   const made = new Set(state.commitments.map((k) => `transaction.line.amount ${k.subject} ${k.n} ${k.commitment}`))
   const { rows: applied } = await db.query<{ c: string }>(

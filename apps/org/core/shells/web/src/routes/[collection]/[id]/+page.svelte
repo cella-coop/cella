@@ -74,7 +74,7 @@
         ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice], intends: e.extension.page?.intends, day: d.day })),
       ]
     )
-  })
+  }, () => one.refresh())
 
   type Data = Awaited<typeof one>
 

@@ -190,6 +190,18 @@ eachBrowser((engine, launch) => {
       await closedFirst(doomedId)
       assert.equal(await closedOn(doomedId), clock, `${engine}: closed by another member first`)
       assert.equal(await logged(doomedId), beforeClose + 1, `${engine}: Thomas's close settled, one more entry`)
+      // Every draw of the header from here on, as the page makes it.
+      await his.page.evaluate(() => {
+        const draws: string[] = []
+        Object.assign(window, { draws })
+        const read = () => (document.querySelector('[data-panel="vote"] .head')?.textContent ?? '').replace(/\s+/g, ' ').trim()
+        new MutationObserver(() => {
+          const now = read()
+          if (draws.at(-1) !== now) {
+            draws.push(now)
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+      })
       his.release()
       // Her close is refused by the guard, which wrote nothing more: only
       // Thomas's settled close joined the log.
@@ -199,11 +211,12 @@ eachBrowser((engine, launch) => {
       // Thomas's close was read while hers flew, so once hers ends the
       // page draws that settled close, confirmed, never the stale open
       // it predicted over (7545c480c): the screen never hides what the
-      // log already decided. A refusal draws the read it predicted over
-      // until the live read lands (Firefox may show that open for a
-      // beat); once the settled close is drawn, no later draw leaves it.
-      // Every draw from the release on is watched, through the settle
-      // and a second past it.
+      // log already decided. A refusal never draws the read it predicted
+      // over: the page keeps drawing her close until the record, read
+      // again at once, lands, so the motion is never drawn open after
+      // the refusal; once the settled close is drawn, no later draw
+      // leaves it. Every draw from the release on is watched, through
+      // the settle and a second past it.
       const seen: string[] = []
       let doomedStood = await head(his.page)
       seen.push(doomedStood)
@@ -216,6 +229,8 @@ eachBrowser((engine, launch) => {
         await new Promise((done) => setTimeout(done, 100))
         seen.push(await head(his.page))
       }
+      const draws = await his.page.evaluate(() => (window as unknown as { draws: string[] }).draws)
+      assert.ok(![...draws, ...seen].some((s) => /\bopen\b/.test(s)), `${engine}: never drawn open after the refusal: ${draws.join(' | ')}`)
       const settledAt = seen.findIndex((s) => /\bpassed\b/.test(s))
       assert.ok(settledAt >= 0 && seen.slice(settledAt).every((s) => /\bpassed\b/.test(s)), `${engine}: once the settled close is drawn, never drawn otherwise: ${seen.join(' | ')}`)
       assert.match(seen.at(-1) ?? '', /\bpassed\b/, `${engine}: still the settled close a second on: ${seen.at(-1)}`)

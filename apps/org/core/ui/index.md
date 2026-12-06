@@ -1718,7 +1718,12 @@ record again. A `Form` on the page whose
 action its page predicts posts through `intend`, one write per part
 at a time, the next predicted from the one intended; refused or failed,
 the record returns to the one read last, and the form's button carries
-a mark whose tooltip gives the reason. A record's predicted writes are a
+a mark whose tooltip gives the reason; but where that is the read the
+write was made on, which another's write may have moved past, as the
+refusal may say, the page keeps drawing what the write intended and
+reads the record again at once (`useRecord`'s `again`), drawing it as
+read once that read lands, the same read where no one wrote, so a
+refusal never draws a read the log has left behind. A record's predicted writes are a
 chain (`models/chain.ts`'s `Chain`): one is sent only once every write
 made before it stood, and one that did not, refused, lost or superseded
 before it left, takes every write after it with it, none of them sent,

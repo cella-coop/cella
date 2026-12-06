@@ -43,12 +43,16 @@ const answers = {
 }
 
 // A record's writes as its page predicts them: its intent, the chain of
-// its predicted writes, and why the record is the one read last again,
-// by the write that did not stand.
+// its predicted writes, why the record is the one read last again, by
+// the write that did not stand, the writes made on it, counted, and
+// whether the record has been read again since the last of them did not
+// stand.
 interface Held {
   intent: IntentState<unknown>
   chain: Chain<Answer>
   why: { action: string; reason: string } | null
+  made: number
+  reread: boolean
 }
 
 // The record a page shows as its forms' writes intend it (immediate
@@ -61,7 +65,12 @@ interface Held {
 // predicted writes are a chain (`Chain`): one is sent only once every
 // write made before it stood;
 // one that did not takes the writes after it with it, and the record,
-// the one read last again, says why by that write's form.
+// the one read last again, says why by that write's form. A write that
+// did not stand over the read it was made on, the read the record
+// returns to, never draws that read: another may have written since, as
+// the refusal may say, so the page keeps drawing what the write intended
+// and reads the record again at once, drawing the record as read once
+// that read lands, the log's last word, the same read where no one wrote.
 // Each part of the record, the owner's and each extension's, holds an
 // intent and a chain of its own; a write is predicted by the one part
 // whose page predicts it, as a write's name is one slice's on the record.
@@ -71,23 +80,38 @@ export class RecordState {
   // The part as read when its last predicted write was made, by its
   // address: plain, never a proxy, so a read is told by its identity.
   #from = new Map<string, unknown>()
+  // The part as its last predicted write intended it, by its address.
+  #left = new Map<string, unknown>()
+  // Reads the record again.
+  #again: () => Promise<unknown>
 
-  constructor(read: () => Read[] | undefined) {
+  // `again` reads the record again, as a write that did not stand asks.
+  constructor(read: () => Read[] | undefined, again: () => Promise<unknown>) {
     this.#read = read
+    this.#again = again
   }
 
   // The record at `at` as the page draws it: the one a write under way
   // intends; once its writes have ended, the value they left (stood, the
   // one intended; not, the one read before them) while `item` is still
   // the read they were made on, so the record never shows that older read
-  // between the write's answer and the read it brings; else `item`, as
-  // read.
+  // between the write's answer and the read it brings; but where the
+  // value they left is that read itself, the last write not having stood,
+  // what it intended until the record is read again, so a read another's
+  // write has moved past is never drawn; else `item`, as read.
   shown<T>(at: string, item: T): T {
     const held = this.#held[at]
     if (!held) {
       return item
     }
-    return held.intent.writing || item === this.#from.get(at) ? (held.intent.value as T) : item
+    if (held.intent.writing) {
+      return held.intent.value as T
+    }
+    if (item !== this.#from.get(at)) {
+      return item
+    }
+    const stale = held.intent.reason !== null && held.intent.intent.confirmed === item && !held.reread
+    return (stale ? this.#left.get(at) : held.intent.value) as T
   }
 
   // Whether a write to the part at `at` is under way, or, with no `at`,
@@ -108,6 +132,8 @@ export class RecordState {
         this.#held[at].why = why
       }),
       why: null,
+      made: 0,
+      reread: false,
     }
     return this.#held[at]
   }
@@ -146,7 +172,29 @@ export class RecordState {
         }
         this.#from.set(part.at, part.item)
       }
-      return { intent: held.intent, value, ...held.chain.next(action) }
+      // The latest write is what the page keeps drawing if it does not
+      // stand, until the record read again after it lands.
+      this.#left.set(part.at, value)
+      const made = ++held.made
+      held.reread = false
+      const { posting, finish } = held.chain.next(action)
+      return {
+        intent: held.intent,
+        value,
+        posting,
+        finish: async (answer) => {
+          await finish(answer)
+          if (!took(answer) && held.made === made) {
+            void this.#again()
+              .catch(() => {})
+              .then(() => {
+                if (held.made === made) {
+                  held.reread = true
+                }
+              })
+          }
+        },
+      }
     }
     return null
   }

@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -309,6 +309,42 @@ entry's actor, its title and text as their commitments, and its actions
 in the order listed, then fixes its roll (`motion.fold_proposal`, by `motion.fix`, which membership-motion's
 application folds by too); a message inserts the message by the receipt
 its entry carries, on its day, its text as its commitment.
+
+Its evolve (`core/ts/shared/models/evolve.ts`) makes its motions, their
+actions, stances and messages from its domain events as its folds do: a
+motion proposed under its id, in its circle, as the author it names or
+else its circle, by the entry's actor on the entry's day, by its
+procedure, whose method it keeps, with its ballot and deadline, its
+title and text as their commitments, and its actions in the order
+listed; a stance and a message by the receipt their entry carries, on
+its day, in their motion's circle, a secret stance and a message's text
+as their commitments; a close setting the closed day to the entry's and
+the cutoff to the receipt it carries. It knows each procedure's method
+from the built-in ones, those the founding carried and those an adopted
+procedure policy makes, by the method its wording marks. A motion
+declares no lifecycle to step, so evolve sets its closed day as the
+folds do and refuses what the tables refuse: a motion there, a
+procedure none makes, a stance or a message on a motion not there or
+closed, a receipt taken, a reply to no earlier message of its motion,
+and a close of a motion closed. An erasure of a person's `profile` data
+takes the commitments to the titles and texts they proposed and the
+messages they wrote, and of their `books` data those to their stances,
+redacting each, as the folds do (`cella.fold_erasures`). A message's
+mentions and links, which the table generates from its text, evolve
+leaves out; so too the roll and those counted, which core's seats and
+each kind of person's counts fix (`motion.fix`, `motion.count`), and the
+procedures and their parties, the policy register's values an adoption
+copies (`motion.procedure_from`), which no evolve holds. It replays a
+log from the rows its founding carried, and a motion another slice's
+entry proposes by the same fold, as membership-motion's application
+does, from the proposal that entry carries; every e2e scenario folded
+holds it equal to `motion.motion`, `motion.action`, `motion.vote` and
+`motion.message`, row for row, each commitment as the fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice motion`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names a
+row the replay misses, one it holds alone and a changed column.
 
 ## Handlers
 
@@ -729,10 +765,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the motion, its actions, stances, procedures and tones, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
+| `shared/models/` | models | the motion, its actions, stances, procedures and tones, its domain events and their evolve, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
 | `server/handlers/` | handlers | `propose`, `vote`, `close`, `post`, `adopt` and `end`, the writes a graft extends, the circles' `adopt` and `end`, and `putting`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Motions` port over `motion.*`, its reads of motions, its circles' reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Motions` port over `motion.*`, its reads of motions, its circles' reads, its rules compiled to its guards' SQL, and its folded motions compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |
 | `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |

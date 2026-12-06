@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -347,6 +347,37 @@ subscription, a payment in, a draw, a repayment and a withdrawal fold
 by account-membership-transaction's folds, a spread by
 account-membership-payslip-transaction's.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the chart, the
+periods and the terms from its domain events as its folds do: a month
+opened where none is, and closed on the entry's day; terms copied once
+from their rule, under the id its fold makes of it, adopted on the day
+the entry names; and the accounts a freeze names, frozen. The accounts
+a graft's write opens through the folds it publishes, a carry's by
+`account.fold_opening` and a subscription's by `account.fold_holding`,
+its replay is handed by its caller, as the graft's fold calls them: an
+account the chart lacks, of its code's class, under the longest code
+that begins its own, and a capital account under the parent its entry
+names, of its kind, its label as the commitment the log keeps. It
+refuses what the folds and triggers refuse, a capital account under a
+parent the chart lacks, a period closed twice and terms copied twice,
+and an event on a period or account not there, which the folds pass
+over. An erasure of a holder's `books` data takes their label's
+commitment, as the fold takes it. The values terms copy from their rule,
+the day it applies from, its currency, share, minimum, instalments,
+delay, repayments and interest, are read from core policy's register,
+which no entry of this feat names and no evolve rebuilds, so it leaves
+them out; and each record's body, which a body's save folds apart, and
+its circle, the assembly's. It replays a log from the rows its founding
+carried, and every e2e scenario folded holds it equal to
+`account.account`, `account.period` and `account.terms`, row for row,
+each commitment as the fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice account`) folds a
+fixture log by its folds and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+an account the replay misses, a period and terms it holds alone and a
+changed column.
+
 ## Handlers
 
 - `open` (ordered): makes the period's row, or keeps it as it is;
@@ -431,10 +462,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`; `./models` |
+| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `open`, `close`, `adopt`, `freeze` and `freezeOwn`, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
-| `server/drivers/pg/` | drivers | the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its bodies' mounts and its analytical contract; `./api` |
 | `client/components/` | components | `Open`, `Close` and `Clauses`: opening a period, closing one, and the capital terms' clauses |
 | `client/api/views/` | app | the `accounts`, `periods` and `terms` collections the shell mounts; `./app` |

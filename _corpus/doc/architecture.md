@@ -2032,8 +2032,8 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 is evolved from its domain events, and replay equality holds that
 evolve equal to its folds in every e2e scenario folded and its slice
 test ([replay equality](#replay-equality)); bill's, membership's,
-proposal's, task's and invoice's evolve are held so in every scenario
-too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
+proposal's, task's, invoice's and timesheet's evolve are held so in every
+scenario too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. L1 to L3 are done for bill too: its package is laid
@@ -2082,10 +2082,14 @@ member's shares only where no extender credited them: shares
 are that graft's to evolve, and no graft evolves yet. It replays tasks
 too, from the rows the founding carried, and compares each with
 `task.task`, every column but its body and its circle, its title as the
-fold writes it and its commitment as the fold applied it. `cella test e2e`
+fold writes it and its commitment as the fold applied it. It replays
+timesheets too, from the rows the founding carried, and compares each
+entry with `timesheet.entry`, every column but its body, its minutes as
+the fold writes them and their commitments as the fold applied them,
+and each month with `timesheet.period`. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks or invoices than it folds to, naming each difference; the
+memberships, proposals, tasks, invoices or timesheets than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

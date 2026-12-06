@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -164,6 +164,39 @@ keeps the commitment to the minutes it brought the entry to; a month
 folds submitted, keeping its first day, and approved by the entry's
 actor, on their entries' days.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes an entry from its
+log, under the id the entry names, its note as written, its minutes as
+the fold writes them, one, and each commitment to them the log keeps
+by its member, its log's and each correction's; the log makes its
+member's month in its circle where none is there, and an entry into an
+approved month is refused, as the trigger refuses it. A correction keeps
+its commitment and leaves the column as it is; a submission makes the
+month or keeps its first day; an approval sets its day and its
+approver, the entry's actor, and is refused for a month not there, not
+submitted or approved already, as the trigger refuses it. Timesheet
+declares no lifecycle, so no step moves a month: evolve sets its days
+as its folds do. An erasure of a member's `payroll` data takes their
+entries' minutes and the commitments to them. An entry's body, which a
+body's save folds apart, it leaves out. It replays a log from the
+entries and months its founding carried, a carried entry's minutes
+none, and every e2e scenario folded holds it equal to `timesheet.entry`
+and `timesheet.period`, row for row ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The folds stay the authority: no write runs it.
+
+`core/ts/_tests/evolve.test.ts` (`cella test slice timesheet`) folds a
+fixture log by timesheet's folds and replays it by its evolve, and
+finds the same entries and months, row for row, each commitment to an
+entry's minutes as the fold applies it; evolve refuses an entry into an
+approved month and an approval of a month not submitted, as the
+triggers do, an entry logged twice and a correction of one not there;
+replay starts from the rows the founding carried, and an erasure of a
+member's `payroll` data takes their minutes and commitments.
+`core/ts/_tests/against.test.ts` holds the replay comparison to name an
+entry the replay misses, one it holds and the fold does not, a changed
+column, a changed month and a changed commitment, and none where the
+two agree.
+
 ## Reads
 
 Who reads time is a row-level policy (`sql/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own entries, months and sheets; whoever holds `approve-time`, `prepare-payroll` or `distribute-surplus` reads those of the circles their mandate covers, so Web's lead reads Web's time and the Treasurer everyone's; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. `timesheet.sheet` reads as its reader. A write's transaction reads every row.
@@ -206,10 +239,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, the period and the sheet, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the entry, the period and the sheet, its actions, its body's save, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Timesheets`, what its handlers need of storage |
 | `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, the specs `logging`, `correcting` and `submitting`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Log`, `Period` and `Sheet` |
 | `client/api/views/` | app | the `timesheets` collection the shell mounts; `./app` |

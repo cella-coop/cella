@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -170,6 +170,29 @@ keeps it, its title, caption and definition, saved on the entry's day,
 or saved again over their own; another's keeps its row, as it did when
 the guard refused the write.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the members' own
+reports from their domain events as this fold does: a report saved under
+the id its entry names, its title, caption and definition as the entry
+keeps them, by the entry's actor on its day; saved again over their own,
+its title, caption, definition and day the entry's; another's as it was.
+It refuses a report under an id or with a title the table's checks
+refuse, or with no definition, as they refuse it. No erasure takes from a
+report, which keeps no personal value. Its circle, which no entry names
+and the fold leaves to its default, it leaves out; and its body, which
+`report:body:save-body` folds apart, is the body's own and left out. The
+reports the feat draws itself are its migration's, and the thresholds a
+parameter its seed sets; no entry writes either, so evolve holds neither.
+Only report's own save writes `report.report`. It replays a log from the
+reports its founding carried, their definitions carried as their text,
+and every e2e scenario folded holds it equal to `report.report`, row for
+row, a definition compared as JSON whose keys' order is jsonb's, which
+the fold keeps it in ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice report`) folds a
+fixture log by this fold and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names a
+row the replay misses, one it holds alone and a changed column.
+
 ## Handlers
 
 `save` (`report:report:save`) checks the definition against the port's
@@ -253,10 +276,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its body's save, its rules and its tones; `./models` |
+| `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its domain events and their evolve, its body's save, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Reports`, what its handlers need of storage |
 | `server/handlers/` | handlers | `save` and `saving`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/drivers/analytics/` | drivers | what it draws through the analytics port: its statements, margins, federation figures and custom reports |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Save`, its New form, and `Statement`, `Margins`, `Federation` and `Custom`, its panels |

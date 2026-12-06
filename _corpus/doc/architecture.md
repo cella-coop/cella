@@ -2088,9 +2088,9 @@ entry with `timesheet.entry`, every column but its body, its minutes as
 the fold writes them and their commitments as the fold applied them,
 and each month with `timesheet.period`. It replays
 payslip runs too, from the runs and payslips the founding carried, and
-compares each with `payslip.run` and its payslips with
-`payslip.payslip`, every column but a payslip's circle, body and
-minutes, its figures as the fold writes them and their commitments as
+compares each with `payslip.run`, every column but its circle, and
+its payslips with `payslip.payslip`, every column but a payslip's
+circle, body and minutes, its figures as the fold writes them and their commitments as
 the fold applied them. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,

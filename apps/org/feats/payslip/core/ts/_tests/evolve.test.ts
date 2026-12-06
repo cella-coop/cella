@@ -30,10 +30,11 @@ const commit = (s: string) => ({ $commit: s.padStart(4, '0').repeat(16) })
 const committed = (n: number, m: number) => Object.fromEntries(figures.map((f, i) => [f, commit(`${n}${m}${i}`)]))
 
 const entry = (n: number, op: string, payload: Record<string, unknown>, actor = julien, date = '2041-02-25'): Entry => ({ n, op, actor, date, payload })
-const generate = (n: number, month: string, date: string, currency: string | undefined = 'EUR') =>
+// A run's generate; with no currency, its figures name none.
+const generate = (n: number, month: string, date: string, currency: string | null = 'EUR') =>
   entry(n, 'payslip:run:generate', {
     month, day: date, payslips: 2, gross: 500_000, currency: currency ?? base,
-    figures: [{ member: sofia, currency, ...committed(n, 1) }, { member: lea, ...(currency ? { currency } : {}), ...committed(n, 2) }],
+    figures: [{ member: sofia, ...(currency ? { currency } : {}), ...committed(n, 1) }, { member: lea, ...(currency ? { currency } : {}), ...committed(n, 2) }],
   }, julien, date)
 const act = (n: number, verb: string, month: string, actor: string, date: string) => entry(n, `payslip:run:${verb}`, { month, day: date }, actor, date)
 
@@ -61,7 +62,7 @@ const log = (): Entry[] => [
   generate(2, '2041-02', '2041-02-25'),
   act(3, 'approve', '2041-02', camille, '2041-02-26'),
   act(4, 'pay', '2041-02', julien, '2041-02-28'),
-  generate(5, '2041-03', '2041-03-25', undefined),
+  generate(5, '2041-03', '2041-03-25', null),
   { n: 6, op: 'payslip:body:save', actor: julien, date: '2041-03-26', payload: { payslip: `2041-03~${lea}`, snapshot: '', contributors: [julien] } },
   entry(7, 'person:person:erase', { person: sofia, $erasure: { subject: sofia, erased: ['payroll'] } }, sofia, '2041-03-27'),
 ]
@@ -101,6 +102,8 @@ test('a log folded by the SQL folds and replayed by evolve gives the same runs, 
     [['2041-01-26', camille, '2041-01-28'], ['2041-02-26', camille, '2041-02-28'], [null, null, null]],
   )
   assert.deepEqual(state.get('2041-01')?.payslips.find((p) => p.member === sofia)?.gross, { commitment: commit('110').$commit, n: 1 })
+  const march = log().find((e) => e.n === 5)?.payload.figures as Record<string, unknown>[]
+  assert.deepEqual(march.map((f) => 'currency' in f), [false, false], "March's figures name no currency")
   assert.deepEqual(state.get('2041-03')?.payslips.map((p) => p.currency), [base, base])
   assert.deepEqual(await against(db, state, months), [])
 })

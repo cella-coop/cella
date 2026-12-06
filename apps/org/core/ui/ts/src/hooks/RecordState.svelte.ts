@@ -59,16 +59,26 @@ interface Held {
 export class RecordState {
   #read: () => Read[] | undefined
   #held: Record<string, Held> = $state({})
+  // The part as read when its last predicted write was made, by its
+  // address: plain, never a proxy, so a read is told by its identity.
+  #from = new Map<string, unknown>()
 
   constructor(read: () => Read[] | undefined) {
     this.#read = read
   }
 
   // The record at `at` as the page draws it: the one a write under way
-  // intends, else `item`, as read.
+  // intends; once its writes have ended, the value they left (stood, the
+  // one intended; not, the one read before them) while `item` is still
+  // the read they were made on, so the record never shows that older read
+  // between the write's answer and the read it brings; else `item`, as
+  // read.
   shown<T>(at: string, item: T): T {
     const held = this.#held[at]
-    return held?.intent.writing ? (held.intent.value as T) : item
+    if (!held) {
+      return item
+    }
+    return held.intent.writing || item === this.#from.get(at) ? (held.intent.value as T) : item
   }
 
   // Whether a write to the part at `at` is under way, or, with no `at`,
@@ -115,6 +125,7 @@ export class RecordState {
       if (!held.intent.writing) {
         held.intent.intent.confirm(part.item)
       }
+      this.#from.set(part.at, part.item)
       return { intent: held.intent, value, ...held.chain.next(action) }
     }
     return null

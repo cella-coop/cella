@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1701,9 +1701,13 @@ the owner's item and each extension's data on it, each predicted by
 its own slice's page: one `IntentState` per part over what it read, so
 a membership's Withdraw on a person's page is predicted by
 membership's `intends` over its own data. It draws the page from each
-part intended while a write to it is under way, from the part read
-otherwise, so the settled entry replaces the prediction as the
-write's answer reads the record again. A `Form` on the page whose
+part intended while a write to it is under way, and once its writes
+have ended, from what they left (stood, the part intended; not, the
+part read before them) while the part is still the read they were made
+on, so the record never shows that older read between the write's
+answer and the read it brings; from the part read otherwise, so the
+settled entry replaces the prediction as the write's answer reads the
+record again. A `Form` on the page whose
 action its page predicts posts through `intend`, one write per part
 at a time, the next predicted from the one intended; refused or failed,
 the record returns to the one read last, and the form's button carries

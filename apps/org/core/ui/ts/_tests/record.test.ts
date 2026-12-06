@@ -5,7 +5,9 @@
 // stood, and never where one did not or one was lost on the way; made
 // again once the chain is done, it is sent at once and the reason kept
 // for it is dropped; another record's address holds nothing of this one;
-// a predicted write is dated by the scope's day its part was read on.
+// a predicted write is dated by the scope's day its part was read on;
+// a write that stood is drawn as it left the record until the record is
+// read again, and one that did not as the read before it.
 // Run by `cella test slice ui`.
 
 import { test } from 'node:test'
@@ -173,4 +175,28 @@ test("a predicted write is dated by the scope's day the part was read on, the br
   new RecordState(() => bare).intends('approve', 'ines@example')
   assert.equal(dated[0], '2026-10-24')
   assert.match(dated[1], /^\d{4}-\d{2}-\d{2}$/)
+})
+
+test('a write that stood is drawn as it left the record until the record is read again, never the read before it', async () => {
+  const { parts, record } = page()
+  const read = parts[1].item
+  const w = predict(record, 'withdraw')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  assert.equal(record.writing(), false, 'the write has ended')
+  assert.deepEqual(record.shown(parts[1].at, read), { status: 'exited' }, 'still the read it was made on: drawn as the write left it')
+  const again = { status: 'exited', since: '2026-10-24' }
+  parts[1].item = again as Member
+  assert.equal(record.shown(parts[1].at, again), again, 'read again: drawn as read')
+})
+
+test('a write that did not stand is drawn as the read before it', async () => {
+  const { parts, record } = page()
+  const read = parts[1].item
+  const w = predict(record, 'withdraw')
+  await tick()
+  w.wire.answer(refused('not a member'))
+  await w.done
+  assert.deepEqual(record.shown(parts[1].at, read), read, 'the record as read last, not the prediction')
 })

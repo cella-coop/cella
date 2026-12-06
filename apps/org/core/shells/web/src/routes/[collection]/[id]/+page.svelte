@@ -74,7 +74,11 @@
         ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice], intends: e.extension.page?.intends, day: d.day })),
       ]
     )
-  }, () => one.refresh())
+  }, () => {
+    // The record read now, read again even once the page has moved on.
+    const q = one
+    return () => q.refresh()
+  })
 
   type Data = Awaited<typeof one>
 

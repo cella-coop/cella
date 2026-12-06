@@ -1721,7 +1721,9 @@ the record returns to the one read last, and the form's button carries
 a mark whose tooltip gives the reason; but where that is the read the
 write was made on, which another's write may have moved past, as the
 refusal may say, the page keeps drawing what the write intended and
-reads the record again at once (`useRecord`'s `again`), drawing it as
+reads the record again at once (`useRecord`'s `again`, bound to the record
+the write was made on, tried again after one, two and four seconds where
+a read fails), drawing it as
 read once that read lands, the same read where no one wrote, so a
 refusal never draws a read the log has left behind. A record's predicted writes are a
 chain (`models/chain.ts`'s `Chain`): one is sent only once every write

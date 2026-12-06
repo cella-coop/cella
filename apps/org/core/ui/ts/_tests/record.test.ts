@@ -41,7 +41,7 @@ function page(at = 'people/ines') {
   // Each read again the record asks, answered when the test likes.
   const reads: (() => void)[] = []
   const again = () => new Promise<void>((done) => reads.push(done))
-  return { parts, reads, record: new RecordState(() => parts, again) }
+  return { parts, reads, record: new RecordState(() => parts, () => again) }
 }
 
 // A post the test answers when it likes, and whether it was sent.
@@ -178,9 +178,9 @@ test("another record's address holds nothing of this one's writes", async () => 
 test("a predicted write is dated by the scope's day the part was read on, the browser's only where the read gives none", () => {
   const dated: string[] = []
   const parts = [{ at: 'bills/b-1', item: {}, day: '2026-10-24', intends: (_a: string, d: object, by: { day: string }) => (dated.push(by.day), d) }]
-  new RecordState(() => parts, async () => {}).intends('approve', 'ines@example')
+  new RecordState(() => parts, () => async () => {}).intends('approve', 'ines@example')
   const bare = [{ at: 'bills/b-2', item: {}, intends: (_a: string, d: object, by: { day: string }) => (dated.push(by.day), d) }]
-  new RecordState(() => bare, async () => {}).intends('approve', 'ines@example')
+  new RecordState(() => bare, () => async () => {}).intends('approve', 'ines@example')
   assert.equal(dated[0], '2026-10-24')
   assert.match(dated[1], /^\d{4}-\d{2}-\d{2}$/)
 })
@@ -197,8 +197,8 @@ test("a predicted write is given its form's fields by the names its command read
   posted.append(bound('scan', form), new Blob(['x']))
   posted.append(bound('other', 'zzz/write'), 'not this form')
   posted.append('key', 'unbound')
-  new RecordState(() => parts, async () => {}).intends('budget', 'ines@example', fielded(posted, form))
-  new RecordState(() => parts, async () => {}).intends('archive', 'ines@example')
+  new RecordState(() => parts, () => async () => {}).intends('budget', 'ines@example', fielded(posted, form))
+  new RecordState(() => parts, () => async () => {}).intends('archive', 'ines@example')
   assert.deepEqual(given.map((g) => ({ ...g })), [{ amount: '52 000,50', n_1: '2', row: ['a', 'b'] }, {}])
 })
 
@@ -250,6 +250,34 @@ test('a write refused where no one wrote since is drawn as the read it was made 
   await tick()
   assert.equal(record.shown(parts[1].at, read), read, 'the record as read, the prediction rolled back')
   assert.equal(record.refused('withdraw'), 'not a member', 'and its form still says why')
+})
+
+test('a write refused whose read again fails is drawn as it intended, never the read it was made on, until a read lands', async () => {
+  const { parts } = page()
+  const read = parts[1].item
+  // The first read again fails, the next lands; each bound to the record
+  // the write was made on, the one read when it was made.
+  const reads: ('failed' | 'landed')[] = []
+  const bound: string[] = []
+  const record = new RecordState(
+    () => parts,
+    () => {
+      const at = parts[1].at
+      bound.push(at)
+      return () => (reads.push(reads.length === 0 ? 'failed' : 'landed'), reads.length === 1 ? Promise.reject(new Error('offline')) : Promise.resolve())
+    },
+  )
+  const w = predict(record, 'withdraw')
+  await tick()
+  w.wire.answer(refused('not a member'))
+  await w.done
+  await tick()
+  assert.deepEqual(reads, ['failed'], 'read again at once, and it failed')
+  assert.deepEqual(record.shown(parts[1].at, read), { status: 'exited' }, 'a failed read again draws what it intended, never the read it was made on')
+  await new Promise((done) => setTimeout(done, 1100))
+  assert.deepEqual(reads, ['failed', 'landed'], 'read again a second later')
+  assert.equal(record.shown(parts[1].at, read), read, 'once a read lands, the record as read')
+  assert.deepEqual(bound, [parts[1].at], 'bound once, as the write was made')
 })
 
 test('a write refused after one that stood, before the record is read again, returns the record to what the first left', async () => {

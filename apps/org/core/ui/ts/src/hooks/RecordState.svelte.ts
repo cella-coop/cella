@@ -42,6 +42,24 @@ const answers = {
   lost,
 }
 
+// Reads the record again with `again`, trying again after a second, two
+// and four where a read fails: whether a read landed. One that never does
+// leaves the record held as the write intended, until a read lands.
+const reread = async (again: () => Promise<unknown>): Promise<boolean> => {
+  for (const wait of [0, 1000, 2000, 4000]) {
+    if (wait) {
+      await new Promise((done) => setTimeout(done, wait))
+    }
+    try {
+      await again()
+      return true
+    } catch {
+      // Read again after the next wait.
+    }
+  }
+  return false
+}
+
 // A record's writes as its page predicts them: its intent, the chain of
 // its predicted writes, why the record is the one read last again, by
 // the write that did not stand, the writes made on it, counted, and
@@ -82,11 +100,13 @@ export class RecordState {
   #from = new Map<string, unknown>()
   // The part as its last predicted write intended it, by its address.
   #left = new Map<string, unknown>()
-  // Reads the record again.
-  #again: () => Promise<unknown>
+  // Binds, as a write is made, how to read again the record read now.
+  #again: () => () => Promise<unknown>
 
-  // `again` reads the record again, as a write that did not stand asks.
-  constructor(read: () => Read[] | undefined, again: () => Promise<unknown>) {
+  // `again` binds how to read again the record read now, as a write that
+  // did not stand asks: bound as the write is made, it reads that record
+  // even where the page has moved to another.
+  constructor(read: () => Read[] | undefined, again: () => () => Promise<unknown>) {
     this.#read = read
     this.#again = again
   }
@@ -177,6 +197,9 @@ export class RecordState {
       this.#left.set(part.at, value)
       const made = ++held.made
       held.reread = false
+      // How to read again the record this write is made on, bound now, so
+      // a page moved to another record meanwhile reads this one.
+      const again = this.#again()
       const { posting, finish } = held.chain.next(action)
       return {
         intent: held.intent,
@@ -185,13 +208,11 @@ export class RecordState {
         finish: async (answer) => {
           await finish(answer)
           if (!took(answer) && held.made === made) {
-            void this.#again()
-              .catch(() => {})
-              .then(() => {
-                if (held.made === made) {
-                  held.reread = true
-                }
-              })
+            void reread(again).then((read) => {
+              if (read && held.made === made) {
+                held.reread = true
+              }
+            })
           }
         },
       }

@@ -9,6 +9,7 @@ import { contract } from './contract.ts'
 
 export { hire, hiring } from './writes.ts'
 export { employments, today, worker } from '../drivers/pg/worker.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // Hours a week, typed as a decimal, a comma or a point, sent in whole
 // minutes.

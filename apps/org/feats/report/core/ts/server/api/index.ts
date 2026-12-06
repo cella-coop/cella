@@ -12,6 +12,7 @@ import { bodied } from '../drivers/pg/body.ts'
 
 export { save, saveBody, saving } from './writes.ts'
 export { draw, report, reports } from '../drivers/pg/report.ts'
+export { against } from '../drivers/pg/replay.ts'
 export { chosen, spans, statement } from '../drivers/analytics/statement.ts'
 export { margins, threshold, watch } from '../drivers/analytics/margin.ts'
 export { federation } from '../drivers/analytics/federation.ts'

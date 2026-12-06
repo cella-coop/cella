@@ -236,6 +236,13 @@ series' numbering, a second void and an event on an invoice not there.
 `core/ts/_tests/against.test.ts` holds that the comparison names an
 invoice the replay misses, one it holds alone and a changed column.
 
+`core/ts/_tests/intended.test.ts` (`cella test slice invoice`): marking
+it sent dates the invoice a page shows sent on the day, its lines,
+payments and standing untouched and its currency its own; one already
+sent keeps its first day and a voided one stays unsent, as evolve keeps
+them; an issue, a payment, a void and a body's save are predicted by
+none.
+
 ## Handlers
 
 Each handler is also a write spec (`issuing`, `paying`, `voiding`) that a
@@ -295,8 +302,12 @@ its due day; its calendar places each on the day it is due; overdue reads the
 server's clock, a read no guard depends on. New issues one (`issue`) in a
 series the feat offers, to a name and the address billed. An invoice's
 page, its header's crumb its number, is titled by what it bills for,
-with whom it bills among its properties; it marks it sent (`send`) and
-links its PDF. It is laid out as `panels`
+with whom it bills among its properties; it marks it sent (`send`),
+whose result the page shows at once, dated the day the page read it,
+predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+reads the invoice again; refused, the invoice returns as read. It links
+its PDF. It is laid out as `panels`
 ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
 it opens on its Lines, its lines with their net, VAT and total ruled off
 under them, then its Payments, what was paid and is owed, its standing

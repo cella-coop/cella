@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -175,6 +175,28 @@ keeps, folded after it (`cella.fold_erasures`), drop the commitments to
 their contact data and their core person's contact details and redact
 them, as the notary did.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes a contact from its
+domain events as its folds do: added under its id, of the kind, person
+and name its entry keeps, `company` where it names no kind, with the
+fields it names; updated and archived, the fields its entry names set
+and every other left as it was; erased, archived; each personal value
+as the commitment the log keeps, every commitment an entry made kept
+beside the one its column holds, as the fold keeps them, and an erasure
+of the contact's `contact` data taking them. It refuses what
+`contact.person_is_core` refuses, a person keeping a name, email or
+phone of their own or a company with no name, and an add of a contact
+there or an event on one not there. Its body, which a body's save folds
+apart, and its circle, the assembly's, it leaves out. It replays a log
+from the contacts its founding carried, and every e2e scenario folded
+holds it equal to `contact.contact`, row for row, each commitment as the
+fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice contact`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+contacts; `core/ts/_tests/against.test.ts` holds that the comparison
+names a contact the replay misses, one it holds alone and a changed
+column.
+
 ## Handlers
 
 `add`, `update` and `archive` (confluent) set the given fields from a
@@ -244,10 +266,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the contact, its kinds and the client role's stages, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the contact, its kinds and the client role's stages, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Contacts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `add`, `update`, `archive` and `erase`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Client`, a contact's client role |
 | `client/api/views/` | app | the `contacts` collection the shell mounts; `./app` |

@@ -38,6 +38,6 @@
   </Section>
 {:else}
   <Section title="Effects of the close">
-    <Note text={data.closed ? 'Its close carried no effects.' : 'Its effects are carried at its close.'} />
+    <Note text={data.closed && data.cutoff !== null ? 'Its close carried no effects.' : 'Its effects are carried at its close.'} />
   </Section>
 {/if}

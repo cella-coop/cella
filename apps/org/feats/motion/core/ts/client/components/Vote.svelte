@@ -55,11 +55,20 @@
   const tone = (s: Stance) => (mine && mine.stance !== s ? 'quiet' : buttonTone(s))
   const word = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
-  const state = $derived(closed ? (data.tally.passes ? 'passed' : 'rejected') : 'open')
+  // Counted once its close stands, its cutoff the close's receipt, which a
+  // close shown at once, its day predicted, has none of yet: the stances
+  // its cutoff fixes, its roll and its quorum are the server's to count,
+  // so until it stands the panel draws no state, never passed or rejected
+  // ahead of the count.
+  const counted = $derived(closed && data.cutoff !== null)
+  const state = $derived(counted ? (data.tally.passes ? ('passed' as const) : ('rejected' as const)) : closed ? null : ('open' as const))
   const by = $derived(data.terms.label.toLowerCase())
   // Where it stands, as the database computes it: passing or not while
   // open, passed or rejected once closed, short of its quorum if it is.
   const outcome = $derived.by(() => {
+    if (closed && !counted) {
+      return 'counted as its close stands'
+    }
     if (secret && !closed) {
       return 'sealed until the close'
     }
@@ -120,7 +129,7 @@
 <Panel
   title="Vote"
   icon={icons.Scales}
-  status={{ label: state, tone: stateTone(state) }}
+  status={state ? { label: state, tone: stateTone(state) } : null}
   meta="{closed ? 'Closed' : 'Closes'} {date(closed ? data.closed : data.deadline)}"
   help={why}
   actions={votes ? cast : undefined}

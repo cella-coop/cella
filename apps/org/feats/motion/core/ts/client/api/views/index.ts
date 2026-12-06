@@ -1,5 +1,6 @@
 import { lazy, icons, type App } from '@cella/org-ui'
 import { terms, type Motion, type Detail } from '../../../shared/models/motion.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Close = lazy(() => import('../../components/Close.svelte'))
@@ -70,6 +71,8 @@ export const app: App = {
         // The deliberation, under the Activity like any record's.
         comment: Discussion,
         actions: Close,
+        // Its close shows its result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

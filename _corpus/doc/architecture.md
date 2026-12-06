@@ -2031,9 +2031,9 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 ([the builder, built](#the-builder-built)). L4 is begun for it: its state
 is evolved from its domain events, and replay equality holds that
 evolve equal to its folds in every e2e scenario folded and its slice
-test ([replay equality](#replay-equality)); bill's, membership's and
-proposal's evolve, which their lifecycles step, are held so in every
-scenario too. L4 is done once evolve
+test ([replay equality](#replay-equality)); bill's, membership's,
+proposal's and task's evolve are held so in every scenario too, a
+lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. L1 to L3 are done for bill too: its package is laid
@@ -2076,10 +2076,13 @@ proposal's body and a membership's circle, a proposal's title as the
 fold writes it and its commitment as the fold applied it, and a
 member's shares only where no extender credited them: shares
 `returns:part:employ` credits (its fold calls `membership.fold_credit`)
-are that graft's to evolve, and no graft evolves yet. `cella test e2e`
+are that graft's to evolve, and no graft evolves yet. It replays tasks
+too, from the rows the founding carried, and compares each with
+`task.task`, every column but its body and its circle, its title as the
+fold writes it and its commitment as the fold applied it. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships or proposals than it folds to, naming each difference; the
+memberships, proposals or tasks than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

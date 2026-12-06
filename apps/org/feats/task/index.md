@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -178,6 +178,24 @@ comment's post, under the receipt its entry names, by its actor on its
 day, with the mentions it names, a reply reopening its root; and a
 resolve, setting the root resolved on the entry's day or reopening it.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes a task from its
+create, in the status its entry names, on the entry's day, its title as
+the commitment the log keeps; a move sets the status short of done and
+clears the completion day, a completion sets it done on the entry's
+day, keeping the first, and a change sets the priority or the due day
+its entry carries; an erasure of the task's profile data takes its
+title's commitment. Its lifecycle declares no moves, every open status
+reached from every other, so no step moves it; evolve refuses a move to
+done, as the table's CHECK refuses it, a create of a task there and an
+event on one not. Its circle, which no entry of its names, the
+assembly's where a create makes it, its body, which a body's save folds
+apart, and its comments, mentions and reactions, rows of
+their own, it leaves out. It replays a log from the tasks its founding
+carried, and every e2e scenario folded holds it equal to `task.task`,
+row for row ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The folds stay the authority: no write runs it.
+
 ## Shell
 
 The `tasks` collection opens as a board grouped by status, its columns
@@ -210,10 +228,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the task, its comments, its actions, its lifecycle and its rules; `./models` |
+| `shared/models/` | models | the task, its comments, its actions, its lifecycle, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Tasks` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `move`, `complete`, `change`, the spec `creating`, the body's save, and a comment's `post`, `resolve` and `react`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
 | `client/components/` | components | `Comments`, `Complete` and `Create` |
 | `client/api/views/` | app | the `tasks` collection the shell mounts; `./app` |
@@ -250,6 +268,17 @@ Yusuf's Inbox until he answers.
   resolving a reply, and a post naming otherwise than its row refused,
   naming the root; and a mention reading its person's name, and erased
   once their name is.
+- `core/ts/_tests/evolve.test.ts` (`cella test slice task`): a log
+  folded by task's folds and replayed by its evolve gives the same
+  tasks, row for row, each title's commitment as the fold applies it;
+  evolve refuses a move to done, as the CHECK does, a create of a task
+  there and an event on one not; replay starts from the tasks the
+  founding carried, and an erasure of a task's profile data takes its
+  title's commitment.
+- `core/ts/_tests/against.test.ts` (`cella test slice task`): the
+  replay comparison names a task the replay misses, one it holds and
+  the fold does not, a changed column and a changed title's
+  commitment, and none where the two agree.
 - In Chromium, Firefox and WebKit (`ts/_e2e/thread.test.ts`): Léa posts
   on a task of Web's, mentioning Thomas through the picker, and the
   mention waits in Thomas's Inbox; Thomas replies and it leaves; Léa

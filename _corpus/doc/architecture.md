@@ -2032,7 +2032,7 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 is evolved from its domain events, and replay equality holds that
 evolve equal to its folds in every e2e scenario folded and its slice
 test ([replay equality](#replay-equality)); bill's, membership's,
-proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's and account's evolve are held so in every
+proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's and returns' evolve are held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
@@ -2117,10 +2117,16 @@ through account's folds among them, comparing each with
 `account.account`, `account.period` and `account.terms`, every column
 but each one's body and circle and the values terms copy from their
 rule, a capital account's label as the fold writes it and its
-commitment as the fold applied it. `cella test e2e`
+commitment as the fold applied it; and the terms, distributions,
+shares and parts of a surplus, comparing each with `returns.terms`,
+`returns.distribution`, `returns.share` and `returns.part`, every
+column but each one's body and circle, the values terms copy from
+their rule and a distribution's basis, which they make, and a part's
+quantity and amount as the fold writes them and their commitments as
+the fold applied them. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions or accounts than it folds to, naming each difference; the
+memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts or distributions than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -295,6 +295,37 @@ that made them read pay and time the log keeps no value of; and a
 distribution on its entry's day, whose entry returns-transaction
 folds.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the terms, the
+distributions, their shares and the workers' parts from its domain
+events as its folds do: terms copied once from their rule, under the
+id its fold makes of it, adopted on the day the entry names; a year's
+split drafted from the surplus and the percents its entry keeps, in
+the currency it names, drafted again under the id and in the currency
+it was first drafted with while it is not approved, its shares
+replaced by those of a percent above nothing, each split from the
+surplus to the minor unit as `cella.allocate` splits it; a split
+approved on the entry's day with the parts its entry keeps, each
+quantity and amount as its commitment; and distributed on the entry's
+day. It refuses what the folds and triggers refuse, terms copied
+twice, a draft of a year approved, an approval on another day, a
+distribution distributed twice or before it is approved, a part made
+twice and a figure kept plain, and an event on a distribution not
+there, which the folds pass over. An erasure of a worker's `payroll`
+data takes their parts' commitments, as the fold takes them. The
+values terms copy from their rule, the year they govern from, the
+weights of pay, hours and equal parts, the part employed in capital
+and the rate of interest, are read from core policy's register, which
+no entry of this feat names and no evolve rebuilds, so it leaves them
+out, and with them a distribution's basis, which the terms governing
+its year make; and each record's body, which a body's save folds
+apart, and its circle, the assembly's. It replays a log from the rows
+its founding carried, and every e2e scenario folded holds it equal to
+`returns.terms`, `returns.distribution`, `returns.share` and
+`returns.part`, row for row, each commitment as the fold applied it
+(`core/ts/server/drivers/pg/replay.ts`, [replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The folds stay the authority.
+
 ## Handlers
 
 - `adopt` (ordered): copies the rule's values into terms by
@@ -336,7 +367,12 @@ of 0 %, and divides the whole of it; terms are copied from it, those that would 
 approved year are refused, and adopted terms never change.
 `core/ts/_tests/drafts.test.ts`: a split drafted under adopted
 terms whose shares make its surplus passes, a year with no terms,
-shares that miss 100 % and an approved split are refused. The e2e
+shares that miss 100 % and an approved split are refused.
+`core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
+and replayed by evolve gives the same rows, carried rows and an
+erasure folded by the SQL folds too; `core/ts/_tests/against.test.ts`:
+the comparison names a missing row, an extra one and a changed column.
+The e2e
 scenario `returns` adopts a rule of new terms and runs a second year, 2026, from
 its periods to its distribution with no fixture SQL.
 
@@ -396,10 +432,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions and its rules; `./models` |
+| `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Returns`, what its handlers need of storage |
 | `server/handlers/` | handlers | `adopt`, `draft`, `approve`, the `distributing` spec, and each body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its bodies' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Basis`, `Divides`, `Draft` and `Shares` |
 | `client/api/views/` | app | the `distributions`, `bases` and `statements` collections the shell mounts; `./app` |

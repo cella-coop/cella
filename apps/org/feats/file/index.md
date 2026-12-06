@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The files the coop keeps: its own papers, members' receipts, workers'
@@ -140,6 +140,33 @@ its class's part, its name and bytes as the commitments its entry keeps,
 the bytes' to their BLAKE3, written as erasure leaves them, its name
 `redacted` and its bytes null, since a folded scope opens no commitment.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the files from
+their domain events as these folds do: a file stored under the id its
+entry names, of its class and about its subject, with its type and
+size, uploaded by the entry's actor on its day, by an upload or by the
+store an attaching graft's entry carries (`expense:expense:capture`
+with a receipt, `expense-file:expense:attach`,
+`employment-file:worker:attach` and `file-membership:member:attach`),
+which a reader hands it as each graft's fold calls `file.fold_storing`;
+the coop's own file with its name and the bytes its entry keeps, a
+personal file's name and bytes as the commitments the log keeps, an
+erasure of its class about its subject taking them. It refuses a file
+stored twice, one of a class no part keeps and a personal file's name
+or bytes kept plain, as the folds and keys refuse them. A file's hash,
+which the database computes from its bytes, it leaves out, holding the
+bytes it is computed from, and so leaves to the fold the refusal of
+bytes hashing otherwise than their entry names; its circle, which no
+entry names and the fold leaves to its default, it leaves out too; and
+its body, which `file:body:save` folds apart, is the body's own and left
+out. It replays a log from the files its founding carried, and every
+e2e scenario folded holds it equal to `file.file`, row for row, each
+commitment as the fold applied it ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice file`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+a row the replay misses, one it holds alone and a changed column.
+
 ## Tests
 
 `core/ts/_tests/file.test.ts` (`cella test slice file`): a file is named
@@ -178,10 +205,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the file, its classes and their parts, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the file, its classes and their parts, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Files`, what its handlers need of storage |
 | `server/handlers/` | handlers | `upload` and `storing`, what the log commits to of a stored file, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |
 | `client/api/views/` | app | the `files` collection the shell mounts; `./app` |

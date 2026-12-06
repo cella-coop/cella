@@ -10,6 +10,8 @@
 // evolve equal, entry by entry and month by month, as every e2e scenario
 // folded holds its log (`_e2e/fold.ts`).
 
+import type { Detail, State } from './timesheet.ts'
+
 // An entry of the log, as evolve reads it.
 export interface Settled {
   n: number
@@ -281,4 +283,38 @@ export function replay(entries: Iterable<Settled>): Evolved {
     }
   }
   return state
+}
+
+// What a write of an entry's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the entry's month shown by `evolve`, the same evolve replay
+// equality holds equal to the folds, the month's standing and the
+// entry's read from its days as `timesheet.period`'s readers read them.
+// Its hours, billable hours and entries stay the page's. Null for a write
+// that makes no event of a month: a log, a body's save, and a
+// correction, whose minutes are personal and which evolve holds only as
+// their commitment, so its hours show once it settles; and null for what
+// evolve refuses from the month shown, an approval of a month open or
+// approved already and a submission of one approved, whose refusal the
+// write's answer brings. The server's guard still decides whether the
+// write may be made.
+export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
+  const sheet = s.sheet
+  const e = event({ n: 0, op: `timesheet:period:${action}`, actor: by.actor, date: by.day, payload: { member: sheet.member, month: sheet.month, circle: sheet.circle } })
+  if (!e || (e.type !== 'submitted' && e.type !== 'approved')) {
+    return null
+  }
+  const shown: Month = { circle: sheet.circle, member: sheet.member, month: sheet.month, submitted: sheet.submitted, approved: sheet.approved, approver: sheet.approver }
+  let next: Month | undefined
+  try {
+    next = evolve({ entries: new Map(), months: new Map([[key(shown), shown]]) }, e).months.get(key(shown))
+  } catch {
+    return null
+  }
+  if (!next) {
+    return null
+  }
+  const state: State = next.approved ? 'approved' : next.submitted ? 'submitted' : 'open'
+  return { ...s, state, sheet: { ...sheet, submitted: next.submitted, approved: next.approved, approver: next.approver, state } }
 }

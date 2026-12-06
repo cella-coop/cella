@@ -1,5 +1,6 @@
 import { lazy, date, icons, type App } from '@cella/org-ui'
 import { stateTone, type Detail, type Entry, type Listed } from '../../../shared/models/timesheet.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -50,6 +51,8 @@ export const app: App = {
         body: Body,
         blocks: [Period],
         actions: Sheet,
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

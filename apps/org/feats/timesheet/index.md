@@ -235,7 +235,8 @@ no tab; in its
 header, it lets its worker correct the entry's hours down while the month is not approved,
 and submits the entry's month, its circle's, while open or approves it
 once submitted, whose result the page shows at once, its month's
-standing, day and approver, predicted by its evolve (`intended`,
+standing and the day it was submitted or approved (the approver is
+predicted too, but the page does not draw it), predicted by its evolve (`intended`,
 [immediate intent](../../core/ui/index.md#immediate-intent)) until the
 write's answer reads the entry again; refused, the entry returns as
 read. A correction's hours are personal, which evolve holds only as

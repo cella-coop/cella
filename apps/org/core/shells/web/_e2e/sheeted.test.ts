@@ -40,7 +40,12 @@ const logged = async (member: string) =>
   (await one<{ n: number }>("SELECT count(*)::int AS n FROM cella.log WHERE form->>'member' = $1 AND op LIKE 'timesheet:period:%'", [member])).n
 
 // The server's day: October is over, so its months may be approved.
+// The browser's is pinned six weeks later, so a date the page predicts
+// is told apart from the browser's own day whenever the test runs.
 const clock = '2026-11-03'
+const browserDay = new Date('2026-12-15T12:00:00Z')
+// How the page draws the coop's day.
+const coopDay = /\b3\b.*\bNov|\bNov\b.*\b3\b/
 
 before(async () => {
   await su.connect()
@@ -57,6 +62,7 @@ after(async () => {
 async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string, write: string): Promise<{ page: Page; release: () => void; errors: string[]; posts: string[]; answers: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
   contexts.push(context)
+  await context.clock.setFixedTime(browserDay)
   await signIn(context, base, actor)
   const page = await context.newPage()
   const errors: string[] = []
@@ -90,6 +96,11 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
 }
 
 const form = (page: Page, write: string) => page.locator(`form[data-write="${write}"]`)
+// The month's panel: its standing and a figure of it, as drawn.
+const panel = (page: Page) => page.locator('aside[data-panel^="timesheet"]')
+const standing = (page: Page, state: string) => panel(page).getByText(state, { exact: true }).waitFor({ timeout: 2_000 })
+const figure = async (page: Page, label: string) =>
+  ((await panel(page).locator('.stat').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) }).locator('dd').textContent({ timeout: 2_000 })) ?? '').trim()
 const press = (page: Page, write: string) => form(page, write).locator('button[type="submit"]').click()
 // The header's writes, pending while the record's write waits.
 const waiting = (page: Page) => page.locator('[data-run][aria-busy="true"]')
@@ -123,6 +134,8 @@ eachBrowser((engine, launch) => {
       await press(own.page, 'submit')
       await form(own.page, 'approve').waitFor({ timeout: 2_000 })
       assert.equal(await form(own.page, 'submit').count(), 0, `${engine}: Submit gives way to Approve at once`)
+      await standing(own.page, 'submitted')
+      assert.match(await figure(own.page, 'Submitted'), coopDay, `${engine}: the month reads submitted at once, on the coop's day the page read`)
       assert.equal(await logged(worker), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(own.posts, () => true), `${engine}: the submission's post left the browser`)
       assert.equal((await month(worker)).submitted, null, `${engine}: before the server has it`)
@@ -140,6 +153,8 @@ eachBrowser((engine, launch) => {
       const submitted = await logged(worker)
       await press(hers.page, 'approve')
       await form(hers.page, 'approve').waitFor({ state: 'detached', timeout: 2_000 })
+      await standing(hers.page, 'approved')
+      assert.match(await figure(hers.page, 'Approved'), coopDay, `${engine}: the month reads approved at once, on the coop's day the page read`)
       assert.equal(await logged(worker), submitted, `${engine}: nothing reached the log yet`)
       assert.equal((await month(worker)).approved, null, `${engine}: before the server has it`)
       hers.release()

@@ -1,16 +1,24 @@
 // A motion's Close motion shows its result at once, in every browser, on a
 // seeded Lanterne through the dev server (architecture.md, "Immediate
-// intent"). Camille puts a motion to the assembly, six of its members
-// consent to it, and once its deadline has passed she presses Close motion
-// on its page while the page's posts are held back: its Vote panel reads
-// it closed at once, on the coop's day the page read, the browser's clock
-// pinned a month apart, Close motion and the stances gone and the header
-// pending, before anything reaches the server; and it names no state,
-// passed or rejected being the server's to count, its outcome counted as
-// its close stands. Let through, it settles: the header idle again, the
-// motion closed on that same day and passed, as the server counted it,
-// with no mark. The browser predicts by motion's own evolve; the guard
-// decides on the server. Run by `cella test e2e closing`.
+// intent"). Camille puts two motions to the assembly, six of its members
+// consenting to each; once their deadline has passed, she presses Close
+// motion on the first while its posts are held back, and Thomas, also
+// seated, closes it first, settled directly. Let through, her predicted
+// close is refused by the guard that keeps a closed motion closed
+// (`motion.stays_closed`), which never reaches the log; but Thomas's
+// close, settled while hers flew, was read then too, so once hers ends
+// the page draws that settled close, confirmed, never the stale open it
+// predicted over (7545c480c): the log has the last word, and the screen
+// never hides what it already decided. On the second motion, closed by
+// no one else, her Close motion predicts it closed at once, on the
+// coop's day the page read, the browser's clock pinned a month apart,
+// Close motion and the stances gone and the header pending, before
+// anything reaches the server; and it names no state, passed or rejected
+// being the server's to count, its outcome counted as its close stands.
+// Let through, it settles: the header idle again, the motion closed on
+// that same day and passed, as the server counted it, with no mark. The
+// browser predicts by motion's own evolve; the guard decides on the
+// server. Run by `cella test e2e closing`.
 // covers: motion membership-motion
 
 import { after, before, test } from 'node:test'
@@ -18,7 +26,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { propose } from '@cella/org-graft-membership-motion/api'
-import { vote } from '@cella/org-motion/api'
+import { close, vote } from '@cella/org-motion/api'
 import type { Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
@@ -58,6 +66,10 @@ async function on(date: string) {
 // A motion for each browser, put by Camille and consented to by six of the
 // assembly's ten, its deadline passed by the day it is closed.
 const motions = new Map<string, string>()
+// A second motion for each browser, consented to the same way, left for
+// another member of the assembly to close first: Close motion's refusal,
+// the guard's to decide, never the browser's.
+const doomed = new Map<string, string>()
 const engines = ['chromium', 'firefox', 'webkit']
 
 before(async () => {
@@ -69,6 +81,11 @@ before(async () => {
       settled(await vote({ motion, member: m, stance: 'consent' }, as(m)))
     }
     motions.set(engine, motion)
+    const { motion: other } = settled(await propose({ circle: 'ag', title: `Repaint the fence, ${engine}`, procedure: 'consent', deadline, body: 'In blue.', actions: [] }, as(camille))) as { motion: string }
+    for (const m of supporters) {
+      settled(await vote({ motion: other, member: m, stance: 'consent' }, as(m)))
+    }
+    doomed.set(engine, other)
   }
   await on(clock)
 })
@@ -81,7 +98,7 @@ after(async () => {
 
 // The motion's page as `actor` sees it, every post it makes held back
 // until `release` lets them through.
-async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[]; posts: string[] }> {
+async function opened(browser: Browser, contexts: BrowserContext[], base: string, actor: string, id: string): Promise<{ page: Page; release: () => void; errors: string[]; posts: string[]; answers: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
   contexts.push(context)
   await context.clock.setFixedTime(browserDay)
@@ -89,11 +106,19 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
-  // Every post of a form's write the page sends, as it leaves the browser.
+  // Every post of a form's write the page sends, as it leaves the browser,
+  // and each post's answer as the server gave it, which names the write
+  // it answers.
   const posts: string[] = []
+  const answers: string[] = []
   page.on('request', (r) => {
     if (r.method() === 'POST' && /\/write$/.test(new URL(r.url()).pathname)) {
       posts.push(decodeURIComponent(r.url()))
+    }
+  })
+  page.on('response', async (r) => {
+    if (r.request().method() === 'POST') {
+      answers.push(await r.text().catch((e: Error) => `unread: ${e.message}`))
     }
   })
   await page.goto(`${base}/motions/${id}`)
@@ -107,7 +132,7 @@ async function opened(browser: Browser, contexts: BrowserContext[], base: string
     }
     await route.continue()
   })
-  return { page, release, errors, posts }
+  return { page, release, errors, posts, answers }
 }
 
 const form = (page: Page, write: string) => page.locator(`form[data-write="${write}"]`)
@@ -122,15 +147,71 @@ const until = async (list: string[]) => {
   }
   return list.length > 0
 }
+// Until `some` of `list` passes, or two seconds pass.
+const untilSome = async (list: string[], some: (s: string) => boolean) => {
+  for (let i = 0; i < 20 && !list.some(some); i++) {
+    await new Promise((done) => setTimeout(done, 100))
+  }
+  return list.some(some)
+}
 const coopDay = /\bClosed\b.*(\b24\b.*\bOct|\bOct\b.*\b24\b)/
 
+// Thomas closing a doomed motion first, one write at a time, as the
+// browsers close theirs side by side over one connection.
+let closing: Promise<unknown> = Promise.resolve()
+const closedFirst = (motion: string): Promise<void> => {
+  const made = closing.then(async () => settled(await close({ motion }, as(at('thomas')))))
+  closing = made.catch(() => {})
+  return made.then(() => undefined)
+}
+
 eachBrowser((engine, launch) => {
-  test(`${engine}: Close motion shows the motion closed at once, on the coop's day, naming no state until the server counts it passed`, async () => {
+  test(`${engine}: Close motion shows the motion closed at once, on the coop's day, naming no state until the server counts it passed; refused by one closed first, it draws that settled close`, async () => {
     const id = motions.get(engine) ?? ''
     const browser = await launch()
     const dev = await serve()
     const contexts: BrowserContext[] = []
     try {
+      // Close motion predicted on a second motion, Thomas closing it
+      // first, settled directly before her held post is let through: the
+      // guard's `stays_closed` refuses it, writing nothing, the browser
+      // never judging who may close a motion, the guard's alone to decide.
+      const doomedId = doomed.get(engine) ?? ''
+      const his = await opened(browser, contexts, dev.base, camille, doomedId)
+      assert.match(await head(his.page), /\bopen\b/, `${engine}: open as read`)
+      const beforeClose = await logged(doomedId)
+      await form(his.page, 'close').locator('button[type="submit"]').click()
+      await form(his.page, 'close').waitFor({ state: 'detached', timeout: 2_000 })
+      await waiting(his.page).waitFor({ state: 'attached', timeout: 2_000 })
+      const doomedPredicted = await head(his.page)
+      assert.match(doomedPredicted, coopDay, `${engine}: closed at once on the coop's day predicted: ${doomedPredicted}`)
+      assert.equal(await closedOn(doomedId), null, `${engine}: before the server has it`)
+      assert.ok(await until(his.posts), `${engine}: the close's post left the browser`)
+      await closedFirst(doomedId)
+      assert.equal(await closedOn(doomedId), clock, `${engine}: closed by another member first`)
+      assert.equal(await logged(doomedId), beforeClose + 1, `${engine}: Thomas's close settled, one more entry`)
+      his.release()
+      // Her close is refused by the guard, which wrote nothing more: only
+      // Thomas's settled close joined the log.
+      assert.ok(await untilSome(his.answers, (a) => new RegExp(`${doomedId} closed on ${clock}`).test(a)), `${engine}: the post answered was the close, refused by the guard that keeps a closed motion closed: ${his.answers.join(' | ')}`)
+      assert.equal(his.posts.length, 1, `${engine}: no further post left the browser`)
+      assert.equal(await logged(doomedId), beforeClose + 1, `${engine}: her refused close wrote nothing; only Thomas's settled`)
+      // Thomas's close was read while hers flew, so once hers ends the
+      // page draws that settled close, confirmed, never the stale open
+      // it predicted over (7545c480c): the screen never hides what the
+      // log already decided.
+      let doomedStood = await head(his.page)
+      for (let i = 0; i < 50 && !/\bpassed\b/.test(doomedStood); i++) {
+        await new Promise((done) => setTimeout(done, 100))
+        doomedStood = await head(his.page)
+      }
+      assert.match(doomedStood, coopDay, `${engine}: drawn closed on the coop's day Thomas closed it, ${clock}: ${doomedStood}`)
+      assert.match(doomedStood, /\bpassed\b/, `${engine}: the server counted it passed: ${doomedStood}`)
+      assert.equal(await form(his.page, 'close').count(), 0, `${engine}: closed, by Thomas, the close form is gone`)
+      assert.equal(await form(his.page, 'vote').count(), 0, `${engine}: closed, no stance is taken`)
+      assert.equal(await his.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: the mark is superseded once the settled close is read`)
+      assert.deepEqual(his.errors, [], `${engine}: Camille's page threw nothing`)
+
       const hers = await opened(browser, contexts, dev.base, camille, id)
       assert.match(await head(hers.page), /\bopen\b/, `${engine}: open as read`)
       const before = await logged(id)
@@ -152,8 +233,11 @@ eachBrowser((engine, launch) => {
       }
       assert.equal(await closedOn(id), clock, `${engine}: the write settled on the coop's day`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
-      // The record read again once the write stands: its state drawn as the
-      // server counted it.
+      // The record read again once the write stands: its state drawn as
+      // the server counted it. Tightening this to a single read right
+      // after `waiting` detaches (as 7545c480c would suggest) flaked here
+      // in practice: the vote tally's own re-render lags the header by a
+      // beat, so the old bounded wait stays.
       let stood = await head(hers.page)
       for (let i = 0; i < 100 && !/\bpassed\b/.test(stood); i++) {
         await new Promise((done) => setTimeout(done, 100))

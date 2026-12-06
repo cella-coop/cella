@@ -163,14 +163,16 @@ eachBrowser((engine, launch) => {
       }
       assert.equal(await approvedOn(month), clock, `${engine}: the write settled on the coop's day`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
-      // The page reads the record again once the answer is in; its Run
-      // badge may read the run as last read for a moment before it does.
-      // It stands once it reads approved three times in a row, 100 ms apart.
-      for (let i = 0, kept = 0; i < 50 && kept < 3; i++) {
-        kept = (await stands(hers.page)) === 'approved' ? kept + 1 : 0
+      // The settled run is drawn as it left the record once the header
+      // goes idle again, with no flick back to the read before it
+      // (7545c480c); a bounded wait for the re-read to reach the page is
+      // still needed, but not a run of them.
+      let stood = await stands(hers.page)
+      for (let i = 0; i < 50 && stood !== 'approved'; i++) {
         await new Promise((done) => setTimeout(done, 100))
+        stood = await stands(hers.page)
       }
-      assert.equal(await stands(hers.page), 'approved', `${engine}: settled, the run approved`)
+      assert.equal(stood, 'approved', `${engine}: settled, the run approved`)
       assert.equal(await approval(hers.page), predicted, `${engine}: settled, approved on the day predicted, the coop's ${clock}, not the browser's`)
       assert.equal(await approvedDay(hers.page), clock, `${engine}: settled, approved on the coop's day`)
       assert.equal(await form(hers.page, 'approve').count(), 0, `${engine}: the server's run stands where the prediction was`)

@@ -9,6 +9,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, approving, generate, generating, pay, paying, saveBody, timing } from './writes.ts'
 export { next, payslip, payslips } from '../drivers/pg/payslip.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The run a form names, `YYYY-MM`, or the run of the payslip a page shows.
 export function run(form: Form, id: string | undefined): Run {

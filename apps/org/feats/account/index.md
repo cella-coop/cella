@@ -378,6 +378,15 @@ rows; `core/ts/_tests/against.test.ts` holds that the comparison names
 an account the replay misses, a period and terms it holds alone and a
 changed column.
 
+`core/ts/_tests/intended.test.ts` (`cella test slice account`): closing
+a month dates the period a page shows closed on the day, its month as
+read; a period closed already is predicted none, as evolve refuses a
+second close; an opening, a body's save, an adoption and a freeze are
+predicted by none, and a close by anyone is predicted still, the guard
+deciding on the server. The e2e scenario `closed` presses Close the
+month on a period's page and finds it closed at once, on the coop's
+day, and the settled period closed on that same day.
+
 ## Handlers
 
 - `open` (ordered): makes the period's row, or keeps it as it is;
@@ -438,7 +447,15 @@ A capital account, one with a holder, reads for its holder and for whoever holds
 
 The `accounts` collection, the chart by code; `periods`, the latest month
 first, its New form opening the month after the latest, and a period's
-page closing it; `terms`, the statutes' capital
+page closing it, its Close the month showing its result at once: the
+period closed on the day the page read it, its State closed and its
+Closed on that day, predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)), until the write's
+answer reads the period again; refused, the period returns as read.
+A close predicts only what evolve decides from its event, the period's
+closed day: the entries and balances its panels sum, which no evolve
+of this feat holds, are the server's, read again once it stands. The New form's Open {month} makes a period, no record a page
+shows, so it shows once it settles; `terms`, the statutes' capital
 clauses, the latest first, governing, to apply or replaced, titled
 Capital, a terms' page its header's crumb its id. The financial
 statements are the `report` feat's, drawn in the rubrics and over the

@@ -47,10 +47,12 @@ interface Held {
 // The record a page shows as its forms' writes intend it (immediate
 // intent): one intent per record, by its address, made the first time a
 // form's write to it is predicted, from the record as read. While a write
-// is under way the page draws the record intended; otherwise the record
-// as read, so the settled entry replaces the prediction as the write's
-// answer reads the record again. Its predicted writes are a chain
-// (`Chain`): one is sent only once every write made before it stood;
+// is under way the page draws the record intended; once its writes have
+// ended, what they left, while the record is still the read they were
+// made on; otherwise the record as read, so the settled entry replaces
+// the prediction as the write's answer reads the record again. Its
+// predicted writes are a chain (`Chain`): one is sent only once every
+// write made before it stood;
 // one that did not takes the writes after it with it, and the record,
 // the one read last again, says why by that write's form.
 // Each part of the record, the owner's and each extension's, holds an
@@ -110,8 +112,10 @@ export class RecordState {
   // `finish`, which its answer is handed to. Null where no part's page
   // predicts such a write or no record is read yet. Idle, the intent takes
   // the part read now as confirmed, which another writer may have moved
-  // since. The write is `actor`'s, on the scope's day the part was read
-  // on, the browser's where the read gives none.
+  // since, unless it is the read the last write was made on: the value
+  // that write left stays confirmed until a new read comes. The write is
+  // `actor`'s, on the scope's day the part was read on, the browser's
+  // where the read gives none.
   intends(
     action: string,
     actor: string,
@@ -122,7 +126,9 @@ export class RecordState {
         continue
       }
       const held = this.#hold(part)
-      if (!held.intent.writing) {
+      // A new read is confirmed; the read the last write was made on is
+      // not, since the value that write left, kept as confirmed, is newer.
+      if (!held.intent.writing && part.item !== this.#from.get(part.at)) {
         held.intent.intent.confirm(part.item)
       }
       this.#from.set(part.at, part.item)

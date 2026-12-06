@@ -7,7 +7,8 @@
 // for it is dropped; another record's address holds nothing of this one;
 // a predicted write is dated by the scope's day its part was read on;
 // a write that stood is drawn as it left the record until the record is
-// read again, and one that did not as the read before it.
+// read again, and one that did not as the record before it, which a
+// write that stood earlier left.
 // Run by `cella test slice ui`.
 
 import { test } from 'node:test'
@@ -199,4 +200,22 @@ test('a write that did not stand is drawn as the read before it', async () => {
   w.wire.answer(refused('not a member'))
   await w.done
   assert.deepEqual(record.shown(parts[1].at, read), read, 'the record as read last, not the prediction')
+})
+
+test('a write refused after one that stood, before the record is read again, returns the record to what the first left', async () => {
+  const { parts, record } = page()
+  const read = parts[1].item
+  // Withdraw, then Rejoin, both predicted over membership's own data.
+  parts[1].intends = (action: string, data: Member) =>
+    action === 'withdraw' && data.status === 'active' ? { status: 'exited' } : action === 'rejoin' && data.status === 'exited' ? { status: 'active' } : null
+  const w = predict(record, 'withdraw')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  const r = predict(record, 'rejoin')
+  assert.deepEqual(r.value, { status: 'active' }, 'predicted from what Withdraw left')
+  await tick()
+  r.wire.answer(refused('not now'))
+  await r.done
+  assert.deepEqual(record.shown(parts[1].at, read), { status: 'exited' }, 'what Withdraw left, never the read before it')
 })

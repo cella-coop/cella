@@ -5,4 +5,5 @@ export { propose, proposing, vote, post, close, closing, adopt, adopting, end, e
 export { motion, motions, kinds, procedures, summaries, authors } from '../drivers/pg/motion.ts'
 export * as forms from './forms.ts'
 export { slice } from './slice.ts'
+export { against } from '../drivers/pg/replay.ts'
 export * as circles from './circles.ts'

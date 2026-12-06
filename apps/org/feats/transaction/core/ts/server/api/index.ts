@@ -8,6 +8,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { adjust, adjusting, codes, logged, pay, paying, post, posting, record, saveBody } from './writes.ts'
 export { entry, journal } from '../drivers/pg/journal.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The journal, as the shell's transactions. Posting through the shell is
 // not offered yet: the pilot's entries come from invoices, through the

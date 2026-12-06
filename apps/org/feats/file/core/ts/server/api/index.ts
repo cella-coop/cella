@@ -10,6 +10,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 export { committed, request, saveBody, storing, upload, uploading } from './writes.ts'
 export { content, file, files } from '../drivers/pg/file.ts'
 export * as forms from './forms.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The files the coop keeps, each one's bytes for whoever may open them,
 // and a file of the coop's own uploaded from the collection's page.

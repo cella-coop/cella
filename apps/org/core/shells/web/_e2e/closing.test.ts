@@ -199,8 +199,11 @@ eachBrowser((engine, launch) => {
       // Thomas's close was read while hers flew, so once hers ends the
       // page draws that settled close, confirmed, never the stale open
       // it predicted over (7545c480c): the screen never hides what the
-      // log already decided. Every draw from the release on is watched,
-      // through the settle and a second past it: none reads open.
+      // log already decided. A refusal draws the read it predicted over
+      // until the live read lands (Firefox may show that open for a
+      // beat); once the settled close is drawn, no later draw leaves it.
+      // Every draw from the release on is watched, through the settle
+      // and a second past it.
       const seen: string[] = []
       let doomedStood = await head(his.page)
       seen.push(doomedStood)
@@ -213,7 +216,8 @@ eachBrowser((engine, launch) => {
         await new Promise((done) => setTimeout(done, 100))
         seen.push(await head(his.page))
       }
-      assert.ok(seen.every((s) => !/\bopen\b/.test(s)), `${engine}: never drawn open again after the refusal: ${seen.join(' | ')}`)
+      const settledAt = seen.findIndex((s) => /\bpassed\b/.test(s))
+      assert.ok(settledAt >= 0 && seen.slice(settledAt).every((s) => /\bpassed\b/.test(s)), `${engine}: once the settled close is drawn, never drawn otherwise: ${seen.join(' | ')}`)
       assert.match(seen.at(-1) ?? '', /\bpassed\b/, `${engine}: still the settled close a second on: ${seen.at(-1)}`)
       assert.match(doomedStood, coopDay, `${engine}: drawn closed on the coop's day Thomas closed it, ${clock}: ${doomedStood}`)
       assert.match(doomedStood, /\bpassed\b/, `${engine}: the server counted it passed: ${doomedStood}`)

@@ -126,12 +126,18 @@ export class RecordState {
         continue
       }
       const held = this.#hold(part)
-      // A new read is confirmed; the read the last write was made on is
-      // not, since the value that write left, kept as confirmed, is newer.
-      if (!held.intent.writing && part.item !== this.#from.get(part.at)) {
-        held.intent.intent.confirm(part.item)
+      // A write made idle starts from the part read now: a new read is
+      // confirmed, but not the read the last writes were made on, since
+      // the value they left, kept as confirmed, is newer; and it is the
+      // read the page draws the intent over once these writes end. A write
+      // made while others fly leaves both, so a read that came meanwhile
+      // is drawn once they end, as any new read is.
+      if (!held.intent.writing) {
+        if (part.item !== this.#from.get(part.at)) {
+          held.intent.intent.confirm(part.item)
+        }
+        this.#from.set(part.at, part.item)
       }
-      this.#from.set(part.at, part.item)
       return { intent: held.intent, value, ...held.chain.next(action) }
     }
     return null

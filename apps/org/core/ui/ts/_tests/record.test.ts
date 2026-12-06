@@ -13,7 +13,8 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { failed, took, type Answer } from '../src/post.ts'
+import { failed, lost, took, type Answer } from '../src/post.ts'
+import { written } from '../src/models/intent.ts'
 
 // The runes as plain values: the chain is what is tested, not what draws it.
 Object.assign(globalThis, { $state: Object.assign(<T>(v: T) => v, { raw: <T>(v: T) => v }) })
@@ -218,4 +219,59 @@ test('a write refused after one that stood, before the record is read again, ret
   r.wire.answer(refused('not now'))
   await r.done
   assert.deepEqual(record.shown(parts[1].at, read), { status: 'exited' }, 'what Withdraw left, never the read before it')
+})
+
+// A predicted write made as the kit's write path makes one (`written`):
+// one write per element at a time, a newer one waiting for the one in
+// flight, its post guarded by the chain.
+function write(record: InstanceType<typeof RecordState>, action: string) {
+  const p = record.intends(action, 'ines@example')
+  assert.ok(p, `${action} is predicted`)
+  const wire = post()
+  const done = written(p.intent.intent, p.value, p.posting(wire.run), (a: Answer) => (took(a) ? null : 'refused'), () => lost(), () => lost(), () => false).then(async ({ answer }) => {
+    await p.finish(answer)
+    return answer
+  })
+  return { value: p.value, wire, done }
+}
+
+// Withdraw, then Rejoin, both predicted over membership's own data.
+const rejoining = (parts: ReturnType<typeof page>['parts']) => {
+  parts[1].intends = (action: string, data: Member) =>
+    action === 'withdraw' && data.status === 'active' ? { status: 'exited' } : action === 'rejoin' && data.status === 'exited' ? { status: 'active' } : null
+}
+
+test('through the write path: a write refused after one that stood, before the record is read again, returns to what the first left', async () => {
+  const { parts, record } = page()
+  rejoining(parts)
+  const read = parts[1].item
+  const w = write(record, 'withdraw')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  const r = write(record, 'rejoin')
+  await tick()
+  r.wire.answer(refused('not now'))
+  await r.done
+  assert.deepEqual(record.shown(parts[1].at, read), { status: 'exited' }, 'what Withdraw left, never the read before it')
+})
+
+test('through the write path: a read that came while writes flew is drawn once they end, whatever they predicted', async () => {
+  const { parts, record } = page()
+  rejoining(parts)
+  const w = write(record, 'withdraw')
+  await tick()
+  // The record read again while Withdraw flies: the server's, newer.
+  const fresh = { status: 'exited', since: '2026-10-24' } as Member
+  parts[1].item = fresh
+  const r = write(record, 'rejoin')
+  assert.deepEqual(r.value, { status: 'active' }, 'predicted from what Withdraw intends')
+  w.wire.answer(stood)
+  await w.done
+  await tick()
+  await tick()
+  r.wire.answer(refused('not now'))
+  await r.done
+  assert.equal(record.writing(), false)
+  assert.equal(record.shown(parts[1].at, fresh), fresh, 'the read that came meanwhile, never a prediction over it')
 })

@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -366,6 +366,33 @@ does not hold; an adoption records it from the base it
 names; a generation writes, in its order, the update where the draft
 changed, the version and its adoption, as the entry carries them.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the document
+feat's state from its domain events as its folds do: a document started
+under its id, with its title, in its circle, and its opening update, by
+its create or by the creation a meeting's minute entry carries; an
+update appended, a version saved, a comment made, an adoption and a
+generation under the numbers, and with the bytes, snapshot, frontier
+and version vector, its entry names, on its day, each in its
+document's circle; the draft's embeds as the last entry restating them
+left them; a comment's text as the commitment the log keeps, an
+erasure of its author's `profile` data taking it. It refuses a document
+started twice, an update, version or adoption of one not there, a
+version or number taken, a comment on a version not there and a
+generation of a document not generated, as the folds and keys refuse
+them. A version's canonical form, hash and plain text, which the
+database computes from its snapshot, it leaves out, holding the snapshot
+they are computed from, and so it leaves to the folds the refusals that
+read them: a snapshot hashing otherwise than its entry, an update
+digesting otherwise and a quote the version does not hold. It replays a
+log from the rows its founding carried, a generated document among
+them, and every e2e scenario folded holds it equal to `document.*`,
+row for row, each commitment as the fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice document`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+a row the replay misses, one it holds alone and a changed column.
+
 ## Shell
 
 The `documents` collection, with a New form starting an empty document
@@ -480,10 +507,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the document, its versions, comments and adoptions, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
+| `shared/models/` | models | the document, its versions, comments and adoptions, its domain events and their evolve, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
 | `server/ports/` | interfaces | `Documents`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `edit`, `version`, `comment`, `adopt` and `generate`, with `creating` and `generating`, each handed its port, and the draft merged, read and held through it |
-| `server/drivers/pg/` | drivers | the `Documents` port over `document.*`, its reads of documents and versions, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Documents` port over `document.*`, its reads of documents and versions, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes and the draft's readers bound to the pg driver, the live relay and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `useDraft` and `useQuote`, and the lazy loading of the editor |
 | `client/components/` | components | the draft and its live editor, the New form, the New version dialog, the comment box and the version history |

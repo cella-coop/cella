@@ -1,3 +1,5 @@
+import type { Payslip, State } from './payslip.ts'
+
 // A pay run's state evolved from its domain events (architecture.md,
 // "Replay equality"): a run prepared by its generation with a payslip
 // for each member its figures name, each figure as its commitment, then
@@ -223,4 +225,35 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
     }
   }
   return state
+}
+
+// What a write of a payslip's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log for the payslip's month, by `actor` on `day`, read as
+// `event` reads it and applied to its run by `evolve`, the same evolve
+// replay equality holds equal to the folds: an approval dates the run
+// approved on the day by its actor, a payment dates it paid; where its
+// run stands reads its days as the payslip's read does, paid once paid,
+// approved once approved. Its figures, hours and member stay the page's,
+// as do the run's other payslips, which the page does not show. Null for
+// a body's save, which makes no event of a run, and for a write evolve
+// refuses from the run shown, an approval of one approved or a payment of
+// one not approved or paid, whose refusal the write's answer brings. The
+// server's guard still decides whether the write may be made.
+const stands = (r: Pick<Evolved, 'approved' | 'paid'>): State => (r.paid ? 'paid' : r.approved ? 'approved' : 'prepared')
+
+export function intended(action: string, s: Payslip, by: { actor: string; day: string }): Payslip | null {
+  const e = event({ n: 0, op: `payslip:run:${action}`, actor: by.actor, date: by.day, payload: { month: s.month } }, s.currency)
+  if (!e || e.type === 'generated') {
+    return null
+  }
+  const run: Evolved = { month: s.month, generated: s.generated, approved: s.approved, approver: s.approver, paid: s.paid, payslips: [] }
+  let next: Evolved
+  try {
+    next = evolve(run, e)
+  } catch {
+    return null
+  }
+  const { approved, approver, paid } = next
+  return { ...s, approved, approver, paid, state: stands(next) }
 }

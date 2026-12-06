@@ -346,6 +346,13 @@ fixture log by these folds and replays it by evolve, and finds the same
 rows; `core/ts/_tests/against.test.ts` holds that the comparison names a
 row the replay misses, one it holds alone and a changed column.
 
+`core/ts/_tests/intended.test.ts` (`cella test slice motion`): closing
+it dates the motion a page shows closed on the day, its cutoff, tally,
+stances and effects as read; a motion closed already is predicted none,
+as evolve refuses its close; a stance, a message and a proposal are
+predicted by none, and a close before its deadline or by anyone is
+predicted still, the guard deciding on the server.
+
 ## Handlers
 
 - `vote` (confluent): the member's own stance, with the write's receipt, `cella.receipt()`, which the notary signs; logged as a single-entry batch, the stance marked personal on a secret ballot. A stance for another member, off the roll or on a closed motion returns `Refused`, as the guards and the trigger judge it; the handler throws for none of them.
@@ -636,7 +643,7 @@ the circle it is put in, from those its circles' part lists in the
 collection's `about`, and no procedure, since its requirements fix the one it is decided by, which its page shows; whom it is put by, its chosen circle or a role the acting member holds by a tenure on the day (`motion.authored`), the roles listed in the collection's `about` for that member (`authors`, by active tenure), its circle by default. Choosing a role sends its id as the proposal's `author`; choosing the circle sends no author. The server checks the choice again on the verdict date. The form also asks for the deadline, the title and the body, its choices of circle, author and kind held by its hook's state class, `NewMotionState`; and the
 actions it carries, each a kind from `motion.carries`, whose arguments the
 form then asks for: Adopt a policy asks for its kind, from the three this feat adds to the collection's `about` (`policyKinds`), its wording with each value marked `{name: value}`, perhaps its plain words, the days it applies from and until, the policy it replaces, from those not ended (`policies`), the procedure that alone changes it, from those in force (`protections`), and the default it takes, from the defaults of the forms the register offers (`defaults`); End a policy asks for the policy it ends, from the same list. A motion's page shows the circle it is put in by name (`circleName`), linking to its page, and who put it, its circle or the role by name (`authorName`), never the person who proposed it as that role, linking to the page of the circle it is or the role is of (`authorCircle`), its body and each action it
-carries, its arguments by its kind's labels, a member by name, the default a policy takes as its form names it, each default the motion leaves and by which of its actions, every stance given as its activity, on a secret ballot the reader's own alone, and closes it (`close`).
+carries, its arguments by its kind's labels, a member by name, the default a policy takes as its form names it, each default the motion leaves and by which of its actions, every stance given as its activity, on a secret ballot the reader's own alone, and closes it (`close`), whose result the page shows at once: the motion closed on the day the page read it, predicted by its evolve (`intended`, [immediate intent](../../core/ui/index.md#immediate-intent)), its Close motion gone, its stances no longer taken and its discussion over, until the write's answer reads the motion again; refused, the motion returns as read. What the close decides the page draws only once it stands: its cutoff is the close's own receipt, which the server takes, and passed or rejected is counted from the stances that cutoff fixes, the roll counted that day and the quorum, none of which an evolve holds, so the Vote panel names no state, its outcome counted as its close stands, and its Effects tab no effects, until then. A stance (`vote`) shows once it settles: its receipt is the server's, and on a secret ballot the log keeps it as its commitment alone; so does a message (`post`).
 Once closed, it shows under the close each effect the close's
 transaction wrote, as the log keeps them (`effects`, read with the
 motion): every entry after the close's own and before the next

@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -129,6 +129,25 @@ the entry carries them, their name as its commitment, hired on the
 entry's day; core's person folds the person it enters and the device
 it enrols.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes a worker from its
+domain events as its fold does: hired under the address its entry
+names, of the job, contract, days and minutes it keeps, hired on the
+entry's day, their name as the commitment the log keeps. It refuses
+what `employment.worker` refuses: a hire of a worker there, a job left
+empty, a contract it does not know, a contract running backward, a
+fixed-term one or an apprenticeship naming no last day, and minutes
+outside a week's. An erasure of a worker's `payroll` data takes their
+name's commitment, as the fold takes it. Its circle, the assembly's,
+which no entry names, it leaves out. It replays a log from the workers
+its founding carried, and every e2e scenario folded holds it equal to
+`employment.worker`, row for row, each commitment as the fold applied
+it ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice employment`) folds a
+fixture log by its fold and replays it by evolve, and finds the same
+workers; `core/ts/_tests/against.test.ts` holds that the comparison
+names a worker the replay misses, one it holds alone and a changed
+column.
+
 ## Handlers
 
 - `hire` (confluent), and `hiring`, the same as a write: brings the person
@@ -183,10 +202,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules; `./models` |
+| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
 | `server/handlers/` | handlers | `hire` and `hiring`, handed its port |
-| `server/drivers/pg/` | drivers | the `Staff` port over `employment.*`, its reads of each person's employment and the day, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
 | `client/components/` | components | `Hire` and `Contract`: the hire form, with the worker's first device, and the Work panel saying a person's contract |
 | `client/api/views/` | app | what it adds to core's `people` collection; `./app` |

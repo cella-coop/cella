@@ -122,6 +122,9 @@ const stands = async (page: Page) => (await page.locator('[title="Run"]').first(
 // When the activity says the run was approved, relative to the browser's day.
 const approval = async (page: Page) =>
   (await page.locator('.activity li').filter({ hasText: /approved/ }).locator('time').first().textContent({ timeout: 2_000 }).catch(() => null))?.trim() ?? null
+// The day the activity says the run was approved on, as its time names it.
+const approvedDay = async (page: Page) =>
+  (await page.locator('.activity li').filter({ hasText: /approved/ }).locator('time').first().getAttribute('datetime', { timeout: 2_000 }).catch(() => null))?.slice(0, 10) ?? null
 // The header's writes, pending while the record's write waits.
 const waiting = (page: Page) => page.locator('[data-run][aria-busy="true"]')
 const until = async (list: string[]) => {
@@ -149,6 +152,7 @@ eachBrowser((engine, launch) => {
       assert.equal(await stands(hers.page), 'approved', `${engine}: the run reads approved at once`)
       const predicted = await approval(hers.page)
       assert.ok(predicted, `${engine}: the activity has its approval at once`)
+      assert.equal(await approvedDay(hers.page), clock, `${engine}: approved at once on the coop's day the page read, not the browser's`)
       assert.equal(await approvedOn(month), null, `${engine}: before the server has it`)
       assert.equal(await logged(month), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(hers.posts), `${engine}: the approval's post left the browser`)
@@ -168,6 +172,7 @@ eachBrowser((engine, launch) => {
       }
       assert.equal(await stands(hers.page), 'approved', `${engine}: settled, the run approved`)
       assert.equal(await approval(hers.page), predicted, `${engine}: settled, approved on the day predicted, the coop's ${clock}, not the browser's`)
+      assert.equal(await approvedDay(hers.page), clock, `${engine}: settled, approved on the coop's day`)
       assert.equal(await form(hers.page, 'approve').count(), 0, `${engine}: the server's run stands where the prediction was`)
       assert.equal(await hers.page.getByRole('button', { name: /^Why .* was not done$/ }).count(), 0, `${engine}: no mark`)
       assert.deepEqual(hers.errors, [], `${engine}: Camille's page threw nothing`)

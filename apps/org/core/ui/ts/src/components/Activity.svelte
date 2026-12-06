@@ -36,7 +36,7 @@
       {#each g.items as e}
         <li class:said={e.body}>
           <span class="dot"></span>
-          <span class="text">{#if e.who}<b><Person address={e.who} /></b>{' '}{/if}{e.text}<time>{relative(e.at)}</time></span>
+          <span class="text">{#if e.who}<b><Person address={e.who} /></b>{' '}{/if}{e.text}<time datetime={e.at}>{relative(e.at)}</time></span>
           {#if e.body}<div class="body"><Rich text={e.body} /></div>{/if}
         </li>
       {/each}

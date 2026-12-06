@@ -196,6 +196,17 @@ names a run or a payslip the replay misses, one it holds and the fold
 does not, a changed column and a changed figure's commitment, and none
 where the two agree.
 
+`core/ts/_tests/intended.test.ts` (`cella test slice payslip`): approving
+a payslip's run dates the run its page shows approved on the day by its
+approver, and paying an approved one dates it paid, its approval kept;
+where it stands reads its days, its figures untouched and its currency
+its own; an approval of a run approved and a payment of one not
+approved or paid already, which evolve refuses, and a preparation and a
+body's save are predicted by none. `payrun` (`cella test e2e payrun`):
+in every browser, Approve shows the run approved at once on the coop's
+day, before anything reaches the server, and settled the server's run
+stands where the prediction was.
+
 ## Reads
 
 Who reads pay is a row-level policy (`sql/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole coop's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
@@ -205,7 +216,11 @@ Who reads pay is a row-level policy (`sql/004-reads.sql`, [the pattern](../../..
 The `payslips` collection in Payments, a list grouped by the pay run's
 month, the latest first, each payslip titled by the person it pays, with
 its gross, its net and its run; preparing a month's run; and a payslip's page with its
-run's approval and payment, laid out as `panels` ([record page
+run's approval and payment, whose result the page shows at once, dated
+the day the page read it, predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+reads the payslip again; refused, the payslip returns as read. It is
+laid out as `panels` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
 with no tab: it opens on its Pay, the payslip line by line, its net pay
 and its cost ruled off, then what its extenders add and its Notes, its

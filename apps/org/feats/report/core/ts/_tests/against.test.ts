@@ -12,17 +12,23 @@ import { against } from '../server/drivers/pg/replay.ts'
 import type { Evolved } from '../shared/models/index.ts'
 
 const report = (id: string, minutes: string): Evolved => ({
-  id, title: 'Hours', caption: '', definition: { from: { 'timesheet.entries': {} }, fields: ['month'], measures: { minutes } }, owner: 'sacha@against.example', saved: '2041-02-03',
+  id, title: 'Hours', caption: '', definition: { from: { 'timesheet.entries': {}, 'timesheet.people': {} }, fields: ['month'], measures: { minutes, entries: 'count' } }, owner: 'sacha@against.example', saved: '2041-02-03',
 })
 const replayed = () => new Map([report('hours', 'sum'), report('peak', 'max')].map((r) => [r.id, r]))
+
+// The same value with every object's keys, nested ones too, in reverse
+// order, as jsonb may hand them back in an order other than evolve's.
+const reversed = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(reversed)
+    : v !== null && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v).reverse().map((k) => [k, reversed((v as Record<string, unknown>)[k])]))
+      : v
 
 // The fold that replay is equal to: each report's row, its definition's
 // keys in the order jsonb keeps them, not evolve's.
 const rows = () =>
-  [...replayed().values()].map((r) => {
-    const { from, fields, measures } = r.definition as Record<string, unknown>
-    return { ...r, definition: { from, fields, measures } } as Record<string, unknown> & { id: string }
-  })
+  [...replayed().values()].map((r) => ({ ...r, definition: reversed(r.definition) }) as Record<string, unknown> & { id: string })
 
 // A connection answering `against`'s read with `held`.
 const folded = (held: Record<string, unknown>[]): Db => ({

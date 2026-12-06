@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -113,6 +113,27 @@ the run under the id its entry names, of its kind and its file's name,
 by the entry's actor on its day, with its counts and each of its lines
 as the entry keeps them; the table checks the counts add up, as it did.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the runs from
+their domain events as this fold does: a run recorded under the id its
+entry names, of its kind and its file's name, by the entry's actor on
+its day, with its counts and its lines as the entry keeps them. A run
+never changes after, and no erasure takes from it, since it keeps no
+personal value. It refuses a run recorded twice and one whose counts
+do not add up to its lines, as the key and the table refuse them. Its
+circle, which no entry names and the fold leaves to its default, it
+leaves out; and its body, which `import:body:save` folds apart, is the
+body's own and left out. Only import's own record writes `import.run`;
+the records an import's lines make are the slices' that own them, each
+evolved by its own feat. It replays a log from the runs its founding
+carried, their lines carried as their text, and every e2e scenario
+folded holds it equal to `import.run`, row for row, its lines at every
+depth ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice import`) folds a
+fixture log by this fold and replays it by evolve, and finds the same
+rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+a row the replay misses, one it holds alone and a changed column.
+
 ## Tests
 
 `core/ts/_tests/run.test.ts` (`cella test slice import`): a run recorded
@@ -147,10 +168,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the run, its lines and their tones, the kinds of file, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the run, its lines and their tones, the kinds of file, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Runs`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record` and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Runs` port over `import.run`, its reads of runs, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |
 | `client/api/views/` | app | the `imports` collection the shell mounts; `./app` |

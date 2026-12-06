@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -244,6 +244,33 @@ commitment applied, since a folded scope opens none, and such lines
 balance among themselves, each figure posted on both sides. A graft's
 fold calls it as its handler calls `record`.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes the journal from
+its domain events as its folds do: each entry posted under the id its
+payload names, with its date, label, currency, the coop's base where it
+names none, and lines, a correction naming the entry it corrects, and
+the counter moved on by one; a person's line with no amount, its figure
+the commitment the log keeps, beside the others the fold applied; and
+an erasure of a person's `books` data taking their commitments. An
+entry a graft's write posts by `transaction.fold_record` it posts from
+the posting that write's entry carries, which the caller reads for it
+(`Posting`). It refuses what the fold and the journal's triggers refuse:
+a posting with no label or lines, an id not the journal's next, a
+currency other than the base, a correction of an entry not there, and
+lines that do not balance over two or more. An entry's receipt, which
+its fold reads from the log's row and no payload names, its body, which
+a body's save folds apart, and its circle, the assembly's, it leaves
+out. It replays a log from the entries, lines and counter its founding
+carried, and every e2e scenario folded holds it equal to
+`transaction.entry`, `transaction.line` and `transaction.journal`, row
+for row, each commitment to a person's figure as the fold applied it
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice transaction`) folds a
+fixture log by these folds and `transaction.fold_record`, a graft's
+posting among it, and replays it by evolve, and finds the same journal;
+`core/ts/_tests/against.test.ts` holds that the comparison names an
+entry the replay misses, one it holds alone, a changed column, a line's
+among them, and the counter at another number.
+
 ## Handlers
 
 - `record(tx, entry)`: writes an entry and its lines inside a write's
@@ -326,10 +353,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, and its rules; `./models` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, and its rules; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
 | `client/api/views/` | app | the `transactions` collection, which the shell mounts; `./app` |

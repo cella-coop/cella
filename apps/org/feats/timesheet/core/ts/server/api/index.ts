@@ -10,6 +10,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, correct, correcting, log, logging, saveBody, submit, submitting } from './writes.ts'
 export { entries, entry, sheet, sheets } from '../drivers/pg/timesheet.ts'
+export { against } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
 // The entries, logging one as the acting member, and on an entry's page

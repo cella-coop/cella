@@ -1035,7 +1035,11 @@ equality holds equal to its folds, never a second copy. The record
 shows that result as the write leaves; the server's settled entry
 replaces it as the page reads the record again; a write refused or
 failed returns the record to the one last read and says why, by a mark
-beside the form's button. A record posts one write at a time. The
+beside the form's button; but where that read is the one the write was
+predicted over, which another's write may have moved past, the record
+keeps what the write intended and is read again at once, tried again
+where a read fails, and is drawn as read once a read lands, so a refusal
+never draws a read the log has left behind. A record posts one write at a time. The
 guard stays in SQL and decides: the browser predicts what a write
 would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's and account's forms are built
 so, each by its own evolve (L4); another slice's form waits for its

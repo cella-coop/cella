@@ -255,17 +255,11 @@ test('a write refused where no one wrote since is drawn as the read it was made 
 test('a write refused whose read again fails is drawn as it intended, never the read it was made on, until a read lands', async () => {
   const { parts } = page()
   const read = parts[1].item
-  // The first read again fails, the next lands; each bound to the record
-  // the write was made on, the one read when it was made.
+  // The first read again fails, the next lands.
   const reads: ('failed' | 'landed')[] = []
-  const bound: string[] = []
   const record = new RecordState(
     () => parts,
-    () => {
-      const at = parts[1].at
-      bound.push(at)
-      return () => (reads.push(reads.length === 0 ? 'failed' : 'landed'), reads.length === 1 ? Promise.reject(new Error('offline')) : Promise.resolve())
-    },
+    () => () => (reads.push(reads.length === 0 ? 'failed' : 'landed'), reads.length === 1 ? Promise.reject(new Error('offline')) : Promise.resolve()),
   )
   const w = predict(record, 'withdraw')
   await tick()
@@ -277,7 +271,31 @@ test('a write refused whose read again fails is drawn as it intended, never the 
   await new Promise((done) => setTimeout(done, 1100))
   assert.deepEqual(reads, ['failed', 'landed'], 'read again a second later')
   assert.equal(record.shown(parts[1].at, read), read, 'once a read lands, the record as read')
-  assert.deepEqual(bound, [parts[1].at], 'bound once, as the write was made')
+})
+
+test('a write refused once the page has moved to another record reads again the record it was made on', async () => {
+  const { parts } = page()
+  // The page's read, which a jump moves to the next record; `again`
+  // binds the record read now, as the record route binds its query.
+  let shown = 'ada'
+  const reread: string[] = []
+  const record = new RecordState(
+    () => parts,
+    () => {
+      const at = shown
+      return async () => {
+        reread.push(at)
+      }
+    },
+  )
+  const w = predict(record, 'withdraw')
+  await tick()
+  // A jump to another record while the write flies.
+  shown = 'bo'
+  w.wire.answer(refused('not a member'))
+  await w.done
+  await tick()
+  assert.deepEqual(reread, ['ada'], 'the record the write was made on is read again, not the one shown now')
 })
 
 test('a write refused after one that stood, before the record is read again, returns the record to what the first left', async () => {

@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -150,6 +150,28 @@ reads salaries the log keeps no value of; an approval by the entry's
 actor and a payment, on their entries' days. payslip-timesheet folds a
 payslip's minutes, payslip-transaction the entries a run posts.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes a run from its
+generation, prepared on the entry's day with a payslip for each member
+its figures name, in the currency they name, the coop's base where they
+name none, every figure as the commitment the log keeps; an approval
+sets the run approved on the entry's day by its actor, and a payment
+paid on its day; an erasure of a member's `payroll` data takes the
+commitments of every payslip of theirs. A run has no lifecycle of its
+own to step: evolve sets its days as its folds do, and refuses what its
+triggers refuse, a second run of a month, an approval of a run approved
+already and a payment of one not approved or paid already, and an
+approval or a payment of a run no generation made. Its circle, which no
+entry names, the assembly's where a generation makes it, a payslip's
+body, which a body's save folds apart, and its minutes, whose
+commitment payslip-timesheet's fold applies and no graft evolves yet,
+it leaves out; so too the terms and the salaries, which no action of
+the feat writes, the founding alone carrying them. It replays a log
+from the runs and payslips its founding carried, and every e2e scenario
+folded holds it equal to `payslip.run` and `payslip.payslip`, row for
+row, and to the figures' commitments the fold applied ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The folds stay the authority: no write runs it.
+
 ## Tests
 
 `core/ts/_tests/payslip.test.ts` (`cella test slice payslip`): what each
@@ -161,6 +183,18 @@ and ISK refused, naming both and that foreign exchange is not yet
 supported; the notary's guard on the run, `generates`, refusing
 payslips in EUR and ISK written past the handler, and payslips in
 another currency than their salaries'.
+
+`core/ts/_tests/evolve.test.ts` (`cella test slice payslip`): a log
+folded by payslip's folds and replayed by its evolve gives the same
+runs and payslips, row for row, each figure's commitment as the fold
+applies it, the founding's carried among them, and an erasure of a
+member's pay takes their figures' commitments from both; evolve
+refuses what the triggers refuse, a second run of a month, a second
+approval and a payment of a run not approved, and an event on a run
+not there. `core/ts/_tests/against.test.ts`: the replay comparison
+names a run or a payslip the replay misses, one it holds and the fold
+does not, a changed column and a changed figure's commitment, and none
+where the two agree.
 
 ## Reads
 
@@ -190,10 +224,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the payslip, the run and its states' tones, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the payslip, the run and its states' tones, its actions, its body's save, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Payslips`, what its handlers need of storage |
 | `server/handlers/` | handlers | `generate`, `approve` and `pay`, the specs `generating`, `approving` and `paying`, `timing`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, its rules compiled to its guards' SQL, and its folded runs and payslips compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Prepare`, `Run` and `Slip` |
 | `client/api/views/` | app | the `payslips` collection the shell mounts; `./app` |

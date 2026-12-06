@@ -2032,7 +2032,7 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 is evolved from its domain events, and replay equality holds that
 evolve equal to its folds in every e2e scenario folded and its slice
 test ([replay equality](#replay-equality)); bill's, membership's,
-proposal's, task's, invoice's and timesheet's evolve are held so in every
+proposal's, task's, invoice's, timesheet's and payslip's evolve are held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
 replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
@@ -2086,10 +2086,15 @@ fold writes it and its commitment as the fold applied it. It replays
 timesheets too, from the rows the founding carried, and compares each
 entry with `timesheet.entry`, every column but its body, its minutes as
 the fold writes them and their commitments as the fold applied them,
-and each month with `timesheet.period`. `cella test e2e`
+and each month with `timesheet.period`. It replays
+payslip runs too, from the runs and payslips the founding carried, and
+compares each with `payslip.run` and its payslips with
+`payslip.payslip`, every column but a payslip's circle, body and
+minutes, its figures as the fold writes them and their commitments as
+the fold applied them. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks, invoices or timesheets than it folds to, naming each difference; the
+memberships, proposals, tasks, invoices, timesheets or payslip runs than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

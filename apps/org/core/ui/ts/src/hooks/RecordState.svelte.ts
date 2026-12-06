@@ -4,8 +4,15 @@ import { failed, lost, took, type Answer } from '../post.ts'
 
 // What a record's page predicts of a write on it (`Page`'s `intends`):
 // the record as the write `action` would leave it, made by `by.actor` on
-// `by.day`, or null where it predicts no such write.
-export type Intends<T> = (action: string, data: T, by: { actor: string; day: string }) => T | null
+// `by.day` from its form's fields, `by.fields`, or null where it predicts
+// no such write.
+export type Intends<T> = (action: string, data: T, by: { actor: string; day: string; fields: Fields }) => T | null
+
+// A form's fields as it submits them, by the names its slice's command
+// reads them by: a field given once its text, one given several times,
+// as a grid's rows, its texts in order. A file is no field's text, so a
+// page predicts nothing from one.
+export type Fields = Record<string, string | string[]>
 
 // One part of the record a page shows now, as the page last read it: the
 // owner's item, or an extension's data on it, by its own address, with
@@ -114,14 +121,15 @@ export class RecordState {
   // the part read now as confirmed, which another writer may have moved
   // since, unless it is the read the last write was made on: the value
   // that write left stays confirmed until a new read comes. The write is
-  // `actor`'s, on the scope's day the part was read on, the browser's
-  // where the read gives none.
+  // `actor`'s, from its form's `fields`, on the scope's day the part was
+  // read on, the browser's where the read gives none.
   intends(
     action: string,
     actor: string,
+    fields: Fields = {},
   ): { intent: IntentState<unknown>; value: unknown; posting: (post: () => Promise<Answer>) => () => Promise<Answer>; finish: (answer: Answer) => Promise<void> } | null {
     for (const part of this.#read() ?? []) {
-      const value = part.intends?.(action, this.shown(part.at, part.item), { actor, day: part.day || today() }) ?? null
+      const value = part.intends?.(action, this.shown(part.at, part.item), { actor, day: part.day || today(), fields }) ?? null
       if (value === null) {
         continue
       }

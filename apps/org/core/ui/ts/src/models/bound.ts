@@ -23,6 +23,24 @@ export function unbound(spelt: string): string {
   return spelt.replace(/__|_([0-9a-f]{4})/g, (_, hex: string | undefined) => (hex ? String.fromCharCode(parseInt(hex, 16)) : '_'))
 }
 
+// The fields a `write` form bound to `form` submits, `entries` as its
+// `FormData` gives them, by the names the page gave them: a field given
+// once its text, one given several times its texts in order. A file, and
+// an entry bound to no field of `form`, is none of them.
+export function fielded(entries: Iterable<[string, unknown]>, form: string): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {}
+  const tail = `[]/${form}`
+  for (const [k, v] of entries) {
+    if (typeof v !== 'string' || !k.startsWith('f.') || !k.endsWith(tail)) {
+      continue
+    }
+    const name = unbound(k.slice(2, -tail.length))
+    const had = out[name]
+    out[name] = had === undefined ? v : [had].flat().concat(v)
+  }
+  return out
+}
+
 // The form a remote form's action posts to, `<hash>/<name>`, which every
 // field it binds ends in.
 export function formOf(action: string): string {

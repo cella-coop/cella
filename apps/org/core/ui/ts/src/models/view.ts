@@ -337,9 +337,11 @@ export interface Page<T = any> {
   // The record as its write `action` would leave it, shown at once while
   // the write is under way (immediate intent): the slice's own evolve
   // applied to the event the write's command would log, made by
-  // `by.actor` on `by.day`; null where the page predicts no such write,
-  // whose result shows once it settles. It never judges the write's guard.
-  intends?: (action: string, data: T, by: { actor: string; day: string }) => T | null
+  // `by.actor` on `by.day` from the form's fields, `by.fields`, by the
+  // names its command reads them by; null where the page predicts no such
+  // write, whose result shows once it settles. It never judges the
+  // write's guard.
+  intends?: (action: string, data: T, by: { actor: string; day: string; fields: Record<string, string | string[]> }) => T | null
 }
 
 // A panel of the drawer, behind its tab: an icon, the label it is named

@@ -198,14 +198,26 @@ header's write (`archive`), whose result the page shows at once,
 archived on the day the page read it, predicted by its evolve
 (`intended`, [immediate intent](../../core/ui/index.md#immediate-intent))
 until the write's answer reads the project again; refused, the project
-returns as read. Archive is its one form so predicted: a budget's amount
-and the milestone a completion names are their forms' fields, which a
-page's prediction is not handed, so Set budget and Complete show their
-result once they settle, as Add milestone does, its number the
-server's. `core/ts/_tests/intended.test.ts` (`cella test slice
+returns as read. Set budget and Complete answer at once too, each
+predicted from its form's fields: Set budget shows the amount typed,
+read as its command reads it, in the coop's base currency's minor
+units, and an amount its command would refuse predicts nothing, its
+answer shown once it settles; Complete shows the milestone its form
+names done on the day the page read, keeping the first day of one done
+already, its milestones done of all, its next milestone and its state
+following, and a milestone the project lacks predicts nothing. Add
+milestone shows its result once it settles, its number the server's.
+`core/ts/_tests/intended.test.ts` (`cella test slice
 project`) holds that archiving shows the project archived on the day,
-all else as read, one archived already keeping its first day, and the
-other forms predicted by none; in Chromium, Firefox and WebKit
+all else as read, one archived already keeping its first day; that a
+budget shows its amount and a bad amount predicts none; that a
+completion dates its milestone and its progress follows, a milestone
+not there predicting none; and the other forms predicted by none. In
+Chromium, Firefox and WebKit `_e2e/budgeted.test.ts` (`cella test e2e
+budgeted`) has Hugo set a project's budget and complete its first
+milestone, each post held back: the figure and the milestone read as
+written at once, before anything reaches the log, and settle the same,
+with no mark; in Chromium, Firefox and WebKit
 (`_e2e/archived.test.ts`, the shell's, `cella test e2e archived`) Hugo
 presses Archive on a project of Brand's while its post is held back,
 and it reads archived at once, on the coop's day the page read, not the

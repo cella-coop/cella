@@ -8,7 +8,7 @@
   import { tipped } from '../attachments/tip.ts'
   import Warning from 'phosphor-svelte/lib/Warning'
   import Icon from './Icon.svelte'
-  import { formOf } from '../models/bound.ts'
+  import { fielded, formOf } from '../models/bound.ts'
   import { took, type Answer } from '../post.ts'
   import Button from './Button.svelte'
   import { verb } from '../verbs.ts'
@@ -112,7 +112,9 @@
         // A write its record's page predicts shows its result at once, one
         // write per record at a time (`intend`); any other, once it settles,
         // sent behind the record's predicted writes under way (`after`).
-        const predicted = record?.intends(action, writes.actor)
+        // Its page predicts it from the fields this form submits.
+        const fields = fielded(new FormData(f.element), formOf(remote.action))
+        const predicted = record?.intends(action, writes.actor, fields)
         let answer: Answer
         if (predicted) {
           answer = (await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))).answer

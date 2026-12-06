@@ -5,7 +5,8 @@
 // stood, and never where one did not or one was lost on the way; made
 // again once the chain is done, it is sent at once and the reason kept
 // for it is dropped; another record's address holds nothing of this one;
-// a predicted write is dated by the scope's day its part was read on;
+// a predicted write is dated by the scope's day its part was read on,
+// and given its form's fields by their own names;
 // a write that stood is drawn as it left the record until the record is
 // read again, and one that did not as the record before it, which a
 // write that stood earlier left.
@@ -15,6 +16,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { failed, lost, took, type Answer } from '../src/post.ts'
 import { written } from '../src/models/intent.ts'
+import { bound, fielded } from '../src/models/bound.ts'
 
 // The runes as plain values: the chain is what is tested, not what draws it.
 Object.assign(globalThis, { $state: Object.assign(<T>(v: T) => v, { raw: <T>(v: T) => v }) })
@@ -177,6 +179,23 @@ test("a predicted write is dated by the scope's day the part was read on, the br
   new RecordState(() => bare).intends('approve', 'ines@example')
   assert.equal(dated[0], '2026-10-24')
   assert.match(dated[1], /^\d{4}-\d{2}-\d{2}$/)
+})
+
+test("a predicted write is given its form's fields by the names its command reads, a field given several times its texts in order", () => {
+  const given: Record<string, string | string[]>[] = []
+  const parts = [{ at: 'projects/p-1', item: {}, intends: (_a: string, d: object, by: { fields: Record<string, string | string[]> }) => (given.push(by.fields), d) }]
+  const form = 'abc123/write'
+  const posted = new FormData()
+  posted.append(bound('amount', form), '52 000,50')
+  posted.append(bound('n_1', form), '2')
+  posted.append(bound('row', form), 'a')
+  posted.append(bound('row', form), 'b')
+  posted.append(bound('scan', form), new Blob(['x']))
+  posted.append(bound('other', 'zzz/write'), 'not this form')
+  posted.append('key', 'unbound')
+  new RecordState(() => parts).intends('budget', 'ines@example', fielded(posted, form))
+  new RecordState(() => parts).intends('archive', 'ines@example')
+  assert.deepEqual(given, [{ amount: '52 000,50', n_1: '2', row: ['a', 'b'] }, {}])
 })
 
 test('a write that stood is drawn as it left the record until the record is read again, never the read before it', async () => {

@@ -1,4 +1,5 @@
 import type { Detail } from './project.ts'
+import { base, places } from '@cella/org-ui/models'
 
 // A project's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a project started under the id its entry
@@ -245,26 +246,68 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
   return state
 }
 
+// An amount as Set budget's command reads it (`budget` in `forms.ts`, by
+// `minor` of `@cella/org-db`): typed in the coop's base currency, with a
+// point or a comma, its thousands spaced or not, into whole minor units
+// of `places` decimals, more than nothing and no more than a number holds
+// exactly; null for any amount that command refuses, which no page
+// predicts.
+function typedMinor(typed: string, places: number): number | null {
+  const m = /^(\d+)(?:[.,](\d+))?$/.exec(typed.replace(/[\s  ]/g, ''))
+  const frac = m?.[2] ?? ''
+  if (!m || frac.length > places) {
+    return null
+  }
+  const whole = BigInt(m[1]) * 10n ** BigInt(places) + BigInt(frac.padEnd(places, '0') || '0')
+  return whole > 0n && whole <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(whole) : null
+}
+
+// The one text a form gave a field, or null where it gave none or several.
+const one = (v: string | string[] | undefined): string | null => (typeof v === 'string' ? v : null)
+
+// The payload each predicted write's command would log, from the project
+// shown and its form's fields, by `actor` on `day`; null where its
+// command would refuse the fields, or for a write no page predicts.
+function payload(action: string, s: Detail, by: { day: string; fields: Record<string, string | string[]> }): Record<string, unknown> | null {
+  switch (action) {
+    case 'archive':
+      return { project: s.id, archived: by.day }
+    case 'budget': {
+      const typed = one(by.fields.amount)
+      const amount = typed === null ? null : typedMinor(typed, places(base))
+      return amount === null ? null : { project: s.id, amount, currency: s.currency }
+    }
+    case 'complete': {
+      const n = one(by.fields.n)
+      return n === null ? null : { project: s.id, n: Number(n), completed: by.day }
+    }
+    default:
+      return null
+  }
+}
+
+const ops: Record<string, string> = { archive: 'project:project:archive', budget: 'project:project:budget', complete: 'project:milestone:complete' }
+
 // What a write of a project's page would leave it, as the page shows at
 // once while the write is under way (immediate intent): the entry its
-// command would log, by `actor` on `day`, read as `event` reads it and
-// applied to the project shown by `evolve`, the same evolve replay
-// equality holds equal to the folds: an archive dates it archived on the
-// day, keeping the first day of one archived already. Its progress, its
-// milestones as the page lists them and its body and threads stay the
-// page's, which an archive leaves as they are. The page offers one such
-// write whose result evolve decides from the record alone, Archive; a
-// budget's amount and the milestone a completion names are its form's
-// fields, which a page's prediction is not handed, so a budget and a
-// completion show their result once they settle, as an added milestone,
-// numbered by the server, and a body's save and a comment, are predicted
-// by none. The server's guard still decides whether the write may be
-// made.
-const predicted = new Set(['archive'])
-
-export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
-  const e = predicted.has(action) ? event({ n: 0, op: `project:project:${action}`, actor: by.actor, date: by.day, payload: { project: s.id, archived: by.day } }, s.currency) : null
-  if (!e) {
+// command would log, by `actor` on `day` from its form's fields, read as
+// `event` reads it and applied to the project shown by `evolve`, the same
+// evolve replay equality holds equal to the folds. An archive dates it
+// archived on the day, keeping the first day of one archived already; a
+// budget sets the amount its form names, read as its command reads it,
+// in the project's currency, as its command logs it; a completion dates
+// the milestone its form names complete on the day, keeping the first
+// day of one complete already, and the page's progress, its milestones
+// done of all, the next one open and its state, follow from them as
+// `project.progress` counts them. An amount its command refuses, a
+// milestone the project does not have and a write on a project archived
+// already, which evolve refuses, it predicts none of, so their answer
+// shows once it settles; as it does an added milestone, numbered by the
+// server, a body's save and a comment. The server's guard still decides
+// whether the write may be made.
+export function intended(action: string, s: Detail, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Detail | null {
+  const p = payload(action, s, by)
+  if (!p) {
     return null
   }
   const shown: Evolved = {
@@ -280,6 +323,23 @@ export function intended(action: string, s: Detail, by: { actor: string; day: st
     icon: s.icon,
     milestones: s.milestones.map((m) => ({ circle: s.circle ?? '', project: s.id, n: m.n, title: m.title, due: m.due, completed: m.completed })),
   }
-  const { archived } = evolve(shown, e, s.currency)
-  return { ...s, archived }
+  let next: Evolved
+  try {
+    const e = event({ n: 0, op: ops[action]!, actor: by.actor, date: by.day, payload: p }, s.currency)
+    next = evolve(shown, e!, s.currency)
+  } catch {
+    return null
+  }
+  const milestones = s.milestones.map((m) => ({ ...m, completed: next.milestones.find((x) => x.n === m.n)?.completed ?? m.completed }))
+  const completed = milestones.filter((m) => m.completed !== null).length
+  const progress =
+    action === 'complete'
+      ? {
+          milestones,
+          completed,
+          next: milestones.filter((m) => m.completed === null).sort((a, b) => a.n - b.n)[0]?.title ?? null,
+          state: milestones.length > 0 && completed === milestones.length ? ('done' as const) : ('active' as const),
+        }
+      : {}
+  return { ...s, archived: next.archived, budget: next.budget, currency: next.currency, ...progress }
 }

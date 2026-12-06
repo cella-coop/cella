@@ -1694,8 +1694,15 @@ the record's page predicts it: `Page`'s `intends(action, data, by)` is
 the record as the write `action` would leave it, made by `by.actor` on
 `by.day`, the scope's day the record was read on (the record read's
 `day`, `cella.verdict_date()`, as the notary dates a verdict; the
-browser's where a read gives none), the slice's own evolve applied to the event its command would
-log, or null where the page predicts no such write. The record route
+browser's where a read gives none), from the form's fields,
+`by.fields`, the slice's own evolve applied to the event its command would
+log, or null where the page predicts no such write. `by.fields` are
+what the form submits, by the plain names its slice's command reads
+them by, not the names the form binds them to (`bound`, read back by
+`fielded` in `models/bound.ts`): a field given once its text, one given
+several times its texts in order, a file none; a page reads a field as
+its command reads it and predicts nothing from one its command would
+refuse, as project's Set budget reads its amount. The record route
 holds the record's intent (`useRecord`, `RecordState`) part by part,
 the owner's item and each extension's data on it, each predicted by
 its own slice's page: one `IntentState` per part over what it read, so

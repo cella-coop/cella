@@ -194,7 +194,23 @@ spent and left of it, and beside it its shares (`membership-project`),
 its time (`project-timesheet`), its expenses (`expense-project`) and
 its invoices (`invoice-project`). Its tasks and its time are jumps in
 Related too, each collection filtered to it. Archive is the
-header's write. Its page is laid out as `body` ([record page
+header's write (`archive`), whose result the page shows at once,
+archived on the day the page read it, predicted by its evolve
+(`intended`, [immediate intent](../../core/ui/index.md#immediate-intent))
+until the write's answer reads the project again; refused, the project
+returns as read. Archive is its one form so predicted: a budget's amount
+and the milestone a completion names are their forms' fields, which a
+page's prediction is not handed, so Set budget and Complete show their
+result once they settle, as Add milestone does, its number the
+server's. `core/ts/_tests/intended.test.ts` (`cella test slice
+project`) holds that archiving shows the project archived on the day,
+all else as read, one archived already keeping its first day, and the
+other forms predicted by none; in Chromium, Firefox and WebKit
+(`_e2e/archived.test.ts`, the shell's, `cella test e2e archived`) Hugo
+presses Archive on a project of Brand's while its post is held back,
+and it reads archived at once, on the coop's day the page read, not the
+browser's, before anything reaches the log; let through, it settles on
+that day, with no mark. Its page is laid out as `body` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)): its
 Overview opens on its body, edited live over core
 body's session and saved by each editor's browser, and its threads sit

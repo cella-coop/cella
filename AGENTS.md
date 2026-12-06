@@ -324,7 +324,7 @@ its public models and its api.**
   state it sets, never a delta, so a retry is safe; an element posts
   one write at a time, a newer one superseding any still waiting, and a
   late answer is ignored. Built for a property, a setting and
-  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's and payslip's forms, each predicted by its own evolve; another slice's form
+  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's and project's forms, each predicted by its own evolve; another slice's form
   waits for its slice's evolve (L4).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,

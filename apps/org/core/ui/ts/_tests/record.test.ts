@@ -195,7 +195,7 @@ test("a predicted write is given its form's fields by the names its command read
   posted.append('key', 'unbound')
   new RecordState(() => parts).intends('budget', 'ines@example', fielded(posted, form))
   new RecordState(() => parts).intends('archive', 'ines@example')
-  assert.deepEqual(given, [{ amount: '52 000,50', n_1: '2', row: ['a', 'b'] }, {}])
+  assert.deepEqual(given.map((g) => ({ ...g })), [{ amount: '52 000,50', n_1: '2', row: ['a', 'b'] }, {}])
 })
 
 test('a write that stood is drawn as it left the record until the record is read again, never the read before it', async () => {
@@ -293,4 +293,19 @@ test('through the write path: a read that came while writes flew is drawn once t
   await r.done
   assert.equal(record.writing(), false)
   assert.equal(record.shown(parts[1].at, fresh), fresh, 'the read that came meanwhile, never a prediction over it')
+})
+
+test("a field named as an object's own property is a field like any other", () => {
+  const form = 'abc123/write'
+  const posted = new FormData()
+  posted.append(bound('__proto__', form), 'p')
+  posted.append(bound('constructor', form), 'c')
+  posted.append(bound('toString', form), 't')
+  posted.append(bound('toString', form), 'u')
+  const got = fielded(posted, form)
+  assert.equal(Object.getPrototypeOf(got), null)
+  assert.deepEqual(Object.keys(got), ['__proto__', 'constructor', 'toString'])
+  assert.equal(got['__proto__'], 'p')
+  assert.equal(got.constructor, 'c')
+  assert.deepEqual(got.toString, ['t', 'u'])
 })

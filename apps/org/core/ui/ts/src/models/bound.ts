@@ -26,9 +26,11 @@ export function unbound(spelt: string): string {
 // The fields a `write` form bound to `form` submits, `entries` as its
 // `FormData` gives them, by the names the page gave them: a field given
 // once its text, one given several times its texts in order. A file, and
-// an entry bound to no field of `form`, is none of them.
+// an entry bound to no field of `form`, is none of them. The record has no
+// prototype, so a field named `constructor` or `__proto__` is a field like
+// any other.
 export function fielded(entries: Iterable<[string, unknown]>, form: string): Record<string, string | string[]> {
-  const out: Record<string, string | string[]> = {}
+  const out: Record<string, string | string[]> = Object.create(null)
   const tail = `[]/${form}`
   for (const [k, v] of entries) {
     if (typeof v !== 'string' || !k.startsWith('f.') || !k.endsWith(tail)) {

@@ -159,8 +159,9 @@ complete on the day its entry names, keeping the first; the budget and
 its currency its entry names, the base where it names none; the icon it
 names, or none; archived on the day it names, archiving twice changing
 nothing. It refuses what the folds and triggers refuse: a project or a
-milestone made twice, an event on one not there, and a budget, an icon,
-or a milestone added or completed on an archived project. Its body,
+milestone made twice, and a budget, an icon, or a milestone added or
+completed on an archived project. It refuses too an event on a project
+or a milestone that is not there, which the folds would pass over. Its body,
 which a body's save folds apart, and its comments, mentions and
 reactions, rows of their own, it leaves out. It replays a log from the
 projects and milestones its founding carried, and every e2e scenario

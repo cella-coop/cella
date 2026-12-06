@@ -2,12 +2,12 @@
 // on a database holding the app's core and this feat, in a transaction
 // rolled back after: the log folded by project's SQL folds and replayed
 // by its evolve gives the same projects and milestones, row for row;
-// evolve refuses a project made twice, a milestone number taken, a
-// completion of a milestone not there, a budget or a milestone on an
-// archived project and an event on a project not there, as the folds and
-// triggers refuse them; replay starts from the projects and milestones
-// the founding carried, folded by the SQL folds too. Run by `cella test
-// slice project`.
+// evolve refuses a project made twice, a milestone number taken and a
+// budget or a milestone on an archived project, as the folds and triggers
+// refuse them, and an event on a project or a milestone not there, which
+// the folds would pass over; replay starts from the projects and
+// milestones the founding carried, folded by the SQL folds too. Run by
+// `cella test slice project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

@@ -3,7 +3,9 @@
 // names, its milestones added under their numbers, each completion,
 // budget, icon and archive set as its folds set them. A project has no
 // lifecycle of its own, so no step moves it; evolve refuses what the
-// folds and the feat's triggers refuse, an archived project frozen. Its
+// folds and the feat's triggers refuse, an archived project frozen, and
+// an event on a project or a milestone not there, which the folds would
+// pass over. Its
 // body, which a body's save folds apart, and its comments, mentions and
 // reactions, rows of their own, its evolve leaves out. The folds stay
 // the authority: its test holds a log folded by them and replayed by

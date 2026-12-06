@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-05
+updated = 2026-12-06
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -150,6 +150,29 @@ the snapshot its entry carries; the comment under its receipt, with its
 mentions, a reply reopening its root; the root resolved on its day or
 reopened; the reaction on or off.
 
+Its evolve (`core/ts/shared/models/evolve.ts`) makes a project and its
+milestones from its domain events as its folds do: started under the id
+its entry names, in its circle, with its title, summary, start and due
+day, in the coop's base currency with no budget; a milestone added
+under its number in its project's circle, with its title and due day;
+complete on the day its entry names, keeping the first; the budget and
+its currency its entry names, the base where it names none; the icon it
+names, or none; archived on the day it names, archiving twice changing
+nothing. It refuses what the folds and triggers refuse: a project or a
+milestone made twice, an event on one not there, and a budget, an icon,
+or a milestone added or completed on an archived project. Its body,
+which a body's save folds apart, and its comments, mentions and
+reactions, rows of their own, it leaves out. It replays a log from the
+projects and milestones its founding carried, and every e2e scenario
+folded holds it equal to `project.project` and `project.milestone`, row
+for row, the budget in its currency's minor units
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+`core/ts/_tests/evolve.test.ts` (`cella test slice project`) folds a
+fixture log by these folds and replays it by evolve, and finds the same
+projects and milestones; `core/ts/_tests/against.test.ts` holds that the
+comparison names a project the replay misses, one it holds alone and a
+changed column.
+
 ## Shell
 
 The `projects` collection opens as a list grouped by circle, the soonest
@@ -192,10 +215,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the project, its milestones, its body, its comments, its actions and its rules; `./models` |
+| `shared/models/` | models | the project, its milestones, its body, its comments, its actions, its domain events and their evolve, and its rules; `./models` |
 | `server/ports/` | interfaces | `Projects` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `add`, `complete`, `budget`, `archive`, `icon`, the body's save, and a comment's post, resolve and react, each handed its port |
-| `server/drivers/pg/` | drivers | the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |
 | `client/api/views/` | app | the `projects` collection the shell mounts; `./app` |

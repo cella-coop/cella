@@ -204,7 +204,11 @@ assignee, a person, and project. Dragging a card into backlog, next, active or r
 `move`, into done the `complete`, posted with the column entered and
 signed as the acting member; a refused move leaves the card where it
 was. The board also groups by priority, assignee or project. A task's
-page, its header's crumb its id, completes it in its header, its status,
+page, its header's crumb its id, completes it in its header (`complete`),
+whose result the page shows at once, done on the day the page read it,
+predicted by its evolve (`intended`, [immediate
+intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+reads the task again; refused, the task returns as read. Its status,
 priority and due day each changed in the popover of its property (a status
 of done is the completion);
 its assignee and project are set in its Details, and its main area
@@ -279,6 +283,16 @@ Yusuf's Inbox until he answers.
   replay comparison names a task the replay misses, one it holds and
   the fold does not, a changed column and a changed title's
   commitment, and none where the two agree.
+- `core/ts/_tests/intended.test.ts` (`cella test slice task`):
+  completing it shows the task a page shows done on the day, its title,
+  body and threads untouched; one done already keeps its first day, as
+  evolve keeps it; a move, a change, a body's save and a comment are
+  predicted by none.
+- In Chromium, Firefox and WebKit (`_e2e/completed.test.ts`, the
+  shell's): Thomas presses Complete on his task while its post is held
+  back, and it reads done at once, completed on the coop's day the page
+  read, not the browser's, before anything reaches the log; let through,
+  it settles on that day, with no mark.
 - In Chromium, Firefox and WebKit (`ts/_e2e/thread.test.ts`): Léa posts
   on a task of Web's, mentioning Thomas through the picker, and the
   mention waits in Thomas's Inbox; Thomas replies and it leaves; Léa

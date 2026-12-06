@@ -26,6 +26,8 @@ import { against as documentAgainst } from '@cella/org-document/api'
 import * as document from '@cella/org-document/models'
 import { against as projectAgainst } from '@cella/org-project/api'
 import * as project from '@cella/org-project/models'
+import { against as employmentAgainst } from '@cella/org-employment/api'
+import * as employment from '@cella/org-employment/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -59,13 +61,13 @@ export async function unfold(db: string): Promise<void> {
 }
 
 // Replay equality (architecture.md, "Replay equality"): expense's, bill's,
-// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's and project's state, each evolved from `db`'s log by its
+// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's and employment's state, each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many expenses, bills, memberships,
-// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents and projects it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries. A member's shares an extender
+// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects and workers it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out.
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -83,6 +85,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
     const contacts = contact.replay(log)
     const documents = document.replay(log, (e) => (e.op === 'meeting:meeting:minute' ? ((e.payload.created as Record<string, unknown> | null) ?? null) : null))
     const projects = project.replay(log, base)
+    const workers = employment.replay(log)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
       ...(await against(fold, expenses)),
@@ -96,8 +99,9 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       ...(await contactAgainst(fold, contacts)),
       ...(await documentAgainst(fold, documents)),
       ...(await projectAgainst(fold, projects)),
+      ...(await employmentAgainst(fold, workers)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, differ }
+    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

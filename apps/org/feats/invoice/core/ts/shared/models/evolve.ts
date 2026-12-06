@@ -197,7 +197,8 @@ const carriedMinor = (v: unknown, n: number, id: string): number | null => {
 
 // The invoices the log's founding, its first entry, carries, as evolve
 // holds them, each as `invoice.invoice` held it but its body and circle,
-// each personal value the commitment the founding keeps; none for any
+// each personal value the commitment the founding keeps and its seller
+// read from the jsonb's text it carries; none for any
 // other entry.
 export function carried(entry: Entry): Evolved[] {
   if (entry.n !== 1) {
@@ -214,7 +215,7 @@ export function carried(entry: Entry): Evolved[] {
       due: text(r.due),
       bill_to: required(r.bill_to, entry.n, id, 'name billed'),
       bill_address: committed(r.bill_address, entry.n, id, 'address billed'),
-      seller: r.seller as Seller,
+      seller: (typeof r.seller === 'string' ? JSON.parse(r.seller) : r.seller) as Seller,
       label: text(r.label),
       currency: text(r.currency),
       net: carriedMinor(r.net, entry.n, id) ?? Number.NaN,

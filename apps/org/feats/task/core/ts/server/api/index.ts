@@ -12,6 +12,7 @@ import { contract } from './contract.ts'
 export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
 export { task, tasks } from '../drivers/pg/task.ts'
 export { comments, mentions } from '../drivers/pg/comment.ts'
+export { against } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
 export const slice: Slice = {

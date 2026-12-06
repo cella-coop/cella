@@ -6,7 +6,8 @@
 // voided one unsent, refuses a second void, as the trigger refuses it,
 // and refuses an issue there, off its series' numbering or whose figures
 // do not make its total, and an event on an invoice not there; replay
-// starts from the invoices the founding carried, and an erasure of an
+// starts from the invoices the founding carried, their seller as the
+// jsonb's text it carries, and an erasure of an
 // invoice's books data takes its commitments. Run by
 // `cella test slice invoice`.
 
@@ -116,17 +117,17 @@ test('evolve refuses an issue there, off its series\' numbering or whose figures
   assert.throws(() => evolve(null, { type: 'sent', n: 9, invoice: 'T-2041-0009', day: '2041-02-03' }), /entry 9 has T-2041-0009 sent, which no issue made/)
 })
 
-test('replay starts from the invoices the founding carried, and an erasure of an invoice\'s books data takes its commitments', () => {
+test('replay starts from the invoices the founding carried, their seller as its text, and an erasure of an invoice\'s books data takes its commitments', () => {
   const row = {
     circle: 'ci-9900', id: 'T-2040-0007', series: 'T-2040', number: 7, issued: '2040-12-01', due: '2040-12-31', bill_to: hex('d'), bill_address: null,
-    seller, label: 'Banners', currency: 'EUR', net: '10000', vat: '2000', total: '12000', sent: '2040-12-02', voided: null, reason: null, body: null,
+    seller: JSON.stringify(seller), label: 'Banners', currency: 'EUR', net: '10000', vat: '2000', total: '12000', sent: '2040-12-02', voided: null, reason: null, body: null,
   }
   const founding = entry(1, 'membership-motion:scope:found', { carried: { tables: [{ table: 'invoice.invoice', rows: [row] }] } })
   const erasure = entry(3, 'membership:member:erase', { $erasure: { subject: 'T-2040-0007', erased: ['books'] } })
   const state = replay([founding, voids(2, 'T-2040-0007', '2041-01-05'), erasure])
   const { circle: _, body: __, ...held } = row
   assert.deepEqual(state.get('T-2040-0007'), {
-    ...held, net: 100_00, vat: 20_00, total: 120_00, bill_to: { commitment: null, n: 1 }, voided: '2041-01-05', reason: { commitment: null, n: 2 },
+    ...held, seller, net: 100_00, vat: 20_00, total: 120_00, bill_to: { commitment: null, n: 1 }, voided: '2041-01-05', reason: { commitment: null, n: 2 },
   })
   assert.throws(() => replay([entry(1, 'membership-motion:scope:found', { carried: { tables: [{ table: 'invoice.invoice', rows: [{ ...row, net: '100.00' }] }] } })]),
     /entry 1 carries T-2040-0007 with an amount of "100.00", not in minor units/)

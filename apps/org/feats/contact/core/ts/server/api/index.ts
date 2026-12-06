@@ -10,6 +10,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { add, archive, erase, saveBody, update } from './writes.ts'
 export { contact, contacts } from '../drivers/pg/contact.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The client role a form names: a stage, or none when it is left empty.
 function stage(typed: string): Stage | null {

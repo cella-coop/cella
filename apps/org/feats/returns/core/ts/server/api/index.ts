@@ -12,6 +12,7 @@ import { bodyActionsDistribution, bodyMountDistribution, withBodyDistribution } 
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
 export { adopt, approve, distributing, draft, saveBodyDistribution, saveBodyTerms } from './writes.ts'
+export { against } from '../drivers/pg/replay.ts'
 export { distribution, distributions } from '../drivers/pg/distribution.ts'
 export { basis, bases } from '../drivers/pg/terms.ts'
 export { statement, statements } from '../drivers/pg/statement.ts'

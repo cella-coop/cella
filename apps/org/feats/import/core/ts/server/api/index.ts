@@ -9,6 +9,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { record, saveBody } from './writes.ts'
 export { run, runs } from '../drivers/pg/run.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'import',

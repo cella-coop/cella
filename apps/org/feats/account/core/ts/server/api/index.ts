@@ -14,6 +14,7 @@ export { adopt, close, freeze, freezeOwn, freezing, holding, open, opening, save
 export { account, accounts, nextPeriod, period, periods } from '../drivers/pg/account.ts'
 export { term, terms } from '../drivers/pg/terms.ts'
 export { report, reports } from '../drivers/pg/report.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The chart, the periods and the statutes' capital clauses; opening the
 // next period, and

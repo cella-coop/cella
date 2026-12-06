@@ -1,3 +1,5 @@
+import type { Detail } from './project.ts'
+
 // A project's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a project started under the id its entry
 // names, its milestones added under their numbers, each completion,
@@ -241,4 +243,43 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
     }
   }
   return state
+}
+
+// What a write of a project's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the project shown by `evolve`, the same evolve replay
+// equality holds equal to the folds: an archive dates it archived on the
+// day, keeping the first day of one archived already. Its progress, its
+// milestones as the page lists them and its body and threads stay the
+// page's, which an archive leaves as they are. The page offers one such
+// write whose result evolve decides from the record alone, Archive; a
+// budget's amount and the milestone a completion names are its form's
+// fields, which a page's prediction is not handed, so a budget and a
+// completion show their result once they settle, as an added milestone,
+// numbered by the server, and a body's save and a comment, are predicted
+// by none. The server's guard still decides whether the write may be
+// made.
+const predicted = new Set(['archive'])
+
+export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
+  const e = predicted.has(action) ? event({ n: 0, op: `project:project:${action}`, actor: by.actor, date: by.day, payload: { project: s.id, archived: by.day } }, s.currency) : null
+  if (!e) {
+    return null
+  }
+  const shown: Evolved = {
+    id: s.id,
+    title: s.title,
+    circle: s.circle ?? '',
+    summary: s.summary,
+    started: s.started,
+    due: s.due,
+    currency: s.currency,
+    budget: s.budget,
+    archived: s.archived,
+    icon: s.icon,
+    milestones: s.milestones.map((m) => ({ circle: s.circle ?? '', project: s.id, n: m.n, title: m.title, due: m.due, completed: m.completed })),
+  }
+  const { archived } = evolve(shown, e, s.currency)
+  return { ...s, archived }
 }

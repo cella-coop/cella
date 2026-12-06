@@ -1,5 +1,6 @@
 import { lazy, icons, recordIcon, recordIcons, type App, type Tone } from '@cella/org-ui'
 import type { Detail, Project, State } from '../../../shared/models/project.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -84,6 +85,8 @@ export const app: App = {
           { tab: 'budget', block: Budget },
         ],
         actions: Archive,
+        // Its forms' writes show their result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

@@ -1,17 +1,43 @@
 import type { Db } from '@cella/org-db'
-import type { Acted, Capture, Captured, Status } from '../../shared/models/expense.ts'
+import type { Evolved, Status } from '../../shared/models/expense.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// What a claim needs before evolve makes it: its number, reserved, its
+// circle, the one it names or the root's, and its currency, the coop's
+// base.
+export interface Claim {
+  expense: string
+  circle: string
+  currency: string
+}
+
+// The member's own words of a claim, which the append writes and the log
+// commits to.
+export interface Words {
+  label: string
+  receipt: string | null
+}
 
 // What expense's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/expenses.ts`, implements it.
 export interface Expenses {
-  // Captures a claim as a draft, in the circle it names or the root's,
-  // and returns it as its entry keeps it, its figures in cents.
-  capture(input: Capture): Promise<Captured>
-  // Moves an expense to a status on the verdict date, a decision by the
-  // decider it names, and returns its owning circle, its total and the
-  // day, or null where there is no such expense.
-  move(expense: string, to: Exclude<Status, 'draft'>, decider?: string): Promise<Acted | null>
+  // Reserves a claim's number and names its circle and currency, with
+  // who writes and the verdict date.
+  claim(circle: string | null): Promise<Claim & { by: By }>
+  // Reads an expense as evolve holds it, the label and receipt no move
+  // changes left uncommitted, with who writes and the verdict date; the
+  // expense null where there is none.
+  load(expense: string): Promise<{ expense: Evolved | null; by: By }>
+  // Writes the expense evolve left: a claim, `from` null, inserted with
+  // the member's own words; a move only where the expense is still in
+  // `from`, the status it was loaded in. False where it changed no row.
+  append(next: Evolved, from: Status | null, words?: Words): Promise<boolean>
   // Locks an expense's row and returns the hash of its saved body, empty
   // for none.
   lock(expense: string): Promise<string>

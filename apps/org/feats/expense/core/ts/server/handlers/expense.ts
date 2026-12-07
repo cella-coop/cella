@@ -1,23 +1,87 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { day, decide, type Moves } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
-import type { Act, Acted, Capture, Captured } from '../../shared/models/expense.ts'
-import type { Open } from '../ports/index.ts'
+import { event, evolve, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
+import { rules, type Written } from '../../shared/models/rules.ts'
+import { status } from '../../shared/models/status.ts'
+import type { By, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
 
 // Each handler reaches the database only through the Expenses port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
+// Each claim and move is a load, a decide, an evolve and an append
+// (architecture.md, "Handlers"); the guards still judge the write as the
+// notary settles it, the authority.
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date. Its currency is the claim's own, never the base.
+const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+  event({ n: 0, op, actor: by.actor, date: by.today, payload }, '')
+
+// What expense's rules judge of an expense as evolve leaves it: the
+// payload names its own currency and its whole amount, as each handler's
+// does.
+const written = (op: Action, s: Evolved, by: By): Written => {
+  const total = s.net + (s.vat ?? 0)
+  const when = (d: string | null) => (d === null ? null : day(d))
+  return {
+    id: s.id,
+    member: s.member,
+    day: day(s.day),
+    status: s.status,
+    submitted: when(s.submitted),
+    decided: when(s.decided),
+    decider: s.decider,
+    reimbursed: when(s.reimbursed),
+    currency: s.currency,
+    total,
+    paid: s.currency,
+    amount: total,
+    to: op === 'expense:expense:refuse' ? 'refused' : 'approved',
+    actor: by.actor,
+    today: day(by.today),
+  }
+}
+
+// Decides by expense's rules over the state evolve leaves, so a write
+// they refuse is refused before anything is written, in the rule's words.
+const decided = (op: Action, s: Evolved, by: By): Evolved => {
+  const refused = decide(rules, op, written(op, s, by))
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+  return s
+}
+
+// The member's label and receipt stand as commitments the notary makes
+// as it settles; evolve reads only that they are there.
+const pending = { $commit: '' }
 
 // Captures a member's expense as a draft, in the circle it names, or the
-// root's. `expense.captures` checks it is
-// the actor's own and spent on a day that has come; the expense-membership
-// graft's trigger that the actor is an active member.
+// root's: its number reserved, evolved from none, judged by the rules,
+// then inserted. `expense.captures` checks again it is the actor's own and
+// spent on a day that has come; the expense-membership graft's trigger
+// that the actor is an active member.
 export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   op: 'expense:expense:capture' satisfies Action,
   request: input,
-  state: (tx) => open(tx).capture(input),
+  state: async (tx) => {
+    const op = 'expense:expense:capture'
+    const port = open(tx)
+    const { by, ...claim } = await port.claim(input.circle ?? null)
+    const made: Captured = {
+      ...claim, member: input.member, day: input.day, category: input.category,
+      net: input.net, vat: input.vat, amount: input.net + (input.vat ?? 0),
+    }
+    const e = happened(op, { ...made, label: pending, receipt: input.receipt == null ? null : pending }, by)
+    const next = decided(op, evolve(null, e!), by)
+    await port.append(next, null, { label: input.label, receipt: input.receipt ?? null })
+    return made
+  },
   // The label and the receipt are the member's own: the log commits to
   // them, and the vault keeps them. Its figures, before VAT and the VAT,
   // the log keeps as they are, for its fold.
@@ -32,57 +96,61 @@ export async function capture(input: Capture, deps: Deps, open: Open): Out<'expe
   return write(deps, capturing(input, open))
 }
 
-// An expense moved, its owning circle named in the payload, which the
-// guards read; a move of no expense is refused in the words of its guards.
-const moved = (acted: Acted | null, input: Act): Acted => {
-  if (!acted) {
-    throw refusal(`no expense ${input.expense}`)
+// A move the lifecycle does not make from the status loaded, refused in
+// `expense.moves`'s words before evolve's step would throw.
+const movable = (op: Moving, s: Evolved): void => {
+  const { from, to } = (status.moves as Moves)[op]
+  if (!from.includes(s.status)) {
+    throw refusal(s.status === to ? `${s.id} is ${s.status} already` : `${s.id} is ${s.status}, and cannot become ${to}`)
   }
-  return acted
 }
+
+// Moves an expense along its lifecycle: loaded, evolved by the command's
+// event, judged by the rules, and appended only where it is still in the
+// status it was loaded in, its version. It returns the expense's owning
+// circle, which the guards read, its currency, its whole amount and the
+// day.
+const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
+  op,
+  request: input,
+  state: async (tx) => {
+    const port = open(tx)
+    const { expense: s, by } = await port.load(input.expense)
+    if (!s) {
+      throw refusal(`no expense ${input.expense}`)
+    }
+    movable(op, s)
+    const next = decided(op, evolve(s, happened(op, { expense: s.id }, by)!), by)
+    if (!(await port.append(next, s.status))) {
+      throw refusal(`${s.id} moved on since it was read`)
+    }
+    return { expense: s.id, circle: s.circle, currency: s.currency, amount: s.net + (s.vat ?? 0), day: by.today }
+  },
+  payload: (v) => ({ ...v }),
+})
 
 // Submits a draft for approval; `expense.submits` checks it is the actor's.
 export async function submit(input: Act, deps: Deps, open: Open): Out<'expense:expense:submit', Acted> {
-  return write(deps, {
-    op: 'expense:expense:submit' satisfies Action,
-    request: input,
-    state: async (tx) => moved(await open(tx).move(input.expense, 'submitted'), input),
-    payload: (v) => ({ ...v }),
-  })
+  return write(deps, moving('expense:expense:submit', input, open))
 }
 
 // Approves a submitted expense, spending the approver's budget for the
 // month. The expense-transaction graft wraps it with the entry charging
 // it, and the expense-membership graft checks the budget.
-export const approving = (input: Act, actor: string, open: Open): Write<Acted> => ({
-  op: 'expense:expense:approve' satisfies Action,
-  request: input,
-  state: async (tx) => moved(await open(tx).move(input.expense, 'approved', actor), input),
-  payload: (v) => ({ ...v }),
-})
+export const approving = (input: Act, open: Open): Write<Acted> => moving('expense:expense:approve', input, open)
 
 export async function approve(input: Act, deps: Deps, open: Open): Out<'expense:expense:approve', Acted> {
-  return write(deps, approving(input, deps.actor, open))
+  return write(deps, approving(input, open))
 }
 
 // Refuses a submitted expense; it posts nothing.
 export async function refuse(input: Act, deps: Deps, open: Open): Out<'expense:expense:refuse', Acted> {
-  return write(deps, {
-    op: 'expense:expense:refuse' satisfies Action,
-    request: input,
-    state: async (tx) => moved(await open(tx).move(input.expense, 'refused', deps.actor), input),
-    payload: (v) => ({ ...v }),
-  })
+  return write(deps, moving('expense:expense:refuse', input, open))
 }
 
 // Reimburses an approved expense. The expense-transaction graft wraps it
 // with the payment from the bank.
-export const reimbursing = (input: Act, open: Open): Write<Acted> => ({
-  op: 'expense:expense:reimburse' satisfies Action,
-  request: input,
-  state: async (tx) => moved(await open(tx).move(input.expense, 'reimbursed'), input),
-  payload: (v) => ({ ...v }),
-})
+export const reimbursing = (input: Act, open: Open): Write<Acted> => moving('expense:expense:reimburse', input, open)
 
 export async function reimburse(input: Act, deps: Deps, open: Open): Out<'expense:expense:reimburse', Acted> {
   return write(deps, reimbursing(input, open))

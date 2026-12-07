@@ -1,38 +1,60 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Expenses, Open } from '../../ports/index.ts'
+import type { Evolved } from '../../../shared/models/expense.ts'
+import type { By, Expenses, Open } from '../../ports/index.ts'
 
-// What each move sets besides its status: the day it is taken, and a
-// decision's decider, `$2`.
-const sets = {
-  submitted: `submitted = cella.verdict_date()`,
-  approved: `decided = cella.verdict_date(), decider = $2`,
-  refused: `decided = cella.verdict_date(), decider = $2`,
-  reimbursed: `reimbursed = cella.verdict_date()`,
-} as const
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// An expense's columns as evolve holds them, but its label and receipt.
+const columns = `e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.category, e.currency,
+  cella.minor(e.net)::text AS net, cella.minor(e.vat)::text AS vat, e.status,
+  to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
+  to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed`
+
+type Loaded = Omit<Evolved, 'net' | 'vat' | 'label' | 'receipt'> & { net: string; vat: string | null }
 
 // The Expenses port over `expense.expense`, on a write's transaction.
 export const postgres: Open = (tx: Db): Expenses => ({
-  async capture(input) {
-    const { rows } = await tx.query<{ id: string; circle: string; currency: string; net: string; vat: string | null; total: string }>(
-      `INSERT INTO expense.expense AS e (member, day, label, category, net, vat, receipt, circle)
-       VALUES ($1, $2, $3, $4, cella.amount($5), cella.amount($6), $7, coalesce($8, circle.assembly()))
-       RETURNING e.id, e.circle, e.currency, cella.minor(e.net) AS net, cella.minor(e.vat) AS vat, expense.total(e) AS total`,
-      [input.member, input.day, input.label, input.category, input.net, input.vat, input.receipt, input.circle ?? null],
+  // The number as the id column's DEFAULT makes it.
+  async claim(circle) {
+    const { rows } = await tx.query<{ expense: string; circle: string; currency: string } & By>(
+      `SELECT 'ex-' || to_char(nextval('expense.number'), 'FM9999999999999990000') AS expense,
+         coalesce($1, circle.assembly()) AS circle, cella.base() AS currency, ${by}`,
+      [circle],
     )
-    const r = rows[0]
+    const { actor, today, ...claim } = rows[0]
+    return { ...claim, by: { actor, today } }
+  },
+
+  async load(expense) {
+    const { rows } = await tx.query<{ e: Loaded | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM expense.expense e WHERE e.id = $1) r) AS e, ${by}`,
+      [expense],
+    )
+    const { e, actor, today } = rows[0]
     return {
-      expense: r.id, circle: r.circle, member: input.member, day: input.day, category: input.category, currency: r.currency,
-      net: whole(r.net), vat: whole(r.vat, true), amount: whole(r.total),
+      expense: e && { ...e, net: whole(e.net), vat: whole(e.vat, true), label: { commitment: null, n: 0 }, receipt: null },
+      by: { actor, today },
     }
   },
 
-  async move(expense, to, decider) {
-    const { rows } = await tx.query<{ circle: string; currency: string; total: string; day: string }>(
-      `UPDATE expense.expense AS e SET status = '${to}', ${sets[to]} WHERE e.id = $1
-       RETURNING e.circle, e.currency, expense.total(e) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
-      sets[to].includes('$2') ? [expense, decider] : [expense],
+  async append(next, from, words) {
+    if (from === null) {
+      const { rowCount } = await tx.query(
+        `INSERT INTO expense.expense (circle, id, member, day, label, category, currency, net, vat, receipt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, cella.amount($8), cella.amount($9), $10)`,
+        [next.circle, next.id, next.member, next.day, words?.label, next.category, next.currency, next.net, next.vat, words?.receipt ?? null],
+      )
+      return rowCount === 1
+    }
+    const { rowCount } = await tx.query(
+      `UPDATE expense.expense SET status = $2, submitted = $3, decided = $4, decider = $5, reimbursed = $6
+       WHERE id = $1 AND status = $7`,
+      [next.id, next.status, next.submitted, next.decided, next.decider, next.reimbursed, from],
     )
-    return rows[0] ? { expense, circle: rows[0].circle, currency: rows[0].currency, amount: whole(rows[0].total), day: rows[0].day } : null
+    return rowCount === 1
   },
 
   async lock(expense) {

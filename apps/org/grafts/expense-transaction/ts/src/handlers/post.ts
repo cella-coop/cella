@@ -49,7 +49,7 @@ function posting(w: Write<Acted>, event: Event): Write<Acted & { entry: string |
 // debited, what is owed the member (421) credited. The approver's limit
 // and budget cap its amount.
 export async function approve(input: Act, deps: Deps): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(approving(input, deps.actor), 'charge'))
+  return write(deps, posting(approving(input), 'charge'))
 }
 
 // Reimburses an approved expense: what is owed the member settled from

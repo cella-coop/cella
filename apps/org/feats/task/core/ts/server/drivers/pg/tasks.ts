@@ -4,37 +4,40 @@ import type { OpenTasks, Tasks } from '../../ports/index.ts'
 // The Tasks port over `task.task`, on a write's transaction.
 export const postgres: OpenTasks = (tx: Db): Tasks => ({
   async create(input) {
-    const { rows } = await tx.query<{ id: string; created: string }>(
+    const { rows } = await tx.query<{ id: string; circle: string; created: string }>(
       `INSERT INTO task.task (title, priority, due, status, created)
        VALUES ($1, $2, $3, $4, cella.verdict_date())
-       RETURNING id, to_char(created, 'YYYY-MM-DD') AS created`,
+       RETURNING id, circle, to_char(created, 'YYYY-MM-DD') AS created`,
       [input.title, input.priority ?? 'normal', input.due || null, input.status ?? 'next'],
     )
-    return { task: rows[0].id, created: rows[0].created }
+    return { task: rows[0].id, circle: rows[0].circle, created: rows[0].created }
   },
 
   async move(input) {
-    const { rowCount } = await tx.query('UPDATE task.task SET status = $2, completed = NULL WHERE id = $1', [input.task, input.status])
-    return Boolean(rowCount)
+    const { rows } = await tx.query<{ circle: string }>(
+      'UPDATE task.task SET status = $2, completed = NULL WHERE id = $1 RETURNING circle',
+      [input.task, input.status],
+    )
+    return rows[0]?.circle ?? null
   },
 
   async change(input) {
-    const { rowCount } = await tx.query(
+    const { rows } = await tx.query<{ circle: string }>(
       `UPDATE task.task
        SET priority = coalesce($2::text, priority), due = CASE WHEN $3::boolean THEN $4::date ELSE due END
-       WHERE id = $1`,
+       WHERE id = $1 RETURNING circle`,
       [input.task, input.priority ?? null, input.due !== undefined, input.due ?? null],
     )
-    return Boolean(rowCount)
+    return rows[0]?.circle ?? null
   },
 
   async complete(task) {
-    const { rows } = await tx.query<{ completed: string }>(
+    const { rows } = await tx.query<{ completed: string; circle: string }>(
       `UPDATE task.task SET status = 'done', completed = coalesce(completed, cella.verdict_date())
-       WHERE id = $1 RETURNING to_char(completed, 'YYYY-MM-DD') AS completed`,
+       WHERE id = $1 RETURNING to_char(completed, 'YYYY-MM-DD') AS completed, circle`,
       [task],
     )
-    return rows[0]?.completed ?? null
+    return rows[0] ?? null
   },
 
   async lock(task) {

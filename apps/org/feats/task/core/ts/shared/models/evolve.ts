@@ -6,12 +6,12 @@ import type { Page, Priority, Status } from './task.ts'
 // events set as its folds set them. Its lifecycle declares no moves,
 // every open status reached from every other, so no step moves it;
 // evolve refuses a move to done, a completion's to make, as the table's
-// CHECK refuses it. Its circle, which no entry of its names, its body,
-// which a body's save folds apart, and its comments, mentions and
-// reactions, rows of their own, its evolve leaves out. The folds stay
-// the authority: its test holds a log folded by them and replayed by
-// this evolve equal, task by task, as every e2e scenario folded holds
-// its log (`_e2e/fold.ts`).
+// CHECK refuses it. Its circle, which its entries name for the guards
+// and no fold sets, its body, which a body's save folds apart, and its
+// comments, mentions and reactions, rows of their own, its evolve leaves
+// out. The folds stay the authority: its test holds a log folded by
+// them and replayed by this evolve equal, task by task, as every e2e
+// scenario folded holds its log (`_e2e/fold.ts`).
 
 // An entry of the log, as evolve reads it.
 export interface Entry {

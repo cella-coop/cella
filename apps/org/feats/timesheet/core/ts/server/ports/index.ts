@@ -9,9 +9,9 @@ export interface Timesheets {
   // and returns its id and its circle.
   log(input: Log): Promise<{ entry: string; circle: string }>
   // Lowers an entry's time to the minutes given, keeping it where it holds
-  // less, and returns its member and day, or null where there is no such
-  // entry.
-  correct(input: Correct): Promise<{ member: string; day: string } | null>
+  // less, and returns its member, its day and its owning circle, or null
+  // where there is no such entry.
+  correct(input: Correct): Promise<{ member: string; day: string; circle: string } | null>
   // Submits a member's month in a circle on the verdict date, keeping the
   // first day, and returns that day.
   submit(input: Period): Promise<string>

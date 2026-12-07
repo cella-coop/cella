@@ -26,6 +26,7 @@ export interface Create {
 
 export interface Created {
   task: string
+  circle: string
   created: string
 }
 
@@ -41,6 +42,7 @@ export interface Complete {
 
 export interface Moved {
   task: string
+  circle: string
   status: Status
   completed: string | null
 }
@@ -87,6 +89,7 @@ export interface Change {
 
 export interface Changed {
   task: string
+  circle: string
   priority?: Priority
   due?: string | null
 }

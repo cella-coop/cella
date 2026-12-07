@@ -8,18 +8,21 @@ import type { Change, Create, Created, Move } from '../../shared/models/task.ts'
 // implements them.
 
 export interface Tasks {
-  // Creates a task on the verdict date, numbered by the server, and
-  // returns its id and its day.
+  // Creates a task on the verdict date, numbered by the server, in its
+  // table's default circle, and returns its id, the circle it was made
+  // in and its day.
   create(input: Create): Promise<Created>
-  // Moves a task to a status short of done, reopening a done one; false
-  // where there is no such task.
-  move(input: Move): Promise<boolean>
+  // Moves a task to a status short of done, reopening a done one, and
+  // returns its owning circle; null where there is no such task.
+  move(input: Move): Promise<string | null>
   // Sets the priority or the due day, whichever the input names, a due
-  // day of null clearing it; false where there is no such task.
-  change(input: Change): Promise<boolean>
+  // day of null clearing it, and returns its owning circle; null where
+  // there is no such task.
+  change(input: Change): Promise<string | null>
   // Sets a task done on the verdict date, keeping its first day, and
-  // returns that day, or null where there is no such task.
-  complete(task: string): Promise<string | null>
+  // returns that day and its owning circle, or null where there is no
+  // such task.
+  complete(task: string): Promise<{ completed: string; circle: string } | null>
   // Locks a task's row and returns the hash of its saved body, empty for
   // none.
   lock(task: string): Promise<string>

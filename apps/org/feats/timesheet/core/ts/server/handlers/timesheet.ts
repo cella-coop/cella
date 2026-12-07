@@ -37,13 +37,15 @@ export async function log(input: Log, deps: Deps, open: Open): Out<'timesheet:en
 // it is. The feat's trigger refuses one into an approved period and any
 // change but a lower time; `timesheet.corrects` that it is the actor's
 // own entry. A graft that corrects it under a write of its own, as
-// employment-timesheet does by the worker's employment, runs this.
+// employment-timesheet does by the worker's employment, runs this. The
+// payload names the entry's circle, read from it, which the guards read;
+// a correction of no entry names none, and is refused.
 export const correcting = (input: Correct, open: Open): Write<Corrected> => ({
   op: 'timesheet:entry:correct' satisfies Action,
   request: input,
   state: async (tx) => {
     const corrected = await open(tx).correct(input)
-    return { ...input, member: corrected?.member ?? null, day: corrected?.day ?? null }
+    return { ...input, member: corrected?.member ?? null, day: corrected?.day ?? null, circle: corrected?.circle }
   },
   // The minutes an entry is brought to are its member's, as logged; a
   // correction of no entry names no one's.

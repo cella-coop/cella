@@ -14,9 +14,9 @@ export const postgres: Open = (tx: Db): Timesheets => ({
   },
 
   async correct(input) {
-    const { rows } = await tx.query<{ member: string; day: string }>(
+    const { rows } = await tx.query<{ member: string; day: string; circle: string }>(
       `UPDATE timesheet.entry SET minutes = least(minutes, $2) WHERE id::text = $1
-       RETURNING member, to_char(day, 'YYYY-MM-DD') AS day`,
+       RETURNING member, to_char(day, 'YYYY-MM-DD') AS day, circle`,
       [input.entry, input.minutes],
     )
     return rows[0] ?? null

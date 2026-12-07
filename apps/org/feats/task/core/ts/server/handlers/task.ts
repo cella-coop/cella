@@ -10,9 +10,11 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // Each handler reaches the database only through the Tasks port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
 
-// Creates a task on the verdict date, numbered by the server. A graft
-// that files a new task under something of its own, as a project, runs
-// this in its own write.
+// Creates a task on the verdict date, numbered by the server, in its
+// table's default circle. A graft that files a new task under something
+// of its own, as a project, runs this in its own write. The payload
+// names the circle the task was made in, as the insert wrote it, which
+// the guards read.
 export const creating = (input: Create, open: OpenTasks): Write<Created> => ({
   op: 'task:task:create' satisfies Action,
   request: input,
@@ -33,32 +35,36 @@ export async function create(input: Create, deps: Deps, open: OpenTasks): Out<'t
 }
 
 // Sets the status register, short of done: moving a done task back
-// reopens it.
+// reopens it. The payload names the task's circle, read from it, which
+// the guards read.
 export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:task:move', Moved> {
   return write(deps, {
     op: 'task:task:move' satisfies Action,
     request: input,
     state: async (tx) => {
-      if (!(await open(tx).move(input))) {
+      const circle = await open(tx).move(input)
+      if (!circle) {
         throw new Error(`no task ${input.task}`)
       }
-      return { task: input.task, status: input.status, completed: null }
+      return { task: input.task, circle, status: input.status, completed: null }
     },
     payload: (v) => ({ ...v }),
   })
 }
 
 // Sets the priority or the due day, whichever the input names; a due day
-// of null clears it. The entry carries what it changed, which its fold sets.
+// of null clears it. The entry carries what it changed, which its fold
+// sets, and names the task's circle, read from it, which the guards read.
 export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'task:task:set', Changed> {
-  const changed: Changed = { task: input.task }
   return write(deps, {
     op: 'task:task:set' satisfies Action,
     request: input,
     state: async (tx) => {
-      if (!(await open(tx).change(input))) {
+      const circle = await open(tx).change(input)
+      if (!circle) {
         throw new Error(`no task ${input.task}`)
       }
+      const changed: Changed = { task: input.task, circle }
       if (input.priority !== undefined) {
         changed.priority = input.priority
       }
@@ -72,17 +78,18 @@ export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'t
 }
 
 // Sets the status done on the verdict date; completing a done task keeps
-// its first day.
+// its first day. The payload names the task's circle, read from it,
+// which the guards read.
 export async function complete(input: Complete, deps: Deps, open: OpenTasks): Out<'task:task:complete', Moved> {
   return write(deps, {
     op: 'task:task:complete' satisfies Action,
     request: input,
     state: async (tx) => {
-      const completed = await open(tx).complete(input.task)
-      if (completed === null) {
+      const done = await open(tx).complete(input.task)
+      if (!done) {
         throw new Error(`no task ${input.task}`)
       }
-      return { task: input.task, status: 'done' as const, completed }
+      return { task: input.task, circle: done.circle, status: 'done' as const, completed: done.completed }
     },
     payload: (v) => ({ ...v }),
   })

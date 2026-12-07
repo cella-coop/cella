@@ -124,6 +124,10 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('file:file:upload', 'upload-file', NULL, 'file');
 
+-- A file of the coop's own is the root's: an upload names no circle, its
+-- row the assembly's.
+SELECT circle.register_rootward('file:file:upload', 'file');
+
 GRANT USAGE ON SCHEMA file TO cella_app, cella_guards;
 GRANT SELECT ON file.file, file.shared, file.receipt, file.contract, file.record TO cella_app, cella_guards;
 GRANT INSERT ON file.file TO cella_app;

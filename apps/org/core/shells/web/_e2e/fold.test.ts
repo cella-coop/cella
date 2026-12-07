@@ -511,6 +511,13 @@ test('a year after his hire, Bastien applies by his right, and his candidacy ope
   console.log(`# the year wrote ${head - 1} entries in ${((performance.now() - started) / 1000).toFixed(1)}s`)
 })
 
+test('an entry is read item by item: a call of several by its applied items in the call\'s order, a refused one by none, and a call of one by its payload', async () => {
+  const items = async (form: unknown) => (await all<{ item: unknown }>('SELECT x AS item FROM cella.items($1::jsonb) x', [JSON.stringify(form)])).map((r) => r.item)
+  const call = { $call: [{ task: 't-2' }, { $refused: { reason: 'the task is closed', fix: 'reopen it' } }, { task: 't-1' }] }
+  assert.deepEqual(await items(call), [{ task: 't-2' }, { task: 't-1' }])
+  assert.deepEqual(await items({ task: 't-1', refs: [] }), [{ task: 't-1', refs: [] }])
+})
+
 test('no entry the year writes carries a personal figure in plain beside its commitment', async () => {
   // Each figure a commitment of the entry opens to, and every number its
   // payload keeps in plain, outside its commitments.

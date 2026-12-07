@@ -2185,7 +2185,10 @@ rows its founding carried. An expense's body is the body's to fold
 and evolve leaves it out.
 
 Replay equality is the gate. `evolved` (`_e2e/fold.ts`) replays a
-scenario's log and compares each expense, row for row, with
+scenario's log as a fold reads it (expense's `logged`): a call's entry
+item by item, in the call's order, each applied item an event of its
+own under the entry's number, date and actor, and a refused one none.
+It compares each expense, row for row, with
 `expense.expense` in the database `cella fold` made of it: every column
 but the body, a personal one as the fold writes it, `redacted` where a
 commitment stands and null where none does; and every commitment the
@@ -2592,12 +2595,14 @@ it. **Core keeps a reference index**, one row per stored Ref, from, to,
 role and the entry that stored it (`cella.ref`), beside the notary in
 org's core SQL ([the notary](../../apps/org/core/notary/index.md#references)).
 It is written by the log, never by a handler: an entry whose logged
-payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
+payload, or an applied item of its call ([plural calls](#plural-calls)),
+carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
 "<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that
 record's Refs in that role, replaces the index's rows for each record
 and role it names as the entry is appended, keeping the entry that first
 stored a Ref that stays, so a command stores its Refs by saying them in
-its payload, and an empty `to` drops them. The index is no state table:
+its payload, and an empty `to` drops them; a call's items restate
+theirs one by one, in the call's order, and a refused item none. The index is no state table:
 the log alone makes it, so a fold, copying the log into a fresh
 database, makes it again, entry for entry.
 

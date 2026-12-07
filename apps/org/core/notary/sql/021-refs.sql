@@ -232,7 +232,8 @@ REVOKE EXECUTE ON FUNCTION cella.carried_refs(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION cella.carried_refs(jsonb) TO cella_app;
 
 -- The log's trigger: a settled entry carrying `refs` restates them as it
--- is appended, by `submit` or `follow`, or copied into a fold's database;
+-- is appended, by `submit` or `follow`, or copied into a fold's database,
+-- a call's each applied item that carries them (`cella.items`) in turn;
 -- the founding, the log's first entry carrying rows (`carried`), as
 -- `cella.fold_log` knows it, each Ref its carried rows hold as their
 -- slices read them, derived again here from the rows it carries, so only
@@ -241,13 +242,17 @@ CREATE FUNCTION cella.refs() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   derived jsonb := '[]';
+  item jsonb;
 BEGIN
-  IF NEW.settled AND jsonb_typeof(NEW.form) = 'object' AND NEW.form ? 'refs' THEN
-    IF NEW.n = 1 AND jsonb_typeof(NEW.form -> 'carried') = 'object' THEN
-      derived := cella.carried_refs(NEW.form -> 'carried');
-    END IF;
-    PERFORM cella.restate_refs(NEW.n, NEW.op, NEW.form -> 'refs', derived);
+  IF NOT NEW.settled THEN
+    RETURN NULL;
   END IF;
+  FOR item IN SELECT x FROM cella.items(NEW.form) x WHERE jsonb_typeof(x) = 'object' AND x ? 'refs' LOOP
+    IF NEW.n = 1 AND jsonb_typeof(item -> 'carried') = 'object' THEN
+      derived := cella.carried_refs(item -> 'carried');
+    END IF;
+    PERFORM cella.restate_refs(NEW.n, NEW.op, item -> 'refs', derived);
+  END LOOP;
   RETURN NULL;
 END
 $$;

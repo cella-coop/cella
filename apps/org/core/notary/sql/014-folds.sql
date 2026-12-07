@@ -75,10 +75,26 @@ CREATE TABLE cella.checkpoint (
 REVOKE ALL ON cella.fold_head, cella.checkpoint FROM PUBLIC;
 GRANT SELECT ON cella.fold_head, cella.checkpoint TO PUBLIC;
 
+-- The applied items of an entry's logged payload, in the call's order: a
+-- call of several keeps them under `$call`, a refused one as
+-- `{"$refused": …}`, which is left out; a call of one is its payload. What
+-- the folds, the reference index and a replay read an entry by.
+CREATE FUNCTION cella.items(form jsonb) RETURNS SETOF jsonb
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+BEGIN ATOMIC
+  SELECT c.item
+  FROM pg_catalog.jsonb_array_elements(CASE WHEN pg_catalog.jsonb_typeof(form -> '$call') = 'array'
+                                            THEN form -> '$call' ELSE pg_catalog.jsonb_build_array(form) END)
+    WITH ORDINALITY AS c(item, at)
+  WHERE NOT (pg_catalog.jsonb_typeof(c.item) = 'object' AND c.item ? '$refused')
+  ORDER BY c.at;
+END;
+
 -- Applies the log copied into this database, from the entry after the
 -- fold's head through `upto`, the end of a write: each settled entry by
--- its folds, the entry as `{n, op, actor, date, cause, payload}`, its
--- payload as the log keeps it, a forgone one by none, the log's first
+-- its folds, each applied item of it (`cella.items`) in the call's order
+-- as `{n, op, actor, date, cause, payload}`, its payload the item as the
+-- log keeps it, a refused item and a forgone entry by none, the log's first
 -- entry once the rows it carries are in (`cella.fold_carried`), which no
 -- trigger sees, so the kept hashes are taken again from scratch
 -- (`cella.rehash`), and an entry that erases after its folds, as its write
@@ -97,6 +113,7 @@ DECLARE
   at bigint := coalesce((SELECT h.n FROM cella.fold_head h), 0);
   e record;
   f record;
+  item jsonb;
 BEGIN
   IF upto > coalesce((SELECT max(l.n) FROM cella.log l), 0) THEN
     RAISE EXCEPTION 'cella.fold_log: the log here holds no entry %', upto;
@@ -118,9 +135,11 @@ BEGIN
       PERFORM cella.rehash();
     END IF;
     IF e.settled THEN
-      FOR f IN SELECT x.schema, x.name FROM cella.folds_of(e.op, e.n) x LOOP
-        EXECUTE pg_catalog.format('SELECT %I.%I($1)', f.schema, f.name)
-          USING pg_catalog.jsonb_build_object('n', e.n, 'op', e.op, 'actor', e.actor, 'date', e.date, 'cause', e.cause, 'payload', e.form);
+      FOR item IN SELECT x FROM cella.items(e.form) x LOOP
+        FOR f IN SELECT x.schema, x.name FROM cella.folds_of(e.op, e.n) x LOOP
+          EXECUTE pg_catalog.format('SELECT %I.%I($1)', f.schema, f.name)
+            USING pg_catalog.jsonb_build_object('n', e.n, 'op', e.op, 'actor', e.actor, 'date', e.date, 'cause', e.cause, 'payload', item);
+        END LOOP;
       END LOOP;
       PERFORM cella.fold_erasures(e.n, e.form);
     END IF;

@@ -9,10 +9,11 @@ type Event = 'charge' | 'payment'
 
 // Posts what an expense event puts in the books: the lines are
 // `expense_transaction.lines`, asked of the database, recorded through the
-// transaction feat in the expense's currency and linked in `posting`. An
-// expense the write did not move posts nothing, and the feat's guard refuses it.
+// transaction feat in the expense's currency and linked in `posting`. One
+// of no amount posts nothing; a move of no expense the feat refuses
+// before anything is posted.
 async function posted(tx: Db, v: Acted, event: Event): Promise<{ entry: string; posting: Entry } | null> {
-  if (!v.day || !v.amount) {
+  if (!v.amount) {
     return null
   }
   const { rows } = await tx.query<{ account: string; side: Line['side']; cents: string }>(

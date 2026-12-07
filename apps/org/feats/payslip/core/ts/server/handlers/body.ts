@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Open } from '../ports/index.ts'
@@ -23,7 +23,7 @@ export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise
       replaced = await payslips.lock(input.payslip)
       const saved = await payslips.save(input.payslip, input.snapshot)
       if (!saved) {
-        throw new Error(`no record ${input.payslip}`)
+        throw refusal(`no payslip ${input.payslip}`)
       }
       snapshot = saved.snapshot
       return { payslip: input.payslip, circle: saved.circle }

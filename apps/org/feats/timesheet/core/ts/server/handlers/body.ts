@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Open } from '../ports/index.ts'
@@ -23,7 +23,7 @@ export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise
       replaced = await timesheets.lock(input.timesheet)
       const saved = await timesheets.save(input.timesheet, input.snapshot)
       if (!saved) {
-        throw new Error(`no record ${input.timesheet}`)
+        throw refusal(`no entry ${input.timesheet}`)
       }
       snapshot = saved.snapshot
       return { timesheet: input.timesheet, circle: saved.circle }

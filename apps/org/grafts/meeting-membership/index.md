@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,

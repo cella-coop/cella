@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -169,6 +169,11 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
   on the verdict date, which is not before its day.
 - `meeting.cancels`, on `meeting:meeting:cancel`: the write cancelled it
   on the verdict date.
+
+A hold, cancel or minutes of a meeting not there, and an item added to
+one, are refused by their handlers before the payload is built, in
+the guards' words: `no meeting <id>`; an item moved or removed that
+the meeting has not, as `<meeting> has no item <n>`.
 
 Each guard's conditions are meeting's rules, declared once as data in
 `core/ts/src/models/rules.ts` ([guards from

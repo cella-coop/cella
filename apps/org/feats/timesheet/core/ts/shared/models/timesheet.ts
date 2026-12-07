@@ -76,11 +76,10 @@ export interface Correct {
 }
 
 export interface Corrected extends Correct {
-  // Whose entry it is, its day and its owning circle; none where there is
-  // no such entry.
-  member: string | null
-  day: string | null
-  circle?: string
+  // Whose entry it is, its day and its owning circle.
+  member: string
+  day: string
+  circle: string
 }
 
 // A member's month in a circle, its owning circle, which the guard reads

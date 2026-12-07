@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, write, type Deps, type Done } from '@cella/org-db'
+import { done, refusal, write, type Deps, type Done } from '@cella/org-db'
 import { adopt } from '@cella/org-proposal/api'
 import type { actions } from '../models/actions.ts'
 import type { Consider, Considered } from '../models/consideration.ts'
@@ -19,7 +19,7 @@ export async function consider(input: Consider, deps: Deps): Promise<Outcome<(ty
     state: async (tx) => {
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM motion.motion WHERE id = $1', [input.motion])
       if (!rows[0]) {
-        throw new Error(`no motion ${input.motion}`)
+        throw refusal(`no motion ${input.motion}`)
       }
       const made = await tx.query<{ considered: string }>(
         `INSERT INTO motion_proposal.consideration (circle, motion, proposal, revision, considered)

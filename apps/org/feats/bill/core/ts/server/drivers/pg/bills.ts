@@ -66,7 +66,7 @@ export const postgres: Open = (tx: Db): Bills => ({
        RETURNING circle, currency, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
       to === 'approved' ? [bill, approver] : [bill],
     )
-    return { bill, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: whole(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
+    return rows[0] ? { bill, circle: rows[0].circle, currency: rows[0].currency, amount: whole(rows[0].total), day: rows[0].day } : null
   },
 
   async lock(bill) {

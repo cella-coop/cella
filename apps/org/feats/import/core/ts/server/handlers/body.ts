@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Open } from '../ports/index.ts'
@@ -23,7 +23,7 @@ export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise
       replaced = await runs.lock(input.import)
       const saved = await runs.save(input.import, input.snapshot)
       if (!saved) {
-        throw new Error(`no record ${input.import}`)
+        throw refusal(`no run ${input.import}`)
       }
       snapshot = saved.snapshot
       return { import: input.import, circle: saved.circle }

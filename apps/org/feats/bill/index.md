@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-05
+updated = 2026-12-07
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -150,6 +150,9 @@ A bill keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   payload names, which the mandate's limit caps.
 - `bill.pays`, on `bill:bill:pay`: paid by this write on the verdict
   date, for the total the payload names.
+
+An approval or a payment of a bill not there is refused by its handler
+before its payload is built, in its guard's words: `no bill <id>`.
 
 Each guard's conditions are bill's rules, declared once as data in
 `core/ts/shared/models/rules.ts` ([guards from

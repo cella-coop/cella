@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { OpenTasks } from '../ports/index.ts'
@@ -44,7 +44,7 @@ export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:
     state: async (tx) => {
       const circle = await open(tx).move(input)
       if (!circle) {
-        throw new Error(`no task ${input.task}`)
+        throw refusal(`no task ${input.task}`)
       }
       return { task: input.task, circle, status: input.status, completed: null }
     },
@@ -62,7 +62,7 @@ export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'t
     state: async (tx) => {
       const circle = await open(tx).change(input)
       if (!circle) {
-        throw new Error(`no task ${input.task}`)
+        throw refusal(`no task ${input.task}`)
       }
       const changed: Changed = { task: input.task, circle }
       if (input.priority !== undefined) {
@@ -87,7 +87,7 @@ export async function complete(input: Complete, deps: Deps, open: OpenTasks): Ou
     state: async (tx) => {
       const done = await open(tx).complete(input.task)
       if (!done) {
-        throw new Error(`no task ${input.task}`)
+        throw refusal(`no task ${input.task}`)
       }
       return { task: input.task, circle: done.circle, status: 'done' as const, completed: done.completed }
     },
@@ -115,7 +115,7 @@ export async function save(input: Save, deps: Deps, open: OpenTasks): Out<'task:
       replaced = await tasks.lock(input.task)
       const saved = await tasks.save(input.task, input.snapshot)
       if (!saved) {
-        throw new Error(`no task ${input.task}`)
+        throw refusal(`no task ${input.task}`)
       }
       snapshot = saved.snapshot
       return { task: input.task, circle: saved.circle }

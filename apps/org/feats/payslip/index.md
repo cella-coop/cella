@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -98,7 +98,9 @@ core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another. Each write
 of a run names in its payload the run's circle, as its row holds it, read
-inside the write's transaction, which the guards read.
+inside the write's transaction, which the guards read. An approval or a
+payment of a run not there is refused before its payload is built, in
+its guard's words: `no run for <month>`.
 
 ## Personal data
 

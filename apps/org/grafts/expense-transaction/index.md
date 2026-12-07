@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the

@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Add, Added, Archive, Archived, Budget, Budgeted, Complete, Completed, Create, Created, Icon, Iconed } from '../../shared/models/project.ts'
 import type { OpenProjects } from '../ports/index.ts'
@@ -51,7 +51,7 @@ export async function add(input: Add, deps: Deps, open: OpenProjects): Out<'proj
       const projects = open(tx)
       const circle = await projects.hold(input.project)
       if (circle === null) {
-        throw new Error(`no project ${input.project}`)
+        throw refusal(`no project ${input.project}`)
       }
       const n = await projects.add(input.project, input.title, input.due || null)
       return { project: input.project, circle, n }
@@ -70,7 +70,7 @@ export async function complete(input: Complete, deps: Deps, open: OpenProjects):
     state: async (tx) => {
       const done = await open(tx).complete(input.project, input.n)
       if (!done) {
-        throw new Error(`${input.project} has no milestone ${input.n}`)
+        throw refusal(`${input.project} has no milestone ${input.n}`)
       }
       return { project: input.project, circle: done.circle, n: input.n, completed: done.completed }
     },
@@ -80,13 +80,17 @@ export async function complete(input: Complete, deps: Deps, open: OpenProjects):
 
 // Sets the pot. Ordered: `project.budgets` checks the write set it, and
 // the membership-project graft's guard that it still covers the shares.
+// A budget of no project is refused in the words of `project.budgets`.
 export async function budget(input: Budget, deps: Deps, open: OpenProjects): Out<'project:project:budget', Budgeted> {
   return write(deps, {
     op: 'project:project:budget' satisfies Action,
     request: input,
     state: async (tx) => {
       const set = await open(tx).budget(input.project, input.amount)
-      return { ...input, circle: set?.circle ?? '', currency: set?.currency ?? '' }
+      if (!set) {
+        throw refusal(`no project ${input.project}`)
+      }
+      return { ...input, circle: set.circle, currency: set.currency }
     },
     payload: (v) => ({ ...v }),
   })
@@ -101,7 +105,7 @@ export async function archive(input: Archive, deps: Deps, open: OpenProjects): O
     state: async (tx) => {
       const archived = await open(tx).archive(input.project)
       if (!archived) {
-        throw new Error(`no project ${input.project}`)
+        throw refusal(`no project ${input.project}`)
       }
       return { project: input.project, circle: archived.circle, archived: archived.archived }
     },
@@ -118,7 +122,7 @@ export async function icon(input: Icon, deps: Deps, open: OpenProjects): Out<'pr
     state: async (tx) => {
       const circle = await open(tx).icon(input.project, input.icon)
       if (circle === null) {
-        throw new Error(`no project ${input.project}`)
+        throw refusal(`no project ${input.project}`)
       }
       return { project: input.project, circle, icon: input.icon }
     },

@@ -1,6 +1,6 @@
 +++
 title = "file-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 A member's records on file, such as their signed subscription form: files
@@ -28,6 +28,8 @@ of their own; the log commits to its name and BLAKE3.
 - `file_membership.files`, on the write: the record is the actor's own, they
   are invited or a member, and the file was uploaded by this write about
   them, of class `profile`.
+  A record of one who is no member is refused by the handler before
+  anything is stored, in the guard's words: `no member <address>`.
 
 The guard's conditions are file-membership's rules, declared once as
 data in `ts/src/models/rules.ts` ([guards from

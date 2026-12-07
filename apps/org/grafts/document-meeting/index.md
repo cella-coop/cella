@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 A meeting's minutes, written as a document in the block editor.

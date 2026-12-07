@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-05
+updated = 2026-12-07
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -133,6 +133,10 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
   the total the payload names, which the mandate's limit caps.
 - `expense.reimburses`, on `expense:expense:reimburse`: reimbursed by this
   write, for its total.
+
+A submission, decision or reimbursement of an expense not there is
+refused by its handler before its payload is built, in its guards'
+words: `no expense <id>`.
 
 Each guard's conditions are expense's rules, declared once as data in
 `shared/models/rules.ts` ([the builder,

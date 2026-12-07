@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Db, type Deps } from '@cella/org-db'
+import { refusal, write, type Db, type Deps } from '@cella/org-db'
 import { capturing } from '@cella/org-expense/api'
 import type { Captured, actions as claims } from '@cella/org-expense/models'
 import { committed, request, storing } from '@cella/org-file/api'
@@ -37,17 +37,22 @@ export async function capture(input: Claim, deps: Deps): Promise<Outcome<(typeof
 const op = 'expense-file:expense:attach' satisfies keyof typeof actions
 
 // Attaches a receipt to an expense already claimed, its member's own,
-// naming the expense's circle, which the guards read.
-export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle?: string }>> {
+// naming the expense's circle, which the guards read. An expense that
+// does not exist is refused in the words of `expense_file.attaches`
+// before anything is stored.
+export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Attached & { circle: string }>> {
   let stored: Stored | null = null
   return write(deps, {
     op,
     request: { expense: input.expense, file: request(input.file) },
     state: async (tx) => {
-      stored = await attaching(tx, input.expense, input.file, deps.actor)
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM expense.expense WHERE id = $1', [input.expense])
-      return { expense: input.expense, file: stored.file, ...rows[0] }
+      if (!rows[0]) {
+        throw refusal(`no expense ${input.expense}`)
+      }
+      stored = await attaching(tx, input.expense, input.file, deps.actor)
+      return { expense: input.expense, file: stored.file, circle: rows[0].circle }
     },
-    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), expense: v.expense, ...(v.circle === undefined ? {} : { circle: v.circle }) }),
+    payload: (v) => ({ ...(stored ? committed(stored, input.file.name) : {}), expense: v.expense, circle: v.circle }),
   })
 }

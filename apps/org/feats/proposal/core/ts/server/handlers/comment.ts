@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
 import type { actions } from '../../shared/models/actions.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
@@ -40,7 +40,7 @@ export async function resolveComment(input: CommentResolve, deps: Deps, open: Op
     state: async (tx) => {
       const of = await open(tx).resolve(input.comment, input.resolved)
       if (!of) {
-        throw new Error(`no comment ${input.comment}`)
+        throw refusal(`no comment ${input.comment}`)
       }
       return { comment: input.comment, proposal: of.proposal, circle: of.circle }
     },
@@ -60,7 +60,7 @@ export async function reactToComment(input: CommentReact, deps: Deps, open: Open
       const threads = open(tx)
       const of = await threads.of(input.comment)
       if (!of) {
-        throw new Error(`no comment ${input.comment}`)
+        throw refusal(`no comment ${input.comment}`)
       }
       await threads.react(input.comment, deps.actor, input.emoji, input.on)
       return { comment: input.comment, proposal: of.proposal, circle: of.circle }

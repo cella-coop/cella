@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-05
+updated = 2026-12-07
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -179,6 +179,11 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
 
 An adopted or withdrawn proposal takes no change (`proposal.final_flaw`):
 a new proposal takes it further.
+
+A change, revision, author or adoption of a proposal not there, and a
+resolve or reaction on a comment not there, are refused by their
+handlers before the payload is built, in the guards' words:
+`no proposal <id>`, `no comment <id>`.
 
 Each guard's conditions are proposal's rules, declared once as data in
 `core/ts/shared/models/rules.ts` ([guards from

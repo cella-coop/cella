@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Void, Voided } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
@@ -8,15 +8,18 @@ const op = 'invoice:invoice:void' satisfies keyof typeof actions
 
 // Voids the invoice on the verdict date. Ordered against its payments:
 // `invoice.voids` refuses it once any payment was received. The payload
-// names the invoice's circle, read from it, which the guards read.
+// names the invoice's circle, read from it, which the guards read; a
+// void of no invoice is refused in the words of its guards.
 export const voiding = (input: Void, open: Open): Write<Voided> => ({
   op,
   request: input,
   state: async (tx) => {
     const invoices = open(tx)
-    const voided = await invoices.void(input.invoice, input.reason)
     const circle = await invoices.circle(input.invoice)
-    return { invoice: input.invoice, voided, ...(circle ? { circle } : {}) }
+    if (!circle) {
+      throw refusal(`no invoice ${input.invoice}`)
+    }
+    return { invoice: input.invoice, voided: await invoices.void(input.invoice, input.reason), circle }
   },
   // The reason is free text, which may name a person: the log keeps its
   // commitment and the vault its value.

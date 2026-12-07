@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -33,6 +33,8 @@ its name and BLAKE3.
 - `expense_file.attaches`, on both: the receipt was uploaded by this write
   about the actor, of class `expense-receipt`, and is attached to their
   own expense, neither refused nor reimbursed.
+  A receipt for an expense not there is refused by the handler before
+  anything is stored, in the guard's words: `no expense <id>`.
 
 The guard's conditions are expense-file's rules, declared once as data
 in `ts/src/models/rules.ts` ([guards from

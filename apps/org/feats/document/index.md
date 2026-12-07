@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -240,7 +240,10 @@ assembly's, unless the write that makes it names another.
 its creation names; its updates, versions and adoptions are in its
 circle and a comment in its version's, which `document.in_its_circle`
 copies into each as it is made. `document.generated.circle` is the
-circle whose policies it reads, which it names always.
+circle whose policies it reads, which it names always. An edit, a
+version and a comment name, in their payload, the circle of the row
+they make, the document's, read back from it as it is written, which
+core's guards of enabling and of the power read.
 
 ## Guards
 

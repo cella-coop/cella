@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Approved, Correct, Corrected, Log, Logged, Period, Submitted } from '../../shared/models/timesheet.ts'
 import type { Open } from '../ports/index.ts'
@@ -39,17 +39,19 @@ export async function log(input: Log, deps: Deps, open: Open): Out<'timesheet:en
 // own entry. A graft that corrects it under a write of its own, as
 // employment-timesheet does by the worker's employment, runs this. The
 // payload names the entry's circle, read from it, which the guards read;
-// a correction of no entry names none, and is refused.
+// a correction of no entry is refused in the words of its guard.
 export const correcting = (input: Correct, open: Open): Write<Corrected> => ({
   op: 'timesheet:entry:correct' satisfies Action,
   request: input,
   state: async (tx) => {
     const corrected = await open(tx).correct(input)
-    return { ...input, member: corrected?.member ?? null, day: corrected?.day ?? null, circle: corrected?.circle }
+    if (!corrected) {
+      throw refusal(`no entry ${input.entry}`)
+    }
+    return { ...input, member: corrected.member, day: corrected.day, circle: corrected.circle }
   },
-  // The minutes an entry is brought to are its member's, as logged; a
-  // correction of no entry names no one's.
-  payload: (v) => ({ ...v, minutes: v.member ? personal('timesheet.entry.minutes', v.member, v.minutes) : v.minutes }),
+  // The minutes an entry is brought to are its member's, as logged.
+  payload: (v) => ({ ...v, minutes: personal('timesheet.entry.minutes', v.member, v.minutes) }),
 })
 
 export async function correct(input: Correct, deps: Deps, open: Open): Out<'timesheet:entry:correct', Corrected> {

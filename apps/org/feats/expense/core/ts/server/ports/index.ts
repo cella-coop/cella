@@ -10,8 +10,8 @@ export interface Expenses {
   capture(input: Capture): Promise<Captured>
   // Moves an expense to a status on the verdict date, a decision by the
   // decider it names, and returns its owning circle, its total and the
-  // day.
-  move(expense: string, to: Exclude<Status, 'draft'>, decider?: string): Promise<Acted>
+  // day, or null where there is no such expense.
+  move(expense: string, to: Exclude<Status, 'draft'>, decider?: string): Promise<Acted | null>
   // Locks an expense's row and returns the hash of its saved body, empty
   // for none.
   lock(expense: string): Promise<string>

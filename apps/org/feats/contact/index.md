@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -86,7 +86,9 @@ company and the invoices intact.
 Each field is its own register, so two members updating different fields
 of one contact both keep their change, and two updating the same field
 resolve to the later receipt. Nothing a contact write changes is read by an
-ordered write's guard, so none of them waits.
+ordered write's guard, so none of them waits. A write over a
+contact not there is refused by its handler before its payload is
+built, in its guard's words: `no contact <id>`.
 
 ## Powers
 

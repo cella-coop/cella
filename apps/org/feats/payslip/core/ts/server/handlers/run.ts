@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
 import type { Made, Open, Payslips } from '../ports/index.ts'
@@ -12,13 +12,16 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // driver.
 
 // The run's day of this write; its owning circle, read from its row,
-// which the guards read, none where there is no such run; how many
-// payslips it holds, their gross and its one currency,
-// `payslip.currency`'s, which refuses a run whose salaries name several:
-// its gross sums like with like, never unlike currencies, until foreign
-// exchange is built.
+// which the guards read; how many payslips it holds, their gross and its
+// one currency, `payslip.currency`'s, which refuses a run whose salaries
+// name several: its gross sums like with like, never unlike currencies,
+// until foreign exchange is built. A write over no run is refused in the
+// words of its guard.
 async function ran(payslips: Payslips, month: string, made: Made | undefined): Promise<Ran> {
-  return { month, day: made?.day ?? '', ...(made ? { circle: made.circle } : {}), ...(await payslips.tally(month)) }
+  if (!made) {
+    throw refusal(`no run for ${month}`)
+  }
+  return { month, day: made.day, circle: made.circle, ...(await payslips.tally(month)) }
 }
 
 // Each payslip's figures as the payload commits to them, its member the
@@ -75,7 +78,7 @@ export async function timing(tx: Db, month: string, minutes: { member: string; m
 // Approves a run on the verdict date, as the actor. The
 // payslip-transaction graft wraps it with the entry accruing its pay.
 // The payload names the run's circle, read from it, which the guards
-// read.
+// read; an approval of no run is refused in the words of its guard.
 export const approving = (input: Run, actor: string, open: Open): Write<Ran> => ({
   op: 'payslip:run:approve' satisfies Action,
   request: input,
@@ -92,7 +95,8 @@ export async function approve(input: Run, deps: Deps, open: Open): Out<'payslip:
 
 // Pays an approved run on the verdict date. The payslip-transaction graft
 // wraps it with the payment from the bank. The payload names the run's
-// circle, read from it, which the guards read.
+// circle, read from it, which the guards read; a payment of no run is
+// refused in the words of its guard.
 export const paying = (input: Run, open: Open): Write<Ran> => ({
   op: 'payslip:run:pay' satisfies Action,
   request: input,

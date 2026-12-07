@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -49,7 +49,9 @@ logged or corrected first, the entry is in what was approved as it then
 stands; approved first, it is refused. Approval is therefore ordered, as
 closing a period of the books is, and every log and correction stays
 confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
-the approval updates it, so Postgres serialises them.
+the approval updates it, so Postgres serialises them. A correction of
+an entry not there is refused by its handler before its payload is
+built, in its guard's words: `no entry <id>`.
 
 The handlers reach the database only through one port, `Timesheets`
 (`core/ts/server/ports/`, [ports and

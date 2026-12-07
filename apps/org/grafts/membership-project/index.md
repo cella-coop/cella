@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -26,10 +26,12 @@ a power covers ([circles](#circles)). Declared by `project`.
   a project's crew, its lead and its members, independent of who wrote
   its log: at most one lead, any number of members. A trigger refuses a
   project that is missing or archived, and a person who is not an active
-  member (SQLSTATE `09000`). Its guard, `membership_project.crews`,
-  refuses a crew naming a project that does not exist or was archived,
-  in the trigger's words, so one of no lead and no members, where no row
-  is written for the trigger to judge, is refused too. A crew write
+  member (SQLSTATE `09000`). A crew of a project that does not exist is
+  refused by its handler before anything is written, in the words of
+  its guard, `membership_project.crews`: `no project <id>`; the guard
+  refuses one archived in the trigger's words, so one of no lead and no
+  members, where no row is written for the trigger to judge, is refused
+  too. A crew write
   replaces the whole crew.
 
 The app role may select and insert; the guards role may select.

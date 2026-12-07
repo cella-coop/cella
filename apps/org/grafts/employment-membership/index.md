@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 The way from employee to member: a worker's candidacy, the probation

@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -43,6 +43,9 @@ archived project is hidden from lists, kept for the books and frozen.
 Setting a budget is ordered because a share spends it: a budget lowered
 while a share is granted could leave the shares above it, which the
 `membership-project` graft's guard refuses. Every other write commutes.
+A write over a project not there, or a milestone it has not, is refused
+by its handler before its payload is built, in its guard's words:
+`no project <id>`, `<project> has no milestone <n>`.
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.

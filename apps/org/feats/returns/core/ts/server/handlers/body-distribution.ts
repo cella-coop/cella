@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { BodySaveDistribution, BodySavedDistribution } from '../../shared/models/body-distribution.ts'
 import type { Open } from '../ports/index.ts'
@@ -24,7 +24,7 @@ export async function saveBodyDistribution(input: BodySaveDistribution, deps: De
       replaced = await returns.lock('distribution', input.distribution)
       const saved = await returns.save('distribution', input.distribution, input.snapshot)
       if (!saved) {
-        throw new Error(`no record ${input.distribution}`)
+        throw refusal(`no distribution ${input.distribution}`)
       }
       snapshot = saved.snapshot
       return { distribution: input.distribution, circle: saved.circle }

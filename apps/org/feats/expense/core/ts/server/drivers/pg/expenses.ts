@@ -32,7 +32,7 @@ export const postgres: Open = (tx: Db): Expenses => ({
        RETURNING e.circle, e.currency, expense.total(e) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
       sets[to].includes('$2') ? [expense, decider] : [expense],
     )
-    return { expense, circle: rows[0]?.circle ?? '', currency: rows[0]?.currency ?? '', amount: whole(rows[0]?.total ?? 0), day: rows[0]?.day ?? '' }
+    return rows[0] ? { expense, circle: rows[0].circle, currency: rows[0].currency, amount: whole(rows[0].total), day: rows[0].day } : null
   },
 
   async lock(expense) {

@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -36,6 +36,8 @@ assembly's, unless the write that makes it names another.
 - `document_membership.reads`, on `document-membership:version:read`: the
   reading is the actor's own, of a version that exists, marked on the
   verdict date.
+  A reading of a version not there is refused by the handler before
+  anything is written, in the guard's words: `no version <id>`.
 
 The guard's conditions are document-membership's rules, declared once
 as data in `ts/src/models/rules.ts` ([guards from

@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Add, Added, Minute, Minuted, Move, Moved, Remove, Removed, Schedule, Scheduled, Settle, Settled } from '../models/meeting.ts'
 
@@ -41,11 +41,15 @@ export async function schedule(input: Schedule, deps: Deps): Out<'meeting:meetin
 // Adds an item at the end of the agenda. A graft that ties the item to
 // something of its own, as a motion it tables, runs this in its own
 // write. The payload names the item's circle, its meeting's, as the
-// feat's trigger writes it, which the guards read.
+// feat's trigger writes it, which the guards read. An item for no
+// meeting is refused, as the guards word it.
 export const adding = (input: Add): Write<Added> => ({
   op: 'meeting:item:add' satisfies Action,
   request: input,
   state: async (tx) => {
+    if (!(await tx.query('SELECT FROM meeting.meeting WHERE id = $1', [input.meeting])).rowCount) {
+      throw refusal(`no meeting ${input.meeting}`)
+    }
     const { rows } = await tx.query<{ id: string; pos: number; title: string; presenter: string; minutes: number | null; circle: string }>(
       `INSERT INTO meeting.item (meeting, pos, title, presenter, minutes)
        SELECT $1, coalesce(max(pos), 0) + 1, $2, $3, $4 FROM meeting.item WHERE meeting = $1
@@ -87,7 +91,7 @@ export async function move(input: Move, deps: Deps): Out<'meeting:item:move', Mo
         [input.meeting, input.item, pos],
       )
       if (!rows[0]) {
-        throw new Error(`${input.meeting} has no item ${input.item}`)
+        throw refusal(`${input.meeting} has no item ${input.item}`)
       }
       return { meeting: input.meeting, circle: rows[0].circle, item: input.item, pos }
     },
@@ -108,7 +112,7 @@ export async function remove(input: Remove, deps: Deps): Out<'meeting:item:remov
         [input.meeting, input.item],
       )
       if (!rows[0]) {
-        throw new Error(`${input.meeting} has no item ${input.item}`)
+        throw refusal(`${input.meeting} has no item ${input.item}`)
       }
       return { meeting: input.meeting, circle: rows[0].circle, item: input.item }
     },
@@ -130,7 +134,7 @@ function settle(op: 'meeting:meeting:hold' | 'meeting:meeting:cancel', status: '
           [input.meeting, status],
         )
         if (!rows[0]) {
-          throw new Error(`no meeting ${input.meeting}`)
+          throw refusal(`no meeting ${input.meeting}`)
         }
         return { meeting: input.meeting, circle: rows[0].circle, status, settled: rows[0].settled }
       },
@@ -154,7 +158,7 @@ export const minuting = (input: Minute): Write<Minuted> => ({
       [input.meeting],
     )
     if (!rows[0]) {
-      throw new Error(`no meeting ${input.meeting}`)
+      throw refusal(`no meeting ${input.meeting}`)
     }
     return { meeting: input.meeting, circle: rows[0].circle, minuted: rows[0].minuted }
   },

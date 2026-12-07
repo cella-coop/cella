@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 A person's employment, member or not: the job, the contract, the days it

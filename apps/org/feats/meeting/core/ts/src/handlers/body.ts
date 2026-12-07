@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { BodySave, BodySaved } from '../models/body.ts'
 
@@ -28,7 +28,7 @@ export async function saveBody(input: BodySave, deps: Deps): Promise<Outcome<(ty
         [input.meeting, input.snapshot],
       )
       if (!rows[0]) {
-        throw new Error(`no record ${input.meeting}`)
+        throw refusal(`no meeting ${input.meeting}`)
       }
       snapshot = rows[0].snapshot
       return { meeting: input.meeting, circle: rows[0].circle }

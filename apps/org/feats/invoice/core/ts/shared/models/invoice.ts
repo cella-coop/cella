@@ -105,7 +105,7 @@ export interface Sent {
   // Null when the invoice was voided: a voided invoice is not sent.
   sent: string | null
   // The invoice's owning circle, read from it.
-  circle?: string
+  circle: string
 }
 
 export interface Payment {
@@ -138,7 +138,7 @@ export interface Voided {
   invoice: string
   voided: string
   // The invoice's owning circle, read from it.
-  circle?: string
+  circle: string
 }
 
 // The seller as an invoice names it (code de commerce, art. R123-237):

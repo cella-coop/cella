@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -29,6 +29,8 @@ under a project, replacing any it was under; the last filing wins.
 - `expense_project.files`, on the write: the expense is the actor's own,
   neither refused nor reimbursed, and the project exists and is not
   archived.
+  A filing of an expense not there is refused by the handler before
+  anything is written, in the guard's words: `no expense <id>`.
 
 The guard's conditions are expense-project's rules, declared once as
 data in `ts/src/models/rules.ts` ([guards from

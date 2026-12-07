@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, write, type Deps, type Done } from '@cella/org-db'
+import { done, refusal, write, type Deps, type Done } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Open, Opened } from '../models/path.ts'
 
@@ -9,9 +9,9 @@ const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 // applied: their probation from their hire to the day before, and the
 // shares they will subscribe. `employment_membership.opens` refuses one
 // for someone else, for a member, or for one who has not applied that
-// day; one for someone not yet working is refused before the
-// notary, and a second by the candidacy's key. It names the worker's
-// circle, which the guards read.
+// day; one for someone not yet working, or no worker at all, is refused
+// before the notary in the handler's words, and a second by the
+// candidacy's key. It names the worker's circle, which the guards read.
 export async function open(input: Open, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Opened & { circle: string }>> {
   return write(deps, {
     op,
@@ -26,7 +26,7 @@ export async function open(input: Open, deps: Deps): Promise<Outcome<(typeof act
         [input.worker, input.shares],
       )
       if (!rows[0]) {
-        throw new Error(`${input.worker} is no worker yet: a candidacy runs from a hire`)
+        throw refusal(`${input.worker} is no worker yet: a candidacy runs from a hire`)
       }
       return rows[0]
     },

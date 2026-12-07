@@ -32,8 +32,8 @@ export interface Bills {
   record(input: Incoming, recorder: string): Promise<{ recorded: Recorded; made: Made | null }>
   // Moves a bill to a status on the verdict date, an approval by the
   // approver it names, and returns its owning circle, its total and the
-  // day.
-  move(bill: string, to: 'approved' | 'paid', approver?: string): Promise<Acted>
+  // day, or null where there is no such bill.
+  move(bill: string, to: 'approved' | 'paid', approver?: string): Promise<Acted | null>
   // Locks a bill's row and returns the hash of its saved body, empty for
   // none.
   lock(bill: string): Promise<string>

@@ -1,5 +1,5 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import { creating } from '@cella/org-document/api'
 import type { Fragment } from '@cella/org-body/models'
 import { meeting as read, minuting } from '@cella/org-meeting/api'
@@ -44,7 +44,7 @@ export async function minute(input: Minute, deps: Deps): Promise<Settled<Minuted
       }
       const m = await read(tx, input.meeting)
       if (!m) {
-        throw new Error(`no meeting ${input.meeting}`)
+        throw refusal(`no meeting ${input.meeting}`)
       }
       const blocks = opening(m.id, m.title, m.agenda.map((i) => i.title))
       const c = creating({ id: `minutes-${m.id}`, title: `Minutes, ${m.title}`, blocks }, deps.actor)

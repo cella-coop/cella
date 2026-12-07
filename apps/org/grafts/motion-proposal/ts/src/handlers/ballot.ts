@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, personal, write, type Deps, type Done } from '@cella/org-db'
+import { done, personal, refusal, write, type Deps, type Done } from '@cella/org-db'
 import { vote } from '@cella/org-motion/api'
 import type { Stance } from '@cella/org-motion/models'
 import type { actions } from '../models/actions.ts'
@@ -25,7 +25,7 @@ export async function cast(input: Ballot, deps: Deps): Promise<Outcome<(typeof a
         [input.motion, input.member, JSON.stringify(input.marks)],
       )
       if (!rows[0]) {
-        throw new Error(`no motion ${input.motion}`)
+        throw refusal(`no motion ${input.motion}`)
       }
       secret = rows[0].secret
       return { receipt: Number(rows[0].receipt) }

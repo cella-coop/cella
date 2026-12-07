@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -181,6 +181,10 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
 - `invoice.voids`, on `invoice:invoice:void`: the write voided the invoice
   on the verdict date, and no payment exists; a paid invoice is not voided,
   and the void uses no verdict number.
+
+A send, payment or void of an invoice not there is refused by its
+handler before its payload is built, in the guards' words:
+`no invoice <id>`.
 
 Each guard's conditions are invoice's rules, declared once as data in
 `core/ts/shared/models/rules.ts` ([guards from

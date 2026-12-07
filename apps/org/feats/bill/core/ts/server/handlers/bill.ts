@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps, type Write } from '@cella/org-db'
+import { refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
 import type { Made, Open } from '../ports/index.ts'
@@ -47,12 +47,21 @@ export async function record(input: Incoming, deps: Deps, open: Open): Out<'bill
   return write(deps, recording(input, deps.actor, open))
 }
 
+// A bill moved, its owning circle named in the payload, which the guards
+// read; a move of no bill is refused in the words of its guards.
+const moved = (acted: Acted | null, input: Act): Acted => {
+  if (!acted) {
+    throw refusal(`no bill ${input.bill}`)
+  }
+  return acted
+}
+
 // Approves a recorded bill as the actor. The bill-transaction graft wraps
 // it with the entry charging it; `bill.approves` refuses its recorder.
 export const approving = (input: Act, actor: string, open: Open): Write<Acted> => ({
   op: 'bill:bill:approve' satisfies Action,
   request: input,
-  state: (tx) => open(tx).move(input.bill, 'approved', actor),
+  state: async (tx) => moved(await open(tx).move(input.bill, 'approved', actor), input),
   payload: (v) => ({ ...v }),
 })
 
@@ -65,7 +74,7 @@ export async function approve(input: Act, deps: Deps, open: Open): Out<'bill:bil
 export const paying = (input: Act, open: Open): Write<Acted> => ({
   op: 'bill:bill:pay' satisfies Action,
   request: input,
-  state: (tx) => open(tx).move(input.bill, 'paid'),
+  state: async (tx) => moved(await open(tx).move(input.bill, 'paid'), input),
   payload: (v) => ({ ...v }),
 })
 

@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which

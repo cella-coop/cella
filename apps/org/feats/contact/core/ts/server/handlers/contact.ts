@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { erasure, personal, write, type Deps } from '@cella/org-db'
+import { erasure, personal, refusal, write, type Deps } from '@cella/org-db'
 import { entering } from '@cella/org-person/api'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
@@ -27,17 +27,20 @@ const value = (fields: Fields, c: (typeof columns)[number]) =>
 
 // Sets the given fields. At rung 1 the server applies writes in receipt
 // order, so the last write to a field wins it, field by field. It names
-// the contact's circle, read from it, which the guards read; none where
-// there is no such contact, which the guards refuse.
+// the contact's circle, read from it, which the guards read; a write
+// over no contact is refused in the words of its guards.
 async function set(contacts: Contacts, id: string, fields: Fields): Promise<Changed> {
   const names = given(fields)
   if (names.length) {
     if (!(await contacts.set(id, names.map((c) => [c, value(fields, c)])))) {
-      throw new Error(`no contact ${id}`)
+      throw refusal(`no contact ${id}`)
     }
   }
   const circle = await contacts.circle(id)
-  return { contact: id, fields: names, ...(circle ? { circle } : {}) }
+  if (!circle) {
+    throw refusal(`no contact ${id}`)
+  }
+  return { contact: id, fields: names, circle }
 }
 
 // What the log commits to: the fields changed and their values, each
@@ -121,13 +124,12 @@ export async function erase(input: Erase, deps: Deps, open: Open): Promise<Outco
     request: input,
     state: async (tx) => {
       const contacts = open(tx)
-      await set(contacts, input.id, { archived: true })
-      const circle = await contacts.circle(input.id)
-      return { contact: input.id, person: await contacts.person(input.id), ...(circle ? { circle } : {}) }
+      const { circle } = await set(contacts, input.id, { archived: true })
+      return { contact: input.id, person: await contacts.person(input.id), circle }
     },
     payload: (v) => ({
       contact: v.contact,
-      ...(v.circle ? { circle: v.circle } : {}),
+      circle: v.circle,
       erasure: erasure(v.contact, ['contact']),
       ...(v.person ? { details: erasure(v.person, ['contact']) } : {}),
     }),

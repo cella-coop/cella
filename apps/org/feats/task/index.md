@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -51,7 +51,10 @@ the backlog, and subtasks wait for a need.
 | `task:comment:react` | confluent | `discuss` | a toggle: one reaction per comment, person and emoji, the last writer wins |
 
 Each field is its own register: a move and a change of priority both
-stand, and two moves of one task resolve to the later receipt. A move
+stand, and two moves of one task resolve to the later receipt. A write
+over a task not there, or a comment not there, is refused by its handler
+before its payload is built, in the guards' words: `no task <id>`,
+`no comment <id>`. A move
 sets any status short of done, and moving a done task back reopens it;
 done is a completion, which records its day and keeps the first one.
 A body is saved by an editor's browser, signed by its device, at a pause

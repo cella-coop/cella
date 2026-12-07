@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -11,9 +11,9 @@ Declared by `task`.
 `membership_task` (`sql/`): `membership_task.assignment`, a task and its assignee,
 by id and address, with no foreign key into either feat. A trigger refuses
 a task that does not exist or an assignee who is not an active member
-(SQLSTATE `09000`). Its guard, `membership_task.assigns`, refuses
-a write naming a task that does not exist, so unassigning one is
-refused too, where no row changes for the trigger to judge. The app role may select, insert, update and delete;
+(SQLSTATE `09000`). A write over a task that does not exist, an assign
+or an unassign, is refused by its handler before anything is written,
+in the words of its guard, `membership_task.assigns`: `no task <id>`. The app role may select, insert, update and delete;
 the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into

@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Capture, Captured } from '../../shared/models/expense.ts'
 import type { Open } from '../ports/index.ts'
@@ -32,12 +32,21 @@ export async function capture(input: Capture, deps: Deps, open: Open): Out<'expe
   return write(deps, capturing(input, open))
 }
 
+// An expense moved, its owning circle named in the payload, which the
+// guards read; a move of no expense is refused in the words of its guards.
+const moved = (acted: Acted | null, input: Act): Acted => {
+  if (!acted) {
+    throw refusal(`no expense ${input.expense}`)
+  }
+  return acted
+}
+
 // Submits a draft for approval; `expense.submits` checks it is the actor's.
 export async function submit(input: Act, deps: Deps, open: Open): Out<'expense:expense:submit', Acted> {
   return write(deps, {
     op: 'expense:expense:submit' satisfies Action,
     request: input,
-    state: (tx) => open(tx).move(input.expense, 'submitted'),
+    state: async (tx) => moved(await open(tx).move(input.expense, 'submitted'), input),
     payload: (v) => ({ ...v }),
   })
 }
@@ -48,7 +57,7 @@ export async function submit(input: Act, deps: Deps, open: Open): Out<'expense:e
 export const approving = (input: Act, actor: string, open: Open): Write<Acted> => ({
   op: 'expense:expense:approve' satisfies Action,
   request: input,
-  state: (tx) => open(tx).move(input.expense, 'approved', actor),
+  state: async (tx) => moved(await open(tx).move(input.expense, 'approved', actor), input),
   payload: (v) => ({ ...v }),
 })
 
@@ -61,7 +70,7 @@ export async function refuse(input: Act, deps: Deps, open: Open): Out<'expense:e
   return write(deps, {
     op: 'expense:expense:refuse' satisfies Action,
     request: input,
-    state: (tx) => open(tx).move(input.expense, 'refused', deps.actor),
+    state: async (tx) => moved(await open(tx).move(input.expense, 'refused', deps.actor), input),
     payload: (v) => ({ ...v }),
   })
 }
@@ -71,7 +80,7 @@ export async function refuse(input: Act, deps: Deps, open: Open): Out<'expense:e
 export const reimbursing = (input: Act, open: Open): Write<Acted> => ({
   op: 'expense:expense:reimburse' satisfies Action,
   request: input,
-  state: (tx) => open(tx).move(input.expense, 'reimbursed'),
+  state: async (tx) => moved(await open(tx).move(input.expense, 'reimbursed'), input),
   payload: (v) => ({ ...v }),
 })
 

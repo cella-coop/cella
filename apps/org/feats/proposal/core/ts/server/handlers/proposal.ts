@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps } from '@cella/org-db'
+import { personal, refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { AddAuthor, Added, Adopt, Adopted, Change, Draft, Drafted, Published, Revise, Revised, Withdrawn } from '../../shared/models/proposal.ts'
 import type { OpenProposals } from '../ports/index.ts'
@@ -37,7 +37,7 @@ export async function revise(input: Revise, deps: Deps, open: OpenProposals): Ou
       const proposals = open(tx)
       const circle = await proposals.hold(input.proposal)
       if (!circle) {
-        throw new Error(`no proposal ${input.proposal}`)
+        throw refusal(`no proposal ${input.proposal}`)
       }
       const made = await proposals.revise(input.proposal, input.note)
       return { proposal: input.proposal, circle, revision: made?.n ?? null, hash: made?.hash ?? null }
@@ -56,7 +56,7 @@ export async function publish(input: Change, deps: Deps, open: OpenProposals): O
       const proposals = open(tx)
       const circle = await proposals.circle(input.proposal)
       if (!circle) {
-        throw new Error(`no proposal ${input.proposal}`)
+        throw refusal(`no proposal ${input.proposal}`)
       }
       return { proposal: input.proposal, circle, opened: await proposals.publish(input.proposal) }
     },
@@ -74,7 +74,7 @@ export async function withdraw(input: Change, deps: Deps, open: OpenProposals): 
       const proposals = open(tx)
       const circle = await proposals.circle(input.proposal)
       if (!circle) {
-        throw new Error(`no proposal ${input.proposal}`)
+        throw refusal(`no proposal ${input.proposal}`)
       }
       return { proposal: input.proposal, circle, ended: await proposals.withdraw(input.proposal) }
     },
@@ -92,7 +92,7 @@ export async function add(input: AddAuthor, deps: Deps, open: OpenProposals): Ou
       const proposals = open(tx)
       const circle = await proposals.circle(input.proposal)
       if (!circle) {
-        throw new Error(`no proposal ${input.proposal}`)
+        throw refusal(`no proposal ${input.proposal}`)
       }
       return { proposal: input.proposal, circle, person: input.person, joined: await proposals.add(input.proposal, input.person) }
     },
@@ -112,7 +112,7 @@ export async function adopt(input: Adopt, deps: Deps, open: OpenProposals): Out<
       const proposals = open(tx)
       const circle = await proposals.circle(input.proposal)
       if (!circle) {
-        throw new Error(`no proposal ${input.proposal}`)
+        throw refusal(`no proposal ${input.proposal}`)
       }
       const adopted = await proposals.adopt(input.proposal, input.revision, input.motion)
       return { proposal: input.proposal, circle, revision: input.revision, motion: input.motion, adopted }

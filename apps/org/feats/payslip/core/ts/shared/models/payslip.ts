@@ -35,9 +35,8 @@ export interface Run {
 
 export interface Ran extends Run {
   day: string
-  // The run's owning circle, read from its row, which the guards read;
-  // none where there is no such run.
-  circle?: string
+  // The run's owning circle, read from its row, which the guards read.
+  circle: string
   payslips: number
   // Their gross, in the minor units of their currency.
   gross: number

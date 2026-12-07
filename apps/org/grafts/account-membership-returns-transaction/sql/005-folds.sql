@@ -15,7 +15,7 @@ DECLARE
   n bigint := (entry ->> 'n')::bigint;
 BEGIN
   IF p -> 'posting' IS NULL THEN
-    RAISE EXCEPTION 'account-membership-returns-transaction: entry % keeps no posting of % in %, so no fold rebuilds it', entry ->> 'n', p ->> 'member', p ->> 'distribution';
+    RAISE EXCEPTION 'account-membership-returns-transaction: entry % keeps no posting of the member''s part in %, so no fold rebuilds it', entry ->> 'n', p ->> 'distribution';
   END IF;
   PERFORM transaction.fold_record(n, p ->> 'entry', p -> 'posting');
   PERFORM cella.commits('account_membership_returns_transaction.credit.shares', p ->> 'member', n, p -> 'shares');

@@ -31,6 +31,10 @@ test('a reason showing a member, the actor or a payload field naming one is refu
   assert.match(check(`    WHEN true THEN 'the line is not ' || (payload ->> 'member') || '''s'`)[0], /shows ->> 'member'/)
   assert.match(check(`    WHEN true THEN 'no line ' || CASE WHEN l.circle IS NULL THEN p.member ELSE l.circle END`)[0], /shows p\.member/)
   assert.match(check(`    WHEN true THEN 'the line of ' || (SELECT min(x.holder) FROM ledger.line x) || ' is open'`)[0], /shows x\.holder/)
+  assert.match(check(`    WHEN true THEN 'member ' || nullif(p.member, '')`)[0], /shows p\.member/)
+  assert.match(check(`    WHEN true THEN 'member ' || greatest(p.member, l.member)`)[0], /shows p\.member/)
+  assert.match(check(`    WHEN true THEN 'member ' || (l.owner).member`)[0], /shows \.member/)
+  assert.match(check(`    WHEN true THEN 'member ' || lower(payload ->> 'member')`)[0], /shows ->> 'member'/)
 })
 
 test('a reason that reads a person only to decide, or shows what is not one, passes', () => {
@@ -46,6 +50,7 @@ test('SQL built by || is no reason', () => {
 
 test('a TypeScript refusal showing a person is refused; one showing a record, not', () => {
   assert.match(tsReasons('attach.ts', 'throw refusal(`no worker ${input.worker}`)')[0], /^attach\.ts:1: a refusal shows \$\{input\.worker\}, a person/)
+  assert.match(tsReasons('attach.ts', 'throw refusal(`no worker ${input.worker.toLowerCase()}`)')[0], /a refusal shows/)
   assert.deepEqual(tsReasons('attach.ts', 'throw refusal(`no expense ${input.expense}`)'), [])
 })
 
@@ -57,7 +62,10 @@ BEGIN
 END $$;
 `
   const raises = (raise) => sqlReasons(lib.parseSync, 'ledger.sql', trigger(raise))
-  assert.match(raises(`RAISE EXCEPTION '% is %, and cannot become %', OLD.member, OLD.status, NEW.status USING ERRCODE = 'triggered_action_exception';`)[0], /^ledger\.sql:3: a RAISE shows OLD\.member, a person/)
+  assert.match(raises(`RAISE EXCEPTION '% is %, and cannot become %', OLD.member, OLD.status, NEW.status USING ERRCODE = 'triggered_action_exception';`)[0], /^ledger\.sql:3: a RAISE shows old\.member, a person/)
+  assert.match(raises(`RAISE EXCEPTION '%', lower(OLD.member);`)[0], /a RAISE shows old\.member/)
+  assert.match(raises(`RAISE EXCEPTION '%', payload ->> 'member';`)[0], /a RAISE shows ->> 'member'/)
+  assert.match(raises(`RAISE EXCEPTION '% of %', NEW.id, coalesce(cella.actor(), 'none') USING ERRCODE = 'triggered_action_exception';`)[0], /a RAISE shows cella\.actor\(\)/)
   assert.deepEqual(raises(`RAISE EXCEPTION 'the member is %, and cannot become %', OLD.status, NEW.status;`), [])
   assert.deepEqual(raises(`RAISE EXCEPTION 'cella: % keeps the % of %', n, field, subject;`), [])
 })

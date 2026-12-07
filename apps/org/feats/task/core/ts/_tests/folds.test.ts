@@ -100,7 +100,7 @@ test('a save naming a contributor who holds no discuss in the task’s circle is
   const guard = async (contributors: string[]) =>
     (await one<{ why: string | null }>(`SELECT task.contributed($1) AS why`, [{ task: 't-9002', circle: 'ag', snapshot: '', contributors }])).why
   assert.equal(await guard([]), null)
-  assert.match((await guard([sacha])) ?? '', /^a body's save names 1 contributor who holds no discuss in ag: a mandate granting it there/)
+  assert.equal(await guard([sacha]), "a body's save names 1 contributor who holds no discuss in ag: a mandate granting it there, or saving without their edits, would allow it")
 })
 
 test('a comment folds posted under its receipt with its mentions; a reply reopens its root, and a resolve resolves or reopens it', async () => {

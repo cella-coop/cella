@@ -102,7 +102,7 @@ BEGIN
     CROSS JOIN LATERAL account.repayments(account.capital_for(m.exited), m.exited) r
     WHERE m.address = p ->> 'member';
     IF dues IS DISTINCT FROM terms THEN
-      RAISE EXCEPTION 'account-membership-transaction: entry % draws up repayments % for %, but its terms draw up %', entry ->> 'n', dues, p ->> 'member', coalesce(terms, 'none');
+      RAISE EXCEPTION 'account-membership-transaction: entry % draws up repayments % for the member, but its terms draw up %', entry ->> 'n', dues, coalesce(terms, 'none');
     END IF;
   END IF;
   INSERT INTO account_membership_transaction.withdrawal (member, entry) VALUES (p ->> 'member', p ->> 'entry');

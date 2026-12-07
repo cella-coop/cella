@@ -37,7 +37,7 @@ export const ASIDE = {
   'membership_motion.arrange_flaw': ['arrange_flaw.decider', 'arrange_flaw.subject'],
   'membership_motion.install_root_flaw': ['install_root_flaw.decider'],
   // A RAISE's: the slice that registers a setting; a motion's author.
-  raise: ['register_setting.owner', 'OLD.author'],
+  raise: ['register_setting.owner', 'old.author'],
 }
 
 // The functions whose text is their arguments': what they are given they
@@ -64,6 +64,17 @@ export function shows(node, out = []) {
     const field = node.A_Expr.rexpr?.A_Const?.sval?.sval
     if (field && PERSON.has(field)) {
       out.push(`->> '${field}'`)
+    }
+  } else if (node.A_Expr?.kind === 'AEXPR_NULLIF') {
+    // nullif(a, b) shows a.
+    shows(node.A_Expr.lexpr, out)
+  } else if (node.MinMaxExpr) {
+    node.MinMaxExpr.args.forEach((a) => shows(a, out))
+  } else if (node.A_Indirection) {
+    // (x).member shows the field it selects.
+    const f = names(node.A_Indirection.indirection)
+    if (PERSON.has(f.at(-1))) {
+      out.push(`.${f.at(-1)}`)
     }
   } else if (node.ColumnRef) {
     const f = names(node.ColumnRef.fields)
@@ -226,36 +237,31 @@ export function sqlReasons(parse, path, text) {
     }
   }
   // A trigger's RAISE is a reason too: a write it refuses is refused with
-  // it, and a forgone effect keeps it. Its `%` arguments are what it shows.
-  // The notary's own faults, `cella: ...`, are no write's reason.
+  // it, and a forgone effect keeps it. Its `%` arguments are what it shows,
+  // read as a SELECT's targets by the same walker as a sentence. The
+  // notary's own faults, `cella: ...`, are no write's reason.
   for (const m of text.matchAll(/\bRAISE\s+EXCEPTION\s+'(?!cella: )(?:[^']|'')*'((?:[^;'"]|'(?:[^']|'')*')*?)(?:\bUSING\b[^;]*)?;/gi)) {
-    for (const arg of top(m[1])) {
-      const name = arg.match(/^\s*(?:coalesce\(\s*)?((?:[A-Za-z_][\w]*\.)*[A-Za-z_]\w*)(\(\))?/)?.[0]?.replace(/^\s*(coalesce\(\s*)?/, '')
-      const last = name?.replace(/\(\)$/, '').split('.').at(-1)
-      if ((name === 'cella.actor()' || (last && !name.endsWith('()') && PERSON.has(last))) && !ASIDE.raise.includes(name)) {
-        out.push(`${path}:${text.slice(0, m.index).split('\n').length}: a RAISE shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture.md, "Guards")`)
+    const args = m[1].replace(/^\s*,/, '').trim()
+    if (!args) {
+      continue
+    }
+    const line = text.slice(0, m.index).split('\n').length
+    let targets
+    try {
+      targets = parse(`SELECT ${args}`).stmts[0].stmt.SelectStmt.targetList
+    } catch {
+      out.push(`${path}:${line}: a RAISE whose arguments the check cannot read: write them as expressions a SELECT takes`)
+      continue
+    }
+    for (const t of targets) {
+      for (const name of new Set(shows(t.ResTarget?.val))) {
+        if (!ASIDE.raise.includes(name)) {
+          out.push(`${path}:${line}: a RAISE shows ${name}, a person: name the role (the member, the holder, the approver) and the values it read that are not people's (architecture.md, "Guards")`)
+        }
       }
     }
   }
   return [...new Set(out)]
-}
-
-// A RAISE's arguments, split at their top-level commas.
-function top(s) {
-  const out = []
-  let depth = 0
-  let cur = ''
-  for (const ch of s) {
-    if (ch === ',' && depth === 0) {
-      out.push(cur)
-      cur = ''
-      continue
-    }
-    depth += ch === '(' ? 1 : ch === ')' ? -1 : 0
-    cur += ch
-  }
-  out.push(cur)
-  return out.slice(1).filter((a) => a.trim())
 }
 
 // The refusals of one TypeScript file that name a person.
@@ -263,8 +269,8 @@ export function tsReasons(path, text) {
   const out = []
   for (const m of text.matchAll(/\brefusal\(\s*`((?:[^`\\]|\\.)*)`/g)) {
     for (const e of m[1].matchAll(/\$\{([^}]*)\}/g)) {
-      const last = e[1].trim().match(/([A-Za-z_][A-Za-z0-9_]*)\s*(?:\?\?.*)?$/)?.[1]
-      if (last && PERSON.has(last)) {
+      // Any name the expression reads: lower(input.member) shows one too.
+      if ([...e[1].matchAll(/[A-Za-z_]\w*/g)].some(([w]) => PERSON.has(w))) {
         out.push(`${path}:${lineOf(text, m.index)}: a refusal shows \${${e[1].trim()}}, a person: name the role and the values that are not people's (architecture.md, "Guards")`)
       }
     }

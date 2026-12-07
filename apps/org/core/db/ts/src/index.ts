@@ -143,6 +143,15 @@ const REFUSED = '09000'
 
 const code = (e: unknown) => (e as { code?: string }).code
 
+// A write refused by its own handler, thrown from its `state`: the record
+// it concerns is not there, so it has no circle to name, and the feat says
+// so in its own words, as its guard would, before any payload is built.
+// The write's transaction rolls back and `write` returns it refused with
+// `reason`, an effect forgone with it.
+export function refusal(reason: string): Error {
+  return Object.assign(new Error(reason), { code: REFUSED })
+}
+
 // What a server lends a write from `using`: reads that borrow a
 // connection for each statement alone, and a connection for each
 // transaction, so a write waiting on its signer holds none.

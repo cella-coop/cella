@@ -133,7 +133,9 @@ feats = "business, finance, governance, office, operations, people"
 # What each circle enables, the root among them: its own setting, apart
 # from what it shows. A feature's write in a circle that has not enabled
 # it is refused; core's collections, motions and membership need none.
-# A circle is made enabling none.
+# A circle is made enabling none. Each enables every feature it holds
+# records of, so a write over any of them is not refused for its feature
+# (`tools/fixture/enabled.mjs`).
 
 [[enable]]
 circle = "ag"
@@ -141,39 +143,39 @@ features = "meeting, project, task, timesheet, document, file, contact, account,
 
 [[enable]]
 circle = "coordination"
-features = "meeting, proposal, project, timesheet, document"
+features = "meeting, proposal, project, timesheet, document, task, expense"
 
 [[enable]]
 circle = "web"
-features = "project, task, timesheet, document, file, contact"
+features = "project, task, timesheet, document, file, contact, meeting, proposal, invoice, expense"
 
 [[enable]]
 circle = "brand"
-features = "project, task, timesheet, document, file, bill, expense"
+features = "project, task, timesheet, document, file, bill, expense, meeting, contact, invoice"
 
 [[enable]]
 circle = "marketing"
-features = "project, task, timesheet, document, contact, expense"
+features = "project, task, timesheet, document, contact, expense, meeting, file, invoice"
 
 [[enable]]
 circle = "operations"
-features = "timesheet, document, contact, account, transaction, report, import, invoice, bill, expense, payslip, employment"
+features = "timesheet, document, contact, account, transaction, report, import, invoice, bill, expense, payslip, employment, meeting, project, task"
 
 [[enable]]
 circle = "clients"
-features = "meeting, proposal, project, task, timesheet, document, contact"
+features = "meeting, proposal, project, task, timesheet, document, contact, expense"
 
 [[enable]]
 circle = "hiring"
-features = "meeting, proposal, task, timesheet, document, employment"
+features = "meeting, proposal, task, timesheet, document, employment, project, expense"
 
 [[enable]]
 circle = "care"
-features = "meeting, proposal, task, timesheet, document"
+features = "meeting, proposal, task, timesheet, document, project, expense"
 
 [[enable]]
 circle = "tools"
-features = "project, task, timesheet, document, file, expense"
+features = "project, task, timesheet, document, file, expense, meeting"
 
 [[role]]
 id = "member"

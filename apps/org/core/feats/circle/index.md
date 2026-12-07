@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -826,9 +826,9 @@ keeps its rows: they read as before, and only a new write in that
 circle is refused. Refused, it names the feature, the circle and what
 the circle enables, and that enabling the feature there would allow it:
 with project disabled in Web, a project of Web's is refused as
-`project is not enabled in web, which enables contact, document, file,
-task, timesheet: enabling project in web (enable-feature,
-arrange-features) would allow it`.
+`project is not enabled in web, which enables contact, document,
+expense, file, invoice, meeting, proposal, task, timesheet: enabling
+project in web (enable-feature, arrange-features) would allow it`.
 
 The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads
@@ -1621,21 +1621,22 @@ Hiring, Care and Tools look after the coop itself and have no lead;
 each person sits in three to five circles, the assembly among them for
 a member ([the fixture](../../../fixtures/lanterne/index.md#people-and-circles)).
 
-Each circle enables the features its work uses, as the founding left
-them ([features](#features)):
+Each circle enables every feature it holds records of, as the founding
+left them ([features](#features)); core's, motions and membership need
+none:
 
 | Circle | Features |
 |---|---|
-| General assembly | Organization: circle, person, motion, meeting, policy; Membership: membership, returns |
-| Coordination | Organization: circle, person, motion, meeting; project, document |
-| Web | project, task, timesheet, document, file, contact |
-| Brand | project, task, timesheet, document, file, bill |
-| Marketing | project, task, timesheet, document, contact |
-| Operations | Books: account, transaction, report, import; Payments: invoice, bill, expense, payslip; document, contact, employment |
-| Clients | contact, project, task, document; Organization: circle, person, motion, meeting |
-| Hiring | task, document, employment; Organization: circle, person, motion, meeting |
-| Care | task, document; Organization: circle, person, motion, meeting |
-| Tools | project, task, timesheet, document, expense, file |
+| General assembly | every feature installed: meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment, proposal |
+| Coordination | meeting, proposal, project, timesheet, document, task, expense |
+| Web | project, task, timesheet, document, file, contact, meeting, proposal, invoice, expense |
+| Brand | project, task, timesheet, document, file, bill, expense, meeting, contact, invoice |
+| Marketing | project, task, timesheet, document, contact, expense, meeting, file, invoice |
+| Operations | timesheet, document, contact, account, transaction, report, import, invoice, bill, expense, payslip, employment, meeting, project, task |
+| Clients | meeting, proposal, project, task, timesheet, document, contact, expense |
+| Hiring | meeting, proposal, task, timesheet, document, employment, project, expense |
+| Care | meeting, proposal, task, timesheet, document, project, expense |
+| Tools | project, task, timesheet, document, file, expense, meeting |
 
 Every circle but Hiring holds `arrange-features` over itself, `{scope:
 own}`, so its own motion arranges its features; coordination holds it

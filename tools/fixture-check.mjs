@@ -7,7 +7,8 @@
 // every document version is an outline of blocks the document model
 // takes, whose embeds name what exists and whose comments quote text one of
 // its blocks holds, and the coop is rich enough to show every feature,
-// every circle a slice of its own (`fixture/rich.mjs`).
+// every circle a slice of its own (`fixture/rich.mjs`), and every circle
+// enables each feature it holds records of (`fixture/enabled.mjs`).
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,6 +19,7 @@ import { governance } from './fixture/governance.mjs'
 import { meeting, meetingIds } from './fixture/meeting.mjs'
 import { people } from './fixture/people.mjs'
 import { rich } from './fixture/rich.mjs'
+import { enabled } from './fixture/enabled.mjs'
 import { embedded, outline } from '../apps/org/core/body/ts/src/models/outline.ts'
 
 const repo = process.argv[2] ?? process.cwd()
@@ -327,6 +329,7 @@ const check = (name) => {
   meeting(read, fail)
   people(read, fail)
   rich(read, fail, repo)
+  enabled(read, fail)
 }
 
 const names = existsSync(root) ? readdirSync(root) : []

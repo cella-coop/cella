@@ -126,12 +126,18 @@ Expense, so its sidebar tells what its records are. Apart from what it
 shows, each circle enables the features its work writes, the founding's
 `[[enable]]` rows: the root every feature installed but core's,
 motions and membership, which need none, proposals among them; each
-other circle the features whose menu items its `[[show]]` rows show it,
-and employment where it hires, so Brand and Marketing their expenses,
-and coordination, Clients, Hiring and Care their proposals. A scenario that writes anything
-else in a circle that does not enable it, an invoice or a bill in Web
-or a meeting in Brand, first enables it there by the lead's write or a
-motion, as a coop would. Membership is enabled nowhere, the coop's
+other circle every feature it holds records of, whether its sidebar
+shows them or not, so Web its meeting, proposal, invoices and expense
+beside what it shows, and employment where it hires. A record a record
+holds, a meeting's item or a task's comment, is its record's, and a
+graft's row, a client's commission of a project or a receipt filed on
+an expense, is the circle's of the record it attaches to and needs each
+feature the graft joins, so Brand enables contacts and Marketing files.
+The fixture check refuses a record in a circle that does not enable its
+feature (`tools/fixture/enabled.mjs`), naming the feature, the circle
+and the record. A scenario that writes a feature in a circle holding
+none of its records, a bill in Web, first enables it there by the
+lead's write or a motion, as a coop would. Membership is enabled nowhere, the coop's
 register, which every circle uses without enabling it. Every circle's
 sidebar draws the layout in its order, so Projects sits in Work, first,
 wherever it shows. How

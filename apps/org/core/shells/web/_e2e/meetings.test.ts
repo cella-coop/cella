@@ -1,8 +1,8 @@
 // The meetings scenario, end to end on a seeded Lanterne through the
 // built shell: Lanterne's meetings render, on a calendar and each with
 // its agenda, who came and its minutes; Camille schedules coordination
-// for 2 November, which Yusuf, Web's lead, may not, nor one of Web's,
-// which has not enabled meetings; its members draw up
+// for 2 November, which Yusuf, Web's lead, may not, nor one of Web's
+// once he disables Web's meetings by his own write; its members draw up
 // its agenda, reorder it and table the rate card, which Thomas, seated
 // elsewhere, may not; members mark themselves, Malik as secretary
 // records the others and may not record Thomas, who comes as a guest;
@@ -17,7 +17,9 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { chromium, type Browser } from 'playwright-core'
+import { enable } from '@cella/org-circle/api'
 import { browsers, serve, signIn } from './browser.ts'
+import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -91,7 +93,7 @@ test('the meeting pages render: a calendar of the month, an agenda with who came
   }
 })
 
-test('Camille schedules coordination for 2 November; Yusuf, whose power reaches Web alone, may not, nor in Web, which has not enabled meetings', async () => {
+test('Camille schedules coordination for 2 November; Yusuf, whose power reaches Web alone, may not, nor in Web once he disables its meetings', async () => {
   const fields = { circle: 'coordination', title: 'Coordination', day: '2026-11-02', time: '10:00', place: 'Studio', link: 'https://meet.lanterne.example/coordination' }
   const scheduled = await shell.act('/meetings', 'schedule', fields, camille)
   assert.deepEqual([scheduled.op, scheduled.state], ['meeting:meeting:schedule', 'settled'], scheduled.reason)
@@ -99,9 +101,20 @@ test('Camille schedules coordination for 2 November; Yusuf, whose power reaches 
   const yusufs = await shell.act('/meetings', 'schedule', fields, yusuf)
   assert.equal(yusufs.state, 'refused')
   assert.match(yusufs.reason ?? '', /the actor holds schedule-meeting by no mandate covering coordination's records/)
+  // Web enables meetings, as it holds one; Yusuf, its lead, holding
+  // arrange-features over it, disables them by his own write, and then
+  // may not schedule one of Web's either.
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  try {
+    const off = await enable({ circle: 'web', feature: 'meeting', enabled: false }, { db: reader(app, yusuf), actor: yusuf, sign: sign(yusuf) })
+    assert.equal(off.state, 'settled', off.state === 'refused' ? off.reason : off.state)
+  } finally {
+    await app.end()
+  }
   const web = await shell.act('/meetings', 'schedule', { ...fields, circle: 'web', title: 'Web' }, yusuf)
   assert.equal(web.state, 'refused')
-  assert.match(web.reason ?? '', /^meeting is not enabled in web, which enables contact, document, file, project, task, timesheet: enabling meeting in web \(enable-feature/, 'and his own circle holds no meetings: Web has not enabled them')
+  assert.match(web.reason ?? '', /^meeting is not enabled in web, which enables contact, document, expense, file, invoice, project, proposal, task, timesheet: enabling meeting in web \(enable-feature/, 'and his own circle has disabled its meetings')
   // A meeting's circle is its owning circle, a key into core's circles:
   // one the coop does not have is never written.
   const nowhere = await shell.act('/meetings', 'schedule', { ...fields, circle: 'dreams' }, camille)

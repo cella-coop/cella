@@ -5,13 +5,15 @@
 // expense spent for Web Web's and one spent for no circle the
 // assembly's; and a write names the circle it names, the root where it
 // names none, never one that does not exist, nor one that has not
-// enabled its feature. Run by `cella test e2e owning`.
+// enabled its feature, as Web once its lead disables its expenses. Run
+// by `cella test e2e owning`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { capture } from '@cella/org-expense/api'
 import { create } from '@cella/org-document/api'
+import { enable } from '@cella/org-circle/api'
 import type { Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -20,6 +22,7 @@ let app: pg.Client
 
 const camille = 'camille@lanterne.example'
 const thomas = 'thomas@lanterne.example'
+const yusuf = 'yusuf@lanterne.example'
 
 const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
@@ -141,7 +144,10 @@ test('Lanterne\'s records are owned as its fixtures place them', async () => {
 })
 
 test('a write names the circle it names, the root where it names none, and never one that does not exist nor one that has not enabled its feature', async () => {
-  // Web enables no expense, so one spent for it is refused; Tools enables it.
+  // Web enables expenses, as it holds one; with them disabled there by
+  // Yusuf, its lead, one spent for it is refused; Tools enables them.
+  const off = await enable({ circle: 'web', feature: 'expense', enabled: false }, as(yusuf))
+  assert.equal(off.state, 'settled', off.state === 'refused' ? off.reason : off.state)
   const astray = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'web' }, as(thomas))
   assert.match(astray.state === 'refused' ? (astray.reason ?? '') : astray.state, /^expense is not enabled in web, which enables /)
   const train = await capture({ member: thomas, day: '2026-10-23', label: 'Train to Clairval', category: '6251', net: 78_55, vat: 7_85, receipt: null, circle: 'tools' }, as(thomas))

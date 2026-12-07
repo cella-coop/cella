@@ -13,18 +13,22 @@ const op = 'account:capital:spread' satisfies keyof typeof actions
 // something owed, and no more instalments than the statutes allow less
 // those withheld already. Each run's payment then withholds an
 // instalment, in its own write, until the plan's count is withheld.
+// The payload names the circle of the member's capital account, the
+// account feat's record it attaches to, read from it, which the guards
+// read; none where they hold none, which they refuse.
 export async function spread(input: Spread, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Spreading>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
       // In the currency of the subscription it pays.
-      const { rows } = await tx.query<{ each: string | null; currency: string }>(
+      const { rows } = await tx.query<{ each: string | null; currency: string; circle: string | null }>(
         `SELECT (SELECT (c.unpaid + $2 - 1) / $2 FROM account_membership_transaction.called c WHERE c.member = $1 AND c.unpaid > 0) AS each,
-                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
+                (SELECT a.circle FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital') ORDER BY a.code LIMIT 1) AS circle`,
         [input.member, input.instalments],
       )
-      const { currency } = rows[0]
+      const { currency, circle } = rows[0]
       const each = whole(rows[0].each, true)
       if (each !== null && input.instalments > 0) {
         await tx.query(
@@ -35,7 +39,7 @@ export async function spread(input: Spread, deps: Deps): Promise<Outcome<(typeof
           [input.member, input.instalments, each, currency],
         )
       }
-      return { ...input, currency, each: each ?? 0 }
+      return { member: input.member, instalments: input.instalments, currency, each: each ?? 0, ...(circle ? { circle } : {}) }
     },
     // Each instalment is what the member owes: the log keeps its commitment.
     payload: (v) => ({ ...v, each: personal('account_membership_payslip_transaction.plan.each', v.member, v.each) }),

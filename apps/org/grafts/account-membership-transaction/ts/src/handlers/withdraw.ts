@@ -17,6 +17,9 @@ type Op = 'account:capital:withdraw' | 'account:own:withdraw'
 // own withdrawal where it is their own, once, and the entry and the
 // repayments are exactly that;
 // account-transaction's guard, that the month is open.
+// The payload names the circle of the member's capital account, the
+// account feat's record it attaches to, read from it, which the guards
+// read; none where they hold none, which they refuse.
 export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'): Write<Withdrawn> {
   // The entry it posts and the repayments it draws up, which its payload
   // keeps for its fold.
@@ -37,10 +40,11 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
          ORDER BY a.code`,
         [input.member],
       )
-      const { rows } = await tx.query<{ day: string; unpaid: string | null; currency: string }>(
+      const { rows } = await tx.query<{ day: string; unpaid: string | null; currency: string; circle: string | null }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
                 (SELECT greatest(c.unpaid, 0) FROM account_membership_transaction.called c WHERE c.member = $1) AS unpaid,
-                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
+                (SELECT a.circle FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital') ORDER BY a.code LIMIT 1) AS circle`,
         [input.member],
       )
       const owed = plus(...held.rows.map((r) => whole(r.cents)))
@@ -83,7 +87,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
           [input.member],
         )
       ).rows.map((r) => ({ n: r.n, due: r.due, cents: whole(r.cents) }))
-      return { member: input.member, currency: rows[0].currency, owed, cancelled, repayments: made.rowCount ?? 0, entry }
+      return { member: input.member, currency: rows[0].currency, owed, cancelled, repayments: made.rowCount ?? 0, entry, ...(rows[0].circle ? { circle: rows[0].circle } : {}) }
     },
     // What the associate held and had not paid is theirs: the log keeps
     // what the exit cancelled as its commitment and the entry's lines as
@@ -97,6 +101,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
       cancelled: v.cancelled > 0 ? personal('account_membership_transaction.subscription.cancelled', v.member, v.cancelled) : null,
       repayments: drawn,
       ...(posting ? { posting: logged(posting) } : {}),
+      ...(v.circle ? { circle: v.circle } : {}),
     }),
   }
 }

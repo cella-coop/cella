@@ -30,6 +30,8 @@ export interface Books {
   // Locks a record's row and returns the hash of its saved body, empty for
   // none.
   lock(record: Bodied, key: string): Promise<string>
+  // Returns a record's owning circle, null where there is no such record.
+  circle(record: Bodied, key: string): Promise<string | null>
   // Saves a record's body and returns its owning circle and the snapshot
   // as the log keeps it, or null where there is no such record.
   save(record: Bodied, key: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>

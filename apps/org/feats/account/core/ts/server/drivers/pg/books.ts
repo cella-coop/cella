@@ -1,18 +1,22 @@
 import type { Db } from '@cella/org-db'
 import type { Bodied, Books, Open } from '../../ports/index.ts'
 
-// Each bodied record's statements, keyed on the record: the lock that
-// reads the hash of its saved body, and the save that writes it.
-const bodies: Record<Bodied, { lock: string; save: string }> = {
+// Each bodied record's statements, keyed on the record: the read of its
+// owning circle, the lock that reads the hash of its saved body, and the
+// save that writes it.
+const bodies: Record<Bodied, { circle: string; lock: string; save: string }> = {
   account: {
+    circle: 'SELECT circle FROM account.account WHERE code = $1',
     lock: `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM account.account WHERE code = $1 FOR UPDATE`,
     save: `UPDATE account.account SET body = $2 WHERE code = $1 RETURNING circle, cella.body_logged('account.account', 'code', code::text, body) AS snapshot`,
   },
   period: {
+    circle: 'SELECT circle FROM account.period WHERE month = $1',
     lock: `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM account.period WHERE month = $1 FOR UPDATE`,
     save: `UPDATE account.period SET body = $2 WHERE month = $1 RETURNING circle, cella.body_logged('account.period', 'month', month::text, body) AS snapshot`,
   },
   terms: {
+    circle: 'SELECT circle FROM account.terms WHERE id = $1',
     lock: `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM account.terms WHERE id = $1 FOR UPDATE`,
     save: `UPDATE account.terms SET body = $2 WHERE id = $1 RETURNING circle, cella.body_logged('account.terms', 'id', id::text, body) AS snapshot`,
   },
@@ -79,6 +83,11 @@ export const postgres: Open = (tx: Db): Books => ({
   async lock(record, key) {
     const { rows } = await tx.query<{ replaced: string }>(bodies[record].lock, [key])
     return rows[0]?.replaced ?? ''
+  },
+
+  async circle(record, key) {
+    const { rows } = await tx.query<{ circle: string }>(bodies[record].circle, [key])
+    return rows[0]?.circle ?? null
   },
 
   async save(record, key, snapshot) {

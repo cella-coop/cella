@@ -11,6 +11,9 @@ const op = 'account:capital:pay' satisfies keyof typeof actions
 // and 4562 credited, and what it pays moved from 1012 to their capital
 // account, on the verdict date. `account_membership_transaction.pays`
 // decides: never more than they owe, and nothing else in the entry.
+// The payload names the circle of the member's capital account, the
+// account feat's record it attaches to, read from it, which the guards
+// read; none where they hold none, which they refuse.
 export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Paid>> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -18,15 +21,16 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
     op,
     request: input,
     state: async (tx) => {
-      const { rows } = await tx.query<{ day: string; account: string | null; currency: string }>(
+      const { rows } = await tx.query<{ day: string; account: string | null; currency: string; circle: string | null }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
                 (SELECT c.account FROM account_membership_transaction.called c WHERE c.member = $1) AS account,
-                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency`,
+                coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
+                (SELECT a.circle FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital') ORDER BY a.code LIMIT 1) AS circle`,
         [input.member],
       )
-      const { day, account, currency } = rows[0]
+      const { day, account, currency, circle } = rows[0]
       if (!account) {
-        return { member: input.member, currency, amount: input.cents, entry: '' }
+        return { member: input.member, currency, amount: input.cents, entry: '', ...(circle ? { circle } : {}) }
       }
       const lines = await tx.query<{ account: string; side: Line['side']; cents: string }>(
         'SELECT account, side, cents FROM account_membership_transaction.paying($1, $2)',
@@ -43,7 +47,7 @@ export async function pay(input: Pay, deps: Deps): Promise<Outcome<(typeof actio
         `INSERT INTO account_membership_transaction.paid (entry, member, currency, amount, via) VALUES ($1, $2, $4, cella.amount($3), 'bank')`,
         [entry, input.member, input.cents, currency],
       )
-      return { member: input.member, currency, amount: input.cents, entry }
+      return { member: input.member, currency, amount: input.cents, entry, ...(circle ? { circle } : {}) }
     },
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).

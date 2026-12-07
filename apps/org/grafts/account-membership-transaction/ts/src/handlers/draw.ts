@@ -11,6 +11,9 @@ const op = 'account:account:draw' satisfies keyof typeof actions
 // and 512 credited, on the verdict date, and the draw is theirs.
 // `account_membership_transaction.draws` decides: their own, active, not
 // frozen, within what is left of their draw limit, and nothing else.
+// The payload names the circle of the member's capital account, the
+// account feat's record it attaches to, read from it, which the guards
+// read; none where they hold none, which they refuse.
 export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof actions)[typeof op], Drawn>> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -21,12 +24,13 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
       // In the currency of the member's allowance, the coop's base where
       // none is granted: the entry's as the draw's, so the journal, held
       // to the base, never books it as another.
-      const { rows } = await tx.query<{ day: string; currency: string }>(
+      const { rows } = await tx.query<{ day: string; currency: string; circle: string | null }>(
         `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
-                coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $1), cella.base()) AS currency`,
+                coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $1), cella.base()) AS currency,
+                (SELECT a.circle FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital') ORDER BY a.code LIMIT 1) AS circle`,
         [input.member],
       )
-      const { day, currency } = rows[0]
+      const { day, currency, circle } = rows[0]
       const at = await codes(tx, ['member-current', 'bank'])
       posting = {
         date: day,
@@ -44,7 +48,7 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
         currency,
         input.cents,
       ])
-      return { member: input.member, currency, amount: input.cents, entry }
+      return { member: input.member, currency, amount: input.cents, entry, ...(circle ? { circle } : {}) }
     },
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).

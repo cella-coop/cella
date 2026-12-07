@@ -23,15 +23,19 @@ type Kept = Made & { series: string; label: string }
 // name it then (`invoice.seller`). The guards on the op decide: `invoice.numbered`, that the number follows the
 // last with no gap; `invoice.identified`, that the invoice names its buyer,
 // their address and its seller's mentions; and any graft's on the op.
+// The payload names the invoice's circle, read from it, which the
+// guards read.
 export const issuing = (input: Issue, open: Open): Write<Issued> => {
   let kept: Kept | null = null
   return {
     op,
     request: input,
     state: async (tx) => {
-      const { issued, made } = await open(tx).issue(input)
+      const invoices = open(tx)
+      const { issued, made } = await invoices.issue(input)
       kept = { series: input.series, due: made.due, label: input.label, seller: made.seller, priced: made.priced }
-      return issued
+      const circle = await invoices.circle(issued.invoice)
+      return { ...issued, ...(circle ? { circle } : {}) }
     },
     // The number, the amounts and what the fold issues again; the name and
     // address billed may be a person's, so the log keeps their commitments
@@ -46,6 +50,7 @@ export const issuing = (input: Issue, open: Open): Write<Issued> => {
       ...kept,
       bill_to: personal('invoice.invoice.bill_to', v.invoice, input.bill_to),
       bill_address: personal('invoice.invoice.bill_address', v.invoice, input.bill_address ?? null),
+      ...(v.circle ? { circle: v.circle } : {}),
     }),
   }
 }

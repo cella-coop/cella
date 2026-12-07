@@ -92,6 +92,8 @@ export interface Issued {
   net: number
   vat: number | null
   total: number
+  // The invoice's owning circle, read from it.
+  circle?: string
 }
 
 export interface Send {
@@ -102,6 +104,8 @@ export interface Sent {
   invoice: string
   // Null when the invoice was voided: a voided invoice is not sent.
   sent: string | null
+  // The invoice's owning circle, read from it.
+  circle?: string
 }
 
 export interface Payment {
@@ -121,6 +125,8 @@ export interface Paid {
   at: string
   // True when the reference was already recorded: nothing new was paid.
   merged: boolean
+  // The invoice's owning circle, read from it.
+  circle?: string
 }
 
 export interface Void {
@@ -131,6 +137,8 @@ export interface Void {
 export interface Voided {
   invoice: string
   voided: string
+  // The invoice's owning circle, read from it.
+  circle?: string
 }
 
 // The seller as an invoice names it (code de commerce, art. R123-237):

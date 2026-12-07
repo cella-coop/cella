@@ -13,6 +13,8 @@ export interface Contacts {
   // Sets each given field of a contact to its value, and returns whether
   // there is such a contact.
   set(id: string, fields: [Column, unknown][]): Promise<boolean>
+  // The owning circle of a contact, null where there is no such contact.
+  circle(id: string): Promise<string | null>
   // The address of a contact's core person, null for a company or where
   // there is no such contact.
   person(id: string): Promise<string | null>

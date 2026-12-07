@@ -74,6 +74,9 @@ export interface Erase {
 export interface Changed {
   contact: string
   fields: string[]
+  // The contact's owning circle, read from it; none where there is no
+  // such contact.
+  circle?: string
 }
 
 // A person contact erased, and the core person whose contact details
@@ -81,4 +84,6 @@ export interface Changed {
 export interface Erased {
   contact: string
   person: string | null
+  // The contact's owning circle, read from it.
+  circle?: string
 }

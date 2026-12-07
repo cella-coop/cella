@@ -9,7 +9,8 @@ const op = 'invoice:invoice:payment' satisfies keyof typeof actions
 // Records money received, with a receipt. A bank reference already recorded
 // for the invoice merges: the payment stands once, and `merged` says so.
 // Nothing is refused for paying too much; `invoice.standing` reads the
-// excess as a credit owed to the client.
+// excess as a credit owed to the client. The payload names the
+// invoice's circle, read from it, which the guards read.
 export const paying = (input: Payment, open: Open): Write<Paid> => {
   let receipt: number | null = null
   let currency: string | null = null
@@ -17,10 +18,12 @@ export const paying = (input: Payment, open: Open): Write<Paid> => {
     op,
     request: input,
     state: async (tx) => {
-      const received = await open(tx).receive(input)
+      const invoices = open(tx)
+      const received = await invoices.receive(input)
       currency = received.currency
       receipt = received.receipt
-      return received.paid
+      const circle = await invoices.circle(input.invoice)
+      return { ...received.paid, ...(circle ? { circle } : {}) }
     },
     // The payment as its fold records it again, its method, the bank's
     // reference and its receipt among it, and its amount in its invoice's

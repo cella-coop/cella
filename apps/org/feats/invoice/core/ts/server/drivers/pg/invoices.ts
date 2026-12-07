@@ -92,6 +92,11 @@ export const postgres: Open = (tx: Db): Invoices => ({
     return rows[0]?.voided ?? ''
   },
 
+  async circle(invoice) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM invoice.invoice WHERE id = $1', [invoice])
+    return rows[0]?.circle ?? null
+  },
+
   async lock(invoice) {
     const { rows } = await tx.query<{ replaced: string }>(
       `SELECT coalesce(encode(sha256(body), 'hex'), '') AS replaced FROM invoice.invoice WHERE id = $1 FOR UPDATE`,

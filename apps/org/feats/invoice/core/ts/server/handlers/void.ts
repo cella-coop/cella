@@ -7,11 +7,17 @@ import type { Open } from '../ports/index.ts'
 const op = 'invoice:invoice:void' satisfies keyof typeof actions
 
 // Voids the invoice on the verdict date. Ordered against its payments:
-// `invoice.voids` refuses it once any payment was received.
+// `invoice.voids` refuses it once any payment was received. The payload
+// names the invoice's circle, read from it, which the guards read.
 export const voiding = (input: Void, open: Open): Write<Voided> => ({
   op,
   request: input,
-  state: async (tx) => ({ invoice: input.invoice, voided: await open(tx).void(input.invoice, input.reason) }),
+  state: async (tx) => {
+    const invoices = open(tx)
+    const voided = await invoices.void(input.invoice, input.reason)
+    const circle = await invoices.circle(input.invoice)
+    return { invoice: input.invoice, voided, ...(circle ? { circle } : {}) }
+  },
   // The reason is free text, which may name a person: the log keeps its
   // commitment and the vault its value.
   payload: (v) => ({ ...v, reason: personal('invoice.invoice.reason', v.invoice, input.reason) }),

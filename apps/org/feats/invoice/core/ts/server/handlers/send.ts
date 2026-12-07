@@ -7,12 +7,19 @@ import type { Open } from '../ports/index.ts'
 const op = 'invoice:invoice:send' satisfies keyof typeof actions
 
 // Marks the invoice sent on the verdict date. Sending twice keeps the first
-// date; a voided invoice is not sent, and the send does nothing.
+// date; a voided invoice is not sent, and the send does nothing. The
+// payload names the invoice's circle, read from it, which the guards
+// read.
 export async function send(input: Send, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Sent>> {
   return write(deps, {
     op,
     request: input,
-    state: async (tx) => ({ invoice: input.invoice, sent: await open(tx).send(input.invoice) }),
+    state: async (tx) => {
+      const invoices = open(tx)
+      const sent = await invoices.send(input.invoice)
+      const circle = await invoices.circle(input.invoice)
+      return { invoice: input.invoice, sent, ...(circle ? { circle } : {}) }
+    },
     payload: (v) => ({ ...v }),
   })
 }

@@ -40,6 +40,8 @@ export interface Invoices {
   // Voids an invoice on the verdict date for the reason given, and returns
   // the day, empty where there is no such invoice.
   void(invoice: string, reason: string): Promise<string>
+  // The owning circle of an invoice, null where there is no such invoice.
+  circle(invoice: string): Promise<string | null>
   // Locks an invoice's row and returns the hash of its saved body, empty
   // for none.
   lock(invoice: string): Promise<string>

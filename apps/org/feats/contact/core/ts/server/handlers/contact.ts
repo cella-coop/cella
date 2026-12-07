@@ -26,7 +26,9 @@ const value = (fields: Fields, c: (typeof columns)[number]) =>
   c === 'address' && fields.address ? JSON.stringify(fields.address) : fields[c]
 
 // Sets the given fields. At rung 1 the server applies writes in receipt
-// order, so the last write to a field wins it, field by field.
+// order, so the last write to a field wins it, field by field. It names
+// the contact's circle, read from it, which the guards read; none where
+// there is no such contact, which the guards refuse.
 async function set(contacts: Contacts, id: string, fields: Fields): Promise<Changed> {
   const names = given(fields)
   if (names.length) {
@@ -34,7 +36,8 @@ async function set(contacts: Contacts, id: string, fields: Fields): Promise<Chan
       throw new Error(`no contact ${id}`)
     }
   }
-  return { contact: id, fields: names }
+  const circle = await contacts.circle(id)
+  return { contact: id, fields: names, ...(circle ? { circle } : {}) }
 }
 
 // What the log commits to: the fields changed and their values, each
@@ -110,7 +113,8 @@ export async function archive(input: Archive, deps: Deps, open: Open): Promise<O
 // Erases a person's contact data and archives them: the contact's own,
 // and their core person's contact details with it. The notary deletes it
 // from the vault and redacts it as the write settles, and refuses any
-// later value for them. `contact.erases` refuses a company.
+// later value for them. `contact.erases` refuses a company. The payload
+// names the contact's circle, read from it, which the guards read.
 export async function erase(input: Erase, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['contact:contact:erase'], Erased>> {
   return write(deps, {
     op: 'contact:contact:erase' satisfies Action,
@@ -118,10 +122,12 @@ export async function erase(input: Erase, deps: Deps, open: Open): Promise<Outco
     state: async (tx) => {
       const contacts = open(tx)
       await set(contacts, input.id, { archived: true })
-      return { contact: input.id, person: await contacts.person(input.id) }
+      const circle = await contacts.circle(input.id)
+      return { contact: input.id, person: await contacts.person(input.id), ...(circle ? { circle } : {}) }
     },
     payload: (v) => ({
       contact: v.contact,
+      ...(v.circle ? { circle: v.circle } : {}),
       erasure: erasure(v.contact, ['contact']),
       ...(v.person ? { details: erasure(v.person, ['contact']) } : {}),
     }),

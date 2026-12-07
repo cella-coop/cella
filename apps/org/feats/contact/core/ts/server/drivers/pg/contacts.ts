@@ -16,6 +16,11 @@ export const postgres: Open = (tx: Db): Contacts => ({
     return Boolean(rowCount)
   },
 
+  async circle(id) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM contact.contact WHERE id = $1', [id])
+    return rows[0]?.circle ?? null
+  },
+
   async person(id) {
     const { rows } = await tx.query<{ person: string | null }>('SELECT person FROM contact.contact WHERE id = $1', [id])
     return rows[0]?.person ?? null

@@ -27,11 +27,11 @@ export const postgres: Open = (tx: Db): Returns => ({
   // A year with no adopted terms takes `mix` as a placeholder, which
   // never stands: `returns.drafts` refuses the write.
   async draft(year, surplus) {
-    const { rows } = await tx.query<{ id: string; currency: string }>(
+    const { rows } = await tx.query<{ id: string; currency: string; circle: string }>(
       `INSERT INTO returns.distribution (id, year, surplus, basis)
        VALUES ($1::integer::text, $1::integer, cella.amount($2::bigint), coalesce(returns.basis_of(returns.terms_for($1::integer)), 'mix'))
        ON CONFLICT (year) DO UPDATE SET surplus = excluded.surplus, basis = excluded.basis
-       RETURNING id, currency`,
+       RETURNING id, currency, circle`,
       [year, surplus],
     )
     return rows[0]

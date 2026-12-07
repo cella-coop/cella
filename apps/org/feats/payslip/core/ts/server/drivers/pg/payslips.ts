@@ -10,11 +10,11 @@ export const postgres: Open = (tx: Db): Payslips => ({
   },
 
   async prepare(month) {
-    const { rows } = await tx.query<{ day: string }>(
-      `INSERT INTO payslip.run (month, generated) VALUES ($1, cella.verdict_date()) RETURNING to_char(generated, 'YYYY-MM-DD') AS day`,
+    const { rows } = await tx.query<{ day: string; circle: string }>(
+      `INSERT INTO payslip.run (month, generated) VALUES ($1, cella.verdict_date()) RETURNING to_char(generated, 'YYYY-MM-DD') AS day, circle`,
       [month],
     )
-    return rows[0]?.day
+    return rows[0]
   },
 
   async fill(month) {
@@ -66,20 +66,20 @@ export const postgres: Open = (tx: Db): Payslips => ({
   },
 
   async approve(month, approver) {
-    const { rows } = await tx.query<{ day: string }>(
+    const { rows } = await tx.query<{ day: string; circle: string }>(
       `UPDATE payslip.run SET approved = cella.verdict_date(), approver = $2 WHERE month = $1
-       RETURNING to_char(approved, 'YYYY-MM-DD') AS day`,
+       RETURNING to_char(approved, 'YYYY-MM-DD') AS day, circle`,
       [month, approver],
     )
-    return rows[0]?.day
+    return rows[0]
   },
 
   async pay(month) {
-    const { rows } = await tx.query<{ day: string }>(
-      `UPDATE payslip.run SET paid = cella.verdict_date() WHERE month = $1 RETURNING to_char(paid, 'YYYY-MM-DD') AS day`,
+    const { rows } = await tx.query<{ day: string; circle: string }>(
+      `UPDATE payslip.run SET paid = cella.verdict_date() WHERE month = $1 RETURNING to_char(paid, 'YYYY-MM-DD') AS day, circle`,
       [month],
     )
-    return rows[0]?.day
+    return rows[0]
   },
 
   async lock(payslip) {

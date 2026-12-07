@@ -2,7 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { personal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
-import type { Open, Payslips } from '../ports/index.ts'
+import type { Made, Open, Payslips } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -11,12 +11,14 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // which `open` opens on the write's transaction; the api hands it the pg
 // driver.
 
-// The run's day of this write, how many payslips it holds, their gross and
-// its one currency, `payslip.currency`'s, which refuses a run whose
-// salaries name several: its gross sums like with like, never unlike
-// currencies, until foreign exchange is built.
-async function ran(payslips: Payslips, month: string, day: string | undefined): Promise<Ran> {
-  return { month, day: day ?? '', ...(await payslips.tally(month)) }
+// The run's day of this write; its owning circle, read from its row,
+// which the guards read, none where there is no such run; how many
+// payslips it holds, their gross and its one currency,
+// `payslip.currency`'s, which refuses a run whose salaries name several:
+// its gross sums like with like, never unlike currencies, until foreign
+// exchange is built.
+async function ran(payslips: Payslips, month: string, made: Made | undefined): Promise<Ran> {
+  return { month, day: made?.day ?? '', ...(made ? { circle: made.circle } : {}), ...(await payslips.tally(month)) }
 }
 
 // Each payslip's figures as the payload commits to them, its member the
@@ -37,7 +39,8 @@ async function figures(payslips: Payslips, month: string): Promise<Figures> {
 // salaried member, what `payslip.due` says they are due, each one's
 // figures committed to in the payload beside the run's totals. The
 // payslip-timesheet graft wraps it with the hours of their approved
-// months, which it requires.
+// months, which it requires. The payload names the run's circle, as
+// its INSERT wrote it, which the guards read.
 export const generating = (input: Run, open: Open): Write<Ran> => {
   let committed: Figures = []
   return {
@@ -48,10 +51,10 @@ export const generating = (input: Run, open: Open): Write<Ran> => {
       // Refused before any payslip is made where the dues name several
       // currencies.
       await payslips.currency(input.month)
-      const day = await payslips.prepare(input.month)
+      const made = await payslips.prepare(input.month)
       await payslips.fill(input.month)
       committed = await figures(payslips, input.month)
-      return ran(payslips, input.month, day)
+      return ran(payslips, input.month, made)
     },
     payload: (v) => ({ ...v, figures: committed }),
   }
@@ -71,6 +74,8 @@ export async function timing(tx: Db, month: string, minutes: { member: string; m
 
 // Approves a run on the verdict date, as the actor. The
 // payslip-transaction graft wraps it with the entry accruing its pay.
+// The payload names the run's circle, read from it, which the guards
+// read.
 export const approving = (input: Run, actor: string, open: Open): Write<Ran> => ({
   op: 'payslip:run:approve' satisfies Action,
   request: input,
@@ -86,7 +91,8 @@ export async function approve(input: Run, deps: Deps, open: Open): Out<'payslip:
 }
 
 // Pays an approved run on the verdict date. The payslip-transaction graft
-// wraps it with the payment from the bank.
+// wraps it with the payment from the bank. The payload names the run's
+// circle, read from it, which the guards read.
 export const paying = (input: Run, open: Open): Write<Ran> => ({
   op: 'payslip:run:pay' satisfies Action,
   request: input,

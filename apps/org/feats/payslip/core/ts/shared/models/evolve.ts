@@ -7,7 +7,8 @@ import type { Payslip, State } from './payslip.ts'
 // run declares no lifecycle to step, so evolve sets its days as its
 // folds do and refuses what its triggers refuse: a second run of a
 // month, an approval of a run approved already, a payment of one not
-// approved or paid already. Its circle, which no entry names, a
+// approved or paid already. Its circle, the assembly's where a
+// generation makes it, which its entries name for the guards alone, a
 // payslip's body, which a body's save folds apart, and its minutes,
 // whose commitment payslip-timesheet's fold applies and no graft
 // evolves yet, its evolve leaves out; so too the terms and the

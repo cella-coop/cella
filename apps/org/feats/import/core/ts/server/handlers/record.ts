@@ -10,7 +10,8 @@ const op = 'import:run:record' satisfies keyof typeof actions
 // on the verdict date: a line settled or pending counts as settled, and
 // any other as refused. It reaches the database only through the Runs
 // port, which `open` opens on the write's transaction; the api hands it
-// the pg driver.
+// the pg driver. The payload names the run's circle, as its insert
+// wrote it, which the guards read.
 export async function record(input: Recording, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Recorded>> {
   const settled = input.lines.filter((l) => l.state === 'settled' || l.state === 'pending').length
   const refused = input.lines.length - settled
@@ -18,8 +19,8 @@ export async function record(input: Recording, deps: Deps, open: Open): Promise<
     op,
     request: { kind: input.kind, name: input.name, dry: input.dry, lines: input.lines.length },
     state: async (tx) => {
-      const run = await open(tx).record({ kind: input.kind, name: input.name, actor: deps.actor, dry: input.dry, settled, refused, lines: input.lines })
-      return { run, kind: input.kind, dry: input.dry, settled, refused }
+      const { id: run, circle } = await open(tx).record({ kind: input.kind, name: input.name, actor: deps.actor, dry: input.dry, settled, refused, lines: input.lines })
+      return { run, kind: input.kind, dry: input.dry, settled, refused, circle }
     },
     // The file's name and each line, which name records by id, address or
     // title and never a person's name, so its entry folds to the run.

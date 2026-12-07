@@ -11,6 +11,8 @@ export const postgres: Open = (tx: Db): Reports => ({
        WHERE report.report.owner = EXCLUDED.owner`,
       [input.id, input.title, input.caption, JSON.stringify(input.definition), actor],
     )
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM report.report WHERE id = $1', [input.id])
+    return rows[0]?.circle ?? null
   },
 
   async lock(report) {

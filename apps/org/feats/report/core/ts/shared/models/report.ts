@@ -48,6 +48,8 @@ export interface Save {
 
 export interface Stored {
   report: string
+  // The report's owning circle, none where there is no such report.
+  circle?: string
 }
 
 // A report's page: the saved report, the log's head it read, and what it

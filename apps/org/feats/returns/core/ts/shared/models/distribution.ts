@@ -84,4 +84,6 @@ export interface Drafted extends Draft {
   distribution: string
   // The split's currency, the coop's base unless it says otherwise.
   currency: string
+  // The distribution's owning circle.
+  circle: string
 }

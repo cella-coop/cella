@@ -9,15 +9,16 @@ const op = 'report:report:save' satisfies keyof typeof actions
 
 // Saves the actor's custom report on the verdict date, or saves it again
 // over their own; a built-in report or another member's keeps its row,
-// which the guard refuses.
+// which the guard refuses. The payload names the report's circle, read
+// from its row as the save leaves it, which the guards read.
 export const saving = (input: Save, actor: string, open: Open): Write<Stored> => ({
   op,
   request: { id: input.id, title: input.title, caption: input.caption, definition: input.definition },
   state: async (tx) => {
-    await open(tx).save(input, actor)
-    return { report: input.id }
+    const circle = await open(tx).save(input, actor)
+    return { report: input.id, ...(circle ? { circle } : {}) }
   },
-  payload: (v) => ({ ...v, title: input.title, caption: input.caption, definition: input.definition }),
+  payload: (v) => ({ report: v.report, title: input.title, caption: input.caption, definition: input.definition, ...(v.circle ? { circle: v.circle } : {}) }),
 })
 
 // Saves a custom report once the port's catalog allows its definition: one

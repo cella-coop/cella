@@ -4,12 +4,12 @@ import type { Open, Runs } from '../../ports/index.ts'
 // The Runs port over `import.run`, on a write's transaction.
 export const postgres: Open = (tx: Db): Runs => ({
   async record(run) {
-    const { rows } = await tx.query<{ id: string }>(
+    const { rows } = await tx.query<{ id: string; circle: string }>(
       `INSERT INTO import.run (kind, name, actor, day, dry, settled, refused, lines)
-       VALUES ($1, $2, $3, cella.verdict_date(), $4, $5, $6, $7) RETURNING id`,
+       VALUES ($1, $2, $3, cella.verdict_date(), $4, $5, $6, $7) RETURNING id, circle`,
       [run.kind, run.name, run.actor, run.dry, run.settled, run.refused, JSON.stringify(run.lines)],
     )
-    return rows[0].id
+    return rows[0]
   },
 
   async lock(run) {

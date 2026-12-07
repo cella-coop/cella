@@ -23,8 +23,8 @@ export interface Returns {
   adopt(policy: string): Promise<{ terms: string; adopted: string }>
   // Drafts a year's distribution of a surplus in cents, or drafts it
   // again, under the basis of the terms governing the year, and returns
-  // its id and currency.
-  draft(year: number, surplus: number): Promise<{ id: string; currency: string }>
+  // its id, currency and owning circle.
+  draft(year: number, surplus: number): Promise<{ id: string; currency: string; circle: string }>
   // Splits a distribution's surplus in cents into its shares, one of each
   // kind at its percent in hundredths, to the cent, replacing those it
   // held; a share of nothing has no row.

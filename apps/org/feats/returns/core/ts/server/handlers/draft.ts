@@ -15,16 +15,17 @@ const kinds = ['work', 'legal', 'development', 'interest'] as const
 // `cella.allocate`. The guards decide: `returns.drafts` that the year has
 // adopted terms and the shares make the whole surplus; the law's floors
 // are judged when the assembly approves it. It reaches the database only
-// through the Returns port.
+// through the Returns port. The payload names the distribution's circle,
+// as its row holds it, which the guards read.
 export async function draft(input: Draft, deps: Deps, open: Open): Out<'returns:distribution:draft', Drafted> {
   return write(deps, {
     op: 'returns:distribution:draft' satisfies Action,
     request: input,
     state: async (tx) => {
       const returns = open(tx)
-      const { id, currency } = await returns.draft(input.year, input.surplus)
+      const { id, currency, circle } = await returns.draft(input.year, input.surplus)
       await returns.split(id, input.surplus, kinds, kinds.map((k) => input[k]))
-      return { ...input, distribution: id, currency }
+      return { ...input, distribution: id, currency, circle }
     },
     payload: (v) => ({ ...v }),
   })

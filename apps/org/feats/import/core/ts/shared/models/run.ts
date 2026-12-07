@@ -54,6 +54,8 @@ export interface Recorded {
   dry: boolean
   settled: number
   refused: number
+  // The run's owning circle.
+  circle: string
 }
 
 // A kind of file the coop imports, as the slices that read it name it.

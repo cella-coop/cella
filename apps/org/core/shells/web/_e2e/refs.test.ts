@@ -54,12 +54,12 @@ async function recording(refs: unknown, extra: Record<string, unknown> = {}) {
   const proof = await sign(camille)(op, request)
   await su.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [camille])
   await su.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, camille, proof.device])
-  const { rows } = await su.query<{ id: string }>(
+  const { rows } = await su.query<{ id: string; circle: string }>(
     `INSERT INTO import.run (kind, name, actor, day, dry, settled, refused, lines)
-     VALUES ('members', 'by-hand.csv', $1, cella.verdict_date(), true, 0, 0, '[]') RETURNING id`,
+     VALUES ('members', 'by-hand.csv', $1, cella.verdict_date(), true, 0, 0, '[]') RETURNING id, circle`,
     [camille],
   )
-  const payload = { run: rows[0].id, kind: 'members', name: 'by-hand.csv', dry: true, settled: 0, refused: 0, lines: [], refs, ...extra }
+  const payload = { run: rows[0].id, circle: rows[0].circle, kind: 'members', name: 'by-hand.csv', dry: true, settled: 0, refused: 0, lines: [], refs, ...extra }
   await su.query('SELECT cella.submit($1, $2, $3, $4)', [op, payload, camille, { request, ...proof }])
 }
 

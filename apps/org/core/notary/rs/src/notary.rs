@@ -28,6 +28,7 @@ thread_local! {
     static WRITTEN: RefCell<Vec<(Written, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
     static FOLLOWS: RefCell<Vec<Follows>> = const { RefCell::new(Vec::new()) };
     static JUDGED: RefCell<Vec<(Judged, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
+    static CHANGED: RefCell<Vec<Changed>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The key a call of several items keeps them under in its entry's
@@ -41,6 +42,19 @@ pub(crate) const CALL: &str = "$call";
 struct Judged {
     payload: Value,
     form: Value,
+}
+
+/// Rows a begun write changed in one table, counted against the
+/// subtransaction they were changed in, which a released savepoint hands
+/// to its parent and a rolled-back one takes with it: how many items
+/// `judge` had accepted when they changed, and whether an accepted item
+/// claims them.
+struct Changed {
+    table: String,
+    sub: pg_sys::SubTransactionId,
+    judged: usize,
+    claimed: bool,
+    rows: u64,
 }
 
 pub(crate) fn fail(msg: impl Into<String>) -> ! {
@@ -320,6 +334,12 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
                 .filter(|(_, s)| *s == sub)
                 .for_each(|(_, s)| *s = parent)
         });
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.sub == sub)
+                .for_each(|c| c.sub = parent)
+        });
         BEGUN.with(|b| {
             if let Some(b) = b.borrow_mut().as_mut() {
                 if b.sub == sub {
@@ -334,6 +354,7 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
     register_subxact_callback(PgSubXactCallbackEvent::AbortSub, |sub, _| {
         JUDGED.with(|j| j.borrow_mut().retain(|(_, s)| *s != sub));
         WRITTEN.with(|w| w.borrow_mut().retain(|(_, s)| *s != sub));
+        CHANGED.with(|c| c.borrow_mut().retain(|c| c.sub != sub));
         BEGUN.with(|b| {
             let mut held = b.borrow_mut();
             if held.as_ref().is_some_and(|b| b.sub == sub) {
@@ -359,6 +380,7 @@ pub(crate) fn forget_begun() {
     WRITTEN.with(|w| w.borrow_mut().clear());
     FOLLOWS.with(|f| f.borrow_mut().clear());
     JUDGED.with(|j| j.borrow_mut().clear());
+    CHANGED.with(|c| c.borrow_mut().clear());
 }
 
 /// The entries this transaction appended and stands to commit.
@@ -422,9 +444,29 @@ fn settled() {
 
 /// The notary's trigger on every registered state table: a row changes
 /// only inside a transaction `cella.begin` opened, while the notary
-/// redacts, or where a superuser set `cella.unbound`.
+/// redacts, or where a superuser set `cella.unbound`. A write's row is
+/// counted against the subtransaction it changed in, for `judge` to claim.
 pub fn notarised(table: &str) {
-    if begun().is_some() || vault::redacting() || UNBOUND.get() {
+    if vault::redacting() || UNBOUND.get() {
+        return;
+    }
+    if begun().is_some() {
+        let (sub, judged) = (subtransaction(), JUDGED.with(|j| j.borrow().len()));
+        CHANGED.with(|c| {
+            let mut c = c.borrow_mut();
+            match c.last_mut() {
+                Some(l) if l.sub == sub && l.judged == judged && !l.claimed && l.table == table => {
+                    l.rows += 1
+                }
+                _ => c.push(Changed {
+                    table: table.into(),
+                    sub,
+                    judged,
+                    claimed: false,
+                    rows: 1,
+                }),
+            }
+        });
         return;
     }
     refuse(
@@ -769,6 +811,16 @@ pub fn judge_item(payload: &JsonB) {
             "refused at ingress, before any guard",
         );
     }
+    let sub = subtransaction();
+    if BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.sub == sub)) {
+        refuse(
+            format!(
+                "{} judges an item at the call's own level: each item is written and judged in a savepoint of its own, under the call's",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, _) = lock_head(c);
@@ -779,16 +831,44 @@ pub fn judge_item(payload: &JsonB) {
         let (number, _) = taken();
         let form = vault::logged(c, &payload.0, number, &date);
         judge(c, role, &op, &form, &after);
+        // The item is accepted: it claims the rows its savepoint changed.
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.sub == sub)
+                .for_each(|c| c.claimed = true)
+        });
         JUDGED.with(|j| {
             j.borrow_mut().push((
                 Judged {
                     payload: payload.0.clone(),
                     form,
                 },
-                subtransaction(),
+                sub,
             ));
         });
     });
+}
+
+/// Where in a call rows changed after `judged` items were accepted: the
+/// refused item between the applied ones around them, or which of them.
+fn place(judged: usize, applied: &[usize], refused: &[Refusal], count: usize) -> String {
+    let before = judged.checked_sub(1).and_then(|k| applied.get(k)).copied();
+    let after = applied.get(judged).copied();
+    let (lo, hi) = (before.map_or(0, |b| b + 1), after.unwrap_or(count));
+    let between: Vec<String> = refused
+        .iter()
+        .filter(|r| (lo..hi).contains(&r.item))
+        .map(|r| r.item.to_string())
+        .collect();
+    match (between.as_slice(), before, after) {
+        ([one], ..) => format!("item {one}"),
+        ([], Some(b), Some(a)) => format!("between items {b} and {a}"),
+        ([], Some(b), None) => format!("after item {b}"),
+        ([], None, Some(a)) => format!("before item {a}"),
+        ([], None, None) => "outside its items".into(),
+        (many, ..) => format!("one of items {}", many.join(", ")),
+    }
 }
 
 /// An item of a call its handler refused, rolled back to its savepoint:
@@ -932,6 +1012,23 @@ pub fn submit_call(
                 "{op}'s item {missing} is applied but not as the notary judged it: each applied item is judged by cella.judge, in the call's order, last in its savepoint"
             ),
             at_ingress(),
+        );
+    }
+    // Every row the call changed is an accepted item's: a refused item's
+    // savepoint rolled back, and its rows with it.
+    let unclaimed = CHANGED.with(|c| {
+        c.borrow()
+            .iter()
+            .find(|c| !c.claimed)
+            .map(|c| (c.table.clone(), c.judged, c.rows))
+    });
+    if let Some((table, judged, rows)) = unclaimed {
+        refuse(
+            format!(
+                "{op} changed {rows} row(s) of {table} that no accepted item claims, written {}: a refused item's state is rolled back to its savepoint, and an applied item's is judged last in it",
+                place(judged, &applied, &refused, items.len())
+            ),
+            format!("{op} refused by the notary before its verdict"),
         );
     }
     let mut kept = judged.into_iter();

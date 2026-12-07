@@ -650,7 +650,14 @@ item's state and calls `cella.judge` last in its savepoint, which runs
 its guards under the head's lock; a refused item's savepoint is rolled
 back and the entry keeps the item in its place with its reason and fix,
 never its payload, which applied nothing, beside the items that
-applied, each as it is logged. An atomic call with any refusal applies
+applied, each as it is logged. The notary checks the rollback rather
+than trusting it: its trigger on every state table counts each row the
+write changes against the item open in it, `judge` claims an accepted
+item's rows, and a rollback to an item's savepoint takes its rows and
+their count with it, so `submit` refuses the call whole, naming the
+table and the item's place, where a row stands that no accepted item
+claims, and a refused item's state never commits unlogged
+([notary](../../apps/org/core/notary/index.md#calls)). An atomic call with any refusal applies
 nothing, and a call where nothing applied is refused whole, as a call
 of one is, so it uses no number and leaves no entry. A call of one
 keeps its item as the entry's logged payload, as every entry did before

@@ -592,8 +592,10 @@ $f$;
     /// A guard refusing an item over 500 cents, a registered state table
     /// each item writes, and `t.call`, which begins a call, writes and
     /// judges each item in a savepoint of its own, but the item at `skip`,
-    /// which it writes and never judges, keeps each item refused with its
-    /// reason, and submits the call once, answering the error it raised.
+    /// which it writes and never judges, and the one at `unrolled`, which
+    /// it writes and lists refused without rolling it back, keeps each item
+    /// refused with its reason, and submits the call once, answering the
+    /// error it raised.
     fn calls() {
         Spi::run(
             r"
@@ -603,7 +605,7 @@ $f$;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('test:thing:make', 't.small(jsonb)', 't');
 CREATE TABLE t.made (cents bigint NOT NULL);
 SELECT cella.notarise('t.made');
-CREATE FUNCTION t.call(op text, items jsonb, actor text, signed jsonb, atomic boolean, skip int) RETURNS text LANGUAGE plpgsql AS $f$
+CREATE FUNCTION t.call(op text, items jsonb, actor text, signed jsonb, atomic boolean, skip int, unrolled int) RETURNS text LANGUAGE plpgsql AS $f$
 DECLARE
   refused jsonb := '[]';
 BEGIN
@@ -611,7 +613,9 @@ BEGIN
   FOR i IN 0 .. jsonb_array_length(items) - 1 LOOP
     BEGIN
       INSERT INTO t.made (cents) VALUES ((items -> i ->> 'cents')::bigint);
-      IF i <> skip THEN
+      IF i = unrolled THEN
+        refused := refused || jsonb_build_object('item', i, 'reason', 'the handler refused it');
+      ELSIF i <> skip THEN
         PERFORM cella.judge(items -> i);
       END IF;
     EXCEPTION WHEN SQLSTATE '09000' THEN
@@ -631,9 +635,21 @@ $f$;",
     /// Makes a call of `items`, each its own request, signed once by
     /// Julien's device; `None` when it settles, else the error it raised.
     fn call(items: &Value, request: &Value, atomic: bool, skip: i32) -> Option<String> {
+        unrolled(items, request, atomic, skip, -1)
+    }
+
+    /// Makes a call as `call` does, but the item at `unrolled`, which is
+    /// written, listed refused and never rolled back to its savepoint.
+    fn unrolled(
+        items: &Value,
+        request: &Value,
+        atomic: bool,
+        skip: i32,
+        unrolled: i32,
+    ) -> Option<String> {
         let signed = signed(&device(1), JULIEN, request, NONCE);
         Spi::get_one_with_args::<String>(
-            "SELECT t.call($1, $2, $3, $4, $5, $6)",
+            "SELECT t.call($1, $2, $3, $4, $5, $6, $7)",
             &[
                 OP.into(),
                 JsonB(items.clone()).into(),
@@ -641,6 +657,7 @@ $f$;",
                 JsonB(signed).into(),
                 atomic.into(),
                 skip.into(),
+                unrolled.into(),
             ],
         )
         .expect("a call")
@@ -753,6 +770,73 @@ $f$;",
             "{error}"
         );
         assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn a_refused_item_s_state_standing_unrolled_back_refuses_its_call() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 200 }, { "cents": 300 }]);
+        let error = unrolled(&items, &items, false, -1, 1).expect("a refused item's state stands");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains(
+                    "changed 1 row(s) of t.made that no accepted item claims, written item 1"
+                ),
+            "{error}"
+        );
+        let error = unrolled(&items, &items, false, -1, 0).expect("the first item's state stands");
+        assert!(
+            error.contains("of t.made that no accepted item claims, written item 0"),
+            "{error}"
+        );
+        assert_eq!(head(), 0, "a call refused whole takes no verdict");
+        assert!(made().is_empty());
+        let items = json!([{ "cents": 100 }, { "cents": 900 }, { "cents": 200 }]);
+        assert_eq!(
+            unrolled(&items, &items, false, -1, -1),
+            None,
+            "a refused item rolled back to its savepoint leaves its call to settle"
+        );
+        assert_eq!(made(), vec![100, 200]);
+    }
+
+    #[pg_test]
+    fn an_item_is_judged_in_a_savepoint_of_its_own() {
+        beside();
+        scope();
+        calls();
+        Spi::run(
+            r"
+CREATE FUNCTION t.flat(op text, item jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
+  PERFORM cella.judge(item);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a flat call");
+        let item = json!({ "cents": 100 });
+        let error = Spi::get_one_with_args::<String>(
+            "SELECT t.flat($1, $2, $3, $4)",
+            &[
+                OP.into(),
+                JsonB(item.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed(&device(1), JULIEN, &json!([item]), NONCE)).into(),
+            ],
+        )
+        .expect("a judge")
+        .expect("a refusal");
+        assert!(
+            error.starts_with("09000 ") && error.contains("judges an item at the call's own level"),
+            "{error}"
+        );
     }
 
     /// Each earlier version the notary ships, which `cella test notary`

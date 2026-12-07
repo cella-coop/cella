@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-07
+updated = 2026-12-08
 +++
 
 # Trust
@@ -140,7 +140,9 @@ sequenceDiagram
   signature of the member over the call's items together. The entry
   holds each item and its outcome, applied as it is logged, or refused
   by its place with its reason and fix and never its payload,
-  its savepoint rolled back where the call is not atomic; a
+  its savepoint rolled back where the call is not atomic, which the
+  notary checks, refusing a call where a row a refused item wrote
+  stands; a
   single-record call is a call of one, so the log has one shape. A call
   where nothing applied, an atomic one with any refusal among them, is
   refused whole and leaves no entry. The fold applies an entry item by

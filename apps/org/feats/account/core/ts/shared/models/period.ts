@@ -6,8 +6,8 @@ export interface Close {
 export interface Closed {
   month: string
   closed: string
-  // The period's owning circle, none where there is no such period.
-  circle?: string
+  // The period's owning circle.
+  circle: string
 }
 
 // Opening the month after the latest the books hold.
@@ -19,5 +19,5 @@ export interface OpenPeriod {
 export interface PeriodOpened {
   month: string
   // The period's owning circle.
-  circle?: string
+  circle: string
 }

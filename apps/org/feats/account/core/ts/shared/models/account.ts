@@ -47,6 +47,7 @@ export interface Freeze {
 export interface Frozen {
   holder: string
   accounts: string[]
-  // The owning circle of the first account frozen, none where none was.
-  circle?: string
+  // The owning circle of the accounts frozen, of one circle all, as
+  // `account.freezes` holds them.
+  circle: string
 }

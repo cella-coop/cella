@@ -22,8 +22,11 @@ GRANT UPDATE (frozen) ON account.account TO cella_app;
 -- core/ts/_tests/conformance.test.ts holds them equal.
 
 -- account:account:freeze — the accounts the payload names are exactly
--- those the holder holds, each frozen: the write froze every one. That the
--- holder left is account-membership's guard.
+-- those the holder holds, each frozen: the write froze every one. They
+-- are of one circle, the circle the payload names, which the guards of
+-- power and enabling judge the freeze over: a freeze changes accounts of
+-- one circle, so the circle it names covers them all. That the holder
+-- left is account-membership's guard.
 CREATE FUNCTION account.freezes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -34,6 +37,13 @@ BEGIN ATOMIC
     WHEN coalesce((SELECT array_agg(a.code ORDER BY a.code) FROM account.account a WHERE a.holder = p.holder), '{}')
       IS DISTINCT FROM coalesce((SELECT array_agg(c ORDER BY c) FROM jsonb_array_elements_text(payload -> 'accounts') c), '{}')
       THEN 'the freeze names other accounts than those ' || p.holder || ' holds'
+    WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = p.holder) > 1
+      THEN p.holder || ' holds accounts in '
+        || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder)
+        || ': a freeze changes accounts of one circle, so the circle it names covers them all'
+    WHEN payload ->> 'circle' IS DISTINCT FROM (SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder)
+      THEN 'the freeze names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the accounts ' || p.holder || ' holds are of '
+        || coalesce((SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder), 'none')
   END
   FROM (SELECT payload ->> 'holder' AS holder) p;
 END;

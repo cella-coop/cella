@@ -19,6 +19,9 @@ export interface Books {
   // Freezes every account the holder holds that is not frozen yet, and
   // returns the codes frozen.
   freeze(holder: string): Promise<string[]>
+  // Returns the circles of every account the holder holds, each once, in
+  // order, frozen or not.
+  circles(holder: string): Promise<string[]>
   // Opens an account the chart lacks, of its code's class's kind and
   // under the longest code that begins its own, and returns its code;
   // none where the chart holds it or its code is of no class.

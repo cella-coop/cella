@@ -6,9 +6,10 @@ import { rule, type Day, type Declared } from '@cella/org-models'
 // `WHEN` its guard refuses under, and its conformance test holds the two
 // equal, and refusing and allowing alike. A guard judges a write as it
 // leaves the books, so a rule reads that, the payload and who wrote it
-// when. Whether a freeze names exactly the accounts its holder holds, and
-// whether terms are what their rule marks, read several records or
-// another slice's: those rules are SQL's alone.
+// when. Whether a freeze names exactly the accounts its holder holds, of
+// one circle, the circle it names, and whether terms are what their rule
+// marks, read several records or another slice's: those rules are SQL's
+// alone.
 
 // What a period's guards judge (`account.closes`, `account.opens`): the
 // month the payload names, as the write leaves it, every field of it null
@@ -113,6 +114,16 @@ export const rules = [
     on: [freeze, ownFreeze],
     sqlOnly: 'several records: the codes of every account the holder holds against those the payload names',
     refuse: { reason: 'the freeze names other accounts than those the holder holds', fix: 'Name every account they hold, and no other.' },
+  }),
+  rule({
+    on: [freeze, ownFreeze],
+    sqlOnly: 'several records: the circles of every account the holder holds',
+    refuse: { reason: 'the holder holds accounts in several circles: a freeze changes accounts of one circle, so the circle it names covers them all', fix: 'Keep the holder\'s accounts in one circle before freezing them.' },
+  }),
+  rule({
+    on: [freeze, ownFreeze],
+    sqlOnly: 'several records: the circle of every account the holder holds against the circle the payload names',
+    refuse: { reason: 'the freeze names another circle than its accounts\'', fix: 'Name the circle of the accounts it freezes.' },
   }),
   rule<Adopting>({
     on: adopt,

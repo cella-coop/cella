@@ -52,6 +52,11 @@ export const postgres: Open = (tx: Db): Books => ({
     return rows.map((r) => r.code)
   },
 
+  async circles(holder) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT DISTINCT circle FROM account.account WHERE holder = $1 ORDER BY circle', [holder])
+    return rows.map((r) => r.circle)
+  },
+
   async chart(code, label) {
     const { rows } = await tx.query<{ code: string }>(
       `INSERT INTO account.account (code, label, kind, parent)

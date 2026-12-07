@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-06
+updated = 2026-12-07
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -308,9 +308,13 @@ A period, capital terms and an account each keep a body, its free-form discussio
   as its values say, its rate of interest with them, and their clauses
   repay an exit within five years.
 - `account.freezes`, on `account:account:freeze`: the accounts the
-  payload names are exactly those the holder holds, each frozen. That
-  the holder left is `account-membership`'s guard. It runs on
-  `account:own:freeze` too.
+  payload names are exactly those the holder holds, each frozen, and
+  they are of one circle, the circle the payload names. A freeze changes
+  accounts of one circle, so the circle it names, over which the guards
+  of power and enabling judge it, covers them all: a holder with
+  accounts in several circles is refused, naming the holder and the
+  circles. That the holder left is `account-membership`'s guard. It
+  runs on `account:own:freeze` too.
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
   the holder, or the member, the payload names is the actor. That they
   left by their own withdrawal is the grafts' guards'.
@@ -323,8 +327,9 @@ each name their own rules, that the capital is the actor's `owns`'. The
 periods still open before a month and a holder's
 accounts left unfrozen are counts a rule reads, as are the periods the
 books hold against the months they span. That a freeze names exactly
-the accounts its holder holds reads them all, and that terms are what
-their rule marks reads the policy register: both are `sqlOnly`. The
+the accounts its holder holds, that they are of one circle and that it
+is the circle the payload names read them all, and that terms are what
+their rule marks reads the policy register: these are `sqlOnly`. The
 driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard account
 registers, its five with the columns their rules read and its three
 bodies' three each `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
@@ -389,17 +394,25 @@ day, and the settled period closed on that same day.
 
 ## Handlers
 
-- `open` (ordered): makes the period's row, or keeps it as it is;
+- `open` (ordered): makes the period's row, or keeps it as it is, its
+  payload naming the period's circle, read from it;
   `nextPeriod`, a read, names the month after the latest, which the New
   form offers.
-- `close` (ordered): sets the period's `closed` to the verdict date. The
+- `close` (ordered): sets the period's `closed` to the verdict date, its
+  payload naming the period's circle, read from it; a month the books
+  do not hold is refused before, `no period <month>`, as
+  `account.closes` says it. The
   update takes the period's row, which the graft's trigger reads `FOR
   SHARE`, so a concurrent post waits for the close or sees it.
 - `adopt` (ordered): copies the rule's values into terms by
   `account.terms_from`, adopted the day the rule was.
 - `freeze` (ordered), and `freezing`, the same as a write a graft
   composes: sets `frozen` on every account the holder holds that is not
-  frozen yet, citing the motion; its payload names the accounts.
+  frozen yet, citing the motion; its payload names the accounts and
+  their one circle, read from them (the first where they span several,
+  which `account.freezes` refuses). A holder who holds no account is
+  refused before, `<holder> holds no account to freeze`; one whose
+  accounts are all frozen, by `account.freezes`.
   `freezeOwn` (ordered) is the same freeze as the holder's own,
   `account:own:freeze`, citing no motion.
 - `holding`: the spec that opens, inside a write, a capital account for
@@ -437,7 +450,13 @@ month, quarter and year of the books against the one before.
 next one after the latest, twice changing nothing; a month leaving a gap
 is refused. `core/ts/_tests/numbers.test.ts`: a holder's account is the
 next under its parent, two digits or more, so the 100th holder's follows
-the 99th's. The e2e scenario `returns` opens 2027's first month.
+the 99th's. `core/ts/_tests/freeze.test.ts`, the freeze judged by
+`account.freezes` alone: a holder with accounts in two circles is
+refused, naming them, nothing frozen; once all are in one, it settles
+naming that circle; a payload naming another is refused; a holder who
+holds no account is refused before, and one whose accounts are frozen
+already, by the guard. The e2e scenario
+`returns` opens 2027's first month.
 
 ## Reads
 

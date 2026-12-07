@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each

@@ -312,8 +312,8 @@ A period, capital terms and an account each keep a body, its free-form discussio
   they are of one circle, the circle the payload names. A freeze changes
   accounts of one circle, so the circle it names, over which the guards
   of power and enabling judge it, covers them all: a holder with
-  accounts in several circles is refused, naming the holder and the
-  circles. That the holder left is `account-membership`'s guard. It
+  accounts in several circles is refused, naming the circles alone, never
+  the holder. That the holder left is `account-membership`'s guard. It
   runs on `account:own:freeze` too.
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
   the holder, or the member, the payload names is the actor. That they

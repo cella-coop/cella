@@ -24,7 +24,7 @@ export async function share(
         [input.project, input.member, input.amount],
       )
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [input.project])
-      return { ...input, ...rows[0], currency: granted.rows[0].currency, share: Number(granted.rows[0].id), granted: granted.rows[0].granted }
+      return { ...input, circle: rows[0]?.circle, currency: granted.rows[0].currency, share: Number(granted.rows[0].id), granted: granted.rows[0].granted }
     },
     payload: (v) => ({ ...v }),
   })

@@ -66,6 +66,7 @@ export interface Add {
 // The item as it was added, at the end of the agenda.
 export interface Added {
   meeting: string
+  circle: string
   item: number
   pos: number
   title: string
@@ -82,6 +83,7 @@ export interface Move {
 
 export interface Moved {
   meeting: string
+  circle: string
   item: number
   pos: number
 }
@@ -93,6 +95,7 @@ export interface Remove {
 
 export interface Removed {
   meeting: string
+  circle: string
   item: number
 }
 

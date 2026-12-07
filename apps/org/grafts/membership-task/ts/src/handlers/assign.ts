@@ -24,7 +24,7 @@ export async function assign(input: Assign, deps: Deps): Promise<Outcome<(typeof
         await tx.query('DELETE FROM membership_task.assignment WHERE task = $1', [input.task])
       }
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [input.task])
-      return { ...input, ...rows[0] }
+      return { ...input, circle: rows[0]?.circle }
     },
     payload: (v) => ({ ...v }),
   })

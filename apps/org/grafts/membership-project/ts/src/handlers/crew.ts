@@ -24,7 +24,7 @@ export async function crew(input: Crew, deps: Deps): Promise<Outcome<(typeof act
         await tx.query('INSERT INTO membership_project.member (project, member) VALUES ($1, $2)', [input.project, member])
       }
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [input.project])
-      return { ...input, ...rows[0] }
+      return { ...input, circle: rows[0]?.circle }
     },
     payload: (v) => ({ ...v }),
   })

@@ -9,7 +9,8 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 // Schedules a meeting of a circle. Its id is the circle and the day, with
 // a number after it for a second meeting that day. Whether the circle
 // exists, and whether the actor's power reaches it, are the grafts' guards
-// on the op.
+// on the op. The payload names the circle the meeting is written in, as
+// its row holds it, which the guards read.
 export async function schedule(input: Schedule, deps: Deps): Out<'meeting:meeting:schedule', Scheduled> {
   return write(deps, {
     op: 'meeting:meeting:schedule' satisfies Action,
@@ -24,13 +25,13 @@ export async function schedule(input: Schedule, deps: Deps): Out<'meeting:meetin
         [base],
       )
       const id = taken[0].n ? `${base}-${taken[0].n + 1}` : base
-      const { rows } = await tx.query<{ at: string }>(
+      const { rows } = await tx.query<{ circle: string; at: string }>(
         `INSERT INTO meeting.meeting (id, circle, title, at, place, link, scheduled)
          VALUES ($1, $2, $3, ($4 || ' ' || $5)::timestamp, $6, $7, cella.verdict_date())
-         RETURNING to_char(at, 'YYYY-MM-DD"T"HH24:MI') AS at`,
+         RETURNING circle, to_char(at, 'YYYY-MM-DD"T"HH24:MI') AS at`,
         [id, input.circle, input.title, input.day, input.time, input.place ?? '', input.link || null],
       )
-      return { meeting: id, circle: input.circle, at: rows[0].at }
+      return { meeting: id, circle: rows[0].circle, at: rows[0].at }
     },
     // What the meeting is and where it meets, which its fold writes.
     payload: (v) => ({ ...v, title: input.title, place: input.place ?? '', link: input.link || null }),
@@ -39,19 +40,20 @@ export async function schedule(input: Schedule, deps: Deps): Out<'meeting:meetin
 
 // Adds an item at the end of the agenda. A graft that ties the item to
 // something of its own, as a motion it tables, runs this in its own
-// write.
+// write. The payload names the item's circle, its meeting's, as the
+// feat's trigger writes it, which the guards read.
 export const adding = (input: Add): Write<Added> => ({
   op: 'meeting:item:add' satisfies Action,
   request: input,
   state: async (tx) => {
-    const { rows } = await tx.query<{ id: string; pos: number; title: string; presenter: string; minutes: number | null }>(
+    const { rows } = await tx.query<{ id: string; pos: number; title: string; presenter: string; minutes: number | null; circle: string }>(
       `INSERT INTO meeting.item (meeting, pos, title, presenter, minutes)
        SELECT $1, coalesce(max(pos), 0) + 1, $2, $3, $4 FROM meeting.item WHERE meeting = $1
-       RETURNING id::text AS id, pos, title, presenter, minutes`,
+       RETURNING id::text AS id, pos, title, presenter, minutes, circle`,
       [input.meeting, input.title, input.presenter ?? '', input.minutes ?? null],
     )
-    const { id, ...item } = rows[0]
-    return { meeting: input.meeting, item: Number(id), ...item }
+    const { id, circle, ...item } = rows[0]
+    return { meeting: input.meeting, circle, item: Number(id), ...item }
   },
   // The item as it was added, its position as its text, since a payload
   // holds no float; its presenter names a person, so the log keeps its
@@ -64,7 +66,9 @@ export async function add(input: Add, deps: Deps): Out<'meeting:item:add', Added
 }
 
 // Moves an item to an index of the agenda: its position becomes the
-// midpoint of its new neighbours', so only its own row changes.
+// midpoint of its new neighbours', so only its own row changes. The
+// payload names the item's circle, its meeting's, read from it, which
+// the guards read.
 export async function move(input: Move, deps: Deps): Out<'meeting:item:move', Moved> {
   return write(deps, {
     op: 'meeting:item:move' satisfies Action,
@@ -78,27 +82,35 @@ export async function move(input: Move, deps: Deps): Out<'meeting:item:move', Mo
       const before = others[to - 1]?.pos
       const after = others[to]?.pos
       const pos = before !== undefined && after !== undefined ? (before + after) / 2 : before !== undefined ? before + 1 : after !== undefined ? after - 1 : 1
-      const { rowCount } = await tx.query('UPDATE meeting.item SET pos = $3 WHERE meeting = $1 AND id = $2', [input.meeting, input.item, pos])
-      if (!rowCount) {
+      const { rows } = await tx.query<{ circle: string }>(
+        'UPDATE meeting.item SET pos = $3 WHERE meeting = $1 AND id = $2 RETURNING circle',
+        [input.meeting, input.item, pos],
+      )
+      if (!rows[0]) {
         throw new Error(`${input.meeting} has no item ${input.item}`)
       }
-      return { meeting: input.meeting, item: input.item, pos }
+      return { meeting: input.meeting, circle: rows[0].circle, item: input.item, pos }
     },
     // The position as its text, since a payload holds no float.
     payload: (v) => ({ ...v, pos: String(v.pos) }),
   })
 }
 
+// Removes an item from the agenda. The payload names the item's circle,
+// its meeting's, read from it, which the guards read.
 export async function remove(input: Remove, deps: Deps): Out<'meeting:item:remove', Removed> {
   return write(deps, {
     op: 'meeting:item:remove' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { rowCount } = await tx.query('DELETE FROM meeting.item WHERE meeting = $1 AND id = $2', [input.meeting, input.item])
-      if (!rowCount) {
+      const { rows } = await tx.query<{ circle: string }>(
+        'DELETE FROM meeting.item WHERE meeting = $1 AND id = $2 RETURNING circle',
+        [input.meeting, input.item],
+      )
+      if (!rows[0]) {
         throw new Error(`${input.meeting} has no item ${input.item}`)
       }
-      return { meeting: input.meeting, item: input.item }
+      return { meeting: input.meeting, circle: rows[0].circle, item: input.item }
     },
     payload: (v) => ({ ...v }),
   })

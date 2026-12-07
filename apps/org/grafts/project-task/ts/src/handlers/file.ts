@@ -24,7 +24,7 @@ export async function file(input: File, deps: Deps): Promise<Settled<File & { ci
     state: async (tx) => {
       await filing(tx, input)
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [input.task])
-      return { ...input, ...rows[0] }
+      return { ...input, circle: rows[0]?.circle }
     },
     payload: (v) => ({ ...v }),
   })

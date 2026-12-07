@@ -28,7 +28,7 @@ function marking<O extends Action>(op: O) {
           [input.meeting, input.member, input.status, deps.actor],
         )
         const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM meeting.meeting WHERE id = $1', [input.meeting])
-        return { ...input, ...rows[0] }
+        return { ...input, circle: rows[0]?.circle }
       },
       payload: (v) => ({ ...v }),
     })

@@ -645,18 +645,21 @@ export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { ato
 
 The member signs a call once, its items together, and the notary
 appends one entry for it, with one receipt and one verdict
-([trust](trust.md#one-server)). Item by item, the handler writes an
-item's state and calls `cella.judge` last in its savepoint, which runs
-its guards under the head's lock; a refused item's savepoint is rolled
+([trust](trust.md#one-server)). Item by item, the handler opens the
+item in a savepoint of its own with `cella.item`, writes the item's
+state and calls `cella.judge` last in that savepoint, which runs its
+guards under the head's lock; a refused item's savepoint is rolled
 back and the entry keeps the item in its place with its reason and fix,
 never its payload, which applied nothing, beside the items that
 applied, each as it is logged. The notary checks the rollback rather
-than trusting it: its trigger on every state table counts each row the
-write changes against the item open in it, `judge` claims an accepted
-item's rows, and a rollback to an item's savepoint takes its rows and
+than trusting it, and binds each write to one item: its trigger on
+every state table counts each row the write changes against the item
+open in it and refuses a write with none open, one savepoint opens one
+item, in the call's order, `judge` claims only its own item's rows, so
+no item's judgment claims another's, and a rollback to an item's savepoint takes its rows and
 their count with it, so `submit` refuses the call whole, naming the
 table and the item's place, where a row stands that no accepted item
-claims, and a refused item's state never commits unlogged
+claims, and a refused item's state never commits unlogged, nor a row written after the verdict that no effect's `follow` claims, which the notary refuses at commit, each effect followed in a savepoint of its own opened after the verdict, so it claims only the rows written there
 ([notary](../../apps/org/core/notary/index.md#calls)). An atomic call with any refusal applies
 nothing, and a call where nothing applied is refused whole, as a call
 of one is, so it uses no number and leaves no entry. A call of one

@@ -18,7 +18,7 @@ use pgrx::{
     register_subxact_callback, register_xact_callback,
 };
 use serde_json::{Value, json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 thread_local! {
     static DATE: RefCell<Option<(i32, u8, u8)>> = const { RefCell::new(None) };
@@ -29,6 +29,10 @@ thread_local! {
     static FOLLOWS: RefCell<Vec<Follows>> = const { RefCell::new(Vec::new()) };
     static JUDGED: RefCell<Vec<(Judged, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
     static CHANGED: RefCell<Vec<Changed>> = const { RefCell::new(Vec::new()) };
+    static ITEMS: RefCell<Vec<Opened>> = const { RefCell::new(Vec::new()) };
+    static NEXT: Cell<usize> = const { Cell::new(0) };
+    static VERDICT: Cell<Option<pg_sys::SubTransactionId>> = const { Cell::new(None) };
+    static EFFECTS: RefCell<Vec<pg_sys::SubTransactionId>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The key a call of several items keeps them under in its entry's
@@ -40,19 +44,30 @@ pub(crate) const CALL: &str = "$call";
 /// its logged form.
 #[derive(Clone)]
 struct Judged {
+    place: usize,
     payload: Value,
     form: Value,
 }
 
-/// Rows a begun write changed in one table, counted against the
-/// subtransaction they were changed in, which a released savepoint hands
-/// to its parent and a rolled-back one takes with it: how many items
-/// `judge` had accepted when they changed, and whether an accepted item
+/// An item of the call begun that `cella.item` opened: its place in the
+/// call, the savepoint that opened it, which a released savepoint hands
+/// to its parent and a rolled-back one takes with it, and whether `judge`
+/// accepted it.
+struct Opened {
+    place: usize,
+    sub: pg_sys::SubTransactionId,
+    judged: bool,
+}
+
+/// Rows a begun write changed in one table, counted against the item open
+/// when they changed, none where none was, and the subtransaction they
+/// were changed in, which a released savepoint hands to its parent and a
+/// rolled-back one takes with it; and whether their item's judgment
 /// claims them.
 struct Changed {
     table: String,
     sub: pg_sys::SubTransactionId,
-    judged: usize,
+    item: Option<usize>,
     claimed: bool,
     rows: u64,
 }
@@ -309,6 +324,8 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
             settled: None,
         })
     });
+    ITEMS.with(|i| i.borrow_mut().clear());
+    NEXT.set(0);
     register_xact_callback(PgXactCallbackEvent::PreCommit, settled);
     register_xact_callback(PgXactCallbackEvent::PrePrepare, settled);
     for end in [
@@ -340,6 +357,12 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
                 .filter(|c| c.sub == sub)
                 .for_each(|c| c.sub = parent)
         });
+        ITEMS.with(|i| {
+            i.borrow_mut()
+                .iter_mut()
+                .filter(|i| i.sub == sub)
+                .for_each(|i| i.sub = parent)
+        });
         BEGUN.with(|b| {
             if let Some(b) = b.borrow_mut().as_mut() {
                 if b.sub == sub {
@@ -355,24 +378,31 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
         JUDGED.with(|j| j.borrow_mut().retain(|(_, s)| *s != sub));
         WRITTEN.with(|w| w.borrow_mut().retain(|(_, s)| *s != sub));
         CHANGED.with(|c| c.borrow_mut().retain(|c| c.sub != sub));
+        ITEMS.with(|i| i.borrow_mut().retain(|i| i.sub != sub));
         BEGUN.with(|b| {
             let mut held = b.borrow_mut();
             if held.as_ref().is_some_and(|b| b.sub == sub) {
                 held.take();
+                VERDICT.set(None);
             } else if let Some(b) = held.as_mut().filter(|b| b.settled == Some(sub)) {
                 b.settled = None;
+                VERDICT.set(None);
             }
         });
     });
 }
 
-/// The begun write's verdict is appended, in this subtransaction.
+/// The begun write's verdict is appended, in this subtransaction, whose
+/// id `VERDICT` keeps as Postgres numbered it: a savepoint opened after
+/// the verdict has a greater one.
 fn settle() {
+    let sub = subtransaction();
     BEGUN.with(|b| {
         if let Some(b) = b.borrow_mut().as_mut() {
-            b.settled = Some(subtransaction());
+            b.settled = Some(sub);
         }
     });
+    VERDICT.set(Some(sub));
 }
 
 pub(crate) fn forget_begun() {
@@ -381,6 +411,10 @@ pub(crate) fn forget_begun() {
     FOLLOWS.with(|f| f.borrow_mut().clear());
     JUDGED.with(|j| j.borrow_mut().clear());
     CHANGED.with(|c| c.borrow_mut().clear());
+    ITEMS.with(|i| i.borrow_mut().clear());
+    NEXT.set(0);
+    VERDICT.set(None);
+    EFFECTS.with(|e| e.borrow_mut().clear());
 }
 
 /// The entries this transaction appended and stands to commit.
@@ -413,8 +447,10 @@ fn wrote(c: &SpiClient<'_>, e: Written) {
 /// Before a begun transaction commits: it appended its verdict, or it
 /// rolls back. A handler that skips `submit`, or a savepoint that rolled
 /// the verdict back, commits nothing; nor does a write in which a settled
-/// entry lacks a settled effect it requires.
-fn settled() {
+/// entry lacks a settled effect it requires, nor a call of several items
+/// in which a row changed after its verdict stands that no effect's
+/// `follow` claims.
+pub(crate) fn settled() {
     let unsettled = BEGUN.with(|b| {
         b.borrow()
             .as_ref()
@@ -425,6 +461,21 @@ fn settled() {
         refuse(
             format!(
                 "{} by its actor was never submitted: a write's state commits only with its verdict",
+                open.op
+            ),
+            "refused at commit by the notary",
+        );
+    }
+    let after = CHANGED.with(|c| {
+        c.borrow()
+            .iter()
+            .find(|c| !c.claimed)
+            .map(|c| (c.table.clone(), c.rows))
+    });
+    if let (Some((table, rows)), Some(open)) = (after.filter(|_| NEXT.get() > 0), begun()) {
+        refuse(
+            format!(
+                "{} changed {rows} row(s) of {table} after its verdict that no effect claims: a call's state is written in its items, before cella.submit, and an effect's before the cella.follow that judges it",
                 open.op
             ),
             "refused at commit by the notary",
@@ -445,23 +496,36 @@ fn settled() {
 /// The notary's trigger on every registered state table: a row changes
 /// only inside a transaction `cella.begin` opened, while the notary
 /// redacts, or where a superuser set `cella.unbound`. A write's row is
-/// counted against the subtransaction it changed in, for `judge` to claim.
+/// counted against the item open in it, for `judge` to claim; once a call
+/// opened an item, a row its items' savepoints do not hold is refused
+/// until the call is submitted, and one written after its verdict is an
+/// effect's, for `follow` to claim, or the call is refused at commit.
 pub fn notarised(table: &str) {
     if vault::redacting() || UNBOUND.get() {
         return;
     }
-    if begun().is_some() {
-        let (sub, judged) = (subtransaction(), JUDGED.with(|j| j.borrow().len()));
+    if let Some(open) = begun() {
+        let (sub, item) = (subtransaction(), open_item_now());
+        let settled = BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.settled.is_some()));
+        if item.is_none() && NEXT.get() > 0 && !settled {
+            refuse(
+                format!(
+                    "{} writes {table} with no item open: each item of a call opens with cella.item first in a savepoint of its own, and its state is written before cella.judge closes it",
+                    open.op
+                ),
+                "refused by the notary's trigger",
+            );
+        }
         CHANGED.with(|c| {
             let mut c = c.borrow_mut();
             match c.last_mut() {
-                Some(l) if l.sub == sub && l.judged == judged && !l.claimed && l.table == table => {
+                Some(l) if l.sub == sub && l.item == item && !l.claimed && l.table == table => {
                     l.rows += 1
                 }
                 _ => c.push(Changed {
                     table: table.into(),
                     sub,
-                    judged,
+                    item,
                     claimed: false,
                     rows: 1,
                 }),
@@ -789,8 +853,96 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
     })
 }
 
-/// Judges one item of the call this transaction began, last in the item's
-/// savepoint, after its state: under the head's lock, its personal values
+/// The item open in this write: one `cella.item` opened in a savepoint
+/// still under the call's and `judge` has not closed.
+fn open_item_now() -> Option<usize> {
+    let call = BEGUN.with(|b| b.borrow().as_ref().map(|b| b.sub));
+    ITEMS.with(|i| {
+        i.borrow()
+            .iter()
+            .rev()
+            .find(|i| !i.judged && Some(i.sub) != call)
+            .map(|i| i.place)
+    })
+}
+
+/// Opens the item at `place` of the call this transaction began, first in
+/// the item's own savepoint, before its state: until `judge` closes it,
+/// every row the trigger counts is its. One savepoint opens one item, in
+/// the call's order, and never while another is open, so two items never
+/// share a savepoint and no judgment claims another item's rows.
+pub fn open_item(place: i32) {
+    let Some(open) = begun() else {
+        refuse(
+            "an item is opened only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "refused at ingress, before any guard",
+        );
+    };
+    let at_ingress = || format!("{} refused at ingress, before any guard", open.op);
+    let (call, settled) = BEGUN.with(|b| {
+        let b = b.borrow();
+        let b = b.as_ref();
+        (b.map(|b| b.sub), b.is_some_and(|b| b.settled.is_some()))
+    });
+    if settled {
+        refuse(
+            format!(
+                "{} is submitted already: a call's items are opened before its verdict",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    let sub = subtransaction();
+    if call == Some(sub) {
+        refuse(
+            format!(
+                "{} opens item {place} at the call's own level: each item is opened, written and judged in a savepoint of its own, under the call's",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    if let Some(held) = ITEMS.with(|i| i.borrow().iter().find(|i| i.sub == sub).map(|i| i.place)) {
+        refuse(
+            format!(
+                "{} opens item {place} in the savepoint that opened item {held}: one savepoint holds one item, so a refused item's savepoint is rolled back before the next item opens",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    if let Some(held) = open_item_now() {
+        refuse(
+            format!(
+                "{} opens item {place} while item {held} is open: an item is judged or rolled back before the next opens",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    let next = NEXT.get();
+    if usize::try_from(place).ok() != Some(next) {
+        refuse(
+            format!(
+                "{} opens item {place} out of the call's order: the next item is {next}",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    ITEMS.with(|i| {
+        i.borrow_mut().push(Opened {
+            place: next,
+            sub,
+            judged: false,
+        })
+    });
+    NEXT.set(next + 1);
+}
+
+/// Judges the item its savepoint opened, last in that savepoint, after
+/// its state: under the head's lock, its personal values
 /// committed under the call's receipt, every guard registered for the op
 /// runs on it. A refusal raises SQLSTATE 09000 with the guard's reason,
 /// and the handler rolls back to the item's savepoint; an item judged in a
@@ -821,6 +973,21 @@ pub fn judge_item(payload: &JsonB) {
             "refused at ingress, before any guard",
         );
     }
+    let place = ITEMS.with(|i| {
+        i.borrow()
+            .iter()
+            .find(|i| i.sub == sub && !i.judged)
+            .map(|i| i.place)
+    });
+    let Some(place) = place else {
+        refuse(
+            format!(
+                "{} judges an item its savepoint never opened: each item opens with cella.item(place) first in a savepoint of its own, and is judged once, last in it",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    };
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, _) = lock_head(c);
@@ -831,16 +998,23 @@ pub fn judge_item(payload: &JsonB) {
         let (number, _) = taken();
         let form = vault::logged(c, &payload.0, number, &date);
         judge(c, role, &op, &form, &after);
-        // The item is accepted: it claims the rows its savepoint changed.
+        // The item is accepted and closed: it claims its own rows alone.
         CHANGED.with(|c| {
             c.borrow_mut()
                 .iter_mut()
-                .filter(|c| c.sub == sub)
+                .filter(|c| c.item == Some(place))
                 .for_each(|c| c.claimed = true)
+        });
+        ITEMS.with(|i| {
+            i.borrow_mut()
+                .iter_mut()
+                .filter(|i| i.place == place)
+                .for_each(|i| i.judged = true)
         });
         JUDGED.with(|j| {
             j.borrow_mut().push((
                 Judged {
+                    place,
                     payload: payload.0.clone(),
                     form,
                 },
@@ -848,27 +1022,6 @@ pub fn judge_item(payload: &JsonB) {
             ));
         });
     });
-}
-
-/// Where in a call rows changed after `judged` items were accepted: the
-/// refused item between the applied ones around them, or which of them.
-fn place(judged: usize, applied: &[usize], refused: &[Refusal], count: usize) -> String {
-    let before = judged.checked_sub(1).and_then(|k| applied.get(k)).copied();
-    let after = applied.get(judged).copied();
-    let (lo, hi) = (before.map_or(0, |b| b + 1), after.unwrap_or(count));
-    let between: Vec<String> = refused
-        .iter()
-        .filter(|r| (lo..hi).contains(&r.item))
-        .map(|r| r.item.to_string())
-        .collect();
-    match (between.as_slice(), before, after) {
-        ([one], ..) => format!("item {one}"),
-        ([], Some(b), Some(a)) => format!("between items {b} and {a}"),
-        ([], Some(b), None) => format!("after item {b}"),
-        ([], None, Some(a)) => format!("before item {a}"),
-        ([], None, None) => "outside its items".into(),
-        (many, ..) => format!("one of items {}", many.join(", ")),
-    }
 }
 
 /// An item of a call its handler refused, rolled back to its savepoint:
@@ -996,16 +1149,13 @@ pub fn submit_call(
     let applied: Vec<usize> = (0..items.len())
         .filter(|i| !refused.iter().any(|r| r.item == *i))
         .collect();
-    if judged.len() != applied.len()
-        || applied
-            .iter()
-            .zip(&judged)
-            .any(|(i, j)| items[*i] != j.payload)
+    let as_judged = |i: usize, j: &Judged| j.place == i && items[i] == j.payload;
+    if judged.len() != applied.len() || applied.iter().zip(&judged).any(|(i, j)| !as_judged(*i, j))
     {
         let missing = applied
             .iter()
             .enumerate()
-            .find(|(k, i)| judged.get(*k).is_none_or(|j| items[**i] != j.payload))
+            .find(|(k, i)| judged.get(*k).is_none_or(|j| !as_judged(**i, j)))
             .map_or(applied.len(), |(_, i)| *i);
         refuse(
             format!(
@@ -1020,13 +1170,13 @@ pub fn submit_call(
         c.borrow()
             .iter()
             .find(|c| !c.claimed)
-            .map(|c| (c.table.clone(), c.judged, c.rows))
+            .map(|c| (c.table.clone(), c.item, c.rows))
     });
-    if let Some((table, judged, rows)) = unclaimed {
+    if let Some((table, item, rows)) = unclaimed {
+        let written = item.map_or("outside its items".into(), |i| format!("item {i}"));
         refuse(
             format!(
-                "{op} changed {rows} row(s) of {table} that no accepted item claims, written {}: a refused item's state is rolled back to its savepoint, and an applied item's is judged last in it",
-                place(judged, &applied, &refused, items.len())
+                "{op} changed {rows} row(s) of {table} that no accepted item claims, written {written}: a refused item's state is rolled back to its savepoint, and an applied item's is judged last in it"
             ),
             format!("{op} refused by the notary before its verdict"),
         );
@@ -1358,6 +1508,30 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
             format!("{op} refused at ingress, before any guard"),
         );
     }
+    // An effect of a call of several items is appended in a savepoint of
+    // its own, opened after the call's verdict, so the rows it claims are
+    // those written in it: never a row the call wrote after its verdict,
+    // at its own level or in a savepoint opened before it, nor another
+    // effect's.
+    let sub = subtransaction();
+    if NEXT.get() > 0 {
+        if VERDICT.get().is_none_or(|v| sub <= v) {
+            refuse(
+                format!(
+                    "{op} follows entry {cause} outside a savepoint of its own: an effect of a call of several items is written and followed in a savepoint opened after the call's verdict, so it claims no row the call wrote"
+                ),
+                format!("{op} refused at ingress, before any guard"),
+            );
+        }
+        if EFFECTS.with(|e| e.borrow().contains(&sub)) {
+            refuse(
+                format!(
+                    "{op} follows entry {cause} in the savepoint of an earlier effect: one savepoint holds one effect of a call of several items, so no effect claims another's rows"
+                ),
+                format!("{op} refused at ingress, before any guard"),
+            );
+        }
+    }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, prev) = lock_head(c);
@@ -1377,6 +1551,15 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
         let digest =
             log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
         let registered = judge(c, role, op, &form, &after);
+        // The effect's state, written after its call's verdict in the
+        // effect's own savepoint, is its own.
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.item.is_none() && c.sub == sub)
+                .for_each(|c| c.claimed = true)
+        });
+        EFFECTS.with(|e| e.borrow_mut().push(sub));
         let key = signer(c, n);
         let basis = Basis::Cause {
             n: cause,

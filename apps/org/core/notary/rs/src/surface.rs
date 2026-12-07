@@ -18,7 +18,8 @@
 //! | `cella.receipt()` | function | the transaction's receipt number |
 //! | `cella.begin(op, actor, device)` | function | opens a write: the transaction may write the registered state tables and commits only with its verdict |
 //! | `cella.submit(op, payload, actor, signed)` | function | checks the write was begun, the member's signature, that the payload restates the request where it carries the same field, the device and the nonce, runs the op's guards, signs the receipt and appends the verdict |
-//! | `cella.judge(payload)` | function | judges an item of the call begun, last in its savepoint: under the head lock, commits its personal values and runs the op's guards on it |
+//! | `cella.item(place)` | function | opens the item at `place` of the call begun, first in its own savepoint: the rows the trigger counts until it is judged are its |
+//! | `cella.judge(payload)` | function | judges the item its savepoint opened, last in that savepoint: under the head lock, commits its personal values and runs the op's guards on it |
 //! | `cella.submit(op, items, refused, actor, signed, atomic)` | function | settles a call of several items as one entry, signed once: each applied item one `judge` accepted, each refused one kept with its reason and fix under `$call`; an atomic call with a refusal, or one with nothing applied, refused whole |
 //! | `cella.follow(op, payload, cause)` | function | appends an effect of the write begun, on the authority of an entry it appended, `log::may_follow`, and runs the op's guards |
 //! | `cella.forgo(op, cause, why)` | function | records an effect forgone, citing an entry the write appended |
@@ -616,8 +617,20 @@ fn submit(
     TableIterator::once((n, "settled".to_string(), None))
 }
 
-/// Judges one item of the call this transaction began, last in the item's
-/// savepoint and after its state: under the head's lock, its personal
+/// Opens the item at `place` of the call this transaction began, first in
+/// the item's own savepoint and before its state: every row the trigger
+/// counts until the item is judged is that item's. Refused with SQLSTATE
+/// 09000 where no write was begun, where `place` is not the next in the
+/// call's order, where the savepoint already opened an item, or at the
+/// call's own level.
+#[pg_extern(volatile, security_definer)]
+#[search_path(pg_catalog, pg_temp)]
+fn item(place: i32) {
+    notary::open_item(place);
+}
+
+/// Judges the item its savepoint opened by `item`, last in that savepoint
+/// and after its state: under the head's lock, its personal
 /// values committed under the call's receipt, it runs the op's guards on
 /// the item. A refusal raises SQLSTATE 09000 with the guard's reason, and
 /// the handler rolls back to the item's savepoint; an item judged in a

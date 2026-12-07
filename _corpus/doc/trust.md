@@ -142,7 +142,8 @@ sequenceDiagram
   by its place with its reason and fix and never its payload,
   its savepoint rolled back where the call is not atomic, which the
   notary checks, refusing a call where a row a refused item wrote
-  stands; a
+  stands, or a row written after its verdict that no effect claims in
+  a savepoint of its own; a
   single-record call is a call of one, so the log has one shape. A call
   where nothing applied, an atomic one with any refusal among them, is
   refused whole and leaves no entry. The fold applies an entry item by

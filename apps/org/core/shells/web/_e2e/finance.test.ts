@@ -104,7 +104,7 @@ test('beyond Hugo\'s 1 000 € a month, an approval is refused; beyond the manag
   assert.equal((await claim({ expense: id }, as(sofia))).state, 'settled')
   const over = await approveExpense({ expense: id }, as(hugo))
   assert.equal(over.state, 'refused')
-  assert.match(reason(over), /hugo@lanterne\.example's approvals this month come to 114000 cents, beyond their approve-expense budget of 100000 cents/)
+  assert.match(reason(over), /the approver's approvals this month come to 114000 cents, beyond their approve-expense budget of 100000 cents/)
 
   const laptop = await capture({ member: thomas, day: '2026-10-24', label: 'Laptop', category: '606', net: 2_100_00, vat: 420_00, receipt: null }, as(thomas))
   const big = laptop.state === 'settled' ? laptop.value.expense : ''
@@ -202,9 +202,9 @@ test('Thomas draws 300 € within his 500 € limit; another 300 € is refused,
   const within = await draw({ member: thomas, cents: 300_00 }, as(thomas))
   assert.equal(within.state, 'settled')
   const beyond = await draw({ member: thomas, cents: 300_00 }, as(thomas))
-  assert.match(reason(beyond), /a draw of 30000 cents exceeds what is left of thomas@lanterne\.example's draw limit, 20000 of 50000 cents/)
+  assert.match(reason(beyond), /a draw of 30000 cents exceeds what is left of the member's draw limit, 20000 of 50000 cents/)
   const other = await draw({ member: thomas, cents: 10_00 }, as(julien))
-  assert.match(reason(other), /julien@lanterne\.example may draw only on their own account/)
+  assert.match(reason(other), /the actor may draw only on their own account/)
   await balanced()
 })
 
@@ -300,7 +300,7 @@ test('a member who leaves draws nothing more, even before the freeze that follow
   try {
     assert.equal((await one<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE holder = $1`, [sofia])).frozen, false)
     const late = await draw({ member: sofia, cents: 10_00 }, as(sofia))
-    assert.match(reason(late), /sofia@lanterne.example is exited: only an active member draws/)
+    assert.match(reason(late), /the member is exited: only an active member draws/)
   } finally {
     // An exit is final, so its undoing skips the trigger that says so.
     await su.query('BEGIN')

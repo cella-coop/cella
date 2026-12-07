@@ -37,7 +37,7 @@ BEGIN
   SELECT p.approved INTO approved FROM timesheet.period p
   WHERE p.member = OLD.member AND p.month = timesheet.month_of(OLD.day) AND p.circle = OLD.circle FOR SHARE;
   IF approved IS NOT NULL THEN
-    RAISE EXCEPTION '%''s % in % was approved on %: its entries stand', OLD.member, timesheet.month_of(OLD.day), OLD.circle, approved
+    RAISE EXCEPTION 'the member''s % in % was approved on %: its entries stand', timesheet.month_of(OLD.day), OLD.circle, approved
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -68,7 +68,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no entry ' || coalesce(w.entry, 'is named')
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not correct ' || e.member || '''s time'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not correct another member''s time: only their own'
     WHEN w.minutes IS NULL OR e.minutes > w.minutes THEN 'entry ' || e.id || ' was not corrected by this write'
   END
   FROM (SELECT payload ->> 'entry' AS entry, (payload ->> 'minutes')::integer AS minutes) w

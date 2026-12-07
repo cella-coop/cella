@@ -78,8 +78,8 @@ test('a hire is the write\'s on its day, with the contract it names', async () =
     const payload = { worker: 'bastien@lanterne.example', contract: 'apprenticeship', start: '2026-11-02', until: '2028-08-31', minutes: 2100 }
     assert.equal(await hires(payload), null)
     assert.match((await hires({ ...payload, minutes: 1800 })) ?? '', /contract is not what the write names/)
-    assert.match((await hires({ ...payload, worker: ines })) ?? '', /ines@lanterne.example was not hired by this write/)
-    assert.match((await hires({ ...payload, worker: 'nobody@lanterne.example' })) ?? '', /nobody@lanterne.example was not hired by this write/)
+    assert.match((await hires({ ...payload, worker: ines })) ?? '', /^the worker was not hired by this write$/)
+    assert.match((await hires({ ...payload, worker: 'nobody@lanterne.example' })) ?? '', /^the worker was not hired by this write$/)
   } finally {
     await db.query('ROLLBACK')
   }

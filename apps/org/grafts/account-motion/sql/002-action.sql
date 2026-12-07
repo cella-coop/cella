@@ -18,7 +18,7 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN NOT EXISTS (
       SELECT FROM motion.action m WHERE m.motion = d.id AND m.kind = 'admit' AND m.args ->> 'member' = p.member
-    ) THEN d.id || ' does not admit ' || coalesce(p.member, 'anyone')
+    ) THEN d.id || ' does not admit the member the payload names'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
   LEFT JOIN motion.motion d ON d.id = p.motion;
@@ -34,7 +34,7 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN NOT EXISTS (
       SELECT FROM motion.action m WHERE m.motion = d.id AND m.kind = 'exclude' AND m.args ->> 'member' = p.member
-    ) THEN d.id || ' does not exclude ' || coalesce(p.member, 'anyone')
+    ) THEN d.id || ' does not exclude the member the payload names'
   END
   FROM (SELECT payload ->> 'motion' AS motion, coalesce(payload ->> 'member', payload ->> 'holder') AS member) p
   LEFT JOIN motion.motion d ON d.id = p.motion;

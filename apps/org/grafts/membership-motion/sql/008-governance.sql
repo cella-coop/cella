@@ -11,14 +11,14 @@ BEGIN ATOMIC
     SELECT CASE
       WHEN NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = g.circle) THEN 'no circle ' || coalesce(g.circle, 'is named')
       WHEN g.kind = 'seat' AND NOT EXISTS (SELECT FROM membership.member m WHERE m.address = g.member AND m.status = 'active')
-        THEN coalesce(g.member, 'no one') || ' is not an active member'
+        THEN 'the member to seat is not an active member'
       WHEN g.kind = 'seat' AND g.role IS NOT NULL
         AND NOT EXISTS (SELECT FROM circle.role x WHERE x.id = g.role AND x.circle IN (g.circle, '*'))
         THEN 'no role ' || g.role || ' in ' || g.circle
       WHEN g.kind = 'unseat' AND NOT EXISTS (
         SELECT FROM circle.seat o
         WHERE o.id IS NOT NULL AND o.circle = g.circle AND o.member = g.member AND o.role IS NOT DISTINCT FROM g.role AND o.until IS NULL
-      ) THEN coalesce(g.member, 'no one') || ' holds no such seat in ' || g.circle
+      ) THEN 'the member holds no such seat in ' || g.circle
       WHEN NOT motion.decides(d.circle, g.circle)
         THEN d.circle || ' may not decide who sits in ' || g.circle
     END AS r

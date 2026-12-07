@@ -93,6 +93,6 @@ test('a part is employed in shares only once its split is distributed, and only 
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), '2011 is not distributed')
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2011'`)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), null)
-  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'bo@x' }), 'bo@x has no part in 2011')
+  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'bo@x' }), 'the member has no part in 2011: name a member it gives a part')
   assert.equal(await guard('returns.employs', { distribution: '1999', member: 'ana@x' }), 'no distribution 1999')
 })

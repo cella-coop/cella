@@ -122,7 +122,7 @@ test('the guards refuse a write that did not do what it says, and an approval by
 
   await db.query('BEGIN')
   await db.query(`UPDATE bill.bill SET status = 'approved', approved = '2026-10-24', approver = $1 WHERE id = 'bi-0001'`, [julien])
-  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), `${julien} recorded bi-0001, and may not approve it too`)
+  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'the recorder of bi-0001 may not approve it too: someone else approves it')
   await db.query('ROLLBACK')
 
   await db.query(`UPDATE bill.bill SET status = 'approved', approved = '2026-10-24', approver = $1 WHERE id = 'bi-0001'`, [camille])

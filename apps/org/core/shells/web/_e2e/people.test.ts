@@ -108,11 +108,11 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   const booked = settled(await book({ member: ines, day: '2026-10-24', minutes: 60, billable: true, project: 'halles-shop' }, as(ines)))
   assert.equal((await one<{ circle: string }>('SELECT p.circle FROM project_timesheet.booking b JOIN project.project p ON p.id = b.project WHERE b.entry = $1', [booked.entry])).circle, 'web')
   const early = await log({ member: ines, day: '2025-08-29', minutes: 420, billable: false }, as(ines))
-  assert.match(reason(early), /ines@lanterne\.example is not employed on 2025-08-29/)
+  assert.match(reason(early), /the member is not employed on 2025-08-29/)
   const forHer = await log({ member: ines, day: '2026-10-24', minutes: 60, billable: false }, as(thomas))
-  assert.match(reason(forHer), /thomas@lanterne\.example may not log time for ines@lanterne\.example/)
+  assert.match(reason(forHer), /the actor may not log time for another member: only their own/)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))
-  assert.match(reason(assembly), /ines@lanterne\.example may not sit in ag: its seats are its active members'/)
+  assert.match(reason(assembly), /the member may not sit in ag: its seats are its active members'/)
   const shown = await shell.page('/people/ines@lanterne.example?tab=work', ines)
   assert.ok(shown.text.includes('Timesheets') && shown.text.includes('2026-10'), 'her page lists her months')
 })
@@ -200,7 +200,7 @@ test('a hire needs the manager\'s power and carries a first device; Camille hire
     request: { ...contract, key: other.key, label: 'laptop' },
     payload: (v) => ({ ...h.payload(v), key: other.key }),
   })
-  assert.match(reason(bare), /bastien@lanterne\.example's first device was not enrolled by this hire/)
+  assert.match(reason(bare), /the worker's first device, [0-9a-f]{16}, was not enrolled by this hire/)
   const hired = settled(await hire({ ...contract, key: laptop.key, label: 'laptop' }, as(camille)))
   assert.deepEqual({ hired: hired.hired, until: hired.until, key: hired.key }, { hired: '2026-10-24', until: '2028-08-31', key: laptop.key })
   assert.deepEqual(await one(`SELECT label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled FROM person.device WHERE address = $1`, [bastien]), {
@@ -291,7 +291,7 @@ test('Inès, no member, reads her own seats in Web, Care and Tools and the manda
 
 test('Inès marks the internal rules and the statutes read, her own reading and no one else\'s', async () => {
   const forLea = await shell.act(`/people/lea@lanterne.example`, 'read', { version: 'internal-rules@3' }, ines)
-  assert.match(forLea.reason ?? '', /ines@lanterne\.example may mark only their own reading/)
+  assert.match(forLea.reason ?? '', /the actor may mark only their own reading/)
   const read = await shell.act(`/people/${ines}`, 'read', { version: 'internal-rules@3' }, ines)
   assert.deepEqual([read.op, read.state], ['document-membership:version:read', 'settled'])
   assert.ok((await tab(ines, 'membership', ines)).includes('internal-rules@3, read 24 Oct 2026'))
@@ -332,13 +332,13 @@ test('in November Inès submits her October by her employment and Julien approve
 test('Bastien, employed eight months, is refused applying and opening his own candidacy, and no one opens one for him', async () => {
   await on('2027-07-02')
   const early = await apply({ member: bastien, shares: 20, deadline: '2027-07-16', body: '' }, as(bastien))
-  assert.match(reason(early), /bastien@lanterne\.example was hired on 2026-11-02: an employee applies to join after a year's employment, from 2027-11-02/)
+  assert.match(reason(early), /the applicant was hired on 2026-11-02: an employee applies to join after a year's employment, from 2027-11-02/)
   const alone = await open({ worker: bastien, shares: 20 }, as(bastien))
-  assert.match(reason(alone), /bastien@lanterne\.example has not applied to join today: a candidacy opens on an application/)
+  assert.match(reason(alone), /the candidate has not applied to join today: a candidacy opens on an application/)
   // The employer opens no candidacy: Camille, who hires, holds the right
   // to apply as an employee, for her own alone.
   const byCamille = await open({ worker: bastien, shares: 20 }, as(camille))
-  assert.match(reason(byCamille), /camille@lanterne\.example may not open bastien@lanterne\.example's candidacy: only their own, on their application/)
+  assert.match(reason(byCamille), /the actor may not open another worker's candidacy: only their own, on their application/)
   await assert.rejects(apply({ member: thomas, shares: 20, deadline: '2027-07-16', body: '' }, as(thomas)), /thomas@lanterne\.example is or was a member, or has applied already/)
   const { text } = await shell.page(`/people/${bastien}?tab=membership`, camille)
   assert.ok(!text.includes('Apply to join'), 'the application is offered on his own page alone')
@@ -348,7 +348,7 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
 test('a year on, Bastien applies by his right: his candidacy opens, and the motion to admit him is put to the assembly, which must rule on it', async () => {
   await on('2027-11-02')
   const forHim = await apply({ member: bastien, shares: 20, deadline: '2027-11-16', body: '' }, as(thomas))
-  assert.match(reason(forHim), /thomas@lanterne\.example may not apply for bastien@lanterne\.example: only for themselves/)
+  assert.match(reason(forHim), /the actor may not apply for another: only for themselves/)
   // Asking fewer shares than the statutes do, his application is refused
   // at once, saying what would fix it, and he applies again.
   const fewer = await apply({ member: bastien, shares: 10, deadline: '2027-11-16', body: '' }, as(bastien))

@@ -23,15 +23,15 @@ SELECT circle_person.register_owning('account:body:save-account', 'account.ownin
 
 -- account:body:save-account: every person its entry names as a contributor since the last
 -- save holds `discuss` in the record's circle on the verdict date, as
--- core body's session asks of each at every update. Refused, it names
--- who does not and what would let them. A save naming no record there is
+-- core body's session asks of each at every update. Refused, it counts
+-- those who do not, never who, and what would let them. A save naming no record there is
 -- has no owning circle, so this guard yields no reason on it:
 -- circle-person's `empowered` refuses it as concerning no record.
 CREATE FUNCTION account.contributed_account(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || account.owning_account(contributed_account.payload) || ': '
-      || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
+  SELECT 'a body''s save names ' || count(*) || CASE count(*) WHEN 1 THEN ' contributor who holds' ELSE ' contributors who hold' END || ' no discuss in ' || account.owning_account(contributed_account.payload)
+      || ': a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed_account.payload -> 'contributors', '[]')) c
   WHERE NOT circle_person.may(c, 'discuss', NULL, account.owning_account(contributed_account.payload), cella.verdict_date())
   HAVING count(*) > 0;

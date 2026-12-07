@@ -31,7 +31,7 @@ BEGIN
     RAISE EXCEPTION '% was archived on %', NEW.project, archived USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NOT membership.active(NEW.member, cella.verdict_date()) THEN
-    RAISE EXCEPTION '% is no active member: a project''s crew is of them', NEW.member USING ERRCODE = 'triggered_action_exception';
+    RAISE EXCEPTION 'a crew member named is no active member: a project''s crew is of active members' USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
 END

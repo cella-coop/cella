@@ -14,10 +14,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(
     CASE
-      WHEN d.id IS NULL THEN coalesce(p.member, 'no one') || '''s application puts no motion to admit them'
+      WHEN d.id IS NULL THEN 'the application puts no motion to admit the applicant'
       WHEN (SELECT count(*) FROM motion.action a WHERE a.motion = d.id) <> 1
         OR NOT EXISTS (SELECT FROM membership_motion.action a WHERE a.motion = d.id AND a.kind = 'admit' AND a.member = p.member)
-        THEN d.id || ' does not ask only to admit ' || coalesce(p.member, 'the applicant')
+        THEN d.id || ' does not ask only to admit the applicant'
     END,
     motion.proposes(payload),
     motion.balloted(payload),

@@ -104,16 +104,16 @@ test('Inès spreads her 1 000 € over at most the statutes\' 10 instalments, in
   assert.equal((await one<{ unpaid: string }>('SELECT unpaid FROM account_membership_transaction.called WHERE member = $1', [ines])).unpaid, '100000')
   assert.equal(
     await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 11 }),
-    'ines@lanterne.example spreads their subscription over 11 instalments: t-2021 allow at most 10',
+    'the member spreads their subscription over 11 instalments: t-2021 allow at most 10',
   )
   assert.equal(
     await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 10 }),
-    'ines@lanterne.example\'s plan was not set by this write: 10 instalments of what they owe, rounded up to the cent',
+    'the member\'s plan was not set by this write: 10 instalments of what they owe, rounded up to the cent',
   )
   await db.query(`INSERT INTO account_membership_payslip_transaction.plan (member, instalments, each, since, prior) VALUES ($1, 10, cella.amount(10000), cella.verdict_date(), 0)`, [ines])
   // Outside a write there is no actor, so the guard's last word is whose it is.
   assert.match((await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 10 })) ?? '', /may spread only their own subscription/)
-  assert.equal(await guard('account_membership_payslip_transaction.spreads', { member: 'nobody@x', instalments: 1 }), 'nobody@x owes nothing on a subscription')
+  assert.equal(await guard('account_membership_payslip_transaction.spreads', { member: 'nobody@x', instalments: 1 }), 'the member owes nothing on a subscription')
 })
 
 test('paying November\'s run withholds one instalment in its own entry: the bank pays her less, and her capital account holds it', async () => {
@@ -177,12 +177,12 @@ const unpaid = async () => Number((await one<{ unpaid: string }>('SELECT unpaid 
 test('spreading again counts the instalment her pay withheld: more than the ceiling has left is refused', async () => {
   assert.equal(
     await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 10 }),
-    'ines@lanterne.example spreads their subscription over 10 instalments, 1 already withheld from their pay: t-2021 allow at most 10',
+    'the member spreads their subscription over 10 instalments, 1 already withheld from their pay: t-2021 allow at most 10',
   )
   await db.query(`UPDATE account_membership_payslip_transaction.plan SET instalments = 9, each = cella.amount(10000), since = cella.verdict_date() WHERE member = $1`, [ines])
   assert.equal(
     await guard('account_membership_payslip_transaction.spreads', { member: ines, instalments: 9 }),
-    'ines@lanterne.example\'s plan was not set by this write: 9 instalments of what they owe, rounded up to the cent',
+    'the member\'s plan was not set by this write: 9 instalments of what they owe, rounded up to the cent',
     'a plan that does not count the instalment withheld before it',
   )
   await db.query(`UPDATE account_membership_payslip_transaction.plan SET prior = 1 WHERE member = $1`, [ines])

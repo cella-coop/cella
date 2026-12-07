@@ -124,15 +124,15 @@ test('the credit that follows employs half of Hugo\'s part in whole shares, in a
   assert.deepEqual(await employable(), [], 'nothing is left to credit')
 
   await db.query('BEGIN')
-  await assert.rejects(employing({ distribution: '2025', member: hugo, motion: 'm-1' }).state(db, {} as never), /hugo@lanterne.example was credited the shares of their part of 2025 already/)
+  await assert.rejects(employing({ distribution: '2025', member: hugo, motion: 'm-1' }).state(db, {} as never), /the member was credited the shares of their part of 2025 already/)
   await db.query('ROLLBACK')
   await db.query('BEGIN')
-  await assert.rejects(employing({ distribution: '2025', member: 'zoe@x', motion: 'm-1' }).state(db, {} as never), /zoe@x's part of 2025 buys no shares/)
+  await assert.rejects(employing({ distribution: '2025', member: 'zoe@x', motion: 'm-1' }).state(db, {} as never), /the member's part of 2025 buys no shares/)
   await db.query('ROLLBACK')
-  assert.equal(await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: 'zoe@x', entry: credited.entry }), 'zoe@x\'s part of 2025 buys no shares')
+  assert.equal(await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: 'zoe@x', entry: credited.entry }), 'the member\'s part of 2025 buys no shares')
   assert.equal(
     await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: hugo, entry: 'je-9999' }),
-    'this write credited hugo@lanterne.example no shares of 2025',
+    'this write credited the member no shares of 2025',
   )
 })
 
@@ -147,7 +147,7 @@ test('a credit whose entry posts anything beside 424 and the capital account is 
   await db.query(`UPDATE account_membership_returns_transaction.credit SET entry = $1 WHERE member = $2`, [forged, hugo])
   assert.equal(
     await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: hugo, entry: forged }),
-    `${forged} does not post exactly the shares hugo@lanterne.example's part buys: 424 debited and their capital account credited`,
+    `${forged} does not post exactly the shares the member's part buys: 424 debited and their capital account credited`,
   )
   await db.query('ROLLBACK')
 })

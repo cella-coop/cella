@@ -25,9 +25,9 @@ CREATE FUNCTION membership.invites(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no member ' || coalesce(p.address, 'is named')
+    WHEN m.address IS NULL THEN 'the write names no member'
     WHEN m.status <> 'invited' OR m.invited IS DISTINCT FROM cella.verdict_date()
-      THEN m.address || ' was not invited by this write'
+      THEN 'the member was not invited by this write'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;
@@ -82,10 +82,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN cella.actor() || ' may not withdraw ' || coalesce(p.address, 'no one') || '''s membership: only their own'
-    WHEN m.address IS NULL THEN 'no member ' || p.address
+      THEN 'the actor may not withdraw another member''s membership: only their own'
+    WHEN m.address IS NULL THEN 'the write names no member'
     WHEN m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'withdrew'
-      THEN m.address || ' did not withdraw by this write'
+      THEN 'the member did not withdraw by this write'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;
@@ -102,10 +102,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN cella.actor() || ' may not apply for ' || coalesce(p.address, 'no one') || ': only for themselves'
-    WHEN m.address IS NULL THEN 'no member ' || p.address
-    WHEN m.status <> 'invited' THEN m.address || ' is ' || m.status || ': only someone not yet a member applies'
-    WHEN m.applied IS DISTINCT FROM cella.verdict_date() THEN m.address || ' did not apply by this write'
+      THEN 'the actor may not apply for another: only for themselves'
+    WHEN m.address IS NULL THEN 'the write names no member'
+    WHEN m.status <> 'invited' THEN 'the applicant is ' || m.status || ': only someone not yet a member applies'
+    WHEN m.applied IS DISTINCT FROM cella.verdict_date() THEN 'the applicant did not apply by this write'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;

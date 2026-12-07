@@ -204,7 +204,7 @@ test('Chloé suspended by the assembly\'s motion: carried out in the close\'s tr
   assert.equal(logged.state, 'refused')
   const open = settled(await put({ kind: 'seat', args: { circle: 'marketing', member: nadia }, deadline: '2026-11-21', body: '' }, as(malik)))
   const stance = await vote({ motion: open.motion, member: chloe, stance: 'object' }, as(chloe))
-  assert.match(reason(stance), /chloe@lanterne\.example is (not on the roll|not an active member)/)
+  assert.match(reason(stance), /the member (to seat )?is (not on the roll|not an active member)/)
 })
 
 test('circles never nest: no circle has a parent, and a motion to nest one carries no action the coop knows', async () => {
@@ -301,7 +301,7 @@ test('Thomas\'s time for Brand in October is a month of its own: Web\'s approved
     { circle: 'web', state: 'approved', hours: (await one<{ h: number }>(`SELECT (sum(minutes) / 60.0)::float8 AS h FROM timesheet.entry WHERE member = $1 AND circle = 'web' AND to_char(day, 'YYYY-MM') = '2026-10'`, [thomas])).h },
   ])
   const late = await log({ member: thomas, day: '2026-10-29', minutes: 60, billable: true, circle: 'web' }, as(thomas))
-  assert.match(reason(late), /thomas@lanterne\.example's 2026-10 in web was approved on 2026-11-02: it takes no new entries/)
+  assert.match(reason(late), /the member's 2026-10 in web was approved on 2026-11-02: it takes no new entries/)
   settled(await submit({ member: thomas, month: '2026-10', circle: 'brand' }, as(thomas)))
   const astray = await approve({ member: thomas, month: '2026-10', circle: 'brand' }, as(yusuf))
   assert.match(reason(astray), /the actor holds approve-time by no mandate covering brand's records/)
@@ -421,7 +421,7 @@ test('Chloé reinstated by the assembly\'s motion: carried out in the close\'s t
     { status: 'active', suspended: '2026-11-14', reinstated: '2027-01-29' },
   )
   settled(await log({ member: chloe, day: '2027-01-29', minutes: 60, billable: false }, as(chloe)))
-  assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /chloe@lanterne\.example is active, not suspended/)
+  assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /the member is active, not suspended/)
 })
 
 test('the log verifies', async () => {

@@ -8,7 +8,7 @@ CREATE SCHEMA membership_timesheet;
 CREATE FUNCTION membership_timesheet.whose() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.member AND m.status IN ('suspended', 'exited')) THEN
-    RAISE EXCEPTION '% is a member suspended or gone: they log no time', NEW.member
+    RAISE EXCEPTION 'the member is suspended or gone: they log no time'
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

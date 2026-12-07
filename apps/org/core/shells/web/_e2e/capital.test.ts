@@ -165,7 +165,7 @@ test('she spreads it over the statutes\' ten instalments from her pay; more is r
   const more = await spread({ member: ines, instalments: 12 }, as(ines))
   assert.match(reason(more), /spreads their subscription over 12 instalments: "A share is worth 50 €. .*may pay them in at most 10 monthly instalments./)
   const forHer = await spread({ member: ines, instalments: 10 }, as(camille))
-  assert.match(reason(forHer), /camille@lanterne.example may spread only their own subscription/)
+  assert.match(reason(forHer), /the actor may spread only their own subscription/)
   const p = settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   assert.equal(p.each, 100_00)
   const mine = await plan(await reading(ines), ines, ines)
@@ -174,7 +174,7 @@ test('she spreads it over the statutes\' ten instalments from her pay; more is r
 
 test('a payment in beyond what she owes is refused, as is one on no subscription', async () => {
   const beyond = await pay({ member: ines, cents: 1_200_00 }, as(julien))
-  assert.match(reason(beyond), /a payment of 120000 cents exceeds what ines@lanterne.example owes on their subscription, 100000 cents/)
+  assert.match(reason(beyond), /a payment of 120000 cents exceeds what the member owes on their subscription, 100000 cents/)
   const none = await pay({ member: hugo, cents: 100_00 }, as(julien))
   assert.match(reason(none), /^the member has no subscription to pay$/)
 })
@@ -182,7 +182,7 @@ test('a payment in beyond what she owes is refused, as is one on no subscription
 test('Paul\'s first repayment is refused the day before it falls due and by the manager, then paid on its day, once', async () => {
   await on('2026-11-29')
   const early = await repay({ member: paul, n: 1 }, as(julien))
-  assert.match(reason(early), /paul@lanterne.example's repayment 1 falls due on 2026-11-30/)
+  assert.match(reason(early), /the member's repayment 1 falls due on 2026-11-30/)
   await on('2026-11-30')
   const byCamille = await repay({ member: paul, n: 1 }, as(camille))
   assert.match(reason(byCamille), /holds no mandate for repay-capital/)
@@ -195,7 +195,7 @@ test('Paul\'s first repayment is refused the day before it falls due and by the 
   assert.equal(await balance('512'), bank - 500_00)
   assert.equal(await balance('4567'), -1_000_00)
   const twice = await repay({ member: paul, n: 1 }, as(julien))
-  assert.match(reason(twice), /paul@lanterne.example's repayment 1 was paid on 2026-11-30/)
+  assert.match(reason(twice), /the member's repayment 1 was paid on 2026-11-30/)
   const c = await called(await reading(julien), paul)
   assert.deepEqual({ repaid: c.repaid, left: c.left, next: c.next }, { repaid: 500_00, left: 1_000_00, next: 2 })
   await balanced()
@@ -294,8 +294,8 @@ test('an exclusion the assembly carries is followed by the freeze and the withdr
     ],
   })
   // After them, nothing of his is left to freeze or withdraw as his own.
-  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than those malik@lanterne\.example holds/)
-  await assert.rejects(withdrawOwn({ member: malik }, as(malik)), /malik@lanterne\.example holds and owes no capital to withdraw/)
+  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than the holder's: name every account they hold/)
+  await assert.rejects(withdrawOwn({ member: malik }, as(malik)), /the member holds and owes no capital to withdraw/)
   await balanced()
 })
 
@@ -319,7 +319,7 @@ test('an excluded member neither freezes nor withdraws their capital as their ow
 
 test('Amina withdraws by her own right, followed by her own freeze and withdrawal of her capital, each an effect of it, hers; no one withdraws another, nor excludes without the assembly\'s motion', async () => {
   await on('2026-12-09')
-  assert.match(reason(await withdraw({ member: amina }, as(julien))), /julien@lanterne\.example may not withdraw amina@lanterne\.example's membership: only their own/)
+  assert.match(reason(await withdraw({ member: amina }, as(julien))), /the actor may not withdraw another member's membership: only their own/)
   assert.match(reason(await exclude({ member: amina, motion: 'm-2026-999' }, as(camille))), /no motion m-2026-999/)
   assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [amina])).status, 'active')
   const before = await balance('101309')

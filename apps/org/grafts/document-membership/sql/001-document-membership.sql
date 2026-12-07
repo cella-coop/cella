@@ -32,10 +32,10 @@ CREATE FUNCTION document_membership.reads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may mark only their own reading'
+    WHEN p.member IS DISTINCT FROM cella.actor() THEN 'the actor may mark only their own reading'
     WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version, 'is named')
     WHEN r.read IS DISTINCT FROM cella.verdict_date()
-      THEN p.member || '''s reading of ' || p.version || ' was not marked by this write'
+      THEN 'the member''s reading of ' || p.version || ' was not marked by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'version' AS version) p
   LEFT JOIN document.version v ON v.id = p.version

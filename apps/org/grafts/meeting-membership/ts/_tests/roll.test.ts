@@ -78,11 +78,11 @@ test('the minutes\' keeper records only those expected; anyone else marks themse
   assert.equal(await guard('records', { meeting: 'brand-2026-10-26', member: at('hugo') }), null)
   assert.equal(
     await guard('records', { meeting: 'brand-2026-10-26', member: at('thomas') }),
-    'thomas@roll.example holds no seat in brand on 2026-10-26: only they may mark themselves, as a guest',
+    'the member holds no seat in brand on 2026-10-26: only they may mark themselves, as a guest',
   )
   assert.equal(
     await guard('records', { meeting: 'brand-2026-10-26', member: at('julien') }),
-    'julien@roll.example holds no seat in brand on 2026-10-26: only they may mark themselves, as a guest',
+    'the member holds no seat in brand on 2026-10-26: only they may mark themselves, as a guest',
     'his seat ended before the meeting',
   )
 })

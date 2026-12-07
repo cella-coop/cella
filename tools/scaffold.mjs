@@ -317,12 +317,12 @@ SELECT circle_person.register_owning('${F}:body:save', '${F}.owning(jsonb)', '${
 -- last save holds \`discuss\` in the ${F}'s circle on the verdict date, as
 -- core body's session asks of each at every update; the saver's own power
 -- is circle-person's guard's, over the ${F}'s own circle. Refused,
--- it names who does not and what would let them.
+-- it counts those who do not, never who, and what would let them.
 CREATE FUNCTION ${F}.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || ${F}.owning(contributed.payload) || ': '
-      || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
+  SELECT 'a body''s save names ' || count(*) || CASE count(*) WHEN 1 THEN ' contributor who holds' ELSE ' contributors who hold' END || ' no discuss in ' || ${F}.owning(contributed.payload)
+      || ': a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
   WHERE NOT circle_person.may(c, 'discuss', NULL, ${F}.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;
@@ -656,8 +656,8 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment, 'is named')
     WHEN r.parent IS NOT NULL THEN 'comment ' || r.id || ' is a reply: reply to its root, comment ' || r.parent
-    WHEN u.person IS NOT NULL THEN '@[' || u.person || '] names no one the coop knows: mention someone the picker offers'
-    WHEN c.author IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not post as ' || c.author
+    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows: mention someone the picker offers'
+    WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person: a comment is its author''s own'
     WHEN c.${F} IS DISTINCT FROM p.${F} OR c.parent IS DISTINCT FROM p.parent OR c.text IS DISTINCT FROM p.text
       THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
     WHEN ARRAY(SELECT m.person FROM ${F}.mention m WHERE m.comment = c.id ORDER BY m.n)

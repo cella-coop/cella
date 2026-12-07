@@ -56,7 +56,7 @@ BEGIN
   SELECT p.approved INTO approved FROM timesheet.period p
   WHERE p.member = NEW.member AND p.month = period AND p.circle = NEW.circle FOR SHARE;
   IF approved IS NOT NULL THEN
-    RAISE EXCEPTION '%''s % in % was approved on %: it takes no new entries', NEW.member, period, NEW.circle, approved
+    RAISE EXCEPTION 'the member''s % in % was approved on %: it takes no new entries', period, NEW.circle, approved
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -71,11 +71,11 @@ CREATE TRIGGER open_period BEFORE INSERT ON timesheet.entry
 CREATE FUNCTION timesheet.stays_approved() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.approved IS NOT NULL THEN
-    RAISE EXCEPTION '%''s % in % was approved on %', OLD.member, OLD.month, OLD.circle, OLD.approved
+    RAISE EXCEPTION 'the member''s % in % was approved on %', OLD.month, OLD.circle, OLD.approved
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NEW.approved IS NOT NULL AND NEW.submitted IS NULL THEN
-    RAISE EXCEPTION '%''s % in % is not submitted', NEW.member, NEW.month, NEW.circle
+    RAISE EXCEPTION 'the member''s % in % is not submitted', NEW.month, NEW.circle
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -107,7 +107,7 @@ CREATE FUNCTION timesheet.logs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not log time for ' || coalesce(w.member, 'no one')
+    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not log time for another member: only their own'
     WHEN w.day > cella.verdict_date() THEN 'an entry for ' || w.day::text || ' is in the future'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) w;
@@ -119,9 +119,9 @@ CREATE FUNCTION timesheet.submits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not submit ' || coalesce(w.member, 'no one') || '''s time'
-    WHEN s.member IS NULL OR s.submitted IS NULL THEN w.member || '''s ' || w.month || ' in ' || w.circle || ' was not submitted by this write'
-    WHEN s.entries = 0 THEN w.member || '''s ' || w.month || ' in ' || w.circle || ' has no time in it'
+    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not submit another member''s time: only their own'
+    WHEN s.member IS NULL OR s.submitted IS NULL THEN 'the member''s ' || w.month || ' in ' || w.circle || ' was not submitted by this write'
+    WHEN s.entries = 0 THEN 'the member''s ' || w.month || ' in ' || w.circle || ' has no time in it: log time in it first'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'month' AS month, coalesce(payload ->> 'circle', circle.assembly()) AS circle) w
   LEFT JOIN timesheet.sheet s ON s.member = w.member AND s.month = w.month AND s.circle = w.circle;
@@ -134,10 +134,10 @@ CREATE FUNCTION timesheet.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.member IS NULL THEN 'no timesheet ' || coalesce(w.member, '?') || ' ' || coalesce(w.month, '?') || ' in ' || w.circle
+    WHEN p.member IS NULL THEN 'the member has no timesheet for ' || coalesce(w.month, '?') || ' in ' || w.circle
     WHEN p.approved IS DISTINCT FROM cella.verdict_date() OR p.approver IS DISTINCT FROM cella.actor()
-      THEN p.member || '''s ' || p.month || ' in ' || p.circle || ' was not approved by this write'
-    WHEN p.approver = p.member THEN p.member || ' may not approve their own time'
+      THEN 'the member''s ' || p.month || ' in ' || p.circle || ' was not approved by this write'
+    WHEN p.approver = p.member THEN 'the member may not approve their own time: another approves it'
     WHEN p.approved < timesheet.period_end(p.month)
       THEN p.month || ' runs until ' || to_char(timesheet.period_end(p.month) - 1, 'YYYY-MM-DD')
   END

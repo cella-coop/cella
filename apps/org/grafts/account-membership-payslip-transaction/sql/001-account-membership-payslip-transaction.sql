@@ -177,16 +177,16 @@ CREATE FUNCTION account_membership_payslip_transaction.spreads(payload jsonb) RE
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.member IS NULL OR c.unpaid <= 0 THEN coalesce(x.member, 'no one') || ' owes nothing on a subscription'
+    WHEN c.member IS NULL OR c.unpaid <= 0 THEN 'the member owes nothing on a subscription'
     WHEN t.instalments IS NULL OR x.instalments > t.instalments - k.n
-      THEN x.member || ' spreads their subscription over ' || x.instalments || ' instalments'
+      THEN 'the member spreads their subscription over ' || x.instalments || ' instalments'
         || CASE WHEN k.n > 0 THEN ', ' || k.n || ' already withheld from their pay' ELSE '' END || ': '
         || coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments, 'no adopted terms allow any')
     WHEN p.member IS NULL OR p.since IS DISTINCT FROM cella.verdict_date()
       OR x.instalments IS NOT NULL AND (p.instalments <> x.instalments OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments)
       OR p.prior <> k.n
-      THEN x.member || '''s plan was not set by this write: ' || x.instalments || ' instalments of what they owe, rounded up to the cent'
-    WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may spread only their own subscription, not ' || coalesce(x.member, 'no one') || '''s'
+      THEN 'the member''s plan was not set by this write: ' || x.instalments || ' instalments of what they owe, rounded up to the cent'
+    WHEN x.member IS DISTINCT FROM cella.actor() THEN 'the actor may spread only their own subscription, not another member''s'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'instalments')::integer AS instalments) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

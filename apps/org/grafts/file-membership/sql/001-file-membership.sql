@@ -22,10 +22,10 @@ CREATE FUNCTION file_membership.files(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no member ' || coalesce(x.member, 'is named')
-    WHEN m.address IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not file a record of ' || m.address
-    WHEN m.status = 'exited' THEN m.address || ' has left'
-    WHEN r.file IS NULL THEN coalesce(x.file, 'no file') || ' is not on ' || m.address || '''s file'
+    WHEN m.address IS NULL THEN 'the payload names no member'
+    WHEN m.address IS DISTINCT FROM cella.actor() THEN 'the actor may not file a record of another member: only of themselves'
+    WHEN m.status = 'exited' THEN 'the member has left'
+    WHEN r.file IS NULL THEN coalesce(x.file, 'no file') || ' is not on the member''s file'
     ELSE file.stored(x.file, 'profile', m.address)
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'file' AS file) x

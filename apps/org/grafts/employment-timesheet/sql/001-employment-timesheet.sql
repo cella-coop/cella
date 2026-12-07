@@ -7,7 +7,7 @@ CREATE SCHEMA employment_timesheet;
 CREATE FUNCTION employment_timesheet.whose() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT FROM employment.worker w WHERE w.address = NEW.member) AND NOT employment.employed(NEW.member, NEW.day) THEN
-    RAISE EXCEPTION '% is not employed on %: a worker logs time while employed', NEW.member, NEW.day
+    RAISE EXCEPTION 'the member is not employed on %: a worker logs time while employed', NEW.day
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

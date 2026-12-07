@@ -6,7 +6,7 @@ BEGIN
     RAISE EXCEPTION 'no task %', NEW.task USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NOT membership.active(NEW.member, cella.verdict_date()) THEN
-    RAISE EXCEPTION '% is no active member: a task goes to one', NEW.member USING ERRCODE = 'triggered_action_exception';
+    RAISE EXCEPTION 'the assignee is no active member: a task goes to one' USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
 END

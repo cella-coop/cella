@@ -43,12 +43,12 @@ BEGIN ATOMIC
   SELECT r FROM (
     SELECT CASE
       WHEN m.member IS NULL THEN m.motion || ' names no member to ' || m.kind
-      WHEN mm.address IS NULL THEN 'no member ' || m.member
-      WHEN m.kind = 'admit' AND mm.status <> 'invited' THEN m.member || ' is ' || mm.status || ', not invited'
+      WHEN mm.address IS NULL THEN m.motion || ' names someone who is no member: name a member to ' || m.kind
+      WHEN m.kind = 'admit' AND mm.status <> 'invited' THEN 'the member is ' || mm.status || ', not invited'
       WHEN m.kind = 'admit' AND coalesce(m.shares, 0) <= 0 THEN 'an admission subscribes a whole number of shares'
-      WHEN m.kind = 'suspend' AND mm.status <> 'active' THEN m.member || ' is ' || mm.status || ', not active'
-      WHEN m.kind = 'reinstate' AND mm.status <> 'suspended' THEN m.member || ' is ' || mm.status || ', not suspended'
-      WHEN m.kind = 'exclude' AND mm.status NOT IN ('active', 'suspended') THEN m.member || ' is ' || mm.status
+      WHEN m.kind = 'suspend' AND mm.status <> 'active' THEN 'the member is ' || mm.status || ', not active'
+      WHEN m.kind = 'reinstate' AND mm.status <> 'suspended' THEN 'the member is ' || mm.status || ', not suspended'
+      WHEN m.kind = 'exclude' AND mm.status NOT IN ('active', 'suspended') THEN 'the member is ' || mm.status || ', not active or suspended'
     END AS r
     FROM membership_motion.action m
     LEFT JOIN membership.member mm ON mm.address = m.member
@@ -69,7 +69,7 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (
       SELECT FROM membership_motion.action m
       WHERE m.motion = d.id AND m.kind = 'admit' AND m.member = p.member AND m.shares = p.shares
-    ) THEN d.id || ' does not admit ' || p.member || coalesce(' with ' || p.shares || ' shares', '')
+    ) THEN d.id || ' does not admit the member' || coalesce(' with ' || p.shares || ' shares', '')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, (payload ->> 'shares')::integer AS shares) p
   LEFT JOIN motion.motion d ON d.id = p.motion;
@@ -86,7 +86,7 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.action m
       WHERE m.motion = d.id AND m.kind = split_part(cella.action(), ':', 3) AND m.member = p.member
-    ) THEN d.id || ' does not ' || split_part(cella.action(), ':', 3) || ' ' || coalesce(p.member, 'anyone')
+    ) THEN d.id || ' does not ' || split_part(cella.action(), ':', 3) || ' the member'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
   LEFT JOIN motion.motion d ON d.id = p.motion;

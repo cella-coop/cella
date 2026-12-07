@@ -23,7 +23,7 @@ BEGIN
     ('invited', 'active'), ('active', 'suspended'), ('suspended', 'active'),
     ('active', 'exited'), ('suspended', 'exited')
   ) THEN
-    RAISE EXCEPTION '% is %, and cannot become %', OLD.address, OLD.status, NEW.status
+    RAISE EXCEPTION 'the member is %, and cannot become %', OLD.status, NEW.status
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NEW.status = OLD.status THEN
@@ -48,10 +48,10 @@ CREATE FUNCTION membership.admitted(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no member ' || p.address
-    WHEN m.status <> 'active' THEN m.address || ' is ' || m.status
-    WHEN m.since IS DISTINCT FROM cella.verdict_date() THEN m.address || ' was not admitted by this write'
-    WHEN m.shares = 0 THEN m.address || ' holds no shares'
+    WHEN m.address IS NULL THEN 'the write names no member'
+    WHEN m.status <> 'active' THEN 'the member is ' || m.status
+    WHEN m.since IS DISTINCT FROM cella.verdict_date() THEN 'the member was not admitted by this write'
+    WHEN m.shares = 0 THEN 'the member holds no shares: admit them with the shares the statutes ask'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;

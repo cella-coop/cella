@@ -171,7 +171,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
     WHEN b.status <> 'approved' OR b.approved IS DISTINCT FROM cella.verdict_date() THEN b.id || ' was not approved by this write'
-    WHEN b.approver = b.recorder THEN b.recorder || ' recorded ' || b.id || ', and may not approve it too'
+    WHEN b.approver = b.recorder THEN 'the recorder of ' || b.id || ' may not approve it too: someone else approves it'
     WHEN b.approver IS DISTINCT FROM cella.actor() THEN b.id || ' was not approved by this write'
     WHEN x.amount IS DISTINCT FROM cella.minor(b.total)
       THEN b.id || ' comes to ' || cella.minor(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')

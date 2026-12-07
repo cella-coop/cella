@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 A pay run from approved time: each payslip holds the minutes of its

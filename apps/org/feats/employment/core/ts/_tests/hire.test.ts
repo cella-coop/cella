@@ -35,7 +35,7 @@ test('a hire carries the device it enrolled, under the worker\'s address, on its
 })
 
 test('a hire with no device, or one it did not enrol, is refused', async () => {
-  assert.match((await carries({ worker: olivier })) ?? '', /olivier@lanterne.example is hired with no first device/)
+  assert.match((await carries({ worker: olivier })) ?? '', /^the worker is hired with no first device$/)
   assert.match((await carries({ worker: olivier, key: 'cd'.repeat(32) })) ?? '', /first device was not enrolled by this hire/)
   assert.match((await carries({ worker: 'ines@lanterne.example', key })) ?? '', /first device was not enrolled by this hire/)
 })

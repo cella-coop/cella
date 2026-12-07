@@ -52,13 +52,13 @@ test('the graft registers admitting, suspending, reinstating and excluding a mem
 test('a proposal asks of each member what can become of them', async () => {
   assert.equal(await guard('asks', { motion: 'm-1' }), null)
   assert.equal(await guard('asks', { motion: 'm-3' }), null)
-  assert.equal(await guard('asks', { motion: 'm-2' }), 'chloe@lanterne.example is active, not invited')
-  assert.equal(await guard('asks', { motion: 'm-4' }), 'old@lanterne.example is exited')
-  assert.equal(await guard('asks', { motion: 'm-5' }), 'chloe@lanterne.example is active, not suspended')
+  assert.equal(await guard('asks', { motion: 'm-2' }), 'the member is active, not invited')
+  assert.equal(await guard('asks', { motion: 'm-4' }), 'the member is exited, not active or suspended')
+  assert.equal(await guard('asks', { motion: 'm-5' }), 'the member is active, not suspended')
 })
 
 test('a suspension, a reinstatement or an exclusion cites a motion that asks it of that member', async () => {
-  assert.match((await guard('admits', { motion: 'm-1', member: 'ines@lanterne.example', shares: 40 })) ?? '', /m-1 does not admit ines@lanterne.example with 40 shares/)
+  assert.match((await guard('admits', { motion: 'm-1', member: 'ines@lanterne.example', shares: 40 })) ?? '', /m-1 does not admit the member with 40 shares/)
   assert.equal(await guard('admits', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20 }), null)
   // No motion is the motion feat's to refuse (`motion.carried`), so this
   // guard says nothing of it.

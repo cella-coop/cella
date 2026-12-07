@@ -41,7 +41,7 @@ BEGIN ATOMIC
     WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor'
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, cella.verdict_date()) s WHERE s = cella.actor())
       OR NOT EXISTS (SELECT FROM membership.member mm WHERE mm.address = cella.actor() AND mm.status = 'active')
-      THEN cella.actor() || ' holds no seat in ' || m.circle || ': its agenda is its members'''
+      THEN 'the actor holds no seat in ' || m.circle || ': its agenda is its members'''
   END
   FROM (SELECT payload ->> 'meeting' AS meeting) w
   LEFT JOIN meeting.meeting m ON m.id = w.meeting;
@@ -56,7 +56,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting, 'is named')
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, m.at::date) s WHERE s = w.member)
-      THEN coalesce(w.member, 'no one') || ' holds no seat in ' || m.circle || ' on ' || to_char(m.at, 'YYYY-MM-DD')
+      THEN 'the member holds no seat in ' || m.circle || ' on ' || to_char(m.at, 'YYYY-MM-DD')
         || ': only they may mark themselves, as a guest'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting, payload ->> 'member' AS member) w

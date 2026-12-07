@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 A member's time, as the members see it: none is a suspended or former

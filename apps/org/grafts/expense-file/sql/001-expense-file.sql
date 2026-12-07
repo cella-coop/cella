@@ -25,7 +25,7 @@ BEGIN ATOMIC
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.id IS NULL
       THEN 'no expense ' || coalesce(x.expense, 'is named')
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.member IS DISTINCT FROM cella.actor()
-      THEN coalesce(cella.actor(), 'no one') || ' may not attach a receipt to ' || e.member || '''s expense'
+      THEN 'the actor may not attach a receipt to ' || e.id || ': it is another member''s expense'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.status IN ('refused', 'reimbursed')
       THEN e.id || ' is ' || e.status
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND r.file IS NULL

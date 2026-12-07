@@ -320,7 +320,7 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution, 'is named')
     WHEN d.distributed IS NULL THEN d.id || ' is not distributed'
     WHEN NOT EXISTS (SELECT FROM returns.part p WHERE p.distribution = d.id AND p.worker = x.worker)
-      THEN coalesce(x.worker, 'no one') || ' has no part in ' || d.id
+      THEN 'the member has no part in ' || d.id || ': name a member it gives a part'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS worker) x
   LEFT JOIN returns.distribution d ON d.id = x.distribution;

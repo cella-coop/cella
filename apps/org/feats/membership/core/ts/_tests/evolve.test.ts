@@ -100,7 +100,7 @@ test('evolve moves a membership by its lifecycle\'s step, refusing a move from a
   assert.throws(() => replay([...log(), entry(17, 'suspend', cy, '2041-02-15')]), /membership:member:suspend: the member is invited, not active/)
   assert.throws(() => replay([...log(), entry(17, 'withdraw', cy, '2041-02-15')]), /membership:member:withdraw: the member is invited, not active or suspended/)
   await db.query('SAVEPOINT refused')
-  await assert.rejects(fold([entry(17, 'suspend', cy, '2041-02-15')]), /cy@evolved.example is invited, and cannot become suspended/)
+  await assert.rejects(fold([entry(17, 'suspend', cy, '2041-02-15')]), /the member is invited, and cannot become suspended/)
   await db.query('ROLLBACK TO SAVEPOINT refused')
 })
 

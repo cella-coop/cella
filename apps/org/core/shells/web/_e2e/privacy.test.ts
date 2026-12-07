@@ -102,7 +102,7 @@ test('Léa gives her email and phone, which the log commits to and the vault ope
   const given = settled(await profile({ person: lea, email: 'lea@bernard.example', phone: '+33 7 00 00 00 01' }, as(lea)))
   const opened1 = await opened(given.entry)
   assert.deepEqual([opened1.values.email, opened1.values.phone], ['lea@bernard.example', '+33 7 00 00 00 01'])
-  assert.match(reason(await forget({ person: lea }, as(camille))), /camille@lanterne\.example may not erase lea@lanterne\.example's contact details/)
+  assert.match(reason(await forget({ person: lea }, as(camille))), /the actor may not erase another person's contact details: only their own/)
   settled(await forget({ person: lea }, as(lea)))
   assert.deepEqual(await one('SELECT name, email, phone FROM person.person WHERE address = $1', [lea]), { name: 'Léa Bernard', email: 'redacted', phone: 'redacted' })
   const opened2 = await opened(given.entry)
@@ -111,7 +111,7 @@ test('Léa gives her email and phone, which the log commits to and the vault ope
 })
 
 test('an active member\'s personal data is not erased: Chloé erasing her own while a member is refused', async () => {
-  assert.match(reason(await erase({ member: chloe }, as(chloe))), /chloe@lanterne\.example is active: only a member who has left is erased/)
+  assert.match(reason(await erase({ member: chloe }, as(chloe))), /the member is active: only a member who has left is erased/)
 })
 
 let receipt = 0
@@ -132,7 +132,7 @@ test('Chloé logs her time and claims a receipt, which the log commits to, and l
 test('no one erases another: Julien, and Camille as manager, may not erase Chloé, who has left', async () => {
   await on('2026-11-08')
   for (const actor of [julien, camille]) {
-    assert.match(reason(await erase({ member: chloe }, as(actor))), new RegExp(`${actor.replaceAll('.', '\\.')} may not erase chloe@lanterne\\.example's personal data: only their own`))
+    assert.match(reason(await erase({ member: chloe }, as(actor))), /the actor may not erase another member's personal data: only their own/)
   }
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })

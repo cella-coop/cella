@@ -138,9 +138,9 @@ test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès
 test('a seat no motion gives is refused: not twice, not one the motion does not name', async () => {
   const twice = await add({ circle: 'ag', member: ines, role: 'member', motion: 'm-2026-012' }, as(camille))
   assert.equal(twice.state, 'refused')
-  assert.match(twice.state === 'refused' ? twice.reason : '', /ines@lanterne\.example already sits in ag as member/)
+  assert.match(twice.state === 'refused' ? twice.reason : '', /the member already sits in ag as member/)
   const other = await add({ circle: 'ag', member: 'malik@lanterne.example', role: 'member', motion: 'm-2026-012' }, as(camille))
-  assert.match(other.state === 'refused' ? other.reason : '', /m-2026-012 does not seat malik@lanterne\.example in ag as member/)
+  assert.match(other.state === 'refused' ? other.reason : '', /m-2026-012 does not seat the member in ag as member/)
   const open = await add({ circle: 'ag', member: ines, role: 'member', motion: 'm-2026-011' }, as(camille))
   assert.match(open.state === 'refused' ? open.reason : '', /m-2026-011 is not closed/)
   assert.equal(await head(), 6)

@@ -21,8 +21,8 @@ CREATE FUNCTION employment_file.files(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.address IS NULL THEN 'no worker ' || coalesce(x.worker, 'is named')
-    WHEN r.file IS NULL THEN coalesce(x.file, 'no file') || ' is not on ' || w.address || '''s file'
+    WHEN w.address IS NULL THEN 'the payload names no worker'
+    WHEN r.file IS NULL THEN coalesce(x.file, 'no file') || ' is not on the worker''s file'
     ELSE file.stored(x.file, 'payroll', w.address)
   END
   FROM (SELECT payload ->> 'worker' AS worker, payload ->> 'file' AS file) x

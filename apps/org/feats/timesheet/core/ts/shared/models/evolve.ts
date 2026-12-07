@@ -145,7 +145,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
       const at = { member: e.member, month: monthOf(e.day), circle: e.circle }
       const m = months.get(key(at))
       if (m?.approved) {
-        throw new Error(`timesheet: entry ${e.n}: ${at.member}'s ${at.month} in ${at.circle} was approved on ${m.approved}: it takes no new entries`)
+        throw new Error(`timesheet: entry ${e.n}: the member's ${at.month} in ${at.circle} was approved on ${m.approved}: it takes no new entries`)
       }
       if (!m) {
         months.set(key(at), { ...at, submitted: null, approved: null, approver: null })
@@ -187,7 +187,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
         throw new Error(`timesheet: entry ${e.n}: ${e.member}'s ${e.month} in ${e.circle} was approved on ${m.approved}`)
       }
       if (!m.submitted) {
-        throw new Error(`timesheet: entry ${e.n}: ${e.member}'s ${e.month} in ${e.circle} is not submitted`)
+        throw new Error(`timesheet: entry ${e.n}: the member's ${e.month} in ${e.circle} is not submitted`)
       }
       months.set(key(e), { ...m, approved: e.day, approver: e.approver })
       return { entries, months }

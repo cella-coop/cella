@@ -27,7 +27,7 @@ files a worker's record; the log commits to its name and BLAKE3.
 - `employment_file.files`, on the write: the worker is employed by the coop,
   and the file was uploaded by this write about them, of class `payroll`.
   A record of one who is no worker is refused by the handler before
-  anything is stored, in the guard's words: `no worker <address>`.
+  anything is stored, in the guard's words: `the payload names no worker`.
 - `001-employment-file.sql` registers the power, which the membership
   feat checks.
 

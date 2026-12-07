@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 What a motion decides of a membership: admitting someone invited,

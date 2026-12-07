@@ -48,11 +48,11 @@ CREATE FUNCTION employment_membership.serves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.address IS NULL THEN coalesce(p.member, 'no one') || ' is no worker: an employee applies to join'
+    WHEN w.address IS NULL THEN 'the applicant is no worker: an employee applies to join'
     WHEN w.until IS NOT NULL AND w.until < cella.verdict_date()
-      THEN w.address || '''s contract ended on ' || w.until::text || ': an employee applies to join'
+      THEN 'the applicant''s contract ended on ' || w.until::text || ': an employee applies to join'
     WHEN w.start > cella.verdict_date() - interval '1 year'
-      THEN w.address || ' was hired on ' || w.start::text || ': an employee applies to join after a year''s employment, from '
+      THEN 'the applicant was hired on ' || w.start::text || ': an employee applies to join after a year''s employment, from '
         || (w.start + interval '1 year')::date::text
   END
   FROM (SELECT payload ->> 'member' AS member) p
@@ -67,17 +67,17 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.worker IS DISTINCT FROM cella.actor()
-      THEN cella.actor() || ' may not open ' || coalesce(p.worker, 'no one') || '''s candidacy: only their own, on their application'
-    WHEN w.address IS NULL THEN coalesce(p.worker, 'no one') || ' is no worker: a candidate is one'
-    WHEN m.status IN ('active', 'suspended', 'exited') THEN w.address || ' is ' || m.status || ' as a member: a candidate is not yet one'
+      THEN 'the actor may not open another worker''s candidacy: only their own, on their application'
+    WHEN w.address IS NULL THEN 'the candidate is no worker: a candidate is one'
+    WHEN m.status IN ('active', 'suspended', 'exited') THEN 'the candidate is ' || m.status || ' as a member: a candidate is not yet one'
     WHEN m.applied IS DISTINCT FROM cella.verdict_date()
-      THEN w.address || ' has not applied to join today: a candidacy opens on an application'
+      THEN 'the candidate has not applied to join today: a candidacy opens on an application'
     WHEN c.worker IS NULL OR c.opened IS DISTINCT FROM cella.verdict_date()
-      THEN w.address || '''s candidacy was not opened by this write'
+      THEN 'the candidate''s candidacy was not opened by this write'
     WHEN c."from" IS DISTINCT FROM p."from" OR c."to" IS DISTINCT FROM p."to" OR c.shares IS DISTINCT FROM p.shares
-      THEN w.address || '''s candidacy is not what the write names'
+      THEN 'the candidate''s candidacy is not what the write names'
     WHEN c."from" IS DISTINCT FROM w.start OR c."to" IS DISTINCT FROM cella.verdict_date() - 1
-      THEN w.address || '''s candidacy runs from their hire on ' || w.start::text || ' to the day before they applied'
+      THEN 'the candidate''s candidacy runs from their hire on ' || w.start::text || ' to the day before they applied'
   END
   FROM (
     SELECT payload ->> 'worker' AS worker, (payload ->> 'from')::date AS "from", (payload ->> 'to')::date AS "to",

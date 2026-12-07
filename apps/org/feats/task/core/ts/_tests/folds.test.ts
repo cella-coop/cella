@@ -96,11 +96,11 @@ test('a body with no canonical form is refused by its column', async () => {
   await db.query('ROLLBACK TO SAVEPOINT bad')
 })
 
-test('a save naming a contributor who holds no discuss in the task’s circle is refused, and says who', async () => {
+test('a save naming a contributor who holds no discuss in the task’s circle is refused, counting them and naming no one', async () => {
   const guard = async (contributors: string[]) =>
     (await one<{ why: string | null }>(`SELECT task.contributed($1) AS why`, [{ task: 't-9002', circle: 'ag', snapshot: '', contributors }])).why
   assert.equal(await guard([]), null)
-  assert.match((await guard([sacha])) ?? '', /holds no discuss in ag: sacha@folded\.example; a mandate granting it there/)
+  assert.match((await guard([sacha])) ?? '', /^a body's save names 1 contributor who holds no discuss in ag: a mandate granting it there/)
 })
 
 test('a comment folds posted under its receipt with its mentions; a reply reopens its root, and a resolve resolves or reopens it', async () => {
@@ -136,7 +136,7 @@ test('a reply to a reply, resolving a reply and a mention of no one are refused,
   await db.query(`INSERT INTO task.comment (id, task, author, parent, text, posted) VALUES (9031, 't-9003', $1, NULL, 'For @[nobody@folded.example]', '2041-01-27')`, [sacha])
   assert.match(
     (await posts({ task: 't-9003', comment: 9031, parent: null, text: 'For @[nobody@folded.example]', mentions: ['nobody@folded.example'] })) ?? '',
-    /^@\[nobody@folded\.example\] names no one the coop knows/,
+    /^a mention names no one the coop knows/,
   )
 })
 

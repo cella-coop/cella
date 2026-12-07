@@ -113,15 +113,15 @@ test('a subscription, a withdrawal or a freeze cites a motion that admitted or e
   await move('m-7', 1, { member: 'bo@lanterne.coop' }, 'exclude')
 
   assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'ada@lanterne.coop' }), null)
-  assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'cy@lanterne.coop' }), 'm-6 does not admit cy@lanterne.coop')
-  assert.equal(await guard('account_motion.admits', { motion: 'm-7', member: 'bo@lanterne.coop' }), 'm-7 does not admit bo@lanterne.coop', 'an exclusion admits no one')
+  assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'cy@lanterne.coop' }), 'm-6 does not admit the member the payload names')
+  assert.equal(await guard('account_motion.admits', { motion: 'm-7', member: 'bo@lanterne.coop' }), 'm-7 does not admit the member the payload names', 'an exclusion admits no one')
   assert.equal(await guard('account_motion.admits', { motion: 'm-9', member: 'ada@lanterne.coop' }), 'no motion m-9')
 
   assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'bo@lanterne.coop' }), null)
   assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'bo@lanterne.coop' }), null)
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'cy@lanterne.coop' }), 'm-7 does not exclude cy@lanterne.coop')
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'cy@lanterne.coop' }), 'm-7 does not exclude cy@lanterne.coop')
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-6', holder: 'ada@lanterne.coop' }), 'm-6 does not exclude ada@lanterne.coop', 'an admission excludes no one')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'cy@lanterne.coop' }), 'm-7 does not exclude the member the payload names')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'cy@lanterne.coop' }), 'm-7 does not exclude the member the payload names')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-6', holder: 'ada@lanterne.coop' }), 'm-6 does not exclude the member the payload names', 'an admission excludes no one')
 
   const guards = (await db.query<{ op: string; fn: string }>(
     `SELECT op, fn::text FROM cella.guard WHERE owner = 'account-motion' AND op IN ('account:capital:subscribe', 'account:capital:withdraw', 'account:account:freeze') ORDER BY op`,

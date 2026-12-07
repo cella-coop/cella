@@ -81,7 +81,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not claim an expense for ' || e.member
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not claim ' || e.id || ' for another member: a member claims their own expenses'
     WHEN e.day > cella.verdict_date() THEN 'an expense on ' || e.day::text || ' is in the future'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
@@ -95,7 +95,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not submit ' || e.member || '''s expense'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not submit another member''s expense, ' || e.id || ': a member submits their own'
     WHEN e.status <> 'submitted' OR e.submitted IS DISTINCT FROM cella.verdict_date() THEN e.id || ' was not submitted by this write'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
@@ -113,7 +113,7 @@ BEGIN ATOMIC
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
     WHEN e.status <> x.status OR e.decided IS DISTINCT FROM cella.verdict_date() OR e.decider IS DISTINCT FROM cella.actor()
       THEN e.id || ' was not ' || x.status || ' by this write'
-    WHEN e.decider IS NOT DISTINCT FROM e.member THEN e.member || ' may not decide their own expense'
+    WHEN e.decider IS NOT DISTINCT FROM e.member THEN 'the claimant may not decide their own expense, ' || e.id || ': someone else decides it'
     WHEN x.currency <> e.currency THEN e.id || ' is in ' || e.currency || ', not ' || x.currency
     WHEN x.amount IS DISTINCT FROM expense.total(e) THEN e.id || ' comes to ' || cella.money(expense.total(e), e.currency) || ', not ' || coalesce(cella.money(x.amount, e.currency), 'no amount')
   END

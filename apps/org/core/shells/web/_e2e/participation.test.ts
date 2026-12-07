@@ -194,7 +194,7 @@ test('a message names members and documents there are, is posted by the circle�
   const post = (body: string, actor = camille, page = '/motions/m-2026-011') => shell.act(page, 'post', { body, reply: '' }, actor)
   assert.match(reason(await post('Ask @nadia.')), /@nadia names no one member/)
   assert.match(reason(await post('See [[the-moon]].')), /\[\[the-moon\]\] names no document/)
-  assert.match(reason(await post('From the web circle.', thomas)), /thomas@lanterne.example holds no seat in coordination, so may not post m-2026-011/)
+  assert.match(reason(await post('From the web circle.', thomas)), /the actor holds no seat in coordination, so may not post m-2026-011/)
   assert.match(reason(await post('Too late.', camille, '/motions/m-2026-006')), /m-2026-006 is closed/)
 })
 
@@ -313,7 +313,7 @@ test('Inès corrects the hours she booked too high from the entry\'s page, and t
   // Someone else may not correct her time, though they log their own.
   const other = await shell.act(`/timesheets/${booked.id}`, 'correct', { hours: '0' }, camille)
   assert.equal(other.state, 'refused')
-  assert.match(reason(other), /may not correct ines@lanterne.example's time/)
+  assert.match(reason(other), /the actor may not correct another member's time: only their own/)
   const fixed = await shell.act(`/timesheets/${booked.id}`, 'correct', { hours: '0,5' }, ines)
   assert.equal(fixed.state, 'settled', reason(fixed))
   assert.equal(fixed.op, 'timesheet:entry:correct')
@@ -355,11 +355,11 @@ test('Chloé proposes and discusses a motion in the assembly by her participant 
   // assembly and in Web, not in Marketing.
   const outside = await propose({ circle: 'marketing', title: 'A newsletter', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(thomas))
   assert.equal(outside.state, 'refused')
-  assert.match(reason(outside), /thomas@lanterne.example holds no seat in marketing, so may not propose/)
+  assert.match(reason(outside), /the actor holds no seat in marketing, so may not propose/)
   // Inès, employed and no member, sits in Web: she proposes there by its
   // participant role, and holds none in the assembly.
   settled(await propose({ circle: 'web', title: 'A standing desk', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines)))
   const none = await propose({ circle: 'ag', title: 'A standing desk for everyone', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines))
   assert.equal(none.state, 'refused')
-  assert.match(reason(none), /ines@lanterne.example holds no seat in ag, so may not propose/)
+  assert.match(reason(none), /the actor holds no seat in ag, so may not propose/)
 })

@@ -87,7 +87,7 @@ BEGIN ATOMIC
     WHEN f.uploader IS DISTINCT FROM cella.actor() OR f.uploaded IS DISTINCT FROM cella.verdict_date()
       THEN f.id || ' was not uploaded by this write'
     WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
-    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns ' || coalesce(f.subject, 'no one') || ', not ' || coalesce(x.subject, 'no one')
+    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns another person than the write names: attach a file about the person it names'
     WHEN f.bytes IS NULL THEN f.id || ' holds nothing'
   END
   FROM (SELECT stored.id, stored.class, stored.subject) x
@@ -109,7 +109,7 @@ BEGIN ATOMIC
     WHEN f.uploader IS DISTINCT FROM cella.actor() OR f.uploaded IS DISTINCT FROM cella.verdict_date()
       THEN f.id || ' was not uploaded by this write'
     WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
-    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns ' || coalesce(f.subject, 'no one') || ', not ' || coalesce(x.subject, 'no one')
+    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns another person than the write names: attach a file about the person it names'
     WHEN f.bytes IS NULL THEN f.id || ' holds nothing'
   END
   FROM (SELECT payload ->> 'file' AS id, 'none' AS class, NULL::text AS subject) x

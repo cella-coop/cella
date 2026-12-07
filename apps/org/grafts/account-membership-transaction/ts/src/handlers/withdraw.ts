@@ -68,7 +68,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
         throw refusal('the member holds no capital account')
       }
       if (!lines.length) {
-        throw new Error(`${input.member} holds and owes no capital to withdraw`)
+        throw new Error('the member holds and owes no capital to withdraw')
       }
       posting = { date: rows[0].day, label: `Capital to repay, ${input.member}`, lines }
       const { entry } = await record(tx, posting)

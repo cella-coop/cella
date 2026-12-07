@@ -148,10 +148,10 @@ test('a forged signature, a replayed nonce, a swapped payload and a revoked devi
   assert.match(reason(await post(paying(60_00, 'Supplier: stamps'), relay(julien, signed))), /the signature does not verify/)
 
   const stranger = await post(small, { db: reader(app, hugo), actor: hugo, sign: sign(hugo, undefined, chloe) })
-  assert.match(reason(stranger), /chloe@lanterne\.example's laptop signs for chloe@lanterne\.example, not for hugo@lanterne\.example/)
+  assert.match(reason(stranger), /device [0-9a-f]{16} signs for another person than the actor: sign with a device of the actor's own/)
 
   const old = await vote({ motion: 'm-2026-012', member: hugo, stance: 'consent' }, as(hugo, 'old laptop'))
-  assert.match(reason(old), /hugo@lanterne\.example's old laptop was revoked on 2026-05-12/)
+  assert.match(reason(old), /device [0-9a-f]{16} was revoked on 2026-05-12: sign with a current device/)
   assert.equal(await head(), before)
 
   const first = await post(small, relay(julien, signed))
@@ -166,7 +166,7 @@ test('a member votes only on a motion whose roll holds them, and only for themse
   const before = await head()
   const off = await vote({ motion: 'm-2026-011', member: chloe, stance: 'consent' }, as(chloe))
   assert.equal(off.state, 'refused')
-  assert.match(reason(off), /chloe@lanterne\.example is not on the roll of m-2026-011/)
+  assert.match(reason(off), /the member is not on the roll of m-2026-011/)
   assert.equal(await head(), before)
 
   const on = await vote({ motion: 'm-2026-012', member: chloe, stance: 'consent' }, as(chloe))
@@ -178,7 +178,7 @@ test('a member votes only on a motion whose roll holds them, and only for themse
   const between = await head()
   const forOther = await vote({ motion: 'm-2026-012', member: chloe, stance: 'object' }, as(hugo))
   assert.equal(forOther.state, 'refused')
-  assert.match(reason(forOther), /hugo@lanterne\.example may not vote for chloe@lanterne\.example/)
+  assert.match(reason(forOther), /the actor may not vote for another member: a stance is the voter's own/)
   assert.equal(await head(), between)
   const stances = await all(`SELECT FROM motion.vote WHERE motion = 'm-2026-012' AND member = $1 AND stance = 'object'`, [chloe])
   assert.equal(stances.length, 0)
@@ -189,7 +189,7 @@ test('a person edits their own profile, and no one else\'s', async () => {
   assert.deepEqual(own.state === 'settled' && own.value, { person: hugo, fields: ['name'] })
   const other = await profile({ person: chloe, name: 'Chloé M.' }, as(hugo))
   assert.equal(other.state, 'refused')
-  assert.match(reason(other), /hugo@lanterne\.example may not edit chloe@lanterne\.example's profile/)
+  assert.match(reason(other), /the actor may not edit another person's profile: only their own/)
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })
 
@@ -244,9 +244,9 @@ test('an enrolment signed by another member\'s device is refused', async () => {
   const before = await head()
   const stray = await generate(chloe)
   const forOther = await enrol({ address: chloe, label: 'tablet', key: stray.key }, as(hugo))
-  assert.match(reason(forOther), /hugo@lanterne\.example may not enrol a device for chloe@lanterne\.example/)
+  assert.match(reason(forOther), /the actor may not enrol a device for another person: only for themselves/)
   const borrowed = await enrol({ address: chloe, label: 'tablet', key: stray.key }, { db: reader(app, chloe), actor: chloe, sign: sign(chloe, undefined, hugo) })
-  assert.match(reason(borrowed), /hugo@lanterne\.example's laptop signs for hugo@lanterne\.example, not for chloe@lanterne\.example/)
+  assert.match(reason(borrowed), /device [0-9a-f]{16} signs for another person than the actor: sign with a device of the actor's own/)
   assert.equal(await head(), before)
   assert.equal((await all('SELECT FROM person.device WHERE key = decode($1, \'hex\')', [stray.key])).length, 0)
 })
@@ -255,14 +255,14 @@ test('Chloé revokes her phone from her laptop, and the phone signs nothing afte
   const revoked = await revoke({ key: phone.key }, as(chloe))
   assert.equal(revoked.state, 'settled')
   const late = await vote({ motion: 'm-2026-012', member: chloe, stance: 'consent' }, { db: reader(app, chloe), actor: chloe, sign: signer(scope, chloe, phone) })
-  assert.match(reason(late), /chloe@lanterne\.example's phone was revoked on 2026-10-24/)
+  assert.match(reason(late), /device [0-9a-f]{16} was revoked on 2026-10-24: sign with a current device/)
 })
 
 test('a closed motion\'s outcome stays fixed when a member is suspended after', async () => {
   await on('2026-11-09')
   const before = await head()
   const outsider = await close({ motion: 'm-2026-011' }, as(chloe))
-  assert.match(reason(outsider), /chloe@lanterne\.example holds no seat in coordination, so may not close m-2026-011/)
+  assert.match(reason(outsider), /the actor holds no seat in coordination, so may not close m-2026-011/)
   assert.equal(await head(), before)
   const closed = await close({ motion: 'm-2026-011' }, as(camille))
   assert.equal(closed.state, 'settled')

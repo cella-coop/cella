@@ -157,7 +157,7 @@ BEGIN ATOMIC
     WHEN p.state IN ('adopted', 'withdrawn') THEN proposal.final_flaw(p.id)
     WHEN proposal.author_flaw(p.id) IS NOT NULL THEN proposal.author_flaw(p.id)
     WHEN q.address IS NULL
-      THEN '@[' || coalesce(x.person, '') || '] names no one the coop knows: add someone the picker offers'
+      THEN 'the person named is no one the coop knows: add someone the picker offers'
     WHEN x.joined IS NULL THEN 'the person named is an author of ' || p.id || ' already'
     WHEN a.joined IS DISTINCT FROM cella.verdict_date()
       THEN 'an author of ' || p.id || ' was added otherwise than its payload names'

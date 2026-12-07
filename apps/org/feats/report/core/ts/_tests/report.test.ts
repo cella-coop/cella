@@ -80,7 +80,7 @@ test('a member saves a custom report as their own on the verdict date, and saves
 test('another member\'s report, a built-in one and one reading no view are refused', async () => {
   const theirs = await write(as(sofia), saving({ ...budgets, title: 'Mine now' }, sofia))
   assert.equal(theirs.state, 'refused')
-  assert.match(theirs.state === 'refused' ? theirs.reason : '', /budgets-by-circle is camille@test\.example's report, not sofia@test\.example's/)
+  assert.match(theirs.state === 'refused' ? theirs.reason : '', /^budgets-by-circle is another member's report, not the actor's: save it under another id$/)
   assert.equal((await report(db, budgets.id))?.title, 'Budgets by circle')
   const builtin = await write(as(sofia), saving({ ...budgets, id: 'margins' }, sofia))
   assert.equal(builtin.state, 'refused')

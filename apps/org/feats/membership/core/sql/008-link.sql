@@ -26,7 +26,7 @@ CREATE OR REPLACE FUNCTION membership.carries(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.link IS NOT NULL AND l.member IS DISTINCT FROM p.member THEN coalesce(p.member, 'no one') || '''s invitation carries no link its payload names'
+    WHEN p.link IS NOT NULL AND l.member IS DISTINCT FROM p.member THEN 'the invitation carries no link its payload names'
     WHEN p.link IS NOT NULL AND l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link) p
@@ -39,9 +39,9 @@ CREATE FUNCTION membership.links(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no one invited is ' || coalesce(p.member, 'named')
-    WHEN m.status <> 'invited' THEN m.address || ' is ' || m.status
-    WHEN i.member IS NOT NULL THEN m.address || ' has taken up their invitation'
+    WHEN m.address IS NULL THEN 'the write names no one invited'
+    WHEN m.status <> 'invited' THEN 'the member is ' || m.status
+    WHEN i.member IS NOT NULL THEN 'the member has taken up their invitation already'
     WHEN l.member IS DISTINCT FROM p.member OR l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link) p
@@ -57,12 +57,12 @@ CREATE FUNCTION membership.accepts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN cella.actor() IS DISTINCT FROM p.member THEN 'an invitation is taken up by whom it invites, not ' || cella.actor()
-    WHEN m.status IS DISTINCT FROM 'invited' THEN coalesce(p.member, 'no one') || ' is not invited'
+    WHEN cella.actor() IS DISTINCT FROM p.member THEN 'an invitation is taken up by whom it invites, not by the actor'
+    WHEN m.status IS DISTINCT FROM 'invited' THEN 'the member named is not invited'
     WHEN l.member IS DISTINCT FROM p.member
-      THEN 'the link is not ' || p.member || '''s'
+      THEN 'the link is not the invited member''s'
     WHEN i.accepted IS DISTINCT FROM cella.verdict_date() OR encode(i.key, 'hex') IS DISTINCT FROM p.key
-      THEN p.member || '''s invitation was not taken up by this write'
+      THEN 'the invitation was not taken up by this write'
     WHEN encode(cella.device(), 'hex') IS DISTINCT FROM p.key THEN 'an invitation is taken up by the device it enrols'
     WHEN d.address IS DISTINCT FROM p.member OR d.enrolled_by IS NOT NULL OR d.enrolled IS DISTINCT FROM cella.verdict_date()
       THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
@@ -93,7 +93,7 @@ DROP FUNCTION membership.enrol();
 CREATE FUNCTION membership.signs() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (SELECT FROM person.device d WHERE d.address = NEW.address AND d.revoked IS NULL) THEN
-    RAISE EXCEPTION '% holds no device to sign with: they take up their invitation first', NEW.address
+    RAISE EXCEPTION 'the member holds no device to sign with: they take up their invitation first'
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NULL;

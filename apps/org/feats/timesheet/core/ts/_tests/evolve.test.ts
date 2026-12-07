@@ -111,8 +111,8 @@ test('a log folded by the SQL folds and replayed by evolve gives the same entrie
 test('evolve refuses an entry into an approved month and an approval of a month not submitted, as the triggers refuse them', async () => {
   const late = log(9, '990004', sacha, '2041-01-28', 'b1')
   const early = period(9, 'approve', sacha, camille, '2041-01', '2041-02-04')
-  assert.throws(() => replay([...fixture(), late]), /sacha@evolved\.example's 2041-01 in .* was approved on 2041-02-03: it takes no new entries/)
-  assert.throws(() => replay([...fixture(), early]), /camille@evolved\.example's 2041-01 in .* is not submitted/)
+  assert.throws(() => replay([...fixture(), late]), /the member's 2041-01 in .* was approved on 2041-02-03: it takes no new entries/)
+  assert.throws(() => replay([...fixture(), early]), /the member's 2041-01 in .* is not submitted/)
   for (const [e, refusal] of [[late, /was approved on 2041-02-03: it takes no new entries/], [early, /is not submitted/]] as const) {
     await db.query('SAVEPOINT refused')
     await assert.rejects(fold([e]), refusal)

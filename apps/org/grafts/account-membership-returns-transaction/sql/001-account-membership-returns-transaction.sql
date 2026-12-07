@@ -58,12 +58,12 @@ CREATE FUNCTION account_membership_returns_transaction.employs(payload jsonb) RE
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN s.worker IS NULL THEN coalesce(x.member, 'no one') || '''s part of ' || coalesce(x.distribution, 'no distribution') || ' buys no shares'
-    WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited ' || x.member || ' no shares of ' || x.distribution
+    WHEN s.worker IS NULL THEN 'the member''s part of ' || coalesce(x.distribution, 'no distribution') || ' buys no shares'
+    WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited the member no shares of ' || x.distribution
     WHEN c.shares IS DISTINCT FROM s.shares OR cella.minor(c.amount)::numeric IS DISTINCT FROM s.capital::numeric OR c.until IS DISTINCT FROM s.until
-      THEN x.distribution || ' does not employ in shares what its terms give ' || x.member
+      THEN x.distribution || ' does not employ in shares what its terms give the member'
     WHEN a.code IS NULL OR a.holder IS DISTINCT FROM x.member OR a.parent IS DISTINCT FROM account.code('paid-capital') OR a.frozen IS DISTINCT FROM FALSE
-      THEN c.account || ' is no open capital account of ' || x.member
+      THEN c.account || ' is no open capital account of the member''s'
     WHEN EXISTS (
       (SELECT transaction.code('work-share') AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
@@ -74,7 +74,7 @@ BEGIN ATOMIC
       EXCEPT ALL
       (SELECT transaction.code('work-share'), 'debit'::text, cella.minor(c.amount)
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
-    ) THEN x.entry || ' does not post exactly the shares ' || x.member || '''s part buys: ' || transaction.code('work-share') || ' debited and their capital account credited'
+    ) THEN x.entry || ' does not post exactly the shares the member''s part buys: ' || transaction.code('work-share') || ' debited and their capital account credited'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_returns.split s ON s.distribution = x.distribution AND s.worker = x.member AND s.shares > 0

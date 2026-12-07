@@ -74,14 +74,14 @@ test('Inès, seated in Web and no member, votes on its motion and is refused a s
 
   const theirs = await put('ag', 'Close the office on 24 December', 'majority', '2026-11-21', camille)
   const refused = await vote({ motion: theirs, member: ines, stance: 'for' }, as(ines))
-  assert.match(reason(refused), new RegExp(`ines@lanterne\\.example is not on the roll of ${theirs}`))
+  assert.match(reason(refused), new RegExp(`the member is not on the roll of ${theirs}`))
 })
 
 test('a seat above carries no vote below: Camille, seated in the assembly, is on no roll of Web\'s', async () => {
   const d = await put('web', 'Adopt the component library', 'majority', '2026-11-21', yusuf)
   assert.ok(!(await roll(d)).some((r) => r.member === camille))
   const refused = await vote({ motion: d, member: camille, stance: 'for' }, as(camille))
-  assert.match(reason(refused), new RegExp(`camille@lanterne\\.example is not on the roll of ${d}`))
+  assert.match(reason(refused), new RegExp(`the member is not on the roll of ${d}`))
 })
 
 test('a procedure giving the lead a veto refuses a motion the lead vetoes though the majority is for it', async () => {

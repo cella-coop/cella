@@ -14,14 +14,14 @@ SELECT circle_person.register_owning('task:body:save', 'task.owning(jsonb)', 'ta
 -- last save holds `discuss` in the task's circle on the verdict date, as
 -- core body's session asks of each at every update; the saver's own power
 -- is circle-person's guard's, over the task's own circle. Refused,
--- it names who does not and what would let them. A save naming no record there is
+-- it counts those who do not, never who, and what would let them. A save naming no record there is
 -- has no owning circle, so this guard yields no reason on it:
 -- circle-person's `empowered` refuses it as concerning no record.
 CREATE FUNCTION task.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || task.owning(contributed.payload) || ': '
-      || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
+  SELECT 'a body''s save names ' || count(*) || CASE count(*) WHEN 1 THEN ' contributor who holds' ELSE ' contributors who hold' END || ' no discuss in ' || task.owning(contributed.payload)
+      || ': a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
   WHERE NOT circle_person.may(c, 'discuss', NULL, task.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;

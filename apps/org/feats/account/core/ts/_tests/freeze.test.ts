@@ -75,5 +75,5 @@ test('a freeze naming another circle than its accounts\' is refused', async () =
 
 test('a holder who holds no account is refused before any payload; one whose accounts are frozen, by the guard', async () => {
   assert.equal(reason(await freeze({ holder: 'noa@test.example' }, as)), 'the holder holds no account to freeze')
-  assert.equal(reason(await freeze({ holder: ana }, as)), 'the freeze names other accounts than those ana@test.example holds')
+  assert.equal(reason(await freeze({ holder: ana }, as)), "the freeze names other accounts than the holder's: name every account they hold")
 })

@@ -50,14 +50,14 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'seat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
-    ) THEN d.id || ' does not seat ' || s.member || ' in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN d.id || ' does not seat the member in ' || s.circle || coalesce(' as ' || s.role, '')
     WHEN NOT EXISTS (SELECT FROM membership.member m WHERE m.address = s.member AND m.status = 'active')
-      THEN s.member || ' is not an active member'
+      THEN 'the member is not an active member'
     WHEN EXISTS (
       SELECT FROM circle.seat o
       WHERE o.id <> s.id AND o.circle = s.circle AND o.member = s.member AND o.role IS NOT DISTINCT FROM s.role
         AND (o.until IS NULL OR o.until > cella.verdict_date())
-    ) THEN s.member || ' already sits in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN 'the member already sits in ' || s.circle || coalesce(' as ' || s.role, '')
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat
@@ -70,13 +70,13 @@ CREATE FUNCTION membership_motion.unseats(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.member, 'of no one') || ' holds in ' || coalesce(p.circle, 'no circle')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat of the member''s is held in ' || coalesce(p.circle, 'no circle')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'unseat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
-    ) THEN d.id || ' does not end ' || s.member || '''s seat in ' || s.circle
+    ) THEN d.id || ' does not end the member''s seat in ' || s.circle
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'circle' AS circle,
                payload ->> 'member' AS member, payload ->> 'motion' AS motion) p

@@ -77,9 +77,9 @@ CREATE FUNCTION account_membership_transaction.pays(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.member IS NULL THEN coalesce(x.member, 'no one') || ' has no subscription to pay'
+    WHEN c.member IS NULL THEN 'the member has no subscription to pay'
     WHEN c.unpaid < 0
-      THEN 'a payment of ' || x.amount || ' cents exceeds what ' || x.member || ' owes on their subscription, '
+      THEN 'a payment of ' || x.amount || ' cents exceeds what the member owes on their subscription, '
         || (c.unpaid + x.amount) || ' cents'
     WHEN NOT EXISTS (
       SELECT FROM account_membership_transaction.paid d
@@ -92,8 +92,8 @@ BEGIN ATOMIC
       (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
       EXCEPT ALL
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, x.amount) p)
-    ) THEN coalesce(x.entry, 'the entry') || ' is not a payment of ' || x.amount || ' cents on ' || x.member
-      || '''s subscription: ' || transaction.code('bank') || ' debited and ' || transaction.code('capital-called') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || c.account || ' credited, nothing else'
+    ) THEN coalesce(x.entry, 'the entry') || ' is not a payment of ' || x.amount || ' cents on the member''s subscription: '
+      || transaction.code('bank') || ' debited and ' || transaction.code('capital-called') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || c.account || ' credited, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'amount')::bigint AS amount, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member;
@@ -118,7 +118,7 @@ CREATE TABLE account_membership_transaction.repayment (
 CREATE FUNCTION account_membership_transaction.stays_repaid() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.paid IS NOT NULL THEN
-    RAISE EXCEPTION '%''s repayment % was paid on %', OLD.member, OLD.n, OLD.paid
+    RAISE EXCEPTION 'the member''s repayment % was paid on %', OLD.n, OLD.paid
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN coalesce(NEW, OLD);
@@ -135,17 +135,17 @@ CREATE FUNCTION account_membership_transaction.repays(payload jsonb) RETURNS tex
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.member IS NULL THEN coalesce(x.member, 'no one') || ' has no repayment ' || coalesce(x.n::text, '')
+    WHEN r.member IS NULL THEN 'the member has no repayment ' || coalesce(x.n::text, 'named')
     WHEN r.entry IS DISTINCT FROM x.entry
-      THEN x.member || '''s repayment ' || x.n || ' was paid on ' || coalesce(r.paid::text, 'another day') || ' by ' || coalesce(r.entry, 'another write')
-    WHEN r.due > cella.verdict_date() THEN x.member || '''s repayment ' || x.n || ' falls due on ' || r.due
+      THEN 'the member''s repayment ' || x.n || ' was paid on ' || coalesce(r.paid::text, 'another day') || ' by ' || coalesce(r.entry, 'another write')
+    WHEN r.due > cella.verdict_date() THEN 'the member''s repayment ' || x.n || ' falls due on ' || r.due
     WHEN EXISTS (SELECT FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.n < x.n AND e.paid IS NULL)
-      THEN x.member || '''s repayment ' || (SELECT min(e.n) FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL) || ' comes first'
+      THEN 'the member''s repayment ' || (SELECT min(e.n) FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL) || ' comes first'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('capital-repayable') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(r.amount))
       FROM transaction.line l WHERE l.entry = x.entry
-    ) THEN coalesce(x.entry, 'the entry') || ' is not ' || x.member || '''s repayment ' || x.n || ' of ' || cella.minor(r.amount)
+    ) THEN coalesce(x.entry, 'the entry') || ' is not the member''s repayment ' || x.n || ' of ' || cella.minor(r.amount)
       || ' cents: ' || transaction.code('capital-repayable') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'n')::integer AS n, payload ->> 'entry' AS entry) x
@@ -256,25 +256,25 @@ CREATE FUNCTION account_membership_transaction.withdraws(payload jsonb) RETURNS 
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN coalesce(x.member, 'no one') || ' is no member'
-    WHEN m.status <> 'exited' THEN m.address || ' is ' || m.status || ': only the capital of a member who left is withdrawn'
+    WHEN m.address IS NULL THEN 'the payload names no member'
+    WHEN m.status <> 'exited' THEN 'the member is ' || m.status || ': only the capital of a member who left is withdrawn'
     WHEN cella.action() = 'account:own:withdraw' AND m.exit IS DISTINCT FROM 'withdrew'
       THEN 'the member left by exclusion, not by their own withdrawal: their capital is withdrawn by account:capital:withdraw, citing the motion that excluded them'
     WHEN t.id IS NULL THEN 'no terms govern an exit on ' || m.exited
-    WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry THEN coalesce(x.entry, 'the entry') || ' is not ' || m.address || '''s withdrawal'
+    WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry THEN coalesce(x.entry, 'the entry') || ' is not the member''s withdrawal'
     WHEN EXISTS (
       SELECT FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital') AND coalesce((
         SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END) FROM transaction.line l WHERE l.account = a.code
       ), 0) <> 0
-    ) THEN m.address || '''s capital accounts still hold capital after ' || x.entry
+    ) THEN 'the member''s capital accounts still hold capital after ' || x.entry
     WHEN c.unpaid NOT IN (0)
-      THEN 'what ' || m.address || ' had not paid of their subscription is not cancelled'
+      THEN 'what the member had not paid of their subscription is not cancelled'
     WHEN e.other OR e.cancelled IS DISTINCT FROM coalesce(cella.minor(s.cancelled), 0) OR e.uncalled IS DISTINCT FROM e.cancelled
-      THEN x.entry || ' is not ' || m.address || '''s withdrawal: their capital accounts debited and ' || transaction.code('capital-repayable') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || transaction.code('capital-called') || ' credited by what is cancelled, nothing else'
+      THEN x.entry || ' is not the member''s withdrawal: their capital accounts debited and ' || transaction.code('capital-repayable') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || transaction.code('capital-called') || ' credited by what is cancelled, nothing else'
     WHEN e.owed > 0 AND (
       (SELECT count(*) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> t.repayments
       OR (SELECT sum(cella.minor(r.amount)) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> e.owed
-    ) THEN 'the repayments drawn up for ' || m.address || ' are not the ' || t.repayments || ' adding up to the ' || e.owed || ' cents ' || x.entry || ' owes them'
+    ) THEN 'the repayments drawn up for the member are not the ' || t.repayments || ' adding up to the ' || e.owed || ' cents ' || x.entry || ' owes them'
     WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')) > 1
       THEN 'the member''s capital accounts are in '
         || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital'))

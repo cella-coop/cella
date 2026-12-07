@@ -27,7 +27,7 @@ DECLARE
   priced char(3);
 BEGIN
   IF NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.member AND m.status = 'active') THEN
-    RAISE EXCEPTION '% is no active member', NEW.member USING ERRCODE = 'triggered_action_exception';
+    RAISE EXCEPTION 'a crew member named is no active member: a project''s crew is of active members' USING ERRCODE = 'triggered_action_exception';
   END IF;
   SELECT cella.minor(p.budget), p.archived, p.currency INTO budget, archived, priced FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
   IF NOT FOUND THEN

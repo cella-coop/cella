@@ -7,11 +7,11 @@ CREATE FUNCTION employment_payslip.whose() RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
   IF TG_TABLE_NAME = 'salary' THEN
     IF NOT EXISTS (SELECT FROM employment.worker w WHERE w.address = NEW.member) THEN
-      RAISE EXCEPTION '% is no worker: a salary is one''s', NEW.member
+      RAISE EXCEPTION 'the member is no worker: a salary is one''s'
         USING ERRCODE = 'triggered_action_exception';
     END IF;
   ELSIF NOT employment.employed_in(NEW.member, NEW.month) THEN
-    RAISE EXCEPTION '% is employed in no day of %: a payslip is a worker''s for a month they worked', NEW.member, NEW.month
+    RAISE EXCEPTION 'the member is employed in no day of %: a payslip is a worker''s for a month they worked', NEW.month
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

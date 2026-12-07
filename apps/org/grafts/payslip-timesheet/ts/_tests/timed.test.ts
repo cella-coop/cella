@@ -49,17 +49,17 @@ test('only the app\'s core, the feats it joins and this graft are migrated', asy
 
 test('a run waits for every member\'s month to be approved, in every circle they worked for', async () => {
   const first = [root, 'web'].sort()[0]
-  assert.equal(await timed(), `${lea}'s 2026-10 in ${first} is open, not approved: the run waits for it`)
+  assert.equal(await timed(), `a member's 2026-10 in ${first} is open, not approved: the run waits for it`)
   await db.query(`UPDATE timesheet.period SET submitted = '2026-10-31' WHERE month = '2026-10'`)
   await db.query(`UPDATE timesheet.period SET approved = '2026-11-02', approver = $2 WHERE member = $1 AND circle = $3`, [lea, thomas, root])
-  assert.equal(await timed(), `${lea}'s 2026-10 in web is submitted, not approved: the run waits for it`)
+  assert.equal(await timed(), `a member's 2026-10 in web is submitted, not approved: the run waits for it`)
   await db.query(`UPDATE timesheet.period SET approved = '2026-11-02', approver = $2 WHERE member = $1 AND circle = 'web'`, [lea, thomas])
-  assert.equal(await timed(), `${thomas}'s 2026-10 in ${root} is submitted, not approved: the run waits for it`)
+  assert.equal(await timed(), `a member's 2026-10 in ${root} is submitted, not approved: the run waits for it`)
   await db.query(`UPDATE timesheet.period SET approved = '2026-11-02', approver = $2 WHERE member = $1`, [thomas, lea])
 })
 
 test('once approved, each payslip holds its member\'s minutes, summed over their circles', async () => {
-  assert.equal(await timed(), `${lea}'s payslip for 2026-10 does not hold the minutes of their approved months`)
+  assert.equal(await timed(), `a member's payslip for 2026-10 does not hold the minutes of their approved months`)
   await db.query(`UPDATE payslip.payslip SET minutes = payslip_timesheet.minutes(member, month) WHERE month = '2026-10'`)
   assert.equal(await timed(), null)
   const { rows } = await db.query(`SELECT member, minutes FROM payslip.payslip ORDER BY member`)

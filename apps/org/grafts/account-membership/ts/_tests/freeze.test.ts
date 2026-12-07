@@ -44,8 +44,8 @@ test('only the app\'s core and the feats it joins are migrated', async () => {
 })
 
 test('the capital of a member still active is not frozen', async () => {
-  assert.match((await guard('account_membership.freezes', { holder: hugo, accounts: ['101301'] })) ?? '', /hugo@lanterne.example is active: only the capital of a member who left is frozen/)
-  assert.match((await guard('account_membership.freezes', { holder: 'no@lanterne.example', accounts: [] })) ?? '', /no@lanterne.example is no member/)
+  assert.match((await guard('account_membership.freezes', { holder: hugo, accounts: ['101301'] })) ?? '', /the holder is active: only the capital of a member who left is frozen/)
+  assert.match((await guard('account_membership.freezes', { holder: 'no@lanterne.example', accounts: [] })) ?? '', /the holder is no member/)
 })
 
 test('no trigger freezes an exit: Hugo left, and his account stays open until the freeze', async () => {
@@ -61,8 +61,8 @@ test('the freeze that follows freezes every account he holds and no other, for g
   const { circle } = await one<{ circle: string }>('SELECT circle FROM account.account WHERE code = $1', ['101301'])
   assert.equal(await guard('account.freezes', { holder: hugo, accounts, circle }), null)
   assert.equal(await guard('account_membership.freezes', { holder: hugo, accounts }), null)
-  assert.match((await guard('account.freezes', { holder: hugo, accounts: ['101301', '101302'] })) ?? '', /the freeze names other accounts than those hugo@lanterne.example holds/)
-  assert.match((await guard('account.freezes', { holder: lea, accounts: [] })) ?? '', /101302, held by lea@lanterne.example, is not frozen/)
+  assert.match((await guard('account.freezes', { holder: hugo, accounts: ['101301', '101302'] })) ?? '', /the freeze names other accounts than the holder's: name every account they hold/)
+  assert.match((await guard('account.freezes', { holder: lea, accounts: [] })) ?? '', /^101302, the holder's, is not frozen$/)
   await db.query('COMMIT')
   assert.equal(await frozen('101301'), true)
   assert.equal(await frozen('101302'), false, 'Léa\'s stays open')

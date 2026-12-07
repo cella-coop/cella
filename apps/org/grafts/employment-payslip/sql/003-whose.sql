@@ -17,17 +17,17 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.why FROM (
     SELECT 1 AS k, s.member,
-           s.member || '''s salary from ' || s."from" ||
+           'a worker''s salary in ' || s.circle || ' from ' || s."from" ||
            coalesce(' ends on ' || s.until || ', after their last day, ', ' has no end, though their last day is ') || w.until ||
            ': a salary ends when its worker leaves' AS why
-    FROM (SELECT DISTINCT ON (y.member) y.member, y."from", y.until FROM payslip.salary y ORDER BY y.member, y."from" DESC) s
+    FROM (SELECT DISTINCT ON (y.member) y.member, y.circle, y."from", y.until FROM payslip.salary y ORDER BY y.member, y."from" DESC) s
     JOIN employment.worker w ON w.address = s.member
     WHERE w.until IS NOT NULL AND (s.until IS NULL OR s.until > w.until)
     UNION ALL
     SELECT 2, p.member, CASE
       WHEN NOT EXISTS (SELECT FROM employment.worker w WHERE w.address = p.member)
-        THEN p.member || ' is no worker: a payslip is one''s'
-      ELSE p.member || ' is employed in no day of ' || p.month || ': a payslip is a worker''s for a month they worked'
+        THEN 'a payslip of ' || p.month || ' in ' || p.circle || ' is of no worker: a payslip is one''s'
+      ELSE 'a payslip of ' || p.month || ' in ' || p.circle || ' is of a worker employed in no day of it: a payslip is a worker''s for a month they worked'
     END
     FROM payslip.payslip p
     WHERE p.month = payload ->> 'month' AND NOT employment.employed_in(p.member, p.month)

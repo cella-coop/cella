@@ -21,15 +21,15 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'seat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
-    ) THEN d.id || ' does not seat ' || s.member || ' in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN d.id || ' does not seat the member in ' || s.circle || coalesce(' as ' || s.role, '')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT circle_person.counts(s.member, s.circle, cella.verdict_date())
-      THEN s.member || ' may not sit in ' || s.circle || ': '
+      THEN 'the member may not sit in ' || s.circle || ': '
         || circle_person.unseated(s.member, s.circle, cella.verdict_date())
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND EXISTS (
       SELECT FROM circle.seat o
       WHERE o.id <> s.id AND o.circle = s.circle AND o.member = s.member AND o.role IS NOT DISTINCT FROM s.role
         AND (o.until IS NULL OR o.until > cella.verdict_date())
-    ) THEN s.member || ' already sits in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN 'the member already sits in ' || s.circle || coalesce(' as ' || s.role, '')
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat
@@ -48,7 +48,7 @@ BEGIN ATOMIC
     SELECT CASE
       WHEN c.id IS NULL AND NOT g.made THEN 'no circle ' || coalesce(g.circle, 'is named')
       WHEN g.kind = 'seat' AND NOT circle_person.counts(g.member, g.circle, cella.verdict_date())
-        THEN coalesce(g.member, 'no one') || ' may not sit in ' || g.circle || ': '
+        THEN 'the member may not sit in ' || g.circle || ': '
           || circle_person.unseated(g.member, g.circle, cella.verdict_date())
       WHEN g.kind = 'seat' AND g.role IS NOT NULL AND NOT g.role_made
         AND NOT EXISTS (SELECT FROM circle.role x WHERE x.id = g.role AND x.circle IN (g.circle, '*'))
@@ -56,7 +56,7 @@ BEGIN ATOMIC
       WHEN g.kind = 'unseat' AND NOT EXISTS (
         SELECT FROM circle.seat o
         WHERE o.circle = g.circle AND o.member = g.member AND o.role IS NOT DISTINCT FROM g.role AND o.until IS NULL
-      ) THEN coalesce(g.member, 'no one') || ' holds no such seat in ' || g.circle
+      ) THEN 'the member holds no such seat in ' || g.circle
       WHEN NOT motion.decides(d.circle, g.circle) AND NOT g.made
         THEN d.circle || ' may not decide who sits in ' || g.circle
     END AS r

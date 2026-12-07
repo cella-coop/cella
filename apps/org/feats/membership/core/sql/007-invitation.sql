@@ -18,8 +18,8 @@ CREATE FUNCTION membership.carries(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.member IS NULL THEN coalesce(p.member, 'no one') || ' is invited with no first device'
-    WHEN encode(i.key, 'hex') IS DISTINCT FROM p.key THEN p.member || '''s invitation carries another key than its payload names'
+    WHEN i.member IS NULL THEN 'the member is invited with no first device'
+    WHEN encode(i.key, 'hex') IS DISTINCT FROM p.key THEN 'the invitation carries another key than its payload names'
     WHEN EXISTS (SELECT FROM person.device d WHERE d.key = i.key)
       THEN 'device ' || left(p.key, 16) || ' is enrolled already'
   END
@@ -43,7 +43,7 @@ BEGIN
   FROM membership.invitation i
   WHERE i.member = NEW.address;
   IF NOT FOUND AND NOT EXISTS (SELECT FROM person.device d WHERE d.address = NEW.address AND d.revoked IS NULL) THEN
-    RAISE EXCEPTION '% has no first device: an invitation carries one', NEW.address
+    RAISE EXCEPTION 'the member invited has no first device: an invitation carries one'
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NULL;

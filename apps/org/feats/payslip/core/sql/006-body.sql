@@ -28,15 +28,15 @@ SELECT circle_person.register_owning('payslip:body:save', 'payslip.owning(jsonb)
 
 -- payslip:body:save: every person its entry names as a contributor since the last
 -- save holds `discuss` in the record's circle on the verdict date, as
--- core body's session asks of each at every update. Refused, it names
--- who does not and what would let them. A save naming no record there is
+-- core body's session asks of each at every update. Refused, it counts
+-- those who do not, never who, and what would let them. A save naming no record there is
 -- has no owning circle, so this guard yields no reason on it:
 -- circle-person's `empowered` refuses it as concerning no record.
 CREATE FUNCTION payslip.contributed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'a body''s save names a contributor who holds no discuss in ' || payslip.owning(contributed.payload) || ': '
-      || string_agg(c, ', ' ORDER BY c) || '; a mandate granting it there, or saving without their edits, would allow it'
+  SELECT 'a body''s save names ' || count(*) || CASE count(*) WHEN 1 THEN ' contributor who holds' ELSE ' contributors who hold' END || ' no discuss in ' || payslip.owning(contributed.payload)
+      || ': a mandate granting it there, or saving without their edits, would allow it'
   FROM jsonb_array_elements_text(coalesce(contributed.payload -> 'contributors', '[]')) c
   WHERE NOT circle_person.may(c, 'discuss', NULL, payslip.owning(contributed.payload), cella.verdict_date())
   HAVING count(*) > 0;
@@ -65,7 +65,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('payslip:body:save', 'payslip.ba
 -- transaction sees, so that `discuss` in its circle alone saves no body
 -- its holder cannot read: its member, a mandate covering its circle for
 -- a power that reads pay, or a power or graft that reaches its
--- member's. A write's transaction reads as its actor. Refused, it names
+-- member's. A write's transaction reads as its actor. Refused, it counts
 -- the circle and what would let them.
 CREATE FUNCTION payslip.legible(payload jsonb) RETURNS text
 LANGUAGE sql STABLE

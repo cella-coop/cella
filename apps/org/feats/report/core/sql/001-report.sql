@@ -65,7 +65,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NOT NULL THEN d.id || ' is a report the feat draws itself, saved by no one'
     WHEN r.id IS NULL THEN 'no report ' || coalesce(x.id, 'is named')
-    WHEN r.owner IS DISTINCT FROM cella.actor() THEN r.id || ' is ' || r.owner || '''s report, not ' || coalesce(cella.actor(), 'no one') || '''s'
+    WHEN r.owner IS DISTINCT FROM cella.actor() THEN r.id || ' is another member''s report, not the actor''s: save it under another id'
     WHEN r.saved IS DISTINCT FROM cella.verdict_date() THEN r.id || ' was not saved by this write'
     WHEN json_typeof(r.definition -> 'from') IS DISTINCT FROM 'object' THEN r.id || ' reads no view'
     WHEN (r.definition -> 'from')::jsonb = '{}'::jsonb THEN r.id || ' reads no view'

@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 The work share employed in the associates' capital: once a year's

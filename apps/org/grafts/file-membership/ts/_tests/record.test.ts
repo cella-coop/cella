@@ -54,7 +54,7 @@ test('a member files a record of their own, committed to in the log', async () =
 })
 
 test('never a record of someone else, nor once they have left', async () => {
-  assert.match(reason(await attach({ member: paul, file: form(paul) }, as(camille))), /camille@lanterne.example may not file a record of paul@lanterne.example/)
+  assert.match(reason(await attach({ member: paul, file: form(paul) }, as(camille))), /the actor may not file a record of another member: only of themselves/)
   // One who has left holds no member's right, which core's guard on every
   // power says before this graft's that they have left.
   assert.match(reason(await attach({ member: paul, file: form(paul) }, as(paul))), /the actor holds no mandate for file-record/)

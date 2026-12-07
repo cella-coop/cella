@@ -20,7 +20,7 @@ CREATE FUNCTION motion.own_stance(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.member IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not vote for ' || coalesce(p.member, 'no one')
+    WHEN p.member IS DISTINCT FROM cella.actor() THEN 'the actor may not vote for another member: a stance is the voter''s own'
   END
   FROM (SELECT payload ->> 'member' AS member) p;
 END;

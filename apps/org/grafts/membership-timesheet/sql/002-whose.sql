@@ -18,7 +18,7 @@ CREATE FUNCTION membership_timesheet.whose(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.status IN ('suspended', 'exited') THEN p.member || ' is a member suspended or gone: they log no time'
+    WHEN m.status IN ('suspended', 'exited') THEN 'the member is ' || m.status || ': a member suspended or gone logs no time'
   END
   FROM (SELECT payload ->> 'member' AS member) p
   LEFT JOIN membership.member m ON m.address = p.member;

@@ -13,7 +13,7 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NOT membership.active(NEW.member, cella.verdict_date()) THEN
-    RAISE EXCEPTION '% is no active member: only a member attends', NEW.member
+    RAISE EXCEPTION 'the attendee is no active member: only a member attends'
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

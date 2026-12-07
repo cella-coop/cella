@@ -35,7 +35,7 @@ after(async () => {
 test('a worker logs time on days of their employment, and none after they leave', async () => {
   assert.equal(await whose({ member: ines, day: '2026-10-23' }), null)
   assert.equal(await whose({ member: paul, day: '2025-11-28' }), null)
-  assert.match((await whose({ member: paul, day: '2025-12-01' })) ?? '', /paul@lanterne.example is not employed on 2025-12-01/)
+  assert.match((await whose({ member: paul, day: '2025-12-01' })) ?? '', /the member is not employed on 2025-12-01/)
   // No worker's, a member's: not this graft's to judge.
   assert.equal(await whose({ member: 'nadia@lanterne.example', day: '2026-10-23' }), null)
   await db.query(`INSERT INTO timesheet.entry (member, day, minutes, billable, note) VALUES ($1, '2026-10-23', 420, false, 'Reviews')`, [ines])

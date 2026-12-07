@@ -27,14 +27,14 @@ CREATE FUNCTION contact.erases(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'no contact ' || coalesce(p.contact, 'is named')
+    WHEN c.id IS NULL THEN 'the write names no contact the coop holds'
     WHEN c.kind <> 'person' THEN c.id || ' is a company: its data is not personal'
-    WHEN p.subject IS DISTINCT FROM c.id THEN 'the erasure is not of ' || c.id || '''s contact data'
-    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb THEN 'the erasure is not of ' || c.id || '''s contact data'
+    WHEN p.subject IS DISTINCT FROM c.id THEN 'the erasure is not of the contact''s data: erase the contact''s own contact data'
+    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb THEN 'the erasure is not of the contact''s data: erase the contact''s own contact data'
     WHEN p.details IS DISTINCT FROM c.person
-      THEN 'the erasure is not of the contact details of ' || c.id || '''s core person'
+      THEN 'the erasure is not of its core person''s contact details: erase them with it'
     WHEN p.forgot IS DISTINCT FROM '["contact"]'::jsonb
-      THEN 'the erasure is not of the contact details of ' || c.id || '''s core person'
+      THEN 'the erasure is not of its core person''s contact details: erase them with it'
   END
   FROM (
     SELECT payload ->> 'contact' AS contact,

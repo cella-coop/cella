@@ -39,10 +39,10 @@ export function employing(input: Employ): Write<Credited> {
         [input.distribution, input.member],
       )
       if (credited.length) {
-        throw new Error(`${input.member} was credited the shares of their part of ${input.distribution} already`)
+        throw new Error(`the member was credited the shares of their part of ${input.distribution} already`)
       }
       if (!p || !p.account) {
-        throw new Error(`${input.member}'s part of ${input.distribution} buys no shares`)
+        throw new Error(`the member's part of ${input.distribution} buys no shares`)
       }
       const cents = whole(p.capital)
       posting = {

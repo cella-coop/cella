@@ -22,7 +22,7 @@ CREATE TABLE account_membership.allowance (
 CREATE FUNCTION account_membership.held() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.holder IS NOT NULL AND NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.holder) THEN
-    RAISE EXCEPTION '% is held by %, who is no member', NEW.code, NEW.holder
+    RAISE EXCEPTION '% is held by no member: a capital account is a member''s', NEW.code
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -44,8 +44,8 @@ CREATE FUNCTION account_membership.freezes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN coalesce(p.holder, 'no one') || ' is no member'
-    WHEN m.status <> 'exited' THEN m.address || ' is ' || m.status || ': only the capital of a member who left is frozen'
+    WHEN m.address IS NULL THEN 'the holder is no member'
+    WHEN m.status <> 'exited' THEN 'the holder is ' || m.status || ': only the capital of a member who left is frozen'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
   LEFT JOIN membership.member m ON m.address = p.holder;
@@ -59,8 +59,8 @@ CREATE FUNCTION account_membership.freezes_own(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN coalesce(p.holder, 'no one') || ' is no member'
-    WHEN m.status <> 'exited' THEN m.address || ' is ' || m.status || ': only the capital of a member who left is frozen'
+    WHEN m.address IS NULL THEN 'the holder is no member'
+    WHEN m.status <> 'exited' THEN 'the holder is ' || m.status || ': only the capital of a member who left is frozen'
     WHEN m.exit IS DISTINCT FROM 'withdrew'
       THEN 'the holder left by exclusion, not by their own withdrawal: their capital is frozen by account:account:freeze, citing the motion that excluded them'
   END

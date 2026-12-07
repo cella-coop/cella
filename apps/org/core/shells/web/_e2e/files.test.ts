@@ -87,7 +87,7 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal(mine.state, 'settled', mine.reason)
   const theirs = await shell.upload('/expenses/ex-0001', 'attach', {}, { file: pdf('not mine') }, lea)
   assert.equal(theirs.state, 'refused')
-  assert.match(theirs.reason ?? '', /lea@lanterne.example may not attach a receipt to sofia@lanterne.example's expense/)
+  assert.match(theirs.reason ?? '', /the actor may not attach a receipt to \S+: it is another member's expense/)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
 })
 
@@ -102,7 +102,7 @@ test('whoever hires files a worker\'s records, and a member their own', async ()
   const own = await shell.upload(`/people/${camille}`, 'record', {}, { file: pdf('rib') }, camille)
   assert.equal(own.state, 'settled', own.reason)
   const other = await shell.upload('/people/hugo@lanterne.example', 'record', {}, { file: pdf('rib hugo') }, camille)
-  assert.match(other.reason ?? '', /camille@lanterne.example may not file a record of hugo@lanterne.example/)
+  assert.match(other.reason ?? '', /the actor may not file a record of another member: only of themselves/)
 })
 
 test('Thomas uploads a paper of the coop\'s own, which every member opens', async () => {

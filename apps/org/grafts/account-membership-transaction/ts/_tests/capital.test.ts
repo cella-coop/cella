@@ -150,13 +150,13 @@ test('a payment in moves what it pays from 1012 to her account; beyond what she 
   assert.equal((await one<{ unpaid: string }>('SELECT unpaid FROM account_membership_transaction.called WHERE member = $1', [ines])).unpaid, '60000')
 
   const beyond = await paying(70000)
-  assert.match(beyond.r ?? '', /a payment of 70000 cents exceeds what ines@lanterne.example owes on their subscription, 60000 cents/)
+  assert.match(beyond.r ?? '', /a payment of 70000 cents exceeds what the member owes on their subscription, 60000 cents/)
   await db.query('ROLLBACK')
   const skewed = await paying(10000, [['512', 'debit', 10000], ['101302', 'credit', 10000]])
-  assert.match(skewed.r ?? '', /is not a payment of 10000 cents on ines@lanterne.example's subscription/)
+  assert.match(skewed.r ?? '', /is not a payment of 10000 cents on the member's subscription/)
   await db.query('ROLLBACK')
   const none = (await one<{ r: string }>('SELECT account_membership_transaction.pays($1) AS r', [{ member: hugo, amount: commitment, entry: 'je-9999' }])).r
-  assert.match(none, /hugo@lanterne.example has no subscription to pay/)
+  assert.match(none, /the member has no subscription to pay/)
 })
 
 test('draws add up against the limit, and the guard refuses one not the actor\'s own', async () => {
@@ -219,13 +219,13 @@ test('a member who leaves has their capital withdrawn by the write that follows:
     { n: 3, due: '2029-10-31', cents: '20000' },
   ])
   const again = await one<{ r: string }>('SELECT account_membership_transaction.withdraws($1) AS r', [{ member: hugo, entry: 'je-9999' }])
-  assert.match(again.r, /je-9999 is not hugo@lanterne.example's withdrawal/)
+  assert.match(again.r, /je-9999 is not the member's withdrawal/)
   assert.equal((await one<{ holds: boolean }>('SELECT account_membership_transaction.holds($1) AS holds', [hugo])).holds, false, 'nothing is left to withdraw')
 })
 
 test('one who leaves owing has the rest of their subscription cancelled, repaid on the terms of the day they exited; one still a member withdraws nothing', async () => {
   const active = await one<{ r: string }>('SELECT account_membership_transaction.withdraws($1) AS r', [{ member: ines, entry: 'je-9999' }])
-  assert.match(active.r, /ines@lanterne.example is active: only the capital of a member who left is withdrawn/)
+  assert.match(active.r, /the member is active: only the capital of a member who left is withdrawn/)
   // She exits on 15 October, and terms of two repayments are adopted
   // after it, before her withdrawal settles.
   await db.query(`UPDATE membership.member SET status = 'exited', exited = '2026-10-15', exit = 'excluded' WHERE address = $1`, [ines])
@@ -264,29 +264,29 @@ test('a repayment is paid once it falls due, after the one before it, exactly, a
     return (await one<{ r: string | null }>('SELECT account_membership_transaction.repays($1) AS r', [{ member: hugo, n, entry }])).r
   }
   await db.query('BEGIN')
-  assert.match((await repaying(1)) ?? '', /hugo@lanterne.example's repayment 1 falls due on 2027-10-31/)
+  assert.match((await repaying(1)) ?? '', /the member's repayment 1 falls due on 2027-10-31/)
   await db.query('ROLLBACK')
   await db.query(`SET cella.clock = '2027-11-02'`)
   await db.query('BEGIN')
-  assert.match((await repaying(2)) ?? '', /hugo@lanterne.example's repayment 2 falls due on 2028-10-31/)
+  assert.match((await repaying(2)) ?? '', /the member's repayment 2 falls due on 2028-10-31/)
   await db.query('ROLLBACK')
   await db.query('BEGIN')
-  assert.match((await repaying(1, 19999)) ?? '', /is not hugo@lanterne.example's repayment 1 of 20000 cents/)
+  assert.match((await repaying(1, 19999)) ?? '', /is not the member's repayment 1 of 20000 cents/)
   await db.query('ROLLBACK')
   await db.query('BEGIN')
   assert.equal(await repaying(1), null)
   await db.query('COMMIT')
   await db.query('BEGIN')
-  assert.match((await repaying(1)) ?? '', /hugo@lanterne.example's repayment 1 was paid on 2027-11-02 by je-/)
+  assert.match((await repaying(1)) ?? '', /the member's repayment 1 was paid on 2027-11-02 by je-/)
   await db.query('ROLLBACK')
   await db.query(`SET cella.clock = '2029-11-01'`)
   await db.query('BEGIN')
-  assert.match((await repaying(3)) ?? '', /hugo@lanterne.example's repayment 2 comes first/)
+  assert.match((await repaying(3)) ?? '', /the member's repayment 2 comes first/)
   await db.query('ROLLBACK')
   await db.query('BEGIN')
   await assert.rejects(
     db.query(`UPDATE account_membership_transaction.repayment SET amount = cella.amount(1) WHERE member = $1 AND n = 1`, [hugo]),
-    /hugo@lanterne.example's repayment 1 was paid on 2027-11-02/,
+    /the member's repayment 1 was paid on 2027-11-02/,
   )
   await db.query('ROLLBACK')
   await db.query(`SET cella.clock = '2026-10-31'`)

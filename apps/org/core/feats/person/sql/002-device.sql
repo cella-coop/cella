@@ -21,7 +21,7 @@ CREATE FUNCTION person.stays() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF (NEW.key, NEW.address, NEW.enrolled, NEW.enrolled_by) IS DISTINCT FROM (OLD.key, OLD.address, OLD.enrolled, OLD.enrolled_by)
     OR (OLD.revoked IS NOT NULL AND NEW.revoked IS DISTINCT FROM OLD.revoked) THEN
-    RAISE EXCEPTION 'device % of % keeps its key, address and enrolment, and stays revoked', OLD.label, OLD.address
+    RAISE EXCEPTION 'device % keeps its key, address and enrolment, and stays revoked', left(encode(OLD.key, 'hex'), 16)
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -39,8 +39,8 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN d.key IS NULL THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' is not enrolled'
-    WHEN d.address <> x.actor THEN d.address || '''s ' || d.label || ' signs for ' || d.address || ', not for ' || x.actor
-    WHEN d.revoked IS NOT NULL THEN d.address || '''s ' || d.label || ' was revoked on ' || to_char(d.revoked, 'YYYY-MM-DD')
+    WHEN d.address <> x.actor THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' signs for another person than the actor: sign with a device of the actor''s own'
+    WHEN d.revoked IS NOT NULL THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' was revoked on ' || to_char(d.revoked, 'YYYY-MM-DD') || ': sign with a current device'
   END
   FROM (SELECT verifies.actor AS actor, verifies.device AS device) x
   LEFT JOIN person.device d ON d.key = x.device;
@@ -58,7 +58,7 @@ CREATE FUNCTION person.enrols(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.address IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not enrol a device for ' || coalesce(p.address, 'no one')
+    WHEN p.address IS DISTINCT FROM cella.actor() THEN 'the actor may not enrol a device for another person: only for themselves'
     WHEN d.key IS NULL THEN 'no device ' || left(coalesce(p.key, 'named'), 16) || ' is enrolled'
     WHEN d.address <> cella.actor() OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
       THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
@@ -75,8 +75,8 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN d.key IS NULL THEN 'no device ' || left(coalesce(p.key, 'named'), 16) || ' is enrolled'
-    WHEN d.address <> cella.actor() THEN cella.actor() || ' may not revoke ' || d.address || '''s ' || d.label
-    WHEN d.revoked IS DISTINCT FROM cella.verdict_date() THEN d.address || '''s ' || d.label || ' was not revoked by this write'
+    WHEN d.address <> cella.actor() THEN 'the actor may not revoke another person''s device ' || left(p.key, 16) || ': only their own'
+    WHEN d.revoked IS DISTINCT FROM cella.verdict_date() THEN 'device ' || left(p.key, 16) || ' was not revoked by this write'
   END
   FROM (SELECT payload ->> 'key' AS key) p
   LEFT JOIN person.device d ON encode(d.key, 'hex') = p.key;

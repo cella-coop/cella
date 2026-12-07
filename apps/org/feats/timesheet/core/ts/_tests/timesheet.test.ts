@@ -89,7 +89,7 @@ test('an entry is corrected by lowering its time, to none, and the sheet reads w
 test('only a submitted month is approved', async () => {
   await refused(
     () => db.query(`UPDATE timesheet.period SET approved = '2026-11-02', approver = 'yusuf@lanterne.example' WHERE member = $1`, [lea]),
-    /lea@lanterne.example's 2026-10 in \S+ is not submitted/,
+    /the member's 2026-10 in \S+ is not submitted/,
   )
 })
 
@@ -99,14 +99,14 @@ test('an approved month takes no new entry, and stays approved', async () => {
     `UPDATE timesheet.period SET approved = '2026-11-02', approver = 'yusuf@lanterne.example' WHERE member = $1 AND month = '2026-10'`,
     [lea],
   )
-  await refused(() => log('2026-10-30', 2), /lea@lanterne.example's 2026-10 in \S+ was approved on 2026-11-02: it takes no new entries/)
+  await refused(() => log('2026-10-30', 2), /the member's 2026-10 in \S+ was approved on 2026-11-02: it takes no new entries/)
   await refused(
     () => db.query(`UPDATE timesheet.period SET submitted = '2026-11-03' WHERE member = $1 AND month = '2026-10'`, [lea]),
     /was approved on 2026-11-02/,
   )
   await refused(
     () => db.query(`UPDATE timesheet.entry SET minutes = 60 WHERE member = $1 AND day = '2026-10-12'`, [lea]),
-    /lea@lanterne.example's 2026-10 in \S+ was approved on 2026-11-02: its entries stand/,
+    /the member's 2026-10 in \S+ was approved on 2026-11-02: its entries stand/,
   )
   await log('2026-11-02', 7)
 })
@@ -129,12 +129,12 @@ test('time for another circle is a month of its own: open while the root\'s is a
 })
 
 test('outside a write the guards judge no one\'s time their own', async () => {
-  assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /may not log time for lea@lanterne.example/)
-  assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /may not correct lea@lanterne.example's time/)
+  assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /^the actor may not log time for another member: only their own$/)
+  assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /^the actor may not correct another member's time: only their own$/)
   assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0')
-  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /may not submit lea@lanterne.example's time/)
+  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the actor may not submit another member's time: only their own$/)
   assert.match((await guard('approves', { member: lea, month: '2026-10' })) ?? '', /was not approved by this write/)
-  assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^no timesheet lea@lanterne.example 2025-01 in \S+$/)
+  assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^the member has no timesheet for 2025-01 in \S+$/)
 })
 
 test('as the app role, a member reads their own entries, months and sheets; whoever approves time, everyone\'s; no one signed in, none', async () => {

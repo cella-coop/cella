@@ -33,7 +33,7 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NOT EXISTS (SELECT FROM membership.member mm WHERE mm.address = NEW.member AND mm.status = 'active') THEN
-    RAISE EXCEPTION '% is no active member: only a member attends', NEW.member
+    RAISE EXCEPTION 'the attendee is no active member: only a member attends'
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -54,7 +54,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.member IS DISTINCT FROM cella.actor()
-      THEN 'only ' || coalesce(w.member, 'a member') || ' marks their own attendance; another''s is recorded by the minutes'' keeper'
+      THEN 'a member marks only their own attendance; another''s is recorded by the minutes'' keeper'
   END
   FROM (SELECT payload ->> 'member' AS member) w;
 END;

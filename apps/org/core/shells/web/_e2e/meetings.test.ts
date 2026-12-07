@@ -133,7 +133,7 @@ test('its members draw up the agenda, reorder it and table the rate card; Thomas
   }
   const outsider = await shell.act(`/meetings/${meeting}`, 'item', { title: 'Checkout audit', presenter: 'Thomas' }, thomas)
   assert.equal(outsider.state, 'refused')
-  assert.match(outsider.reason ?? '', /thomas@lanterne.example holds no seat in coordination: its agenda is its members'/)
+  assert.match(outsider.reason ?? '', /the actor holds no seat in coordination: its agenda is its members'/)
   // What the agenda's drop posts: the item, and the index it lands at.
   const moved = await shell.act(`/meetings/${meeting}`, 'move', { item: await item('The assembly, the day after'), to: '0' }, malik)
   assert.deepEqual([moved.op, moved.state], ['meeting:item:move', 'settled'], moved.reason)
@@ -163,7 +163,7 @@ test('members mark themselves; Malik, its secretary, records the others and may 
   assert.deepEqual([recorded.op, recorded.state], ['meeting-membership:attendance:record', 'settled'], recorded.reason)
   const outsider = await shell.act(`/meetings/${meeting}`, 'record', { member: thomas, status: 'present' }, malik)
   assert.equal(outsider.state, 'refused')
-  assert.match(outsider.reason ?? '', /thomas@lanterne.example holds no seat in coordination on 2026-11-02: only they may mark themselves, as a guest/)
+  assert.match(outsider.reason ?? '', /the member holds no seat in coordination on 2026-11-02: only they may mark themselves, as a guest/)
   const guest = await shell.act(`/meetings/${meeting}`, 'attend', { status: 'present' }, thomas)
   assert.equal(guest.state, 'settled', guest.reason)
   const camilles = await shell.act(`/meetings/${meeting}`, 'record', { member: julien, status: 'present' }, camille)

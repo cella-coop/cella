@@ -72,12 +72,12 @@ test('only an active member attends, and only a meeting that exists', async () =
   await refused(
     `INSERT INTO meeting_membership.attendance (meeting, member, status) VALUES ('coordination-2026-10-26', $1, 'present')`,
     [ines],
-    /ines@lanterne.example is no active member: only a member attends/,
+    /the attendee is no active member: only a member attends/,
   )
   await refused(`INSERT INTO meeting_membership.attendance (meeting, member, status) VALUES ('nowhere', $1, 'present')`, [malik], /no meeting nowhere/)
 })
 
 test('outside a write there is no actor, so no mark is the actor\'s own', async () => {
   const { rows } = await db.query<{ r: string }>('SELECT meeting_membership.marks($1) AS r', [{ meeting: 'coordination-2026-10-26', member: malik }])
-  assert.equal(rows[0].r, `only ${malik} marks their own attendance; another's is recorded by the minutes' keeper`)
+  assert.equal(rows[0].r, "a member marks only their own attendance; another's is recorded by the minutes' keeper")
 })

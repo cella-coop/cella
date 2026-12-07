@@ -70,10 +70,10 @@ test('each person\'s stage: an employee, invited after a probation, a member, an
 
 test('an employee applies once they have worked a year, while still employed', async () => {
   assert.equal(await serves(ines, '2026-10-24'), null)
-  assert.match((await serves(bastien, '2026-10-24')) ?? '', /bastien@lanterne.example was hired on 2026-09-01: an employee applies to join after a year's employment, from 2027-09-01/)
+  assert.match((await serves(bastien, '2026-10-24')) ?? '', /the applicant was hired on 2026-09-01: an employee applies to join after a year's employment, from 2027-09-01/)
   assert.match((await serves(bastien, '2027-08-31')) ?? '', /after a year's employment, from 2027-09-01/)
-  assert.match((await serves(bastien, '2027-09-01')) ?? '', /bastien@lanterne.example's contract ended on 2027-08-31/)
-  assert.match((await serves(nadia, '2026-10-24')) ?? '', /nadia@lanterne.example is no worker/)
+  assert.match((await serves(bastien, '2027-09-01')) ?? '', /the applicant's contract ended on 2027-08-31/)
+  assert.match((await serves(nadia, '2026-10-24')) ?? '', /the applicant is no worker/)
 })
 test('a worker has one candidacy', async () => {
   await assert.rejects(

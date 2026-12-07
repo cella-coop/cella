@@ -151,7 +151,7 @@ eachBrowser((engine, launch) => {
       assert.equal(await tip.getAttribute('role'), 'tooltip')
       await mark.focus()
       await tip.waitFor({ timeout: 2_000 })
-      assert.match((await tip.textContent()) ?? '', /^Not done: hugo@lanterne\.example may not submit sofia@lanterne\.example's expense$/, `${engine}: the guard's reason`)
+      assert.match((await tip.textContent()) ?? '', new RegExp(`^Not done: the actor may not submit another member's expense, ${id}: a member submits their own$`), `${engine}: the guard's reason`)
       assert.equal(await status(id), 'draft')
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
       assert.ok(await until(his.answers, (a) => /may not submit/.test(a)), `${engine}: the post answered was the submission, refused by its guard: ${his.answers.join(' | ')}`)

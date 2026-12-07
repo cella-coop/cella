@@ -20,7 +20,7 @@ export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof
     state: async (tx) => {
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM employment.worker WHERE address = $1', [input.worker])
       if (!rows[0]) {
-        throw refusal(`no worker ${input.worker}`)
+        throw refusal('the payload names no worker')
       }
       stored = await storing(tx, { ...input.file, class: 'payroll', subject: input.worker }, deps.actor)
       await tx.query('INSERT INTO employment_file.record (worker, file) VALUES ($1, $2)', [input.worker, stored.file])

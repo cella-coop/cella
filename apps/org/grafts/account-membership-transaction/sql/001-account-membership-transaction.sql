@@ -39,12 +39,12 @@ CREATE FUNCTION account_membership_transaction.draws(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may draw only on their own account, not ' || coalesce(x.member, 'no one') || '''s'
-    WHEN m.status IS DISTINCT FROM 'active' THEN x.member || ' is ' || coalesce(m.status, 'no member') || ': only an active member draws'
-    WHEN w.account IS NULL THEN x.member || ' holds no capital account'
-    WHEN w.frozen = TRUE THEN w.account || ' is frozen: ' || x.member || ' left, and draws nothing until it is repaid'
+    WHEN x.member IS DISTINCT FROM cella.actor() THEN 'the actor may draw only on their own account, not another member''s'
+    WHEN m.status IS DISTINCT FROM 'active' THEN 'the member is ' || coalesce(m.status, 'no member') || ': only an active member draws'
+    WHEN w.account IS NULL THEN 'the member holds no capital account'
+    WHEN w.frozen = TRUE THEN w.account || ' is frozen: the member left, and draws nothing until it is repaid'
     WHEN w.allowance IS NULL OR w.drawn > w.allowance
-      THEN 'a draw of ' || x.amount || ' cents exceeds what is left of ' || x.member || '''s draw limit, '
+      THEN 'a draw of ' || x.amount || ' cents exceeds what is left of the member''s draw limit, '
         || greatest(coalesce(w.allowance, 0) - w.drawn + x.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('member-current') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0

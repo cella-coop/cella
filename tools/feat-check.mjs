@@ -69,6 +69,8 @@
 // Through guards.mjs, that a slice registering a guard holds a
 // conformance test, its guards from rules but those listed sqlOnly, or is
 // pending.
+// Through reasons.mjs, that no reason the SQL or a refusal builds shows
+// a person: it names the role and the values that are not people's.
 // `--no-sql` skips the SQL, which needs the npm install; the flake's check
 // runs with it, on the install the built app holds.
 
@@ -82,6 +84,7 @@ import { checkTabs } from './tabs.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
 import { marked, unruled } from './guards.mjs'
+import { personal } from './reasons.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
 
@@ -756,6 +759,8 @@ if (sql) {
   }
   const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  // A reason the log keeps names no person (architecture.md, "Guards").
+  errors.push(...await personal(repo, apps))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
   // writes outside its own schema, refused with what its SQL does there;
   // what it writes in cella.*, but the notary's; and a call of the

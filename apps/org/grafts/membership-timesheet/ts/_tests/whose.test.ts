@@ -30,8 +30,8 @@ after(async () => {
 })
 
 test('a member suspended or gone logs no time', async () => {
-  assert.match((await whose('basile@x')) ?? '', /basile@x is a member suspended or gone: they log no time/)
-  assert.match((await whose('cleo@x')) ?? '', /cleo@x is a member suspended or gone/)
+  assert.match((await whose('basile@x')) ?? '', /^the member is (suspended|exited): a member suspended or gone logs no time$/)
+  assert.match((await whose('cleo@x')) ?? '', /^the member is (suspended|exited): a member suspended or gone/)
 })
 
 test('an active member, one invited and someone who is no member are not this graft\'s to refuse', async () => {

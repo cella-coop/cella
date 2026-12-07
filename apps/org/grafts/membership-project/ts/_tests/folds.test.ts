@@ -49,6 +49,6 @@ test('a crew folds whole, its lead replaced and its members replaced, and one no
   await foldCrew(4, { project: 'folded-site', lead: null, members: [] })
   assert.deepEqual((await db.query(`SELECT member FROM membership_project.lead WHERE project = 'folded-site'`)).rows, [])
   assert.deepEqual((await db.query(`SELECT member FROM membership_project.member WHERE project = 'folded-site'`)).rows, [])
-  await assert.rejects(foldCrew(5, { project: 'folded-site', lead: 'nobody@folded.example', members: [] }), /nobody@folded\.example is no active member/)
+  await assert.rejects(foldCrew(5, { project: 'folded-site', lead: 'nobody@folded.example', members: [] }), /a crew member named is no active member/)
   await db.query('ROLLBACK TO SAVEPOINT crew')
 })

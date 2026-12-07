@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-05
+updated = 2026-12-07
 +++
 
 # Architecture
@@ -2982,8 +2982,15 @@ and tells them how to mitigate it:
   asked, or the closed month and the first open one; never only that
   the write was refused. A reason the log keeps names no person.
 
-No tool can see whether a guard runs as early as its terms are known,
-says what would fix it or names a person; review holds all three.
+No tool can see whether a guard runs as early as its terms are known or
+says what would fix it; review holds both. That a reason names no person
+is *enforced* by `tools/reasons.mjs`, through `cella check feats`: no
+sentence the SQL builds by `||` from prose shows a column or payload field
+that holds a person (a member, a holder, a worker, an author) or
+`cella.actor()`, and no `refusal` template in TypeScript nor `RAISE
+EXCEPTION` in a trigger shows one. A record id that is a person's, or a
+column whose name does not say it holds one, it cannot see; review
+holds those.
 
 ## SQL
 

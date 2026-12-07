@@ -22,7 +22,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(cella.actor(), 'no one') || ' may not file ' || e.member || '''s expense'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not file ' || e.id || ': it is another member''s expense'
     WHEN e.status IN ('refused', 'reimbursed') THEN e.id || ' is ' || e.status
     WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project, 'is named')
     WHEN p.archived IS NOT NULL THEN p.id || ' was archived on ' || p.archived::text

@@ -60,8 +60,8 @@ test('what an erasure erased, the guard compares as jsonb', async () => {
       ).rows[0].verdict
     assert.equal(await erases('[ "contact" ]', '[ "contact" ]'), null)
     assert.equal(await erases('["contact"]', '["contact"]'), null)
-    assert.equal(await erases('["profile"]', '["contact"]'), 'the erasure is not of ada-lovelace\'s contact data')
-    assert.equal(await erases('["contact"]', '["contact", "profile"]'), 'the erasure is not of the contact details of ada-lovelace\'s core person')
+    assert.equal(await erases('["profile"]', '["contact"]'), 'the erasure is not of the contact\'s data: erase the contact\'s own contact data')
+    assert.equal(await erases('["contact"]', '["contact", "profile"]'), 'the erasure is not of its core person\'s contact details: erase them with it')
   } finally {
     await db.query('ROLLBACK')
   }

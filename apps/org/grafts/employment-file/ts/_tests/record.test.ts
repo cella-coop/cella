@@ -54,5 +54,5 @@ test('a record filed about a worker opens to them and to who filed it', async ()
 })
 
 test('never about someone the coop does not employ', async () => {
-  assert.match(reason(await attach({ worker: 'nobody@lanterne.example', file: contract('nobody@lanterne.example') }, as(camille))), /no worker nobody@lanterne.example/)
+  assert.match(reason(await attach({ worker: 'nobody@lanterne.example', file: contract('nobody@lanterne.example') }, as(camille))), /the payload names no worker/)
 })

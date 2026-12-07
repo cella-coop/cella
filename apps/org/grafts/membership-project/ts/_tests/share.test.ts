@@ -59,7 +59,7 @@ test('a share beyond what is left of the budget is refused', async () => {
 })
 
 test('a share goes to an active member, from a project with a budget', async () => {
-  await refused(() => share('ferrand-packaging', 'ines@lanterne.example', 100), /ines@lanterne.example is no active member/)
+  await refused(() => share('ferrand-packaging', 'ines@lanterne.example', 100), /a crew member named is no active member/)
   await refused(() => share('unbudgeted', hugo, 100), /unbudgeted has no budget to share/)
   await refused(() => share('nowhere', hugo, 100), /no project nowhere/)
 })

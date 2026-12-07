@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's

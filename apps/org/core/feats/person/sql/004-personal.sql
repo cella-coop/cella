@@ -24,7 +24,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.subject IS NULL THEN 'the write erases nothing'
-    WHEN p.subject IS DISTINCT FROM cella.actor() THEN cella.actor() || ' may not erase ' || p.subject || '''s contact details'
+    WHEN p.subject IS DISTINCT FROM cella.actor() THEN 'the actor may not erase another person''s contact details: only their own'
     WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb OR p.restricted IS DISTINCT FROM '[]'::jsonb
       THEN 'a person erases their contact details alone'
   END

@@ -33,10 +33,10 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN p.holder IS NULL THEN 'a freeze names whose accounts it freezes'
     WHEN (SELECT count(*) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) <> 0
-      THEN (SELECT min(a.code) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) || ', held by ' || p.holder || ', is not frozen'
+      THEN (SELECT min(a.code) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) || ', the holder''s, is not frozen'
     WHEN coalesce((SELECT array_agg(a.code ORDER BY a.code) FROM account.account a WHERE a.holder = p.holder), '{}')
       IS DISTINCT FROM coalesce((SELECT array_agg(c ORDER BY c) FROM jsonb_array_elements_text(payload -> 'accounts') c), '{}')
-      THEN 'the freeze names other accounts than those ' || p.holder || ' holds'
+      THEN 'the freeze names other accounts than the holder''s: name every account they hold'
     WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = p.holder) > 1
       THEN 'the holder''s accounts are in '
         || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder)
@@ -59,7 +59,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.whose IS DISTINCT FROM cella.actor()
-      THEN cella.actor() || ' may not ' || split_part(cella.action(), ':', 3) || ' ' || coalesce(p.whose, 'no one') || '''s capital: only their own'
+      THEN 'the actor may not ' || split_part(cella.action(), ':', 3) || ' another member''s capital: only their own'
   END
   FROM (SELECT coalesce(payload ->> 'holder', payload ->> 'member') AS whose) p;
 END;

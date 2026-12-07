@@ -64,7 +64,7 @@ test('a payslip is a worker\'s employed in its month, Inès\'s though she is no 
 test('a run holding a payslip of no worker\'s is refused, as a salary of no worker\'s turns into one', async () => {
   await within(async () => {
     await slip('2026-10', 'nobody@lanterne.example')
-    assert.match((await whose('2026-10')) ?? '', /nobody@lanterne.example is no worker: a payslip is one's/)
+    assert.match((await whose('2026-10')) ?? '', /a payslip of 2026-10 in [^ ]+ is of no worker: a payslip is one's/)
   })
 })
 
@@ -75,7 +75,7 @@ test('a worker is paid for the month they leave, and none after', async () => {
   })
   await within(async () => {
     await slip('2025-12', paul)
-    assert.match((await whose('2025-12')) ?? '', /paul@lanterne.example is employed in no day of 2025-12/)
+    assert.match((await whose('2025-12')) ?? '', /a payslip of 2025-12 in [^ ]+ is of a worker employed in no day of it/)
   })
 })
 
@@ -96,16 +96,16 @@ test('a salary ending on its worker\'s last day is due for the month they leave 
 test('a salary running past its worker\'s last day, or with no end where the contract names one, is refused', async () => {
   await within(async () => {
     await db.query(`INSERT INTO payslip.salary (member, "from", until, gross) VALUES ($1, '2025-01-01', '2025-12-31', cella.amount(280000))`, [paul])
-    assert.equal(
-      await whose('2026-10'),
-      'paul@lanterne.example\'s salary from 2025-01-01 ends on 2025-12-31, after their last day, 2025-11-30: a salary ends when its worker leaves',
+    assert.match(
+      (await whose('2026-10')) ?? '',
+      /^a worker's salary in \S+ from 2025-01-01 ends on 2025-12-31, after their last day, 2025-11-30: a salary ends when its worker leaves$/,
     )
   })
   await within(async () => {
     await db.query(`INSERT INTO payslip.salary (member, "from", gross) VALUES ($1, '2025-01-01', cella.amount(280000))`, [paul])
-    assert.equal(
-      await whose('2026-10'),
-      'paul@lanterne.example\'s salary from 2025-01-01 has no end, though their last day is 2025-11-30: a salary ends when its worker leaves',
+    assert.match(
+      (await whose('2026-10')) ?? '',
+      /^a worker's salary in \S+ from 2025-01-01 has no end, though their last day is 2025-11-30: a salary ends when its worker leaves$/,
     )
   })
 })

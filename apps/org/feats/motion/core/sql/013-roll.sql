@@ -233,9 +233,9 @@ CREATE FUNCTION motion.on_roll(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.member IS NULL THEN coalesce(p.member, 'no one') || ' is not on the roll of ' || coalesce(p.motion, 'no motion')
+    WHEN r.member IS NULL THEN 'the member is not on the roll of ' || coalesce(p.motion, 'no motion')
     WHEN NOT circle_person.counts(p.member, d.circle, cella.verdict_date())
-      THEN p.member || ' may sit in ' || d.circle || ' no longer: '
+      THEN 'the member may sit in ' || d.circle || ' no longer: '
         || circle_person.unseated(p.member, d.circle, cella.verdict_date())
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
@@ -259,7 +259,7 @@ BEGIN ATOMIC
         SELECT FROM motion.procedure o
         WHERE o.id = d.procedure AND circle_person.sits_in(cella.actor(), motion.consults(o.id), cella.verdict_date())
       ))
-      THEN cella.actor() || ' holds no seat in ' || d.circle || ', so may not ' || split_part(cella.action(), ':', 3) || ' ' || d.id
+      THEN 'the actor holds no seat in ' || d.circle || ', so may not ' || split_part(cella.action(), ':', 3) || ' ' || d.id
   END
   FROM (SELECT payload ->> 'motion' AS motion) p
   LEFT JOIN motion.motion d ON d.id = p.motion;

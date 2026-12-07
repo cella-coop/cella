@@ -71,10 +71,16 @@ export function shows(node, out = []) {
   } else if (node.MinMaxExpr) {
     node.MinMaxExpr.args.forEach((a) => shows(a, out))
   } else if (node.A_Indirection) {
-    // (x).member shows the field it selects.
+    // (x).member shows the field it selects, and p.members[1] what its
+    // base holds: the base is walked, and each subscript.
     const f = names(node.A_Indirection.indirection)
     if (PERSON.has(f.at(-1))) {
       out.push(`.${f.at(-1)}`)
+    }
+    shows(node.A_Indirection.arg, out)
+    for (const i of node.A_Indirection.indirection ?? []) {
+      shows(i.A_Indices?.lidx, out)
+      shows(i.A_Indices?.uidx, out)
     }
   } else if (node.ColumnRef) {
     const f = names(node.ColumnRef.fields)

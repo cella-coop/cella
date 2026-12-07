@@ -34,6 +34,8 @@ test('a reason showing a member, the actor or a payload field naming one is refu
   assert.match(check(`    WHEN true THEN 'member ' || nullif(p.member, '')`)[0], /shows p\.member/)
   assert.match(check(`    WHEN true THEN 'member ' || greatest(p.member, l.member)`)[0], /shows p\.member/)
   assert.match(check(`    WHEN true THEN 'member ' || (l.owner).member`)[0], /shows \.member/)
+  assert.match(check(`    WHEN true THEN 'the member is ' || p.members[1]`)[0], /shows p\.members/)
+  assert.match(check(`    WHEN true THEN 'the line is ' || (l.lines)[p.member]`)[0], /shows p\.member/)
   assert.match(check(`    WHEN true THEN 'member ' || lower(payload ->> 'member')`)[0], /shows ->> 'member'/)
 })
 

@@ -12,8 +12,8 @@ export interface Paid {
   currency: string
   amount: number
   entry: string
-  // The circle of the member's capital account, none where they hold none.
-  circle?: string
+  // The circle of the capital account it credits, their subscription's.
+  circle: string
 }
 
 // A departed associate's repayment, by its number.
@@ -26,8 +26,9 @@ export interface Repaid extends Repay {
   currency: string
   amount: number
   entry: string | null
-  // The circle of the member's capital account, none where they hold none.
-  circle?: string
+  // The circle of the member's capital accounts, of one circle as their
+  // withdrawal held them.
+  circle: string
 }
 
 // A payment in on a subscription, as a member's page lists it: from the
@@ -103,6 +104,7 @@ export interface Withdrawn {
   cancelled: number
   repayments: number
   entry: string
-  // The circle of the member's capital account, none where they hold none.
-  circle?: string
+  // The circle of the member's capital accounts, of one circle all, as
+  // `withdraws` holds them.
+  circle: string
 }

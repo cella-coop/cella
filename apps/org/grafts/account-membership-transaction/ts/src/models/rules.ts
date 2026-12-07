@@ -7,9 +7,9 @@ import { rule, type Day } from '@cella/org-models'
 // holds the two equal, and refusing and allowing alike. A guard judges a
 // write as it leaves the member's capital, so a rule reads that, the
 // payload and who wrote it when. That an entry's lines are exactly what
-// the write posts, that a member's capital accounts hold nothing, and the
-// repayments drawn up or paid before, read several records: those rules
-// are SQL's alone.
+// the write posts, that a member's capital accounts hold nothing and are
+// of one circle, the circle the payload names, and the repayments drawn
+// up or paid before, read several records: those rules are SQL's alone.
 
 // What `draws` judges: the member the payload names, their capital as the
 // write leaves it, and the draw it recorded, every field null where there
@@ -267,5 +267,15 @@ export const rules = [
     on: [withdraw, withdrawOwn],
     sqlOnly: 'several records: the repayments drawn up against what the entry owes',
     refuse: { reason: 'the repayments drawn up are not the terms\' number adding up to what is owed', fix: 'Draw up the repayments the terms say.' },
+  }),
+  rule({
+    on: [withdraw, withdrawOwn],
+    sqlOnly: 'another feat\'s records: the circles of every capital account the member holds',
+    refuse: { reason: 'the member holds capital accounts in several circles: a withdrawal changes accounts of one circle, so the circle it names covers them all', fix: 'Keep the member\'s capital accounts in one circle before withdrawing them.' },
+  }),
+  rule({
+    on: [withdraw, withdrawOwn],
+    sqlOnly: 'another feat\'s records: the circle of every capital account the member holds against the circle the payload names',
+    refuse: { reason: 'the withdrawal names another circle than the member\'s capital accounts', fix: 'Name the circle of the capital accounts it withdraws.' },
   }),
 ]

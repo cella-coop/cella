@@ -10,8 +10,9 @@ export interface Drawn {
   currency: string
   amount: number
   entry: string
-  // The circle of the member's capital account, none where they hold none.
-  circle?: string
+  // The circle of the member's capital account the draw is on: the one
+  // their subscription opened, else the first they hold by code.
+  circle: string
 }
 
 // A draw as a member's page lists it.

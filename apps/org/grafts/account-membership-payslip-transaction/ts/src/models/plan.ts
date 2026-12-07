@@ -9,8 +9,9 @@ export interface Spread {
 export interface Spreading extends Spread {
   currency: string
   each: number
-  // The circle of the member's capital account, none where they hold none.
-  circle?: string
+  // The circle of the capital account the instalments pay into, their
+  // subscription's.
+  circle: string
 }
 
 // What one month's pay withheld, as a member's page lists it.

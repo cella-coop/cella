@@ -248,7 +248,10 @@ GRANT EXECUTE ON FUNCTION account_membership_transaction.holds(text) TO cella_ap
 -- and 4562 credited by what the subscription records cancelled; the entry
 -- posts nothing else; and its repayments add up to what it credits 4567,
 -- as many as the terms governing the day they exited say, whatever day
--- the withdrawal settles.
+-- the withdrawal settles; and their capital accounts are of one circle,
+-- the circle the payload names, which the guards of power and enabling
+-- judge it over: a withdrawal changes accounts of one circle, so the
+-- circle it names covers them all.
 CREATE FUNCTION account_membership_transaction.withdraws(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -272,6 +275,13 @@ BEGIN ATOMIC
       (SELECT count(*) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> t.repayments
       OR (SELECT sum(cella.minor(r.amount)) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> e.owed
     ) THEN 'the repayments drawn up for ' || m.address || ' are not the ' || t.repayments || ' adding up to the ' || e.owed || ' cents ' || x.entry || ' owes them'
+    WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')) > 1
+      THEN m.address || ' holds capital accounts in '
+        || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital'))
+        || ': a withdrawal changes accounts of one circle, so the circle it names covers them all'
+    WHEN payload ->> 'circle' IS DISTINCT FROM (SELECT min(a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital'))
+      THEN 'the withdrawal names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the capital accounts ' || m.address || ' holds are of '
+        || coalesce((SELECT min(a.circle) FROM account.account a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')), 'none')
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN membership.member m ON m.address = x.member

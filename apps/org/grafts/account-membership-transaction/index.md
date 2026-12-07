@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -104,6 +104,21 @@ by `account-motion` in `motion.cites`, so each settles only if that
 motion closed and passed; an associate who withdrew by their right
 withdraws their own capital, citing none.
 
+Each payload names the circle of the account feat's record the write
+concerns, read from it in the write's transaction, which the guards of
+power and enabling judge it over. A payment in names the circle of the
+capital account it credits, their subscription's. A draw and a
+repayment post to the coop's own accounts alone, so each names the
+circle of the member's capital account: a draw, the one their
+subscription opened, else the first they hold by code; a repayment,
+those its withdrawal emptied, of one circle all. A withdrawal empties
+every capital account the member holds, so it names their one circle,
+which `withdraws` holds. Where the record is not there the write is
+refused before any payload, in the graft's guards' words: a payment in with no
+subscription (`has no subscription to pay`), a repayment not drawn up
+(`has no repayment`), a draw, a repayment or a withdrawal by a member
+who holds no capital account (`holds no capital account`).
+
 ## Reactions
 
 What follows an admission or an exit is an effect in its transaction,
@@ -160,7 +175,10 @@ trigger on `membership.member` does it.
   one withdrawal; their capital accounts hold nothing after it; and its
   repayments add up to what the entry credits `4567`, as many as the
   terms governing the day they exited say, whatever day the withdrawal
-  settles. That nothing posts into a closed month is
+  settles. Their capital accounts are of one circle, the circle the
+  payload names: a withdrawal changes accounts of one circle, so the
+  circle it names covers them all, and one whose accounts span several
+  is refused, naming the member and the circles. That nothing posts into a closed month is
   `account-transaction`'s guard on every entry.
 
 Each guard's conditions are account-membership-transaction's rules,
@@ -171,8 +189,9 @@ subscription, repayment, withdrawal or draw the write leaves, the
 payload, the actor, the command and the day. Those over several records
 are `sqlOnly`: that each entry's lines are exactly what the write
 posts, that a repayment before it is paid, that the capital accounts
-hold nothing after a withdrawal and its repayments add up to what it
-owes, and, another feat's record, that the subscription's account is
+hold nothing after a withdrawal, are of one circle, the circle it
+names, and its repayments add up to what it owes, and, another feat's
+record, that the subscription's account is
 the member's under `1013`. The driver, `ts/src/drivers/rules.ts`, lists
 each guard the graft registers with the columns its rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
@@ -223,6 +242,14 @@ withdrawal, refused for one excluded before the exclusion's withdrawal
 and after it, and drawn on the exit day's terms when it settles after
 later ones were adopted, is the capital scenario's (`cella test e2e
 capital`).
+
+`ts/_tests/circle.test.ts` (`cella test slice
+account-membership-transaction`): with a member holding capital accounts
+in two circles, the first by code not their subscription's, a payment
+in names the circle of the account it credits, their subscription's; one
+with no subscription is refused before any payload; their withdrawal is
+refused by `withdraws`, naming the circles; and with every account in
+one circle it names that circle, one naming another refused.
 
 ## Reads
 

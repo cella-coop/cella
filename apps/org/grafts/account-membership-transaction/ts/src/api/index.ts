@@ -15,7 +15,7 @@ import { called } from '../drivers/capital.ts'
 import { contract } from './contract.ts'
 
 export { draw } from '../handlers/draw.ts'
-export { pay } from '../handlers/pay.ts'
+export { pay, paying } from '../handlers/pay.ts'
 export { repay } from '../handlers/repay.ts'
 export { subscribe, subscribed, subscribing } from '../handlers/subscribe.ts'
 export { withdraw, withdrawing, withdrawn, withdrawnOwn, withdrawOwn } from '../handlers/withdraw.ts'

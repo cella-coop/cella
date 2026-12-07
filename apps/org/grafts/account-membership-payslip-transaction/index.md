@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-04
+updated = 2026-12-07
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -71,6 +71,11 @@ instalments as they choose, each rounded up to the cent, from the verdict
 date on. The statutes' ceiling counts every instalment the subscription
 has had withheld from pay, under this plan or an earlier one, so
 spreading again offers only what the ceiling has left.
+Its payload names the circle of the capital account the instalments pay
+into, the subscription's, read from it in the write's transaction,
+which the guards of power and enabling judge it over; it writes only
+this graft's plan. A member with no subscription is refused before any
+payload, as `spreads` says it, `owes nothing on a subscription`.
 
 ## Guards
 

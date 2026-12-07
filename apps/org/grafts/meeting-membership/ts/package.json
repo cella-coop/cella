@@ -17,5 +17,8 @@
     "svelte": "5.57.2",
     "@cella/org-circle": "workspace:*",
     "@cella/org-person": "workspace:*"
+  },
+  "devDependencies": {
+    "@cella/org-sign": "workspace:*"
   }
 }

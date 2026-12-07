@@ -75,21 +75,54 @@ END;
 -- by hand at its place; ts/_tests/conformance.test.ts holds them equal.
 -- `circle.enabling` is SQL's alone: no CASE, on every op with a power.
 
--- Every op a feat or a graft registers a power for: each feature it
--- concerns (`circle.concerns`) is enabled in the circle its payload
--- names. Refused, it names the feature and the circle, what the circle
--- enables and that enabling the feature there would allow it, by
--- `arrange-features` over the circle at once or by its motion. It names
--- no person.
+-- The ops whose record is the root's by design, whose payload names no
+-- circle: each registered by the feat whose op it is, in its own
+-- migration, by `register_rootward`, and never inserted by hand. The
+-- guard of enabling lets such a write naming no circle, and refuses any
+-- other.
+CREATE TABLE circle.rootward (
+  op text PRIMARY KEY CHECK (op ~ '^[a-z-]+:[a-z-]+:[a-z-]+$'),
+  owner text NOT NULL CHECK (owner = split_part(op, ':', 1))
+);
+
+COMMENT ON TABLE circle.rootward IS 'registry: the ops whose record is the root''s by design, as each feat registers them';
+
+GRANT SELECT ON circle.rootward TO cella_app, cella_guards;
+ALTER TABLE circle.rootward ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.rootward FOR SELECT TO cella_app USING (true);
+CREATE POLICY registry_guards ON circle.rootward FOR SELECT TO cella_guards USING (true);
+
+CREATE FUNCTION circle.register_rootward(op text, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.rootward (op, owner) VALUES (register_rootward.op, register_rootward.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle.register_rootward(text, text) FROM PUBLIC;
+
+-- Every op a feat or a graft registers a power for: its payload names a
+-- circle, its record's, unless its feat registers it the root's by design
+-- (`circle.rootward`), and each feature it concerns (`circle.concerns`)
+-- is enabled in that circle. Refused for naming none, it names the op
+-- and says its handler names its record's circle; refused for a feature,
+-- it names the feature and the circle, what the circle enables and that
+-- enabling the feature there would allow it, by `arrange-features` over
+-- the circle at once or by its motion. It names no person.
 CREATE FUNCTION circle.enabling(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT f.feat || ' is not enabled in ' || c.id || ', which enables ' || coalesce(nullif(circle.enables(c.id), ''), 'no feature')
-    || ': enabling ' || f.feat || ' in ' || c.id || ' (enable-feature, arrange-features) would allow it'
-  FROM circle.circle c
-  CROSS JOIN LATERAL circle.concerns(cella.action()) f(feat)
-  WHERE c.id = payload ->> 'circle' AND NOT circle.enabled(c.id, f.feat)
-  LIMIT 1;
+  SELECT coalesce(
+    (SELECT cella.action() || ' names no circle: its handler names the circle of the record it writes, read from the record, '
+        || 'or its feat registers it the root''s by design (circle.register_rootward)'
+     WHERE payload ->> 'circle' IS NULL
+       AND EXISTS (SELECT FROM circle.concerns(cella.action()))
+       AND NOT EXISTS (SELECT FROM circle.rootward r WHERE r.op = cella.action())),
+    (SELECT f.feat || ' is not enabled in ' || c.id || ', which enables ' || coalesce(nullif(circle.enables(c.id), ''), 'no feature')
+        || ': enabling ' || f.feat || ' in ' || c.id || ' (enable-feature, arrange-features) would allow it'
+     FROM circle.circle c
+     CROSS JOIN LATERAL circle.concerns(cella.action()) f(feat)
+     WHERE c.id = payload ->> 'circle' AND NOT circle.enabled(c.id, f.feat)
+     LIMIT 1));
 END;
 
 -- The guard attaches to every op of a feat or a graft with a power,

@@ -3,13 +3,41 @@
 // log, `node replayed.ts <db> <fold>`, and fails the scenario where
 // expense's, bill's, membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's or report's state, evolved from
 // the log by its model, differs from the fold, row for row, naming
-// each difference.
+// each difference. It fails it, too, where a settled entry of an op
+// the guard of enabling judges names no circle and its feat does not
+// register it the root's by design (`circle.rootward`): every powered
+// write of such a feat names its record's circle (architecture.md,
+// "Actions"), so a handler that forgets is found by its first real write.
+import pg from 'pg'
 import { evolved } from './fold.ts'
 
 const [db, into] = process.argv.slice(2)
 if (!db || !into) {
   console.error('replayed: name the scenario\'s database and its fold')
   process.exit(2)
+}
+// The ops of the scenario's settled entries that name no circle where
+// they must, each once, in order.
+const unnamed = async (): Promise<string[]> => {
+  const source = new pg.Client({ database: db })
+  await source.connect()
+  try {
+    const { rows } = await source.query<{ op: string }>(
+      `SELECT DISTINCT l.op FROM cella.log l
+       WHERE l.settled AND l.form ->> 'circle' IS NULL
+         AND EXISTS (SELECT FROM circle.concerns(l.op))
+         AND NOT EXISTS (SELECT FROM circle.rootward r WHERE r.op = l.op)
+       ORDER BY l.op`,
+    )
+    return rows.map((r) => r.op)
+  } finally {
+    await source.end()
+  }
+}
+const uncircled = await unnamed()
+if (uncircled.length > 0) {
+  console.error(`${db}'s log holds writes naming no circle, of ops not registered the root's by design: ${uncircled.join(', ')}; each handler names its record's circle, read from the record`)
+  process.exit(1)
 }
 const { expenses, bills, memberships, proposals, tasks, invoices, entries, months, runs, contacts, documents, projects, workers, motions, accounts, distributions, journal, files, imports, reports, differ } = await evolved(db, into)
 if (differ.length > 0) {

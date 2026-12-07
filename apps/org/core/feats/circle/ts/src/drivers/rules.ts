@@ -53,7 +53,7 @@ export const guards = [
   { fn: 'circle.hid', on: ['circle:item:hide', 'circle:circle:hide-item'], columns: hid } satisfies Guard<Hiding>,
   {
     fn: 'circle.enabling',
-    sqlOnly: 'several records: each feature the op concerns, by the owner of its power, enabled in the circle the payload names; on every op of a feat or a graft with a power, as each is registered; no SELECT CASE',
+    sqlOnly: 'several records: a circle the payload names, unless the op is registered the root\'s by design (circle.rootward), and each feature the op concerns, by the owner of its power, enabled in it; on every op of a feat or a graft with a power, as each is registered; no SELECT CASE',
   } satisfies Guard,
   { fn: 'circle.enabled_as', on: ['circle:feature:enable', 'circle:circle:enable'], columns: enabled } satisfies Guard<Enabling>,
   { fn: 'circle.viewed', on: ['circle:view:save'], columns: viewed } satisfies Guard<Viewing>,

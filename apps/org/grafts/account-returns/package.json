@@ -2,8 +2,14 @@
   "name": "@cella/org-graft-account-returns",
   "private": true,
   "type": "module",
+  "exports": {
+    "./api": "./server/api/index.ts",
+    "./app": "./client/api/views/index.ts"
+  },
   "dependencies": {
     "@cella/org-db": "workspace:*",
-    "@cella/org-models": "workspace:*"
+    "@cella/org-models": "workspace:*",
+    "@cella/org-returns": "workspace:*",
+    "@cella/org-ui": "workspace:*"
   }
 }

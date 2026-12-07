@@ -42,6 +42,7 @@ import { app as accountMembershipTransaction } from '@cella/org-graft-account-me
 import { app as accountMembershipPayslipTransaction } from '@cella/org-graft-account-membership-payslip-transaction/app'
 import { app as accountMembershipReturnsTransaction } from '@cella/org-graft-account-membership-returns-transaction/app'
 import { app as accountMembershipReturns } from '@cella/org-graft-account-membership-returns/app'
+import { app as accountReturns } from '@cella/org-graft-account-returns/app'
 import { app as motionReturns } from '@cella/org-graft-motion-returns/app'
 import { app as returnsTransaction } from '@cella/org-graft-returns-transaction/app'
 import { app as payslipReturns } from '@cella/org-graft-payslip-returns/app'
@@ -105,6 +106,7 @@ export const installed: App[] = [
   accountMembershipPayslipTransaction,
   accountMembershipReturnsTransaction,
   accountMembershipReturns,
+  accountReturns,
   motionReturns,
   returnsTransaction,
   payslipReturns,

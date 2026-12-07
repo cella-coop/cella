@@ -1,7 +1,8 @@
 // France's TMO: each civil year the data holds carries both its halves,
 // each rate an exact decimal in percent and each citing the notice that
 // published it, on Légifrance, after the half it reports; and the build's
-// data holds them as the file writes them, which `cella migrate` wrote.
+// data holds them as the file writes them, which `cella migrate` wrote;
+// and art. 14's ceiling drawn from them, exact, or the year missing.
 // Run by `cella test slice account`.
 
 import { after, before, test } from 'node:test'
@@ -48,4 +49,31 @@ test('the years follow one another with no gap', () => {
 test('the build holds France\'s TMO as the file writes it', async () => {
   const { rows } = await db.query<{ tmo: unknown }>(`SELECT cella.jurisdiction_data('account') -> 'tmo' AS tmo`)
   assert.deepEqual(rows[0].tmo, tmo)
+})
+
+// Art. 14's ceiling at an assembly held in `assembly`, as account.ceiling
+// draws it from the TMO the build holds.
+async function ceiling(assembly: number) {
+  const { rows } = await db.query<{ ceiling: string | null; missing: number | null }>(`SELECT ceiling::text, missing FROM account.ceiling($1)`, [assembly])
+  return rows[0]
+}
+
+test('the ceiling at an assembly is the average of the six rates of the three years before it, plus 2 points, exact', async () => {
+  // (3.14 + 3.37 + 3.18 + 3.26 + 3.525 + 3.705) / 6 + 2, to sixteen places.
+  assert.deepEqual(await ceiling(2026), { ceiling: '5.3633333333333333', missing: null })
+})
+
+test('a year of the three not held computes no ceiling and names the first missing', async () => {
+  assert.deepEqual(await ceiling(2025), { ceiling: null, missing: 2022 })
+  assert.deepEqual(await ceiling(2027), { ceiling: null, missing: 2026 })
+})
+
+test('a jurisdiction whose data holds no TMO gives neither', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`UPDATE cella.jurisdiction_data SET data = data - 'tmo' WHERE slice = 'account'`)
+    assert.deepEqual(await ceiling(2026), { ceiling: null, missing: null })
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

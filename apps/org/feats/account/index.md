@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -66,6 +66,18 @@ appeared. It holds 2023 to 2025: 3.14 and 3.37 %, 3.18 and 3.26 %,
 3.525 and 3.705 %. A year is added once its second half is published,
 each January or February, as one figure and its notice for each half,
 a small yearly change. Spain's data holds none.
+
+The ceiling is drawn from it, `account.ceiling(assembly)`
+(`server/drivers/pg/018-ceiling.sql`): for a general assembly held in a
+civil year, the average of the six half-yearly rates of the three civil
+years before it, plus 2 points, in Postgres' exact decimals, never a
+float, the average to sixteen places: 5.3633333333333333 % for an
+assembly in 2026, from 2023 to 2025. Where one of the three years is
+not held it computes no ceiling and names the first year missing, 2022
+for an assembly in 2025 and 2026 for one in 2027; in a jurisdiction
+whose data holds no TMO, Spain's, it gives neither. It refuses nothing:
+whether a rate above the ceiling is refused is not ruled, and the
+rate is the members' to adopt within it.
 
 An account marked `cash` holds the coop's money: the bank, a till. The
 chart says which accounts are cash, and the `account-transaction` graft
@@ -559,7 +571,12 @@ already, by the guard; an append over an account another write froze,
 handed to another holder or moved to another circle since its load is
 refused, nothing frozen, as the freeze's write and as the `freezing` a
 graft composes; a call freezing two holders, one who holds no account, is
-refused whole, each by its place, and freezes neither. The e2e scenario
+refused whole, each by its place, and freezes neither.
+`_tests/tmo.test.ts`: each half of each year of France's TMO carries
+its rate and its notice, the years follow one another, and the build
+holds them as the file writes them; the ceiling at an assembly in 2026
+is 5.3633333333333333 %, at one in 2025 none, naming 2022, at one in
+2027 none, naming 2026, and with no TMO held, neither. The e2e scenario
 `returns` opens 2027's first month.
 
 ## Reads

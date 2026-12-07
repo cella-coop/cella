@@ -49,6 +49,7 @@
     "@cella/org-graft-account-membership-transaction": "workspace:*",
     "@cella/org-graft-account-membership-returns": "workspace:*",
     "@cella/org-graft-account-membership-returns-transaction": "workspace:*",
+    "@cella/org-graft-account-returns": "workspace:*",
     "@cella/org-graft-motion-returns": "workspace:*",
     "@cella/org-graft-payslip-returns": "workspace:*",
     "@cella/org-graft-returns-timesheet": "workspace:*",

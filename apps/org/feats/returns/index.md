@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -187,10 +187,13 @@ year's end and seniority (art. 33, 3°), and a fiscal year other than the
 calendar year are not built. The surplus a draft divides is typed by
 finance, from the books the accountant keeps: the journal here does not
 yet hold every entry it is drawn from.
-The TMO is the account feat's French data, not this feat's, and art.
-14's ceiling is neither computed nor shown here: that the terms' rate
-is within it at each assembly that applies them is the members' to
-adopt, and no write is refused over it.
+The TMO is the account feat's French data, not this feat's, and so is
+art. 14's ceiling drawn from it (`account.ceiling`). A distribution's
+page shows the ceiling at the assembly that approves it, the year
+after, beside the rate of interest the terms pay on its year, which
+`account-returns`, seeing both, adds to it. That the terms' rate is
+within the ceiling at each assembly that applies them is the members'
+to adopt, and no write is refused over it.
 
 ## Schema
 

@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 # Architecture
@@ -3823,7 +3823,9 @@ export const withinCeiling = rule({
 no free variable ([rules, enforced twice](#rules-enforced-twice)).
 
 - *accepted* (no tool yet): the ceiling is the jurisdiction's data, the
-  rate the statutes'. The TMO is held, and no rule reads it yet.
+  rate the statutes'. The TMO is held and the ceiling drawn from it,
+  `account.ceiling`, shown beside the rate on a distribution's page;
+  no rule reads it yet.
 
 ### Money
 

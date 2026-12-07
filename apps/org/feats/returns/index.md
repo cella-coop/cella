@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -35,10 +35,12 @@ at most the rate the statutes set, a clause of the capital's terms, the
 account feat's, which this feat reads through `account-returns`; the
 law caps it at the average of
 the rates of return on private companies' bonds (the TMO) the minister
-published in the three calendar years before the assembly, plus two
+published for the three calendar years before the assembly, plus two
 points (loi n° 47-1775 du 10 septembre 1947, art. 14): 5,36 % for an
-assembly in 2026, from the Trésor's six rates published in 2023 to 2025
-(3,14, 3,37, 3,18, 3,26, 3,525 and 3,705 %). The
+assembly in 2026, from the six half-yearly rates the minister published
+in the Journal officiel for 2023 to 2025 (3,14, 3,37, 3,18, 3,26, 3,525
+and 3,705 %), which the account feat's French data holds, each citing
+its notice ([account](../account/index.md)). The
 fiscal year is the calendar year.
 
 ## Lifecycle
@@ -185,9 +187,10 @@ year's end and seniority (art. 33, 3°), and a fiscal year other than the
 calendar year are not built. The surplus a draft divides is typed by
 finance, from the books the accountant keeps: the journal here does not
 yet hold every entry it is drawn from.
-The TMO is not known here, and art. 14's ceiling is neither held nor
-shown: that the terms' rate is within it at each assembly that applies
-them is the members' to adopt, and no write is refused over it.
+The TMO is the account feat's French data, not this feat's, and art.
+14's ceiling is neither computed nor shown here: that the terms' rate
+is within it at each assembly that applies them is the members' to
+adopt, and no write is refused over it.
 
 ## Schema
 

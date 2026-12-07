@@ -3713,7 +3713,7 @@ pack folder holds a country.
 | | |
 |---|---|
 | Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's and Spain's today. |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` Spain's, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` Spain's, `account`'s `fr.ts` the TMO art. 14's ceiling on the capital's interest is drawn from, each half-year's rate citing its notice, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
@@ -3803,16 +3803,17 @@ build carries only what it uses.
 
 ### The interest cap
 
-The ceiling on interest paid on members' shares is capital's French
-data, declared once and kept current there, and the rate is the
-statutes' choice within it. A rule refuses a rate above the ceiling
-([rules, enforced twice](#rules-enforced-twice)):
+The ceiling on interest paid on members' shares is drawn from the TMO,
+the account feat's French data, each half-year's rate as the minister
+published it with its notice, a year added each January or February;
+the rate is the statutes' choice within it. A rule refuses a rate
+above the ceiling ([rules, enforced twice](#rules-enforced-twice)):
 
 ```ts
-// capital/shared/models/jurisdictions/fr.ts
+// account/shared/models/rules.ts
 export const withinCeiling = rule({
   on: setInterest,
-  // In France, TMO plus 2 points (art. 14), the TMO kept current here.
+  // In France, TMO plus 2 points (art. 14), the TMO kept current in France's data.
   when: (s, fr) => s.rate.lte(fr.tmo.plus(2)),
   refuse: { reason: 'above the legal ceiling', fix: 'Choose a rate at or below the ceiling.' },
 })
@@ -3822,7 +3823,7 @@ export const withinCeiling = rule({
 no free variable ([rules, enforced twice](#rules-enforced-twice)).
 
 - *accepted* (no tool yet): the ceiling is the jurisdiction's data, the
-  rate the statutes'. Capital is not on main yet.
+  rate the statutes'. The TMO is held, and no rule reads it yet.
 
 ### Money
 

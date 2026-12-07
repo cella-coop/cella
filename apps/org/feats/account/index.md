@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -52,6 +52,20 @@ changes of the level above. The registry merges the levels a coop's
 record names, the most specific winning.
 The grafts that keep or read capital accounts name it so; what an entry
 posts to is the journal's roles, `transaction`'s.
+
+France's data holds the TMO beside its codes (`tmo`): the taux moyen de
+rendement des obligations des sociétés privées, from which art. 14 of
+loi n° 47-1775 draws the ceiling on the interest the capital earns.
+The minister for the economy publishes it in the Journal officiel, a
+rate for each half-year, by a notice the DG Trésor's site repeats; the
+Banque de France and INSEE publish no figure of it. The data holds it
+by civil year, once both halves are published, each half's rate in
+percent as an exact decimal (`'3.525'`) with the notice that published
+it: its publisher, its title, its address on Légifrance and the day it
+appeared. It holds 2023 to 2025: 3.14 and 3.37 %, 3.18 and 3.26 %,
+3.525 and 3.705 %. A year is added once its second half is published,
+each January or February, as one figure and its notice for each half,
+a small yearly change. Spain's data holds none.
 
 An account marked `cash` holds the coop's money: the bank, a till. The
 chart says which accounts are cash, and the `account-transaction` graft
@@ -606,7 +620,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`, and its domain events and their evolve; `./models` |
+| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them and France's TMO, `jurisdictions/`, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `openPeriod`, `closePeriod`, `adoptTerms`, `freeze` and `freezeOwn`, each a call of items, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |

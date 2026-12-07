@@ -14,6 +14,7 @@ import { link } from '@cella/org-graft-contact-invoice/api'
 import { send } from '@cella/org-invoice/api'
 import { adjust, post } from '@cella/org-transaction/api'
 import { close } from '@cella/org-account/api'
+import { enable } from '@cella/org-circle/api'
 import type { Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -21,6 +22,7 @@ const su = new pg.Client()
 let app: pg.Client
 
 const julien = 'julien@lanterne.example'
+const hugo = 'hugo@lanterne.example'
 const fixture = new URL('../../../../fixtures/lanterne/', import.meta.url)
 
 async function on(date: string) {
@@ -94,7 +96,7 @@ test('issuing F-2026-0059 takes the next number and posts a balanced entry', asy
   assert.deepEqual(issued, {
     state: 'settled',
     entry: 2,
-    value: { invoice: 'F-2026-0059', currency: 'EUR', issued: '2026-10-24', net: 1480_00, vat: 296_00, total: 1776_00, entry: 'je-0048' },
+    value: { invoice: 'F-2026-0059', circle: 'ag', currency: 'EUR', issued: '2026-10-24', net: 1480_00, vat: 296_00, total: 1776_00, entry: 'je-0048' },
   })
   assert.equal(Number((await one<{ next: number }>(`SELECT next FROM invoice.series WHERE name = 'F-2026'`)).next), 60)
   assert.deepEqual(await lines('je-0048'), [
@@ -129,6 +131,10 @@ test('a gap or a reused number is refused, and uses no verdict number', async ()
 })
 
 test('a payment posts', async () => {
+  // The invoices paid and voided below are Brand's, which does not enable
+  // invoices: Hugo, its lead, enables them there first, as a coop would.
+  const enabled = await enable({ circle: 'brand', feature: 'invoice', enabled: true }, as(hugo))
+  assert.equal(enabled.state, 'settled', enabled.state === 'refused' ? enabled.reason : '')
   const paid = await payment({ invoice: 'F-2026-0044', at: '2026-10-24', amount: 7440_00, reference: 'CC-2610-0044' }, as(julien))
   assert.equal(paid.state, 'settled')
   assert.equal(paid.state === 'settled' && paid.value.merged, false)

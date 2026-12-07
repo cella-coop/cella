@@ -28,6 +28,7 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
   let appended = 0
   let update = ''
   let refs: Awaited<ReturnType<typeof embedding>> = []
+  let circle: string | undefined
   return write(deps, {
     op,
     request: input,
@@ -36,6 +37,7 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
       const put = await documents.append(input.document, deps.actor, input.update)
       appended = Number(put.n)
       update = put.update
+      circle = put.circle
       // The draft's embeds as the log will hold them: the document held
       // until this write commits, the updates committed since it was read
       // merged in, so concurrent edits restate in turn, each the whole set.
@@ -44,7 +46,9 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
     },
     // The log keeps the update's bytes, in hex, the coop's text, and its
     // number, so the fold rebuilds it row for row, and the draft's embeds
-    // as its Refs, which core's reference index restates.
-    payload: (v) => ({ ...v, appended, update, refs }),
+    // as its Refs, which core's reference index restates; it names the
+    // document's circle, read from the update it appends, which the guards
+    // read.
+    payload: (v) => ({ ...v, appended, update, refs, circle }),
   })
 }

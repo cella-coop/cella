@@ -22,7 +22,7 @@ export const postgres: Open = (tx: Db): Documents => ({
     const { rows } = await tx.query<Appended>(
       `INSERT INTO document.update (receipt, document, author, at, bytes)
        VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
-       RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update`,
+       RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update, circle`,
       [document, author, bytes],
     )
     return rows[0]
@@ -69,7 +69,7 @@ export const postgres: Open = (tx: Db): Documents => ({
     const { rows } = await tx.query<Kept>(
       `INSERT INTO document.version (document, saved, snapshot, frontier, vv)
        VALUES ($1, cella.verdict_date(), $2, $3, $4)
-       RETURNING id, n, encode(hash, 'hex') AS hash, encode(snapshot, 'hex') AS snapshot`,
+       RETURNING id, n, encode(hash, 'hex') AS hash, encode(snapshot, 'hex') AS snapshot, circle`,
       [document, snapshot, JSON.stringify(frontier), JSON.stringify(vv)],
     )
     return rows[0]
@@ -81,13 +81,13 @@ export const postgres: Open = (tx: Db): Documents => ({
   },
 
   async comment(version, author, quote, anchor, text) {
-    const { rows } = await tx.query<{ id: string }>(
+    const { rows } = await tx.query<{ id: string; circle: string }>(
       `INSERT INTO document.comment (version, author, at, quote, anchor, text)
        VALUES ($1, $2, cella.verdict_date(), $3, $4, $5)
-       RETURNING id`,
+       RETURNING id, circle`,
       [version, author, quote, anchor && JSON.stringify(anchor), text],
     )
-    return Number(rows[0].id)
+    return { id: Number(rows[0].id), circle: rows[0].circle }
   },
 
   async adopt(document, version, base) {

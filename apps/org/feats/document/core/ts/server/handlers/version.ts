@@ -13,9 +13,10 @@ const op = 'document:document:version' satisfies keyof typeof actions
 // snapshot. Confluent: two saves are two versions, numbered next in their
 // document under a lock. The log keeps its number, its snapshot, in hex,
 // its frontier and its version vector, the coop's text, so the fold
-// rebuilds it row for row, and its hash.
+// rebuilds it row for row, and its hash; it names the document's circle,
+// read from the version it saves, which the guards read.
 export async function version(input: Save, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Saved>> {
-  let kept: { snapshot: string; vv: Record<string, number> } | undefined
+  let kept: { snapshot: string; vv: Record<string, number>; circle: string } | undefined
   return write(deps, {
     op,
     request: input,
@@ -25,7 +26,7 @@ export async function version(input: Save, deps: Deps, open: Open): Promise<Outc
       const frontier = (input.frontier ?? doc.frontiers()) as Frontier
       const vv = Object.fromEntries(doc.frontiersToVV(frontier).toJSON())
       const saved = await documents.save(input.document, snapshot(doc, frontier), frontier, vv)
-      kept = { snapshot: saved.snapshot, vv }
+      kept = { snapshot: saved.snapshot, vv, circle: saved.circle }
       return { version: saved.id, n: saved.n, hash: saved.hash, frontier }
     },
     payload: (v) => ({ document: input.document, version: v.version, hash: v.hash, n: v.n, frontier: v.frontier, ...kept }),

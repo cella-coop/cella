@@ -13,7 +13,8 @@ const op = 'document:document:comment' satisfies keyof typeof actions
 // `document.quotes` still refuses a quote the version does not hold. Its
 // text is its author's words: the log commits to it and the vault keeps
 // it; the quote, the version's own text, and the anchor the log keeps as
-// they are.
+// they are. The payload names the version's circle, read from it, which
+// the guards read.
 export async function comment(input: Comment, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Commented>> {
   const quote = input.quote || null
   let where = null
@@ -25,15 +26,18 @@ export async function comment(input: Comment, deps: Deps, open: Open): Promise<O
       where = anchor(doc, quote)
     }
   }
+  let circle: string | undefined
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const comment = await open(tx).comment(input.version, deps.actor, quote, where, input.text)
-      return { comment, version: input.version }
+      const made = await open(tx).comment(input.version, deps.actor, quote, where, input.text)
+      circle = made.circle
+      return { comment: made.id, version: input.version }
     },
     payload: (v) => ({
       ...v,
+      circle,
       quote,
       anchor: where,
       text: personal('document.comment.text', deps.actor, input.text),

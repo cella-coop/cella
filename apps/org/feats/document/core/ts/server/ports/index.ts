@@ -3,21 +3,25 @@ import type { Anchor, Fragment } from '@cella/org-body/models'
 import type { Frontier } from '../../shared/models/document.ts'
 
 // An update as the draft's log keeps it: its receipt, the digest the log
-// commits to, its number in the document, and its bytes, in hex.
+// commits to, its number in the document, its bytes, in hex, and its
+// circle, its document's.
 export interface Appended {
   receipt: string
   digest: string
   n: string
   update: string
+  circle: string
 }
 
 // A version as it is saved: its id, its number in the document, the hash
-// the database computed and its snapshot, in hex.
+// the database computed, its snapshot, in hex, and its circle, its
+// document's.
 export interface Kept {
   id: string
   n: number
   hash: string
   snapshot: string
+  circle: string
 }
 
 // What document's handlers need of storage, said by what the feat does
@@ -54,8 +58,9 @@ export interface Documents {
   // A version's snapshot, or null where there is no such version.
   snapshot(version: string): Promise<Uint8Array | null>
   // Adds a comment on a version by its author on the verdict date, on
-  // its quote and anchor or on the version as a whole, and returns its id.
-  comment(version: string, author: string, quote: string | null, anchor: Anchor | null, text: string): Promise<number>
+  // its quote and anchor or on the version as a whole, and returns its id
+  // and its circle, its version's.
+  comment(version: string, author: string, quote: string | null, anchor: Anchor | null, text: string): Promise<{ id: number; circle: string }>
   // Adopts a version of a document from its base, on the verdict date,
   // and returns the adoption and the version's hash.
   adopt(document: string, version: string, base: string | null): Promise<{ receipt: string; n: string; adopted: string; hash: string | null }>

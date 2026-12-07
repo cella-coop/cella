@@ -639,8 +639,20 @@ export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { ato
 |---|---|
 | Result | One shape in every mode: `{ applied, refused: [{ item, reason, fix }] }`. Atomic, any refusal means nothing applied, and `refused` names the items that caused it. |
 | Transaction | One in every mode. Item by item, each runs under its own Postgres savepoint. |
+| Log | One entry per call, signed once: it holds the call's items and each item's outcome, applied, or refused with its reason. A single-record call is a call of one, so the log has one shape. |
 | Effects | They fire once for the applied set, with one caused-by link. |
 | Transports | Rest answers 200 where anything applied and 422 where nothing did; the cli prints both lists; the screen says "28 approved, 2 refused", each with its reason and fix. |
+
+The member signs a call once, its items together, and the notary
+appends one entry for it, with one receipt and one verdict
+([trust](trust.md#one-server)). Item by item, a refused item's
+savepoint is rolled back and the entry keeps the item with its reason
+and fix, beside the items that applied. An atomic call with any refusal
+applies nothing, and a call where nothing applied is refused whole, as
+a call of one is, so it uses no number and leaves no entry. Folds stay
+per item: a plural entry folds item by item, in the call's order, each
+applied item by its op's fold and a refused one by none
+([folds](#folds)).
 
 ### Domain events over time
 
@@ -728,9 +740,9 @@ edited in place, its draft.
 ### The notary and the log
 
 The notary is the only path that appends to the log: one append is one
-Postgres transaction, holding the state and the signed entry, its
-domain events each with its version
-([trust](trust.md#one-server)). It refuses an append whose actor holds
+Postgres transaction, holding the state and the signed entry, one per
+call, its items each with its outcome and its domain events each with
+its version ([plural calls](#plural-calls), [trust](trust.md#one-server)). It refuses an append whose actor holds
 no power for the command, whose state has moved on, or that a rule's
 SQL refuses, each with the rule's reason and fix. Whether a command is
 confluent, bounded or ordered follows from which commands conflict
@@ -4951,7 +4963,11 @@ one order: the action's own slice's first, then core's and the feats',
 then the grafts', a graft joining fewer feats before one joining more,
 each by name, as a handler writes its own state before the slices
 extending it write theirs and a graft extends the slices it joins. A
-forgone entry changed nothing and folds by none. An entry whose payload
+forgone entry changed nothing and folds by none. An entry holds its
+call's items ([plural calls](#plural-calls)), and folds them one by
+one in the call's order, each applied item as the payload of its op's
+folds and a refused item by none, so a fold stays a function of one
+item. An entry whose payload
 erases, as the notary carried out each `$erasure` it keeps, folds it
 after its folds (`cella.fold_erasures`): each class it erased of its
 subject loses its commitments and its columns are redacted by

@@ -96,7 +96,9 @@ payslip's minutes; the guards role may select.
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+assembly's, unless the write that makes it names another. Each write
+of a run names in its payload the run's circle, as its row holds it, read
+inside the write's transaction, which the guards read.
 
 ## Personal data
 
@@ -160,11 +162,11 @@ commitments of every payslip of theirs. A run has no lifecycle of its
 own to step: evolve sets its days as its folds do, and refuses what its
 triggers refuse, a second run of a month, an approval of a run approved
 already and a payment of one not approved or paid already, and an
-approval or a payment of a run no generation made. Its circle, which no
-entry names, the assembly's where a generation makes it, a payslip's
-body, which a body's save folds apart, and its minutes, whose
-commitment payslip-timesheet's fold applies and no graft evolves yet,
-it leaves out; so too the terms and the salaries, which no action of
+approval or a payment of a run no generation made. Its circle, the
+assembly's where a generation makes it, which its entries name for the
+guards alone, a payslip's body, which a body's save folds apart, and
+its minutes, whose commitment payslip-timesheet's fold applies and no
+graft evolves yet, it leaves out; so too the terms and the salaries, which no action of
 the feat writes, the founding alone carrying them. It replays a log
 from the runs and payslips its founding carried, and every e2e scenario
 folded holds it equal to `payslip.run` and `payslip.payslip`, row for

@@ -35,6 +35,7 @@ so no action of it is declared.
 | hidden | `circle`, `feat` | a menu item of the layout a circle other than the root hides |
 | known | `feat` | a feature the coop had installed when its layout was last arranged; one installed since waits in the default group until the arranger places it |
 | enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
+| rootward | `op`, `owner` | a registry, the ops whose record is the root's by design, as a file's upload, each registered by the feat whose op it is: the guard of enabling lets such a write naming no circle, and refuses any other ([features](#features)) |
 | catalogue | `feat`, `category`, `requires`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `category`, the feats it `requires` and `builtin` ([installing](#installing)) |
 | installed_feat | `feat` | a feat of the catalogue the coop installed by motion |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
@@ -782,8 +783,12 @@ power for, attached as each registers it, as the power's guard is
 ([guards](#guards)). A feat's write needs its feat enabled in the
 circle its payload names, a graft's every feat it joins but membership
 (`circle.concerns(op)`, by the owner its power is registered under).
-The guard reads that circle from the payload alone, so a graft's
-handler names it there: every graft's write with a power names the
+The guard reads that circle from the payload alone, so every handler
+names it there: every powered write of a feature it judges names its
+record's circle, read from the record, or written there, inside the
+write's transaction, never as the client's request gives it, a task's
+move the task's, an invoice's sending the invoice's; and every graft's
+write with a power names the
 circle of the feat's record it attaches to, read as it writes, the
 invoice's for a client's billing or a project's charge, the task's for
 an assignment or a filing, the project's for a client's link, a crew or
@@ -808,11 +813,15 @@ candidacy in Web needs what it joins of Web's, never membership there.
 Core's own writes are never refused by it, nor the motion feat's own,
 since a circle decides by motion whatever it enables, its features
 among them: the motion stays open to every circle, and what a motion does is
-refused as its effect, by the effect's own feat. A write naming no
-circle, or one there is not, is not refused by it: a feat's own write
-whose payload names no circle, of a record that is the root's by
-default, such as a file's upload, an entry's post or a worker's hire,
-is let by it whatever the root enables. Disabling a feature
+refused as its effect, by the effect's own feat. A feat's own write
+of a record that is the root's by design, such as a file's upload, an
+entry's post or a worker's hire, names no circle, and its feat
+registers its op so, by `circle.register_rootward` in its own
+migration (`circle.rootward`): it is let by the guard whatever the
+root enables. Any other write naming no circle is refused, naming its
+op and that its handler names the circle of the record it writes; a
+write naming a circle there is not is not refused by it, what else is
+wrong with it being the other guards'. Disabling a feature
 keeps its rows: they read as before, and only a new write in that
 circle is refused. Refused, it names the feature, the circle and what
 the circle enables, and that enabling the feature there would allow it:
@@ -1325,7 +1334,9 @@ The circles' own:
   own, every feat a graft joins, but core's, the motion feat's and
   membership's, the coop's register, is
   enabled in the circle its payload names (`circle.enabled`), else the
-  first that is not, the circle and what it enables, as a reason
+  first that is not, the circle and what it enables, as a reason; a
+  payload naming no circle is refused, naming the op, unless its feat
+  registers it the root's by design (`circle.rootward`)
   ([features](#features)).
 - `circle.narrows`, which the motion feat attaches to both: after the
   write, every mandate standing on the verdict date, in force or yet to

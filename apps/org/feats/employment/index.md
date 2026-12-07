@@ -108,7 +108,11 @@ app role may select and insert; the guards role may select.
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
-the assembly's, unless the write that makes it names another.
+the assembly's, unless the write that makes it names another. A hire
+makes the root's worker and names no circle: `employment` registers
+`employment:worker:hire` the root's by design
+(`circle.register_rootward`), so the guard of enabling lets it whatever
+the root enables.
 
 ## Personal data
 

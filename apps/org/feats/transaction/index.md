@@ -193,7 +193,13 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
-`transaction.journal`, the counter, is a registry and names none.
+`transaction.journal`, the counter, is a registry and names none. A journal
+entry is the root's by design, and the writes that make one, a post, a
+payment and an adjustment, name no circle: `transaction` registers
+`transaction:transaction:post`, `transaction:transaction:pay` and
+`transaction:transaction:adjust` the root's by design
+(`circle.register_rootward`), so the guard of enabling lets them
+whatever the root enables.
 
 ## Body
 

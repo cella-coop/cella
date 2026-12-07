@@ -187,8 +187,8 @@ its entry carries; an erasure of the task's profile data takes its
 title's commitment. Its lifecycle declares no moves, every open status
 reached from every other, so no step moves it; evolve refuses a move to
 done, as the table's CHECK refuses it, a create of a task there and an
-event on one not. Its circle, which no entry of its names, the
-assembly's where a create makes it, its body, which a body's save folds
+event on one not. Its circle, which its entries name for the guards,
+the assembly's where a create makes it, its body, which a body's save folds
 apart, and its comments, mentions and reactions, rows of
 their own, it leaves out. It replays a log from the tasks its founding
 carried, and every e2e scenario folded holds it equal to `task.task`,

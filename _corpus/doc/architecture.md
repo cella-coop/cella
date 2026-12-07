@@ -2954,10 +2954,11 @@ can see, and review holds it.
   circle's (`circle.enabling`), since what a circle enables is core's
   to say as who may act is; it judges each feat the op concerns, a
   graft's every one it joins, in the circle its payload names, which
-  every graft's write names, the circle of the record it attaches to,
-  which is also the circle the power guard judges it over, and refuses
-  neither a write naming none, core's writes nor the motion
-  feat's own
+  every such write names, its record's, a graft's the circle of the
+  feat's record it attaches to, which is also the circle the power
+  guard judges it over; it refuses a write naming none unless its feat
+  registers its op the root's by design (`circle.rootward`), and
+  refuses neither core's writes nor the motion feat's own
   ([features](../../apps/org/core/feats/circle/index.md#features)).
 
 A guard is SQL in its owner's schema (see [SQL](#sql)). The notary runs
@@ -4523,11 +4524,19 @@ a device of its actor and carries its request
 ([signatures](signatures.md)).
 
 An action's payload names the owning circle of the record it concerns,
-`circle`, as its handler reads it from the record or writes it there:
-a project's writes name the project's, a month's approval the month's,
-a meeting's the meeting's, and a share or an attendance record the
-circle of the project or meeting it is of. One naming none concerns the
-root's, the assembly's. Core's guard on every power reads
+`circle`, as its handler reads it from the record or writes it there,
+inside the write's transaction, never as the client's request gives it,
+a request naming another refused as not what its member signed
+([signatures](signatures.md)): a project's writes name the project's,
+a month's approval the month's,
+a meeting's the meeting's, a task's move the task's, an invoice's
+sending the invoice's, and a share or an attendance record the
+circle of the project or meeting it is of. Every powered write of a
+feature a circle enables names one. One naming none concerns the
+root's, the assembly's, and is the root's by design, as a file's
+upload, an entry's post or a worker's hire: its feat registers its op
+so (`circle.rootward`), and the guard of enabling refuses any other
+write naming none. Core's guard on every power reads
 it, the one guard that reads a permission's scope: the actor holds the
 power by a mandate whose scope covers that circle, or by a right, which
 reaches the whole coop (`circle_person.may`, its scope below). No slice

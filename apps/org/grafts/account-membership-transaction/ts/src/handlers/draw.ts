@@ -35,7 +35,7 @@ export async function draw(input: Draw, deps: Deps): Promise<Outcome<(typeof act
       )
       const { day, currency, circle } = rows[0]
       if (!circle) {
-        throw refusal(`${input.member} holds no capital account`)
+        throw refusal('the member holds no capital account')
       }
       const at = await codes(tx, ['member-current', 'bank'])
       posting = {

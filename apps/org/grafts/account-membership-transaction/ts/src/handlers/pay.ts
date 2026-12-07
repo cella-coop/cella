@@ -30,7 +30,7 @@ export function paying(input: Pay): Write<Paid> {
       )
       const { day, account, currency, circle } = rows[0]
       if (!account || !circle) {
-        throw refusal(`${input.member} has no subscription to pay`)
+        throw refusal('the member has no subscription to pay')
       }
       const lines = await tx.query<{ account: string; side: Line['side']; cents: string }>(
         'SELECT account, side, cents FROM account_membership_transaction.paying($1, $2)',

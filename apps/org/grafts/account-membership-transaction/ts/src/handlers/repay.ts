@@ -35,10 +35,10 @@ export async function repay(input: Repay, deps: Deps): Promise<Outcome<(typeof a
       )
       const { day, cents, currency, drawn, circle } = rows[0]
       if (!drawn) {
-        throw refusal(`${input.member} has no repayment ${input.n}`)
+        throw refusal(`the member has no repayment ${input.n}`)
       }
       if (!circle) {
-        throw refusal(`${input.member} holds no capital account`)
+        throw refusal('the member holds no capital account')
       }
       if (cents === null) {
         return { member: input.member, n: input.n, currency, amount: 0, entry: null, circle }

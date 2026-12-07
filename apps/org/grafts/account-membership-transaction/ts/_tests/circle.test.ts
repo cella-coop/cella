@@ -81,7 +81,7 @@ test('a payment in names the circle of the account it credits, his subscription\
 test('a payment in with no subscription is refused before any payload', async () => {
   await db.query('BEGIN')
   try {
-    await assert.rejects(paying({ member: 'lou@lanterne.example', cents: 100 }).state(db, {} as never), /lou@lanterne\.example has no subscription to pay/)
+    await assert.rejects(paying({ member: 'lou@lanterne.example', cents: 100 }).state(db, {} as never), /the member has no subscription to pay$/)
   } finally {
     await db.query('ROLLBACK')
   }
@@ -92,7 +92,7 @@ test('a withdrawal of capital accounts in two circles is refused, naming them', 
   const { payload, r } = await judged(withdrawing({ member: hugo, motion: 'm-2026-013' }), 'account_membership_transaction.withdraws')
   await db.query('ROLLBACK')
   assert.equal(payload.circle, 'brand')
-  assert.equal(r, 'hugo@lanterne.example holds capital accounts in brand, web: a withdrawal changes accounts of one circle, so the circle it names covers them all')
+  assert.equal(r, 'the member\'s capital accounts are in brand, web: a withdrawal changes accounts of one circle, so the circle it names covers them all')
 })
 
 test('in one circle, the withdrawal names it, and one naming another is refused', async () => {
@@ -102,7 +102,7 @@ test('in one circle, the withdrawal names it, and one naming another is refused'
     assert.equal(payload.circle, 'web')
     assert.equal(r, null)
     const other = await one<{ r: string | null }>('SELECT account_membership_transaction.withdraws($1) AS r', [{ ...payload, circle: 'brand' }])
-    assert.equal(other.r, 'the withdrawal names brand, and the capital accounts hugo@lanterne.example holds are of web')
+    assert.equal(other.r, "the withdrawal names brand, and the member's capital accounts are of web")
   } finally {
     await db.query('ROLLBACK')
   }

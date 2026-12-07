@@ -29,7 +29,8 @@ of their own; the log commits to its name and BLAKE3.
   are invited or a member, and the file was uploaded by this write about
   them, of class `profile`.
   A record of one who is no member is refused by the handler before
-  anything is stored, in the guard's words: `no member <address>`.
+  anything is stored, in words naming no person, as a reason the log may
+  keep: `the record names no member there is`.
 
 The guard's conditions are file-membership's rules, declared once as
 data in `ts/src/models/rules.ts` ([guards from

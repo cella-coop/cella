@@ -46,3 +46,32 @@ test('a graft\'s row needs each feature it joins in the circle of the record it 
     'circle marketing: holds receipt fi-0005 of ex-0003, and does not enable file: its [[enable]] lists each feature it holds rows of',
   ])
 })
+
+// Lanterne's files, with `edit` applied to one file's parsed rows.
+function edited(file, edit) {
+  return (name) => {
+    const read = lanterne()(name)
+    return name === file ? edit(read) : read
+  }
+}
+
+test('a feat\'s own records are covered by its fixture file\'s tables, each derived, not listed', () => {
+  // Care holds a contact of its own, which it does not enable.
+  const contact = edited('contact', (r) => ({ ...r, contact: r.contact.map((c, i) => (i ? c : { ...c, circle: 'care' })) }))
+  assert.deepEqual(failures(contact).filter((m) => m.includes('contact')), [
+    `circle care: holds contact ${lanterne()('contact').contact[0].id}, and does not enable contact: its [[enable]] lists each feature it holds rows of`,
+  ])
+  // The root's accounts, entries, salaries, distributions and thresholds
+  // need it to enable account, transaction, payslip, returns and report.
+  for (const [feature, row] of [['account', 'account 1012'], ['transaction', 'entry je-0001'], ['payslip', 'salary #1'], ['returns', 'distribution 2025'], ['report', 'threshold #1']]) {
+    const [first] = failures(lanterne('ag', feature))
+    assert.match(first ?? '', new RegExp(`^circle ag: holds ${row}.*, and does not enable ${feature}: `), feature)
+  }
+})
+
+test('a row of an op the root\'s by design, as a file\'s upload, names no circle but the root\'s', () => {
+  const file = edited('file', (r) => ({ ...r, file: r.file.map((f, i) => (i ? f : { ...f, circle: 'web' })) }))
+  assert.deepEqual(failures(file), [
+    `circle web: holds file ${lanterne()('file').file[0].id}, which is the root's by design (circle.rootward) and names no circle`,
+  ])
+})

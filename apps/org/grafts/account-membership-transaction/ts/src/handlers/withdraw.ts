@@ -65,7 +65,7 @@ export function withdrawing(input: Withdraw, op: Op = 'account:capital:withdraw'
       ]
       const circle = rows[0].circle
       if (!circle) {
-        throw refusal(`${input.member} holds no capital account`)
+        throw refusal('the member holds no capital account')
       }
       if (!lines.length) {
         throw new Error(`${input.member} holds and owes no capital to withdraw`)

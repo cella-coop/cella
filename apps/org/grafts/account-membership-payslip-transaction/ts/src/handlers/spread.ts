@@ -31,7 +31,7 @@ export async function spread(input: Spread, deps: Deps): Promise<Outcome<(typeof
       )
       const { currency, circle } = rows[0]
       if (!circle) {
-        throw refusal(`${input.member} owes nothing on a subscription`)
+        throw refusal('the member owes nothing on a subscription')
       }
       const each = whole(rows[0].each, true)
       if (each !== null && input.instalments > 0) {

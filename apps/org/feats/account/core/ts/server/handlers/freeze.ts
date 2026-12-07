@@ -30,7 +30,7 @@ function frozen<O extends Op>(op: O, input: Freeze, deps: Deps, open: Open): Pro
       const accounts = await freezing(tx, input.holder, open)
       const [circle] = await open(tx).circles(input.holder)
       if (!circle) {
-        throw refusal(`${input.holder} holds no account to freeze`)
+        throw refusal('the holder holds no account to freeze')
       }
       return { holder: input.holder, accounts, circle }
     },

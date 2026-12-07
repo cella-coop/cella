@@ -20,7 +20,7 @@ export async function attach(input: Attach, deps: Deps): Promise<Outcome<(typeof
     state: async (tx) => {
       const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM membership.member WHERE address = $1', [input.member])
       if (!rows[0]) {
-        throw refusal(`no member ${input.member}`)
+        throw refusal('the record names no member there is: a member files a record of their own')
       }
       stored = await storing(tx, { ...input.file, class: 'profile', subject: input.member }, deps.actor)
       await tx.query('INSERT INTO file_membership.record (member, file) VALUES ($1, $2)', [input.member, stored.file])

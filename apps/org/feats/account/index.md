@@ -411,7 +411,7 @@ day, and the settled period closed on that same day.
   frozen yet, citing the motion; its payload names the accounts and
   their one circle, read from them (the first where they span several,
   which `account.freezes` refuses). A holder who holds no account is
-  refused before, `<holder> holds no account to freeze`; one whose
+  refused before, `the holder holds no account to freeze`; one whose
   accounts are all frozen, by `account.freezes`.
   `freezeOwn` (ordered) is the same freeze as the holder's own,
   `account:own:freeze`, citing no motion.

@@ -58,5 +58,5 @@ test('never a record of someone else, nor once they have left', async () => {
   // One who has left holds no member's right, which core's guard on every
   // power says before this graft's that they have left.
   assert.match(reason(await attach({ member: paul, file: form(paul) }, as(paul))), /the actor holds no mandate for file-record/)
-  assert.match(reason(await attach({ member: 'nobody@lanterne.example', file: form('nobody@lanterne.example') }, as(camille))), /no member nobody@lanterne.example/)
+  assert.match(reason(await attach({ member: 'nobody@lanterne.example', file: form('nobody@lanterne.example') }, as(camille))), /^the record names no member there is: a member files a record of their own$/)
 })

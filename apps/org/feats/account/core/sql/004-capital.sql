@@ -38,11 +38,11 @@ BEGIN ATOMIC
       IS DISTINCT FROM coalesce((SELECT array_agg(c ORDER BY c) FROM jsonb_array_elements_text(payload -> 'accounts') c), '{}')
       THEN 'the freeze names other accounts than those ' || p.holder || ' holds'
     WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = p.holder) > 1
-      THEN p.holder || ' holds accounts in '
+      THEN 'the holder''s accounts are in '
         || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder)
         || ': a freeze changes accounts of one circle, so the circle it names covers them all'
     WHEN payload ->> 'circle' IS DISTINCT FROM (SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder)
-      THEN 'the freeze names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the accounts ' || p.holder || ' holds are of '
+      THEN 'the freeze names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the holder''s accounts are of '
         || coalesce((SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder), 'none')
   END
   FROM (SELECT payload ->> 'holder' AS holder) p;

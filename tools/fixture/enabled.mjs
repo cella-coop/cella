@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+
 // fixture check, enabling: every circle enables each feature it holds
 // rows of. A row is its circle's, the root's where it names none; a row
 // a record holds, as a meeting's item or a task's comment, is its
@@ -10,22 +12,32 @@
 // that does not enable its feature fails, naming the feature, the circle
 // and a row of it: a write over it there would be refused.
 
-// Each kind of row that needs a feature enabled: the file and key that
-// hold it, the features it needs, how it is named, and the circle it is
-// in, given the circles of the records it attaches to.
+// A feat's own rows are derived: every table of rows in the fixture file
+// of a feat the guard of enabling judges, every feat but motion and
+// membership (`circle.judged`), is a record of that feat in the circle it
+// names, a row it holds standing for it. The rows an op registered the
+// root's by design makes (`circle.rootward`: a file's upload, a worker's
+// hire, a journal entry's post) are the root's, which enables every
+// feature, so one of them naming another circle fails too.
+const feats = readdirSync(new URL('../../apps/org/feats', import.meta.url)).filter((f) => !['motion', 'membership'].includes(f)).sort()
+const rootward = { file: ['file'], employment: ['worker'], transaction: ['entry'] }
+
+// A row named by its id, its code or its number, else by its place in
+// its table, so a row keyed by a person names none.
+const named = (key, r, i) => `${key} ${r.id ?? r.code ?? r.number ?? `#${i + 1}`}`
+
+// A feat's own tables of rows, as `read` gives its fixture file.
+const own = (read, feat) =>
+  Object.entries(read(feat))
+    .filter(([, rows]) => Array.isArray(rows) && rows.length > 0 && rows.every((r) => r !== null && typeof r === 'object' && !Array.isArray(r)))
+    .map(([key]) => ({ file: feat, key, needs: [feat], name: (r, i) => named(key, r, i), rootward: rootward[feat]?.includes(key) ?? false }))
+
+// Each other kind of row that needs a feature enabled: a joint proposal's
+// second circle and a graft's rows; the file and key that hold it, the
+// features it needs, how it is named, and the circle it is in, given the
+// circles of the records it attaches to.
 const kinds = [
-  { file: 'project', key: 'project', needs: ['project'], name: (r) => `project ${r.id}` },
-  { file: 'task', key: 'task', needs: ['task'], name: (r) => `task ${r.id}` },
-  { file: 'meeting', key: 'meeting', needs: ['meeting'], name: (r) => `meeting ${r.id}` },
-  { file: 'meeting', key: 'setting', needs: ['meeting'], name: (r) => `meeting setting of ${r.circle}` },
-  { file: 'document', key: 'document', needs: ['document'], name: (r) => `document ${r.id}` },
-  { file: 'expense', key: 'expense', needs: ['expense'], name: (r) => `expense ${r.id}` },
-  { file: 'bill', key: 'bill', needs: ['bill'], name: (r) => `bill ${r.id}` },
-  { file: 'invoice', key: 'invoice', needs: ['invoice'], name: (r) => `invoice ${r.id}` },
-  { file: 'proposal', key: 'proposal', needs: ['proposal'], name: (r) => `proposal ${r.id}` },
   { file: 'proposal', key: 'proposal', needs: ['proposal'], name: (r) => `proposal ${r.id}, authored jointly`, circle: (r) => r.joint, when: (r) => r.joint },
-  { file: 'timesheet', key: 'run', needs: ['timesheet'], name: (r) => `timesheet run ${r.id}` },
-  { file: 'timesheet', key: 'period', needs: ['timesheet'], name: (r) => `timesheet period of ${r.member} for ${r.month}` },
   { file: 'graft.contact-invoice', key: 'billing', needs: ['contact', 'invoice'], name: (r) => `billing of ${r.invoice} to ${r.contact}`, circle: (r, of) => of.invoice(r.invoice) },
   { file: 'graft.contact-project', key: 'commission', needs: ['contact', 'project'], name: (r) => `commission of ${r.project} by ${r.contact}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.document-membership', key: 'reading', needs: ['document'], name: (r) => `reading of ${r.version} by ${r.member}`, circle: (r, of) => of.version(r.version) },
@@ -43,7 +55,7 @@ const kinds = [
   { file: 'graft.employment-membership', key: 'candidacy', needs: ['employment'], name: (r) => `candidacy of ${r.worker}` },
 ]
 
-export function enabled(read, fail) {
+export function enabled(read, fail, judged = feats) {
   const structure = read('circle')
   const root = (structure.circle ?? []).find((c) => c.assembly)?.id
   const enables = new Map((structure.enable ?? []).map((e) => [e.circle, new Set(e.features.split(',').map((f) => f.trim()).filter(Boolean))]))
@@ -67,18 +79,22 @@ export function enabled(read, fail) {
   // Each circle's first row of each feature it does not enable, and how
   // many such rows it holds.
   const missing = new Map()
-  for (const k of kinds) {
-    for (const r of read(k.file)[k.key] ?? []) {
+  for (const k of [...judged.flatMap((feat) => own(read, feat)), ...kinds]) {
+    for (const [i, r] of (read(k.file)[k.key] ?? []).entries()) {
       if (k.when && !k.when(r)) {
         continue
       }
       const circle = (k.circle ? k.circle(r, of) : r.circle) ?? root
+      if (k.rootward && circle !== root) {
+        fail(`circle ${circle}: holds ${k.name(r, i)}, which is the root's by design (circle.rootward) and names no circle`)
+        continue
+      }
       for (const feature of k.needs) {
         if (enables.get(circle)?.has(feature)) {
           continue
         }
         const at = `${circle} ${feature}`
-        const m = missing.get(at) ?? { circle, feature, row: k.name(r), count: 0 }
+        const m = missing.get(at) ?? { circle, feature, row: k.name(r, i), count: 0 }
         m.count++
         missing.set(at, m)
       }

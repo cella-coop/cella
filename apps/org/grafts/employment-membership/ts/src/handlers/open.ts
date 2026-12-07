@@ -26,7 +26,7 @@ export async function open(input: Open, deps: Deps): Promise<Outcome<(typeof act
         [input.worker, input.shares],
       )
       if (!rows[0]) {
-        throw refusal(`${input.worker} is no worker yet: a candidacy runs from a hire`)
+        throw refusal('the candidacy names no worker yet: a candidacy runs from a hire')
       }
       return rows[0]
     },

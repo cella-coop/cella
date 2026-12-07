@@ -52,7 +52,7 @@ after(async () => {
 test('a holder with accounts in two circles is refused, naming them, and nothing is frozen', async () => {
   assert.match(
     reason(await freeze({ holder: ana }, as)),
-    /^ana@test\.example holds accounts in brand, web: a freeze changes accounts of one circle, so the circle it names covers them all$/,
+    /^the holder's accounts are in brand, web: a freeze changes accounts of one circle, so the circle it names covers them all$/,
   )
   assert.deepEqual(await frozen(), [])
 })
@@ -68,12 +68,12 @@ test('with every account in one circle, the freeze settles naming it', async () 
 
 test('a freeze naming another circle than its accounts\' is refused', async () => {
   const { rows } = await db.query<{ r: string | null }>('SELECT account.freezes($1) AS r', [{ holder: ana, accounts: ['901301', '901302'], circle: 'brand' }])
-  assert.equal(rows[0].r, 'the freeze names brand, and the accounts ana@test.example holds are of web')
+  assert.equal(rows[0].r, "the freeze names brand, and the holder's accounts are of web")
   const unnamed = await db.query<{ r: string | null }>('SELECT account.freezes($1) AS r', [{ holder: ana, accounts: ['901301', '901302'] }])
-  assert.equal(unnamed.rows[0].r, 'the freeze names no circle, and the accounts ana@test.example holds are of web')
+  assert.equal(unnamed.rows[0].r, "the freeze names no circle, and the holder's accounts are of web")
 })
 
 test('a holder who holds no account is refused before any payload; one whose accounts are frozen, by the guard', async () => {
-  assert.equal(reason(await freeze({ holder: 'noa@test.example' }, as)), 'noa@test.example holds no account to freeze')
+  assert.equal(reason(await freeze({ holder: 'noa@test.example' }, as)), 'the holder holds no account to freeze')
   assert.equal(reason(await freeze({ holder: ana }, as)), 'the freeze names other accounts than those ana@test.example holds')
 })

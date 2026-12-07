@@ -176,7 +176,7 @@ test('a payment in beyond what she owes is refused, as is one on no subscription
   const beyond = await pay({ member: ines, cents: 1_200_00 }, as(julien))
   assert.match(reason(beyond), /a payment of 120000 cents exceeds what ines@lanterne.example owes on their subscription, 100000 cents/)
   const none = await pay({ member: hugo, cents: 100_00 }, as(julien))
-  assert.match(reason(none), /hugo@lanterne.example has no subscription to pay/)
+  assert.match(reason(none), /^the member has no subscription to pay$/)
 })
 
 test('Paul\'s first repayment is refused the day before it falls due and by the manager, then paid on its day, once', async () => {

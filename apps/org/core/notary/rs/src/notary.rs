@@ -27,6 +27,20 @@ thread_local! {
     static WRITE: RefCell<Option<Context>> = const { RefCell::new(None) };
     static WRITTEN: RefCell<Vec<(Written, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
     static FOLLOWS: RefCell<Vec<Follows>> = const { RefCell::new(Vec::new()) };
+    static JUDGED: RefCell<Vec<(Judged, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The key a call of several items keeps them under in its entry's
+/// logged payload, each applied item's as it is logged and each refused
+/// one as its reason and fix.
+pub(crate) const CALL: &str = "$call";
+
+/// An item of the call begun that its guards accepted: its payload and
+/// its logged form.
+#[derive(Clone)]
+struct Judged {
+    payload: Value,
+    form: Value,
 }
 
 pub(crate) fn fail(msg: impl Into<String>) -> ! {
@@ -290,9 +304,16 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
     ] {
         register_xact_callback(end, forget_begun);
     }
-    // A released savepoint hands the begin, the verdict and the entries
-    // appended in it to its parent; one rolled back undoes them.
+    // A released savepoint hands the begin, the verdict, the items judged
+    // and the entries appended in it to its parent; one rolled back undoes
+    // them.
     register_subxact_callback(PgSubXactCallbackEvent::CommitSub, |sub, parent| {
+        JUDGED.with(|j| {
+            j.borrow_mut()
+                .iter_mut()
+                .filter(|(_, s)| *s == sub)
+                .for_each(|(_, s)| *s = parent)
+        });
         WRITTEN.with(|w| {
             w.borrow_mut()
                 .iter_mut()
@@ -311,6 +332,7 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
         });
     });
     register_subxact_callback(PgSubXactCallbackEvent::AbortSub, |sub, _| {
+        JUDGED.with(|j| j.borrow_mut().retain(|(_, s)| *s != sub));
         WRITTEN.with(|w| w.borrow_mut().retain(|(_, s)| *s != sub));
         BEGUN.with(|b| {
             let mut held = b.borrow_mut();
@@ -336,6 +358,7 @@ pub(crate) fn forget_begun() {
     BEGUN.with(|b| b.borrow_mut().take());
     WRITTEN.with(|w| w.borrow_mut().clear());
     FOLLOWS.with(|f| f.borrow_mut().clear());
+    JUDGED.with(|j| j.borrow_mut().clear());
 }
 
 /// The entries this transaction appended and stands to commit.
@@ -580,7 +603,12 @@ fn signed(v: &Value) -> Option<Signed> {
     })
 }
 
-pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
+/// Checks what a write carries before the head's lock: that it is signed,
+/// that the transaction began it, by the same op, actor and device, and
+/// the member's signature over the scope, the op, the actor, the device,
+/// the salted request's digest and the nonce; returns the envelope and
+/// that digest.
+fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
     let at_ingress = || format!("{op} refused at ingress, before any guard");
     let Some(s) = signed(&envelope.0) else {
         refuse(
@@ -629,8 +657,55 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             at_ingress(),
         );
     }
+    (s, request)
+}
+
+/// Under the head's lock, so a revocation or a use of the same nonce that
+/// committed first is seen: the keyring says the device is a current key
+/// of the actor, and no receipt of the device holds the nonce.
+fn admit(
+    c: &SpiClient<'_>,
+    role: pg_sys::Oid,
+    actor: &str,
+    s: &Signed,
+    after: &dyn Fn(&str) -> String,
+) {
+    let current = keyring(c);
+    let why = {
+        let _as = AsGuards::enter(role);
+        let rows = spi(c.select(
+            &format!("SELECT {current}($1, $2)"),
+            Some(1),
+            &[actor.into(), s.device.to_vec().into()],
+        ));
+        first::<String>(rows)
+    };
+    if let Some(why) = why {
+        refuse(why, after("the keyring"));
+    }
+    let used = spi(c.select(
+        "SELECT n FROM cella.receipt WHERE device = $1 AND nonce = $2",
+        Some(1),
+        &[s.device.to_vec().into(), s.nonce.clone().into()],
+    ));
+    if let Some(earlier) = first::<i64>(used) {
+        refuse(
+            format!(
+                "nonce {} was already counted, at receipt {earlier}: a signature counts once",
+                s.nonce
+            ),
+            after("the notary"),
+        );
+    }
+}
+
+pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
+    let (s, request) = ingress(op, actor, envelope);
     if let Err(e) = sign::restates(&s.request, &payload.0) {
-        refuse(format!("{e}: {op} by its actor"), at_ingress());
+        refuse(
+            format!("{e}: {op} by its actor"),
+            format!("{op} refused at ingress, before any guard"),
+        );
     }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
@@ -645,117 +720,372 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             device: Some(s.device),
             cause: None,
         });
-
-        // Under the head lock, so a revocation or a use of the same nonce
-        // that committed first is seen.
-        let current = keyring(c);
-        let why = {
-            let _as = AsGuards::enter(role);
-            let rows = spi(c.select(
-                &format!("SELECT {current}($1, $2)"),
-                Some(1),
-                &[actor.into(), s.device.to_vec().into()],
-            ));
-            first::<String>(rows)
-        };
-        if let Some(why) = why {
-            refuse(why, after("the keyring"));
-        }
-        let used = spi(c.select(
-            "SELECT n FROM cella.receipt WHERE device = $1 AND nonce = $2",
-            Some(1),
-            &[s.device.to_vec().into(), s.nonce.clone().into()],
-        ));
-        if let Some(earlier) = first::<i64>(used) {
-            refuse(
-                format!(
-                    "nonce {} was already counted, at receipt {earlier}: a signature counts once",
-                    s.nonce
-                ),
-                after("the notary"),
-            );
-        }
+        admit(c, role, actor, &s, &after);
 
         // Personal values out of the payload, under the head's lock, so an
         // erasure that settled first is seen: what the log keeps, and what
         // the guards judge, holds commitments in their place.
         let (number, time) = taken();
         let form = vault::logged(c, &payload.0, number, &date);
-        let digest =
-            log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
-
         let registered = judge(c, role, op, &form, &after);
-
-        let receipt = Receipt {
-            n: number,
-            op: op.into(),
-            actor: actor.into(),
-            device: s.device,
-            nonce: s.nonce.clone(),
-            request,
-            signature: s.sig,
-            payload: digest,
-            time,
-        };
-        let key = signer(c, n);
-        let receipt_hash = receipt.hash();
-        let receipt_sig = with_key(|k| k.sign(&receipt_hash));
-        // The receipt keeps the entry that names it, appended below.
-        spi(c.update(
-            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
-            None,
-            &[
-                number.into(),
-                op.into(),
-                actor.into(),
-                s.device.to_vec().into(),
-                s.nonce.clone().into(),
-                request.to_vec().into(),
-                s.sig.to_vec().into(),
-                digest.to_vec().into(),
-                receipt.time.clone().into(),
-                receipt_hash.to_vec().into(),
-                receipt_sig.to_vec().into(),
-                key.into(),
-                s.salt.clone().into(),
-                n.into(),
-            ],
-        ));
-
-        let basis = Basis::Receipt {
-            n: number,
-            hash: receipt_hash,
-        };
-        let hash = append(
+        seal(
             c,
-            Appended {
+            Sealed {
                 n,
                 prev,
                 op,
                 actor,
                 date: &date,
-                digest,
+                number,
+                time,
+                s: &s,
+                request,
                 form,
-                basis,
                 registered: &registered,
-                key,
             },
-        );
-        wrote(
-            c,
-            Written {
-                n,
-                op: op.into(),
-                hash,
-                cause: None,
-                settled: true,
-                depth: 0,
-            },
-        );
-        settle();
-        n
+        )
     })
+}
+
+/// Judges one item of the call this transaction began, last in the item's
+/// savepoint, after its state: under the head's lock, its personal values
+/// committed under the call's receipt, every guard registered for the op
+/// runs on it. A refusal raises SQLSTATE 09000 with the guard's reason,
+/// and the handler rolls back to the item's savepoint; an item judged in a
+/// savepoint rolled back is judged no longer.
+pub fn judge_item(payload: &JsonB) {
+    let Some(open) = begun() else {
+        refuse(
+            "an item is judged only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "refused at ingress, before any guard",
+        );
+    };
+    if BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.settled.is_some())) {
+        refuse(
+            format!(
+                "{} is submitted already: a call's items are judged before its verdict",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    }
+    let date = iso(verdict_date());
+    Spi::connect_mut(|c| {
+        let (last, _) = lock_head(c);
+        let op = open.op.clone();
+        let after = |by: &str| format!("{op} refused by {by} after verdict {last}");
+        let role = guards_role(c);
+        let _during = During::enter(open.clone());
+        let (number, _) = taken();
+        let form = vault::logged(c, &payload.0, number, &date);
+        judge(c, role, &op, &form, &after);
+        JUDGED.with(|j| {
+            j.borrow_mut().push((
+                Judged {
+                    payload: payload.0.clone(),
+                    form,
+                },
+                subtransaction(),
+            ));
+        });
+    });
+}
+
+/// An item of a call its handler refused, rolled back to its savepoint:
+/// its place in the call, the reason and what would fix it.
+struct Refusal {
+    item: usize,
+    reason: String,
+    fix: Option<String>,
+}
+
+fn refusals(op: &str, refused: &Value, count: usize) -> Vec<Refusal> {
+    let at_ingress = || format!("{op} refused at ingress, before any guard");
+    let Some(listed) = refused.as_array() else {
+        refuse(
+            format!("{op}'s refused items are not a list of {{item, reason, fix}}"),
+            at_ingress(),
+        );
+    };
+    let mut out: Vec<Refusal> = Vec::with_capacity(listed.len());
+    for r in listed {
+        let item = r
+            .get("item")
+            .and_then(Value::as_u64)
+            .and_then(|i| usize::try_from(i).ok());
+        let reason = r
+            .get("reason")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty());
+        let (Some(item), Some(reason)) = (item, reason) else {
+            refuse(
+                format!("{op}'s refused item {r} names no item by its place or gives no reason"),
+                at_ingress(),
+            );
+        };
+        if item >= count || out.iter().any(|o| o.item == item) {
+            refuse(
+                format!(
+                    "{op}'s refused item {item} is not an item of its call of {count}, or is refused twice"
+                ),
+                at_ingress(),
+            );
+        }
+        out.push(Refusal {
+            item,
+            reason: reason.to_string(),
+            fix: r.get("fix").and_then(Value::as_str).map(str::to_string),
+        });
+    }
+    out.sort_by_key(|r| r.item);
+    out
+}
+
+/// Each refused item, by its place and reason, for a refusal of the whole
+/// call.
+fn listed(refused: &[Refusal]) -> String {
+    refused
+        .iter()
+        .map(|r| format!("item {}: {}", r.item, r.reason))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Settles a call of several items as one entry, signed once: `items` the
+/// call's payloads in its order, `refused` those its handler rolled back
+/// to their savepoints, each `{item, reason, fix}`, and the member's one
+/// signature over the call's requests together, one per item. Every other
+/// item is applied, and must be one `judge_item` accepted in this write,
+/// in the call's order. An atomic call with any item refused, or a call
+/// where none applied, is refused whole, as a call of one is.
+pub fn submit_call(
+    op: &str,
+    items: &JsonB,
+    refused: &JsonB,
+    actor: &str,
+    envelope: &JsonB,
+    atomic: bool,
+) -> i64 {
+    let at_ingress = || format!("{op} refused at ingress, before any guard");
+    let (s, request) = ingress(op, actor, envelope);
+    let Some(items) = items.0.as_array().filter(|i| !i.is_empty()) else {
+        refuse(
+            format!("{op}'s call holds no items: a call is a list of one item or more"),
+            at_ingress(),
+        );
+    };
+    let Some(asked) = s.request.as_array().filter(|r| r.len() == items.len()) else {
+        refuse(
+            format!(
+                "{op}'s signed request is not a list of its {} items' requests",
+                items.len()
+            ),
+            at_ingress(),
+        );
+    };
+    for (i, (asked, item)) in asked.iter().zip(items).enumerate() {
+        if let Err(e) = sign::restates(asked, item) {
+            refuse(format!("{e}: {op} by its actor, item {i}"), at_ingress());
+        }
+    }
+    let refused = refusals(op, &refused.0, items.len());
+    if atomic && !refused.is_empty() {
+        refuse(
+            format!(
+                "{op} is atomic and {} of its {} items were refused, so none applied: {}",
+                refused.len(),
+                items.len(),
+                listed(&refused)
+            ),
+            at_ingress(),
+        );
+    }
+    if refused.len() == items.len() {
+        refuse(
+            format!(
+                "none of {op}'s {} items applied: {}",
+                items.len(),
+                listed(&refused)
+            ),
+            at_ingress(),
+        );
+    }
+    // Each applied item is one the notary judged under its savepoint, in
+    // the call's order, and no other item was judged.
+    let judged: Vec<Judged> = JUDGED.with(|j| j.borrow().iter().map(|(j, _)| j.clone()).collect());
+    let applied: Vec<usize> = (0..items.len())
+        .filter(|i| !refused.iter().any(|r| r.item == *i))
+        .collect();
+    if judged.len() != applied.len()
+        || applied
+            .iter()
+            .zip(&judged)
+            .any(|(i, j)| items[*i] != j.payload)
+    {
+        let missing = applied
+            .iter()
+            .enumerate()
+            .find(|(k, i)| judged.get(*k).is_none_or(|j| items[**i] != j.payload))
+            .map_or(applied.len(), |(_, i)| *i);
+        refuse(
+            format!(
+                "{op}'s item {missing} is applied but not as the notary judged it: each applied item is judged by cella.judge, in the call's order, last in its savepoint"
+            ),
+            at_ingress(),
+        );
+    }
+    let mut kept = judged.into_iter();
+    let call: Vec<Value> = (0..items.len())
+        .map(|i| match refused.iter().find(|r| r.item == i) {
+            Some(r) => json!({ "$refused": { "reason": r.reason, "fix": r.fix } }),
+            None => kept
+                .next()
+                .map(|j| j.form)
+                .unwrap_or_else(|| fail("cella: a judged item went missing")),
+        })
+        .collect();
+    let form = json!({ CALL: call });
+
+    let date = iso(verdict_date());
+    Spi::connect_mut(|c| {
+        let (last, prev) = lock_head(c);
+        let n = last + 1;
+        let after = |by: &str| format!("{op} refused by {by} after verdict {}", n - 1);
+        let role = guards_role(c);
+        let _during = During::enter(Context {
+            op: op.into(),
+            actor: actor.into(),
+            device: Some(s.device),
+            cause: None,
+        });
+        admit(c, role, actor, &s, &after);
+        let (number, time) = taken();
+        // The guards judged each applied item under its savepoint; the
+        // entry names them as it names a call of one's.
+        let registered = guards(c, op);
+        seal(
+            c,
+            Sealed {
+                n,
+                prev,
+                op,
+                actor,
+                date: &date,
+                number,
+                time,
+                s: &s,
+                request,
+                form,
+                registered: &registered,
+            },
+        )
+    })
+}
+
+/// A call's entry, judged and ready to sign: its number, the hash it
+/// chains on, its receipt's number and time, the envelope and the
+/// request's digest, the logged payload and the guards that judged it.
+struct Sealed<'a> {
+    n: i64,
+    prev: [u8; 32],
+    op: &'a str,
+    actor: &'a str,
+    date: &'a str,
+    number: i64,
+    time: String,
+    s: &'a Signed,
+    request: [u8; 32],
+    form: Value,
+    registered: &'a [Registered],
+}
+
+/// Signs the receipt, keeping the request's salt, and appends the entry
+/// naming it: the write's verdict, settled.
+fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
+    let Sealed {
+        n,
+        prev,
+        op,
+        actor,
+        date,
+        number,
+        time,
+        s,
+        request,
+        form,
+        registered,
+    } = w;
+    let digest =
+        log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
+    let receipt = Receipt {
+        n: number,
+        op: op.into(),
+        actor: actor.into(),
+        device: s.device,
+        nonce: s.nonce.clone(),
+        request,
+        signature: s.sig,
+        payload: digest,
+        time,
+    };
+    let key = signer(c, n);
+    let receipt_hash = receipt.hash();
+    let receipt_sig = with_key(|k| k.sign(&receipt_hash));
+    // The receipt keeps the entry that names it, appended below.
+    spi(c.update(
+        "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+        None,
+        &[
+            number.into(),
+            op.into(),
+            actor.into(),
+            s.device.to_vec().into(),
+            s.nonce.clone().into(),
+            request.to_vec().into(),
+            s.sig.to_vec().into(),
+            digest.to_vec().into(),
+            receipt.time.clone().into(),
+            receipt_hash.to_vec().into(),
+            receipt_sig.to_vec().into(),
+            key.into(),
+            s.salt.clone().into(),
+            n.into(),
+        ],
+    ));
+
+    let basis = Basis::Receipt {
+        n: number,
+        hash: receipt_hash,
+    };
+    let hash = append(
+        c,
+        Appended {
+            n,
+            prev,
+            op,
+            actor,
+            date,
+            digest,
+            form,
+            basis,
+            registered,
+            key,
+        },
+    );
+    wrote(
+        c,
+        Written {
+            n,
+            op: op.into(),
+            hash,
+            cause: None,
+            settled: true,
+            depth: 0,
+        },
+    );
+    settle();
+    n
 }
 
 /// Runs every guard registered for `op` on the logged payload, as the

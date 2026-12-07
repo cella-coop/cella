@@ -138,7 +138,8 @@ sequenceDiagram
 - **A call is one entry.** Every call is plural, and the notary logs
   it as one entry, signed once: one receipt, one verdict and one
   signature of the member over the call's items together. The entry
-  holds each item and its outcome, applied, or refused with its reason,
+  holds each item and its outcome, applied as it is logged, or refused
+  by its place with its reason and fix and never its payload,
   its savepoint rolled back where the call is not atomic; a
   single-record call is a call of one, so the log has one shape. A call
   where nothing applied, an atomic one with any refusal among them, is

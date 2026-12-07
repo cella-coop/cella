@@ -645,12 +645,18 @@ export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { ato
 
 The member signs a call once, its items together, and the notary
 appends one entry for it, with one receipt and one verdict
-([trust](trust.md#one-server)). Item by item, a refused item's
-savepoint is rolled back and the entry keeps the item with its reason
-and fix, beside the items that applied. An atomic call with any refusal
-applies nothing, and a call where nothing applied is refused whole, as
-a call of one is, so it uses no number and leaves no entry. Folds stay
-per item: a plural entry folds item by item, in the call's order, each
+([trust](trust.md#one-server)). Item by item, the handler writes an
+item's state and calls `cella.judge` last in its savepoint, which runs
+its guards under the head's lock; a refused item's savepoint is rolled
+back and the entry keeps the item in its place with its reason and fix,
+never its payload, which applied nothing, beside the items that
+applied, each as it is logged. An atomic call with any refusal applies
+nothing, and a call where nothing applied is refused whole, as a call
+of one is, so it uses no number and leaves no entry. A call of one
+keeps its item as the entry's logged payload, as every entry did before
+calls; a call of several keeps its items under `$call`
+([notary](../../apps/org/core/notary/index.md#calls)). Folds stay per
+item: a plural entry folds item by item, in the call's order, each
 applied item by its op's fold and a refused one by none
 ([folds](#folds)).
 
@@ -2117,7 +2123,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once ([plural calls](#plural-calls)); not yet: calls taking and returning arrays, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |

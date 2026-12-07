@@ -18,6 +18,8 @@
 //! | `cella.receipt()` | function | the transaction's receipt number |
 //! | `cella.begin(op, actor, device)` | function | opens a write: the transaction may write the registered state tables and commits only with its verdict |
 //! | `cella.submit(op, payload, actor, signed)` | function | checks the write was begun, the member's signature, that the payload restates the request where it carries the same field, the device and the nonce, runs the op's guards, signs the receipt and appends the verdict |
+//! | `cella.judge(payload)` | function | judges an item of the call begun, last in its savepoint: under the head lock, commits its personal values and runs the op's guards on it |
+//! | `cella.submit(op, items, refused, actor, signed, atomic)` | function | settles a call of several items as one entry, signed once: each applied item one `judge` accepted, each refused one kept with its reason and fix under `$call`; an atomic call with a refusal, or one with nothing applied, refused whole |
 //! | `cella.follow(op, payload, cause)` | function | appends an effect of the write begun, on the authority of an entry it appended, `log::may_follow`, and runs the op's guards |
 //! | `cella.forgo(op, cause, why)` | function | records an effect forgone, citing an entry the write appended |
 //! | `cella.cause()` | function | the entry the effect being judged follows, for guards |
@@ -614,6 +616,49 @@ fn submit(
     TableIterator::once((n, "settled".to_string(), None))
 }
 
+/// Judges one item of the call this transaction began, last in the item's
+/// savepoint and after its state: under the head's lock, its personal
+/// values committed under the call's receipt, it runs the op's guards on
+/// the item. A refusal raises SQLSTATE 09000 with the guard's reason, and
+/// the handler rolls back to the item's savepoint; an item judged in a
+/// savepoint rolled back is judged no longer.
+#[pg_extern(volatile, security_definer)]
+#[search_path(pg_catalog, pg_temp)]
+fn judge(payload: JsonB) {
+    notary::judge_item(&payload);
+}
+
+/// Settles a call of several items as one entry, signed once. `items` are
+/// the call's payloads in its order; `refused`, the items its handler
+/// rolled back to their savepoints, each `{item, reason, fix}`, `item` its
+/// place in the call; `signed.request` the call's requests, one per item,
+/// which the member signed together. Every other item applied, and is one
+/// `judge` accepted in this write, in the call's order. The entry's logged
+/// payload holds the call under `$call`: each applied item as it is logged
+/// and each refused one as `{"$refused": {reason, fix}}`. An atomic call
+/// with any item refused, or a call where none applied, is refused whole
+/// with SQLSTATE 09000, as a call of one is, and uses no number.
+#[pg_extern(name = "submit", volatile, security_definer)]
+#[search_path(pg_catalog, pg_temp)]
+fn submit_call(
+    op: &str,
+    items: JsonB,
+    refused: JsonB,
+    actor: &str,
+    signed: JsonB,
+    atomic: bool,
+) -> TableIterator<
+    'static,
+    (
+        name!(verdict, i64),
+        name!(state, String),
+        name!(reason, Option<String>),
+    ),
+> {
+    let n = notary::submit_call(op, &items, &refused, actor, &signed, atomic);
+    TableIterator::once((n, "settled".to_string(), None))
+}
+
 /// Opens a write, after `BEGIN` and before its state: the op, the member it
 /// is for and the device that signs it. Until it commits, the transaction
 /// may write the registered state tables; it commits only with the verdict
@@ -784,7 +829,8 @@ SELECT pg_catalog.pg_extension_config_dump('cella.follows', '');
 );
 
 // The ids of the records an entry is about, as text, by the rule
-// `cella.records` names them by: every plain text or number of its form
+// `cella.records` names them by: every plain text or number of its form,
+// or of each item of a call of several (`$call`),
 // under its op's thing or a slice its op names. A function of the entry
 // alone, so the log keeps an index of them, which finds the entries about
 // a record without reading the log, as org core's `cella.made` reads them.
@@ -793,9 +839,13 @@ extension_sql!(
 CREATE FUNCTION cella.about(op text, form jsonb) RETURNS text[]
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
 RETURN ARRAY(
-  SELECT form ->> k
-  FROM unnest(array_prepend(split_part(op, ':', 2), string_to_array(split_part(op, ':', 1), '-'))) k
-  WHERE jsonb_typeof(form -> k) IN ('string', 'number')
+  SELECT c.item ->> u.k
+  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(form -> '$call') = 'array' THEN form -> '$call' ELSE '[]'::jsonb || form END)
+    WITH ORDINALITY AS c(item, at)
+  CROSS JOIN unnest(array_prepend(split_part(op, ':', 2), string_to_array(split_part(op, ':', 1), '-')))
+    WITH ORDINALITY AS u(k, place)
+  WHERE jsonb_typeof(c.item -> u.k) IN ('string', 'number')
+  ORDER BY c.at, u.place
 );
 CREATE INDEX log_about ON cella.log USING gin (cella.about(op, form));
 ",

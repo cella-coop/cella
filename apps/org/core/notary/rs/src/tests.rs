@@ -589,10 +589,176 @@ $f$;
         assert!(verifies());
     }
 
+    /// A guard refusing an item over 500 cents, a registered state table
+    /// each item writes, and `t.call`, which begins a call, writes and
+    /// judges each item in a savepoint of its own, but the item at `skip`,
+    /// which it writes and never judges, keeps each item refused with its
+    /// reason, and submits the call once, answering the error it raised.
+    fn calls() {
+        Spi::run(
+            r"
+CREATE FUNCTION t.small(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN (payload->>'cents')::bigint > 500 THEN cella.action() || ' is over 500 cents' END
+$f$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('test:thing:make', 't.small(jsonb)', 't');
+CREATE TABLE t.made (cents bigint NOT NULL);
+SELECT cella.notarise('t.made');
+CREATE FUNCTION t.call(op text, items jsonb, actor text, signed jsonb, atomic boolean, skip int) RETURNS text LANGUAGE plpgsql AS $f$
+DECLARE
+  refused jsonb := '[]';
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  FOR i IN 0 .. jsonb_array_length(items) - 1 LOOP
+    BEGIN
+      INSERT INTO t.made (cents) VALUES ((items -> i ->> 'cents')::bigint);
+      IF i <> skip THEN
+        PERFORM cella.judge(items -> i);
+      END IF;
+    EXCEPTION WHEN SQLSTATE '09000' THEN
+      refused := refused || jsonb_build_object('item', i, 'reason', SQLERRM, 'fix', 'ask for 500 cents or less');
+    END;
+  END LOOP;
+  PERFORM cella.submit(op, items, refused, actor, signed, atomic);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a call's scope");
+    }
+
+    /// Makes a call of `items`, each its own request, signed once by
+    /// Julien's device; `None` when it settles, else the error it raised.
+    fn call(items: &Value, request: &Value, atomic: bool, skip: i32) -> Option<String> {
+        let signed = signed(&device(1), JULIEN, request, NONCE);
+        Spi::get_one_with_args::<String>(
+            "SELECT t.call($1, $2, $3, $4, $5, $6)",
+            &[
+                OP.into(),
+                JsonB(items.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed).into(),
+                atomic.into(),
+                skip.into(),
+            ],
+        )
+        .expect("a call")
+    }
+
+    fn made() -> Vec<i64> {
+        Spi::get_one::<Vec<i64>>(
+            "SELECT coalesce(array_agg(cents ORDER BY cents), '{}') FROM t.made",
+        )
+        .expect("the rows made")
+        .unwrap_or_default()
+    }
+
+    #[pg_test]
+    fn a_call_is_one_entry_signed_once_with_each_item_s_outcome() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 900 }, { "cents": 200 }]);
+        assert_eq!(call(&items, &items, false, -1), None);
+        assert_eq!(head(), 1, "one call, one entry");
+        assert_eq!(
+            Spi::get_one::<i64>("SELECT count(*) FROM cella.receipt").expect("the receipts"),
+            Some(1),
+            "one call, one receipt"
+        );
+        assert_eq!(
+            made(),
+            vec![100, 200],
+            "the refused item's savepoint rolled back"
+        );
+        let call = Spi::get_one::<JsonB>("SELECT form -> '$call' FROM cella.log WHERE n = 1")
+            .expect("the entry's call")
+            .expect("a call")
+            .0;
+        assert_eq!(call[0], json!({ "cents": 100 }));
+        assert_eq!(call[2], json!({ "cents": 200 }));
+        assert_eq!(
+            call[1]["$refused"]["reason"].as_str(),
+            Some("test:thing:make is over 500 cents")
+        );
+        assert_eq!(
+            call[1]["$refused"]["fix"].as_str(),
+            Some("ask for 500 cents or less")
+        );
+        assert_eq!(
+            Spi::get_one::<String>("SELECT guards->0->>'function' FROM cella.log WHERE n = 1")
+                .expect("the entry's guards")
+                .as_deref(),
+            Some("t.small(jsonb)")
+        );
+        assert!(verifies());
+        let about = Spi::get_one::<bool>(
+            r#"SELECT cella.about('circle:role:seat', '{"$call": [{"role": "r-1", "circle": "web"}, {"$refused": {"reason": "no"}}, {"role": "r-2", "circle": "web"}]}')
+                 = ARRAY['r-1', 'web', 'r-2', 'web']"#,
+        );
+        assert_eq!(
+            about.expect("about"),
+            Some(true),
+            "a call is about each item's records"
+        );
+    }
+
+    #[pg_test]
+    fn a_call_with_nothing_applied_or_atomic_with_a_refusal_is_refused_whole() {
+        beside();
+        scope();
+        calls();
+        let some = json!([{ "cents": 100 }, { "cents": 900 }]);
+        let error = call(&some, &some, true, -1).expect("an atomic refusal");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("is atomic and 1 of its 2 items were refused")
+                && error.contains("item 1: test:thing:make is over 500 cents"),
+            "{error}"
+        );
+        let none = json!([{ "cents": 800 }, { "cents": 900 }]);
+        let error = call(&none, &none, false, -1).expect("a refusal");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("none of test:thing:make's 2 items applied"),
+            "{error}"
+        );
+        assert_eq!(head(), 0, "a call refused whole takes no verdict");
+        assert!(made().is_empty());
+    }
+
+    #[pg_test]
+    fn an_applied_item_is_one_the_notary_judged_and_the_member_signed() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 200 }]);
+        let error = call(&items, &items, false, 1).expect("an item never judged");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("item 1 is applied but not as the notary judged it"),
+            "{error}"
+        );
+        let other = json!([{ "cents": 100 }, { "cents": 300 }]);
+        let error = call(&items, &other, false, -1).expect("an item not signed");
+        assert!(
+            error.starts_with("09000 ") && error.contains("item 1"),
+            "{error}"
+        );
+        let one = json!([{ "cents": 100 }]);
+        let error = call(&items, &one, false, -1).expect("a request of another length");
+        assert!(
+            error.starts_with("09000 ") && error.contains("is not a list of its 2 items' requests"),
+            "{error}"
+        );
+        assert_eq!(head(), 0);
+    }
+
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 13] = [
+    const EARLIER: [(&str, &str); 14] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -606,6 +772,7 @@ $f$;
         ("0.11.0", "action"),
         ("0.12.0", "action"),
         ("0.13.0", "action"),
+        ("0.14.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -617,13 +784,19 @@ $f$;
     /// each earlier version with a guard whose SQL body calls `cella.op()`,
     /// or `cella.action()` from 0.6.0, and updates it to the current one,
     /// where the guard reads the action; and a function whose SQL body calls
-    /// `cella.cents`, which the 0.14.0 upgrade renames `cella.minor` in place,
+    /// `cella.cents`, or `cella.minor` from 0.14.0, which that upgrade renames in place,
     /// still runs.
     #[pg_test]
     fn each_earlier_version_upgrades_in_place_and_keeps_the_guards_that_call_it() {
         alone();
         let current = version();
         for (earlier, reads) in EARLIER {
+            // The minor units of an amount, `cella.cents` before 0.14.0.
+            let minor = if earlier == "0.14.0" {
+                "minor"
+            } else {
+                "cents"
+            };
             Spi::run(&format!(
                 r"
 SELECT set_config('cella.scope', '{SCOPE}', true);
@@ -637,7 +810,7 @@ BEGIN ATOMIC
 END;
 CREATE FUNCTION old.counting(a cella.amount) RETURNS bigint LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT cella.cents(a);
+  SELECT cella.{minor}(a);
 END;
 ALTER EXTENSION cella UPDATE;"
             ))
@@ -683,6 +856,16 @@ ALTER EXTENSION cella UPDATE;"
                 money.expect("the currencies"),
                 Some(true),
                 "{earlier} upgrades to amounts in minor units and a table of currencies"
+            );
+            let calls = Spi::get_one::<bool>(
+                r#"SELECT to_regprocedure('cella.judge(jsonb)') IS NOT NULL
+                    AND to_regprocedure('cella.submit(text, jsonb, jsonb, text, jsonb, boolean)') IS NOT NULL
+                    AND cella.about('circle:role:seat', '{"$call": [{"role": "r-1"}, {"role": "r-2"}]}') = ARRAY['r-1', 'r-2']"#,
+            );
+            assert_eq!(
+                calls.expect("the calls"),
+                Some(true),
+                "{earlier} upgrades to a call of several items logged as one entry"
             );
             scope();
             Spi::run(

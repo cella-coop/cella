@@ -23,6 +23,7 @@ export async function against(db: Db, state: Evolved, only?: string[]): Promise<
        UNION ALL SELECT 'publication', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.publication
        UNION ALL SELECT 'particulars', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.particulars
        UNION ALL SELECT 'setting_value', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.setting_value
+       UNION ALL SELECT DISTINCT 'human_only', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.human_only
      ) t WHERE $1::text[] IS NULL OR t.policy = ANY($1) ORDER BY t."table", t.policy`,
     [only ?? null],
   )

@@ -281,8 +281,9 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`circle_person.empowered` at run time; `cella test slice
   membership`): every agent has an operator, a person, a role or a
   circle, and uses no power by a mandate its operator does not give it.
-- *proposed* (the notary): a human-only command refuses an agent, with
-  a reason.
+- *enforced* (`circle_person.human` at run time; `cella test slice
+  circle-person`): a command the coop's rules make human-only refuses
+  an agent, with the rule and what would fix it; cella makes none so.
 - *enforced* (`circle_person.empowered` at run time): an agent's log
   entry names its operator, and the notary refuses one naming none or
   another.
@@ -1245,20 +1246,36 @@ operator or another than its own
 
 ### Human-only commands
 
-Some decisions are people's alone. A command says so, and the notary
-holds it.
+Some decisions are people's alone, and which is the coop's to say,
+never cella's: a rule its assembly adopts by motion, as every policy is
+([policies](#policies)), marks the commands only a person makes, each
+by its id, and the notary refuses an agent there. Cella hardcodes none,
+and no command declares it.
 
-```ts
-// membership/shared/models/membership.ts
-export const admit = command('admit', Admit, { actor: 'person' }) // the notary refuses an agent
+```text
+Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}
 ```
 
-- **Which**: votes, approvals, payments, and anything on employment or
-  membership.
-- **Refused**: the notary refuses an agent there, with a reason.
-- **Listed**: the checker lists every human-only command.
-- **Why**: it keeps agents out of the AI Act's high-risk areas and the
-  automated decisions of GDPR Article 22.
+- **Which**: the commands the coop's human-only rules in force mark; a
+  coop that adopted none lists none. A rule may name a command of a
+  feat not yet installed, which it holds once the feat is.
+- **Copied at adoption**: core copies each command into its own rows,
+  `circle.human_only`, as the rule is adopted, and revokes them as it
+  ends or is replaced; the guard reads those rows, never the wording
+  ([circle-policy](../../apps/org/core/grafts/circle-policy/index.md#human-only-commands)).
+- **Refused**: core's guard on every command, a power or none,
+  `circle_person.human`, refuses an agent's entry for one a rule in force
+  on the verdict date marks, naming the rule and what would fix it, a
+  person making it or a motion ending the rule; the preview says the
+  same before it is made
+  ([circle-person](../../apps/org/core/grafts/circle-person/index.md#human-only-commands)).
+- **Started from a template**: a new coop's rules come from the template
+  it adopts in one motion, so it need not vote for days to keep agents
+  out of what it would; until templates are built, Lanterne's founding
+  motion adopts five, naming its votes, approvals, payments, employment
+  and membership.
+- **Why**: a coop keeps agents out of the AI Act's high-risk areas and
+  the automated decisions of GDPR Article 22 by saying so here.
 
 ### Where agents run
 
@@ -3233,7 +3250,7 @@ stay as they are. Grouped, with where each stands:
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns' calls take and return arrays, as core's circle's, person's, blob's and field's do, and those of the work grafts, contact-project, expense-project, invoice-project, membership-project, membership-task and project-task, and of the finance and membership grafts, account-transaction, contact-invoice, expense-file, document-membership, employment-membership and membership-motion, and of transaction's posting grafts, bill-transaction, expense-transaction, invoice-transaction, payslip-transaction and returns-transaction, and of the capital grafts, account-membership-transaction, account-membership-payslip-transaction and account-membership-returns-transaction, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
-| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; not yet: a write that brings an agent in, human-only commands, the mcp shell and the agent feat ([agents](#agents)) |
+| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); not yet: a write that brings an agent in, a template a new coop adopts them from, the mcp shell and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
 | 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |
 | later | Rules a coop adopts by motion written in CEL, sharing the builder's evaluator, compiler and conformance | *proposed* |

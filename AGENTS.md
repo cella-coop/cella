@@ -144,8 +144,13 @@ Only a slice's own commands write its data, each through the notary.**
   **every agent has an operator**, a person, a role or a circle, named
   in each of its entries, and uses no power by a mandate its operator
   does not give it ([agents](_corpus/doc/architecture.md#agents)).
-- *proposed* (the notary): a human-only command refuses an agent, with
-  a reason; a support mandate is time-limited and revocable.
+- *enforced* (the notary at run time, by `circle_person.human`): **a
+  command the coop's rules make human-only refuses an agent**, with the
+  rule and what would fix it; which commands is the coop's, a rule its
+  assembly adopts by motion, and cella makes none so ([human-only
+  commands](_corpus/doc/architecture.md#human-only-commands)).
+- *proposed* (the notary): a support mandate is time-limited and
+  revocable.
 
 #### Ownership
 

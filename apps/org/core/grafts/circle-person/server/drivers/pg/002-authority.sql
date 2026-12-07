@@ -660,6 +660,27 @@ BEGIN ATOMIC
   ) w;
 END;
 
+-- Why an actor may not make the command `op` on a day, or null: it is an
+-- agent, and a rule of the coop's in force then makes the command
+-- human-only (`circle.human_only_by`). Cella keeps no command from an
+-- agent of its own; the coop's rules alone do. It names the rule, never a
+-- person.
+CREATE FUNCTION circle_person.reserved(actor text, op text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT reserved.op || ' is a command only a person makes, by the coop''s rule ' || r.policy
+    || ', and the actor is an agent: a person makes it, or a motion of the assembly ending ' || r.policy
+    || ' lets an agent make it'
+  FROM (SELECT circle.human_only_by(reserved.op, reserved.day) AS policy) r
+  WHERE r.policy IS NOT NULL AND circle_person.agent(reserved.actor);
+END;
+
+-- The guard on every command: an agent's entry for one the coop's rules
+-- make human-only is refused on the verdict date, as `reserved` says.
+CREATE FUNCTION circle_person.human(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN circle_person.reserved(cella.actor(), cella.action(), cella.verdict_date());
+
 -- Why the reader may not make a write over a record of the circle
 -- `about`, asked before they make it: what `empowered` would answer at a
 -- verdict on the verdict date, by `acting`, with no amount, since what an
@@ -673,17 +694,22 @@ END;
 -- seats, the mandates and what bars a seat whole, as the guard reads them
 -- as the guards role, and it judges the reader alone (`cella.reader()`):
 -- a scalar, it says only what making the write would say to them.
+-- A command the coop's rules keep from agents is judged first, whatever
+-- its power (`reserved`).
 CREATE FUNCTION circle_person.judged(op text, about text, payload jsonb DEFAULT NULL) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT coalesce(
-    circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),
-    CASE WHEN judged.payload IS NOT NULL THEN circle_person.unbound(cella.reader(), p.op, judged.payload, cella.verdict_date()) END)
-  FROM cella.power p
-  WHERE p.op = judged.op
-    AND cella.reader() IS NOT NULL
-    AND EXISTS (SELECT FROM cella.guard g WHERE g.op = p.op AND g.fn = 'circle_person.empowered(jsonb)'::regprocedure);
+    circle_person.reserved(cella.reader(), judged.op, cella.verdict_date()),
+    (SELECT coalesce(
+       circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),
+       CASE WHEN judged.payload IS NOT NULL THEN circle_person.unbound(cella.reader(), p.op, judged.payload, cella.verdict_date()) END)
+     FROM cella.power p
+     WHERE p.op = judged.op
+       AND cella.reader() IS NOT NULL
+       AND EXISTS (SELECT FROM cella.guard g WHERE g.op = p.op AND g.fn = 'circle_person.empowered(jsonb)'::regprocedure))
+  );
 END;
 
 REVOKE EXECUTE ON FUNCTION circle_person.judged(text, text, jsonb) FROM PUBLIC;
@@ -704,3 +730,22 @@ $$;
 
 CREATE TRIGGER attach AFTER INSERT ON cella.power
   FOR EACH ROW EXECUTE FUNCTION circle_person.attach();
+
+-- The human-only guard attaches to every command, each with its fold
+-- (architecture.md, "Folds"), a power or none, as a vote has none: those
+-- registered before this graft migrated, and every one after.
+INSERT INTO cella.guard (op, fn, owner)
+SELECT DISTINCT f.op, 'circle_person.human(jsonb)'::regprocedure, 'circle-person' FROM cella.fold f
+ON CONFLICT DO NOTHING;
+
+CREATE FUNCTION circle_person.attach_human() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO cella.guard (op, fn, owner)
+  VALUES (NEW.op, 'circle_person.human(jsonb)', 'circle-person')
+  ON CONFLICT DO NOTHING;
+  RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER attach_human AFTER INSERT ON cella.fold
+  FOR EACH ROW EXECUTE FUNCTION circle_person.attach_human();

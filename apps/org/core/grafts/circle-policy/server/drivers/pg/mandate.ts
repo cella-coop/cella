@@ -10,6 +10,7 @@ const from: Partial<Record<Table, string>> = {
   publication: 'circle_policy.publication_from',
   particulars: 'circle_policy.particulars_from',
   setting_value: 'circle_policy.setting_from',
+  human_only: 'circle_policy.human_only_from',
 }
 
 const day = (c: string) => `to_char(${c}, 'YYYY-MM-DD')`
@@ -41,6 +42,7 @@ async function load(tx: Db, policy: string): Promise<Loaded> {
                    UNION ALL SELECT 'publication', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.publication
                    UNION ALL SELECT 'particulars', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.particulars
                    UNION ALL SELECT 'setting_value', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.setting_value
+                   UNION ALL SELECT DISTINCT 'human_only', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.human_only
                  ) c WHERE c.policy IN (p.id, p.replaces)), '[]') AS copies
      FROM policy.policy p WHERE p.id = $1`,
     [policy],

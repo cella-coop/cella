@@ -367,7 +367,7 @@ END;
 
 -- Revokes on `day` what the policy `ref` granted that is not revoked
 -- yet: its right, its disclosure values, its publication, its
--- particulars and its setting value, and its
+-- particulars, its setting value and its human-only commands, and its
 -- mandate with every mandate issued under it that still stands then
 -- (`circle.revoke`). Returns the mandate, or null, and the mandates it
 -- revoked, the policy's first.
@@ -381,6 +381,7 @@ BEGIN
   UPDATE circle.publication o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.particulars o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.setting_value o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
+  UPDATE circle.human_only o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.right r SET revoked = day WHERE r.policy = ref AND r.revoked IS NULL;
   SELECT m.id, circle.revoke(m.id, day) INTO made, gone FROM circle.mandate m WHERE m.policy = ref;
   RETURN QUERY SELECT made, coalesce(gone, '{}');
@@ -481,6 +482,34 @@ BEGIN ATOMIC
   INSERT INTO circle.setting_value (policy, circle, setting, value, "from", until)
   VALUES (set_setting.ref, set_setting.circle, set_setting.setting, set_setting.value, set_setting."from", set_setting.until)
   RETURNING id;
+END;
+
+-- Makes each command the rule `ref` marks human-only, on its days.
+-- Returns how many it made.
+CREATE FUNCTION circle.reserve(ref text, commands text[], "from" date, until date) RETURNS integer
+LANGUAGE sql
+BEGIN ATOMIC
+  WITH made AS (
+    INSERT INTO circle.human_only (policy, command, "from", until)
+    SELECT reserve.ref, c, reserve."from", reserve.until FROM unnest(reserve.commands) c ORDER BY c
+    RETURNING id
+  )
+  SELECT count(*)::integer FROM made;
+END;
+
+-- The rule in force on a day that makes a command human-only, or null:
+-- the earliest adopted, where several do.
+CREATE FUNCTION circle.human_only_by(command text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT h.policy
+  FROM circle.human_only h
+  WHERE h.command = human_only_by.command
+    AND h."from" <= human_only_by.day
+    AND (h.until IS NULL OR h.until > human_only_by.day)
+    AND (h.revoked IS NULL OR h.revoked > human_only_by.day)
+  ORDER BY h."from", h.id
+  LIMIT 1;
 END;
 
 -- What is wrong with a rule setting `setting` for `circle` from `day`,

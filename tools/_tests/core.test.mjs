@@ -215,12 +215,16 @@ BEGIN
 END
 $$;`
 
-test("the circles' generic guards attach to every op with a power by a query or a trigger", async () => {
+test("the circles' generic guards attach to every op with a power, or every command, by a query or a trigger", async () => {
   assert.equal(await check('', { circle: attach('circle', 'circle.enabling(jsonb)') }), '')
   const registered = `INSERT INTO cella.guard (op, fn, owner)
 SELECT p.op, 'circle_person.empowered(jsonb)'::regprocedure, 'circle-person' FROM cella.power p;
 ${attach('circle_person', 'circle_person.empowered(jsonb)')}`
   assert.equal(await check('', { graft: registered, joins: 'circle-person' }), '')
+  const human = `INSERT INTO cella.guard (op, fn, owner)
+SELECT DISTINCT f.op, 'circle_person.human(jsonb)'::regprocedure, 'circle-person' FROM cella.fold f
+ON CONFLICT DO NOTHING;`
+  assert.equal(await check('', { graft: human, joins: 'circle-person' }), '')
 })
 
 test('any other core guard registered by a query or a trigger is refused, as feat-check could not see its ops', async () => {
@@ -228,6 +232,7 @@ test('any other core guard registered by a query or a trigger is refused, as fea
   assert.match(await check(`INSERT INTO cella.guard (op, fn, owner) SELECT p.op, 'ledger.late(jsonb)', 'ledger' FROM cella.power p;`), refused)
   assert.match(await check(attach('ledger', 'ledger.late(jsonb)')), refused)
   assert.match(await check('', { circle: attach('circle', 'circle.other(jsonb)') }), refused)
+  assert.match(await check('', { circle: attach('circle', 'circle_person.human(jsonb)') }), refused)
   assert.match(await check(`CREATE FUNCTION ledger.attach() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE guard_fn text := 'ledger.late(jsonb)';
 BEGIN

@@ -173,9 +173,9 @@ test('the distribution and the credits of shares follow the approval in its tran
      FROM cella.log WHERE n = ANY($1::bigint[]) ORDER BY n`,
     [[then[0].entry, ...credits.map((c) => c.entry)]],
   )
-  assert.deepEqual(logged[0], { op: 'returns:distribution:distribute', actor: camille, owners: ['motion', 'motion-returns', 'returns', 'returns-transaction'] })
+  assert.deepEqual(logged[0], { op: 'returns:distribution:distribute', actor: camille, owners: ['circle-person', 'motion', 'motion-returns', 'returns', 'returns-transaction'] })
   for (const l of logged.slice(1)) {
-    assert.deepEqual(l, { op: 'returns:part:employ', actor: camille, owners: ['account-membership-returns-transaction', 'motion', 'motion-returns', 'returns'] })
+    assert.deepEqual(l, { op: 'returns:part:employ', actor: camille, owners: ['account-membership-returns-transaction', 'circle-person', 'motion', 'motion-returns', 'returns'] })
   }
   const entry = (await one<{ entry: string }>(`SELECT entry FROM returns_transaction.distribution WHERE distribution = '2025'`)).entry
   assert.deepEqual((await all(`SELECT account FROM transaction.line WHERE entry = $1 ORDER BY n`, [entry])).length, 5, 'the distribution\'s entry posts its split alone')

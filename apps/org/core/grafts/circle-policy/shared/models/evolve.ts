@@ -64,7 +64,7 @@ export interface Mandate {
 }
 
 // The table each kind of copy is kept in, in the circles' schema.
-export type Table = 'right' | 'disclosure' | 'publication' | 'particulars' | 'setting_value'
+export type Table = 'right' | 'disclosure' | 'publication' | 'particulars' | 'setting_value' | 'human_only'
 
 // A copy a policy made, as its table holds it, but its values: the
 // policy, its days and the day it was revoked.
@@ -161,7 +161,7 @@ const particulars = ['particulars_name', 'particulars_legal_name', 'particulars_
 
 // The copies a policy's terms make, as `circle_policy.mandate_from` makes
 // them, in its order: a rule's open books' values, publication,
-// particulars and setting, or a right policy's right.
+// particulars, setting and human-only commands, or a right policy's right.
 export function copies(terms: Terms): Table[] {
   const named = Object.keys(terms.marks)
   if (terms.kind === 'right') {
@@ -175,6 +175,7 @@ export function copies(terms: Terms): Table[] {
     ...(named.includes('publish') ? (['publication'] as const) : []),
     ...(named.some((k) => particulars.includes(k)) ? (['particulars'] as const) : []),
     ...(named.includes('setting') ? (['setting_value'] as const) : []),
+    ...(named.includes('human_only') ? (['human_only'] as const) : []),
   ]
 }
 
@@ -254,7 +255,7 @@ export function evolve(before: Evolved, e: Event): Evolved {
 export const none = (): Evolved => ({ mandates: new Map(), copies: new Map() })
 
 // The tables of copies, each as the founding carries it.
-const tables: Table[] = ['right', 'disclosure', 'publication', 'particulars', 'setting_value']
+const tables: Table[] = ['right', 'disclosure', 'publication', 'particulars', 'setting_value', 'human_only']
 
 // The mandates and copies the log's founding, its first entry, carries,
 // as evolve holds them: each mandate a policy granted, and each copy;

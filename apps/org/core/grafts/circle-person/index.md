@@ -87,6 +87,33 @@ are: a role's tenure ending changes who answers for its agent, not what
 the agent may do, and a mandate revoked from the role is revoked from
 its agent the same day.
 
+## Human-only commands
+
+Which commands only a person makes is the coop's, a rule its assembly
+adopts by motion ([human-only
+commands](../../../../../_corpus/doc/architecture.md#human-only-commands)),
+copied into the circles' `circle.human_only` as it is adopted
+([circle-policy](../circle-policy/index.md#human-only-commands)); whether
+the actor is an agent is the people's, so the refusal is kept here.
+
+- `circle_person.reserved(actor, op, day)`: why the actor may not make
+  the command `op` on the day, or null: it is an agent, and a rule in
+  force then makes the command human-only (`circle.human_only_by`). Its
+  reason names the command and the rule, and says what would fix it, a
+  person making it or a motion of the assembly ending the rule, never a
+  person.
+- `circle_person.human`, the guard on every command, each registered
+  with its fold, a power or none, as a vote has none: `reserved` for the
+  entry's actor and command on the verdict date. It attaches to every
+  command folded before this graft migrated and, by its trigger on
+  `cella.fold` (`circle_person.attach_human`), to every one after;
+  `sql-check` lets this graft alone register it so.
+- `circle_person.judged` asks `reserved` first, so an agent previews the
+  same refusal before it makes the write.
+
+Cella keeps no command from an agent of its own: a coop that adopted no
+such rule refuses an agent nothing here.
+
 ## Who may act
 
 Whether a seat counts on a day, and so who may use a power: the seats

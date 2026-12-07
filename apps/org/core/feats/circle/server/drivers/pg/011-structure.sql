@@ -175,3 +175,10 @@ CREATE POLICY registry_guards ON circle.setting FOR SELECT TO cella_guards USING
 ALTER TABLE circle.setting_value ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY registry ON circle.setting_value TO cella_app USING (true) WITH CHECK (true);
 CREATE POLICY registry_guards ON circle.setting_value FOR SELECT TO cella_guards USING (true);
+
+-- Which commands only a person makes is no one's secret: whoever acts,
+-- or operates an agent that does, reads what the coop's rules keep from
+-- agents.
+ALTER TABLE circle.human_only ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON circle.human_only TO cella_app USING (true) WITH CHECK (true);
+CREATE POLICY registry_guards ON circle.human_only FOR SELECT TO cella_guards USING (true);

@@ -322,7 +322,9 @@ END;
 -- meet for that setting and circle (`circle_policy.setting_flaw`); one
 -- rule sets a setting for a circle at a time, so a motion adopts no two
 -- for the same setting and circle whose days meet
--- (`motion.setting_rules`).
+-- (`motion.setting_rules`). A rule marking the commands only a person
+-- makes is the assembly's and names each soundly
+-- (`circle_policy.human_only_flaw`).
 CREATE FUNCTION motion.circle_asks(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -399,6 +401,11 @@ BEGIN ATOMIC
       CASE WHEN coalesce(m.args ->> 'from', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN (m.args ->> 'from')::date ELSE d.deadline END,
       CASE WHEN coalesce(m.args ->> 'until', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN (m.args ->> 'until')::date END,
       nullif(m.args ->> 'replaces', ''), NULL)
+    FROM motion.action m
+    JOIN motion.motion d ON d.id = m.motion
+    WHERE m.motion = payload ->> 'motion' AND m.kind = 'policy' AND m.args ->> 'kind' = 'rule'
+    UNION ALL
+    SELECT circle_policy.human_only_flaw(motion.marked(m.args ->> 'wording'), d.circle)
     FROM motion.action m
     JOIN motion.motion d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'policy' AND m.args ->> 'kind' = 'rule'

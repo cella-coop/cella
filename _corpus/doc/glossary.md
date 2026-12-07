@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-12-04
+updated = 2026-12-10
 +++
 
 # Glossary
@@ -49,7 +49,7 @@ The words of [architecture](architecture.md), by what they name.
 |---|---|
 | **agent** | a core person of kind agent, with its own key, acting through the served api like any user, and badged |
 | **operator** | who answers for an agent: a person, a role or a circle; every agent has exactly one |
-| **human-only** | a command declared `{ actor: 'person' }`, which the notary refuses to an agent |
+| **human-only** | a command the coop's rule, adopted by its assembly by motion, keeps from agents, which the notary refuses to one; cella makes none so |
 
 ### Packaging
 

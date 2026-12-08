@@ -451,7 +451,7 @@ $f$;
         let error =
             submits(JULIEN, &signed(&device(1), JULIEN, &request, NONCE)).expect("a refusal");
         assert!(
-            error.contains("is not the write this transaction began, test:thing:make by camille"),
+            error.contains("is not the write this transaction began, test:thing:make by its actor"),
             "{error}"
         );
         let again = tries(&format!(

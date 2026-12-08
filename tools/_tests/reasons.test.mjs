@@ -7,7 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sqlReasons, tsReasons } from '../reasons.mjs'
+import { sqlReasons, tsReasons, rustReasons } from '../reasons.mjs'
 
 const lib = await import('libpg-query')
 await lib.loadModule?.()
@@ -54,6 +54,44 @@ test('a TypeScript refusal showing a person is refused; one showing a record, no
   assert.match(tsReasons('attach.ts', 'throw refusal(`no worker ${input.worker}`)')[0], /^attach\.ts:1: a refusal shows \$\{input\.worker\}, a person/)
   assert.match(tsReasons('attach.ts', 'throw refusal(`no worker ${input.worker.toLowerCase()}`)')[0], /a refusal shows/)
   assert.deepEqual(tsReasons('attach.ts', 'throw refusal(`no expense ${input.expense}`)'), [])
+})
+
+test('a Rust refusal showing a subject or an actor is refused; one naming the role, or a device by hex, not', () => {
+  const refusal = (body) => `fn x() {\n${body}\n}`
+  assert.match(
+    rustReasons('vault.rs', refusal(`    refuse(format!("{}'s {class} data was erased {when}: erasure wins", p.subject), "d");`))[0],
+    /^vault\.rs:2: a refusal's reason shows subject, a person/,
+  )
+  assert.match(
+    rustReasons('notary.rs', refusal(`    refuse(format!("{} by {} was never submitted: x", open.op, open.actor), "d");`))[0],
+    /shows actor, a person/,
+  )
+  assert.match(
+    rustReasons('notary.rs', refusal(`    refuse(format!("{op} by {actor} from device {}", &hex(&s.device)[..16]), at_ingress());`))[0],
+    /shows actor, a person/,
+  )
+  assert.deepEqual(
+    rustReasons('notary.rs', refusal(`    refuse(format!("{op} by its actor from device {}", &hex(&s.device)[..16]), at_ingress());`)),
+    [],
+  )
+  assert.deepEqual(
+    rustReasons('vault.rs', refusal(`    refuse(format!("no retention class {unknown}"), "d");`)),
+    [],
+  )
+  // A reason built from a variable, or an already-made `&cella_guards::Error`,
+  // is read through its own `#[error(...)]`, not here.
+  assert.deepEqual(rustReasons('surface.rs', refusal('    refuse(&e);')), [])
+})
+
+test('a Rust Error variant\'s #[error] showing a member or a signer is refused; one naming the role, not', () => {
+  assert.match(
+    rustReasons('lib.rs', '#[error("{member} has two stances at receipt {receipt}")]\nConflict { receipt: i64 },')[0],
+    /^lib\.rs:1: an Error variant's #\[error\] shows member, a person/,
+  )
+  assert.deepEqual(
+    rustReasons('lib.rs', '#[error("a member has two stances at receipt {receipt}")]\nConflict { receipt: i64 },'),
+    [],
+  )
 })
 
 test('a RAISE showing a person is refused; one showing a record or a status, or a notary fault, not', () => {

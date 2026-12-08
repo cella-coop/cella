@@ -226,10 +226,7 @@ fn commit(c: &mut SpiClient<'_>, p: &Personal, receipt: i64, year: i32) -> Value
             |n| format!("at receipt {n}"),
         );
         refuse(
-            format!(
-                "{}'s {class} data was erased {when}: erasure wins",
-                p.subject
-            ),
+            format!("the subject's {class} data was erased {when}: erasure wins"),
             "refused before any guard",
         );
     }

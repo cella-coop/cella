@@ -123,7 +123,7 @@ test('erasing a person contact erases their contact data and their core person\'
 test('erasure wins: a later value for the person is refused; a company is never erased', async () => {
   const head = Number((await db.query('SELECT n FROM cella.head')).rows[0].n)
   const late = await update({ id: 'ana', fields: { address: { street: '1 rue Neuve', city: 'Lyon', postal_code: '69001', country: 'FR' } } }, as)
-  assert.match(refusal(late), /ana's contact data was erased at receipt \d+: erasure wins/)
+  assert.match(refusal(late), /the subject's contact data was erased at receipt \d+: erasure wins/)
   assert.equal(Number((await db.query('SELECT n FROM cella.head')).rows[0].n), head)
   settled(await add({ id: 'lumen', kind: 'company', name: 'Lumen SARL' }, as))
   assert.match(refusal(await erase({ id: 'lumen' }, as)), /lumen is a company: its data is not personal/)

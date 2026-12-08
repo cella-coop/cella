@@ -364,7 +364,7 @@ test('a backup taken before an erasure, restored with a later backup\'s erasures
     const restored = await fourth.client('lanterne', 'cella_app')
     const late = await profile({ person: chloe, phone: '+33 7 00 00 00 05' }, as(restored, chloe))
     assert.equal(late.state, 'refused')
-    assert.match(late.state === 'refused' ? late.reason : '', /chloe@lanterne\.example's contact data was erased on 2026-11-08: erasure wins/)
+    assert.match(late.state === 'refused' ? late.reason : '', /the subject's contact data was erased on 2026-11-08: erasure wins/)
     await restored.end()
   } finally {
     fourth.stop()

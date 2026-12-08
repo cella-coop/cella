@@ -206,5 +206,5 @@ test('once a person is erased, a save of her personal body is refused: erasure w
     { db: su as Db, borrow: rolled, actor: camille, sign: sign(camille) },
   )
   assert.equal(out.state, 'refused', JSON.stringify(out))
-  assert.match(out.state === 'refused' ? out.reason : '', /halles-roux's contact data was erased on 2026-11-22: erasure wins/)
+  assert.match(out.state === 'refused' ? out.reason : '', /the subject's contact data was erased on 2026-11-22: erasure wins/)
 })

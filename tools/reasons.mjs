@@ -284,6 +284,167 @@ export function tsReasons(path, text) {
   return out
 }
 
+// The columns and payload fields a Rust reason shows by their bare name,
+// a narrower set than `PERSON`'s: `cella_guards::Error`'s own variants and
+// the notary's refusals name a role, a receipt or a device's fingerprint,
+// never a subject, actor, person, member or signer.
+export const RUST_PERSON = new Set(['subject', 'actor', 'person', 'member', 'signer'])
+
+// The index just past the `(` at `open`'s matching `)`, a string's quotes
+// skipped so a paren inside one is not counted.
+function closeParen(text, open) {
+  let depth = 0
+  for (let i = open; i < text.length; i++) {
+    const c = text[i]
+    if (c === '"') {
+      i++
+      while (i < text.length && text[i] !== '"') {
+        i += text[i] === '\\' ? 2 : 1
+      }
+    } else if (c === '(') {
+      depth++
+    } else if (c === ')') {
+      depth--
+      if (depth === 0) {
+        return i
+      }
+    }
+  }
+  return text.length
+}
+
+// `text`'s top-level comma-separated parts: no `(`, `[`, `{` or a string's
+// commas split it.
+function topLevel(text) {
+  const parts = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '"') {
+      i++
+      while (i < text.length && text[i] !== '"') {
+        i += text[i] === '\\' ? 2 : 1
+      }
+    } else if ('([{'.includes(c)) {
+      depth++
+    } else if (')]}'.includes(c)) {
+      depth--
+    } else if (c === ',' && depth === 0) {
+      parts.push(text.slice(start, i))
+      start = i + 1
+    }
+  }
+  parts.push(text.slice(start))
+  return parts.map((p) => p.trim()).filter(Boolean)
+}
+
+// A format string's placeholders in order, `{ident}`, `{}` or `{0}`, its
+// format spec (past a `:`) dropped and `{{`, `}}` not one.
+function placeholders(fmt) {
+  const out = []
+  const body = fmt.replace(/\{\{|\}\}/g, '  ')
+  for (const m of body.matchAll(/\{([^{}]*)\}/g)) {
+    out.push(m[1].split(':')[0].trim())
+  }
+  return out
+}
+
+// What `format!("fmt", args)`, or a `#[error("fmt")]` variant's own field
+// names with no args, shows: each placeholder resolved to an expression,
+// inline where it names a local in scope, else the arg at its position,
+// and kept where that expression is a bare name or field chain, `p.subject`
+// shown as `subject`; a call or an index, `hex(id)`, resolved to nothing,
+// since what it shows cannot be read this cheaply.
+function formatShows(fmt, args) {
+  const out = []
+  let pos = 0
+  for (const p of placeholders(fmt)) {
+    let expr = p
+    if (p === '' || /^\d+$/.test(p)) {
+      expr = args[p === '' ? pos++ : Number(p)] ?? ''
+    }
+    if (/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/.test(expr)) {
+      out.push(expr.split('.').at(-1))
+    }
+  }
+  return out
+}
+
+// `expr`, parsed as `format!("fmt", args...)`; undefined when it is not.
+function formatMacro(expr) {
+  const m = /^format!\s*\(/.exec(expr)
+  if (!m) {
+    return undefined
+  }
+  const open = expr.indexOf('(')
+  const parts = topLevel(expr.slice(open + 1, closeParen(expr, open)))
+  const fm = /^"((?:[^"\\]|\\.)*)"$/.exec(parts[0] ?? '')
+  return fm ? { fmt: fm[1], args: parts.slice(1) } : undefined
+}
+
+// Every top-level call `name(...)` in `text`, but `fn name(`'s own
+// declaration, with its full argument text.
+function rustCalls(text, name) {
+  const out = []
+  for (const m of text.matchAll(new RegExp(`\\b${name}\\(`, 'g'))) {
+    if (/\bfn\s*$/.test(text.slice(Math.max(0, m.index - 8), m.index))) {
+      continue
+    }
+    const open = m.index + name.length
+    out.push({ at: m.index, args: text.slice(open + 1, closeParen(text, open)) })
+  }
+  return out
+}
+
+// The reasons of one Rust file (the notary's and the guards') that name a
+// person: a `refuse(...)`'s first argument, a `format!` whose placeholders
+// show one; and a `cella_guards::Error` variant's `#[error("...")]`, whose
+// `{ident}` placeholders, `thiserror`'s own field names, are read the same
+// way with no args. Read by text, not `syn`: a reason past one hop of a
+// variable, or a tuple variant's positional field, is review's, not this
+// check's (`rustReasons`'s own doc comment says so).
+export function rustReasons(path, text) {
+  const out = []
+  const cut = text.search(/^#\[cfg\(test\)\]/m)
+  const body = cut === -1 ? text : text.slice(0, cut)
+  for (const call of rustCalls(body, 'refuse')) {
+    const first = topLevel(call.args)[0]
+    const fc = first && formatMacro(first)
+    if (!fc) {
+      continue
+    }
+    for (const name of new Set(formatShows(fc.fmt, fc.args))) {
+      if (RUST_PERSON.has(name)) {
+        out.push(`${path}:${lineOf(body, call.at)}: a refusal's reason shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture.md, "Guards")`)
+      }
+    }
+  }
+  for (const m of body.matchAll(/#\[error\(\s*"((?:[^"\\]|\\.)*)"\s*\)\]/g)) {
+    for (const name of new Set(formatShows(m[1], []))) {
+      if (RUST_PERSON.has(name)) {
+        out.push(`${path}:${lineOf(body, m.index)}: an Error variant's #[error] shows ${name}, a person: name the role, keeping the receipt, the op and a device's fingerprint (architecture.md, "Guards")`)
+      }
+    }
+  }
+  return out
+}
+
+// Every `.rs` file of a Rust crate's own source, but its inline tests.
+function rsFiles(repo, dir, out = []) {
+  for (const e of readdirSync(join(repo, dir), { withFileTypes: true })) {
+    const p = join(dir, e.name)
+    if (e.isDirectory()) {
+      if (!['node_modules', 'target', 'build'].includes(e.name)) {
+        rsFiles(repo, p, out)
+      }
+    } else if (e.name.endsWith('.rs') && /\/rs\/src\//.test(`/${p}`) && e.name !== 'tests.rs') {
+      out.push(p)
+    }
+  }
+  return out
+}
+
 // Every reason of the tree that names a person.
 export async function personal(repo, apps = ['apps/org']) {
   const lib = await import('libpg-query')
@@ -295,6 +456,9 @@ export async function personal(repo, apps = ['apps/org']) {
     }
     for (const p of tsFiles(repo, app)) {
       out.push(...tsReasons(p, readFileSync(join(repo, p), 'utf8')))
+    }
+    for (const p of rsFiles(repo, app)) {
+      out.push(...rustReasons(p, readFileSync(join(repo, p), 'utf8')))
     }
   }
   return out

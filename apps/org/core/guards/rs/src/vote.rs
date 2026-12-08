@@ -60,10 +60,7 @@ impl Tally {
     pub fn record(&mut self, member: &str, stance: &str, receipt: i64) -> Result<()> {
         let stance = stance.parse::<Stance>()?;
         match self.latest.get(member) {
-            Some((r, s)) if *r == receipt && *s != stance => Err(Error::Conflict {
-                member: member.to_string(),
-                receipt,
-            }),
+            Some((r, s)) if *r == receipt && *s != stance => Err(Error::Conflict { receipt }),
             Some((r, _)) if *r >= receipt => Ok(()),
             _ => {
                 self.latest.insert(member.to_string(), (receipt, stance));

@@ -379,8 +379,8 @@ fn settled() {
     if let Some(open) = unsettled {
         refuse(
             format!(
-                "{} by {} was never submitted: a write's state commits only with its verdict",
-                open.op, open.actor
+                "{} by its actor was never submitted: a write's state commits only with its verdict",
+                open.op
             ),
             "refused at commit by the notary",
         );
@@ -601,8 +601,8 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
         Some(open) if open.op != op || open.actor != actor || open.device != Some(s.device) => {
             refuse(
                 format!(
-                    "{op} by {actor} is not the write this transaction began, {} by {}",
-                    open.op, open.actor
+                    "{op} by its actor is not the write this transaction began, {} by its actor",
+                    open.op
                 ),
                 at_ingress(),
             )
@@ -622,12 +622,15 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
     };
     if let Err(e) = asked.verify(&s.sig) {
         refuse(
-            format!("{e}: {op} by {actor} from device {}", &hex(&s.device)[..16]),
+            format!(
+                "{e}: {op} by its actor from device {}",
+                &hex(&s.device)[..16]
+            ),
             at_ingress(),
         );
     }
     if let Err(e) = sign::restates(&s.request, &payload.0) {
-        refuse(format!("{e}: {op} by {actor}"), at_ingress());
+        refuse(format!("{e}: {op} by its actor"), at_ingress());
     }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {

@@ -104,7 +104,7 @@ test('a handler that skips submit commits nothing', async () => {
   }
   const out = await record({ kind: 'members', name: 'skipped.csv', dry: true, lines: [] }, as(skipping))
   assert.equal(out.state, 'refused')
-  assert.match((out as { reason: string }).reason, /import:run:record by camille@lanterne.example was never submitted: a write's state commits only with its verdict/)
+  assert.match((out as { reason: string }).reason, /import:run:record by its actor was never submitted: a write's state commits only with its verdict/)
   assert.deepEqual({ head: await head(), runs: await runs() }, before)
   const made = await record({ kind: 'members', name: 'made.csv', dry: true, lines: [] }, as())
   assert.equal(made.state, 'settled', made.state === 'refused' ? made.reason : '')
@@ -145,7 +145,7 @@ test('a verdict settles only the write begun, and one write is one transaction',
   await app.query('BEGIN')
   try {
     await app.query(`SELECT cella.begin('contact:contact:add', $1, decode($2, 'hex'))`, [camille, proof.device])
-    await assert.rejects(app.query(submit, [camille, { request: {}, ...proof }]), /import:run:record by camille@lanterne.example is not the write this transaction began, contact:contact:add by camille/)
+    await assert.rejects(app.query(submit, [camille, { request: {}, ...proof }]), /import:run:record by its actor is not the write this transaction began, contact:contact:add by its actor/)
   } finally {
     await app.query('ROLLBACK')
   }

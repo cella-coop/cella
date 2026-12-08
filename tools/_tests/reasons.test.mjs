@@ -94,6 +94,15 @@ test('a Rust Error variant\'s #[error] showing a member or a signer is refused; 
   )
 })
 
+test('a Rust test module is skipped, and a refusal after it is still read at its own line', () => {
+  const tests = '#[cfg(test)]\nmod tests {\n    fn t() { refuse(format!("{actor}"), "d"); }\n}\n'
+  const after = 'fn y() {\n    refuse(format!("{} was never submitted", open.actor), "d");\n}\n'
+  const found = rustReasons('notary.rs', tests + after)
+  assert.equal(found.length, 1)
+  assert.match(found[0], /^notary\.rs:6: a refusal's reason shows actor, a person/)
+  assert.deepEqual(rustReasons('notary.rs', tests), [])
+})
+
 test('a RAISE showing a person is refused; one showing a record or a status, or a notary fault, not', () => {
   const trigger = (raise) => `CREATE FUNCTION ledger.moves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

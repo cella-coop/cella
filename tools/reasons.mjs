@@ -404,10 +404,39 @@ function rustCalls(text, name) {
 // way with no args. Read by text, not `syn`: a reason past one hop of a
 // variable, or a tuple variant's positional field, is review's, not this
 // check's (`rustReasons`'s own doc comment says so).
+// `text` with each `#[cfg(test)]` item blanked, its braces matched, and
+// every line kept, so what follows a test module is still read and a
+// line number still names its line. A brace inside a string or a comment
+// of the test item may misplace its end; review holds that.
+function untested(text) {
+  let out = text
+  for (let at = out.search(/^\s*#\[cfg\(test\)\]/m); at !== -1; ) {
+    const open = out.indexOf('{', at)
+    const semi = out.indexOf(';', at)
+    let end
+    if (open === -1 || (semi !== -1 && semi < open)) {
+      end = semi === -1 ? out.length : semi + 1
+    } else {
+      let depth = 0
+      end = out.length
+      for (let i = open; i < out.length; i++) {
+        if (out[i] === '{') depth++
+        else if (out[i] === '}' && --depth === 0) {
+          end = i + 1
+          break
+        }
+      }
+    }
+    out = out.slice(0, at) + out.slice(at, end).replace(/[^\n]/g, ' ') + out.slice(end)
+    const next = out.slice(end).search(/^\s*#\[cfg\(test\)\]/m)
+    at = next === -1 ? -1 : end + next
+  }
+  return out
+}
+
 export function rustReasons(path, text) {
   const out = []
-  const cut = text.search(/^#\[cfg\(test\)\]/m)
-  const body = cut === -1 ? text : text.slice(0, cut)
+  const body = untested(text)
   for (const call of rustCalls(body, 'refuse')) {
     const first = topLevel(call.args)[0]
     const fc = first && formatMacro(first)

@@ -2988,7 +2988,11 @@ is *enforced* by `tools/reasons.mjs`, through `cella check feats`: no
 sentence the SQL builds by `||` from prose shows a column or payload field
 that holds a person (a member, a holder, a worker, an author) or
 `cella.actor()`, and no `refusal` template in TypeScript nor `RAISE
-EXCEPTION` in a trigger shows one. A record id that is a person's, or a
+EXCEPTION` in a trigger shows one, nor a `refuse(format!(..))` or `#[error]` text in
+apps/org's Rust crates (their `#[cfg(test)]` items skipped) a
+placeholder naming a subject, an actor, a member, a person or a signer.
+A record id that is a person's, a value reached through a variable or a
+tuple variant's field in Rust, or a
 column whose name does not say it holds one, it cannot see; review
 holds those.
 

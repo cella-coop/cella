@@ -194,5 +194,6 @@ export const guards = [
   { fn: 'motion.consulted', sqlOnly: 'several records: the messages on the motion from a seat in the circle its procedure consults' },
   { fn: 'motion.passes_down', sqlOnly: 'several records: the procedure a granted mandate asks against those its chain of mandates asks' },
   { fn: 'motion.leaves_default', sqlOnly: 'several records: every circle whose procedure, followed down the register\'s replacements, the ended policy makes, by motion.defaults_to' },
+  { fn: 'motion.keeps_default', sqlOnly: 'several records: every circle whose procedure, followed down the register\'s replacements, the procedure policy adopted with an until replaces, by motion.defaults_to' },
   ...cores,
 ]

@@ -236,6 +236,24 @@ test('a circle defaulting to a procedure whose policy was replaced decides by it
       (await one<{ f: string | null }>(`SELECT motion.leaves_default('{"policy": "m-2026-092/1"}') AS f`)).f ?? '',
       /m-2026-092\/1 makes statutory, by which ag decides/,
     )
+    // Nor is the policy ag defaults to replaced by one with an until: past it, ag would decide by a lapsed procedure.
+    const lapse = async (ref: string, day: string, until: string) =>
+      (await one<{ f: string | null }>(`SELECT motion.default_flaw($1, $2, $3) AS f`, [ref, day, until])).f
+    assert.equal(
+      await lapse('m-2026-092/2', '2026-12-05', '2027-01-01'),
+      'm-2026-092/2 makes amendments, by which ag decides where no chain asks a procedure: a policy replacing it until 2027-01-01 would leave it none once it lapsed, and the same policy with no until would pass',
+    )
+    // Adopted all the same, its own guard refuses it, following ag down to it.
+    await db.query(
+      `SELECT policy.adopt('ag', 'procedure', $1, NULL, 'm-2026-092', 3, '2026-12-05', '2027-01-01', 'm-2026-092/2') AS id`,
+      [twoThirds.replace('statutory}', 'interim}')],
+    )
+    await db.query(`SELECT motion.procedure_from('m-2026-092/3')`)
+    assert.match(
+      (await one<{ f: string | null }>(`SELECT motion.keeps_default('{"policy": "m-2026-092/3"}') AS f`)).f ?? '',
+      /^m-2026-092\/2 makes amendments, by which ag decides where no chain asks a procedure: a policy replacing it until 2027-01-01/,
+    )
+    assert.equal((await one<{ f: string | null }>(`SELECT motion.keeps_default('{"policy": "m-2026-092/2"}') AS f`)).f, null)
   } finally {
     await db.query('ROLLBACK')
   }

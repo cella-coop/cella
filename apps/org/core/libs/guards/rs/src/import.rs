@@ -139,6 +139,19 @@ fn marked(v: &Value) -> Option<&Value> {
         .get("value")
 }
 
+/// Whether import `id`'s transaction may still change a row of `table`:
+/// not once its batch is `appended`, in a slice the batch writes or any
+/// other, since the batch was bound to the state the transaction held
+/// then, so what commits is what its entries sign.
+pub fn sealed(id: i64, table: &str, appended: bool) -> Result<()> {
+    if appended {
+        return Err(Error::Appended(format!(
+            "import {id}'s batch is appended, so its transaction writes nothing more: {table} changed after it, which no entry of the batch signs"
+        )));
+    }
+    Ok(())
+}
+
 /// An imported entry's effective date, from a payload `provenance` has
 /// checked, imported on `today`: the earliest date its fields claim as
 /// known, or, where none is known, the earliest they infer, or, where
@@ -244,6 +257,18 @@ mod tests {
     fn refused(payload: &Value, why: &str) {
         let e = provenance(payload).expect_err("a refusal").to_string();
         assert!(e.contains(why), "refused for another reason: {e}");
+    }
+
+    #[test]
+    fn nothing_changes_once_a_batch_is_appended() {
+        assert!(sealed(4, "t.thing", false).is_ok());
+        let e = sealed(4, "t.thing", true)
+            .expect_err("a refusal")
+            .to_string();
+        assert!(
+            e.contains("import 4's batch is appended") && e.contains("t.thing changed after it"),
+            "{e}"
+        );
     }
 
     #[test]

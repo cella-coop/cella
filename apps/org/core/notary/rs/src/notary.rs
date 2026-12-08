@@ -753,11 +753,16 @@ pub enum Change {
 /// every row is counted by its table's schema, for the span to judge.
 /// In an import, it keeps what the statement did to the row, `change`, in
 /// the subtransaction it did it in, for `submit_import` to bind to the
-/// batch.
+/// batch, and once the batch is appended it refuses every row
+/// (`import::sealed`).
 pub fn notarised(schema: &str, tab: &str, change: impl FnOnce() -> Change) {
-    if let Some((_, import, _)) = importing() {
+    if let Some((_, import, appended)) = importing() {
+        let table = format!("{schema}.{tab}");
+        if let Err(e) = import::sealed(import.id, &table, appended && !vault::redacting()) {
+            refuse(e.to_string(), "refused by the notary's trigger");
+        }
         if !vault::redacting() {
-            let changed = (format!("{schema}.{tab}"), change(), subtransaction());
+            let changed = (table.clone(), change(), subtransaction());
             IMPORTED.with(|w| w.borrow_mut().push(changed));
         }
         if !import.slices.iter().any(|s| s == schema) && !vault::redacting() {

@@ -417,6 +417,11 @@ key, and the key is retired.
    the batch whole, naming the entry and the row. Postgres holds an
    immediate key at its statement, and the notary each key Postgres
    defers to commit, reading the record it names as the importer does.
+   Once `submit_import` has appended its batch, its transaction writes
+   nothing more: the notary's trigger refuses a row any statement
+   inserts, updates or deletes after it, in a slice the batch writes or
+   any other, naming the import, so what commits is the state the
+   comparison read (`cella_guards::import::sealed`).
    No import key can leave state its signed entries do not say. It is never judged again
    by the guards of today's rules, and its entry lists none: what a coop
    did before cella, it decided under its own rules then. Nor does an

@@ -3341,7 +3341,8 @@ SET cella.unbound = off;
     /// registered state tables; `t:thing:make`, a command of
     /// `t` with a guard that refuses every write; and `t.imports`, which
     /// begins an import from `members.csv` into `t`, runs `state` and
-    /// appends `batch`, answering the error it raised, if any.
+    /// appends `batch`, answering the error it raised, if any; and
+    /// `t.imports_then`, which runs `after` once the batch is appended.
     fn importing() {
         scope();
         Spi::run(&format!(
@@ -3365,6 +3366,17 @@ BEGIN
   PERFORM cella.begin_import(key, 'members.csv', ARRAY['t']);
   EXECUTE state;
   PERFORM cella.submit_import(batch);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;
+CREATE FUNCTION t.imports_then(key bytea, state text, batch jsonb, after text) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin_import(key, 'members.csv', ARRAY['t']);
+  EXECUTE state;
+  PERFORM cella.submit_import(batch);
+  EXECUTE after;
   RETURN NULL;
 EXCEPTION WHEN OTHERS THEN
   RETURN SQLSTATE || ' ' || SQLERRM;
@@ -3694,5 +3706,51 @@ $f$;
             rows.0,
             json!([{ "table": "t.part", "rows": [{ "id": "p", "thing": "a" }] }])
         );
+    }
+
+    /// Once its batch is appended, an import's transaction writes nothing
+    /// more: an insert, an update or a delete after it, in a slice the
+    /// batch writes, is refused and the batch rolled back with it, so what
+    /// commits is what its entries sign; a batch with no write after it
+    /// commits.
+    #[pg_test]
+    fn an_import_s_transaction_writes_nothing_after_its_batch_is_appended() {
+        beside();
+        importing();
+        let key = import_key();
+        let batch = [entry(&key, IMPORTED, &thing("a", 100), &nonce(1))];
+        let then = |after: &str| {
+            Spi::get_one_with_args::<String>(
+                "SELECT t.imports_then($1, $2, $3, $4)",
+                &[
+                    key.verifying_key().to_bytes().to_vec().into(),
+                    "INSERT INTO t.thing VALUES ('a', 100)".into(),
+                    JsonB(Value::Array(batch.to_vec())).into(),
+                    after.into(),
+                ],
+            )
+            .expect("an import")
+        };
+        for after in [
+            "INSERT INTO t.thing VALUES ('z', 1)",
+            "UPDATE t.thing SET cents = 1 WHERE id = 'a'",
+            "DELETE FROM t.thing WHERE id = 'a'",
+        ] {
+            let error = then(after).expect("a refusal");
+            assert!(error.starts_with("09000 "), "not a refusal: {error}");
+            assert!(
+                error.contains("batch is appended, so its transaction writes nothing more: t.thing changed after it"),
+                "{after}: refused for another reason: {error}"
+            );
+            assert_eq!(head(), 0, "{after}: the batch is rolled back with it");
+            let things = Spi::get_one::<i64>("SELECT count(*) FROM t.thing").expect("the things");
+            assert_eq!(things, Some(0), "{after}: no state commits");
+        }
+        assert_eq!(
+            then("SELECT 1"),
+            None,
+            "a batch with no write after it commits"
+        );
+        assert_eq!(head(), 1);
     }
 }

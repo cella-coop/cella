@@ -166,7 +166,7 @@ test('the distribution and the credits of shares follow the approval in its tran
 test('what follows the approval is done once, and nothing writes a credit or a member\'s shares outside a write', async () => {
   const again = await distribute({ distribution: '2025', motion: 'm-2026-006' }, as(julien))
   assert.match(reason(again), /the 2025 surplus was distributed on 2026-11-02/)
-  await assert.rejects(employ({ distribution: '2025', member: camille, motion: 'm-2026-006' }, as(camille)), /camille@lanterne.example was credited the shares of their part of 2025 already/)
+  await assert.rejects(employ({ distribution: '2025', member: camille, motion: 'm-2026-006' }, as(camille)), /the member was credited the shares of their part of 2025 already/)
   for (const [db, sql] of [
     [app, `INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, amount, until, entry) VALUES ('1999', '${hugo}', '101301', 1, cella.amount(5000), '2031-06-01', 'je-x')`],
     [su, `UPDATE membership.member SET shares = shares + 1 WHERE address = '${hugo}'`],

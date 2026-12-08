@@ -95,7 +95,7 @@ test('a procedure policy\'s terms are the values its wording marks, a share writ
 })
 
 test('a procedure policy names itself, decides by consent or majority, marks its quorum, a share only for a majority, and nothing else', async () => {
-  const flaw = async (legal: string) => (await db.query<{ f: string | null }>('SELECT motion.procedure_flaw(motion.marked($1)) AS f', [legal])).rows[0].f
+  const flaw = async (legal: string, circle = 'ag') => (await db.query<{ f: string | null }>('SELECT motion.procedure_flaw(motion.marked($1), $2) AS f', [legal, circle])).rows[0].f
   assert.equal(await flaw(twoThirds), null)
   assert.match((await flaw('By {procedure: statutory}, a {method: majority} of {share: 2/3}')) ?? '', /marks its quorum, as \{quorum: 1\/4\}/)
   assert.match((await flaw('A {method: majority}, with {quorum: none}')) ?? '', /names its procedure/)
@@ -119,6 +119,12 @@ test('a procedure policy names itself, decides by consent or majority, marks its
   // A name taken: a built-in one only on its own terms, and none a policy made.
   assert.equal(await flaw('By {procedure: two-thirds}, a {method: majority} of {share: 2/3}, with {quorum: none}'), null)
   assert.match((await flaw('By {procedure: two-thirds}, a {method: majority} of {share: 2/3}, with {quorum: 1/2}')) ?? '', /two-thirds is a procedure already, and its terms are fixed/)
+  // A built-in one is the assembly's to adopt: a working circle's policy names a procedure of its own.
+  assert.match(
+    (await flaw('By {procedure: consent}, {method: consent}, with {quorum: none}', 'coordination')) ?? '',
+    /consent is a built-in procedure, the assembly's to adopt: a policy of coordination makes a procedure of its own by a name no procedure has/,
+  )
+  assert.equal(await flaw('By {procedure: coordination-consent}, {method: consent}, with {quorum: none}', 'coordination'), null)
 })
 
 test('adopting a procedure policy makes its procedure, or names the built-in one it repeats; one ended puts no motion', async () => {
@@ -143,6 +149,13 @@ test('adopting a procedure policy makes its procedure, or names the built-in one
     await db.query('SAVEPOINT clerked')
     await assert.rejects(db.query(`SELECT motion.procedure_from('m-2026-092/4')`), /no role clerk for a procedure's vetoes/)
     await db.query('ROLLBACK TO SAVEPOINT clerked')
+    // A working circle's policy claims no built-in procedure: its adoption is refused, saying whose it is.
+    await db.query(`SELECT policy.adopt('coordination', 'procedure', $1, NULL, 'm-2026-092', 5, '2026-11-21', NULL, NULL)`, [
+      'By {procedure: consent}, {method: consent}, with a quorum of {quorum: none}',
+    ])
+    await db.query('SAVEPOINT working')
+    await assert.rejects(db.query(`SELECT motion.procedure_from('m-2026-092/5')`), /consent is a built-in procedure, the assembly's to adopt/)
+    await db.query('ROLLBACK TO SAVEPOINT working')
     // A built-in procedure, already counted by, comes to name its policy, its terms unchanged.
     await db.query(
       `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ('m-2026-093', 'ag', 'camille@lanterne.example', 'x', 'consent', 'consent', '2026-11-21', '2026-12-05')`,

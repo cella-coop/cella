@@ -6,7 +6,9 @@
 // values copied into the procedure a motion is counted by; and, the
 // assembly deciding by it, a motion of its text alone with six for and
 // four against fails, one with seven for and three against passes,
-// whatever procedure its proposal names. Run by `cella test e2e procedure`.
+// whatever procedure its proposal names; and coordination, a working
+// circle, claims no built-in procedure, but makes one of its own name.
+// Run by `cella test e2e procedure`.
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -24,6 +26,7 @@ let app: pg.Client
 const at = (name: string) => `${name}@lanterne.example`
 const camille = at('camille')
 const assembly = ['camille', 'yusuf', 'hugo', 'malik', 'julien', 'amina', 'thomas', 'lea', 'chloe', 'sofia'].map(at)
+const coordination = ['camille', 'yusuf', 'hugo', 'malik', 'julien'].map(at)
 const statutory =
   "By the {label: statutory assembly}'s procedure, {procedure: statutory}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of those on its roll, by {ballot: open} ballot"
 
@@ -144,6 +147,50 @@ test('put under it, six for and four against fails, seven for and three against 
   // The staged procedure goes back, so the log folds into the state the
   // scenario leaves.
   await su.query("SET cella.unbound = on; UPDATE circle.circle SET procedure = 'consent' WHERE id = 'ag'; RESET cella.unbound")
+})
+
+test('coordination claims no built-in procedure: its consent policy is refused at its proposal, and one of its own name is made by its own policy', async () => {
+  const claim = await propose(
+    {
+      circle: 'coordination',
+      title: 'Coordination decides by consent',
+      procedure: 'consent',
+      deadline: '2026-12-19',
+      body: '',
+      actions: [{ kind: 'policy', args: { kind: 'procedure', wording: 'By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}' } }],
+    },
+    as(camille),
+  )
+  assert.match(reason(claim), /consent is a procedure already, and its terms are fixed/)
+  const { motion } = settled(
+    await propose(
+      {
+        circle: 'coordination',
+        title: 'Coordination decides by its own consent',
+        procedure: 'consent',
+        deadline: '2026-12-19',
+        body: '',
+        actions: [
+          {
+            kind: 'policy',
+            args: { kind: 'procedure', wording: 'By {procedure: coordination-consent}, a motion is decided by {method: consent}, with a quorum of {quorum: 1/2}' },
+          },
+        ],
+      },
+      as(camille),
+    ),
+  )
+  for (const member of coordination) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  await on('2026-12-19')
+  settled(await close({ motion }, as(camille)))
+  const out = await carried(motion, as(camille))
+  assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  assert.deepEqual(
+    await one(`SELECT o.method, o.quorum_num, o.quorum_den, r.circle FROM motion.procedure o JOIN policy.policy r ON r.id = o.policy WHERE o.id = 'coordination-consent'`),
+    { method: 'consent', quorum_num: 1, quorum_den: 2, circle: 'coordination' },
+  )
 })
 
 test('the log verifies', async () => {

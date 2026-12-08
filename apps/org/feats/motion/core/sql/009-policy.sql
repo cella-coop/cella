@@ -158,14 +158,20 @@ CREATE FUNCTION motion.marked_by(ref text) RETURNS jsonb
 LANGUAGE sql STABLE
 RETURN (SELECT jsonb_object_agg(v.name, v.literal) FROM policy.value v WHERE v.policy = ref);
 
--- What is wrong with the procedure a policy's values would make, or null:
--- its terms; its parties (`motion.party_flaw`); or a name a procedure has
--- already, unless it is a built-in one no policy has made, whose terms
--- and parties the values repeat.
-CREATE FUNCTION motion.procedure_flaw(marked jsonb) RETURNS text
+-- What is wrong with the procedure a policy of `circle` would make by its
+-- values, or null: its terms; its parties (`motion.party_flaw`); or a name
+-- a procedure has already, unless it is a built-in one no policy has made,
+-- whose terms and parties the values repeat, in a policy of the assembly:
+-- a procedure is the scope's, so a built-in one is the assembly's to adopt.
+CREATE FUNCTION motion.procedure_flaw(marked jsonb, circle text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(t.flaw, motion.party_flaw(t.voters, t.veto, t.consult), (
+    SELECT o.id || ' is a built-in procedure, the assembly''s to adopt: a policy of ' || procedure_flaw.circle
+      || ' makes a procedure of its own by a name no procedure has'
+    FROM motion.procedure o
+    WHERE o.id = t.id AND o.policy IS NULL AND procedure_flaw.circle IS DISTINCT FROM circle.assembly()
+  ), (
     SELECT o.id || ' is a procedure already, and its terms are fixed: a procedure on new terms takes a new name'
     FROM motion.procedure o
     WHERE o.id = t.id AND (o.policy IS NOT NULL
@@ -193,7 +199,7 @@ BEGIN
     RETURN NULL;
   END IF;
   SELECT * INTO t FROM motion.terms(motion.marked_by(ref));
-  wrong := motion.procedure_flaw(motion.marked_by(ref));
+  wrong := motion.procedure_flaw(motion.marked_by(ref), (SELECT p.circle FROM policy.policy p WHERE p.id = ref));
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -355,8 +361,8 @@ BEGIN ATOMIC
         WHERE f.takes = m.args ->> 'takes' AND f.id IS DISTINCT FROM m.args ->> 'replaces'
       ) THEN (SELECT f.id FROM policy.in_force(d.circle, cella.verdict_date()) f WHERE f.takes = m.args ->> 'takes' LIMIT 1)
         || ' takes ' || (m.args ->> 'takes') || ' already: a policy taking it again replaces that one'
-      WHEN m.args ->> 'kind' = 'procedure' AND motion.procedure_flaw(motion.marked(m.args ->> 'wording')) IS NOT NULL
-        THEN motion.procedure_flaw(motion.marked(m.args ->> 'wording'))
+      WHEN m.args ->> 'kind' = 'procedure' AND motion.procedure_flaw(motion.marked(m.args ->> 'wording'), d.circle) IS NOT NULL
+        THEN motion.procedure_flaw(motion.marked(m.args ->> 'wording'), d.circle)
       WHEN m.args ? 'protected' AND NOT EXISTS (
         SELECT FROM motion.procedure o LEFT JOIN policy.policy q ON q.id = o.policy
         WHERE o.id = m.args ->> 'protected'

@@ -200,6 +200,47 @@ test('adopting a procedure policy makes its procedure, or names the built-in one
   assert.match((await decides('2026-11-21')) ?? '', /statutory is no procedure in force: m-2026-092\/1 ended on 2026-11-21/)
 })
 
+test('a circle defaulting to a procedure whose policy was replaced decides by its successor, and no motion ends the one it defaults to', async () => {
+  const adopt = (legal: string, n: number, applies: string, replaces: string | null = null) =>
+    db.query(`SELECT policy.adopt('ag', 'procedure', $1, NULL, 'm-2026-092', $2, $3, NULL, $4) AS id`, [legal, n, applies, replaces])
+  const one = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows[0] as R
+  await db.query('BEGIN')
+  try {
+    await db.query(`SET LOCAL cella.clock = '2026-11-21'`)
+    await grantees()
+    await adopt(twoThirds, 1, '2026-11-21')
+    await db.query(`SELECT motion.procedure_from('m-2026-092/1')`)
+    await db.query(`SET LOCAL cella.unbound = on`)
+    await db.query(`UPDATE circle.circle SET procedure = 'statutory' WHERE id IN ('ag', 'coordination')`)
+    await adopt(twoThirds.replace('statutory}', 'amendments}'), 2, '2026-12-01', 'm-2026-092/1')
+    await db.query(`SELECT motion.procedure_from('m-2026-092/2')`)
+    const defaults = async (day: string) =>
+      (await one<{ d: string; r: string }>(`SELECT motion.defaults_to('ag', $1) AS d, motion.required('ag', '[]', $1) AS r`, [day]))
+    // Until its replacement applies, the circle decides by its own; from then, by the one replacing it.
+    assert.deepEqual(await defaults('2026-11-30'), { d: 'statutory', r: 'statutory' })
+    assert.deepEqual(await defaults('2026-12-01'), { d: 'amendments', r: 'amendments' })
+    const flaw = async (ref: string, day: string) => (await one<{ f: string | null }>(`SELECT motion.default_flaw($1, $2) AS f`, [ref, day])).f
+    // The policy making the procedure both circles default to is ended by no motion, saying which and what would pass.
+    assert.equal(
+      await flaw('m-2026-092/2', '2026-12-01'),
+      'm-2026-092/2 makes amendments, by which ag, coordination decide where no chain asks a procedure: a policy replacing m-2026-092/2 would pass, or one ending it once they decide by another',
+    )
+    // The one it replaced makes a procedure no circle defaults to any longer.
+    assert.equal(await flaw('m-2026-092/1', '2026-12-01'), null)
+    await db.query(`UPDATE circle.circle SET procedure = 'consent' WHERE id = 'coordination'`)
+    // A circle deciding by another procedure is not moved.
+    assert.equal((await one<{ d: string }>(`SELECT motion.defaults_to('coordination', '2026-12-01') AS d`)).d, 'consent')
+    assert.match((await flaw('m-2026-092/2', '2026-12-01')) ?? '', /by which ag decides where no chain asks a procedure: .* once it decides by another$/)
+    // The end's own guard reads the same on the verdict date, before the replacement applies.
+    assert.match(
+      (await one<{ f: string | null }>(`SELECT motion.leaves_default('{"policy": "m-2026-092/1"}') AS f`)).f ?? '',
+      /m-2026-092\/1 makes statutory, by which ag decides/,
+    )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('a procedure is as strict as another when whatever passes by it passes by the other', async () => {
   await db.query('BEGIN')
   try {

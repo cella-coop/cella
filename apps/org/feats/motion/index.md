@@ -105,7 +105,8 @@ procedure every circle decides by. A motion
 is counted by those rows, never by the sentence. A procedure's terms are fixed once a motion is put to it,
 so a policy changing them names a new procedure and replaces the old
 policy, which ends; a procedure whose policy has ended, or applies only
-later, puts no motion. A motion's page reads the terms it is decided by
+later, puts no motion, and a circle defaulting to one whose policy was
+replaced decides by its successor ([below](#guards-of-the-circles)). A motion's page reads the terms it is decided by
 from its procedure's row, by its name, whether or not its policy is in
 force now or its reader reads the register, which is the members'
 ([circle](../../core/feats/circle/index.md#who-reads-the-structure)): a seat
@@ -126,7 +127,8 @@ a motion carries acts under the collective mandate its circle holds for
 the action's power; so its requirements are what those chains ask, and
 the procedure protecting each policy it replaces or ends. It is decided
 by the one of them as strict as all the others (`motion.as_strict`), or
-by its circle's procedure where none asks one. This feat reads core's
+by its circle's procedure where none asks one, as its policy's
+replacements leave it (`motion.defaults_to`, [below](#guards-of-the-circles)). This feat reads core's
 mandates and circles' procedures: it finds the requirements (`motion.required`) and refuses a
 proposal decided by another (`motion.requires`), and
 `membership-motion`'s `propose`, through which every proposal
@@ -528,12 +530,27 @@ so is a right. It reads as its reader, so it shows the actions of the motions it
   (`motion.as_strict`) as what its parent's chain asks, so a procedure
   passes down the chain and no mandate issued under it loosens it.
 
-No write sets a circle's procedure: the seed carries it in, and the
-fixture check holds it to a procedure the motion feat holds, built in or
-made by a procedure policy the fixture's motions carry. A write
-that sets one will be judged by a guard of this feat's on its action, not by
-a trigger on core's table
+The seed carries a circle's procedure in, and the fixture check holds
+it to a procedure the motion feat holds, built in or made by a
+procedure policy the fixture's motions carry; a motion's `amend-circle`
+action changes it to a procedure in force, judged by
+`membership-motion`'s guard on its action, not by a trigger on core's
+table
 ([writes stay home](../../../../_corpus/doc/architecture.md#writes-stay-home)).
+A circle's procedure whose policy a later one replaced decides as the
+procedure the replacing policy makes, followed down the register's
+replacements, each from the day it applies, to the last
+(`motion.defaults_to(circle, day)`), which `motion.required` reads
+where no chain asks a procedure and a circle's form shows as the
+procedure its motions follow; so replacing Lanterne's consent
+procedure, `m-2021-001/1`, moves every circle defaulting to consent to
+its successor, with no write to core's table. A motion ending a
+procedure policy, replacing it with none, while a circle defaults to
+the procedure it makes (`motion.default_flaw`) is refused as it is
+proposed (`motion.asks`) and again as its action is carried out
+(`motion.leaves_default`), the reason naming the circles and saying
+that a policy replacing it, or one ending it once they decide by
+another, would pass.
 
 ### Handlers of the circles
 

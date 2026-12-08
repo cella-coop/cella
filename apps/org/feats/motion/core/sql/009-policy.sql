@@ -301,6 +301,51 @@ BEGIN ATOMIC
   );
 END;
 
+-- The procedure `circle` decides by on `day` where no chain asks one: its
+-- own, followed down the register's replacements, each from the day it
+-- applies, to the procedure the last replacing policy makes; so a circle
+-- deciding by a procedure whose policy was replaced decides by its
+-- successor, with no write to core's table.
+CREATE FUNCTION motion.defaults_to(circle text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  WITH RECURSIVE chain(procedure, depth) AS (
+    SELECT c.procedure, 0 FROM circle.circle c WHERE c.id = defaults_to.circle
+    UNION ALL
+    SELECT n.id, chain.depth + 1
+    FROM chain
+    JOIN motion.procedure o ON o.id = chain.procedure
+    JOIN policy.policy q ON q.replaces = o.policy AND q.applies <= defaults_to.day
+    JOIN motion.procedure n ON n.policy = q.id
+  )
+  SELECT chain.procedure FROM chain ORDER BY chain.depth DESC LIMIT 1;
+END;
+
+-- What keeps a motion from ending the policy `ref` on `day`, replacing it
+-- with none, or null: a circle defaults to the procedure it makes
+-- (`motion.defaults_to`), and would put no motion by default once it
+-- ended; the reason names the circles and what would pass.
+CREATE FUNCTION motion.default_flaw(ref text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT default_flaw.ref || ' makes ' || o.id || ', by which ' || string_agg(c.id, ', ' ORDER BY c.id)
+    || CASE WHEN count(*) = 1 THEN ' decides' ELSE ' decide' END || ' where no chain asks a procedure: a policy replacing '
+    || default_flaw.ref || ' would pass, or one ending it once ' || CASE WHEN count(*) = 1 THEN 'it decides' ELSE 'they decide' END
+    || ' by another'
+  FROM motion.procedure o
+  JOIN circle.circle c ON motion.defaults_to(c.id, default_flaw.day) = o.id
+  WHERE o.policy = default_flaw.ref
+  GROUP BY o.id;
+END;
+
+-- motion:policy:end — no circle defaults to the procedure the ended
+-- policy makes (`motion.default_flaw`), judged again as the end is
+-- carried out, since a circle's procedure may change while its motion
+-- is open.
+CREATE FUNCTION motion.leaves_default(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN motion.default_flaw(payload ->> 'policy', cella.verdict_date());
+
 -- motion:motion:propose — the procedure a motion is put to is built in,
 -- or made by a policy in force on the verdict date: one ended, or applying
 -- only later, puts no motion.
@@ -332,7 +377,8 @@ END;
 -- procedure in force no looser than the motion's own; a procedure policy marks terms that
 -- make a procedure (`motion.procedure_flaw`); and each policy it would
 -- end is one of its circle in force on the verdict date, not protected
--- from it.
+-- from it, and makes no procedure a circle defaults to
+-- (`motion.default_flaw`).
 CREATE FUNCTION motion.asks(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -381,6 +427,8 @@ BEGIN ATOMIC
         THEN 'no policy of ' || d.circle || ' in force is ' || coalesce(m.args ->> 'policy', 'named') || ': a policy is ended by its own circle'
       WHEN motion.protection_flaw(m.args ->> 'policy', d.id) IS NOT NULL
         THEN motion.protection_flaw(m.args ->> 'policy', d.id)
+      WHEN motion.default_flaw(m.args ->> 'policy', cella.verdict_date()) IS NOT NULL
+        THEN motion.default_flaw(m.args ->> 'policy', cella.verdict_date())
     END
     FROM motion.action m
     JOIN motion.motion d ON d.id = m.motion
@@ -477,4 +525,5 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'motion.asks(jsonb)', 'motion'),
   ('motion:motion:propose', 'motion.decides_by(jsonb)', 'motion'),
   ('motion:policy:adopt', 'motion.adopts(jsonb)', 'motion'),
-  ('motion:policy:end', 'motion.ends(jsonb)', 'motion');
+  ('motion:policy:end', 'motion.ends(jsonb)', 'motion'),
+  ('motion:policy:end', 'motion.leaves_default(jsonb)', 'motion');

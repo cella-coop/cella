@@ -58,14 +58,15 @@ END;
 
 -- The procedure a motion of `circle` carrying `actions` is decided by on
 -- `day`: the one of its requirements as strict as all the others, or the
--- circle's procedure where none asks one; none where no one of them
+-- circle's procedure as its policy's replacements leave it
+-- (`motion.defaults_to`) where none asks one; none where no one of them
 -- meets them all, as consent beside a majority.
 CREATE FUNCTION motion.required(circle text, actions jsonb, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN NOT EXISTS (SELECT FROM motion.requirements(required.circle, required.actions, required.day))
-      THEN (SELECT c.procedure FROM circle.circle c WHERE c.id = required.circle)
+      THEN motion.defaults_to(required.circle, required.day)
     ELSE (
       SELECT a.procedure
       FROM motion.requirements(required.circle, required.actions, required.day) a

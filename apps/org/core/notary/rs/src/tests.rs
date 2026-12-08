@@ -929,6 +929,68 @@ $f$;"#,
         assert!(made().is_empty(), "nor commits a refused item's state");
     }
 
+    #[pg_test]
+    fn a_call_of_one_is_refused_in_a_write_that_opened_an_item() {
+        beside();
+        scope();
+        calls();
+        // An item opened and written in a savepoint of its own, judged or
+        // its savepoint rolled back as `how` says, then the write settled
+        // by the call of one's submit, with a payload of its own.
+        Spi::run(
+            r"
+CREATE FUNCTION t.mixed(op text, item jsonb, payload jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  BEGIN
+    PERFORM cella.item(0);
+    INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
+    IF how = 'judged' THEN
+      PERFORM cella.judge(item);
+    ELSE
+      RAISE no_data_found;
+    END IF;
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
+  PERFORM cella.submit(op, payload, actor, signed);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a call of one beside an item");
+        let item = json!({ "cents": 100 });
+        let payload = json!({ "cents": 200 });
+        let signed = signed(&device(1), JULIEN, &payload, NONCE);
+        for how in ["judged", "rolled back"] {
+            let error = Spi::get_one_with_args::<String>(
+                "SELECT t.mixed($1, $2, $3, $4, $5, $6)",
+                &[
+                    OP.into(),
+                    JsonB(item.clone()).into(),
+                    JsonB(payload.clone()).into(),
+                    JULIEN.into(),
+                    JsonB(signed.clone()).into(),
+                    how.into(),
+                ],
+            )
+            .expect("a submit")
+            .unwrap_or_else(|| panic!("a call of one beside an item ({how}) settled"));
+            assert!(
+                error.starts_with("09000 ")
+                    && error.contains(
+                        "is submitted as a call of one in a write that opened 1 item with cella.item"
+                    ),
+                "{how}: {error}"
+            );
+        }
+        assert_eq!(head(), 0, "no entry signs a payload beside an item's state");
+        assert!(made().is_empty(), "nor commits the item's state");
+        settle(100);
+        assert_eq!(head(), 1, "a call of one in a write with no item settles");
+    }
+
     #[pg_test(
         error = "test:thing:make changed 1 row(s) of t.made after its verdict that no effect claims: a call's state is written in its items, before cella.submit, and an effect's before the cella.follow that judges it"
     )]

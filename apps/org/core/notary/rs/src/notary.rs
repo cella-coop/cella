@@ -806,6 +806,19 @@ fn admit(
 }
 
 pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
+    // A write that opened an item is a call of items, which only the
+    // call's submit settles: a call of one's entry would sign a payload
+    // of its own beside the state `judge` claimed for its items.
+    let opened = NEXT.get();
+    if opened > 0 {
+        refuse(
+            format!(
+                "{op} is submitted as a call of one in a write that opened {opened} item{} with cella.item: a call of items is settled by cella.submit(op, items, refused, actor, signed, atomic)",
+                if opened == 1 { "" } else { "s" }
+            ),
+            format!("{op} refused at ingress, before any guard"),
+        );
+    }
     let (s, request) = ingress(op, actor, envelope);
     if let Err(e) = sign::restates(&s.request, &payload.0) {
         refuse(

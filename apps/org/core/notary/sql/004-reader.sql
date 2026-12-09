@@ -224,9 +224,10 @@ REVOKE SELECT ON cella.log FROM PUBLIC;
 GRANT SELECT (n, op, actor, date, payload, receipt, guards, prev, hash, sig, cause, cause_hash, settled) ON cella.log TO PUBLIC;
 
 -- An entry's payload, its commitments opened, for the reader who may read
--- it: who wrote it, the person every commitment in it is about, or a holder
--- of the power its op needs; null for anyone else. The app's only way to
--- the vault.
+-- it: who wrote it, the person every commitment in it is about where it
+-- makes one, or a holder of the power its op needs; null for anyone else,
+-- so an entry that commits to no one opens to its writer and its power's
+-- holders alone. The app's only way to the vault.
 CREATE FUNCTION cella.disclosed(n bigint) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
@@ -242,7 +243,8 @@ BEGIN
     RETURN NULL;
   END IF;
   IF e.actor = cella.reader()
-    OR NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader())
+    OR (EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt)
+        AND NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader()))
     OR cella.may((SELECT p.power FROM cella.power p WHERE p.op = e.op)) THEN
     RETURN cella.opened(disclosed.n);
   END IF;

@@ -6,7 +6,9 @@
 // whole. No slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
-// denies nothing, and is named unproven. Run by `cella test e2e denial`.
+// denies nothing, and is named unproven. An entry that commits to no one
+// opens to its writer and its power's holders alone, never to a person
+// signed in who reads none of its records. Run by `cella test e2e denial`.
 // covers: all
 
 import { after, before, test } from 'node:test'
@@ -15,6 +17,9 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
+import { schedule } from '@cella/org-meeting/api'
+import { table } from '@cella/org-graft-meeting-motion/api'
+import { reader as lanterne, sign } from './lanterne.ts'
 
 const root = join(import.meta.dirname, '../../../..')
 
@@ -216,4 +221,67 @@ test('a member of the scope reads every row of the structure', async () => {
     }
   }
   assert.deepEqual(short, [], `${member}, a member of the scope, reads short of the structure`)
+})
+
+// An entry's payload opens through `cella.disclosed` to its writer, to a
+// holder of the power its action needs, and to the person every
+// commitment in it is about where it makes one. An entry that commits to
+// no one opens to no one else: a person signed in who reads no motion
+// reads neither a meeting's scheduling, which commits to no one, nor the
+// title a tabling took from its motion as `named`, while Camille, who
+// wrote both, and a holder of each one's power read them.
+test('an entry that commits to no one opens to its writer and its power\'s holders, never to a person signed in with no mandate', async () => {
+  const camille = 'camille@lanterne.example'
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  try {
+    const as = (actor: string) => ({ db: lanterne(app, actor), actor, sign: sign(actor) })
+    const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
+      assert.equal(out.state, 'settled', out.state === 'refused' ? out.reason : '')
+      return out.value as T
+    }
+    const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.log')).rows[0].n)
+    const { meeting } = settled(await schedule({ circle: 'coordination', title: 'Coordination, closed', day: '2027-01-15', time: '10:00', place: 'Studio' }, as(camille)))
+    const scheduled = await head()
+    const motion: { id: string; title: string } = (await su.query(`SELECT id, title FROM motion.motion WHERE circle = 'coordination' ORDER BY id LIMIT 1`)).rows[0]
+    settled(await table({ meeting, motion: motion.id, title: '', presenter: 'Camille', minutes: 10 }, as(camille)))
+    const tabled = await head()
+    const receipt = async (n: number) => (await su.query('SELECT receipt FROM cella.log WHERE n = $1', [n])).rows[0].receipt
+    assert.equal((await su.query('SELECT count(*)::int AS n FROM vault.secret WHERE receipt = $1', [await receipt(scheduled)])).rows[0].n, 0, 'the scheduling commits to no one')
+
+    const disclosed = async (n: number, actor: string) => {
+      await reader.query('BEGIN')
+      try {
+        await reader.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+        return (await reader.query('SELECT cella.disclosed($1) AS o', [n])).rows[0].o
+      } finally {
+        await reader.query('ROLLBACK')
+      }
+    }
+    // A holder of the power `op` needs, other than its writer.
+    const holder = async (op: string): Promise<string> => {
+      const people: string[] = (await su.query(`SELECT DISTINCT holder FROM circle.tenure WHERE until IS NULL AND holder <> $1 ORDER BY holder`, [camille])).rows.map((r) => r.holder)
+      for (const person of people) {
+        await reader.query('BEGIN')
+        try {
+          await reader.query(`SELECT set_config('cella.actor', $1, true)`, [person])
+          if ((await reader.query('SELECT cella.may((SELECT p.power FROM cella.power p WHERE p.op = $1)) AS may', [op])).rows[0].may) return person
+        } finally {
+          await reader.query('ROLLBACK')
+        }
+      }
+      throw new Error(`no one but ${camille} holds the power ${op} needs`)
+    }
+
+    assert.equal(await disclosed(scheduled, nobody), null, `${nobody} reads nothing of the scheduling`)
+    assert.equal(await disclosed(tabled, nobody), null, `${nobody} reads nothing of the tabling, its motion's title among it`)
+    assert.equal((await disclosed(scheduled, camille))?.title, 'Coordination, closed', 'Camille reads her scheduling back')
+    assert.equal((await disclosed(tabled, camille))?.named, motion.title, 'Camille reads the title her tabling took')
+    const scheduler = await holder('meeting:meeting:schedule')
+    assert.equal((await disclosed(scheduled, scheduler))?.title, 'Coordination, closed', `${scheduler}, who holds scheduling's power, reads it`)
+    const adder = await holder('meeting:item:add')
+    assert.equal((await disclosed(tabled, adder))?.named, motion.title, `${adder}, who holds adding an item's power, reads the title it took`)
+  } finally {
+    await app.end()
+  }
 })

@@ -56,7 +56,7 @@ guards' and the analytics', who reads ([below](#reads)), the folds, a body's per
 | `cella.authority`, `cella.reading`, `cella.reach` | the registries of who reads: the functions saying whether a member holds a power on a day, and which owning circles its mandates cover, the membership feat's; the powers that read a feat's rows, `(what, key, power, owner)`; a graft's functions opening a joined feat's rows to more readers, `(what, fn, keys, owner)`: `fn` one key at a time, `(key, reader) → boolean`, and `keys`, where the graft gives it, the same answer as a set, `(reader) → text[]`; a reach registered in another shape is refused as it is registered |
 | `cella.may(power)`, `cella.covered(power)` | whether the reader holds the power on the verdict date, by any mandate, as the authority says; and the owning circles their mandates for it cover that day |
 | `cella.circles(what)`, `cella.sees(what)`, `cella.reaches(what, key)`, `cella.reached(what)` | the owning circles whose rows of `what` the reader reads, by the powers that read them; whether they see every row: a write's transaction, or a current role past row-level security (a superuser's tools, or a function running as its owner to sum the whole); whether they reach one row by its key: a power for that key, or a graft's function; and every key they reach, as a set, which a policy asks once per query in place of `reaches` row by row, and which is refused for a `what` one of whose reaches gives no `keys`, never answered short |
-| `cella.disclosed(n)` | entry `n` opened, for the reader who wrote it, whom all its commitments are about, or who holds its action's power; null for anyone else |
+| `cella.disclosed(n)` | entry `n` opened, for the reader who wrote it, whom all its commitments are about where it makes one, or who holds its action's power; null for anyone else, so an entry that commits to no one opens to its writer and its power's holders alone |
 | `cella.jurisdiction`, `cella.base()`, `cella.fiscal_year(day)` | the coop's jurisdiction record (`sql/022-jurisdiction.sql`), one row: its country, its state or province by ISO 3166-2 code within it, its locality, its base currency, a code of `cella.currency`, the month and day its fiscal year starts and the mode it rounds money by, readable by all and written once, when its database is made, by `cella migrate` from the record `cella registry` makes of `app.toml` in `jurisdiction.json` ([architecture](../../../../_corpus/doc/architecture.md#the-jurisdiction-record)); the base currency, which every document carries by default, refused where no record is written; and the fiscal year a day falls in, as a range of days. Both read the record as their owner |
 | `cella.jurisdiction_data`, `cella.jurisdiction_data(slice)` | each installed slice's data for the coop's jurisdiction (`sql/022-jurisdiction.sql`), one row per slice, a JSON object in the shape its models declare, readable by all and written by every run of `cella migrate` from what `cella registry` makes of the slices' `models/jurisdictions/<code>.ts` in `jurisdiction-data.json` ([architecture](../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)); and a slice's row, refused where the build holds none for it |
 | `cella.round(x, mode)`, `cella.rounding_modes()`, `cella.rounding()` | a numeric to a whole number by a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`, another refused; the modes; and the coop's, its jurisdiction record's, read as its owner, which every rounding of money names ([architecture](../../../../_corpus/doc/architecture.md#money)) |
@@ -317,7 +317,15 @@ security, and its policies ask the functions above
 [trust](../../../../_corpus/doc/trust.md#one-server)). `cella.log.form`
 is the owner's alone: every other column of the log stays everyone's,
 the ids of the records an entry is about everyone's through
-`cella.records(n)` and their first and latest entries through `cella.made(ids)`, and the vault opens to the app only through `cella.disclosed(n)`.
+`cella.records(n)` and their first and latest entries through `cella.made(ids)`, and the vault opens to the app only through `cella.disclosed(n)`:
+to an entry's writer, to a holder of the power its action needs, and to
+the person every commitment in it is about, where it makes at least
+one. An entry that commits to no one, a motion's close or a table
+naming a motion's title, opens to its writer and its power's holders
+alone, never to every reader signed in; what a slice shows its record's
+readers of a write it keeps in its own rows, read under their row-level
+policies, as motion's forgone reasons and membership-motion's replaced
+values are.
 `may`, `covered`, `reaches` and `reached` call the functions their registries name, so each
 is a `STABLE` function of the shape it is registered for. Each is called
 by the schema and name its function has, its arguments cast to the types

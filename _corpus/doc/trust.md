@@ -375,10 +375,14 @@ sequenceDiagram
   ([db](../../apps/org/core/db/index.md)), is read for the rows the
   reader's row-level policies already let them read, and is what the
   log's dates, actors and `cella.records(n)` show every reader already,
-  so it opens nothing a policy hides. The log's `form` is the owner's alone, and the vault opens only
+  so it opens nothing a policy hides. The log's `form` is the owner's alone, and an
+  entry's payload, its commitments opened from the vault, opens only
   through `cella.disclosed(n)`: to the entry's writer, to the person
-  every commitment in it is about, or to a holder of the power its action
-  needs.
+  every commitment in it is about where it makes one, or to a holder of
+  the power its action needs. An entry that commits to no one opens to
+  its writer and its power's holders alone, never to every reader: what
+  a slice shows its record's readers of a write, it keeps in its own
+  rows, read under their row-level policies.
 - **Confluent writes are logged in signed batches** once devices queue
   them offline (rung 2); until then each goes through the server's guards
   on its own.

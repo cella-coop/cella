@@ -7,31 +7,34 @@ export interface Reading {
   sentence: string
 }
 
-// A default of the circle's legal form that it left, or never took, as a
-// generated document reads it: its form in words, its sentence as it
-// reads, and the motion's action that left it, if one did.
+// A default of the circle's legal form that it left, let lapse or never
+// took, as a generated document reads it: its form in words, its sentence
+// as it reads, how it stands, the motion's action that left it, if one
+// did, and the day it was left or lapsed.
 export interface Departure {
   // The default's id, its form's and its own: `scop-sarl-fr:ordinary`.
   id: string
   form: string
   sentence: string
+  standing: string
   leftBy: string | null
+  leftOn: string | null
 }
 
 // How a departure reads, one line: the default, and the action that left
-// it or that the circle never took it.
+// it, the day its policy ran out, or that the circle never took it.
 export function departed(d: Departure): string {
-  return d.leftBy
-    ? `Leaves the ${d.form} default, by ${d.leftBy}: ${d.sentence}.`
-    : `Never took the ${d.form} default: ${d.sentence}.`
+  if (d.leftBy) return `Leaves the ${d.form} default, by ${d.leftBy}: ${d.sentence}.`
+  if (d.standing === 'lapsed') return `Let the ${d.form} default lapse on ${d.leftOn}: ${d.sentence}.`
+  return `Never took the ${d.form} default: ${d.sentence}.`
 }
 
 // The blocks a generated document reads as: its template's, each
 // `policies` embed replaced by one numbered block per policy of the kind
 // its ref names, or of every kind when it names none, in the order given,
 // its sentence as it reads; each `departures` embed by one block per
-// default of the form its ref names that the circle left or never took,
-// or by one saying it left none. The template's nesting is kept.
+// default of the form its ref names that the circle left, let lapse or
+// never took, or by one saying it left none. The template's nesting is kept.
 export function fill(template: Fragment[], policies: Reading[], departures: Departure[] = []): Fragment[] {
   return template.flatMap((f): Fragment[] => {
     if (f.type === 'embed' && f.embed === 'policies') {

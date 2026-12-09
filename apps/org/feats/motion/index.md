@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -754,8 +754,9 @@ changed that default since) or is the coop's own, the motion that
 adopted it, linked, and the days it applies from and until, read from
 the register in org's core (`inForce` in `@cella/org-policy/api`); and,
 where the circle left any, its Defaults left: each default of its form
-it left or never took, its sentence, its form, the motion's action that
-left it, linked, and the day (`departures`,
+it left, let lapse or never took, its sentence, its form, the motion's
+action that left it, linked, or Lapsed where its policy ended by its own
+until, and the day (`departures`,
 [legal forms](../../../../_corpus/doc/forms.md)).
 
 On the assembly's page, in the same tab, Open books is where the coop configures what

@@ -119,9 +119,10 @@ Its functions:
 - `policy.offer(form, key, kind, legal, friendly, protected, source)`:
   offers a default of a form, from the form's migration: a new one after
   the form's others, or the same one on a new wording, as a later release
-  of cella ships it, which changes no policy and is reviewed anew. It
-  keeps every wording a default was offered with, each with the day it
-  was offered, the newest in force from then. It refuses a wording
+  of cella ships it, which changes no policy and is reviewed anew where
+  its wording, kind, protection or source changed. It keeps every
+  wording a default was offered with, each with the day it was offered,
+  the newest in force from then. It refuses a wording
   flawed for its kind. Only a migration calls it.
 - `policy.takes_flaw(takes, kind, legal, friendly, protected)`: what keeps
   a policy from taking a default, or null: the default is offered, and
@@ -134,7 +135,8 @@ Its functions:
   by a policy in force as it reads; `updated`, taken as it read before
   cella changed it; `left`, its last policy ended, by the motion's action
   that replaced it with one taking none or that ended it (`left_by`), on
-  `left_on`; or `not taken`.
+  `left_on`; `lapsed`, its last policy ended by its own until, on
+  `left_on`, with no `left_by`; or `not taken`.
 - `policy.left_by(motion)`: the defaults a motion's actions left, each
   with the policy that took it and the action that left it.
 
@@ -236,8 +238,8 @@ write adopts and ends a policy in its transaction.
   and the day it was reviewed, as the New motion form offers them.
 - `standing(db, circle, day?)`: `policy.standing`, today unless a day is
   named; `departures(db, circle, day?)`, the defaults among them the
-  circle left or never took, as its page lists them and the statutes
-  read them.
+  circle left, let lapse or never took, as its page lists them and the
+  statutes read them.
 - `leftBy(db, motion)`: `policy.left_by`, as a motion's page lists them.
 - `against(db, state)`: each way the register a folded scope holds
   differs from the one its log evolved to, as replay equality reads it.

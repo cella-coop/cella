@@ -279,7 +279,7 @@ RETURN (SELECT policy.sentence(w.legal) FROM policy.wording w WHERE w.policy = s
 -- after the form's others, in force from the start unless it says a day,
 -- or the same one on a new wording, which a later release of cella ships
 -- from the day it says and no policy follows by itself; a default whose
--- wording changes is reviewed anew. Each wording, kind and protection it
+-- wording, kind, protection or source changes is reviewed anew. Each wording, kind and protection it
 -- is offered with is kept, by that day (`policy.offering`). A flawed
 -- wording for its kind, or a default offered anew with no day after its
 -- newest wording's, is refused (SQLSTATE 09000). Returns its id.
@@ -315,7 +315,9 @@ BEGIN
           policy.hash(offer.legal, offer.friendly), offer.protected, offer.source)
   ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, legal = excluded.legal, friendly = excluded.friendly,
     hash = excluded.hash, protected = excluded.protected, source = excluded.source,
-    reviewed = CASE WHEN d.hash = excluded.hash THEN d.reviewed END;
+    reviewed = CASE WHEN d.hash = excluded.hash AND d.kind = excluded.kind
+      AND d.protected IS NOT DISTINCT FROM excluded.protected AND d.source IS NOT DISTINCT FROM excluded.source
+      THEN d.reviewed END;
   IF since IS NOT NULL THEN
     INSERT INTO policy.offering (id, since, kind, legal, friendly, hash, protected)
     VALUES (made, since, offer.kind, offer.legal, nullif(btrim(offer.friendly), ''),
@@ -360,8 +362,9 @@ END;
 -- policy in force takes it as it reads; `updated`, a policy in force takes
 -- it as it read before cella changed it; `left`, the last policy that
 -- took it ended, by the motion's action that replaced it with a policy
--- taking none or that ended it, `left_by`, on `left_on`; `not taken`, no
--- policy of the circle took it.
+-- taking none or that ended it, `left_by`, on `left_on`; `lapsed`, the
+-- last policy that took it ended by its own until, on `left_on`, and no
+-- motion left it; `not taken`, no policy of the circle took it.
 CREATE FUNCTION policy.standing(circle text, day date) RETURNS TABLE (
   id text, form text, form_label text, kind text, sentence text, source text, reviewed date,
   standing text, policy text, left_by text, left_on date
@@ -369,7 +372,9 @@ CREATE FUNCTION policy.standing(circle text, day date) RETURNS TABLE (
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH took AS (
-    SELECT DISTINCT ON (p.takes) p.*
+    SELECT DISTINCT ON (p.takes) p.*,
+      CASE WHEN p.ends <= standing.day
+        THEN coalesce(p.ended_by, (SELECT r.id FROM policy.policy r WHERE r.replaces = p.id)) END AS left_by
     FROM policy.policy p
     WHERE p.circle = standing.circle AND p.takes IS NOT NULL AND p.applies <= standing.day
     ORDER BY p.takes, p.applies DESC, p.id DESC
@@ -377,12 +382,13 @@ BEGIN ATOMIC
   SELECT d.id, f.id, f.label || ', ' || f.region, d.kind, policy.sentence(d.legal), d.source, d.reviewed,
     CASE
       WHEN t.id IS NULL THEN 'not taken'
+      WHEN t.ends <= standing.day AND t.left_by IS NULL THEN 'lapsed'
       WHEN t.ends <= standing.day THEN 'left'
       WHEN t.hash <> d.hash OR t.protected IS DISTINCT FROM d.protected THEN 'updated'
       ELSE 'taken'
     END,
     t.id,
-    CASE WHEN t.ends <= standing.day THEN coalesce(t.ended_by, (SELECT r.id FROM policy.policy r WHERE r.replaces = t.id)) END,
+    t.left_by,
     CASE WHEN t.ends <= standing.day THEN t.ends END
   FROM policy.form f
   JOIN policy.default d ON d.form = f.id

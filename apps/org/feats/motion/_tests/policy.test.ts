@@ -388,6 +388,72 @@ test('a policy taking a default with its friendly wording padded or left empty s
   }
 })
 
+test('a default whose policy ran out by its own until stands lapsed, and one a motion ended stands left by its action', async () => {
+  const consent = 'By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}: it passes if no member on its roll objects at its close'
+  const twoThirds = 'By {procedure: two-thirds}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: none}'
+  const taking = (legal: string, friendly: string | null, n: number, until: string | null, takes: string) =>
+    db.query(`SELECT policy.adopt('ag', 'procedure', $1, $2, 'm-2026-014', $3, '2026-11-21', $4::date, NULL, NULL, $5)`, [legal, friendly, n, until, takes])
+  const stands = async (day: string) =>
+    (await db.query(`SELECT id, standing, left_by, to_char(left_on, 'YYYY-MM-DD') AS left_on FROM policy.standing('ag', $1::date) WHERE policy IS NOT NULL ORDER BY id`, [day])).rows
+  await db.query('BEGIN')
+  try {
+    await taking(consent, 'A motion passes if no one objects.', 3, '2026-11-25', 'scop-sarl-fr:consent')
+    await taking(twoThirds, null, 4, null, 'scop-sarl-fr:two-thirds')
+    await db.query(
+      `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES
+         ('m-2026-015', 'ag', 'camille@lanterne.example', 'No two-thirds', 'consent', 'consent', '2026-11-07', '2026-11-21')`,
+    )
+    await db.query(`SELECT policy.end('m-2026-014/4', 'm-2026-015', 1)`)
+    assert.deepEqual(await stands('2026-11-24'), [
+      { id: 'scop-sarl-fr:consent', standing: 'taken', left_by: null, left_on: null },
+      { id: 'scop-sarl-fr:two-thirds', standing: 'left', left_by: 'm-2026-015/1', left_on: '2026-11-21' },
+    ])
+    assert.deepEqual(await stands('2026-11-25'), [
+      { id: 'scop-sarl-fr:consent', standing: 'lapsed', left_by: null, left_on: '2026-11-25' },
+      { id: 'scop-sarl-fr:two-thirds', standing: 'left', left_by: 'm-2026-015/1', left_on: '2026-11-21' },
+    ])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a lawyer\'s review stands over a default offered again as it reads, and is cleared where its wording, kind, protection or source changes', async () => {
+  const refusing = 'Refused clients are named in the internal rules'
+  const offer = (o: { legal?: string; kind?: string; protected?: string | null; source?: string; since?: string }) =>
+    db.query(`SELECT policy.offer('scop-sarl-fr', 'refusals', $1, $2, NULL, $3, $4, $5::date)`, [
+      o.kind ?? 'rule',
+      o.legal ?? refusing,
+      o.protected ?? null,
+      o.source ?? 'Code du travail, art. L1321-1',
+      o.since ?? null,
+    ])
+  const reviewed = async () => {
+    const { rows } = await db.query(`SELECT to_char(reviewed, 'YYYY-MM-DD') AS r FROM policy.default WHERE id = 'scop-sarl-fr:refusals'`)
+    return rows[0].r
+  }
+  const review = () => db.query(`UPDATE policy.default SET reviewed = '2026-11-20' WHERE id = 'scop-sarl-fr:refusals'`)
+  await db.query('BEGIN')
+  try {
+    await offer({})
+    await review()
+    await offer({})
+    assert.equal(await reviewed(), '2026-11-20', 'offered again as it reads, its review stands')
+    await offer({ source: 'Code du travail, art. L1321-2' })
+    assert.equal(await reviewed(), null, 'offered with another source, it is reviewed anew')
+    await review()
+    await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-01' })
+    assert.equal(await reviewed(), null, 'offered with another protection, it is reviewed anew')
+    await review()
+    await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-02', legal: `${refusing}, by name` })
+    assert.equal(await reviewed(), null, 'offered on another wording, it is reviewed anew')
+    await review()
+    await offer({ source: 'Code du travail, art. L1321-2', protected: 'two-thirds', since: '2026-12-03', legal: `${refusing}, by name`, kind: 'right' })
+    assert.equal(await reviewed(), null, 'offered as another kind, it is reviewed anew')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('a policy is ended by a motion of its own circle, on the verdict date, by the action the register records', async () => {
   const ends = async (payload: object) => (await db.query<{ r: string | null }>('SELECT motion.ends($1) AS r', [payload])).rows[0].r
   const asks = async () => (await db.query<{ r: string | null }>(`SELECT motion.asks('{"motion": "m-2026-015"}') AS r`)).rows[0].r

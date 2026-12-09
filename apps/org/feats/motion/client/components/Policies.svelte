@@ -1,13 +1,14 @@
 <script lang="ts">
   import { Section, Table, type Column } from '@cella/org-ui'
   import type { Policy, Standing } from '@cella/org-policy'
-  import { defaultTone, departedTone, type Proposing } from '../../shared/models/circles.ts'
+  import { defaultTone, departedLabel, departedTone, type Proposing } from '../../shared/models/circles.ts'
 
   // The policies the circle adopted that are in force: each sentence as
   // its legal wording reads, its kind, the default of its legal form it
   // takes, if any, the motion that adopted it and its days, linking to
   // that motion. Below them, every default of its form it left, with the
-  // motion's action that left it and the day, or never took.
+  // motion's action that left it and the day, or Lapsed and the day
+  // its policy ran out, or never took.
   let { data }: { data: Proposing | null; id: string } = $props()
 
   const columns: Column<Policy>[] = [
@@ -28,7 +29,7 @@
   const left: Column<Standing>[] = [
     { key: 'sentence', label: 'Default', value: (s) => s.sentence },
     { key: 'form', label: 'Of', value: (s) => s.form },
-    { key: 'standing', label: 'Standing', kind: 'badge', value: (s) => (s.standing === 'left' ? 'Left' : 'Never taken'), tone: departedTone },
+    { key: 'standing', label: 'Standing', kind: 'badge', value: departedLabel, tone: departedTone },
     { key: 'leftBy', label: 'Left by', kind: 'mono', value: (s) => s.leftBy },
     { key: 'leftOn', label: 'On', kind: 'date', value: (s) => s.leftOn },
   ]

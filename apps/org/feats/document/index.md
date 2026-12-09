@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -73,10 +73,11 @@ reads, by the motion and the action that adopted that one, so a
 replacement takes the place of the policy it replaces
 ([policies](../../../../_corpus/doc/architecture.md#policies)). An
 `embed` block of kind `departures`, its `ref` a legal form
-(`scop-sarl-fr`), stands where the defaults of that form the circle left
-or never took read: one `bullet` block each, `Leaves the SCOP SARL,
-France default, by m-2026-020/1: <its sentence>.`, or `Never took the
-… default: …`, in the form's order (`departures` in
+(`scop-sarl-fr`), stands where the defaults of that form the circle left,
+let lapse or never took read: one `bullet` block each, `Leaves the SCOP
+SARL, France default, by m-2026-020/1: <its sentence>.`, `Let the …
+default lapse on 2027-06-30: …` where its policy ended by its own
+until, or `Never took the … default: …`, in the form's order (`departures` in
 `@cella/org-policy/api`), or one paragraph saying the document leaves none
 ([legal forms](../../../../_corpus/doc/forms.md)).
 

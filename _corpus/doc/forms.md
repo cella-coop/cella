@@ -23,7 +23,9 @@ and of Spain's Ley 27/1999 of 16 July, de Cooperativas, through the
 BOE's consolidated text; each waits on a coop lawyer's review before
 the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
-reviewed it, and is empty for every default today.
+reviewed it as it reads, cleared when cella offers it again with
+another wording, kind, protection or source, and is empty for every
+default today.
 
 ## Defaults
 
@@ -43,7 +45,7 @@ defaults at founding; Lanterne's founding motion takes the SCOP SARL's.
 
 **Leaving.** A coop leaves a default by motion: one that replaces the
 policy taking it with a policy that takes none, or ends it. Each
-default stands one of four ways in a circle that took any of its form's
+default stands one of five ways in a circle that took any of its form's
 (`policy.standing`):
 
 - **taken**: a policy in force takes it as it reads now;
@@ -51,6 +53,8 @@ default stands one of four ways in a circle that took any of its form's
   the default's wording;
 - **left**: the last policy that took it was replaced by one that takes
   none, or ended, by the motion's action named;
+- **lapsed**: the last policy that took it ended by its own until, on
+  that day, and no motion left it;
 - **not taken**: no policy of the circle ever took it.
 
 **Updates.** A form changes only with cella, which offers its defaults

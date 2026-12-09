@@ -1409,6 +1409,12 @@ A mandate's grant and revocation, `granting(tx, policy)` and
 `revoking(tx, policy)`, are circle-policy's
 ([its doc](../../grafts/circle-policy/index.md#handlers)).
 
+- `amend`, `arrange`, `show`, `hide`, `enable` and `remake` each write
+  the write its builder in -ing makes (`amending`, `arranging`,
+  `showing`, `hiding`, `enabling`, `remaking`), which a graft may
+  extend in its transaction as it writes it: membership-motion keeps
+  what each change its motion carries out replaced inside that change's
+  own state ([its doc](../../../grafts/membership-motion/index.md#schema-of-the-roll)).
 - `create` (ordered): inserts the circle, by the id, name and purpose
   the cited motion gives, and commits them with the motion and the
   circle's own copy of the bundle in force on the verdict date. The membership-motion graft

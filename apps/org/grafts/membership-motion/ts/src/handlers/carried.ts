@@ -1,7 +1,7 @@
-import { done, write, type Deps, type Done } from '@cella/org-db'
+import { done, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
 import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
-import { add, amend, arrange, create, enable, hide, install, make, remake, remove, seatRole, seating, show, unseatRole } from '@cella/org-circle/api'
+import { add, amending, arranging, create, enabling, hiding, install, make, remaking, remove, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { circles } from '@cella/org-motion/api'
 
 type Args = Record<string, string | number | null | undefined>
@@ -44,6 +44,22 @@ function admit(input: { member: string; shares: number; motion: string; circle: 
   })
 }
 
+// A change of core's circles the motion carries out whose diff reads as
+// one (`changes`), keeping what it replaced in this graft's own rows as
+// it is written, inside its own state, from the payload its entry logs
+// (`membership_motion.keep_replaced`), which the fold keeps again from
+// the entry; a change refused and forgone rolls its row back with it.
+function keeping<T>(w: Write<T>): Write<T> {
+  return {
+    ...w,
+    state: async (tx, proof) => {
+      const value = await w.state(tx, proof)
+      await tx.query('SELECT membership_motion.keep_replaced($1, $2::jsonb)', [w.op, JSON.stringify(w.payload(value))])
+      return value
+    },
+  }
+}
+
 // How each kind of action is carried out: the write it makes, citing the
 // motion.
 const writes: Record<string, { op: Permission; run: (a: Args, motion: string, deps: Deps, n: number, circle: string) => Promise<Settled<unknown> | Pending | Refused> }> = {
@@ -63,25 +79,25 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   'amend-circle': {
     op: 'circle:circle:amend',
     run: (a, motion, deps) =>
-      amend({ circle: String(a.circle), name: text(a.name), purpose: text(a.purpose), procedure: text(a.procedure), motion }, deps),
+      write(deps, keeping(amending({ circle: String(a.circle), name: text(a.name), purpose: text(a.purpose), procedure: text(a.procedure), motion }))),
   },
   'arrange-features': {
     op: 'circle:circle:arrange',
-    run: (a, motion, deps) => arrange({ circle: String(a.circle), features: String(a.features ?? ''), motion }, deps),
+    run: (a, motion, deps) => write(deps, keeping(arranging({ circle: String(a.circle), features: String(a.features ?? ''), motion }))),
   },
   // A row's yes or no as the motion gives it; anything else is refused at
   // its proposal (`membership_motion.arrange_asks`).
   'show-group': {
     op: 'circle:circle:show',
-    run: (a, motion, deps) => show({ circle: String(a.circle), group: String(a.group), shown: yes(a.shown), motion }, deps),
+    run: (a, motion, deps) => write(deps, keeping(showing({ circle: String(a.circle), group: String(a.group), shown: yes(a.shown), motion }))),
   },
   'hide-item': {
     op: 'circle:circle:hide-item',
-    run: (a, motion, deps) => hide({ circle: String(a.circle), item: String(a.item), hidden: yes(a.hidden), motion }, deps),
+    run: (a, motion, deps) => write(deps, keeping(hiding({ circle: String(a.circle), item: String(a.item), hidden: yes(a.hidden), motion }))),
   },
   'enable-feature': {
     op: 'circle:circle:enable',
-    run: (a, motion, deps) => enable({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }, deps),
+    run: (a, motion, deps) => write(deps, keeping(enabling({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }))),
   },
   // Feats and categories the coop installs, as the motion names them.
   'install-feat': {
@@ -97,7 +113,7 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   // lifts the role's.
   'amend-role': {
     op: 'circle:role:amend',
-    run: (a, motion, deps) => remake({ role: String(a.role), name: text(a.name), duty: text(a.duty), holders: 'holders' in a ? count(a.holders) : undefined, motion }, deps),
+    run: (a, motion, deps) => write(deps, keeping(remaking({ role: String(a.role), name: text(a.name), duty: text(a.duty), holders: 'holders' in a ? count(a.holders) : undefined, motion }))),
   },
   seat: {
     op: 'circle:seat:add',
@@ -116,6 +132,7 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
     run: (a, motion, deps) => unseatRole({ circle: String(a.circle), role: String(a.role), motion }, deps),
   },
 }
+
 
 // Carries out what a passing motion decides, in its close's transaction
 // after its verdict: each action, in the order proposed, an effect citing

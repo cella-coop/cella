@@ -5,12 +5,13 @@ import type { Shown } from '../models/changes.ts'
 // kinds this graft carries out whose change reads as one: the coop's
 // layout arranged, as the tree from the one it replaces; a circle's row
 // shown or hidden, `yes` or `no` from the one in force, or once closed
-// the one its effect's entry says, matched by its group or feature; a circle's
+// the one its effect replaced, matched by its group or feature; a circle's
 // terms and a role's amended, each term from the one in force. What each
 // replaces is the value in force while the motion is open, and once it
-// closed the one its effect's entry says it replaced (`was`), as
-// `cella.disclosed` opens it to every reader since it commits to no one,
-// or none where no effect of it stands, as a forgone one. A policy's text
+// closed the one its effect replaced (`was`), as this graft kept it in
+// `membership_motion.replaced` when the effect settled, read under that
+// row's row-level policy, so whoever reads the motion and its roll reads
+// it, or none where no effect of it stands, as a forgone one. A policy's text
 // is no change of these: its diff is the policy register's to draw.
 export async function changes(db: Db, motion: string): Promise<Shown[]> {
   const { rows } = await db.query<{
@@ -25,14 +26,13 @@ export async function changes(db: Db, motion: string): Promise<Shown[]> {
   }>(
     `SELECT m.n::int AS n, m.kind, m.args, d.closed IS NULL AS open,
             CASE WHEN d.closed IS NOT NULL THEN (
-              SELECT CASE WHEN jsonb_typeof(o -> 'was') = 'boolean' THEN to_jsonb(CASE WHEN (o ->> 'was')::boolean THEN 'yes' ELSE 'no' END) ELSE o -> 'was' END
-              FROM cella.log l, LATERAL (SELECT cella.disclosed(l.n) AS o) x
-              WHERE l.n > coalesce((SELECT c.n FROM cella.log c WHERE c.receipt = d.cutoff AND c.op = 'motion:motion:close'), 0)
-                AND l.op = CASE m.kind WHEN 'arrange-features' THEN 'circle:circle:arrange' WHEN 'show-group' THEN 'circle:circle:show' WHEN 'hide-item' THEN 'circle:circle:hide-item' WHEN 'enable-feature' THEN 'circle:circle:enable' WHEN 'amend-circle' THEN 'circle:circle:amend' ELSE 'circle:role:amend' END
-                AND o ->> 'motion' = d.id
-                AND coalesce(o ->> 'role', o ->> 'circle') = coalesce(m.args ->> 'role', m.args ->> 'circle')
-                AND coalesce(o ->> 'group', o ->> 'item', o ->> 'feature', '') = coalesce(m.args ->> 'group', m.args ->> 'item', m.args ->> 'feature', '')
-              ORDER BY l.n LIMIT 1) END AS was,
+              SELECT CASE WHEN jsonb_typeof(r.was) = 'boolean' THEN to_jsonb(CASE WHEN (r.was)::boolean THEN 'yes' ELSE 'no' END) ELSE r.was END
+              FROM membership_motion.replaced r
+              WHERE r.motion = d.id
+                AND r.op = CASE m.kind WHEN 'arrange-features' THEN 'circle:circle:arrange' WHEN 'show-group' THEN 'circle:circle:show' WHEN 'hide-item' THEN 'circle:circle:hide-item' WHEN 'enable-feature' THEN 'circle:circle:enable' WHEN 'amend-circle' THEN 'circle:circle:amend' ELSE 'circle:role:amend' END
+                AND r.subject = coalesce(m.args ->> 'role', m.args ->> 'circle')
+                AND r.what = coalesce(m.args ->> 'group', m.args ->> 'item', m.args ->> 'feature', '')
+              ) END AS was,
             CASE m.kind
               WHEN 'arrange-features' THEN (SELECT json_build_object('features', circle.layout()) FROM circle.circle c WHERE c.id = m.args ->> 'circle')
               WHEN 'show-group' THEN json_build_object('shown', CASE WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = m.args ->> 'circle' AND s."group" = m.args ->> 'group') THEN 'yes' ELSE 'no' END)

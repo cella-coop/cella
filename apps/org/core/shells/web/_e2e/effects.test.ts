@@ -15,8 +15,8 @@
 // page, in every browser, the admission shows forgone under the close
 // with its reason, over the subscription, forgone with its own, to
 // Camille, who closed it, and to Léa, who neither closed it nor holds
-// their actions' power, since the close commits to no one's personal
-// data and `cella.disclosed` opens its entries to every reader; `SHOTS`
+// their actions' power, since she reads the motion and `motion.forgone`
+// gives its reasons to every reader of it; `SHOTS`
 // names where its screenshots go. A motion suspending Chloé and Sofia, closed after Chloé's suspension, forgoes hers with its
 // reason and carries Sofia's, the close standing. Run by `cella test e2e
 // effects`.

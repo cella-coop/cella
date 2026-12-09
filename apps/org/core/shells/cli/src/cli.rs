@@ -244,7 +244,7 @@ pub enum Command {
         #[arg(long, value_name = "N")]
         to: Option<i64>,
 
-        /// Resume the database folded into at its checkpoint at entry N, its state hashed again first
+        /// Resume the database folded into at its checkpoint at entry N, its state hashed again first; at 0, a fresh one as it stands
         #[arg(long, value_name = "N")]
         from: Option<i64>,
 

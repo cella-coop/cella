@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-17
+updated = 2026-12-22
 +++
 
 # Legal forms
@@ -57,6 +57,11 @@ default stands one of four ways in a circle that took any of its form's
 again in a release (`policy.offer`). An update changes no policy, since a
 policy changes only by motion: a default taken stands as updated until a
 motion takes its new wording, replacing the policy that took the old one.
+The register keeps every wording each default was offered with and the
+day it was offered: a policy takes the wording in force on its verdict
+date, so a motion carried today takes the newest, and the log of a coop
+that took a default before cella changed it folds, as it was carried,
+into a fresh database that holds the new wording.
 A default left stays left: no update restores it, and only a motion
 that takes it again does, in the open.
 

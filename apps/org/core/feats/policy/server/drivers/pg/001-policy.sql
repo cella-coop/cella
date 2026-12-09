@@ -44,6 +44,33 @@ CREATE TABLE policy.default (
   CHECK (id = form || ':' || key)
 );
 
+-- Every wording a default was offered with, by the day it is in force
+-- from: its kind, its wordings and their hash, and the procedure that
+-- alone changes it. The newest is the default as it reads now; a policy
+-- takes the one in force on its verdict date (`policy.takes_flaw`), so a
+-- log folds as it was carried into a database holding a newer one. A
+-- default's first wording is in force from the start, `-infinity`, so a
+-- log older than its form's migration folds by it. Only `policy.offer`
+-- writes it.
+CREATE TABLE policy.offering (
+  id text NOT NULL REFERENCES policy.default,
+  since date NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('mandate', 'right', 'rule', 'procedure')),
+  legal text NOT NULL,
+  friendly text,
+  hash bytea NOT NULL,
+  protected text CHECK (protected ~ '^[a-z][a-z-]*$'),
+  PRIMARY KEY (id, since)
+);
+
+-- The forms, their defaults and the wordings they were offered with are
+-- registries: a release writes them, and a founding carries none of them,
+-- so a log folds into the forms as the release it is migrated to offers
+-- them.
+SELECT cella.lets_registry('policy.form');
+SELECT cella.lets_registry('policy.default');
+SELECT cella.lets_registry('policy.offering');
+
 -- A policy's id is the action that adopted it: its motion and its number
 -- there, `m-2026-013/1`.
 CREATE TABLE policy.policy (
@@ -249,20 +276,37 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 RETURN (SELECT policy.sentence(w.legal) FROM policy.wording w WHERE w.policy = says.ref);
 
 -- Offers a default policy of a form, from the form's migration: a new one
--- after the form's others, or the same one on a new wording, which a
--- later release of cella ships and no policy follows by itself; a default
--- whose wording changes is reviewed anew. A flawed wording for its kind
--- is refused (SQLSTATE 09000). Returns its id.
+-- after the form's others, in force from the start unless it says a day,
+-- or the same one on a new wording, which a later release of cella ships
+-- from the day it says and no policy follows by itself; a default whose
+-- wording changes is reviewed anew. Each wording, kind and protection it
+-- is offered with is kept, by that day (`policy.offering`). A flawed
+-- wording for its kind, or a default offered anew with no day after its
+-- newest wording's, is refused (SQLSTATE 09000). Returns its id.
 CREATE FUNCTION policy.offer(
-  form text, key text, kind text, legal text, friendly text, protected text, source text
+  form text, key text, kind text, legal text, friendly text, protected text, source text, since date DEFAULT NULL
 ) RETURNS text
 LANGUAGE plpgsql AS $$
 DECLARE
   made text := offer.form || ':' || offer.key;
   wrong text := policy.flaw(offer.kind, offer.legal, offer.friendly);
+  newest policy.offering;
+  since date;
 BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%: %', made, wrong USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  SELECT * INTO newest FROM policy.offering o WHERE o.id = made ORDER BY o.since DESC LIMIT 1;
+  IF newest.id IS NULL THEN
+    since := coalesce(offer.since, '-infinity');
+  ELSIF newest.hash <> policy.hash(offer.legal, offer.friendly) OR newest.kind <> offer.kind
+     OR newest.protected IS DISTINCT FROM offer.protected THEN
+    IF offer.since IS NULL OR offer.since <= newest.since THEN
+      RAISE EXCEPTION '% is offered anew from %, not after %, the day its newest wording is from: a default offered anew says a later day',
+        made, coalesce(offer.since::text, 'no day'), newest.since::text
+        USING ERRCODE = 'triggered_action_exception';
+    END IF;
+    since := offer.since;
   END IF;
   INSERT INTO policy.default AS d (id, form, key, n, kind, legal, friendly, hash, protected, source)
   VALUES (made, offer.form, offer.key,
@@ -272,30 +316,43 @@ BEGIN
   ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, legal = excluded.legal, friendly = excluded.friendly,
     hash = excluded.hash, protected = excluded.protected, source = excluded.source,
     reviewed = CASE WHEN d.hash = excluded.hash THEN d.reviewed END;
+  IF since IS NOT NULL THEN
+    INSERT INTO policy.offering (id, since, kind, legal, friendly, hash, protected)
+    VALUES (made, since, offer.kind, offer.legal, nullif(btrim(offer.friendly), ''),
+            policy.hash(offer.legal, offer.friendly), offer.protected);
+  END IF;
   RETURN made;
 END
 $$;
 
 -- What keeps a policy from taking a default, or null: the default is
--- one the register offers, and the policy is of its kind, worded as it
--- reads now, by the hash of its wordings, and protected as it is. A
--- guard may call it: it reads no wording.
+-- one the register offers, and the policy is of the kind, worded, by the
+-- hash of its wordings, and protected as the default's wording in force
+-- on the verdict date is, so a fold judges an adoption by the wording it
+-- took when it was carried. A guard may call it: it reads no wording.
 CREATE FUNCTION policy.takes_flaw(takes text, kind text, legal text, friendly text, protected text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN takes_flaw.takes IS NULL THEN NULL
     WHEN d.id IS NULL THEN 'no legal form offers a default ' || takes_flaw.takes
-    WHEN d.kind <> takes_flaw.kind THEN d.id || ' is a ' || d.kind || ', not a ' || coalesce(takes_flaw.kind, 'policy of no kind')
-    WHEN d.hash <> policy.hash(takes_flaw.legal, takes_flaw.friendly)
+    WHEN o.id IS NULL THEN d.id || ' is offered from ' || d.since::text || ', after '
+      || to_char(cella.verdict_date(), 'YYYY-MM-DD') || ': a policy takes a default only once it is offered'
+    WHEN o.kind <> takes_flaw.kind THEN d.id || ' is a ' || o.kind || ', not a ' || coalesce(takes_flaw.kind, 'policy of no kind')
+    WHEN o.hash <> policy.hash(takes_flaw.legal, takes_flaw.friendly)
       THEN 'a policy takes ' || d.id || ' worded as it reads: one worded otherwise takes no default'
-    WHEN d.protected IS DISTINCT FROM nullif(takes_flaw.protected, '')
-      THEN d.id || CASE WHEN d.protected IS NULL THEN ' is protected by no procedure'
-                        ELSE ' is protected by ' || d.protected END
+    WHEN o.protected IS DISTINCT FROM nullif(takes_flaw.protected, '')
+      THEN d.id || CASE WHEN o.protected IS NULL THEN ' is protected by no procedure'
+                        ELSE ' is protected by ' || o.protected END
         || ': a policy takes it protected as it is'
   END
   FROM (SELECT 1) one
-  LEFT JOIN policy.default d ON d.id = takes_flaw.takes;
+  LEFT JOIN (SELECT x.id, min(x.since) AS since FROM policy.offering x WHERE x.id = takes_flaw.takes GROUP BY x.id) d ON true
+  LEFT JOIN LATERAL (
+    SELECT x.id, x.kind, x.hash, x.protected FROM policy.offering x
+    WHERE x.id = takes_flaw.takes AND x.since <= cella.verdict_date()
+    ORDER BY x.since DESC LIMIT 1
+  ) o ON true;
 END;
 
 -- Where each default of a form stands in a circle on a day, for each
@@ -444,10 +501,12 @@ GRANT USAGE ON SCHEMA policy TO cella_app, cella_guards;
 GRANT SELECT ON policy.policy, policy.value TO cella_app, cella_guards;
 GRANT SELECT ON policy.wording TO cella_app;
 REVOKE EXECUTE ON FUNCTION policy.says(text) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION policy.offer(text, text, text, text, text, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION policy.offer(text, text, text, text, text, text, text, date) FROM PUBLIC;
 
--- The forms and their defaults: the app reads them whole; the guards role
--- all but a default's wordings, as it reads no policy's.
-GRANT SELECT ON policy.form, policy.default TO cella_app;
+-- The forms, their defaults and the wordings they were offered with: the
+-- app reads them whole; the guards role all but their wordings, as it
+-- reads no policy's.
+GRANT SELECT ON policy.form, policy.default, policy.offering TO cella_app;
 GRANT SELECT ON policy.form TO cella_guards;
 GRANT SELECT (id, form, key, n, kind, hash, protected, source, reviewed) ON policy.default TO cella_guards;
+GRANT SELECT (id, since, kind, hash, protected) ON policy.offering TO cella_guards;

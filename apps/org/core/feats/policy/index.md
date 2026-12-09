@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-18
+updated = 2026-12-22
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -28,6 +28,16 @@ and graft reads it. What joins it to the circles is core's graft
   defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's
   and `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
   trabajo asociado's.
+- `policy.offering`: every wording each default was offered with, by the
+  day it is in force from (`since`), with its kind, its hash and the
+  procedure protecting it; the newest is the default as it reads. A
+  default's first wording is in force from the start, `-infinity`, and
+  one offered anew from the day `policy.offer`'s last argument, `since`,
+  says, after its newest. The forms, their defaults and their offerings
+  are registries (`cella.lets_registry`): a release's migrations write
+  them and no founding carries them, so a log folds into them as the
+  release it is migrated to offers them
+  ([folds](../../../../../_corpus/doc/architecture.md#folds)).
 - `policy.policy`: a policy, named by the action that adopted it, its
   motion and its number there (`m-2026-013/1`); its circle, its kind
   (`mandate`, `right`, `rule` or `procedure`), the BLAKE3 of its wordings
@@ -110,12 +120,15 @@ Its functions:
   offers a default of a form, from the form's migration: a new one after
   the form's others, or the same one on a new wording, as a later release
   of cella ships it, which changes no policy and is reviewed anew. It
-  refuses a wording flawed for its kind. Only a migration calls it.
+  keeps every wording a default was offered with, each with the day it
+  was offered, the newest in force from then. It refuses a wording
+  flawed for its kind. Only a migration calls it.
 - `policy.takes_flaw(takes, kind, legal, friendly, protected)`: what keeps
   a policy from taking a default, or null: the default is offered, and
-  the policy is of its kind, hashes as its wordings do and is protected as
-  it is. It reads no wording, so a guard may call it, as the motion feat's
-  do.
+  the policy is of its kind, hashes as its wordings in force on the
+  verdict date do and is protected as they are, so a fold judges an
+  adoption by the wording it took when it was carried. It reads no
+  wording, so a guard may call it, as the motion feat's do.
 - `policy.standing(circle, day)`: where each default of every form the
   circle took any default of stands on a day, in the form's order: `taken`
   by a policy in force as it reads; `updated`, taken as it read before

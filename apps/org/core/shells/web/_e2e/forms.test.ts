@@ -11,12 +11,17 @@
 // with its friendly wording padded and one with it left empty, stand
 // taken, and the circle's page marks each Default; and a later
 // update of the form marks a default taken as updated, restores none
-// left and changes no policy, its new wording taken only by a motion.
+// left and changes no policy, its new wording taken only by a motion,
+// carried; the log folds into a fresh database holding the new wordings,
+// the founding's policy taking the old and the motion's the new.
+// unfolded: it offers a form's new wordings around the notary, as a release's migration would, which the fresh database the run folds into lacks; it folds its log itself, into one holding them, and replays it
 // Run by `cella test e2e forms`.
 // tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import { circles, motion as detail } from '@cella/org-motion/api'
@@ -24,6 +29,8 @@ import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { done, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+import { cella } from './cluster.ts'
+import { unfold } from './fold.ts'
 
 // Motion's commands, each called with one item, answering its write's outcome.
 const vote = single(motionApi.vote)
@@ -243,15 +250,40 @@ test('a policy taking a default with its friendly wording padded or left empty s
   )
 })
 
+// A later release of cella offering four defaults on new wordings, from
+// the day after the assembly's motion re-took the reserves, as its form's
+// migration would: staged around the notary here, as a migration writes,
+// on the scenario's database and on the fresh one its log folds into.
+const admittingOnTerms = 'The {circle: ag} circle holds {power: admit-member}, to admit members on the statutes\' conditions, by motion'
+const release = async (c: pg.Client) => {
+  const offer = (key: string, kind: string, legal: string, source: string | null) =>
+    c.query('SELECT policy.offer($1, $2, $3, $4, NULL, NULL, $5, $6)', ['scop-sarl-fr', key, kind, legal, source, '2026-11-22'])
+  await c.query('SET cella.unbound = on')
+  await offer('admit-member', 'mandate', admittingOnTerms, 'loi n° 47-1775 art. 7')
+  await offer('suspend-member', 'mandate', 'The {circle: ag} circle holds {power: suspend-member}, to suspend a member for a term, by motion', null)
+  await offer('work-share', 'rule', workShare.replace('each year\'s surplus', 'each year\'s net surplus'), 'loi n° 78-763 art. 33')
+  await offer('reserves', 'rule', reserves.replace('each year\'s surplus', 'each year\'s net surplus'), 'loi n° 78-763 art. 33')
+  await c.query('RESET cella.unbound')
+}
+let admitted = ''
+
 test('a later update of the form marks a default taken as updated, restores none left, and its new wording is taken only by a motion', async () => {
   const before = await statutes()
-  const offer = (key: string, kind: string, legal: string, protect: string | null, source: string | null) =>
-    su.query('SELECT policy.offer($1, $2, $3, $4, NULL, $5, $6)', ['scop-sarl-fr', key, kind, legal, protect, source])
-  await su.query(`CREATE TEMP TABLE form_before AS SELECT * FROM policy.default WHERE form = 'scop-sarl-fr' AND key IN ('admit-member', 'suspend-member', 'work-share')`)
+  await release(su)
+  // Each default keeps the wording it was offered with first, in force from
+  // the start, and the new one from the day the release offers it.
+  assert.deepEqual(
+    await all(`SELECT o.id, o.since::text AS since FROM policy.offering o WHERE o.id = 'scop-sarl-fr:admit-member' ORDER BY o.since`),
+    [
+      { id: 'scop-sarl-fr:admit-member', since: '-infinity' },
+      { id: 'scop-sarl-fr:admit-member', since: '2026-11-22' },
+    ],
+  )
   await su.query('SET cella.unbound = on')
-  await offer('admit-member', 'mandate', 'The {circle: ag} circle holds {power: admit-member}, to admit members on the statutes\' conditions, by motion', null, 'loi n° 47-1775 art. 7')
-  await offer('suspend-member', 'mandate', 'The {circle: ag} circle holds {power: suspend-member}, to suspend a member for a term, by motion', null, null)
-  await offer('work-share', 'rule', workShare.replace('each year\'s surplus', 'each year\'s net surplus'), null, 'loi n° 78-763 art. 33')
+  await assert.rejects(
+    su.query('SELECT policy.offer($1, $2, $3, $4, NULL, NULL, NULL)', ['scop-sarl-fr', 'admit-member', 'mandate', admitting]),
+    /scop-sarl-fr:admit-member is offered anew from no day, not after 2026-11-22, the day its newest wording is from: a default offered anew says a later day/,
+  )
   await su.query('RESET cella.unbound')
 
   const s = await standing()
@@ -267,6 +299,8 @@ test('a later update of the form marks a default taken as updated, restores none
   assert.equal(page?.policies.find((p) => p.id === 'm-2021-001/47')?.outdated, true)
   assert.deepEqual(page?.departures.map((d) => d.id), ['scop-sarl-fr:suspend-member', 'scop-sarl-fr:work-share'])
 
+  // The assembly proposes on the day the release offers the new wordings.
+  await on('2026-11-22')
   const taking = (wording: string) =>
     propose(
       {
@@ -279,15 +313,55 @@ test('a later update of the form marks a default taken as updated, restores none
       as(camille),
     )
   assert.match(reason(await taking(admitting)), /a policy takes scop-sarl-fr:admit-member worded as it reads/)
-  settled(await taking('The {circle: ag} circle holds {power: admit-member}, to admit members on the statutes\' conditions, by motion'))
-  // The form goes back as it was, staged around the notary as the host's
-  // update was, so the log folds into the state the scenario leaves.
-  await su.query('SET cella.unbound = on')
-  await su.query(
-    `UPDATE policy.default d SET (legal, hash, friendly, protected, source, reviewed) = (k.legal, k.hash, k.friendly, k.protected, k.source, k.reviewed)
-     FROM form_before k WHERE d.id = k.id`,
+  // The motion taking the new wording is carried, and its policy takes it.
+  const { motion } = settled(await taking(admittingOnTerms))
+  for (const member of assembly) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  await on('2026-12-05')
+  settled(await close({ motion }, reacting(as(camille))))
+  admitted = `${motion}/1`
+  assert.deepEqual(
+    await all(`SELECT id, standing, policy FROM policy.standing('ag', '2026-12-05') WHERE id = 'scop-sarl-fr:admit-member'`),
+    [{ id: 'scop-sarl-fr:admit-member', standing: 'taken', policy: admitted }],
   )
-  await su.query('RESET cella.unbound')
+})
+
+test('the log folds into a fresh database holding the new wordings, each policy taking a default by the wording in force when it was carried', async () => {
+  const db = su.database ?? ''
+  const into = `${db}_fold`
+  try {
+    cella(['fold', db, '--into', into, '--to', '0'])
+    const fresh = new pg.Client({ database: into })
+    await fresh.connect()
+    try {
+      await release(fresh)
+      assert.match(cella(['fold', db, '--into', into, '--from', '0', '--compare']), /matches .* row for row/)
+      // The founding took admit-member as it read then, and the assembly's
+      // motion the reserves, each folded by the wording in force then; the
+      // motion carried after the release took admit-member as it reads now.
+      assert.deepEqual(
+        (
+          await fresh.query(
+            `SELECT p.id, o.since::text AS since FROM policy.policy p JOIN policy.offering o ON o.id = p.takes AND o.hash = p.hash
+             WHERE p.id IN ('m-2021-001/47', $1, $2) ORDER BY p.adopted`,
+            [`${leaving}/3`, admitted],
+          )
+        ).rows,
+        [
+          { id: 'm-2021-001/47', since: '-infinity' },
+          { id: `${leaving}/3`, since: '-infinity' },
+          { id: admitted, since: '2026-11-22' },
+        ],
+      )
+    } finally {
+      await fresh.end()
+    }
+    // Each slice's state evolved from the same log matches the fold.
+    execFileSync('node', [fileURLToPath(new URL('./replayed.ts', import.meta.url)), db, into], { stdio: 'inherit' })
+  } finally {
+    await unfold(db)
+  }
 })
 
 test('the log verifies', async () => {

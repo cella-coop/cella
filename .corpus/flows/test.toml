@@ -1,7 +1,12 @@
-# What a push runs: the org's check, the whole suite and the site's
-# check, in place of the `cargo test`, `cargo clippy`, `cargo fmt --check`
-# and `npm test` corpus would infer, which gate nothing `cella check` and
-# `cella test` do not. The whole suite, `cella-test-all`, not the lanes'
-# selected `cella-test`, so a push of main is judged by every scenario.
-on = ["push"]
+# Cella's CD (apps/org/core/shells/cli/index.md, Gates): the org's
+# check, the whole suite in every browser and the site's check. On
+# `landed`, the merge pass runs it over main's head after each landing,
+# its run main's verdict; on `deploy`, a deploy runs it over the head it
+# would install where it has not judged that tree, and refuses a head it
+# fails. The whole suite, `cella-test-all`, not the lanes' selected
+# `cella-test`, so main is judged by every scenario; a branch's push
+# runs no flow. It names the ops in place of the `cargo test`, `cargo
+# clippy`, `cargo fmt --check` and `npm test` corpus would infer, which
+# gate nothing `cella check` and `cella test` do not.
+on = ["landed", "deploy"]
 goals = ["cella-check", "cella-test-all", "site-check"]

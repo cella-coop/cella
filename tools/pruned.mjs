@@ -64,6 +64,8 @@ delete env.DATABASE_URL
 const server = spawn(process.execPath, [join(tree, 'apps/org/core/shells/web/build/index.js')], { env, stdio: ['ignore', 'ignore', 'pipe'] })
 let said = ''
 server.stderr.on('data', (d) => (said += d.toString()))
+let exited = null
+server.on('close', (code) => (exited = code))
 
 const fail = (why) => {
   console.error(why)
@@ -76,14 +78,14 @@ const fail = (why) => {
 
 try {
   let up = false
-  for (let i = 0; i < 100 && !up; i++) {
+  for (let i = 0; i < 100 && !up && exited === null; i++) {
     up = await fetch(`${base}/session`).then(
       () => true,
       () => new Promise((r) => setTimeout(() => r(false), 100)),
     )
   }
   if (!up) {
-    fail('the pruned server never answered')
+    fail(exited === null ? 'the pruned server never answered' : `the pruned server exited, ${exited}, before it answered`)
   }
   const { challenge, scope: named } = await (await fetch(`${base}/session`)).json()
   if (named !== scope) {
@@ -113,7 +115,7 @@ try {
       fail(`signed in, ${page} answered ${read.status}${read.status === 200 ? ` without ${person.name}` : ''}`)
     }
   }
-  console.log(`signed in as ${person.address} on core alone; /inbox, /people and /circles answer`)
+  console.log(`signed in as ${person.address} on the pruned tree; /inbox, /people and /circles answer`)
 } finally {
   server.kill('SIGKILL')
 }

@@ -322,10 +322,15 @@ fn slices(
         .filter(|(_, f)| file.is_none_or(|n| stem(f) == n))
         .collect();
     found.sort();
+    // A slice that publishes a contract, and every graft holding SQL, is
+    // migrated with its part of the tree alone even with no test file: a
+    // graft so with exactly its feats (architecture.md, "Removing a feat").
     let published = if file.is_some() {
         Vec::new()
     } else {
-        contracts(repo)
+        let mut alone = contracts(repo);
+        alone.extend(grafts(repo));
+        alone
     };
     let mut names: Vec<&str> = found
         .iter()
@@ -1195,6 +1200,19 @@ fn contracts(repo: &Repo) -> Vec<String> {
     let mut out: Vec<String> = files
         .iter()
         .filter_map(|f| contract(f.strip_prefix(&repo.root).unwrap_or(f)))
+        .collect();
+    out.sort();
+    out
+}
+
+/// Every graft of the org app that holds SQL, by name.
+fn grafts(repo: &Repo) -> Vec<String> {
+    let mut out: Vec<String> = fs::read_dir(repo.root.join("apps/org/grafts"))
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().join("sql").is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
         .collect();
     out.sort();
     out

@@ -291,7 +291,7 @@ pub enum Part {
     Types,
     /// svelte-check over the shell and every slice's client layers
     Shell,
-    /// The org app of core alone: every slice above core pruned from the tree and the shell's composition root, installed, svelte-checked and built
+    /// The org app of core alone: every slice above core pruned from the tree and the shell's composition root, installed, svelte-checked and built; then each feat on core alone and each graft and plugin with exactly its feats, composed by the registry, installed and svelte-checked
     Pruned,
     /// The brand's generated files are what its house.json makes
     Brand,
@@ -490,7 +490,7 @@ pub enum Test {
     Notary,
     /// The node tools' tests, such as the feat check's
     Tools,
-    /// The org app of core alone, built as `cella check pruned` builds it, on a database migrated with core's SQL alone, served and signed in to; needs the dev cluster
+    /// The org app of core alone, built as `cella check pruned` builds it, on a database migrated with core's SQL alone, served and signed in to; then each graft and plugin with exactly its feats, built, migrated and signed in to the same way; needs the dev cluster
     Pruned,
     /// Each slice's own tests, or one slice's, on a database holding only its part of the tree; needs the dev cluster
     Slice {

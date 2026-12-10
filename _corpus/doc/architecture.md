@@ -391,8 +391,13 @@ feats.**
   its own commit. The no-memory checks refuse the plugin that
   remembers; that the graft comes in its own commit no tool sees, and
   review holds it.
-- *proposed* (`cella test`): each graft and plugin is tested with
-  exactly its feats installed.
+- *enforced* (`cella check pruned`, `cella test pruned`, `cella test
+  slice`): **each graft and plugin is tested with exactly its feats
+  installed**: on a tree of core, its feats and the grafts and plugins
+  among them, composed by the registry as a coop installing exactly
+  those feats composes it, it is type-checked, built, migrated and
+  signed in to, so a joint that reaches a feat it does not join fails
+  ([removing a feat](#removing-a-feat)).
 - *enforced* (`cella migrate`): migrations run core first, then feats,
   then grafts from pairs up ([migrations](#migrations)).
 
@@ -4386,11 +4391,48 @@ Each feat also stands on core alone, the case that proves it imports
 no other feat and no graft. `cella check pruned` then prunes the app
 once for each feat, keeping that feat and leaving out every other and
 every graft (`tools/prune.mjs --keep <feat>`), refusing the feat's
-package where it still imports one, then installs that tree and
+package where it still imports one. A tree kept is installed as a coop
+installing exactly what it keeps would install it: its `app.toml` names
+only the feats and grafts kept, its composition root above core mounts
+what the registry installs and nothing of its own, since the root's own
+joins feats a kept tree may lack, and `cella registry` writes its
+registry from that `app.toml`. The check then installs the tree and
 svelte-checks its shell, whose `tsconfig.json` takes in every package's
 sources, so the feat's code is type-checked against core and nothing
 else; four feats at a time. `prune.test.mjs` holds its negative test, a
 feat kept alone that imports another feat and a graft.
+
+Each graft and plugin, a joint, is tested so with exactly its feats
+installed, and run as well. The app is pruned once for each joint,
+keeping it, the feats it joins, named by its name, and every graft and
+plugin joining some of those feats, as an install of exactly them
+carries them, with the barrels of `@cella/plugin` those plugins need,
+and leaving out every other feat, graft and plugin (`tools/prune.mjs
+--keep <joint>`). `cella check pruned` refuses a kept package that
+still imports one left out, then composes, installs and svelte-checks
+that tree, so the joint's code is type-checked against core and its
+feats and nothing else; four joints at a time. `cella test pruned`,
+after core alone, builds each joint's tree as `cella build` builds the
+whole, migrates a fresh database, `cella_pruned_<n>`, with that tree's
+migrate, which finds core's SQL and the kept slices' alone, then serves
+the built server on it and signs in as core alone's run does
+(`tools/pruned.mjs`), six joints at a time, each database and tree
+removed after; a joint whose build, migration or sign-in needs a feat it
+does not join fails, the output of the step that failed under its name.
+For the app's 42 grafts and its plugin the check adds about two
+minutes to `cella check`, beside the feats' one, and the run about four
+minutes to `cella test pruned`, each joint's migration one at a time,
+since two at once collide on the cluster's roles. A graft's SQL is tested on its own too: `cella
+test slice` migrates every graft that holds SQL, one with no test file
+and no contract among them, on a database of the app's core and its part
+of the tree alone, its feats, its lower-order grafts and itself, where
+SQL reaching a feat it does not join fails to migrate; a plugin holds no
+SQL. `prune.test.mjs` holds the negative tests of the pruning, a graft
+kept with its feats that imports a feat it does not join, and a tree
+kept whose `app.toml` and composition root name exactly what it kept;
+`tools/_tests/pruned.test.mjs` those of the sign-in every pruned tree
+gets, a built server that exits before it answers, refuses the sign-in
+or fails a page, each failing and saying which.
 
 ## Where a graft sits
 
@@ -5293,7 +5335,8 @@ file anywhere else fails `cella test`:
   transaction it rolls back, and commits none. A slice that publishes an
   analytical contract is migrated so even with no test file, which
   applies its contract on its part alone and reads each view as
-  `cella_analytics`.
+  `cella_analytics`, and so is every graft that holds SQL, so each is
+  migrated with exactly its feats ([removing a feat](#removing-a-feat)).
   `cella test conformance [NAME]` runs, of each slice whose guards are
   rules, its conformance test alone ([conformance](#conformance)).
 - an **e2e test** is a scenario across slices, from an app root's `_e2e/`.

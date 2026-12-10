@@ -1,10 +1,15 @@
 //! The org app of core alone: every slice above core pruned from the tree
 //! and from the shell's composition root (`tools/prune.mjs`), so that a
 //! core package or the shell depending on one fails to build, migrate or
-//! sign in (architecture.md, "Removing a feat").
+//! sign in (architecture.md, "Removing a feat"); and of each feat, and each
+//! graft and plugin with exactly its feats, so that one reaching a slice it
+//! does not join fails the same ("II. Grafting").
 
 use std::fs;
 use std::io::{self, Write};
+use std::path::Path;
+use std::process::Command;
+use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
 
@@ -50,7 +55,8 @@ pub fn build(repo: &Repo, steps: &Steps) -> Result<Repo> {
 
 /// Builds the pruned tree, migrates a fresh database with its migrate,
 /// which finds core's SQL alone, then serves it and signs in
-/// (`tools/pruned.mjs`); on the dev cluster.
+/// (`tools/pruned.mjs`); then does the same for each joint with exactly
+/// its feats (`built`). On the dev cluster.
 pub fn serve(repo: &Repo, steps: &Steps) -> Result {
     let dev = Dev::new(repo);
     dev.up()?;
@@ -69,62 +75,149 @@ pub fn serve(repo: &Repo, steps: &Steps) -> Result {
     let mut drop = dev.on("postgres", "dropdb");
     drop.args(["--if-exists", "--force", DB]);
     steps.run("unprune db", &mut [drop], quiet)?;
-    served
+    served?;
+    built(repo)
 }
 
-/// How many feats `alone` checks at once: each a svelte-check of its own.
+/// How many slices `alone` checks at once: each a svelte-check of its own.
 const AT_ONCE: usize = 4;
 
-/// Each feat of the org app on core alone: for each, the tree pruned to
-/// core and that one feat (`tools/prune.mjs --keep`), every other feat and
-/// every graft left out, installed and type-checked by svelte-check over
-/// the shell, whose `tsconfig.json` takes in every package's sources, so a
-/// feat that builds on another feat or a graft fails (architecture.md,
-/// "Removing a feat"). A few at a time; each tree is removed after.
+/// Each feat of the org app on core alone, then each joint with exactly
+/// its feats: for each feat, the tree pruned to core and that one feat
+/// (`tools/prune.mjs --keep`), every other feat and every graft left out;
+/// for each graft and plugin, the tree pruned to core, the joint, the
+/// feats it joins and the grafts and plugins among them. Each composed by
+/// the registry from the `app.toml` the pruning wrote, installed and
+/// type-checked by svelte-check over the shell, whose `tsconfig.json`
+/// takes in every package's sources, so a feat that builds on another
+/// feat or a graft fails, and a joint that builds on a feat it does not
+/// join (architecture.md, "Removing a feat"). A few at a time; each tree
+/// is removed after.
 pub fn alone(repo: &Repo) -> Result {
-    let start = Instant::now();
-    let dir = repo.root.join("apps/org/feats");
-    let mut feats: Vec<String> = fs::read_dir(&dir)
+    let feats = feats(repo)?;
+    each(
+        "pruned feats",
+        &feats,
+        &format!("each of {} feats type-checks on core alone", feats.len()),
+        AT_ONCE,
+        |slice, _| checked(repo, slice),
+    )?;
+    let (joints, said) = joints(repo, "type-checks")?;
+    each("pruned joints", &joints, &said, AT_ONCE, |slice, _| {
+        checked(repo, slice)
+    })
+}
+
+/// How many joints `built` builds, migrates and signs in to at once: each
+/// a production build and a server of its own.
+const BUILT_AT_ONCE: usize = 6;
+
+/// Each graft and plugin of the org app with exactly its feats installed,
+/// as a coop installing them runs it: the tree pruned to the joint, its
+/// feats and the grafts and plugins among them, composed by the registry,
+/// installed and built as `cella build` builds the whole; a fresh
+/// database migrated by that tree's migrate, which finds core's SQL and
+/// the kept slices' alone; then the built server served on it and signed
+/// in to (`tools/pruned.mjs`), so a joint whose build, migration or
+/// sign-in needs a feat it does not join fails, naming it (architecture.md,
+/// "II. Grafting"). On the dev cluster, a few at a time, each its own
+/// database, `cella_pruned_<n>`, and tree, both removed after.
+pub fn built(repo: &Repo) -> Result {
+    let dev = Dev::new(repo);
+    dev.up()?;
+    let (joints, said) = joints(repo, "builds, migrates and signs in")?;
+    each(
+        "pruned joints served",
+        &joints,
+        &said,
+        BUILT_AT_ONCE,
+        |slice, n| served(repo, slice, n),
+    )
+}
+
+/// The org app's feats, by name.
+fn feats(repo: &Repo) -> Result<Vec<String>> {
+    names(&repo.root.join("apps/org/feats"), |p| {
+        p.join("feat.toml").is_file()
+    })
+}
+
+/// The org app's joints, its grafts and then its plugins, by name, and
+/// the line that says what each does with exactly its feats.
+fn joints(repo: &Repo, does: &str) -> Result<(Vec<String>, String)> {
+    let app = repo.root.join("apps/org");
+    let mut joints = names(&app.join("grafts"), |p| p.is_dir())?;
+    let plugins = names(&app.join("plugins"), |p| p.is_dir())?;
+    let said = format!(
+        "each of {} grafts and {} plugin{} {does} with exactly its feats",
+        joints.len(),
+        plugins.len(),
+        if plugins.len() == 1 { "" } else { "s" }
+    );
+    joints.extend(plugins);
+    Ok((joints, said))
+}
+
+/// The names of the directories in `dir` that `is` holds, sorted; none
+/// where `dir` is not there.
+fn names(dir: &Path, is: impl Fn(&Path) -> bool) -> Result<Vec<String>> {
+    if !dir.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<String> = fs::read_dir(dir)
         .map_err(|e| Fail::new(format!("{}: {e}", dir.display())))?
         .filter_map(|e| e.ok())
-        .filter(|e| e.path().join("feat.toml").is_file())
+        .filter(|e| is(&e.path()))
         .filter_map(|e| e.file_name().into_string().ok())
         .collect();
-    feats.sort();
-    let label = "pruned feats";
+    out.sort();
+    Ok(out)
+}
+
+/// Each slice of `slices` run through `run`, `at_once` at a time, each
+/// handed its place in the list, under one timed line.
+fn each(
+    label: &str,
+    slices: &[String],
+    said: &str,
+    at_once: usize,
+    run: impl Fn(&str, usize) -> std::result::Result<(), String> + Sync,
+) -> Result {
+    let start = Instant::now();
     print!("{label:<22} ");
     let _ = io::stdout().flush();
     let mut failed = Vec::new();
-    for batch in feats.chunks(AT_ONCE) {
+    for (b, batch) in slices.chunks(at_once).enumerate() {
         let outcomes: Vec<(String, std::result::Result<(), String>)> = thread::scope(|s| {
             let runs: Vec<_> = batch
                 .iter()
-                .map(|feat| s.spawn(move || (feat.clone(), one(repo, feat))))
+                .enumerate()
+                .map(|(i, slice)| {
+                    let run = &run;
+                    s.spawn(move || (slice.clone(), run(slice, b * at_once + i)))
+                })
                 .collect();
             runs.into_iter()
-                .map(|r| r.join().expect("a feat's check panicked"))
+                .map(|r| r.join().expect("a slice's check panicked"))
                 .collect()
         });
         failed.extend(
             outcomes
                 .into_iter()
-                .filter_map(|(feat, out)| out.err().map(|e| (feat, e))),
+                .filter_map(|(slice, out)| out.err().map(|e| (slice, e))),
         );
     }
     let secs = start.elapsed().as_secs_f64();
     if failed.is_empty() {
-        println!(
-            "ok {secs:>5.1}s  each of {} feats type-checks on core alone",
-            feats.len()
-        );
+        println!("ok {secs:>5.1}s  {said}");
         return Ok(());
     }
     println!("FAIL");
-    for (feat, out) in &failed {
-        eprintln!("== {feat}, on core alone:\n{out}");
+    for (slice, out) in &failed {
+        eprintln!("== {slice}, pruned to it and its feats:\n{out}");
     }
     Err(Fail::new(format!(
-        "{} feat(s) fail on core alone: {}",
+        "{} slice(s) fail pruned to themselves and their feats: {}",
         failed.len(),
         failed
             .iter()
@@ -134,20 +227,58 @@ pub fn alone(repo: &Repo) -> Result {
     )))
 }
 
-/// One feat on core alone: pruned, installed, synced and svelte-checked;
-/// its output where it fails.
-fn one(repo: &Repo, feat: &str) -> std::result::Result<(), String> {
-    let tree = repo.data().join(format!("pruned-{feat}"));
+/// Runs each command in turn, stopping at the first that fails; its
+/// output where one does, naming the step.
+fn in_turn(cmds: &mut [(&str, Command)]) -> std::result::Result<(), String> {
+    for (step, cmd) in cmds.iter_mut() {
+        match cmd.output() {
+            Ok(o) if o.status.success() => {}
+            Ok(o) => {
+                return Err(format!(
+                    "{step} failed:\n{}{}",
+                    String::from_utf8_lossy(&o.stdout),
+                    String::from_utf8_lossy(&o.stderr)
+                ));
+            }
+            Err(e) => return Err(format!("{step}: {e}")),
+        }
+    }
+    Ok(())
+}
+
+/// The tree pruned to `slice` and what it needs, `.data/<dir>`, and the
+/// commands that make it and compose it: the pruning, the registry over
+/// the `app.toml` it wrote, the offline install and `svelte-kit sync`.
+fn kept(repo: &Repo, slice: &str, dir: &str) -> (Repo, Vec<(&'static str, Command)>) {
+    let tree = repo.data().join(dir);
     let pruned = Repo {
         root: tree.clone(),
         packaged: false,
     };
     let mut prune = repo.node("prune.mjs");
-    prune.arg(&repo.root).arg(&tree).args(["--keep", feat]);
+    prune.arg(&repo.root).arg(&tree).args(["--keep", slice]);
+    let mut registry = repo.node("registry.mjs");
+    registry.arg(&tree);
     let mut install = pruned.cmd("pnpm");
     install.args(["install", "--offline", "--silent", "--no-frozen-lockfile"]);
     let mut sync = pruned.shell("svelte-kit");
     sync.arg("sync");
+    (
+        pruned,
+        vec![
+            ("pruning", prune),
+            ("the registry", registry),
+            ("the install", install),
+            ("svelte-kit sync", sync),
+        ],
+    )
+}
+
+/// One feat on core alone, or one joint with exactly its feats: pruned,
+/// composed, installed, synced and svelte-checked; its output where it
+/// fails.
+fn checked(repo: &Repo, slice: &str) -> std::result::Result<(), String> {
+    let (pruned, mut cmds) = kept(repo, slice, &format!("pruned-{slice}"));
     let mut check = pruned.shell("svelte-check");
     check.args([
         "--tsconfig",
@@ -156,24 +287,47 @@ fn one(repo: &Repo, feat: &str) -> std::result::Result<(), String> {
         "--output",
         "machine",
     ]);
-    let mut out = Ok(());
-    for cmd in [&mut prune, &mut install, &mut sync, &mut check] {
-        match cmd.output() {
-            Ok(o) if o.status.success() => {}
-            Ok(o) => {
-                out = Err(format!(
-                    "{}{}",
-                    String::from_utf8_lossy(&o.stdout),
-                    String::from_utf8_lossy(&o.stderr)
-                ));
-                break;
-            }
-            Err(e) => {
-                out = Err(e.to_string());
-                break;
-            }
-        }
-    }
-    let _ = fs::remove_dir_all(&tree);
+    cmds.push(("svelte-check", check));
+    let out = in_turn(&mut cmds);
+    let _ = fs::remove_dir_all(&pruned.root);
+    out
+}
+
+/// Held while a joint's database migrates: its migrate grants to the
+/// cluster's roles, which two migrations at once collide on.
+static MIGRATING: Mutex<()> = Mutex::new(());
+
+/// One joint with exactly its feats, the `n`th: pruned, composed,
+/// installed and built, its database `cella_pruned_<n>` migrated by its
+/// tree's migrate, then served and signed in to; its output where it
+/// fails. The database and the tree are removed after, failed or not.
+fn served(repo: &Repo, slice: &str, n: usize) -> std::result::Result<(), String> {
+    let dev = Dev::new(repo);
+    let db = format!("{DB}_{n}");
+    let (pruned, mut cmds) = kept(repo, slice, &format!("pruned-built-{slice}"));
+    let mut vite = pruned.shell("vite");
+    vite.arg("build");
+    cmds.push(("the build", vite));
+    let mut migrate: Vec<_> = Dev::new(&pruned)
+        .renew(&db, None, None)
+        .into_iter()
+        .map(|c| ("the migration", c))
+        .collect();
+    let mut sign_in = dev.on(&db, "node");
+    sign_in
+        .arg(repo.root.join("tools/pruned.mjs"))
+        .arg(&pruned.root);
+    let out = in_turn(&mut cmds)
+        .and_then(|()| {
+            let _one = MIGRATING
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            in_turn(&mut migrate)
+        })
+        .and_then(|()| in_turn(&mut [("the sign-in", sign_in)]));
+    let mut drop = dev.on("postgres", "dropdb");
+    drop.args(["--if-exists", "--force", &db]);
+    let _ = drop.output();
+    let _ = fs::remove_dir_all(&pruned.root);
     out
 }

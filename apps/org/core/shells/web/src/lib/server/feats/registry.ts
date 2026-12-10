@@ -57,7 +57,6 @@ import { slice as documentMeeting } from '@cella/org-graft-document-meeting/api'
 import { slice as meetingMembership, circles as meetingMembershipCircles } from '@cella/org-graft-meeting-membership/api'
 import { slice as employmentMembership } from '@cella/org-graft-employment-membership/api'
 import { slice as employmentPayslip } from '@cella/org-graft-employment-payslip/api'
-import { slice as employmentTimesheet } from '@cella/org-graft-employment-timesheet/api'
 import { slice as membershipTimesheet } from '@cella/org-graft-membership-timesheet/api'
 import { slice as membershipPayslip } from '@cella/org-graft-membership-payslip/api'
 import { slice as employmentProjectTimesheet } from '@cella/org-graft-employment-project-timesheet/api'
@@ -126,7 +125,6 @@ export const installed: Slice[] = [
   meetingMembershipCircles.slice,
   employmentMembership,
   employmentPayslip,
-  employmentTimesheet,
   membershipTimesheet,
   membershipPayslip,
   employmentProjectTimesheet,

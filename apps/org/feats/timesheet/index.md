@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -218,8 +218,8 @@ Who reads time is a row-level policy (`sql/004-reads.sql`, [the pattern](../../.
 
 The `timesheets` collection lists every entry in a table grouped by where
 its month stands, open, submitted (the approval queue) and approved, the
-latest day first, with its worker, a person, and its project from the
-grafts. Its New form is the
+latest day first, with its worker, a person, their name a hidden field
+to group and chart by, and its project from the grafts. Its New form is the
 acting worker's week (`employment-project-timesheet`): a project to a row,
 the coop's own time last, and a day to a column, each cell adding the
 hours typed into it, the feat's log, booked to the row's project by
@@ -242,8 +242,16 @@ predicted too, but the page does not draw it), predicted by its evolve (`intende
 [immediate intent](../../core/ui/index.md#immediate-intent)) until the
 write's answer reads the entry again; refused, the entry returns as
 read. A correction's hours are personal, which evolve holds only as
-their commitment, so the page shows them once the correction settles; a person's page lists their months, a row for each
-circle's, with the same writes (`employment-timesheet`).
+their commitment, so the page shows them once the correction settles.
+
+On core's people the feat serves a person's months, a row for each
+circle's, the latest first, each with who approved it by name, and the
+same writes, submitting one's own and approving someone else's, each
+month named as its row is keyed, `YYYY-MM/<circle>`. It draws none of
+it there itself: its `./bindings` offers `HoursFor`, the months with
+their Submit or Approve, which the `timesheet-employment` plugin plugs
+into employment's `panels` socket, drawn on a worker's Work tab with the
+months timesheet served ([plugins](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -262,9 +270,10 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 | `server/ports/` | interfaces | `Timesheets`, what its handlers need of storage |
 | `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, the specs `logging`, `correcting` and `submitting`, and the body's save, each handed its port |
 | `server/drivers/pg/` | drivers | the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
-| `client/components/` | components | `Log`, `Period` and `Sheet` |
-| `client/api/views/` | app | the `timesheets` collection the shell mounts; `./app` |
+| `server/api/` | api | its slice, its extension of core's people with a person's months, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
+| `client/components/` | components | `Log`, `Period`, `Sheet` and `HoursFor` |
+| `client/api/` | bindings | `HoursFor`, the plug a person's months fill; `./bindings` |
+| `client/api/views/` | app | the `timesheets` collection the shell mounts, and its extension of core's people, declared so a person's page reads their months as timesheet's own part, which employment's `panels` hands `HoursFor`; `./app` |
 
 Its SQL stays in `core/sql/`.
 

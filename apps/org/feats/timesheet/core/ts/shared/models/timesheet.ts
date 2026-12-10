@@ -26,6 +26,8 @@ export interface Entry {
 // and its note or, without one, its hours.
 export interface Listed extends Omit<Entry, 'billable'> {
   billable: 'billable' | 'internal'
+  // The worker's name, core's person's.
+  who: string | null
 }
 
 // A member's month in a circle: its hours and where it stands.
@@ -40,6 +42,23 @@ export interface Sheet {
   approved: string | null
   approver: string | null
   state: State
+}
+
+// A person's month, with who approved it by name: a row of their months
+// on core's people.
+export interface MonthRow extends Sheet {
+  // The month and its circle, `YYYY-MM/<circle>`, a row's key and what
+  // the submit and approve forms send.
+  id: string
+  approver_name: string | null
+}
+
+// A person's months as the acting member sees them: whether they are
+// that person, who submits, or someone else, who may approve.
+export interface Months {
+  months: MonthRow[]
+  own: boolean
+  acting: boolean
 }
 
 // An entry's page: the entry, and its member's month.

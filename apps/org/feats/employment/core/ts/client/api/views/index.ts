@@ -4,6 +4,7 @@ import { terms, type Employment, type Worker } from '../../../shared/models/work
 // Its components, each fetched only by a route that draws it.
 const Contract = lazy(() => import('../../components/Contract.svelte'))
 const Hire = lazy(() => import('../../components/Hire.svelte'))
+const Panels = lazy(() => import('../../components/Panels.svelte'))
 
 const tone = (w: Worker): Tone => (w.employed ? 'positive' : 'neutral')
 const standing = (w: Worker) => (w.employed ? 'worker' : 'former worker')
@@ -16,7 +17,8 @@ type Row = Partial<Pick<Worker, 'job' | 'start' | 'until' | 'hours' | 'employed'
 // employment, member or not, a chip to filter and group by, with their
 // job and contract; the people collection's New form, a hire with the
 // worker's first device; and on a person's page their contract, a panel
-// of their overview, and the Work tab the grafts joining employment fill.
+// of their overview, and the Work tab the grafts joining employment fill,
+// with the panels plugins fill (`panels`).
 export const app: App = {
   name: 'employment',
   extends: {
@@ -55,7 +57,7 @@ export const app: App = {
                 ...(w.hired !== w.start ? [{ at: w.hired, text: 'hire recorded' }] : []),
               ]
             : [],
-        blocks: [Contract],
+        blocks: [Contract, { tab: 'work', block: Panels }],
       },
     },
   },

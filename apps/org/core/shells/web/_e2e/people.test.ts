@@ -113,8 +113,17 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   assert.match(reason(forHer), /the actor may not log time for another member: only their own/)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))
   assert.match(reason(assembly), /the member may not sit in ag: its seats are its active members'/)
+  // Her Work tab draws her months, timesheet's, by the timesheet-employment
+  // plugin's plug: a row of its table for each circle's month, and her own
+  // open months offered to submit.
   const shown = await shell.page('/people/ines@lanterne.example?tab=work', ines)
-  assert.ok(shown.text.includes('Timesheets') && shown.text.includes('2026-10'), 'her page lists her months')
+  const rows = [...shown.text.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
+  const months = await all<{ month: string; circle: string; state: string; entries: number }>('SELECT month, circle, state, entries FROM timesheet.sheet WHERE member = $1', [ines])
+  assert.ok(months.some((m) => m.month === '2026-10' && m.circle === 'web'), 'she holds Web\'s October')
+  for (const m of months) {
+    assert.ok(rows.some((r) => r.includes(` ${m.month} `) && r.includes(` ${m.circle} `) && r.includes(` ${m.state} `)), `her page lists her ${m.month} in ${m.circle}, ${m.state}`)
+  }
+  assert.ok(shown.text.includes('data-write="submit"'), 'her own open months are offered to submit')
 })
 
 test('Inès, employed and no member, keeps her profile and devices, logs her time and claims an expense by her rights, beside her seat in Web; Paul, gone, holds an employee\'s no longer', async () => {

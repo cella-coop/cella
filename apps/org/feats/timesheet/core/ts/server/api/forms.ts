@@ -23,6 +23,16 @@ export const log = (form: Form, member: string): Log => ({
   circle: form.get('circle') || undefined,
 })
 
+// The month a person's page acts on, as a row of their months keys it:
+// its month and its circle, `YYYY-MM/<circle>`.
+export function month(form: Form, person: string | undefined): Period {
+  const named = /^(\d{4}-\d{2})\/(.+)$/.exec(form.get('month'))
+  if (!person || !named) {
+    throw new Error('a timesheet is a person’s month in a circle, YYYY-MM/<circle>')
+  }
+  return { member: person, month: named[1], circle: named[2] }
+}
+
 // The period an entry's page acts on: its member's month in its circle.
 export async function period(db: Db, entry: string | undefined): Promise<Period> {
   const { rows } = await db.query<Period>(

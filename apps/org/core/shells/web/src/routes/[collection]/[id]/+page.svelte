@@ -96,7 +96,7 @@
     // The owner's record as the page draws it, intended or read.
     const item = record.shown(part(data), data.item)
     // Each extension's data as the page draws it, intended or read.
-    const added = extensions(data.name).map((e) => ({ page: e.extension.page ?? {}, data: record.shown(part(data, e.slice), (data.added as Record<string, unknown>)[e.slice]) }))
+    const added = extensions(data.name).map((e) => ({ slice: e.slice, page: e.extension.page ?? {}, data: record.shown(part(data, e.slice), (data.added as Record<string, unknown>)[e.slice]) }))
     const all = <T,>(own: ((d: any) => T[]) | undefined, pick: (p: (typeof added)[number]['page']) => ((d: any) => T[]) | undefined) => [
       ...(own?.(item) ?? []),
       ...added.flatMap((a) => pick(a.page)?.(a.data) ?? []),
@@ -160,6 +160,10 @@
       mounted,
       page,
       item,
+      // Each slice's own part of the record as drawn, by its name, which a
+      // block hands the plugs of a socket it draws, each its owner's
+      // (architecture.md, "How a plugin acts").
+      parts: (slice: string): unknown => added.find((a) => a.slice === slice)?.data,
       // Whether a write it predicts is under way on any part of the record
       // drawn, asked by `data`'s own parts: never by the query's current
       // read, which a client-side jump moves to the next record before
@@ -316,7 +320,7 @@
              is never handed another kind's data while the page moves on. -->
         {#key data.name}
           {#each v.blocks as b}
-            <b.block data={b.data} id={data.id} embeds={v.embeds} viewer={data.viewer} />
+            <b.block data={b.data} id={data.id} embeds={v.embeds} viewer={data.viewer} parts={v.parts} />
           {/each}
         {/key}
       </Detail>

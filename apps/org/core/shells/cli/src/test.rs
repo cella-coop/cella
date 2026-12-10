@@ -562,7 +562,7 @@ fn reached<'a>(
     chosen: Vec<&'a (String, PathBuf)>,
 ) -> Result<Vec<&'a (String, PathBuf)>> {
     let files = reach::diff(&repo.root, rev)?;
-    let mut trees: BTreeMap<PathBuf, reach::Tree> = BTreeMap::new();
+    let mut trees: BTreeMap<PathBuf, (reach::Tree, reach::Shell)> = BTreeMap::new();
     // The app a scenario sits in, `<app>/core/shells/web/_e2e/<name>.test.ts`.
     let app = |file: &Path| file.ancestors().nth(5).unwrap_or(&repo.root).to_path_buf();
     let mut suite = reach::Suite::new();
@@ -570,17 +570,17 @@ fn reached<'a>(
         let app = app(file);
         let tree = trees
             .entry(app.clone())
-            .or_insert_with(|| reach::tree(&app));
+            .or_insert_with(|| (reach::tree(&app), reach::shell(&app)));
         suite.insert(
             reach::rel(&repo.root, file),
-            reach::scenario(&repo.root, file, tree)?,
+            reach::scenario(&repo.root, file, &tree.0, &tree.1)?,
         );
     }
     let mut kept = Vec::new();
     let mut left = 0;
     for pair in chosen {
         let (name, file) = pair;
-        let tree = &trees[&app(file)];
+        let tree = &trees[&app(file)].0;
         match reach::reaches(&files, &reach::rel(&repo.root, file), &suite, tree) {
             Ok(why) => {
                 println!("{:<22} {why}", format!("reached e2e/{name}"));

@@ -3637,9 +3637,17 @@ file anywhere else fails `cella test`:
   slices whose packages it imports, itself or through the helpers beside
   it in `_e2e/`, and those a line `// covers: <slice> …` in its file
   names; `// covers: all` reaches every slice, as `denial` reads every
-  slice's tables, and so does an import of the shell's source, whose
-  registry holds them all, while `// covers: core` names the core's
-  alone. A scenario that drives the shell, by a browser or through its
+  slice's tables, while `// covers: core` names the core's alone. An
+  import of the shell's source reaches what the scenario calls there:
+  the registry's `reacting`, the slices the scenario reaches and every
+  slice whose `on` hooks a command of theirs, or of those hooks' own
+  feats, as the installed slices declare them; `source`, `linking`,
+  `queried` and the import feat's `imported`, the slice owning the
+  collection, the slice, or the slice reading the kind its call names by
+  a literal; a type, none. A scenario that takes the registry's whole
+  list of slices, names one by a value no literal spells, or calls
+  anything else of the shell's source still reaches every slice, and
+  `cella test e2e --since` says which line made it so. A scenario that drives the shell, by a browser or through its
   server, names in its `covers` line the slices whose pages and calls it
   drives, since its imports do not say; the feat check refuses a `covers`
   line naming a slice the tree lacks, and a scenario driving the shell

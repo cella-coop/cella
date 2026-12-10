@@ -1,8 +1,17 @@
 //! Which e2e scenarios a diff reaches (`cella test e2e --since REV`). A
 //! scenario reaches the slices whose packages it imports, itself or through
 //! the helpers beside it in `_e2e/`, and those its line `// covers: <slice>
-//! …` names; `// covers: all`, or an import of the shell's source, whose
-//! registry holds every slice, reaches them all. A diff reaches a scenario
+//! …` names; `// covers: all` reaches them all. An import of the shell's
+//! source reaches what the scenario calls there ([`CALLS`]): the
+//! registry's `reacting`, the slices it reaches and every slice whose `on`
+//! hooks a command of theirs, or of those hooks' own feats, as the
+//! installed slices declare them ([`shell`]); `source`, `linking`,
+//! `queried` and `imported`, the slice owning the collection, the slice,
+//! or the slice reading the import's kind its call names by a literal; a
+//! type, none. One that takes the registry's whole list of slices, passes
+//! one of those a value no literal spells, or calls anything else of the
+//! shell's source reaches every slice, its reason naming the line that made
+//! it so. A diff reaches a scenario
 //! where a slice it touches shares a feat with one the scenario reaches,
 //! or where it changes the scenario's own file or a helper the scenario
 //! imports, directly or through other helpers; another scenario's file, or
@@ -99,12 +108,561 @@ pub struct Scenario {
 /// repository's root.
 pub type Suite = BTreeMap<String, Scenario>;
 
+/// What the installed slices of an app declare that a scenario's calls into
+/// the shell's source name, read from each slice's TypeScript.
+#[derive(Debug, Default, PartialEq)]
+pub struct Shell {
+    /// Each collection's owner, by the collection's name.
+    pub collections: BTreeMap<String, String>,
+    /// Each import kind's reader, by the kind.
+    pub kinds: BTreeMap<String, String>,
+    /// The commands each slice's `on` hooks, by the slice's name.
+    pub hooks: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// What the slices of the app at `app` declare: the keys of each one's
+/// `collections`, `imports` (but a collection's of that name) and `on`, a
+/// command's `<slice>:<noun>:<verb>`.
+pub fn shell(app: &Path) -> Shell {
+    let mut dirs = BTreeMap::new();
+    packages(app, &mut dirs);
+    let mut out = Shell::default();
+    for (slice, dir) in dirs {
+        let mut files = Vec::new();
+        sources(&dir, &mut files);
+        for file in files {
+            let Ok(text) = fs::read_to_string(&file) else {
+                continue;
+            };
+            let held = blocks(&text, "collections");
+            let within: Vec<(usize, usize)> = held
+                .iter()
+                .chain(&blocks(&text, "extends"))
+                .map(|b| (b.0, b.1))
+                .collect();
+            for (_, _, keys) in held {
+                for k in keys {
+                    out.collections.entry(k).or_insert_with(|| slice.clone());
+                }
+            }
+            for (at, _, keys) in blocks(&text, "imports") {
+                if within.iter().any(|&(s, e)| s < at && at < e) {
+                    continue;
+                }
+                for k in keys {
+                    out.kinds.entry(k).or_insert_with(|| slice.clone());
+                }
+            }
+            for (_, _, keys) in blocks(&text, "on") {
+                for k in keys.into_iter().filter(|k| k.matches(':').count() == 2) {
+                    out.hooks.entry(slice.clone()).or_default().insert(k);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Each slice's package directory, by its name, as [`tree`] finds them.
+fn packages(dir: &Path, out: &mut BTreeMap<String, std::path::PathBuf>) {
+    for (name, path) in entries(&dir.join("feats")) {
+        if !path.join("feat.toml").exists() {
+            continue;
+        }
+        packages(&path, out);
+        out.insert(name, path);
+    }
+    for (name, path) in entries(&dir.join("grafts"))
+        .into_iter()
+        .chain(entries(&dir.join("plugins")))
+    {
+        out.insert(name, path);
+    }
+}
+
+/// A package's own TypeScript: its tests, its SQL, what it builds and the
+/// slices nested in it aside.
+fn sources(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(read) = fs::read_dir(dir) else {
+        return;
+    };
+    for e in read.flatten() {
+        let path = e.path();
+        let name = e.file_name().to_string_lossy().into_owned();
+        if path.is_dir() {
+            let skip = [
+                "node_modules",
+                "_tests",
+                "sql",
+                "dist",
+                "feats",
+                "grafts",
+                "plugins",
+            ];
+            if !skip.contains(&name.as_str()) && !name.starts_with('.') {
+                sources(&path, out);
+            }
+        } else if name.ends_with(".ts") && !name.ends_with(".d.ts") {
+            out.push(path);
+        }
+    }
+}
+
+fn ident(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_' || c == b'$'
+}
+
+/// Where the string literal opening at `at` closes.
+fn closing(b: &[u8], at: usize) -> usize {
+    let q = b[at];
+    let mut i = at + 1;
+    while i < b.len() && b[i] != q {
+        i += if b[i] == b'\\' { 2 } else { 1 };
+    }
+    i.min(b.len().saturating_sub(1))
+}
+
+/// Where the bracket opening at `at` closes, strings and line comments
+/// skipped.
+fn matching(b: &[u8], at: usize) -> usize {
+    let mut depth = 0;
+    let mut i = at;
+    while i < b.len() {
+        match b[i] {
+            b'\'' | b'"' | b'`' => i = closing(b, i),
+            b'/' if b.get(i + 1) == Some(&b'/') => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'{' | b'(' | b'[' => depth += 1,
+            b'}' | b')' | b']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    b.len()
+}
+
+/// The first non-blank byte from `at`.
+fn next(b: &[u8], mut at: usize) -> Option<u8> {
+    while at < b.len() && b[at].is_ascii_whitespace() {
+        at += 1;
+    }
+    b.get(at).copied()
+}
+
+/// Each object literal `field: { … }` in `text`, by where it starts and
+/// ends, with its own keys: a name or a string before a `:`, or a name
+/// alone, as `{ invoices }` holds it.
+fn blocks(text: &str, field: &str) -> Vec<(usize, usize, Vec<String>)> {
+    let b = text.as_bytes();
+    let lead = format!("{field}: {{");
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(at) = text[from..].find(&lead) {
+        let start = from + at;
+        from = start + lead.len();
+        if start > 0 && (ident(b[start - 1]) || b[start - 1] == b'.') {
+            continue;
+        }
+        let open = from - 1;
+        let end = matching(b, open);
+        let mut keys = Vec::new();
+        let mut i = open + 1;
+        let mut expect = true;
+        while i < end {
+            let c = b[i];
+            if c.is_ascii_whitespace() {
+                i += 1;
+                continue;
+            }
+            if c == b'/' && b.get(i + 1) == Some(&b'/') {
+                while i < end && b[i] != b'\n' {
+                    i += 1;
+                }
+                continue;
+            }
+            match c {
+                b',' => {
+                    expect = true;
+                    i += 1;
+                }
+                b'\'' | b'"' => {
+                    let close = closing(b, i);
+                    if expect && next(b, close + 1) == Some(b':') {
+                        keys.push(text[i + 1..close].to_owned());
+                    }
+                    expect = false;
+                    i = close + 1;
+                }
+                b'{' | b'(' | b'[' | b'`' => {
+                    expect = false;
+                    i = if c == b'`' {
+                        closing(b, i)
+                    } else {
+                        matching(b, i)
+                    } + 1;
+                }
+                c if ident(c) => {
+                    let mut e = i;
+                    while e < end && ident(b[e]) {
+                        e += 1;
+                    }
+                    if expect && matches!(next(b, e), Some(b':' | b',' | b'}')) {
+                        keys.push(text[i..e].to_owned());
+                    }
+                    expect = false;
+                    i = e;
+                }
+                _ => {
+                    expect = false;
+                    i += 1;
+                }
+            }
+        }
+        out.push((start, end, keys));
+    }
+    out
+}
+
+/// The calls of the shell's source a scenario's reach reads, each by the
+/// module it is exported from and the argument its call names its slice
+/// by; any other name of the shell's source reaches every slice.
+pub const CALLS: [(&str, &str, Arg); 5] = [
+    ("lib/server/slices.ts", "reacting", Arg::Reacting),
+    ("lib/server/slices.ts", "source", Arg::Collection(0)),
+    ("lib/server/slices.ts", "queried", Arg::Slice(0)),
+    ("lib/server/calls.ts", "linking", Arg::Collection(1)),
+    ("lib/server/feats/import.ts", "imported", Arg::Kind(1)),
+];
+
+/// What a call of the shell's source reaches, by the argument naming it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Arg {
+    /// The slices the scenario reaches and those hooking their commands.
+    Reacting,
+    /// The owner of the collection the argument at this place names.
+    Collection(usize),
+    /// The slice the argument at this place names.
+    Slice(usize),
+    /// The reader of the import kind the argument at this place names.
+    Kind(usize),
+}
+
+/// The names an import binds, each as exported and as bound, a type's left
+/// out: `None` where it binds the module whole, by a default, a namespace
+/// or no name at all.
+type Bound = Option<Vec<(String, String)>>;
+
+/// Each module a file imports, with the names it binds and where they
+/// stand.
+fn imports(text: &str) -> Vec<(String, Bound, (usize, usize))> {
+    let mut out = Vec::new();
+    for lead in [
+        "from '",
+        "from \"",
+        "import '",
+        "import \"",
+        "import('",
+        "import(\"",
+    ] {
+        let close = lead.chars().last().unwrap_or('\'');
+        let mut from = 0;
+        while let Some(at) = text[from..].find(lead) {
+            let at = from + at;
+            from = at + lead.len();
+            let Some(end) = text[from..].find(close) else {
+                continue;
+            };
+            let spec = text[from..from + end].to_owned();
+            let (names, span) = if lead.starts_with("from") {
+                clause(text, at)
+            } else if lead.starts_with("import(") {
+                destructured(text, at)
+            } else {
+                (None, (at, at))
+            };
+            out.push((spec, names, span));
+        }
+    }
+    out
+}
+
+/// The names a static import binds, from its `import` to its `from` at
+/// `at`, and where they stand.
+fn clause(text: &str, at: usize) -> (Bound, (usize, usize)) {
+    let b = text.as_bytes();
+    let mut start = None;
+    let mut i = at;
+    while let Some(found) = text[..i].rfind("import") {
+        let before = found == 0 || !ident(b[found - 1]);
+        let after = b.get(found + 6).is_some_and(|c| !ident(*c));
+        if before && after {
+            start = Some(found + 6);
+            break;
+        }
+        i = found;
+    }
+    let Some(start) = start else {
+        return (None, (at, at));
+    };
+    let words = text[start..at].trim();
+    let span = (start, at);
+    if let Some(rest) = words.strip_prefix("type ")
+        && rest.trim_start().starts_with('{')
+    {
+        return (Some(Vec::new()), span);
+    }
+    match words.strip_prefix('{').and_then(|w| w.strip_suffix('}')) {
+        Some(inner) => (Some(bound(inner, " as ")), span),
+        None => (None, span),
+    }
+}
+
+/// The names `const { … } = await import(…)` binds, the `import(` at `at`.
+fn destructured(text: &str, at: usize) -> (Bound, (usize, usize)) {
+    let before = text[..at].trim_end();
+    let before = before.strip_suffix("await").unwrap_or(before).trim_end();
+    let Some(before) = before.strip_suffix('=') else {
+        return (None, (at, at));
+    };
+    let before = before.trim_end();
+    let Some(inner) = before.strip_suffix('}') else {
+        return (None, (at, at));
+    };
+    let Some(open) = inner.rfind('{') else {
+        return (None, (at, at));
+    };
+    (Some(bound(&inner[open + 1..], ":")), (open, at))
+}
+
+/// Each `name` or `name <by> local` of a list, a `type` one left out.
+fn bound(inner: &str, by: &str) -> Vec<(String, String)> {
+    inner
+        .split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty() && !n.starts_with("type "))
+        .map(|n| match n.split_once(by) {
+            Some((name, local)) => (name.trim().to_owned(), local.trim().to_owned()),
+            None => (n.to_owned(), n.to_owned()),
+        })
+        .collect()
+}
+
+/// Where `text`'s string literals and comments stand, a template's
+/// substitutions with them.
+fn quoted(text: &str) -> Vec<(usize, usize)> {
+    let b = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        let end = match (b[i], b.get(i + 1)) {
+            (b'\'' | b'"' | b'`', _) => closing(b, i) + 1,
+            (b'/', Some(b'/')) => text[i..].find('\n').map_or(b.len(), |n| i + n),
+            (b'/', Some(b'*')) => text[i + 2..].find("*/").map_or(b.len(), |n| i + n + 4),
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        out.push((i, end));
+        i = end;
+    }
+    out
+}
+
+/// The arguments of each call of `local` in `text`, outside `skip`, the
+/// spans of the imports binding it, the strings and the comments; `Err` the
+/// line of a use that is not a call.
+fn calls(
+    text: &str,
+    local: &str,
+    skip: &[(usize, usize)],
+) -> std::result::Result<Vec<(usize, Vec<String>)>, usize> {
+    let b = text.as_bytes();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(at) = text[from..].find(local) {
+        let at = from + at;
+        let end = at + local.len();
+        from = end;
+        if (at > 0 && (ident(b[at - 1]) || b[at - 1] == b'.'))
+            || b.get(end).is_some_and(|c| ident(*c))
+            || skip.iter().any(|&(s, e)| s <= at && at < e)
+        {
+            continue;
+        }
+        let line = text[..at].matches('\n').count() + 1;
+        let mut i = end;
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        // A key of an object literal, not the name bound.
+        if b.get(i) == Some(&b':') && b.get(i + 1) != Some(&b':') {
+            continue;
+        }
+        if b.get(i) != Some(&b'(') {
+            return Err(line);
+        }
+        let close = matching(b, i);
+        out.push((line, arguments(&text[i + 1..close.min(b.len())])));
+    }
+    Ok(out)
+}
+
+/// A call's arguments, split at its own commas.
+fn arguments(inner: &str) -> Vec<String> {
+    let b = inner.as_bytes();
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'\'' | b'"' | b'`' => i = closing(b, i),
+            b'{' | b'(' | b'[' => i = matching(b, i),
+            b',' => {
+                out.push(inner[start..i].trim().to_owned());
+                start = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    let last = inner[start..].trim();
+    if !last.is_empty() {
+        out.push(last.to_owned());
+    }
+    out
+}
+
+/// The text a string literal holds, where `arg` is one with no
+/// substitution.
+fn literal(arg: &str) -> Option<&str> {
+    let q = arg.chars().next()?;
+    if !['\'', '"', '`'].contains(&q) || arg.len() < 2 || !arg.ends_with(q) {
+        return None;
+    }
+    let inner = &arg[1..arg.len() - 1];
+    (!inner.contains(q) && !inner.contains("${")).then_some(inner)
+}
+
+/// What a file's imports of the shell's source reach: the slices its calls
+/// name, whether it calls `reacting`, or every slice and why.
+#[derive(Debug, Default, PartialEq)]
+struct Through {
+    slices: BTreeSet<String>,
+    reacting: bool,
+    all: Option<String>,
+}
+
+/// What `text`, the file `name`, reaches through the shell's source.
+fn through(text: &str, name: &str, tree: &Tree, shell: &Shell) -> Through {
+    let mut out = Through::default();
+    let imported = imports(text);
+    let skip: Vec<(usize, usize)> = imported.iter().map(|i| i.2).chain(quoted(text)).collect();
+    for (spec, names, _) in &imported {
+        if !(spec.starts_with("../") || spec.starts_with('#')) {
+            continue;
+        }
+        let Some(names) = names else {
+            out.all
+                .get_or_insert_with(|| format!("{name} imports the shell's {spec} whole"));
+            continue;
+        };
+        for (export, local) in names {
+            let Some(&(_, _, arg)) = CALLS
+                .iter()
+                .find(|(m, n, _)| spec.ends_with(m) && n == export)
+            else {
+                out.all.get_or_insert_with(|| {
+                    format!("{name} imports {export} from the shell's {spec}")
+                });
+                continue;
+            };
+            let found = match calls(text, local, &skip) {
+                Ok(found) => found,
+                Err(line) => {
+                    out.all.get_or_insert_with(|| {
+                        format!("{name}:{line} takes the shell's {export} as a value")
+                    });
+                    continue;
+                }
+            };
+            let place = match arg {
+                Arg::Reacting => {
+                    out.reacting = true;
+                    continue;
+                }
+                Arg::Collection(n) | Arg::Slice(n) | Arg::Kind(n) => n,
+            };
+            for (line, args) in found {
+                let Some(value) = args.get(place).and_then(|a| literal(a)) else {
+                    out.all.get_or_insert_with(|| {
+                        format!(
+                            "{name}:{line} passes the shell's {export} a value no literal spells"
+                        )
+                    });
+                    continue;
+                };
+                // A name no slice declares is core's, which every diff
+                // outside a slice reaches.
+                let slice = match arg {
+                    Arg::Collection(_) => shell.collections.get(value).cloned(),
+                    Arg::Kind(_) => {
+                        if tree.contains_key("import") {
+                            out.slices.insert("import".to_owned());
+                        }
+                        shell.kinds.get(value).cloned()
+                    }
+                    _ => tree.contains_key(value).then(|| value.to_owned()),
+                };
+                out.slices.extend(slice);
+            }
+        }
+    }
+    out
+}
+
+/// The slices `slices` reach once every write's reactions run: each slice
+/// whose `on` hooks a command of one of them, or of one of their feats,
+/// until none is added.
+fn reacting(slices: &mut BTreeSet<String>, tree: &Tree, shell: &Shell) {
+    loop {
+        let owners: BTreeSet<String> = slices
+            .iter()
+            .flat_map(|s| feats(s, tree).into_iter().chain([s.clone()]))
+            .collect();
+        let more: Vec<String> = shell
+            .hooks
+            .iter()
+            .filter(|(h, ops)| {
+                !slices.contains(*h)
+                    && ops
+                        .iter()
+                        .any(|op| owners.contains(op.split(':').next().unwrap_or(op)))
+            })
+            .map(|(h, _)| h.clone())
+            .collect();
+        if more.is_empty() {
+            return;
+        }
+        slices.extend(more);
+    }
+}
+
 /// What the scenario `file` reads and reaches, its helpers read from the
 /// directory it sits in, each path taken from `root`.
-pub fn scenario(root: &Path, file: &Path, tree: &Tree) -> Result<Scenario> {
+pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<Scenario> {
     let dir = file.parent().unwrap_or(Path::new("."));
     let mut slices = BTreeSet::new();
     let mut all = None;
+    let mut react = false;
     let mut seen = BTreeSet::new();
     let mut todo = vec![file.to_path_buf()];
     while let Some(next) = todo.pop() {
@@ -137,16 +695,24 @@ pub fn scenario(root: &Path, file: &Path, tree: &Tree) -> Result<Scenario> {
         for spec in specs(&text) {
             if let Some(helper) = spec.strip_prefix("./") {
                 todo.push(dir.join(helper));
-            } else if spec.starts_with("../") || spec.starts_with('#') {
-                all.get_or_insert_with(|| format!("it imports the shell's {spec}"));
             } else if let Some(slice) = package(&spec, tree) {
                 slices.insert(slice);
             }
+        }
+        let name = next.file_name().unwrap_or_default().to_string_lossy();
+        let shelled = through(&text, &name, tree, shell);
+        slices.extend(shelled.slices);
+        react |= shelled.reacting;
+        if let Some(why) = shelled.all {
+            all.get_or_insert(why);
         }
     }
     // Every file it reads, whatever it reaches, since a helper it imports
     // reaches it wherever the diff changes that helper.
     let reads = seen.iter().map(|p| rel(root, p)).collect();
+    if react {
+        reacting(&mut slices, tree, shell);
+    }
     let reach = match all {
         Some(why) => Reach::All(why),
         None => Reach::Slices(slices),
@@ -164,26 +730,7 @@ pub fn rel(root: &Path, file: &Path) -> String {
 
 /// Every module a file imports, statically or by `import()`.
 fn specs(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for lead in [
-        "from '",
-        "from \"",
-        "import '",
-        "import \"",
-        "import('",
-        "import(\"",
-    ] {
-        let close = lead.chars().last().unwrap_or('\'');
-        let mut rest = text;
-        while let Some(at) = rest.find(lead) {
-            rest = &rest[at + lead.len()..];
-            if let Some(end) = rest.find(close) {
-                out.push(rest[..end].to_owned());
-                rest = &rest[end..];
-            }
-        }
-    }
-    out
+    imports(text).into_iter().map(|(spec, _, _)| spec).collect()
 }
 
 /// The slice a workspace package is, by its name: `@cella/<app>-graft-<g>`
@@ -485,8 +1032,8 @@ pub fn reaches(
 #[cfg(test)]
 mod tests {
     use super::{
-        Part, Reach, Scenario, Suite, Tree, joined, package, parts, reaches, select, slice_reached,
-        specs, touched,
+        Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, package, parts,
+        reaches, reacting, select, slice_reached, specs, through, touched,
     };
     use std::collections::BTreeSet;
 
@@ -800,6 +1347,7 @@ mod tests {
             .expect("the org app");
         let root = app.join("../..").canonicalize().expect("the repository");
         let t = super::tree(&app);
+        let sh = super::shell(&app);
         let mut names: Vec<_> = std::fs::read_dir(app.join("core/shells/web/_e2e"))
             .expect("the org's _e2e")
             .flatten()
@@ -810,7 +1358,7 @@ mod tests {
         let s: Suite = names
             .iter()
             .map(|p| {
-                let Ok(scenario) = super::scenario(&root, p, &t) else {
+                let Ok(scenario) = super::scenario(&root, p, &t, &sh) else {
                     panic!("{}: no reach", p.display())
                 };
                 (super::rel(&root, p), scenario)
@@ -842,5 +1390,182 @@ mod tests {
             ran("apps/org/core/shells/web/_e2e/trace.ts").len(),
             names.len()
         );
+        // Through the shell's source: the slices each declares, a scenario
+        // calling `reacting` or a collection by a literal reaching what it
+        // names, one taking the whole list of slices every one.
+        assert_eq!(
+            sh.collections.get("contacts").map(String::as_str),
+            Some("contact")
+        );
+        assert_eq!(
+            sh.collections.get("meetings").map(String::as_str),
+            Some("meeting")
+        );
+        assert_eq!(
+            sh.kinds.get("contacts").map(String::as_str),
+            Some("contact")
+        );
+        assert_eq!(
+            sh.kinds.get("invoices").map(String::as_str),
+            Some("invoice-transaction")
+        );
+        assert!(!sh.kinds.contains_key("list"), "{:?}", sh.kinds);
+        assert!(sh.hooks["account-motion"].contains("motion:policy:adopt"));
+        assert!(sh.hooks["membership-motion"].contains("motion:motion:close"));
+        let at = |n: &str| &s[&format!("apps/org/core/shells/web/_e2e/{n}.test.ts")].reach;
+        for n in ["colour", "governance", "founding", "refs", "admission"] {
+            assert!(matches!(at(n), Reach::Slices(_)), "{n}: {:?}", at(n));
+        }
+        let Reach::Slices(colour) = at("colour") else {
+            unreachable!()
+        };
+        assert!(colour.contains("meeting"), "{colour:?}");
+        for n in ["reads", "lenses", "related", "reading", "analytics-shell"] {
+            assert!(matches!(at(n), Reach::All(_)), "{n}: {:?}", at(n));
+        }
+        assert!(!contact.contains(&"colour".to_owned()), "{contact:?}");
+        let all: Vec<_> = s
+            .iter()
+            .filter_map(|(n, sc)| match &sc.reach {
+                Reach::All(why) => Some(format!("{n}: {why}")),
+                Reach::Slices(_) => None,
+            })
+            .collect();
+        println!(
+            "{} of {} reach every slice:\n{}",
+            all.len(),
+            s.len(),
+            all.join("\n")
+        );
+        println!(
+            "contact reaches {} of {}: {contact:?}",
+            contact.len(),
+            s.len()
+        );
+    }
+
+    fn shell() -> Shell {
+        let mut sh = Shell::default();
+        sh.collections.insert("motions".into(), "motion".into());
+        sh.collections.insert("contacts".into(), "contact".into());
+        sh.kinds.insert("contacts".into(), "contact".into());
+        sh.hooks.insert(
+            "membership-motion".into(),
+            ["motion:motion:close".to_owned()].into(),
+        );
+        sh.hooks.insert(
+            "contact-invoice".into(),
+            ["membership:member:admit".to_owned()].into(),
+        );
+        sh
+    }
+
+    #[test]
+    fn a_slice_s_declarations_are_read_by_their_keys() {
+        let text = "export const slice = {\n  imports: { invoices },\n  on: {\n    'motion:motion:close': async (r, d) => carried((r as { motion: string }).motion, d),\n    // 'x:y:z': gone,\n    \"motion:policy:adopt\": adopted,\n  },\n  collections: {\n    imports: { list: listing, about: async () => ({ kinds: [] }) },\n    contacts,\n  },\n}\nconst rule = { on: { sql: 'c.on', notNull: true } }\n";
+        let keys =
+            |f: &str| -> Vec<Vec<String>> { blocks(text, f).into_iter().map(|b| b.2).collect() };
+        assert_eq!(
+            keys("on")[0],
+            ["motion:motion:close", "motion:policy:adopt"]
+        );
+        assert_eq!(keys("on")[1], ["sql", "notNull"]);
+        assert_eq!(keys("collections"), [["imports", "contacts"]]);
+        assert_eq!(keys("imports"), [vec!["invoices"], vec!["list", "about"]]);
+    }
+
+    #[test]
+    fn an_import_binds_its_names_a_type_none_and_a_module_whole_none_read() {
+        let text = "import { a, b as c, type T } from '#lib/x.ts'\nimport type { R } from '#lib/y.ts'\nimport * as m from '../src/z.ts'\nimport d from '../src/w.ts'\nconst { e, f: g } = await import('#lib/v.ts')\nconst h = await import('#lib/u.ts')\nimport { imported } from '../src/lib/server/feats/import.ts'\n";
+        let got: Vec<(String, Bound)> = imports(text).into_iter().map(|(s, n, _)| (s, n)).collect();
+        let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+        let find = |s: &str| got.iter().find(|g| g.0 == s).map(|g| g.1.clone()).expect(s);
+        assert_eq!(
+            find("#lib/x.ts"),
+            Some(vec![pair("a", "a"), pair("b", "c")])
+        );
+        assert_eq!(find("#lib/y.ts"), Some(vec![]));
+        assert_eq!(find("../src/z.ts"), None);
+        assert_eq!(find("../src/w.ts"), None);
+        assert_eq!(
+            find("#lib/v.ts"),
+            Some(vec![pair("e", "e"), pair("f", "g")])
+        );
+        assert_eq!(find("#lib/u.ts"), None);
+        assert_eq!(
+            find("../src/lib/server/feats/import.ts"),
+            Some(vec![pair("imported", "imported")])
+        );
+    }
+
+    /// Each call the shell's source offers reaches what its literal names;
+    /// a value, a use that is not a call, another name or a whole module
+    /// every slice, naming the line.
+    #[test]
+    fn a_scenario_reaches_what_it_calls_through_the_shell() {
+        let mut t = tree();
+        t.insert("import".into(), ["import".to_owned()].into());
+        let sh = shell();
+        let on = |text: &str| through(text, "x.test.ts", &t, &sh);
+        let set = |n: &[&str]| n.iter().map(|s| (*s).to_owned()).collect::<BTreeSet<_>>();
+        let src = "import { source, queried, reacting } from '../src/lib/server/slices.ts'\nimport type { Reader } from '#lib/server/calls.ts'\nimport { linking } from '#lib/server/calls.ts'\n";
+        let r = on(&format!(
+            "{src}test('the source of linking', () => {{\n  // source(name) is read here\n  read(source('contacts'), queried('membership-motion', 'q'))\n  linking(su, \"motions\", id)\n  write(reacting(deps))\n  source('mandates')\n}})\n"
+        ));
+        assert_eq!(r.all, None);
+        assert_eq!(r.slices, set(&["contact", "membership-motion", "motion"]));
+        assert!(r.reacting);
+        let i = on(
+            "import { imported } from '../src/lib/server/feats/import.ts'\nawait imported(as(x), 'contacts', 'c.csv', bytes, false)\n",
+        );
+        assert_eq!((i.slices, i.all), (set(&["contact", "import"]), None));
+        let why = |text: &str| on(text).all.unwrap_or_default();
+        assert_eq!(
+            why(
+                "import { source } from '#lib/server/slices.ts'\nconst rows = (name) => read(source(name))\n"
+            ),
+            "x.test.ts:2 passes the shell's source a value no literal spells"
+        );
+        assert_eq!(
+            why("import { source } from '#lib/server/slices.ts'\n\nconst s = source\n"),
+            "x.test.ts:3 takes the shell's source as a value"
+        );
+        assert_eq!(
+            why("import { slices, source } from '#lib/server/slices.ts'\n"),
+            "x.test.ts imports slices from the shell's #lib/server/slices.ts"
+        );
+        assert_eq!(
+            why("const { look } = await import('#lib/slices.ts')\n"),
+            "x.test.ts imports look from the shell's #lib/slices.ts"
+        );
+        assert_eq!(
+            why("const m = await import('#lib/slices.ts')\n"),
+            "x.test.ts imports the shell's #lib/slices.ts whole"
+        );
+        assert_eq!(
+            on("import type { Reader } from '#lib/server/calls.ts'\n"),
+            Default::default()
+        );
+    }
+
+    /// `reacting` reaches the slices whose `on` hooks a command of a slice
+    /// reached, or of their feats, and those hooking theirs in turn.
+    #[test]
+    fn reacting_reaches_the_slices_hooking_their_commands() {
+        let t = tree();
+        let sh = shell();
+        let mut s: BTreeSet<String> = ["motion".to_owned()].into();
+        reacting(&mut s, &t, &sh);
+        // membership-motion hooks motion's close, and joins membership,
+        // whose admission contact-invoice hooks here.
+        assert_eq!(
+            s,
+            ["motion", "membership-motion", "contact-invoice"]
+                .map(str::to_owned)
+                .into()
+        );
+        let mut c: BTreeSet<String> = ["contact".to_owned()].into();
+        reacting(&mut c, &t, &sh);
+        assert_eq!(c, ["contact".to_owned()].into());
     }
 }

@@ -4,7 +4,9 @@
 // for 2 November, which Yusuf, Web's lead, may not, nor one of Web's
 // once he disables Web's meetings by his own write; its members draw up
 // its agenda, reorder it and table the rate card, which Thomas, seated
-// elsewhere, may not; members mark themselves, Malik as secretary
+// elsewhere, may not; an item tables only a motion its member reads,
+// under its own title, so with open books set aside Yusuf may not table
+// Brand's, and Camille, seated in both, may; members mark themselves, Malik as secretary
 // records the others and may not record Thomas, who comes as a guest;
 // Malik holds it on its day, which fixes the agenda and who came, and
 // begins the minutes, a document opening on the meeting's card, which he
@@ -148,6 +150,38 @@ test('its members draw up the agenda, reorder it and table the rate card; Thomas
   assert.equal(removed.state, 'settled', removed.reason)
   const { text } = await shell.page(`/meetings/${meeting}?tab=agenda`, malik)
   assert.ok(text.includes('Raise the day rate for 2027') && text.includes('open until'), 'the page says where the tabled motion stands')
+})
+
+// Lanterne keeps open books, so every member reads every circle's
+// motions; with its mandate revoked for this test alone, each reads only
+// their own circles' and the assembly's. The write's transaction sees
+// every circle, so the graft's trigger judges the motion as its member
+// reads it, and the refusal names no title. A revoked mandate stays
+// revoked, so the test sets it aside and back with the triggers off, as
+// the currency scenario changes the books.
+test('an agenda item tables only a motion its member reads: Yusuf may not table Brand\'s, Camille, seated in both, may', async () => {
+  const at = 'coordination-2026-10-26'
+  const brands = 'Send all of Brand\'s print to one printer'
+  await su.query(`SET session_replication_role = replica; UPDATE circle.mandate SET revoked = '2026-01-01' WHERE policy = 'm-2021-001/81'; RESET session_replication_role`)
+  try {
+    const own = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-009', title: '', presenter: 'Yusuf', minutes: '10' }, yusuf)
+    assert.equal(own.state, 'settled', own.reason)
+    const brand = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: '', presenter: 'Yusuf', minutes: '10' }, yusuf)
+    assert.equal(brand.state, 'refused')
+    assert.equal(brand.reason, 'no motion m-2026-016 its member reads: table a motion of a circle they read')
+    const { text } = await shell.page(`/meetings/${at}?tab=agenda`, yusuf)
+    assert.ok(text.includes('Operations grants the working circles the approval of their bills'), 'his own circle\'s motion is on the agenda')
+    assert.ok(!text.includes(brands), 'and Brand\'s title is not, by his write or its refusal')
+    const camilles = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: '', presenter: 'Camille', minutes: '10' }, camille)
+    assert.equal(camilles.state, 'settled', camilles.reason)
+    const titled = await all<{ title: string }>(
+      `SELECT i.title FROM meeting_motion.tabled t JOIN meeting.item i ON i.id = t.item WHERE t.meeting = $1 AND t.circle = 'coordination' ORDER BY i.id`,
+      [at],
+    )
+    assert.deepEqual(titled.map((r) => r.title), ['Operations grants the working circles the approval of their bills', brands], 'under each motion\'s own title, in the meeting\'s circle')
+  } finally {
+    await su.query(`SET session_replication_role = replica; UPDATE circle.mandate SET revoked = NULL WHERE policy = 'm-2021-001/81'; RESET session_replication_role`)
+  }
 })
 
 test('members mark themselves; Malik, its secretary, records the others and may not record Thomas, who comes as a guest', async () => {

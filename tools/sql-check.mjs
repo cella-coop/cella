@@ -2899,6 +2899,47 @@ function shared(view, aud, names, selects, resolve, fail, found) {
   }
 }
 
+// The notary's functions that append to the log. A migration calls none
+// and writes no cella.log: it changes schemas outside the notary and is
+// never an entry. A slice's or a core library's function calls none
+// either, since only the app's write appends.
+const APPENDS = new Set(['cella.begin', 'cella.submit', 'cella.follow', 'cella.forgo'])
+const WRITES = new Set(['InsertStmt', 'UpdateStmt', 'DeleteStmt', 'MergeStmt', 'CopyStmt'])
+
+// What one tree appends: each call of the notary's appending functions
+// and each write of cella.log, a function's body aside, which runs when
+// it is called and is read on its own.
+export function appended(tree) {
+  const found = []
+  const visit = (node, key) => {
+    if (Array.isArray(node)) {
+      node.forEach((n) => visit(n, key))
+      return
+    }
+    if (!node || typeof node !== 'object' || key === 'CreateFunctionStmt') {
+      return
+    }
+    const f = key === 'FuncCall' ? strings(node.funcname).join('.') : null
+    if (APPENDS.has(f)) {
+      found.push(`calls ${f}`)
+    }
+    if (WRITES.has(key) && node.relation?.schemaname === 'cella' && node.relation.relname === 'log' && (key !== 'CopyStmt' || node.is_from)) {
+      found.push('writes cella.log')
+    }
+    for (const [k, v] of Object.entries(node)) {
+      visit(v, k)
+    }
+  }
+  visit(tree, null)
+  return found
+}
+
+// A DO block's body, read as PL/pgSQL statement by statement.
+function block(lib, b) {
+  const body = b.args?.find((a) => a.DefElem.defname === 'as')?.DefElem.arg?.String?.sval ?? ''
+  return plpgsql(lib, `CREATE FUNCTION pg_temp.block() RETURNS void LANGUAGE plpgsql AS $cella_block$${body}$cella_block$`)
+}
+
 // PL/pgSQL keeps its statements as text: each is parsed in the mode it
 // was written in. `fn` is one CREATE FUNCTION statement's text.
 function plpgsql(lib, fn) {
@@ -2967,7 +3008,17 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     const fns = []
     // And by its call signature, for what each overload reads (`readsIn`).
     const sigs = []
+    // A migration writes no log entry, in a statement or a DO block, the
+    // notary's own with every other.
+    const runs = [...appended(tree)]
     for (const { stmt, stmt_location: at = 0, stmt_len: len = 0 } of tree.stmts) {
+      if (stmt.DoStmt) {
+        try {
+          runs.push(...block(lib, stmt.DoStmt).flatMap(appended))
+        } catch (e) {
+          fail(`holds a DO block that does not parse: ${e.message}`)
+        }
+      }
       const fn = stmt.CreateFunctionStmt
       if (!fn) {
         continue
@@ -2976,13 +3027,15 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       const lang = opt('language')?.String?.sval
       const as = strings(opt('as')?.List?.items)[0]
       const before = bodies.length
+      const made = []
       if (lang === 'sql' && as) {
-        bodies.push(lib.parseSync(as))
+        made.push(lib.parseSync(as))
       } else if (lang === 'plpgsql') {
-        bodies.push(...plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()))
+        made.push(...plpgsql(lib, bytes.subarray(at, len ? at + len : undefined).toString()))
       } else if (lang !== 'sql') {
         fail(`${strings(fn.funcname).join('.')} is LANGUAGE ${lang}; a feat's SQL is sql or plpgsql`)
       }
+      bodies.push(...made)
       fns.push(...Array(bodies.length - fns.length).fill(strings(fn.funcname).join('.')))
       sigs.push(...Array(bodies.length - sigs.length).fill(signature(strings(fn.funcname).join('.'), fn.parameters)))
       // What it does with its first argument's money, which a fold's
@@ -2995,6 +3048,17 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
         line: bytes.subarray(0, at).toString().split('\n').length + (text.slice(0, Math.max(0, text.search(/\bCREATE\b/i))).match(/\n/g)?.length ?? 0),
         ...folded(lib.parseSync, [fn.sql_body, ...bodies.slice(before)], pl, fn.parameters?.[0]?.FunctionParameter?.name),
       })
+      // Only the app's write appends: a function of a slice's or a core
+      // library's SQL, in BEGIN ATOMIC or not, calls none of the notary's
+      // appending functions.
+      if (!privileged(o)) {
+        for (const what of [...made, fn.sql_body ?? []].flatMap(appended)) {
+          fail(`makes ${strings(fn.funcname).join('.')}, which ${what}: only the app's write appends to the log, by cella.begin and cella.submit through the notary`)
+        }
+      }
+    }
+    for (const what of runs) {
+      fail(`${what}: a migration writes no log entry; it changes schemas outside the notary, and data enters by the app's commands`)
     }
     for (const body of bodies) {
       inspect(body, o, s, known, fail, found)

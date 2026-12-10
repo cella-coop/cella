@@ -244,6 +244,9 @@ Only a slice's own commands write its data, each through the notary.**
   only its own schema ([writes stay home](#writes-stay-home)).
 - *enforced* (`writes`): every write is a command through the notary,
   and only the notary appends to the log.
+- *enforced* (`sql-check`): a migration writes no log entry: it changes
+  schemas outside the notary, and calls no function that appends, nor
+  writes the log ([migrations](#migrations)).
 - *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
   only the builder: no calls, free variables or imports
   ([rules, enforced twice](#rules-enforced-twice)).
@@ -5073,7 +5076,16 @@ every file by its id and its hash in `migration.applied`. A migration
 changes the schema and its registries, a superuser's act and no write,
 so it runs with `cella.unbound` set and the notary's trigger lets its
 rows through; every table it makes is registered as a state table as it
-is made. A migration's id is stable: its app, the feat or graft whose
+is made. It is never an entry: `cella check feats` refuses a migration,
+the notary's own with the slices' and core's, that calls a function
+appending to the log, `cella.begin`, `cella.submit`, `cella.follow` or
+`cella.forgo`, or that writes `cella.log`, in a statement or a `DO`
+block; and a slice's or a core library's function that calls one, since
+only the app's write appends (`tools/sql-check.mjs`, its negative test
+in `tools/_tests/powers.test.mjs`). SQL built at run time and run by
+`EXECUTE` is review's, as [writes stay home](#writes-stay-home) says.
+Data a coop holds enters by its commands, as the fixture's founding and
+every write after it do. A migration's id is stable: its app, the feat or graft whose
 SQL it is, and its file name, `org:membership/003-seats.sql`, or
 `org:core/notary/001-cella.sql` for a core, so a feat that moves in the
 tree keeps its ids, and an id names no folder below its slice, so it is

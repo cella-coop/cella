@@ -212,6 +212,8 @@ notary changes the same way: its
 version is its own, each new version ships its upgrade script, and a
 migration runs `ALTER EXTENSION cella UPDATE`, so its log, receipts and
 vault stay where they are ([the notary](../../apps/org/core/notary/index.md#build)).
+A migration writes no entry, so an upgrade leaves the log as it was, and
+it verifies after as before ([migrations](architecture.md#migrations)).
 
 To upgrade a scope:
 

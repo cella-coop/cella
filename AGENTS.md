@@ -235,9 +235,12 @@ notary.**
   type read as Postgres resolves it, whatever its spelling; naming no
   arguments at all, it names the sole function of that name, and
   Postgres itself refuses it where more than one overload exists.
-- *accepted*: migrations change schemas outside the notary, and are not
-  entries; erasure removes a personal value from the vault by the
-  person's right, and the entry stays.
+- *enforced* (`sql-check`; the vault at run time, `cella test e2e
+  personal-body`): migrations change schemas outside the notary, and are
+  not entries: no migration calls a function that appends to the log or
+  writes it ([migrations](_corpus/doc/architecture.md#migrations));
+  erasure removes a personal value from the vault by the person's right,
+  and the entry stays.
 
 #### Guards
 

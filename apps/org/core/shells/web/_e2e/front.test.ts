@@ -24,7 +24,10 @@
 // socket; a busy one still ends at its lifetime once its first member
 // signs in; a front killed outright, with its copies' servers or alone,
 // has its copies ended by the next; and a room's Share this copy link, its leases and its sessions hold
-// for every browser in it. Each member signs in and writes as
+// for every browser in it. It runs under a TMPDIR of 150 bytes, longer
+// than a Unix socket's path may hold, as a gates run's may be, and its
+// cluster and every copy's server still start, their sockets in the
+// cluster's own short directory. Each member signs in and writes as
 // `_e2e/probe.ts` does, with their TEST-ONLY device. What a host's
 // configuration holds, the front's unit, its limits and Postgres's rules
 // for it, is the module's check (nix/check.nix); a host running is
@@ -35,9 +38,10 @@
 import { after, before, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import pg from 'pg'
@@ -87,8 +91,19 @@ const free = () =>
 
 const url = (db: string) => `postgresql://postgres@/${db}?host=${encodeURIComponent(host.dir)}&port=5432`
 
+// A TMPDIR of 150 bytes, which the scenario and every process it starts
+// inherit, and the one it stands in for.
+const outer = process.env.TMPDIR
+const shallow = mkdtempSync(join(tmpdir(), 'cella-deep-'))
+const deep = join(shallow, 'd'.repeat(150 - shallow.length - 1))
+
 before(async () => {
+  mkdirSync(deep)
+  assert.equal(deep.length, 150)
+  process.env.TMPDIR = deep
+  assert.equal(tmpdir(), deep)
   host = await cluster()
+  assert.ok(!host.dir.startsWith(deep), 'the cluster made its directory under TMPDIR')
   env = { PGHOST: host.dir, PGPORT: '5432', PGUSER: 'postgres', PGDATABASE: 'postgres' }
   cella(['key', 'init', host.keys.notary])
   cella(['key', 'init', '--vault', host.keys.vault])
@@ -103,6 +118,9 @@ after(async () => {
   await stopFront()
   await su?.end()
   host?.stop()
+  if (outer === undefined) delete process.env.TMPDIR
+  else process.env.TMPDIR = outer
+  rmSync(shallow, { recursive: true, force: true })
 })
 
 const one = async (db: string, sql: string) => {

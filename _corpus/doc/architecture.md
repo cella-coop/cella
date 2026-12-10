@@ -135,8 +135,8 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`; circle's and person's packages laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
-| `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
+| `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
@@ -194,8 +194,10 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`feat-check`): a core feat, in `core/feats/`, uses only
   core's libs and the notary, never another core feat nor a core graft
   ([core grafts](#core-grafts)); a lib imports no feat.
-- *accepted* (`feat-check`): a core feat has a feat's anatomy and
-  layers.
+- *enforced* (`feat-check`): a core feat has a feat's anatomy and
+  layers: its package, and a core graft's, is laid out, each file but
+  its `_tests/` in its layer's folder and no `src/` ([laid
+  out](#laid-out)).
 - *proposed* (`feat-check`): only plugins and grafts name two feats.
 - *enforced* (`feat-check`): sockets and plugs name only core's types
   and their own feat's. A socket a feat's models declare is named for
@@ -2775,8 +2777,9 @@ slices alike. A core feat is a package in its core's `feats/`, its SQL
 beside it, and a core library one in `core/<lib>/`, the notary among
 them with its SQL. `tools/feat-check.mjs` refuses a core feat's package
 or a core library's depending on a core feat's or a core graft's, a core
-library's depending on a feat of its app, and a core graft's depending
-on a core feat it does not join (`tools/_tests/tree.test.mjs`);
+library's depending on a feat of its app, a core graft's depending on
+a core feat it does not join, and a core feat's or a core graft's
+package that is not laid out ([laid out](#laid-out)) (`tools/_tests/tree.test.mjs`);
 `tools/sql-check.mjs` refuses a core feat's SQL that names another core
 feat's schema, whatever its package depends on, and a core graft's that
 names a core feat it does not join (`tools/_tests/core.test.mjs`); and
@@ -4044,9 +4047,11 @@ timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth and transaction the nineteenth; of core's feats,
-circle and person are laid out, each in its package's `ts/`. Every
-other package keeps `src/<layer>/` until its own turn, and the checks
+returns the eighteenth and transaction the nineteenth. Every core feat
+and core graft is laid out, each in its package's `ts/`: blob,
+circle, field, person, policy and analytics, circle-person and
+circle-policy. Every other package keeps `src/<layer>/` until its own
+turn, and the checks
 read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
@@ -4064,9 +4069,11 @@ read either by the folder each path names.
 `cella check feats` refuses a laid-out package's file under `client/`,
 `server/` or `shared/` that sits in no layer's folder, a `src/` beside
 them, an import against the layers' direction, and an export whose
-target sits outside its key's folder (`tree.test.mjs`). Its schemas,
-migrations, package name and `_tests/` stay where they are; its SQL
-stays in `sql/`.
+target sits outside its key's folder (`tree.test.mjs`). A core feat's or
+a core graft's package is held laid out whatever it holds: its `src/`,
+and any file of it outside a layer's folder but its `_tests/`, is
+refused. Its schemas, migrations, package name and `_tests/` stay where
+they are; its SQL stays in `sql/`.
 
 ### Ports and drivers, laid out
 
@@ -4096,9 +4103,14 @@ contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
 returns the eighteenth and transaction the nineteenth; of core's feats,
-circle's handlers reach it through its `Circles` port and person's
+blob's handlers reach it through its `Blobs` port, circle's through its
+`Circles`, field's through its `Fields` and person's
 through its `People`, and a graft calls `seating`, `hold`, `entering`
-and `enrolling` bound to their pg drivers as it calls a write. Every
+and `enrolling` bound to their pg drivers as it calls a write;
+circle-policy's reach it through its `Mandates` port, and the motion
+feat calls `granting` and `revoking` so bound. Policy holds no handlers
+and analytics none: their statements sit in their pg drivers, called
+through their `./api`. Every
 other package's handlers keep their SQL until its turn.
 
 ### Client state

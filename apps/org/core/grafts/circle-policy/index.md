@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-01
+updated = 2026-12-10
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -76,6 +76,15 @@ and returns the same.
   and every mandate it revoked, the one ended or replaced first, which
   the motion feat submits.
 
+Its package, `ts/` (`@cella/org-graft-circle-policy`), is laid out as
+every feat's is ([laid
+out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+handlers reach the database only through its `Mandates` port,
+`server/ports/`, whose pg driver, `server/drivers/pg/mandate.ts`, calls
+the two functions and reads a mandate's policy for its page; its
+`./api` exports `granting` and `revoking` bound to that driver, so the
+motion feat calls them by name and never sees the port.
+
 ## Guards
 
 The motion feat attaches each to its own actions:
@@ -120,7 +129,7 @@ from their sequences.
 ## Shell
 
 A mandate's page reads as its policy's sentence (`sentences` in
-`@cella/org-policy`), its subtitle, and names the motion that adopted
+`@cella/org-policy/api`), its subtitle, and names the motion that adopted
 it, Adopted by, linking to the motion's page: the graft extends the
 circles' `mandates` collection with both, since the circles' own page
 knows no policy.

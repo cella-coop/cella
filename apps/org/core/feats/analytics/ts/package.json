@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./api": "./src/api/index.ts"
+    ".": "./shared/models/index.ts",
+    "./api": "./server/api/index.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.0-r.1"

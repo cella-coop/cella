@@ -31,7 +31,7 @@ import { anchor, canonical, createDoc, edits, outline } from '../../apps/org/cor
 import { fill } from '../../apps/org/feats/document/core/ts/shared/models/index.ts'
 import { embedding } from '../../apps/org/feats/document/core/ts/server/handlers/loro.ts'
 import { postgres as documentStore } from '../../apps/org/feats/document/core/ts/server/drivers/pg/documents.ts'
-import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/src/index.ts'
+import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/server/api/index.ts'
 import { fixture, signer } from '../../apps/org/core/sign/ts/src/index.ts'
 import { found } from '../../apps/org/grafts/membership-motion/ts/src/handlers/found.ts'
 import { snapshot, work } from './work.mjs'

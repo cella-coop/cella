@@ -1,5 +1,5 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
-import { leftBy } from '@cella/org-policy'
+import { leftBy } from '@cella/org-policy/api'
 import type { Motion, Detail, Effect, Given, Kind, Labelled, Procedure, Summary } from '../../../shared/models/motion.ts'
 import type { Message } from '../../../shared/models/thread.ts'
 

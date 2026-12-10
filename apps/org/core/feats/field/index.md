@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -15,7 +15,7 @@ the same way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-
 ## Types
 
 Core's field types, and no others: `text`, `number`, `money`, `date`
-and `ref` (`types`, `ts/src/models/field.ts`). A value is held as JSON,
+and `ref` (`types`, `ts/shared/models/field.ts`). A value is held as JSON,
 as its type says (`field.fits`):
 
 | Type | A value | Drawn as |
@@ -89,7 +89,11 @@ plugs no field socket, and, by `field.unfit(filled, record, circle)`,
 one the write did not make on that record in its circle, of a field not
 defined on the record's kind in its circle, or of a value not of its
 type. The handler reads the record's circle from its feat's holder
-(`cella.host`) and refuses a record there is not before it fills.
+(`cella.host`) and refuses a record there is not before it fills. Its
+handlers reach the database only through its port, `Fields`
+(`ts/server/ports/`), whose one driver is Postgres's
+(`ts/server/drivers/pg/fields.ts`), and its `./api` binds each write to
+it, so a caller never sees the port.
 
 ## Reads
 

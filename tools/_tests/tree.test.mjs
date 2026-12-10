@@ -197,6 +197,32 @@ test('a core library builds on no core feat, so none routes one core feat to ano
   assert.match(errors, /apps\/org\/core\/db\/ts: depends on apps\/org\/core\/feats\/policy\/ts, the core feat policy; a core library imports no feat/)
 })
 
+test('a core feat and a core graft are laid out as every feat is, holding no src/ and no file outside a layer', () => {
+  const laidCore = (extra) =>
+    tree({
+      files: {
+        'apps/org/core/feats/policy/ts/package.json': JSON.stringify({ name: '@t/policy', exports: { '.': './shared/models/index.ts' } }),
+        'apps/org/core/feats/policy/ts/shared/models/index.ts': "export type Kind = 'rule'\n",
+        'apps/org/core/feats/policy/ts/server/drivers/pg/policy.ts': "import type { Kind } from '../../../shared/models/index.ts'\n",
+        'apps/org/core/feats/policy/ts/_tests/policy.test.ts': "import type { Kind } from '../shared/models/index.ts'\n",
+        'apps/org/core/grafts/circle-policy/ts/package.json': JSON.stringify({ name: '@t/circle-policy' }),
+        'apps/org/core/grafts/circle-policy/ts/server/handlers/mandate.ts': 'export const granting = 1\n',
+        ...extra,
+      },
+    })
+  assert.equal(laidCore({}), '')
+  const errors = laidCore({
+    'apps/org/core/feats/policy/ts/src/index.ts': "export type Kind = 'rule'\n",
+    'apps/org/core/grafts/circle-policy/ts/src/handlers/index.ts': 'export const granting = 1\n',
+    'apps/org/core/feats/analytics/ts/package.json': JSON.stringify({ name: '@t/analytics' }),
+    'apps/org/core/feats/analytics/ts/report.ts': 'export const MAX_ROWS = 1\n',
+  })
+  assert.match(errors, /apps\/org\/core\/feats\/policy\/ts\/src: a core feat is laid out as every feat is, its code in client, server, shared, each file in its layer, and no src\//)
+  assert.match(errors, /apps\/org\/core\/grafts\/circle-policy\/ts\/src: a core graft is laid out as every feat is/)
+  assert.match(errors, /apps\/org\/core\/feats\/analytics\/ts\/report\.ts: sits in no layer/)
+  assert.doesNotMatch(errors, /policy\/ts\/src\/index\.ts: sits in no layer/)
+})
+
 test('a core graft builds on no core feat it does not join', () => {
   const errors = core({}, ['circle', 'policy', 'ledger'])
   assert.match(errors, /apps\/org\/core\/grafts\/circle-policy\/ts: depends on apps\/org\/core\/feats\/ledger\/ts, the core feat ledger; core graft circle-policy joins no ledger/)
@@ -552,17 +578,18 @@ test('a feat\'s root export is no contract a graft may import', () => {
 
 test('a core graft imports only the contracts of the core feats it joins, a library-shaped one\'s `.`', () => {
   const files = (imports) => ({
-    'apps/org/core/feats/circle/ts/package.json': JSON.stringify({ name: '@t/circle', exports: { './models': './src/models/index.ts', './app': './src/app/index.ts' } }),
-    'apps/org/core/feats/policy/ts/package.json': JSON.stringify({ name: '@t/policy', exports: { '.': './src/index.ts' } }),
+    'apps/org/core/feats/circle/ts/package.json': JSON.stringify({ name: '@t/circle', exports: { './models': './shared/models/index.ts', './app': './client/api/views/index.ts' } }),
+    'apps/org/core/feats/circle/ts/shared/models/index.ts': '',
+    'apps/org/core/feats/policy/ts/package.json': JSON.stringify({ name: '@t/policy', exports: { '.': './shared/models/index.ts', './api': './server/api/index.ts' } }),
+    'apps/org/core/feats/policy/ts/shared/models/index.ts': '',
     'apps/org/core/grafts/circle-policy/ts/package.json': JSON.stringify({ name: '@t/circle-policy', dependencies: { '@t/circle': 'workspace:*', '@t/policy': 'workspace:*' } }),
-    'apps/org/core/grafts/circle-policy/ts/src/drivers/mandate.ts': imports,
+    'apps/org/core/grafts/circle-policy/ts/server/drivers/pg/mandate.ts': imports,
   })
-  assert.equal(tree({ files: files("import { c } from '@t/circle/models'\nimport { p } from '@t/policy'\n") }), '')
-  const errors = tree({ files: files("import { c } from '@t/circle'\nimport { p } from '@t/policy/src/index.ts'\n") })
-  assert.match(errors, /circle-policy\/ts\/src\/drivers\/mandate\.ts: imports @t\/circle, past the contract of @t\/circle; .* here \.\/models/)
-  assert.match(errors, /circle-policy\/ts\/src\/drivers\/mandate\.ts: imports @t\/policy\/src\/index\.ts, past the contract of @t\/policy; .* here \./)
+  assert.equal(tree({ files: files("import { c } from '@t/circle/models'\nimport { p } from '@t/policy'\nimport { s } from '@t/policy/api'\n") }), '')
+  const errors = tree({ files: files("import { c } from '@t/circle'\nimport { p } from '@t/policy/shared/models/index.ts'\n") })
+  assert.match(errors, /circle-policy\/ts\/server\/drivers\/pg\/mandate\.ts: imports @t\/circle, past the contract of @t\/circle; .* here \.\/models/)
+  assert.match(errors, /circle-policy\/ts\/server\/drivers\/pg\/mandate\.ts: imports @t\/policy\/shared\/models\/index\.ts, past the contract of @t\/policy; .* here \./)
 })
-
 test('a conditional `#` import is resolved through every target it names', () => {
   const conditional = { '#motion': { types: './src/types.ts', default: '@t/motion/app' } }
   const errors = tree({

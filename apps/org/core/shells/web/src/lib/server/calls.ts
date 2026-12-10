@@ -1,5 +1,5 @@
 import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Source } from '@cella/org-db'
-import { scoped } from '@cella/org-analytics'
+import { scoped } from '@cella/org-analytics/api'
 import { anchor, declared, fields, grouping, itemised, items as known, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'

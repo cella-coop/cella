@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-01
+updated = 2026-12-10
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -153,7 +153,17 @@ hash, or ended on the day it says.
 
 ## TypeScript
 
-- `kinds`: the three kinds, as the New motion form offers them.
+Its package, `ts/` (`@cella/org-policy`), is laid out as every feat's is
+([laid out](../../../../../_corpus/doc/architecture.md#laid-out)):
+its types, `Policy`, `Adopting`, `Default`, `Standing` and the rest,
+and `kinds` in `shared/models/`, its `.`; every statement it runs on the
+register in its pg driver, `server/drivers/pg/policy.ts`; and its
+`./api`, `server/api/`, those of them a motion's handler, a graft or
+the shell calls by name. It holds no handlers of its own: a motion's
+write adopts and ends a policy in its transaction.
+
+- `kinds` (`.`): the kinds, as the New motion form offers them. The
+  rest are `./api`'s.
 - `adopting(tx, policy)`: `policy.adopt` in a write's transaction, as
   the motion feat's `adopt` calls it; returns the policy's id.
 - `ending(tx, policy, motion, n)`: `policy.end` in a write's

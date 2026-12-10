@@ -42,7 +42,7 @@ use crate::run::{Fail, Result};
 pub type Tree = BTreeMap<String, BTreeSet<String>>;
 
 /// What a scenario reaches, or what a diff touches.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Reach {
     /// Every slice, and why.
     All(String),
@@ -100,7 +100,7 @@ fn joined(graft: &str, lineage: &[String]) -> BTreeSet<String> {
 }
 
 /// What a scenario reads and reaches.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Scenario {
     /// The slices it reaches.
     pub reach: Reach,
@@ -109,6 +109,9 @@ pub struct Scenario {
     pub reads: BTreeSet<String>,
     /// What it walks one at a time, by its line `// walks: <what>`.
     pub walks: Option<Walk>,
+    /// Whether it is of the smoke set, by its line `// tier: smoke`: what
+    /// a diff reaching every scenario runs in their place ([`unsmoked`]).
+    pub smoke: bool,
 }
 
 /// What a scenario walks one at a time, as `a11y` scans each collection's
@@ -727,6 +730,16 @@ pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<
             )));
         }
     };
+    let smoke = match own.lines().find_map(|l| l.strip_prefix("// tier: ")) {
+        None => false,
+        Some("smoke") => true,
+        Some(other) => {
+            return Err(Fail::new(format!(
+                "{}: tier {other}, and smoke is the only tier",
+                file.display()
+            )));
+        }
+    };
     // What its walk takes, each slice one at a time.
     let mut slices: BTreeSet<String> = match walks {
         None => BTreeSet::new(),
@@ -799,6 +812,7 @@ pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<
         reach,
         reads,
         walks,
+        smoke,
     })
 }
 
@@ -1111,6 +1125,36 @@ pub fn reaches(
     })
 }
 
+/// The scenarios of `suite` a diff reaching every one runs in their place:
+/// the smoke set, and each scenario whose own file the diff changes, which
+/// the smoke set alone would leave untried until after merge.
+pub fn smoked(files: &[String], suite: &Suite) -> BTreeSet<String> {
+    suite
+        .iter()
+        .filter(|(me, s)| s.smoke || files.contains(me))
+        .map(|(me, _)| me.clone())
+        .collect()
+}
+
+/// The feats of `tree` no scenario of the smoke set in `suite` reaches by
+/// name: each a diff touching that feat alone would reach, as [`reaches`]
+/// judges it, by none of the smoke set's slices. A scenario reaching every
+/// slice by its covers line or the registry's whole list names no feat, and
+/// counts for none.
+pub fn unsmoked(suite: &Suite, tree: &Tree) -> Vec<String> {
+    tree.iter()
+        .filter(|(name, own)| own.contains(*name))
+        .filter(|(name, _)| {
+            let theirs = feats(name, tree);
+            !suite.values().filter(|s| s.smoke).any(|s| match &s.reach {
+                Reach::All(_) => false,
+                Reach::Slices(mine) => mine.iter().any(|m| !feats(m, tree).is_disjoint(&theirs)),
+            })
+        })
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
 /// What a walking scenario walks under `--since`, as `CELLA_E2E_WALK` hands
 /// it to `_e2e/walk.ts`: the slices of its walk the diff reaches, and their
 /// collections and settings pages.
@@ -1196,7 +1240,7 @@ pub fn walk(
 mod tests {
     use super::{
         Bound, Part, Reach, Scenario, Shell, Suite, Tree, blocks, imports, joined, package, parts,
-        reaches, reacting, select, slice_reached, specs, through, touched,
+        reaches, reacting, select, slice_reached, smoked, specs, through, touched, unsmoked,
     };
     use std::collections::BTreeSet;
 
@@ -1412,6 +1456,7 @@ mod tests {
                     reach,
                     reads: x,
                     walks: None,
+                    smoke: false,
                 },
             ),
             (
@@ -1420,6 +1465,7 @@ mod tests {
                     reach: slices(&["contact"]),
                     reads: y,
                     walks: None,
+                    smoke: false,
                 },
             ),
         ]
@@ -1485,6 +1531,34 @@ mod tests {
         let shared = files(&["apps/org/core/shells/web/_e2e/shared.ts"]);
         assert!(reaches(&shared, X, &s, &t).is_err());
         assert!(reaches(&shared, "apps/org/core/shells/web/_e2e/y.test.ts", &s, &t).is_ok());
+    }
+
+    /// A diff reaching every scenario runs the smoke set and those whose
+    /// own file it changes; the smoke set must reach each feat by name,
+    /// and one covering all names none.
+    #[test]
+    fn the_smoke_set_stands_in_for_every_scenario_and_reaches_each_feat() {
+        let t = tree();
+        let mut s = suite(slices(&["membership-motion", "contact"]), &[]);
+        let y = "apps/org/core/shells/web/_e2e/y.test.ts";
+        assert!(smoked(&files(&["flake.nix"]), &s).is_empty());
+        assert_eq!(
+            unsmoked(&s, &t),
+            ["contact", "invoice", "membership", "motion"]
+        );
+        s.get_mut(X).expect("x").smoke = true;
+        assert_eq!(smoked(&files(&["flake.nix"]), &s), [X.to_owned()].into());
+        assert_eq!(
+            smoked(&files(&["flake.nix", y]), &s),
+            [X.to_owned(), y.to_owned()].into()
+        );
+        // The graft reaches both its feats, contact its own; invoice no one.
+        assert_eq!(unsmoked(&s, &t), ["invoice"]);
+        s.get_mut(X).expect("x").reach = Reach::All("its covers line says all".into());
+        assert_eq!(
+            unsmoked(&s, &t),
+            ["contact", "invoice", "membership", "motion"]
+        );
     }
 
     #[test]
@@ -1672,6 +1746,10 @@ mod tests {
         for (n, why) in whole {
             assert!(all[n].contains(why), "{n}: {}", all[n]);
         }
+        // The smoke set reaches every feat by name, and is a few of them.
+        assert_eq!(unsmoked(&s, &t), Vec::<String>::new());
+        let smoke = s.values().filter(|x| x.smoke).count();
+        assert!(smoke > 0 && smoke * 5 < s.len(), "{smoke} of {}", s.len());
         println!("{} of {} reach every slice:\n{all:#?}", all.len(), s.len(),);
         println!(
             "contact reaches {} of {}: {contact:?}",

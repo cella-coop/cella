@@ -273,7 +273,7 @@ pub enum Scaffolded {
 
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Part {
-    /// The feat tree's dependencies, imports, actions and SQL boundaries
+    /// The feat tree's dependencies, imports, actions and SQL boundaries, and that the smoke set reaches every feat
     Feats,
     /// The mock coops balance, their links resolve, and they show every feature and every circle a slice of its own
     Fixtures,

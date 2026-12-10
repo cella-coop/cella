@@ -21,6 +21,7 @@
 // reads null on both sides. Run by `cella test e2e fold`; the runner folds it a
 // second time after this scenario, so the same comparison applies to
 // every other scenario too.
+// tier: smoke
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'

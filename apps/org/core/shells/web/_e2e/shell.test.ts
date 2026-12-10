@@ -4,6 +4,7 @@
 // their fixture device held by the test as their browser holds it. Run
 // by `cella test`, which builds the shell first, on a fresh database.
 // covers: all
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

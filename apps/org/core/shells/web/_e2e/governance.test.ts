@@ -13,6 +13,7 @@
 // is passed over and one whose bounded mandate holds it is not; and a
 // lead approves the
 // time of their own circle alone, the treasurer everyone's. Run by `cella test` on a fresh database.
+// tier: smoke
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'

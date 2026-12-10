@@ -40,6 +40,7 @@
 // consents, and on its deadline she closes it: its close renames Web,
 // which the circle's page and the coop selector name by its new name.
 // `SHOTS` names where its screenshots go. Run by `cella test e2e amend`.
+// tier: smoke
 
 // browsers: one at a time: each browser renames Web by the assembly's motion and moves the scope's clock to its deadline, which the others read
 // covers: membership-motion motion

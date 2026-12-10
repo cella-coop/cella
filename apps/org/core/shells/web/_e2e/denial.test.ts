@@ -15,6 +15,7 @@
 // structure nor the tree whole (`walk.ts`). Run by `cella test e2e
 // denial`.
 // walks: slices
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

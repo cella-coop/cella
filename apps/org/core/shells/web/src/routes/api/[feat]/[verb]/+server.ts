@@ -7,7 +7,8 @@ import type { RequestHandler } from './$types'
 // A command over HTTP, for a client with no page: the write a page's form
 // runs, as the session's person, signed by its device through the relay.
 // The post that starts it, and each proof posted back to the run, is
-// answered with what to sign, 202, or the outcome. JSON alone is taken,
+// answered with what to sign, 202, or the outcome; a plural command's
+// post of `items` runs them as one call. JSON alone is taken,
 // so no other site's page posts here as a form with a member's cookie.
 export const POST: RequestHandler = async ({ params, request, locals }) => {
   const forms = commands(params.feat, params.verb)
@@ -42,6 +43,9 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   if (!form) {
     const which = given.form ? `${given.form} does not serve ${op}` : `${op} is served by more than one form`
     return reply(failed(400, `${which}: name one as form, ${named.join(', ')}`, op))
+  }
+  if ('items' in given) {
+    return reply(await perform(who, form.action, { items: given.items, atomic: given.atomic }))
   }
   return reply(await perform(who, form.action, given.fields, given.id))
 }

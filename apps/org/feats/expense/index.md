@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -262,9 +262,18 @@ circle and currency, `load` reads an expense and the verdict date,
 `append` writes the next state, and `lock` and `save` its body. Its pg
 driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
 each handler to it, so `capturing`, `approving` and `reimbursing`, as
-the grafts call them, take no port. The collection's actions call each
-command with one item and answer its write's outcome (`single`), until
-the shells serve plural calls.
+the grafts call them, take no port. The collection's actions are
+`plural` (`@cella/org-db`): a form's post calls its command with one
+item and answers its write's outcome, and a post of `items`, over REST
+or by `send`, calls it once with them all, answering 200 where any
+applied and 422 where none did, a call the notary or a required
+reaction refused whole among them, each refused item by its place with
+its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)); a refusal
+of several is all or nothing unless the post asks `atomic: false`,
+and an atomic call one item's refusal rolled back answers 422 with
+every item refused by its place, that one with its own reason and fix
+and each other with the call's.
 
 Its query by id, `expense(db, ids)`, takes the ids it reads and
 returns their expenses, one the reader cannot read or that is not

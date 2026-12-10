@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/expense/<op> once the server exists,
 // the write specs and form readers a graft composes, its reads, and its
 // slice, which the shell mounts.
-import { action, single, today, type Slice } from '@cella/org-db'
+import { plural, today, type Slice } from '@cella/org-db'
 import { capture, refuse, submit } from './writes.ts'
 import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
@@ -33,10 +33,9 @@ export const slice: Slice = {
       body: bodyMount,
       actions: {
         ...bodyActions,
-        // Each a call of one, until the shells serve plural calls.
-        capture: action('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), single(capture)),
-        submit: action('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), single(submit)),
-        refuse: action('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), single(refuse)),
+        capture: plural('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), capture),
+        submit: plural('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), submit),
+        refuse: plural('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), refuse),
       },
     },
   },

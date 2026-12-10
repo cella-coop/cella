@@ -232,17 +232,25 @@ test('a second move of one expense in a call is refused as its lifecycle refuses
   assert.equal(await statusOf(made.expense), 'submitted')
 })
 
-test('an atomic call with any item refused applies none and is no entry; a refusal the caller asks item by item applies the rest', async () => {
+test('an atomic call with any item refused applies none, refuses every item by its place, and is no entry; a refusal the caller asks item by item applies the rest', async () => {
   const { applied } = await capture([claim('Pens'), claim('Ink')], as(claimant), postgres)
   const ids = applied.map((a) => a.expense)
   assert.equal((await submit(ids.map((expense) => ({ expense })), as(claimant), postgres)).applied.length, 2)
   const before = await entries()
   const whole = await approve([{ expense: ids[0] }, { expense: 'ex-9999' }], as(approver), postgres)
-  assert.deepEqual(whole, { applied: [], refused: [{ item: 1, reason: 'no expense ex-9999', fix: null }], entry: null })
+  assert.deepEqual(whole, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: 'no expense ex-9999', fix: null },
+    ],
+    entry: null,
+  }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its own')
   assert.equal(await entries(), before, 'nothing applied, so nothing is logged')
   assert.equal(await statusOf(ids[0]), 'submitted', 'the item its rules let stand was rolled back with the call')
   const none = await refuse([{ expense: ids[0] }, { expense: 'ex-9999' }], as(approver), postgres)
   assert.equal(none.entry, null, 'a refusal is whole where its caller does not ask')
+  assert.deepEqual(none.refused.map((r) => r.item), [0, 1], 'every item refused, by its place')
   const alone = await refuse([{ expense: ids[0] }, { expense: 'ex-9999' }], as(approver), postgres, { atomic: false })
   assert.deepEqual(alone.applied.map((a) => a.expense), [ids[0]])
   assert.deepEqual(alone.refused, [{ item: 1, reason: 'no expense ex-9999', fix: null }])

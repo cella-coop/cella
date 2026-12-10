@@ -66,11 +66,15 @@ export const write = form('unchecked', async (data: Record<string, unknown>) => 
   return answer(await saved(key.at.settings!, key.write, posted(data), key.at.id), [])
 })
 
-// A settings page's saves, posted one after the other by its Save.
-export const send = command(sent, async ({ at, write: name, fields }) => {
-  const key = keyed({ at, write: name }, ['settings'], ['id'])
+// A settings page's saves, posted one after the other by its Save; a
+// save takes one item at a time, so a post of items is refused.
+export const send = command(sent, async (given) => {
+  const key = keyed({ at: given.at, write: given.write }, ['settings'], ['id'])
   if (typeof key === 'string') {
     return failed(400, key)
   }
-  return answer(await saved(key.at.settings!, name, pairs(fields), key.at.id), [])
+  if (!('fields' in given)) {
+    return failed(400, `${given.write} takes one item at a time: send its fields, not items`)
+  }
+  return answer(await saved(key.at.settings!, given.write, pairs(given.fields), key.at.id), [])
 })

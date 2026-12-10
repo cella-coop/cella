@@ -32,7 +32,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved> => {
 }
 
 // Saves records' bodies, a call of saves, whole or not.
-export async function saveBody(items: readonly BodySave[], deps: Deps, open: Open): Promise<Called<BodySaved>> {
+export async function saveBody(items: readonly BodySave[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<BodySaved>> {
   const op = 'expense:body:save'
-  return call(deps, op, atomic(actions[op]), items.map((i) => saving(i, open)))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => saving(i, open)))
 }

@@ -4,7 +4,8 @@
 // expense's, bill's, membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's or report's state, evolved from
 // the log by its model, differs from the fold, row for row, naming
 // each difference. It fails it, too, where a settled entry of an op
-// the guard of enabling judges names no circle and its feat does not
+// the guard of enabling judges names no circle, or an applied item of a
+// plural entry's does (`cella.items`), and its feat does not
 // register it the root's by design (`circle.rootward`): every powered
 // write of such a feat names its record's circle (architecture.md,
 // "Actions"), so a handler that forgets is found by its first real write.
@@ -24,7 +25,7 @@ const unnamed = async (): Promise<string[]> => {
   try {
     const { rows } = await source.query<{ op: string }>(
       `SELECT DISTINCT l.op FROM cella.log l
-       WHERE l.settled AND l.form ->> 'circle' IS NULL
+       WHERE l.settled AND EXISTS (SELECT FROM cella.items(l.form) i WHERE i ->> 'circle' IS NULL)
          AND EXISTS (SELECT FROM circle.concerns(l.op))
          AND NOT EXISTS (SELECT FROM circle.rootward r WHERE r.op = l.op)
        ORDER BY l.op`,

@@ -5,7 +5,15 @@
 // proof posted back to the same address until the outcome comes. Thomas
 // creates a task, a confluent command; Yusuf budgets his circle's project,
 // an ordered one, which settles at once at rung 1, and is refused
-// another circle's, with the guard's reason. What is no command, no JSON,
+// another circle's, with the guard's reason. Thomas submits several
+// expenses in one call, by REST and by `send`, signed once and logged as
+// one entry: 200 where any applied, each refused one named by its place
+// with its reason, and 422 where none did, as where the notary refuses
+// the call at its submit, past every item's judgment, or as where Camille
+// refuses two in one atomic call, one long approved, every item refused by
+// its place, the one rolled back with the call by the call's reason; a call asking `atomic` of a
+// command that does not leave it to its caller, and items posted to a
+// command that takes one at a time, are refused 400. What is no command, no JSON,
 // no session, or a permission several forms serve with none named, is
 // refused before anything runs. Every collection and item is read over
 // HTTP as JSON at `GET /api/<collection>` and `/api/<collection>/<id>`:
@@ -25,6 +33,7 @@ const shell = new Shell(su)
 const thomas = 'thomas@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
 const chloe = 'chloe@lanterne.example'
+const camille = 'camille@lanterne.example'
 
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 
@@ -134,4 +143,97 @@ test('a collection’s query string takes what its page’s address takes, and w
   const long = await get(`/api/expenses?q=${'x'.repeat(5000)}`, chloe)
   assert.equal(long.status, 400)
   assert.match(String(long.body.reason), /search is at most 4096 characters/)
+})
+
+const status = async (ids: string[]) =>
+  Object.fromEntries((await su.query<{ id: string; status: string }>('SELECT id, status FROM expense.expense WHERE id = ANY($1)', [ids])).rows.map((r) => [r.id, r.status]))
+const entries = async () => (await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n
+
+test('a call whose items passed their judgments and the notary refuses at its submit is refused whole, 422, with the notary’s reason, and logs nothing', async () => {
+  const before = await entries()
+  const yusufs = (await status(['ex-0005']))['ex-0005']
+  // The log refuses the call's entry as the notary refuses one, past
+  // every item's judgment.
+  await su.query(`
+    CREATE FUNCTION public.refuse_submit() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $f$
+    BEGIN
+      RAISE EXCEPTION 'the notary refuses this call' USING ERRCODE = '09000';
+    END
+    $f$;
+    CREATE TRIGGER refuse_submit BEFORE INSERT ON cella.log FOR EACH ROW WHEN (NEW.op = 'expense:expense:submit') EXECUTE FUNCTION public.refuse_submit();`)
+  try {
+    const sent = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [{ id: 'ex-0002' }, { id: 'ex-0005' }, { id: 'ex-0011' }] }, thomas)
+    assert.deepEqual([sent.status, sent.done.state], [422, 'refused'], JSON.stringify(sent))
+    assert.deepEqual(sent.called?.applied, [], 'nothing applied')
+    assert.deepEqual(sent.called?.refused.map((r) => r.item), [0, 1, 2], 'every item refused, by its place')
+    assert.match(sent.called!.refused[0]!.reason, /the notary refuses this call/, 'an item that passed its judgment, by the call’s reason')
+    assert.match(sent.called!.refused[1]!.reason, /ex-0005/, 'the item its judgment refused, by its own')
+    assert.match(sent.called!.refused[2]!.reason, /the notary refuses this call/)
+    assert.equal(sent.called?.entry, null)
+    assert.equal(await entries(), before, 'no entry')
+    assert.deepEqual(await status(['ex-0002', 'ex-0005', 'ex-0011']), { 'ex-0002': 'draft', 'ex-0005': yusufs, 'ex-0011': 'draft' }, 'every item is as it was')
+  } finally {
+    await su.query('DROP TRIGGER refuse_submit ON cella.log; DROP FUNCTION public.refuse_submit()')
+  }
+})
+
+test('Thomas submits three expenses in one call over HTTP: his two drafts apply and Yusuf’s, long past submitted, is refused by its place, 200, one entry signed once', async () => {
+  const before = await entries()
+  const yusufs = (await status(['ex-0005']))['ex-0005']
+  const sent = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [{ id: 'ex-0002' }, { id: 'ex-0005' }, { id: 'ex-0011' }] }, thomas)
+  assert.deepEqual(sent.asked, [202], 'the member signs the call once')
+  assert.deepEqual([sent.status, sent.done.op, sent.done.state], [200, 'expense:expense:submit', 'settled'], JSON.stringify(sent))
+  assert.deepEqual(sent.called?.applied, [0, 2], 'the items that applied, by their places')
+  assert.deepEqual(sent.called?.refused.map((r) => r.item), [1], 'the item refused, by its place')
+  assert.match(sent.called!.refused[0]!.reason, /ex-0005/)
+  assert.equal(sent.called?.entry, sent.done.entry, 'the entry that logged the call')
+  assert.equal(await entries(), before + 1, 'one entry, the call’s')
+  assert.deepEqual(await status(['ex-0002', 'ex-0005', 'ex-0011']), { 'ex-0002': 'submitted', 'ex-0005': yusufs, 'ex-0011': 'submitted' }, 'the refused item is as it was')
+})
+
+test('a call none of whose items applies is refused whole, 422, each item’s reason by its place, and logs nothing', async () => {
+  const before = await entries()
+  const sent = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [{ id: 'ex-0005' }, { id: 'ex-0006' }] }, thomas)
+  assert.deepEqual([sent.status, sent.done.state], [422, 'refused'], JSON.stringify(sent))
+  assert.deepEqual(sent.called?.applied, [])
+  assert.deepEqual(sent.called?.refused.map((r) => r.item), [0, 1])
+  assert.equal(sent.called?.entry, null)
+  assert.match(sent.done.reason ?? '', /item 0: .*ex-0005.*; item 1: .*ex-0006/)
+  assert.equal(await entries(), before, 'no entry')
+})
+
+test('Camille refuses two expenses in one atomic call over HTTP, one of them long approved: 422, every item refused by its place, the one rolled back with the call by the call’s reason, and logs nothing', async () => {
+  assert.deepEqual(await status(['ex-0002']), { 'ex-0002': 'submitted' }, 'Thomas’s submission above stands')
+  const before = await entries()
+  const yusufs = (await status(['ex-0005']))['ex-0005']
+  const sent = await shell.api('expense', 'refuse', { form: 'expenses.refuse', items: [{ id: 'ex-0002' }, { id: 'ex-0005' }] }, camille)
+  assert.deepEqual([sent.status, sent.done.state], [422, 'refused'], JSON.stringify(sent))
+  assert.deepEqual(sent.called?.applied, [], 'nothing applied')
+  assert.deepEqual(sent.called?.refused.map((r) => r.item), [0, 1], 'every item refused, by its place')
+  assert.deepEqual(sent.called!.refused[0], { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' }, 'the item that passed its judgment, by the call’s reason and fix')
+  assert.match(sent.called!.refused[1]!.reason, /ex-0005/, 'the item its judgment refused, by its own')
+  assert.equal(sent.called?.entry, null)
+  assert.equal(await entries(), before, 'no entry')
+  assert.deepEqual(await status(['ex-0002', 'ex-0005']), { 'ex-0002': 'submitted', 'ex-0005': yusufs }, 'every item is as it was')
+})
+
+test('Thomas submits by `send` with items, as a page’s script posts a plural call, answered as REST answers it', async () => {
+  const sent = await shell.send({ at: { collection: 'expenses' }, write: 'submit', items: [{ id: 'ex-0015', fields: [] }] }, thomas)
+  assert.deepEqual([sent.status, sent.done.state], [200, 'settled'], JSON.stringify(sent))
+  assert.deepEqual(sent.called?.applied, [0])
+  assert.deepEqual(await status(['ex-0015']), { 'ex-0015': 'submitted' })
+})
+
+test('atomic asked of a command that does not leave it to its caller, and items posted to a command that takes one at a time, are refused 400 before anything is signed', async () => {
+  const before = await entries()
+  const asked = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [{ id: 'ex-0002' }], atomic: true }, thomas)
+  assert.deepEqual([asked.status, asked.asked], [400, []], JSON.stringify(asked))
+  assert.match(asked.done.reason ?? '', /declares atomic false, not its caller's choice/)
+  const one = await shell.api('task', 'create', { form: 'tasks.create', items: [{ fields: { title: 'Two at once' } }] }, thomas)
+  assert.equal(one.status, 400)
+  assert.match(one.done.reason ?? '', /task:task:create takes one item at a time/)
+  const none = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [] }, thomas)
+  assert.equal(none.status, 400)
+  assert.match(none.done.reason ?? '', /items is a list of at least one item/)
+  assert.equal(await entries(), before, 'none of them wrote')
 })

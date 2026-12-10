@@ -91,9 +91,9 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   }),
 })
 
-export async function capture(items: readonly Capture[], deps: Deps, open: Open): Promise<Called<Captured>> {
+export async function capture(items: readonly Capture[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Captured>> {
   const op = 'expense:expense:capture'
-  return call(deps, op, atomic(actions[op]), items.map((i) => capturing(i, open)))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => capturing(i, open)))
 }
 
 // A move the lifecycle does not make from the status loaded, refused in
@@ -135,8 +135,8 @@ const moves = (op: Moving, items: readonly Act[], deps: Deps, open: Open, asked?
   call(deps, op, atomic(actions[op], asked), items.map((i) => moving(op, i, open)))
 
 // Submits drafts for approval; `expense.submits` checks each is the actor's.
-export async function submit(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
-  return moves('expense:expense:submit', items, deps, open)
+export async function submit(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
+  return moves('expense:expense:submit', items, deps, open, o.atomic)
 }
 
 // Approves a submitted expense, spending the approver's budget for the
@@ -144,8 +144,8 @@ export async function submit(items: readonly Act[], deps: Deps, open: Open): Pro
 // it, and the expense-membership graft checks the budget.
 export const approving = (input: Act, open: Open): Write<Acted> => moving('expense:expense:approve', input, open)
 
-export async function approve(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
-  return moves('expense:expense:approve', items, deps, open)
+export async function approve(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
+  return moves('expense:expense:approve', items, deps, open, o.atomic)
 }
 
 // Refuses submitted expenses; it posts nothing. A call is refused whole,
@@ -158,6 +158,6 @@ export async function refuse(items: readonly Act[], deps: Deps, open: Open, o: {
 // with the payment from the bank.
 export const reimbursing = (input: Act, open: Open): Write<Acted> => moving('expense:expense:reimburse', input, open)
 
-export async function reimburse(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
-  return moves('expense:expense:reimburse', items, deps, open)
+export async function reimburse(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
+  return moves('expense:expense:reimburse', items, deps, open, o.atomic)
 }

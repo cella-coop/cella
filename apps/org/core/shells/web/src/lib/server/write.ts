@@ -1,4 +1,4 @@
-import { ensue, heard, lent, type Action, type Done, type Form, type Upload } from '@cella/org-db'
+import { ensue, heard, lent, type Action, type Called, type Done, type Form, type Refusal, type Upload } from '@cella/org-db'
 import { about, scope } from '@cella/org-log/api'
 import { using } from './db.ts'
 import { changed, watched } from './presence.ts'
@@ -10,7 +10,25 @@ import { reacting, registry } from './slices.ts'
 // 4xx for a write refused or failed, so a form keeps what was typed; a
 // save that is no write of the log's, as a theme kept in a cookie, names
 // no outcome.
-export type Answer = { sign: Ask } | { done?: Done; status: number }
+export type Answer = { sign: Ask } | { done?: Done; called?: Answered; status: number }
+
+// What a plural call did, as a client is answered it (architecture.md,
+// "Plural calls"): each item that applied by its place in the call, each
+// refused one by its place with its reason and fix, and the entry that
+// logged the call, null where nothing applied; never an item's value.
+export interface Answered {
+  applied: number[]
+  refused: Refusal[]
+  entry: number | null
+}
+
+// A plural call a client posts: each item's fields and the record it is
+// on, and whether it stands or falls together, where its command leaves
+// that to the caller.
+export interface Plural {
+  items: { fields: Fields; id?: string }[]
+  atomic?: boolean
+}
 
 // A write that never reached a verdict, said as its answer.
 export const failed = (status: number, reason: string, op: Done['op'] = 'none:none:none'): Answer => ({
@@ -70,12 +88,21 @@ export interface Poster {
 // what the device is to sign, or the outcome. Once the write has
 // committed, the plugins' effects hooked to what it settled run as the
 // same member, each a write of its own their device signs through the
-// same run, and are the outcome's `after`.
-export async function perform(who: Poster | null, write: Action, data: Fields, id?: string): Promise<Answer> {
+// same run, and are the outcome's `after`. A plural call, `Plural`, runs
+// its command once with every item, the member signing it once, and is
+// answered 200 where any item applied and 422 where none did, its
+// `called` naming each item by its place (architecture.md, "Plural
+// calls"); a write that takes one item at a time refuses it, a 400.
+export async function perform(who: Poster | null, write: Action, data: Fields | Plural, id?: string): Promise<Answer> {
   if (!who) {
     return failed(401, 'sign in first', write.op)
   }
-  const form = await fields(data)
+  const plural = data instanceof Map ? null : data
+  if (plural && !write.call) {
+    return failed(400, `${write.op} takes one item at a time: post its fields, not items`, write.op)
+  }
+  const form = plural ? null : await fields(data as Fields)
+  const items = plural ? await Promise.all(plural.items.map(async (i) => ({ form: await fields(i.fields), id: i.id }))) : []
   const address = await using(who.actor, scope)
   if (!address) {
     return failed(503, 'the database names no scope', write.op)
@@ -83,13 +110,19 @@ export async function perform(who: Poster | null, write: Action, data: Fields, i
   const started = relay(owner(who), { scope: address, actor: who.actor, device: who.device }, async (sign): Promise<Answer> => {
     const deps = reacting({ ...lent((fn) => using(who.actor, fn)), actor: who.actor, sign })
     const hearing = heard(deps)
-    let result: Awaited<ReturnType<typeof write.run>>
+    let done: Done
+    let called: Answered | undefined
     try {
-      result = await write.run(form, hearing.deps, id)
+      if (plural) {
+        const out = await write.call!(items, hearing.deps, plural.atomic)
+        done = out.done
+        called = placed(out.called, items.length)
+      } else {
+        done = (await write.run(form!, hearing.deps, id)).done
+      }
     } catch (e) {
       return failed(400, reason(e), write.op)
     }
-    const { done } = result
     const after = await ensue(registry, done, hearing.events(), deps)
     if (after.length) {
       done.after = after
@@ -97,13 +130,22 @@ export async function perform(who: Poster | null, write: Action, data: Fields, i
     if (done.state === 'settled' && watched()) {
       void told(who, done)
     }
-    return { done, status: done.state === 'refused' ? 422 : 200 }
+    return { done, ...(called ? { called } : {}), status: done.state === 'refused' ? 422 : 200 }
   })
   if (typeof started === 'string') {
     return failed(429, started, write.op)
   }
   return step(started)
 }
+
+// A call's outcome as its client is answered it: the places of the items
+// that applied, every one not refused where the call logged an entry and
+// none where it did not, and each refused item with its reason and fix.
+const placed = (c: Called<unknown>, n: number): Answered => ({
+  applied: c.entry === null ? [] : Array.from({ length: n }, (_, place) => place).filter((place) => !c.refused.some((r) => r.item === place)),
+  refused: c.refused,
+  entry: c.entry,
+})
 
 // The entries a settled write appended, its own, its effects' and those
 // of the plugins' effects after it, but an effect forgone, which changed

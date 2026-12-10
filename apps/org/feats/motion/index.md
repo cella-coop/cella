@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -534,6 +534,14 @@ mandate policy, the circle of the role it marks, or the circle it marks
 for a collective mandate; for an end, the circle of the ended policy's
 mandate. A role every working circle has (`*`) is the assembly's, and
 so is a right. It reads as its reader, so it shows the actions of the motions its reader reads.
+`motion.concerns(op, args, decider)` names the circle any action a
+motion of `decider` carries concerns, read by the op that carries it
+out from its arguments at the proposal, or from its write's payload: a
+mandate or a right adopted or ended, the circle `motion.circle_action`
+names; another policy, the deciding circle's own; a write naming a
+circle, that circle, as a seat's; one naming a role, the role's
+circle; and any other, as an admission, the assembly, since it
+concerns the whole coop.
 
 ### Guards of the circles
 
@@ -546,7 +554,8 @@ so is a right. It reads as its reader, so it shows the actions of the motions it
   about `subject` is put to, which `putting` and
   `membership-motion` ask: a circle other than the assembly that
   may decide about it and holds, on the day, a collective mandate for
-  every power in `powers`, the first by id, or else the assembly. For a
+  every power in `powers` whose scope covers `subject`
+  (`circle.holds`), the first by id, or else the assembly. For a
   grant, `powers` is `adopt-policy` and the power granted, `grant` its
   values (its power, limit and budget in the base currency's minor
   units, read by string from the decimals the form typed, as `minor`
@@ -616,12 +625,19 @@ so is a right. It reads as its reader, so it shows the actions of the motions it
   circle holds, on the verdict date, a collective mandate
   (`circle.holds`) for the power of every action the motion carries:
   the power `motion.cites` lists for the action that carries out its
-  kind (`motion.carries.op`). A motion of Web admitting a member is
-  refused at its proposal, since Web holds no `admit-member`.
+  kind (`motion.carries.op`), scoped to cover the circle the action
+  concerns (`motion.concerns`). A motion of Web admitting a member
+  is refused at its proposal, since Web holds no `admit-member`; so is
+  a motion of a circle holding `seat-member` scoped `{scope: web}` that
+  gives a seat in Brand, the refusal saying it needs one covering
+  `brand`.
 - `motion.mandated`, on every action in `motion.cites`: the cited
   motion's circle holds, on the verdict date, a collective mandate for
-  the power `motion.cites` lists for the action, so a mandate revoked
-  between the proposal and the close carries nothing. This feat
+  the power `motion.cites` lists for the action, scoped to cover the
+  circle the cited write concerns (`motion.concerns`, of the arguments
+  of the action its payload numbers, `n`, or else of its payload), so a
+  mandate revoked between the proposal and the close carries nothing, and nor does one that does
+  not cover the write's circle. This feat
   registers it by `motion.register_cite_guard`, beside its own
   `carried`, that the motion passed on its roll. An admission settles inside
   the close, under the close's guards, so `empowers` checks it at the

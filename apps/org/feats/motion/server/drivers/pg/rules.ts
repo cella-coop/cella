@@ -90,13 +90,15 @@ const citing: Columns<Citing> = {
   method: { sql: 'd.method' },
 }
 
-// The cited write's power, `c`, of `motion.cites`.
+// The cited write's power, `c`, of `motion.cites`, and the circle it
+// concerns, `a`.
 const mandating: Columns<Mandating> = {
   which: { sql: 'payload ->> \'motion\'' },
   id: { sql: 'd.id' },
   circle: { sql: 'd.circle' },
   power: { sql: 'c.power', notNull: true },
   op: { sql: 'c.op', notNull: true },
+  about: { sql: 'a.about' },
 }
 
 const standing: Columns<Standing> = {
@@ -219,7 +221,7 @@ export const guards = [
   { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting, rules: adopts } satisfies Guard<Adopting>,
   { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending, rules: ends } satisfies Guard<Ending>,
   { fn: 'motion.asks', sqlOnly: 'several records: each policy and each end the motion carries, against the policies in force, their procedures and their defaults' },
-  { fn: 'motion.empowers', sqlOnly: 'authority: the motion\'s circle holds a collective mandate for every action it carries, as circle.holds reads it' },
+  { fn: 'motion.empowers', sqlOnly: 'authority: the motion\'s circle holds a collective mandate for every action it carries, scoped to cover the circle each concerns, as circle.holds reads it' },
   { fn: 'motion.requires', sqlOnly: 'several records: the procedure every action the motion carries requires, by motion.requirements' },
   { fn: 'motion.circle_asks', sqlOnly: 'several records: each mandate, right and rule the motion carries, against the circles, mandates and rules standing' },
   { fn: 'motion.fixed', sqlOnly: 'several records: the motion\'s roll against those its procedure calls, by motion.called' },

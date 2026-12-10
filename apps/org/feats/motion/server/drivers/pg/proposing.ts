@@ -35,7 +35,7 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
   const circles = await db.query<{ id: string; name: string }>('SELECT id, name FROM circle.circle ORDER BY assembly DESC, name')
   const issuers = await db.query<Deciding>(
     `SELECT c.id, c.name, motion.defaults_to(c.id, cella.verdict_date()) AS procedure FROM circle.circle c
-     WHERE c.assembly OR (motion.decides(c.id, $1) AND circle.holds(c.id, 'adopt-policy', cella.verdict_date()))
+     WHERE c.assembly OR (motion.decides(c.id, $1) AND circle.holds(c.id, 'adopt-policy', cella.verdict_date(), $1))
      ORDER BY c.assembly DESC, c.name`,
     [circle],
   )

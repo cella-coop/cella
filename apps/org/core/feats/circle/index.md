@@ -190,9 +190,13 @@ uses it, each holder alone. A mandate on a circle is collective: the circle hold
 whole and uses it only by motion, so no seat brings it. An action a
 passed motion carries, such as admitting a member, adopting a policy or
 giving a seat, needs the power a collective mandate grants, and
-takes effect only where the motion's circle holds one for that power:
-`circle.holds(circle, power, day)`, which reads the circle's own
-mandates, never another circle's. The action's
+takes effect only where the motion's circle holds one for that power
+over the circle the action concerns: `circle.holds(circle, power, day,
+about)`, which reads the circle's own mandates, never another circle's,
+and only one whose scope covers `about` (`circle.covers`, `own` on a
+circle being that circle itself). A circle holding `seat-member`
+scoped `{scope: web}` gives seats in Web alone; its motion giving one in
+Brand is refused. The action's
 power is registered with it in the motion feat's `motion.cites`, and
 the motion feat checks it when the motion is proposed and again when
 each action is carried out ([motion](../../../feats/motion/index.md#circles)).
@@ -1160,8 +1164,9 @@ raising SQLSTATE `09000`. The app role and the guards role,
 `cella_guards`, may select; the app role may grant and revoke mandates
 and rights. A mandate is in force on a day from its `from`,
 before its `until` and before its `revoked`; `circle.holds(circle,
-power, day)` asks whether a circle holds a collective mandate in force
-for a power on a day, one whose grantee is the circle,
+power, day, about)` asks whether a circle holds a collective mandate in
+force for a power on a day over the circle `about`, one whose grantee is
+the circle and whose scope covers `about`,
 `circle.sovereignty(ending, adopting)` why the assembly would not keep
 one for `adopt-policy` in force on the verdict date with no `until`
 once the policies `ending` end

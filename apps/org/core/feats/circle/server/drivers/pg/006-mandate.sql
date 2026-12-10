@@ -242,25 +242,6 @@ BEGIN ATOMIC
   ) x;
 END;
 
--- Whether a circle holds a collective mandate in force for a power on a
--- day: a mandate whose grantee is the circle itself, never one on a
--- circle above or below it, nor one on any of its roles. Only a motion of
--- that circle uses it, which the graft joining this feat to motions
--- checks.
-CREATE FUNCTION circle.holds(circle text, power text, day date) RETURNS boolean
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT EXISTS (
-    SELECT FROM circle.mandate m
-    JOIN circle.grantee g ON g.id = m.grantee AND g.kind = 'circle'
-    WHERE m.grantee = holds.circle
-      AND m.power = holds.power
-      AND (m."from" IS NULL OR m."from" <= holds.day)
-      AND (m.until IS NULL OR m.until > holds.day)
-      AND (m.revoked IS NULL OR m.revoked > holds.day)
-  );
-END;
-
 -- Why the assembly would not keep a collective `adopt-policy` mandate
 -- in force on the verdict date with no `until` once the policies
 -- `ending` end and the mandate policies `adopting` are adopted, or null

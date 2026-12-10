@@ -1,20 +1,19 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, type Moves } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
 import { rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
 
 // Each handler reaches the database only through the Expenses port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
-// Each claim and move is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"); the guards still judge the write as the
+// Each command takes a list of items and runs them as one call, each
+// item's write a load, a decide, an evolve and an append (architecture.md,
+// "Handlers", "Plural calls"); the guards still judge each item as the
 // notary settles it, the authority.
 
 // The command read as the domain event its entry will be, by the actor
@@ -52,7 +51,7 @@ const written = (op: Action, s: Evolved, by: By): Written => {
 const decided = (op: Action, s: Evolved, by: By): Evolved => {
   const refused = decide(rules, op, written(op, s, by))
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
   }
   return s
 }
@@ -92,8 +91,9 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   }),
 })
 
-export async function capture(input: Capture, deps: Deps, open: Open): Out<'expense:expense:capture', Captured> {
-  return write(deps, capturing(input, open))
+export async function capture(items: readonly Capture[], deps: Deps, open: Open): Promise<Called<Captured>> {
+  const op = 'expense:expense:capture'
+  return call(deps, op, atomic(actions[op]), items.map((i) => capturing(i, open)))
 }
 
 // A move the lifecycle does not make from the status loaded, refused in
@@ -129,9 +129,14 @@ const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
   payload: (v) => ({ ...v }),
 })
 
-// Submits a draft for approval; `expense.submits` checks it is the actor's.
-export async function submit(input: Act, deps: Deps, open: Open): Out<'expense:expense:submit', Acted> {
-  return write(deps, moving('expense:expense:submit', input, open))
+// A call of moves of `op`, each item one expense's, the atomic its label
+// declares or its caller asks where the label leaves it to them.
+const moves = (op: Moving, items: readonly Act[], deps: Deps, open: Open, asked?: boolean): Promise<Called<Acted>> =>
+  call(deps, op, atomic(actions[op], asked), items.map((i) => moving(op, i, open)))
+
+// Submits drafts for approval; `expense.submits` checks each is the actor's.
+export async function submit(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
+  return moves('expense:expense:submit', items, deps, open)
 }
 
 // Approves a submitted expense, spending the approver's budget for the
@@ -139,19 +144,20 @@ export async function submit(input: Act, deps: Deps, open: Open): Out<'expense:e
 // it, and the expense-membership graft checks the budget.
 export const approving = (input: Act, open: Open): Write<Acted> => moving('expense:expense:approve', input, open)
 
-export async function approve(input: Act, deps: Deps, open: Open): Out<'expense:expense:approve', Acted> {
-  return write(deps, approving(input, open))
+export async function approve(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
+  return moves('expense:expense:approve', items, deps, open)
 }
 
-// Refuses a submitted expense; it posts nothing.
-export async function refuse(input: Act, deps: Deps, open: Open): Out<'expense:expense:refuse', Acted> {
-  return write(deps, moving('expense:expense:refuse', input, open))
+// Refuses submitted expenses; it posts nothing. A call is refused whole,
+// or item by item where its caller asks (`atomic: false`).
+export async function refuse(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
+  return moves('expense:expense:refuse', items, deps, open, o.atomic)
 }
 
 // Reimburses an approved expense. The expense-transaction graft wraps it
 // with the payment from the bank.
 export const reimbursing = (input: Act, open: Open): Write<Acted> => moving('expense:expense:reimburse', input, open)
 
-export async function reimburse(input: Act, deps: Deps, open: Open): Out<'expense:expense:reimburse', Acted> {
-  return write(deps, reimbursing(input, open))
+export async function reimburse(items: readonly Act[], deps: Deps, open: Open): Promise<Called<Acted>> {
+  return moves('expense:expense:reimburse', items, deps, open)
 }

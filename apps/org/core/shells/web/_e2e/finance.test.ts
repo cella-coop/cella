@@ -13,7 +13,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { capture, submit as claim } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay } from '@cella/org-graft-payslip-transaction/api'
@@ -22,9 +22,13 @@ import { draw } from '@cella/org-graft-account-membership-transaction/api'
 import { approve as approveSplit } from '@cella/org-returns/api'
 import { distribute } from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
-import { done as made, type Deps } from '@cella/org-db'
+import { type Deps, done as made, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { evolved, folded, unfold } from './fold.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
+const claim = single(expenseApi.submit)
 
 const su = new pg.Client()
 let app: pg.Client

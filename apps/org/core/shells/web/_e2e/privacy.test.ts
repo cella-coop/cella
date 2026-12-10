@@ -12,12 +12,15 @@ import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, put } from '@cella/org-graft-membership-motion/api'
 import { erase as eraseContact, update } from '@cella/org-contact/api'
-import { capture } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { log as logTime } from '@cella/org-timesheet/api'
 import { forget, profile } from '@cella/org-person/api'
 import { erase } from '@cella/org-membership/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
 
 const su = new pg.Client()
 let app: pg.Client

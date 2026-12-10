@@ -25,10 +25,14 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Browser, Page } from 'playwright-core'
-import { capture, submit } from '@cella/org-expense/api'
-import type { Deps } from '@cella/org-db'
+import * as expenseApi from '@cella/org-expense/api'
+import { type Deps, single } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
+const submit = single(expenseApi.submit)
 
 const shots = process.env.SHOTS ?? '.data/shots/record-menu'
 const camille = 'camille@lanterne.example'

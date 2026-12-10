@@ -26,7 +26,14 @@ export interface Grant {
   power?: string
   amount?: string
   check?: Check
+  // Whether a call of several items stands or falls together: `true`,
+  // all or nothing; `false`, each item alone; `'caller'`, as the caller
+  // asks, all or nothing where it does not (architecture.md, "Plural
+  // calls"). A slice `tools/calls.mjs` lists declares it on every label.
+  atomic?: Atomic
 }
+
+export type Atomic = boolean | 'caller'
 
 // Who may take an action that needs no power, a guard registered on the
 // action in `cella.guard`: `first`, the log's first entry, as the state a

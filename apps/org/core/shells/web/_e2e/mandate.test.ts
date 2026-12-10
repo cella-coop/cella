@@ -20,10 +20,15 @@ import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { log } from '@cella/org-timesheet/api'
 import { pay } from '@cella/org-transaction/api'
-import { approve as decide, capture, submit } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { approve } from '@cella/org-graft-expense-transaction/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const decide = single(expenseApi.approve)
+const capture = single(expenseApi.capture)
+const submit = single(expenseApi.submit)
 
 const su = new pg.Client()
 let app: pg.Client

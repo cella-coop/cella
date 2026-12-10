@@ -75,6 +75,8 @@
 // pending.
 // Through reasons.mjs, that no reason the SQL or a refusal builds shows
 // a person: it names the role and the values that are not people's.
+// Through calls.mjs, that a listed slice's calls take and return arrays,
+// each command declaring atomic.
 // `--no-sql` skips the SQL, which needs the npm install; the flake's check
 // runs with it, on the install the built app holds.
 
@@ -96,6 +98,7 @@ import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
 import { slices as slicesIn } from './slices.mjs'
+import { PLURAL, plural } from './calls.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -1123,9 +1126,15 @@ const guarded = unruled(repo)
 errors.push(...guarded.errors)
 const gapCount = guarded.ruled.reduce((n, s) => n + marked(repo, s.dir).length, 0)
 
+// A listed slice's calls take and return arrays (calls.mjs); the
+// compiler it reads them by is the npm install's, as the SQL's parser is.
+if (sql) {
+  errors.push(...await plural(repo))
+}
+
 if (errors.length) {
   console.error(errors.map((e) => `feat check: ${e}`).join('\n'))
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${PLURAL.length} slice's calls plural` : ''}`)

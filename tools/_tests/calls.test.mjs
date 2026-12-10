@@ -1,0 +1,59 @@
+// calls.mjs: a listed slice's calls take and return arrays, each command
+// declaring atomic on its label (architecture.md, "Plural calls").
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fn, unatomic, unplural } from '../calls.mjs'
+
+const file = 'apps/org/feats/invoice/core/ts/shared/models/actions.ts'
+
+test('a command is called by its verb, and by its verb and entity where the entity is another', () => {
+  assert.equal(fn('expense:expense:capture'), 'capture')
+  assert.equal(fn('expense:body:save'), 'saveBody')
+})
+
+test('a label declaring atomic true, false or caller passes, and one naming none or another value is refused', () => {
+  assert.deepEqual(unatomic([{ op: 'invoice:invoice:issue', atomic: true, file }, { op: 'invoice:invoice:send', atomic: false, file }, { op: 'invoice:invoice:void', atomic: 'caller', file }]), [])
+  const [none, other] = unatomic([{ op: 'invoice:invoice:issue', file }, { op: 'invoice:invoice:send', atomic: 'yes', file }])
+  assert.match(none, /invoice:invoice:issue declares no atomic: a listed slice's command declares atomic true, false or 'caller'/)
+  assert.match(other, /invoice:invoice:send declares atomic "yes"/)
+})
+
+// An api module of its own, its call's result written out, read by the
+// compiler as a slice's is.
+const api = (body) => {
+  const dir = mkdtempSync(join(tmpdir(), 'calls-'))
+  const path = join(dir, 'index.ts')
+  writeFileSync(path, `interface Called<T> { applied: T[]; refused: { item: number; reason: string; fix: string | null }[]; entry: number | null }
+interface Settled<T> { state: 'settled'; entry: number; value: T }
+interface Deps { actor: string }
+${body}
+`)
+  return { dir, path }
+}
+
+test('a slice whose calls take and answer lists passes', () => {
+  const { dir, path } = api(`export const issue = async (items: readonly { id: string }[], deps: Deps): Promise<Called<string>> => ({ applied: [], refused: [], entry: null })
+export async function saveBody(items: { id: string }[], deps: Deps, o: { atomic?: boolean } = {}): Promise<Called<string>> { return { applied: [], refused: [], entry: null } }`)
+  try {
+    assert.deepEqual(unplural(dir, path, ['invoice:invoice:issue', 'invoice:body:save']), [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a command taking one item, one answering a write\'s outcome, and one its api lacks, are each refused', () => {
+  const { dir, path } = api(`export const issue = async (item: { id: string }, deps: Deps): Promise<Called<string>> => ({ applied: [], refused: [], entry: null })
+export const send = async (items: { id: string }[], deps: Deps): Promise<Settled<string>> => ({ state: 'settled', entry: 1, value: '' })`)
+  try {
+    const [one, outcome, lacking] = unplural(dir, path, ['invoice:invoice:issue', 'invoice:invoice:send', 'invoice:invoice:void'], 'invoice/api')
+    assert.match(one, /^invoice\/api: issue, invoice:invoice:issue's, takes \{ id: string; \} first, not a list of items/)
+    assert.match(outcome, /^invoice\/api: send, invoice:invoice:send's, answers Settled<string>, not a call's result/)
+    assert.match(lacking, /^invoice\/api: invoice:invoice:void has no function void in its api/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

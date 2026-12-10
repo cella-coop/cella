@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/expense/<op> once the server exists,
 // the write specs and form readers a graft composes, its reads, and its
 // slice, which the shell mounts.
-import { action, today, type Slice } from '@cella/org-db'
+import { action, single, today, type Slice } from '@cella/org-db'
 import { capture, refuse, submit } from './writes.ts'
 import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
@@ -28,14 +28,15 @@ export const slice: Slice = {
     expenses: {
       list: listing,
       about: async (db) => ({ today: await today(db) }),
-      item: withBody(expense),
+      item: withBody(async (db, id) => (await expense(db, [id]))[0] ?? null),
       index: async (db) => (await expenses(db)).map((e) => ({ id: e.id, title: e.label, sub: `${e.id}, ${e.status}` })),
       body: bodyMount,
       actions: {
         ...bodyActions,
-        capture: action('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), capture),
-        submit: action('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), submit),
-        refuse: action('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), refuse),
+        // Each a call of one, until the shells serve plural calls.
+        capture: action('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), single(capture)),
+        submit: action('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), single(submit)),
+        refuse: action('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), single(refuse)),
       },
     },
   },

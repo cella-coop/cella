@@ -28,7 +28,10 @@ export async function expenses(db: Db): Promise<Expense[]> {
   return rows.map(figures)
 }
 
-export async function expense(db: Db, id: string): Promise<Expense | null> {
-  const { rows } = await db.query<Expense>(`SELECT ${columns} FROM expense.expense e WHERE e.id = $1`, [id])
-  return rows[0] ? figures(rows[0]) : null
+// The expenses of the ids asked, in their order, one the reader cannot
+// read or that is not there left out.
+export async function expense(db: Db, ids: readonly string[]): Promise<Expense[]> {
+  const { rows } = await db.query<Expense>(`SELECT ${columns} FROM expense.expense e WHERE e.id = ANY($1::text[])`, [ids])
+  const by = new Map(rows.map((r) => [r.id, figures(r)]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }

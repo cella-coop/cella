@@ -15,14 +15,17 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { scoped } from '@cella/org-analytics/api'
-import { capture } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { custom } from '@cella/org-report/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reading as opened, type Reading } from './port.ts'
 import { Shell } from './serve.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
 
 const su = new pg.Client()
 const shell = new Shell(su)

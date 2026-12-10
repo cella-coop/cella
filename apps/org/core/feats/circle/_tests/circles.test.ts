@@ -155,6 +155,27 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
     await revoke(elsewhere)
     await grant('maker', 'coordination', branded, 'manage-project', 15, { scope: 'brand' })
     assert.equal(await overreach(), null)
+    // Each scope is compared as it resolves, `own` to its grantee's
+    // circle: coordination's own covers coordination, so its lead's own
+    // is no wider, and its `held` neither, but Brand's lead's own covers
+    // Brand, and the `*` lead's own each circle it is held in.
+    const owned = await grant('coordination', 'ag', null, 'manage-project', 16, { scope: 'own' })
+    await grant('coordination.lead', 'coordination', owned, 'manage-project', 17, { scope: 'own' })
+    await grant('coordination.lead', 'coordination', owned, 'manage-project', 18, { scope: 'held' })
+    assert.equal(await overreach(), null)
+    const brands = await grant('brand.lead', 'coordination', owned, 'manage-project', 19, { scope: 'own' })
+    assert.match(
+      (await overreach()) ?? '',
+      new RegExp(`mandate ${brands} grants manage-project to brand.lead, .* it covers own \\(brand's\\), wider than its parent, which covers own \\(coordination's\\) alone`),
+    )
+    await revoke(brands)
+    const every = await grant('lead', 'coordination', owned, 'manage-project', 20, { scope: 'own' })
+    assert.match((await overreach()) ?? '', /it covers own \(each circle it is held in\), wider than its parent, which covers own \(coordination's\) alone/)
+    await revoke(every)
+    // Brand's lead's own under coordination's mandate on Brand resolves to
+    // Brand, the same circle, so it is no wider.
+    await grant('brand.lead', 'coordination', branded, 'manage-project', 21, { scope: 'own' })
+    assert.equal(await overreach(), null)
     // A parent revoked alone leaves a mandate standing under it, which is
     // refused; `circle.revoke` revokes it on the same day with every
     // mandate issued under it, down the tree, and says each.

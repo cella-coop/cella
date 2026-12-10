@@ -37,15 +37,17 @@ export function disclosed(args: Put['args']): string {
 }
 
 // A grant's values as `motion.decider` reads them: its power, its
-// limit and budget in the base currency's minor units, read by string
-// from the decimal typed, its period and its scope, none left blank,
-// and the days it applies from, the one it names or else `deadline`, and
-// until: the days `motion.grant_flaw` judges it on.
+// grantee, the circle it names or else its role, on which its scope
+// resolves, its limit and budget in the base currency's minor units,
+// read by string from the decimal typed, its period and its scope, none
+// left blank, and the days it applies from, the one it names or else
+// `deadline`, and until: the days `motion.grant_flaw` judges it on.
 function granting(args: Put['args'], deadline: string | null) {
   const given = (v: string | number | undefined) => (v === undefined || v === '' ? null : v)
   const cents = (v: string | number | undefined) => (given(v) === null ? null : minor(String(v)))
   return {
     power: String(args.power),
+    grantee: given(args.circle) ?? given(args.role),
     limit: cents(args.limit),
     budget: cents(args.budget),
     per: given(args.per),

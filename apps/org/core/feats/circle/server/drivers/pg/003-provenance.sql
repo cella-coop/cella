@@ -17,16 +17,51 @@ BEGIN ATOMIC
                   'within ' || cella.money(cella.minor(cap.budget), cap.currency) || ' a ' || cap.per, 'uncapped');
 END;
 
--- How a mandate of these values is wider than the mandate `parent`, as a
--- reason, or NULL when it is narrower: another power; a cap wider than
--- the parent's, where the parent is capped, which a limit per write at
--- most its limit or a budget over the same period at most its budget is
--- not; a scope wider than the parent's, where the parent is scoped, which
--- only the same scope is not, or `held` under `own`, since the record a
--- tenure is held for is one of the circle it is held in; a term from before the parent's, or until
--- after it.
+-- The circle a mandate's scope resolves to on its grantee `grantee`: none
+-- for one on the whole coop; the circle itself for one on a circle; and
+-- for `own` and `held` the grantee's circle, a circle itself, the circle
+-- a role belongs to or a circle's role is held in, and `*` for a role
+-- every circle has, held in each circle in turn, or a grantee the coop
+-- has not made, which is no one circle. `held` covers one record of that
+-- circle, the one a tenure is held for.
+CREATE FUNCTION circle.resolves(scope text, grantee text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE WHEN resolves.scope IN ('own', 'held')
+    THEN coalesce((SELECT CASE g.kind WHEN 'circle' THEN g.id WHEN 'circle_role' THEN g.circle ELSE r.circle END
+                   FROM circle.grantee g LEFT JOIN circle.role r ON r.id = g.id
+                   WHERE g.id = resolves.grantee), '*')
+    ELSE resolves.scope END;
+END;
+
+-- A mandate's scope in words as it resolves on its grantee
+-- (`circle.resolves`): the whole coop, a circle, or `own` or `held` with
+-- the circle it resolves to.
+CREATE FUNCTION circle.scope_words(scope text, grantee text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN scope_words.scope IS NULL THEN 'the whole coop'
+    WHEN scope_words.scope IN ('own', 'held') THEN scope_words.scope || ' ('
+      || CASE r.circle WHEN '*' THEN 'each circle it is held in' ELSE r.circle || '''s' END || ')'
+    ELSE scope_words.scope
+  END
+  FROM (SELECT circle.resolves(scope_words.scope, scope_words.grantee) AS circle) r;
+END;
+
+-- How a mandate of these values, granted to `grantee`, is wider than the
+-- mandate `parent`, as a reason, or NULL when it is narrower: another
+-- power; a cap wider than the parent's, where the parent is capped, which
+-- a limit per write at most its limit or a budget over the same period at
+-- most its budget is not; a scope wider than the parent's, where the
+-- parent is scoped, which one resolving to the same circle is not, each
+-- compared as it resolves on its own grantee (`circle.resolves`), never
+-- as it is written, `own` to the grantee's circle; under `held`, only
+-- `held`, and `held` under `own` or a circle where it is held in that
+-- circle, since the record a tenure is held for is one of the circle it
+-- is held in; a term from before the parent's, or until after it.
 CREATE FUNCTION circle.wider(
-  power text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, parent bigint
+  power text, grantee text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, parent bigint
 ) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -37,8 +72,11 @@ BEGIN ATOMIC
       AND NOT coalesce(wider.per = u.per AND cella.minor(wider.budget) <= cella.minor(u.budget), false)
       THEN 'its cap, ' || circle.cap(wider."limit", wider.budget, wider.per, u.currency)
         || ', is wider than its parent''s, ' || circle.cap(u."limit", u.budget, u.per, u.currency)
-    WHEN u.scope IS NOT NULL AND wider.scope IS DISTINCT FROM u.scope AND NOT (u.scope = 'own' AND wider.scope = 'held')
-      THEN 'it covers ' || coalesce(wider.scope, 'the whole coop') || ', wider than its parent, which covers ' || u.scope || ' alone'
+    WHEN u.scope IS NOT NULL AND NOT coalesce(
+        (u.scope <> 'held' OR wider.scope = 'held')
+        AND circle.resolves(wider.scope, wider.grantee) = circle.resolves(u.scope, u.grantee), false)
+      THEN 'it covers ' || circle.scope_words(wider.scope, wider.grantee) || ', wider than its parent, which covers '
+        || circle.scope_words(u.scope, u.grantee) || ' alone'
     WHEN wider."from" < u."from" THEN 'it applies from ' || wider."from" || ', before its parent, from ' || u."from"
     WHEN u.until IS NOT NULL AND (wider.until IS NULL OR wider.until > u.until)
       THEN 'it outlasts its parent, which ends on ' || u.until
@@ -60,7 +98,7 @@ BEGIN ATOMIC
       WHEN u.revoked <= overreach.day
         THEN ', under mandate ' || u.id || ', revoked on ' || u.revoked || ', which revokes every mandate issued under it'
       ELSE ', is wider than mandate ' || u.id || ' it is issued under: '
-        || circle.wider(m.power, m."limit", m.budget, m.per, m.scope, m."from", m.until, u.id)
+        || circle.wider(m.power, m.grantee, m."limit", m.budget, m.per, m.scope, m."from", m.until, u.id)
     END
   FROM circle.mandate m
   LEFT JOIN circle.mandate u ON u.id = m.parent
@@ -70,7 +108,7 @@ BEGIN ATOMIC
     AND (u.id IS NULL
       OR u.grantee <> m.issuer
       OR u.revoked <= overreach.day
-      OR circle.wider(m.power, m."limit", m.budget, m.per, m.scope, m."from", m.until, u.id) IS NOT NULL)
+      OR circle.wider(m.power, m.grantee, m."limit", m.budget, m.per, m.scope, m."from", m.until, u.id) IS NOT NULL)
   ORDER BY m.id
   LIMIT 1;
 END;

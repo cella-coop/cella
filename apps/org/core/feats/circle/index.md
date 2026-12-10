@@ -1355,9 +1355,21 @@ A mandate is narrower than its parent: it grants the same power; its
 cap is no wider, so where the parent is capped it limits a write by at
 most the parent's limit or budgets the same period by at most its
 budget; its scope is no wider, any under a parent on the whole coop,
-and under one on a circle, or on `own`, the same, or `held` under
-`own`, since the record a tenure is held for is one of the circle it is
-held in; its term is no
+and under one on a circle a scope that resolves to the same circle,
+each compared as it resolves and never as it is written: `own` resolves
+to the grantee's circle, a circle itself or the circle a role belongs
+to, and on a role every circle has (`*`) to each circle it is held in,
+so it is no wider only than a parent on the whole coop or another `*`
+role's `own`. Web's `own` `manage-project` lets Web grant its own
+lead's `own` one, but not Brand's lead's, which covers Brand; and a
+grant scoped `own` to Web's lead under a parent scoped `{scope: web}`
+is the same, not wider; and `held` resolves as `own` does, so it is no
+wider than an `own` or a circle it resolves to, since the record a
+tenure is held for is one of the circle it is held in, while under
+`held` only `held` is no wider. A scope that is wider says how each
+resolves: Brand's lead's `own` covers "own (brand's)", wider than its
+parent, which covers "own (web's)" alone; its
+term is no
 longer, from no earlier and until no later than the parent's; and its
 procedure, where it states one, is no looser
 than what the parent's chain asks, which the motion feat checks, since
@@ -1676,7 +1688,9 @@ The circles' own:
   be, is a root the assembly issued, or is issued under a parent its
   issuer holds, standing with it, and is narrower than it
   (`circle.overreach(day)`, the first that is not, as a reason, and
-  `circle.wider`, how a mandate's values are wider than a parent's). A
+  `circle.wider`, how a mandate's values are wider than a parent's, its
+  scope and the parent's each compared as it resolves, `own` to its
+  grantee's circle ([authority](#authority))). A
   grant from a circle holding no mandate for its power, or wider than
   every one it holds, is refused; so is a write that leaves a mandate
   standing under one that no longer stands, which `circle.revoke`

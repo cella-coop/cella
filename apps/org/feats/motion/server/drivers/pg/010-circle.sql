@@ -87,8 +87,9 @@ END;
 -- mandate for every power in `powers` whose scope covers `subject`
 -- (`circle.holds`), the first by id; or else the
 -- assembly, which holds every power inherently. For a grant, `grant`
--- carries its values, its power, its limit and budget in cents, its
--- period and its scope, and the days it applies from and until, and the
+-- carries its values, its power, its grantee, on which its scope
+-- resolves, its limit and budget in cents, its period and its scope,
+-- and the days it applies from and until, and the
 -- circle also holds a collective mandate for its power, standing on the
 -- day the grant applies from, or else `day`, that a mandate of those
 -- values over those days, until its until or none, is no wider than
@@ -116,6 +117,7 @@ BEGIN ATOMIC
            AND (u.revoked IS NULL OR u.revoked > t."from")
            AND circle.wider(
              decider."grant" ->> 'power',
+             decider."grant" ->> 'grantee',
              ((decider."grant" ->> 'limit')::bigint)::cella.amount,
              ((decider."grant" ->> 'budget')::bigint)::cella.amount,
              decider."grant" ->> 'per',
@@ -200,10 +202,10 @@ BEGIN ATOMIC
            3
     FROM motion.granting(grant_flaw.wording) v
     CROSS JOIN LATERAL (
-      SELECT circle.parent_for(grant_flaw.issuer, v.power, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until) AS id
+      SELECT circle.parent_for(grant_flaw.issuer, v.power, v.grantee, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until) AS id
     ) p
     CROSS JOIN LATERAL (
-      SELECT circle.wider(v.power, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until, p.id) AS wider
+      SELECT circle.wider(v.power, v.grantee, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until, p.id) AS wider
     ) w
     WHERE grant_flaw.issuer IS DISTINCT FROM circle.assembly()
       AND (p.id IS NULL OR w.wider IS NOT NULL)
@@ -243,7 +245,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT m.n, m.kind, d.closed IS NOT NULL, g.id,
          CASE WHEN d.closed IS NULL AND m.kind = 'policy'
-           THEN circle.parent_for(d.circle, v.power, v."limit", v.budget, v.per, v.scope, t.day, t.until, ARRAY[nullif(m.args ->> 'replaces', '')])
+           THEN circle.parent_for(d.circle, v.power, v.grantee, v."limit", v.budget, v.per, v.scope, t.day, t.until, ARRAY[nullif(m.args ->> 'replaces', '')])
            ELSE g.parent END,
          CASE WHEN d.closed IS NULL AND m.kind = 'policy'
            THEN (SELECT f.reason FROM motion.grant_flaw(d.circle, m.args ->> 'wording', t.day, t.until) f) END,

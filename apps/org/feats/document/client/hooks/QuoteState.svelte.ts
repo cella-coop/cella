@@ -53,12 +53,12 @@ export class QuoteState {
     return q && q.count === this.#count() ? q.text : null
   }
 
-  attach() {
+  attach = () => {
     this.#quote = { text: this.text, count: this.#count() }
     this.at = null
   }
 
-  drop() {
+  drop = () => {
     this.#quote = null
   }
 }

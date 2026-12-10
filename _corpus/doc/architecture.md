@@ -423,9 +423,13 @@ its public models and its api.**
   instead (`tools/_tests/specs.test.mjs`).
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
-- *proposed* (`ui-check`): hooks export only `use*` hooks as values,
-  and their state classes as types; a state class's methods are arrow
-  fields.
+- *enforced* (`ui-check`): **a slice's hooks export only `use*` hooks
+  as values, and their state classes as types; a state class's methods
+  are arrow fields** ([hooks](#hooks)). A module of a slice's `hooks/`
+  exports a function named `use*`, a class or a type, and nothing else;
+  a module outside the layer imports from it only its `use*` hooks as
+  values, and a state class only as a type; a class in it declares no
+  method but its constructor and accessors, each other an arrow field.
 - *enforced* (`feat-check`, `tools/calls.mjs`) for every slice of the
   tree but those it lists pending, proposal and motion-proposal, a list
   that only shrinks: **calls take and return arrays**, each command declaring
@@ -1925,7 +1929,14 @@ A hook gets its state from context, or makes it and shares it with
 everything below. Whichever component asks first owns it and its
 children share it, so a page that wants one shared state asks at the
 top. The layer exports only its `use*` hooks as values, and its state
-classes only as types.
+classes only as types: a state class may sit in a module of its own,
+exported for its hook to make it, and every module outside the layer
+names it only by `import type`. Its methods are arrow fields, so a
+component hands one on as a callback, `onclick={claim.add}`, and it
+keeps its `this`; its constructor and its accessors are the class's
+own. `ui-check` refuses a slice's hooks module exporting anything else,
+a value import of anything but a `use*` hook from one, and a method
+declared otherwise, by file and line.
 
 ```ts
 // expense/client/hooks/ClaimState.svelte.ts

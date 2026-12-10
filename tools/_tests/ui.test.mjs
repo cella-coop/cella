@@ -1,12 +1,14 @@
 // The ui check: CSS only in the UI core, state and effects only in hooks,
 // no module-level mutable state in client code, no server layer imported
 // by a client one, no legacy Svelte or SvelteKit form, no create form
-// drawn but in New's Dialog, no page's own Save button, and no form on a
-// record's page whose write no page predicts.
+// drawn but in New's Dialog, no page's own Save button, no form on a
+// record's page whose write no page predicts, and a slice's hooks
+// exporting only use* hooks as values, their state classes' methods
+// arrow fields.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figures, inlineCreates, intents, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap, tabKeys } from '../ui-check.mjs'
+import { figures, hooked, inlineCreates, intents, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap, tabKeys } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
@@ -734,4 +736,97 @@ test('a slice pending in tools/intends.mjs is not yet held, and one whose forms 
     "tools/intends.mjs: invoice-transaction is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
     "tools/intends.mjs: motion-proposal is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
   ])
+})
+
+test("a slice's hooks module exporting anything but a use* hook, a class or a type is refused by file and line; those pass", () => {
+  const hook = 'apps/org/feats/invoice/core/ts/client/hooks/useIssue.ts'
+  const refused = [
+    ['export const lines = 3', /useIssue\.ts:1: exports lines from a hooks module; a slice's hooks export only their use\* hooks as values, and their state classes as types/],
+    ['export function issue() {}', /exports issue from a hooks module/],
+    ['export async function useLater() {}\nexport default useIssue', /useIssue\.ts:2: exports a default/],
+    ["const kept = 1\nexport { kept, useIssue, type Kept }", /useIssue\.ts:2: exports kept from/],
+    ["export * from './IssueState.svelte.ts'", /exports everything of another module/],
+  ]
+  for (const [text, reason] of refused) {
+    const found = hooked(hook, text)
+    assert.equal(found.length, 1, `${text}\n${found.join('\n')}`)
+    assert.match(found[0], reason)
+  }
+  const passing = [
+    "import { IssueState } from './IssueState.svelte.ts'",
+    '// export const lines = 3, said in a comment',
+    'export function useIssue(): IssueState {\n  return new IssueState()\n}',
+    'export const useLines = () => 3',
+    'export class IssueState {}',
+    'export type Line = { key: number }\nexport interface Lines {}\nexport type { IssueState }',
+  ].join('\n')
+  assert.deepEqual(hooked(hook, passing), [])
+  // The UI core's and core's libraries' hooks share helpers, and are not read.
+  assert.deepEqual(hooked('apps/org/core/ui/ts/src/hooks/drafts.svelte.ts', 'export const kept = new Map()'), [])
+  assert.deepEqual(hooked('apps/org/core/body/ts/src/hooks/dom.ts', 'export function caret() {}'), [])
+})
+
+test('a component importing a state class as a value, or a default or a namespace of a hooks module, is refused by file and line; its use* hook and a type pass', () => {
+  const block = 'apps/org/feats/document/core/ts/client/components/Draft.svelte'
+  const found = hooked(block, component([
+    "  import { LazyState } from '../hooks/LazyState.svelte.ts'",
+    "  import Issue from '../hooks/useIssue.ts'",
+    "  import * as hooks from '../hooks/useQuote.ts'",
+    "  import { useLazy, LazyState as Lazy } from '../hooks/useLazy.ts'",
+  ].join('\n')))
+  assert.equal(found.length, 4, found.join('\n'))
+  assert.match(found[0], /Draft\.svelte:2: imports LazyState from a hooks module as a value; a component reaches a state class only through its use\* hook, and names it only as a type/)
+  assert.match(found[1], /Draft\.svelte:3: imports Issue from/)
+  assert.match(found[2], /Draft\.svelte:4: imports hooks from/)
+  assert.match(found[3], /Draft\.svelte:5: imports LazyState from/)
+  const passing = component([
+    "  import { useLazy } from '../hooks/useLazy.ts'",
+    "  import type { LazyState } from '../hooks/LazyState.svelte.ts'",
+    "  import { useQuote, type QuoteState } from '../hooks/useQuote.ts'",
+    "  import { Note } from '@cella/org-ui'",
+  ].join('\n'))
+  assert.deepEqual(hooked(block, passing), [])
+  // A hook makes its state class, so the layer imports it as a value.
+  assert.deepEqual(hooked('apps/org/feats/document/core/ts/client/hooks/useLazy.ts', "import { LazyState } from './LazyState.svelte.ts'\nexport function useLazy() {\n  return new LazyState()\n}"), [])
+})
+
+test("a state class's method is refused by file and line, an async, a private and a static one among them; a constructor, accessors and arrow fields pass", () => {
+  const hook = 'apps/org/grafts/motion-proposal/ts/src/hooks/BallotState.svelte.ts'
+  const text = [
+    'export class BallotState {',
+    '  order = $state<string[]>([])',
+    '  constructor(first: () => string) {',
+    '    if (first()) {',
+    '      this.move(0, 1)',
+    '    }',
+    '  }',
+    '  get top(): string | undefined {',
+    '    return this.order[0]',
+    '  }',
+    '  set top(v: string | undefined) {}',
+    '  move(from: number, to: number): void {',
+    '    this.order.splice(to, 0, ...this.order.splice(from, 1))',
+    '  }',
+    '  async send() {}',
+    '  #write<T>(t: T) {}',
+    '  static of(order: string[]) {',
+    '    return new BallotState(() => order[0])',
+    '  }',
+    '  drop = () => {',
+    '    this.order = []',
+    '  }',
+    '  rows = $derived(',
+    '    compute(this.order)',
+    '  )',
+    '  #send = async (write: string) => {}',
+    '}',
+  ].join('\n')
+  const found = hooked(hook, text)
+  assert.equal(found.length, 4, found.join('\n'))
+  assert.match(found[0], /BallotState\.svelte\.ts:12: declares BallotState\.move as a method; a state class's methods are arrow fields, move = \(…\) => …, so a callback keeps its this/)
+  assert.match(found[1], /:15: declares BallotState\.send as a method/)
+  assert.match(found[2], /:16: declares BallotState\.#write as a method/)
+  assert.match(found[3], /:17: declares BallotState\.of as a method/)
+  // Outside a slice's hooks, a class is no state class.
+  assert.deepEqual(hooked('apps/org/feats/motion/core/ts/shared/models/ballot.ts', 'export class Ballot {\n  move() {}\n}'), [])
 })

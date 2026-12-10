@@ -135,7 +135,7 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`; circle's and person's packages laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
@@ -4044,9 +4044,10 @@ timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth and transaction the nineteenth; every other
-package keeps `src/<layer>/` until its own turn, and the checks read
-either by the folder each path names.
+returns the eighteenth and transaction the nineteenth; of core's feats,
+circle and person are laid out, each in its package's `ts/`. Every
+other package keeps `src/<layer>/` until its own turn, and the checks
+read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -4094,8 +4095,11 @@ timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth and transaction the nineteenth; every other
-package's handlers keep their SQL until its turn.
+returns the eighteenth and transaction the nineteenth; of core's feats,
+circle's handlers reach it through its `Circles` port and person's
+through its `People`, and a graft calls `seating`, `hold`, `entering`
+and `enrolling` bound to their pg drivers as it calls a write. Every
+other package's handlers keep their SQL until its turn.
 
 ### Client state
 

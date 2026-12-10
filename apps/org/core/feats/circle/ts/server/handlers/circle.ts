@@ -1,0 +1,205 @@
+import { randomBytes } from 'node:crypto'
+import type { Outcome } from '@cella/org-actions'
+import { write, type Db, type Deps, type Write } from '@cella/org-db'
+import type { actions } from '../../shared/models/actions.ts'
+import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Retire, Retired, Saving, Show, Shown, Terms } from '../../shared/models/circle.ts'
+import type { Open } from '../ports/index.ts'
+
+type Action = keyof typeof actions
+type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+
+// Each handler reaches the database only through the Circles port, which
+// `open` opens on the write's transaction; the api hands it the pg driver.
+
+// A write named for its verb in -ing, as `amending`, is the write itself,
+// which a graft may extend in its transaction, as membership-motion keeps
+// what a change its motion carried out replaced; the verb writes it.
+
+// Creates a circle, citing the motion that creates it: beside every other
+// and inside none, deciding by consent until a motion changes it. It
+// issues the circle its own copy of the default bundle in force on the
+// verdict date (`circle.furnish`), which its members and its roles hold
+// there from that day with no further motion, and its entry names the
+// bundle and carries each copy with the template it was copied from.
+export async function create(input: Create, deps: Deps, open: Open): Out<'circle:circle:create', Created> {
+  return write(deps, {
+    op: 'circle:circle:create' satisfies Action,
+    request: input,
+    state: async (tx) => ({ circle: input.id, ...(await open(tx).create(input)) }),
+    payload: (v) => ({ circle: v.circle, name: input.name, purpose: input.purpose, bundle: v.bundle, copies: v.copies, motion: input.motion }),
+  })
+}
+
+const terms = ['name', 'purpose', 'procedure'] as const
+
+// Amends a circle, citing the motion that changes it: its name, its
+// purpose or its procedure from the verdict date, its id never. Its
+// entry carries each term it changed and what it was.
+export function amending(input: Amend, open: Open): Write<Amended> {
+  const given: Terms = Object.fromEntries(terms.filter((t) => input[t] !== undefined && input[t] !== null).map((t) => [t, input[t]]))
+  return {
+    op: 'circle:circle:amend' satisfies Action,
+    request: input,
+    state: async (tx) => ({ circle: input.circle, was: await open(tx).amend(input.circle, given) }),
+    payload: (v) => ({ circle: v.circle, ...given, was: v.was, motion: input.motion }),
+  }
+}
+
+export async function amend(input: Amend, deps: Deps, open: Open): Out<'circle:circle:amend', Amended> {
+  return write(deps, amending(input, open))
+}
+
+// Arranges the coop's layout of features at its root, replaced by the
+// listing given: citing the motion that arranges it,
+// `circle:circle:arrange`, or, citing none, at once by the actor's own
+// power over the root, `circle:feature:arrange`. It takes the root's lock
+// first, so the layout it reads after is the newest. A listing
+// `circle.listing_flaw` refuses lays nothing, for the guard to refuse it
+// in its words. Each group keeps its id where the listing keeps or
+// renames it (`circle.grouped`). Its entry carries the listing, the ids
+// of its groups in order, the layout it replaced, as `circle.layout`
+// spells it, and the features installed as it is arranged, which the
+// layout then knows, so none waits in the default group, and those that
+// waited there before it; so a motion's and a holder's fold alike.
+export function arranging(input: Arrange, open: Open): Write<Arranged> {
+  return {
+    op: (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Action,
+    request: input,
+    state: async (tx) => ({ circle: input.circle, ...(await open(tx).arrange(input.circle, input.features)) }),
+    payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, waiting: v.waiting, ...(input.motion ? { motion: input.motion } : {}) }),
+  }
+}
+
+export async function arrange(input: Arrange, deps: Deps, open: Open): Out<'circle:circle:arrange' | 'circle:feature:arrange', Arranged> {
+  return write(deps, arranging(input, open))
+}
+
+// Shows a group of the layout in a circle, or stops: citing the motion
+// that does, `circle:circle:show`, or, citing none, at once by the
+// actor's own power over the circle, `circle:group:show`. One row: it
+// takes the circle's lock, before its submit takes the log's head as every
+// write does (`hold`), reads whether the circle showed the group,
+// `was`, and sets it, so its entry carries the row and what it was, and
+// two writes of one row are ordered.
+export function showing(input: Show, open: Open): Write<Shown> {
+  return {
+    op: (input.motion ? 'circle:circle:show' : 'circle:group:show') satisfies Action,
+    request: input,
+    state: async (tx) => ({ ...input, was: await open(tx).show(input) }),
+    payload: (v) => ({ circle: v.circle, group: v.group, shown: v.shown, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+  }
+}
+
+export async function show(input: Show, deps: Deps, open: Open): Out<'circle:circle:show' | 'circle:group:show', Shown> {
+  return write(deps, showing(input, open))
+}
+
+// Hides a menu item of the layout in a circle, or stops, display alone:
+// citing the motion that does, `circle:circle:hide-item`, or, citing
+// none, at once, `circle:item:hide`, its row and what it was ordered as
+// a group's is.
+export function hiding(input: Hide, open: Open): Write<Hidden> {
+  return {
+    op: (input.motion ? 'circle:circle:hide-item' : 'circle:item:hide') satisfies Action,
+    request: input,
+    state: async (tx) => ({ ...input, was: await open(tx).hide(input) }),
+    payload: (v) => ({ circle: v.circle, item: v.item, hidden: v.hidden, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+  }
+}
+
+export async function hide(input: Hide, deps: Deps, open: Open): Out<'circle:circle:hide-item' | 'circle:item:hide', Hidden> {
+  return write(deps, hiding(input, open))
+}
+
+// Enables a feature in a circle, or stops: its own setting, apart from
+// what it shows, which the guard of enabling reads; citing the motion
+// that does, `circle:circle:enable`, or, citing none, at once,
+// `circle:feature:enable`, its row and what it was ordered as a group's
+// is.
+export function enabling(input: Enable, open: Open): Write<Enabled> {
+  return {
+    op: (input.motion ? 'circle:circle:enable' : 'circle:feature:enable') satisfies Action,
+    request: input,
+    state: async (tx) => ({ ...input, was: await open(tx).enable(input) }),
+    payload: (v) => ({ circle: v.circle, feature: v.feature, enabled: v.enabled, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
+  }
+}
+
+export async function enable(input: Enable, deps: Deps, open: Open): Out<'circle:circle:enable' | 'circle:feature:enable', Enabled> {
+  return write(deps, enabling(input, open))
+}
+
+// Installs feats, or whole categories, in the coop, by the motion it
+// cites: those the names name not installed yet, read with those
+// installed before it in the write's transaction, which its entry
+// carries; ordered, as an install changes what every later write of the
+// layout judges installed. Its guards judge the names
+// (`circle.installs`) and that the motion carries them.
+export async function install(input: Install, deps: Deps, open: Open): Out<'circle:circle:install', Installed> {
+  return write(deps, {
+    op: 'circle:circle:install' satisfies Action,
+    request: input,
+    state: async (tx) => ({ ...input, ...(await open(tx).install(input.names)) }),
+    payload: (v) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion }),
+  })
+}
+
+// Retires feats, or whole categories, in the coop, by the motion it
+// cites: those the names name installed and not retired, read with those
+// installed before it and the grafts joining them in the write's
+// transaction, which its entry carries, each kept with the write's day;
+// ordered, as an install is. Its guards judge the names
+// (`circle.retires`) and that the motion carries them.
+export async function retire(input: Retire, deps: Deps, open: Open): Out<'circle:circle:retire', Retired> {
+  return write(deps, {
+    op: 'circle:circle:retire' satisfies Action,
+    request: input,
+    state: async (tx) => ({ ...input, ...(await open(tx).retire(input.names)) }),
+    payload: (v) => ({ names: v.names, feats: v.feats, grafts: v.grafts, was: v.was, motion: v.motion }),
+  })
+}
+
+// Sets or clears a circle's own icon, a cosmetic setting apart from its
+// name, purpose, procedure and features, at once by a holder of
+// `arrange-features` over it: the last write wins.
+export async function icon(input: Icon, deps: Deps, open: Open): Out<'circle:circle:icon', Iconed> {
+  return write(deps, {
+    op: 'circle:circle:icon' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      if (!(await open(tx).icon(input.circle, input.icon))) {
+        throw new Error(`no circle ${input.circle}`)
+      }
+      return { circle: input.circle, icon: input.icon }
+    },
+    payload: (v) => ({ ...v }),
+  })
+}
+
+// Holds the circles named, in their ids' order, as a write about to touch
+// them takes them: before its submit takes the log's head, so every write
+// takes the circles first and the head after. A close calls it for the
+// circles its motion's actions name, since its effects write them after
+// its own submit (`show`, `hide`, `enable`, `arrange` take one circle the same way).
+export async function hold(db: Db, circles: string[], open: Open): Promise<void> {
+  await open(db).hold(circles)
+}
+
+// Saves a view of a collection to a circle, at once by a holder of
+// `arrange-features` over it, published to the coop or not: a new view
+// of its own id each time, never another changed. A spec that is no
+// object is saved as no row, since the table holds only objects, and its
+// entry carries it as given, for `circle.viewed` to refuse in words
+// rather than the table's check in its own.
+export async function view(input: Saving, deps: Deps, open: Open): Out<'circle:view:save', Kept> {
+  return write(deps, {
+    op: 'circle:view:save' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const id = randomBytes(8).toString('hex')
+      await open(tx).keep(id, input)
+      return { view: id, ...input } as Kept
+    },
+    payload: (v) => ({ ...v }),
+  })
+}

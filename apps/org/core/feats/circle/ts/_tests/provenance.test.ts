@@ -11,7 +11,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { mandate } from '../src/api/index.ts'
+import { mandate } from '../server/api/index.ts'
 
 const db = new pg.Client()
 

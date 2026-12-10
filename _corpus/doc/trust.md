@@ -379,7 +379,9 @@ sequenceDiagram
   entry's payload, its commitments opened from the vault, opens only
   through `cella.disclosed(n)`: to the entry's writer, to the person
   every commitment in it is about where it makes one, or to a holder of
-  the power its action needs. An entry that commits to no one opens to
+  the power its action needs over the circle its write names, a mandate
+  scoped to one circle opening that circle's entries and no other's. An
+  entry that commits to no one opens to
   its writer and its power's holders alone, never to every reader: what
   a slice shows its record's readers of a write, it keeps in its own
   rows, read under their row-level policies.

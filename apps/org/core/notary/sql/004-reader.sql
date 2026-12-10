@@ -79,17 +79,18 @@ GRANT SELECT ON cella.authority, cella.reading, cella.reach TO PUBLIC;
 -- hash it, on every read every policy asks it of.
 
 -- Whether the reader holds a power on the verdict date, as the authority
--- says; no one does where none is registered. It runs as its owner, so
--- the authority reads the seats and the members past the row-level
--- policies that ask it, as `covered` does.
-CREATE FUNCTION cella.may(power text) RETURNS boolean
+-- says, by a mandate whose scope covers the circle `about`, or by any
+-- mandate where it names none; no one does where none is registered. It
+-- runs as its owner, so the authority reads the seats and the members
+-- past the row-level policies that ask it, as `covered` does.
+CREATE FUNCTION cella.may(power text, about text DEFAULT NULL) RETURNS boolean
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
   ok boolean;
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, NULL::%s, $3::%s)', p.nspname, p.proname,
+  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, $3::%s, $4::%s)', p.nspname, p.proname,
            p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype, p.proargtypes[3]::regtype, p.proargtypes[4]::regtype)
   INTO call
   FROM cella.authority a
@@ -97,7 +98,7 @@ BEGIN
   IF call IS NULL OR power IS NULL OR cella.reader() IS NULL THEN
     RETURN false;
   END IF;
-  EXECUTE call INTO ok USING cella.reader(), may.power, cella.verdict_date();
+  EXECUTE call INTO ok USING cella.reader(), may.power, may.about, cella.verdict_date();
   RETURN coalesce(ok, false);
 END
 $$;
@@ -225,9 +226,13 @@ GRANT SELECT (n, op, actor, date, payload, receipt, guards, prev, hash, sig, cau
 
 -- An entry's payload, its commitments opened, for the reader who may read
 -- it: who wrote it, the person every commitment in it is about where it
--- makes one, or a holder of the power its op needs; null for anyone else,
--- so an entry that commits to no one opens to its writer and its power's
--- holders alone. The app's only way to the vault.
+-- makes one, or a holder of the power its op needs over every circle its
+-- applied items name, each item's `circle` as the guard of enabling reads
+-- it; null for anyone else, so an entry that commits to no one opens to
+-- its writer and its power's holders alone, and a mandate scoped to one
+-- circle opens that circle's entries and no other's. An item naming no
+-- circle asks of no record, which any mandate for the power answers. The
+-- app's only way to the vault.
 CREATE FUNCTION cella.disclosed(n bigint) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
@@ -236,7 +241,7 @@ DECLARE
 BEGIN
   -- An effect has no receipt: its commitments are its decision's, the
   -- last entry before it with one, since a write's entries are consecutive.
-  SELECT l.op, l.actor,
+  SELECT l.op, l.actor, l.form,
          coalesce(l.receipt, (SELECT d.receipt FROM cella.log d WHERE d.n < l.n AND d.receipt IS NOT NULL ORDER BY d.n DESC LIMIT 1)) AS receipt
   INTO e FROM cella.log l WHERE l.n = disclosed.n;
   IF NOT FOUND OR cella.reader() IS NULL THEN
@@ -245,7 +250,9 @@ BEGIN
   IF e.actor = cella.reader()
     OR (EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt)
         AND NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader()))
-    OR cella.may((SELECT p.power FROM cella.power p WHERE p.op = e.op)) THEN
+    OR coalesce((SELECT bool_and(cella.may(p.power, i.item ->> 'circle'))
+                 FROM cella.power p, cella.items(e.form) i(item)
+                 WHERE p.op = e.op), false) THEN
     RETURN cella.opened(disclosed.n);
   END IF;
   RETURN NULL;

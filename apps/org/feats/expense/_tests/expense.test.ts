@@ -90,12 +90,12 @@ test('an expense moves only along its lifecycle', async () => {
 test('a motion names the expense\'s whole amount, made on the verdict date', async () => {
   await db.query(`UPDATE expense.expense SET status = 'approved', decided = '2026-10-24', decider = 'hugo@lanterne.example' WHERE id = 'ex-0001'`)
   // Outside a write there is no actor, so no motion is this write's.
-  assert.equal(await guard('decides', { expense: 'ex-0001', amount: 18000 }), 'ex-0001 was not approved by this write')
-  assert.equal(await guard('decides', { expense: 'ex-0099', amount: 1 }), 'no expense ex-0099')
-  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 18000 }), 'ex-0001 was not reimbursed by this write')
+  assert.equal(await guard('decides', { expense: 'ex-0001', amount: 18000 }), 'ex-0001 was not approved by this write. Decide a submitted expense.')
+  assert.equal(await guard('decides', { expense: 'ex-0099', amount: 1 }), 'no expense ex-0099. Name an expense the coop holds.')
+  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 18000 }), 'ex-0001 was not reimbursed by this write. Reimburse an approved expense.')
   await db.query(`UPDATE expense.expense SET status = 'reimbursed', reimbursed = '2026-10-24' WHERE id = 'ex-0001'`)
   assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 18000 }), null)
-  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 15000 }), 'ex-0001 comes to 180.00 EUR, not 150.00 EUR')
+  assert.equal(await guard('reimburses', { expense: 'ex-0001', amount: 15000 }), 'ex-0001 comes to 18000 in minor units of EUR, not 15000. Name its whole amount, VAT included.')
 })
 
 // The handlers, each a write signed by a member who holds its power in
@@ -181,14 +181,14 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
   const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-21', label: 'Font licence', category: '626', net: 90_00, vat: null, receipt: null }, as(claimant), open))
   seen.appends = 0
   assert.equal(reason(await once(reimburse, { expense: made.expense }, as(approver), open)), `${made.expense} is draft, and cannot become reimbursed`)
-  assert.match(reason(await once(submit, { expense: made.expense }, as(approver), open)), /^an expense is claimed and submitted by its member alone\. /)
-  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-21', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(approver), open)), /^an expense is claimed and submitted by its member alone\. /)
-  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-30', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(claimant), open)), /^an expense is spent on a day that has come\. /)
+  assert.match(reason(await once(submit, { expense: made.expense }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims and submits only their own\. Sign in as the member who spent it\.$/)
+  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-21', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims and submits only their own\. Sign in as the member who spent it\.$/)
+  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-30', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(claimant), open)), /^an expense on 2026-10-30 is in the future\. Date it 2026-10-2[0-9] or earlier\.$/)
   settledOf(await once(submit, { expense: made.expense }, as(claimant), open))
   seen.appends = 0
   assert.equal(reason(await once(submit, { expense: made.expense }, as(claimant), open)), `${made.expense} is submitted already`)
-  assert.match(reason(await once(approve, { expense: made.expense }, as(claimant), open)), /^a member may not decide their own expense\. /)
-  assert.equal(reason(await once(approve, { expense: 'ex-9999' }, as(approver), open)), 'no expense ex-9999')
+  assert.equal(reason(await once(approve, { expense: made.expense }, as(claimant), open)), `the claimant may not decide their own expense, ${made.expense}. Ask another approver.`)
+  assert.equal(reason(await once(approve, { expense: 'ex-9999' }, as(approver), open)), 'no expense ex-9999. Name an expense the coop holds.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
@@ -211,12 +211,12 @@ test('a capture of several is one entry, applying each claim its rules let stand
   const before = await entries()
   const out = await capture([claim('Envelopes'), claim('Tomorrow', '2026-10-30'), claim('Tape')], as(claimant), postgres)
   assert.equal(out.applied.length, 2, JSON.stringify(out.refused))
-  assert.deepEqual(out.refused, [{ item: 1, reason: 'an expense is spent on a day that has come', fix: out.refused[0]?.fix }])
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'an expense on 2026-10-30 is in the future', fix: out.refused[0]?.fix }])
   assert.ok(out.refused[0].fix, 'a rule\'s refusal says what would fix it')
   assert.equal(await entries(), before + 1, 'the call is one entry')
   const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
   assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
-  assert.deepEqual(rows[0].form.$call[1], { $refused: { reason: 'an expense is spent on a day that has come', fix: out.refused[0].fix } })
+  assert.deepEqual(rows[0].form.$call[1], { $refused: { reason: 'an expense on 2026-10-30 is in the future', fix: out.refused[0].fix } })
   const evolved = replay(await logged(db), (await db.query<{ base: string }>('SELECT cella.base() AS base')).rows[0].base)
   for (const made of out.applied) {
     assert.equal(evolved.get(made.expense)?.status, 'draft', `${made.expense} replays from the call's entry`)
@@ -242,7 +242,7 @@ test('an atomic call with any item refused applies none, refuses every item by i
     applied: [],
     refused: [
       { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
-      { item: 1, reason: 'no expense ex-9999', fix: null },
+      { item: 1, reason: 'no expense ex-9999', fix: 'Name an expense the coop holds.' },
     ],
     entry: null,
   }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its own')
@@ -253,7 +253,7 @@ test('an atomic call with any item refused applies none, refuses every item by i
   assert.deepEqual(none.refused.map((r) => r.item), [0, 1], 'every item refused, by its place')
   const alone = await refuse([{ expense: ids[0] }, { expense: 'ex-9999' }], as(approver), postgres, { atomic: false })
   assert.deepEqual(alone.applied.map((a) => a.expense), [ids[0]])
-  assert.deepEqual(alone.refused, [{ item: 1, reason: 'no expense ex-9999', fix: null }])
+  assert.deepEqual(alone.refused, [{ item: 1, reason: 'no expense ex-9999', fix: 'Name an expense the coop holds.' }])
   assert.equal(await entries(), before + 1)
   assert.equal(await statusOf(ids[0]), 'refused')
   assert.equal(await statusOf(ids[1]), 'submitted')

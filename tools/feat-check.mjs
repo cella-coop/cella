@@ -1285,7 +1285,8 @@ if (sql) {
 }
 
 // Every guard comes from a rule, but those listed sqlOnly: a slice that
-// registers one holds a conformance test, or is pending (guards.mjs).
+// registers one holds a conformance test, or is pending, and that test
+// holds its guards' words, or is unsaid (guards.mjs).
 const guarded = unruled(repo)
 errors.push(...guarded.errors)
 const gapCount = guarded.ruled.reduce((n, s) => n + marked(repo, s.dir).length, 0)
@@ -1309,4 +1310,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)

@@ -9,11 +9,15 @@ import type { Status } from './expense.ts'
 //
 // A guard judges a write as it leaves the expense, so a rule reads that:
 // the expense after the write, the write's payload and who wrote it when.
+// Each rule refuses in the words its guard says, its reason and its fix,
+// a `{field}` in them the value read (architecture.md, "Conformance").
 
 // What a guard judges.
 export interface Written {
-  // The expense the payload names, as the write leaves it; every field
-  // null where there is no such expense.
+  // The expense the payload names, by the id it names, and as the write
+  // leaves it; every field but `named` null where there is no such
+  // expense.
+  named: string | null
   id: string | null
   member: string | null
   day: Day | null
@@ -43,51 +47,55 @@ const approve = 'expense:expense:approve'
 const refuse = 'expense:expense:refuse'
 const reimburse = 'expense:expense:reimburse'
 
+// The expense the payload names is there: its handlers refuse a move of
+// one that is not in these words before its payload is built.
+export const held = rule<Written>({
+  on: [capture, submit, approve, refuse, reimburse],
+  when: (s) => s.id.exists(),
+  refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
+})
+
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
-  rule<Written>({
-    on: [capture, submit, approve, refuse, reimburse],
-    when: (s) => s.id.exists(),
-    refuse: { reason: 'no such expense', fix: 'Name an expense the coop holds.' },
-  }),
+  held,
   rule<Written>({
     on: [capture, submit],
     when: (s) => s.member.eq(s.actor),
-    refuse: { reason: 'an expense is claimed and submitted by its member alone', fix: 'Sign in as the member who spent it.' },
+    refuse: { reason: '{id} is another member\'s expense, and a member claims and submits only their own', fix: 'Sign in as the member who spent it.' },
   }),
   rule<Written>({
     on: capture,
     when: (s) => s.day.le(s.today),
-    refuse: { reason: 'an expense is spent on a day that has come', fix: 'Date it today or earlier.' },
+    refuse: { reason: 'an expense on {day} is in the future', fix: 'Date it {today} or earlier.' },
   }),
   rule<Written>({
     on: submit,
     when: (s) => s.status.eq('submitted').and(s.submitted.eq(s.today)),
-    refuse: { reason: 'the write did not submit the expense on its day', fix: 'Submit a draft.' },
+    refuse: { reason: '{id} was not submitted by this write', fix: 'Submit a draft.' },
   }),
   rule<Written>({
     on: [approve, refuse],
     when: (s) => s.status.eq(s.to).and(s.decided.eq(s.today)).and(s.decider.eq(s.actor)),
-    refuse: { reason: 'the write did not decide the expense, by its actor on its day', fix: 'Decide a submitted expense.' },
+    refuse: { reason: '{id} was not {to} by this write', fix: 'Decide a submitted expense.' },
   }),
   rule<Written>({
     on: [approve, refuse],
     when: (s) => s.decider.ne(s.member),
-    refuse: { reason: 'a member may not decide their own expense', fix: 'Ask another approver.' },
+    refuse: { reason: 'the claimant may not decide their own expense, {id}', fix: 'Ask another approver.' },
   }),
   rule<Written>({
     on: reimburse,
     when: (s) => s.status.eq('reimbursed').and(s.reimbursed.eq(s.today)),
-    refuse: { reason: 'the write did not reimburse the expense on its day', fix: 'Reimburse an approved expense.' },
+    refuse: { reason: '{id} was not reimbursed by this write', fix: 'Reimburse an approved expense.' },
   }),
   rule<Written>({
     on: [approve, refuse, reimburse],
     when: (s) => s.paid.eq(s.currency),
-    refuse: { reason: 'the payload names another currency than the expense is in', fix: 'Name the expense\'s own currency.' },
+    refuse: { reason: '{id} is in {currency}, not {paid}', fix: 'Name the expense\'s own currency.' },
   }),
   rule<Written>({
     on: [approve, refuse, reimburse],
     when: (s) => s.amount.eq(s.total),
-    refuse: { reason: 'the payload names another amount than the expense comes to', fix: 'Name its whole amount, VAT included.' },
+    refuse: { reason: '{id} comes to {total} in minor units of {currency}, not {amount}', fix: 'Name its whole amount, VAT included.' },
   }),
 ]

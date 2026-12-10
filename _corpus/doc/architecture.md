@@ -252,8 +252,13 @@ Only a slice's own commands write its data, each through the notary.**
   conformance suite: TypeScript and SQL agree on every generated state
   and command; a slice registering a guard holds the suite, but those
   pending ([conformance](#conformance)).
-- *proposed* (`feat-check`): a refusal is a rule's reason and fix, the
-  same words in the preview and from the notary.
+- *enforced* (`cella test conformance`; `feat-check`,
+  `tools/guards.mjs`): a refusal is a rule's reason and fix, the same
+  words in the preview and from the notary: each guard's `THEN`s are
+  its rules' words compiled, and over generated states Postgres and
+  `decide` say them alike; a ruled slice's conformance test holds both,
+  but those `tools/guards.mjs` lists unsaid, a list that only shrinks
+  ([conformance](#conformance)).
 - *enforced* (`feat-check`, `tools/guards.mjs`): a rule or a guard that
   runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) says why
   and is listed by the checker.
@@ -850,14 +855,15 @@ A feat declares its rules once, as data, in `shared/models/rules.ts`.
 Decide interprets them wherever it runs: on the server, in the browser,
 in a dry run and in a test. The feat's driver compiles them to SQL the
 notary runs, which is the authority; its refusal says the same words as
-the preview.
+the preview, the rule's reason and its fix, `<reason>. <fix>`, each
+with the values it read.
 
 ```ts
 // expense/shared/models/rules.ts
 export const needsReceipt = rule({
   on: submit,
   when: s => s.status.eq('draft').and(s.receipt.exists()),
-  refuse: { reason: 'no receipt attached', fix: 'Attach a receipt first.' },
+  refuse: { reason: 'no receipt attached to {id}', fix: 'Attach a receipt first.' },
 })
 ```
 
@@ -892,7 +898,11 @@ when that is false. Its logic is SQL's, three-valued: an order or a list
 test over a missing value is unknown, and an unknown condition refuses
 nothing; `eq` and `ne` are CEL's, missing equal to missing. `decide`
 interprets a list of rules over a state and names the first that
-refuses.
+refuses, and `said` writes what it refuses in: its reason and its fix,
+`<reason>. <fix>`, each `{field}` in them the value the state holds
+there, as text, a day as `YYYY-MM-DD`, and `none` where it is missing.
+A reason names no person, so no placeholder names a field holding one
+([early and actionable](#early-and-actionable)).
 
 A rule refuses, as it is built, what TypeScript and SQL would judge
 apart. Its numbers are whole, as cents are, in `eq` and `in` alike. It
@@ -908,7 +918,12 @@ guard's `WHEN` is written. A driver maps each field to a column; one
 never null compares with `=`, one that may be null with `IS NOT
 DISTINCT FROM`. A column a rule orders names its type, a number or a
 date; an order over any other column, or between a number and a date, is
-refused as the rule compiles, as is a size of a number or a date.
+refused as the rule compiles, as is a size of a number or a date. It
+compiles a rule's words too (`saying`): its reason and its fix as one
+string of SQL, each placeholder its column as text, coalesced to
+`none`, so a missing value never makes the `THEN` null, which would let
+the write stand; a placeholder naming a field no column maps, or a list,
+is refused as it compiles.
 
 #### Guards from rules
 
@@ -948,6 +963,16 @@ the same first refusal, or none, each rule the first to refuse some
 state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
 new driver passes the same suite.
+
+The suite holds the words too, so a refusal reads the same in the
+preview and from the notary: each guard's `THEN`s, on each command it
+judges, are its rules' words compiled (`unsaid`), token for token and in
+order, a `sqlOnly` rule's among them; and over the states generated,
+the words Postgres says for the first rule to refuse are those `said`
+writes in TypeScript. A slice's conformance test that does not call
+`unsaid` is refused by `cella check feats`, but for a slice
+`tools/guards.mjs` lists `unsaid`, its guards still saying words of
+their own, a list that only shrinks, expense first out of it.
 
 The same test replays the slice's fixture log through every upcaster
 chain into its evolve, by core models' `replays`, where its models

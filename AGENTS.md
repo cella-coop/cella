@@ -126,8 +126,14 @@ Only a slice's own commands write its data, each through the notary.**
   no free variables, no imports but the builder and the slice's own
   models ([rules, enforced
   twice](_corpus/doc/architecture.md#rules-enforced-twice)).
-- *proposed* (`feat-check`): a refusal is its rule's reason and fix,
-  the same words in the preview and from the notary.
+- *enforced* (`cella test conformance`; `feat-check`,
+  `tools/guards.mjs`): **a refusal is its rule's reason and fix, the
+  same words in the preview and from the notary.** Each guard's `THEN`s
+  are its rules' words compiled, a `{field}` in them the value read, and
+  Postgres and `decide` say them alike over generated states; a ruled
+  slice's conformance test holds both, but those `tools/guards.mjs`
+  lists unsaid, a list that only shrinks
+  ([conformance](_corpus/doc/architecture.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **every guard comes from a rule, but those listed `sqlOnly`.** A
   slice's pg driver lists each guard it registers, from its rules or

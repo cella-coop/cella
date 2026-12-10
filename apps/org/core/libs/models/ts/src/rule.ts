@@ -316,3 +316,23 @@ export function truth(e: Expr, state: State): Truth {
 export function decide(rules: readonly Declared[], op: string, state: State): Rule | null {
   return rules.find((r): r is Rule => !isSqlOnly(r) && r.on.includes(op) && truth(r.when, state) === false) ?? null
 }
+
+// What a rule refuses in, the same words the notary says (architecture.md,
+// "The builder, built"): its reason and its fix, `<reason>. <fix>`, each
+// `{field}` in them the value `state` holds there, as text, a day as
+// `YYYY-MM-DD`, and `none` where it is missing.
+export function said(rule: Declared, state: State): string {
+  const { reason, fix } = words(rule, state)
+  return `${reason}. ${fix}`
+}
+
+// A rule's reason and its fix apart, each filled from `state` as `said`
+// fills them, for a refusal that carries them apart.
+export function words(rule: Declared, state: State): { reason: string; fix: string } {
+  const fill = (s: string) =>
+    s.replace(/\{(\w+)\}/g, (_, f: string) => {
+      const v = (state as Record<string, unknown>)[f]
+      return v === null || v === undefined ? 'none' : String(v)
+    })
+  return { reason: fill(rule.refuse.reason), fix: fill(rule.refuse.fix) }
+}

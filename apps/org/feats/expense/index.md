@@ -148,7 +148,7 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
 
 A submission, decision or reimbursement of an expense not there is
 refused by its handler before its payload is built, in its guards'
-words: `no expense <id>`.
+words: `no expense <id>. Name an expense the coop holds.`
 
 Each guard's conditions are expense's rules, declared once as data in
 `shared/models/rules.ts` ([the builder,
@@ -161,12 +161,16 @@ coop's base where it names none, and its whole amount, compared only
 in like currencies. Its dates are
 days, the builder's `Day`, and the driver names `day` and the verdict
 date as dates, the columns a rule orders. The guards
-stay hand-written SQL, the authority, and say the refusal's words; the
-pg driver, `server/drivers/pg/rules.ts`, lists each guard expense
+stay hand-written SQL, the authority, and each says its rule's words,
+its reason and its fix with the values it read, the expense by its id,
+a day, a currency and an amount in minor units, so a refusal reads the
+same in the preview and from the notary; the pg driver, `server/drivers/pg/rules.ts`, lists each guard expense
 registers (`guards`), its four with the columns their rules read, and
 its body's three `sqlOnly`, and the conformance test holds each guard's
-`WHEN`s equal to its rules compiled ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
+`WHEN`s equal to its rules compiled and its `THEN`s to their words
+([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

@@ -56,7 +56,6 @@ import { app as meetingMembership, circles as meetingMembershipCircles } from '@
 import { app as employmentMembership } from '@cella/org-graft-employment-membership/app'
 import { app as employmentPayslip } from '@cella/org-graft-employment-payslip/app'
 import { app as employmentProjectTimesheet } from '@cella/org-graft-employment-project-timesheet/app'
-import { app as fileMembership } from '@cella/org-graft-file-membership/app'
 import { app as expenseFile } from '@cella/org-graft-expense-file/app'
 
 export const installed: App[] = [
@@ -120,6 +119,5 @@ export const installed: App[] = [
   employmentMembership,
   employmentPayslip,
   employmentProjectTimesheet,
-  fileMembership,
   expenseFile,
 ]

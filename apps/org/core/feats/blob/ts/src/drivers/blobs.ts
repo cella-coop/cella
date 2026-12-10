@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Attachment, Held } from '../models/blob.ts'
+import type { Attachment, Class, Held } from '../models/blob.ts'
 import type { Blobs, Open } from '../interfaces/index.ts'
 
 // The Blobs port over `blob.blob` and `blob.attachment`, on a write's
@@ -27,6 +27,15 @@ export const postgres: Open = (tx: Db): Blobs => ({
     )
     await tx.query('INSERT INTO blob.attachment (id, circle, record, blob) VALUES ($1, $2, $3, $4)', [rows[0].id, circle, record, blob])
     return rows[0].id
+  },
+
+  async host(record) {
+    const { rows } = await tx.query<{ h: { circle: string | null; subject: string | null } | null; class: Class | null }>(
+      `SELECT cella.host('blob:attachment:attach', $1) AS h, (SELECT s.class FROM blob.socket s WHERE s.kind = split_part($1, '/', 1)) AS class`,
+      [record],
+    )
+    const r = rows[0]
+    return r?.h?.circle && r.class ? { circle: r.h.circle, class: r.class, subject: r.class === 'none' ? null : r.h.subject } : null
   },
 })
 

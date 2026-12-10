@@ -1,6 +1,6 @@
 +++
 title = "Notary"
-updated = 2026-12-05
+updated = 2026-12-11
 +++
 
 The `cella` Postgres extension (pgrx, Postgres 18): the notary and the guard primitives as SQL, in schema `cella`. Every item is a thin wrapper over `cella-guards` (`core/guards/rs`) with no logic of its own, and the whole SQL surface is declared in one file, `rs/src/surface.rs`, whose header lists it; `rs/src/notary.rs` is the SPI plumbing `submit` and `verify_log` need.
@@ -190,6 +190,29 @@ give shows from the start
 
 The index is no state table: the log alone writes it, so a fold makes it
 again entry for entry, and no fold registers it.
+
+## Sockets
+
+Org's core keeps the sockets beside the notary too
+(`sql/024-sockets.sql`): a core feat's command that writes onto a record
+of any feat, as blob's attaches to one, allowed by the record's own
+feat, its host, which plugs the socket for a kind of its records
+([attachments](../../../../_corpus/doc/architecture.md#attachments)). The
+core feat offering it, the feats plugging it and circle-person's guard,
+which judges the power, each reach it without reaching the others.
+
+| SQL | What |
+|---|---|
+| `cella.socket`, `cella.lets_socket(socket, op, owner)` | a socket a core feat offers every record, `attachments`, and the one command of its own writing through it, declared by that feat from its migration, a superuser's; declared again by it nothing changes, and by another it is refused |
+| `cella.plug`, `cella.lets_plug(socket, kind, power, holder, owner)` | a socket plugged for a kind of record by the feat keeping it: the power of its own whoever writes through the socket holds over the record, and `holder`, a STABLE function `(id text) RETURNS jsonb` in `LANGUAGE sql` with a `BEGIN ATOMIC` body giving the record's owning circle and the person it concerns, `{ "circle": …, "subject": … }`, or null for no such record; a superuser's, called by the core feat's own registration, as blob's `blob.lets_attach`; plugged again by that feat its power and holder are restated, by another it is refused, and a holder that is no such function is refused |
+| `cella.host(op, record)` | what the host of a record says of a write through a socket, by the record's Ref: the socket the op writes through, the record's kind, the power its host names, its owning circle and the person it concerns, as its holder finds them; null where the op is no socket's or the kind plugs none, its circle null where there is no such record; it runs as its caller, a guard or a write's transaction |
+
+A socket's command declares the check `host` in its label, and
+circle-person's guard, `circle_person.hosted`, attaches to every
+socket's command: the actor holds the power `cella.host` names over the
+record's circle by a seat's mandate, or by a right over a record of
+their own, the person it concerns
+([circle-person](../grafts/circle-person/index.md)).
 
 ## Bound
 

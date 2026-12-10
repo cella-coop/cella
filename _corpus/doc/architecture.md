@@ -1286,11 +1286,25 @@ record pointing at a blob, with a folder and sharing to come. File
 plugs "Save to Drive" and "Attach from Drive" into the attachments
 socket.
 
-An attachment ties a blob to any record by its Ref, written by the
-record's own feat: a feat whose records take attachments calls blob's
-published write, `attaching`, from a command of its own, under its own
-power and guard, the retention class riding on the attachment, as
-employment attaches a worker's employment records. Attachments are
+An attachment ties a blob to any record by its Ref. A feat whose
+records take attachments declares an attachments socket in its models,
+`attachments(kind, power, class)`: the kind its records are named by,
+which of its own powers covers attaching to them, and the retention
+class its attachments ride on; its SQL plugs the same socket by
+`blob.lets_attach`, with a function of its own finding a record's
+owning circle and the person it concerns. Blob's own command,
+`blob:attachment:attach`, attaches, and is allowed to whoever holds
+that power in the host record's circle, the circle the record's Ref
+resolves to: its label declares the check `host`, and circle-person's
+guard on every socket's command judges the power the host names over
+that circle, as `empowered` judges a command's own, a power held as a
+right reaching only a record of the actor's own
+([sockets](../../apps/org/core/notary/index.md#sockets)). The host
+writes no attach command, guard or fold of its own. Employment's socket
+names `hire-worker`, so whoever hires keeps a worker's employment
+records, of class payroll; membership's names `file-record`, every
+person's right over their own record, so a member files their own
+records, of class profile. Detaching is not built. Attachments are
 read behind the record's own read, as a Ref is: a function that runs as
 its owner serves them only after the record's collection has read the
 record as the viewer, so one rule decides both, with no read power of
@@ -1300,6 +1314,11 @@ their own.
   file.** A graft joining `file` whose every op attaches and whose SQL
   makes no function but its guards and folds is refused: a record's
   files are its attachments.
+- *enforced* (`feat-check`): **An attachments socket names one of its
+  own feat's powers**, and its SQL plugs the same socket: a socket
+  naming another feat's power, or none, or one its SQL does not plug,
+  and a plug its models declare as no socket, are refused
+  (`tools/attachments.mjs`).
 
 ### Custom fields
 
@@ -4820,7 +4839,7 @@ configuration and not built
 ([the roll](../../apps/org/feats/motion/index.md#the-roll)).
 
 No action is allowed by omission: every action declares the power it
-needs. The one that cannot is the log's first entry, the founding
+needs. One that cannot is the log's first entry, the founding
 (`membership-motion:scope:found`), which founds the coop once,
 before any mandate is adopted: it declares the check `first` instead,
 backed by `membership-motion`'s guard registered on it in
@@ -4828,7 +4847,11 @@ backed by `membership-motion`'s guard registered on it in
 and the one its policies take, and the state it writes is a root that
 can decide, one assembly deciding by a procedure a policy in force
 there makes, with its signer seated there with a vote
-([the first entry](trust.md#one-server)). A stance is no check: it
+([the first entry](trust.md#one-server)). A socket's command, as
+blob's `blob:attachment:attach`, declares the check `host`: the power
+it needs is the one the record's own feat names as it plugs the socket,
+which circle-person's guard on every socket's command judges over the
+record's circle ([attachments](#attachments)). A stance is no check: it
 needs the power its procedure gives the seats on the roll, and `cella
 check feats` refuses `check: 'roll'`. What is the actor's own is no
 check: it needs the power their right grants, and `cella check feats`
@@ -4845,7 +4868,8 @@ power by a row in `motion.stance_power`.
 
 `cella check feats` refuses, each with a negative test in
 `tools/_tests/powers.test.mjs`: an action that names neither a power
-nor `first`, or `first` with no guard on it; a power no SQL registers;
+nor a check, `first` with no guard on it, or `host` on a command no
+core feat offers a socket for; a power no SQL registers;
 a label and its SQL that name a different power or amount; and a power
 that no mandate, collective mandate or right grants among the policies
 a fixture's coop adopts by its closed motions, Lanterne's, but `vote`,

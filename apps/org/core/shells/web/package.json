@@ -78,7 +78,6 @@
     "@cella/org-graft-membership-timesheet": "workspace:*",
     "@cella/org-graft-membership-payslip": "workspace:*",
     "@cella/org-graft-employment-project-timesheet": "workspace:*",
-    "@cella/org-graft-file-membership": "workspace:*",
     "@cella/org-graft-expense-file": "workspace:*",
     "@duckdb/node-api": "2.0.0-r.1",
     "loro-crdt": "1.17.1",

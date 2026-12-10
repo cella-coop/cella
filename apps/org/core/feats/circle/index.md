@@ -253,7 +253,7 @@ it.
 | person | `keep-devices` | enrolling and revoking their devices (`person:device:enrol`, `:revoke`) |
 | person | `upload-file` | uploading a file of the coop's (`file:file:upload`) |
 | person | `accept-invitation` | taking up their invitation (`membership:member:accept`) |
-| person | `file-record` | filing a record of their own (`file-membership:member:attach`) |
+| person | `file-record` | filing a record of their own on their member record (`blob:attachment:attach`, through membership's attachments socket) |
 | person | `mark-read` | marking a text the coop adopted read (`document-membership:version:read`) |
 | person | `record-import` | recording an import of their own (`import:run:record`) |
 | person | `withdraw-membership` | withdrawing their own membership, and the freeze and withdrawal of their capital that follow (`membership:member:withdraw`, `account:own:freeze`, `account:own:withdraw`); worded on every person, since the withdrawal ends the membership on its own verdict date, and held to a member's own by the membership feat's guard |
@@ -808,7 +808,7 @@ Membership is exempt as core's collections are: it is the coop's
 register, its roll of members, which every circle uses as it uses
 core's people, so neither its own writes nor a graft's joining it need
 it enabled, and Lanterne enables it nowhere: crewing a
-project, assigning a task, recording attendance, reading a document, attaching a member's file or opening a
+project, assigning a task, recording attendance, reading a document or opening a
 candidacy in Web needs what it joins of Web's, never membership there.
 Core's own writes are never refused by it, nor the motion feat's own,
 since a circle decides by motion whatever it enables, its features

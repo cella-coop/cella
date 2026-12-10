@@ -32,16 +32,7 @@ export interface Carrying {
   key: string | null
 }
 
-// What `employment.attaches` judges: the worker the payload names, and
-// the attachment it names, tying its blob to the worker's record, as the
-// write leaves them, each null where there is none.
-export interface Attaching {
-  worker: string | null
-  attached: string | null
-}
-
 const hire = 'employment:worker:hire'
-const attach = 'employment:worker:attach'
 
 // Two guards judge a hire, `hires` and `carries`, each naming its own
 // rules, in the order it tries them: the first that refuses says why.
@@ -77,27 +68,5 @@ export const carries: Declared[] = [
   }),
 ]
 
-// `attaches`': the worker is one the coop employs, and the write attached
-// its blob to their record; that the blob was uploaded by this write, of
-// class payroll, about the worker, is core blob's own check, which the
-// guard calls: that rule is SQL's alone.
-export const attaches: Declared[] = [
-  rule<Attaching>({
-    on: attach,
-    when: (s) => s.worker.exists(),
-    refuse: { reason: 'no such worker', fix: 'Name a worker the coop employs.' },
-  }),
-  rule<Attaching>({
-    on: attach,
-    when: (s) => s.attached.exists(),
-    refuse: { reason: 'the record is not attached to the worker', fix: 'Attach it to their record with this write.' },
-  }),
-  rule({
-    on: attach,
-    sqlOnly: 'core blob\'s check, blob.stored, its ELSE: the blob was uploaded by this write, of class payroll, about the worker',
-    refuse: { reason: 'the record was not uploaded by this write as the worker\'s payroll record', fix: 'Upload it with this write, of class payroll, about the worker.' },
-  }),
-]
-
 // Every rule of employment's guards.
-export const rules: Declared[] = [...hires, ...carries, ...attaches]
+export const rules: Declared[] = [...hires, ...carries]

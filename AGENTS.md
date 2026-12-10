@@ -151,7 +151,8 @@ notary.**
   power and a fold.** Its label and permission are in its feat's
   `models/actions.ts`; the power it needs its SQL registers, and a
   mandate, collective mandate or right that Lanterne adopts grants it.
-  Only the log's first entry declares a check, `first`, instead. A
+  Only the log's first entry declares a check, `first`, instead, and a
+  socket's command `host`, the power the record's own feat names. A
   command not yet built is not declared
   ([actions](_corpus/doc/architecture.md#actions)). Its slice's SQL
   registers how its entry applies to the state before it, by
@@ -250,8 +251,11 @@ feats.**
   it follows ([how a plugin
   acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
 - *enforced* (`feat-check`): **No graft only links a record to a
-  file.** A record's files are its attachments, core's blob's, written
-  by the record's own feat ([attachments](_corpus/doc/architecture.md#attachments)).
+  file.** A record's files are its attachments, core's blob's, attached
+  by blob's own command ([attachments](_corpus/doc/architecture.md#attachments)).
+- *enforced* (`feat-check`): **An attachments socket names one of its
+  own feat's powers**, and its SQL plugs the same socket: whoever holds
+  that power over the record's circle attaches to it.
 - *enforced* (`feat-check`): **A field socket names only core's field
   types**, text, number, money, date and ref, as a list of words. A
   record's custom fields are core's field store's, their values set by

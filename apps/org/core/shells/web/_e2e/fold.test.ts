@@ -50,9 +50,9 @@ import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
-import { attach as contract, hire } from '@cella/org-employment/api'
+import { hire } from '@cella/org-employment/api'
 import { saveBody as fileBody, upload } from '@cella/org-file/api'
-import { attach as record } from '@cella/org-graft-file-membership/api'
+import { attach } from '@cella/org-blob/api'
 import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import { read } from '@cella/org-graft-document-membership/api'
@@ -228,8 +228,8 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await correct({ entry, minutes: 60 }, as(thomas)))
   settled(await book({ member: sofia, day: '2026-10-23', minutes: 120, billable: true, project }, as(sofia)))
   settled(await upload({ class: 'none', subject: null, ...pdf('reglement interieur v3') }, as(thomas)))
-  settled(await record({ member: camille, file: { class: 'profile', subject: camille, ...pdf('rib') } }, as(camille)))
-  settled(await contract({ worker: ines, record: pdf('avenant 1') }, as(camille)))
+  settled(await attach({ record: `members/${camille}`, file: pdf('rib') }, as(camille)))
+  settled(await attach({ record: `workers/${ines}`, file: pdf('avenant 1') }, as(camille)))
   settled(await archive({ project: 'clairval-site' }, as(camille)))
   motions.set('project', project)
 })

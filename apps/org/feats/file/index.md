@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-10
+updated = 2026-12-11
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -34,8 +34,8 @@ of a personal class is erased with its blob, its row kept.
 | `POST /api/file/upload` | confluent, `upload-file` | a file of the coop's own is a fact, the uploader's; two commute; every person's right |
 
 A personal file comes in through the graft that attaches it, in that
-graft's write: a receipt with `expense-file`, a member's record with
-`file-membership`. Each stores it with this feat's `storing`, which
+graft's write: a receipt with `expense-file`. It stores it with this
+feat's `storing`, which
 stores its blob by blob's own `storing` and the file pointing at it, and
 commits to it with `committed`. No graft only links a record to a file:
 a record's files are its attachments, core's
@@ -48,7 +48,7 @@ opened on the write's transaction: to store a file and to lock and save
 its body. Its pg driver, `core/ts/server/drivers/pg/files.ts`, holds their
 SQL; the api binds each handler to it (`core/ts/server/api/writes.ts`),
 `storing` on the transaction a graft's write hands it, so the shell, the
-`expense-file` and `file-membership` grafts and every
+`expense-file` graft and every
 write a test calls take no port.
 
 ## What the log keeps
@@ -66,8 +66,8 @@ its salted digest.
 
 `file.opens(id, actor)`, read from the file's own row: the coop's own files anyone may; a personal file
 the person it concerns and who uploaded it. A graft that sees a power over
-what a file records opens it to more: `file-membership` to whoever
-holds a power over expenses, pay or members. The shell serves the bytes at
+what a file records opens it to more: `expense-file` a receipt to whoever
+approves or reimburses expenses. The shell serves the bytes at
 `/files/<id>/content` only where one of them opens it, as an attachment
 unless it is a picture, a PDF or plain text, and sandboxed.
 
@@ -144,8 +144,7 @@ their domain events as these folds do: a file stored under the id its
 entry names, of its class and about its subject, with its type and
 size, uploaded by the entry's actor on its day, by an upload or by the
 store an attaching graft's entry carries (`expense:expense:capture`
-with a receipt, `expense-file:expense:attach` and
-`file-membership:member:attach`),
+with a receipt, and `expense-file:expense:attach`),
 which a reader hands it as each graft's fold calls `file.fold_storing`;
 the coop's own file with its name and the bytes its entry keeps, a
 personal file's name and bytes as the commitments the log keeps, an

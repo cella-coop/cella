@@ -43,6 +43,13 @@
   "bill:bill:pay": {
     "bill": "cd94f98c66e798d5"
   },
+  "blob:attachment:attach": {
+    "bytes": "f695a4e35ffcfba3",
+    "file": "fc6273b2f20b522c",
+    "name": "268027adc231a696",
+    "record": "85a8e6044d5b911a",
+    "type": "65d35a87b798e3b8"
+  },
   "circle:circle:amend": {
     "circle": "51c1583386809e63",
     "motion": "1e38aaa933af042b",

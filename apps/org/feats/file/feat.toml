@@ -4,4 +4,4 @@ requires = []
 group = "platform"
 builtin = true
 rung = 1
-grafts = ["expense-file", "file-membership"]
+grafts = ["expense-file"]

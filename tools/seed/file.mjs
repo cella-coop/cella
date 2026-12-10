@@ -1,9 +1,9 @@
 // seed, files: loads a mock coop's blobs into core blob, each one's bytes
 // read from the fixture's files/ directory: the files the file feat keeps,
 // each pointing at its blob of the same number, the grafts that attach
-// them (expense-file's receipts, file-membership's records), and the
-// attachments on records (blob.toml). The expenses, members and workers
-// load first.
+// them (expense-file's receipts), and the attachments on records
+// (blob.toml), each in the circle its record's feat finds it in. The
+// expenses, members and workers load first.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,7 +28,7 @@ export async function files(db, read, day, dir) {
   const attached = read('blob').attachment ?? []
   for (const a of attached) {
     await blob(a.blob, a)
-    const { rows } = await db.query('SELECT circle FROM employment.worker WHERE address = $1', [a.record.slice(a.record.indexOf('/') + 1)])
+    const { rows } = await db.query("SELECT cella.host('blob:attachment:attach', $1) ->> 'circle' AS circle", [a.record])
     await db.query('INSERT INTO blob.attachment (id, circle, record, blob) VALUES ($1, $2, $3, $4)', [a.id, rows[0].circle, a.record, a.blob])
   }
   const number = (ids) => Math.max(0, ...ids.map((id) => Number(id.slice(3))))
@@ -43,9 +43,6 @@ export async function files(db, read, day, dir) {
   }
   for (const r of read('graft.expense-file').receipt ?? []) {
     await db.query('INSERT INTO expense_file.receipt (expense, file) VALUES ($1, $2)', [r.expense, r.file])
-  }
-  for (const r of read('graft.file-membership').record ?? []) {
-    await db.query('INSERT INTO file_membership.record (member, file) VALUES ($1, $2)', [r.member, r.file])
   }
   return `${kept.length} files, ${attached.length} attachments`
 }

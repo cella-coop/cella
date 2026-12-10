@@ -4,11 +4,10 @@
 // commitments. Who opens a file: the coop's statutes anyone; Sofia's
 // receipt Sofia and Julien, whose finance seat reimburses expenses, and
 // not Inès or Thomas. Léa attaches a receipt to her own expense and not
-// to Sofia's; Camille files a record of her own and not of Hugo's; and
-// Thomas uploads a paper of the coop's own from the Files page. A
-// worker's employment records are attachments, `attachments.test.ts`.
-// Run by `cella test e2e files`.
-// covers: expense expense-file file file-membership
+// to Sofia's; and Thomas uploads a paper of the coop's own from the Files
+// page. A worker's employment records and a member's records on file are
+// attachments, `attachments.test.ts`. Run by `cella test e2e files`.
+// covers: expense expense-file file
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -87,13 +86,6 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal(theirs.state, 'refused')
   assert.match(theirs.reason ?? '', /the actor may not attach a receipt to \S+: it is another member's expense/)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
-})
-
-test('a member files a record of their own, and not of another', async () => {
-  const own = await shell.upload(`/people/${camille}`, 'record', {}, { file: pdf('rib') }, camille)
-  assert.equal(own.state, 'settled', own.reason)
-  const other = await shell.upload('/people/hugo@lanterne.example', 'record', {}, { file: pdf('rib hugo') }, camille)
-  assert.match(other.reason ?? '', /the actor may not file a record of another member: only of themselves/)
 })
 
 test('Thomas uploads a paper of the coop\'s own, which every member opens', async () => {

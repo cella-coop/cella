@@ -5,11 +5,13 @@
 // record is shown on Sofia's receipt, a file Thomas cannot read: an
 // attachment tied to it is none to him, its bytes answering 404 as one
 // that is not there, while Sofia opens it. Camille attaches an amendment
-// from Inès's Work tab, committed to in the log, never its bytes; Thomas,
-// who does not hire, may not. Attachments are read behind
-// the record's own read (blob's index.md, "Reads"). Run by `cella test
-// e2e attachments`.
-// covers: employment
+// from Inès's Work tab by blob's own command, under hire-worker, the
+// power employment's socket names, committed to in the log, never its
+// bytes; Thomas, who does not hire, may not. Camille files a record of her
+// own on her member record, by file-record, the right membership's socket
+// names, and not on Hugo's. Attachments are read behind the record's own
+// read (blob's index.md, "Reads"). Run by `cella test e2e attachments`.
+// covers: employment membership
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -38,7 +40,10 @@ after(async () => {
 
 test('Inès\'s contract opens to her and to Camille, who read her worker record', async () => {
   const { rows } = await su.query<{ id: string; record: string }>('SELECT id, record FROM blob.attachment ORDER BY id')
-  assert.deepEqual(rows, [{ id: 'at-0001', record: `workers/${ines}` }])
+  assert.deepEqual(rows, [
+    { id: 'at-0001', record: `workers/${ines}` },
+    { id: 'at-0002', record: `members/${camille}` },
+  ])
   for (const who of [ines, camille]) {
     const opened = await shell.page('/attachments/at-0001/content', who)
     assert.equal(opened.status, 200, who)
@@ -83,4 +88,19 @@ test('Camille attaches an amendment to Inès\'s record, committed to in the log;
   assert.match(page.text, /avenant-1\.pdf/)
   const refused = await shell.upload(`/people/${ines}`, 'attach', {}, { record: pdf('avenant 2') }, thomas)
   assert.notEqual(refused.state, 'settled')
+})
+
+test('Camille files a record of her own on her member record, and not on Hugo\'s', async () => {
+  const own = await shell.upload(`/people/${camille}`, 'file', {}, { record: pdf('rib') }, camille)
+  assert.equal(own.state, 'settled', own.reason)
+  const { rows } = await su.query<{ class: string; subject: string; record: string }>(
+    `SELECT b.class, b.subject, a.record FROM blob.attachment a JOIN blob.blob b ON b.id = a.blob WHERE b.name = 'rib.pdf'`,
+  )
+  assert.deepEqual(rows, [{ class: 'profile', subject: camille, record: `members/${camille}` }])
+  const page = await shell.page(`/people/${camille}?tab=membership`, camille)
+  assert.match(page.text, /share-subscription-camille\.pdf/)
+  assert.match(page.text, /rib\.pdf/)
+  const other = await shell.upload('/people/hugo@lanterne.example', 'file', {}, { record: pdf('rib hugo') }, camille)
+  assert.equal(other.state, 'refused')
+  assert.match(other.reason ?? '', /holds file-record as a right, over a record of their own, and this record is not theirs/)
 })

@@ -1123,6 +1123,10 @@ function registersBy(call, o, fail, found) {
     refers(f, call, o, fail)
     return
   }
+  if (f === 'cella.lets_socket' || f === 'blob.lets_attach') {
+    sockets(f, call, o, fail, found)
+    return
+  }
   if (!registerFns[f]) {
     return
   }
@@ -1183,6 +1187,35 @@ function refers(f, call, o, fail) {
   if (args.length === 5 && args[4].split('.')[0] !== schemaOf(name)) {
     fail(`reads the carried Refs of ${args[0]} in the role ${args[1]} by ${args[4]}: a reading is a function in its owner's own schema, ${schemaOf(name)}`)
   }
+}
+
+// `cella.lets_socket(socket, op, owner)`: a socket a core feat offers
+// every record and the command of its own writing through it; and
+// `blob.lets_attach(kind, power, class, holder, owner)`: the attachments
+// socket plugged for a kind of record by the feat keeping it, naming a
+// power of its own and how a record is found, by a function in its own
+// schema (architecture.md, "Attachments"). Each argument is a literal,
+// so feat-check sees every socket's command and every plug.
+function sockets(f, call, o, fail, found) {
+  const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
+  const arity = f === 'cella.lets_socket' ? 3 : 5
+  if (args.length !== arity || args.includes(undefined)) {
+    fail(`calls ${f} with an argument that is no literal string, which the check cannot see`)
+    return
+  }
+  const name = o.name ?? o.lib
+  const owner = args.at(-1)
+  if (owner !== name) {
+    fail(`registers by ${f} as ${owner}, not as itself, ${name}`)
+  }
+  if (f === 'cella.lets_socket') {
+    ;(found.sockets ??= []).push({ socket: args[0], op: args[1], owner: name })
+    return
+  }
+  if (args[3].split('.')[0] !== schemaOf(name)) {
+    fail(`finds its ${args[0]} for the attachments socket by ${args[3]}: a holder is a function in its owner's own schema, ${schemaOf(name)}`)
+  }
+  ;(found.plugs ??= []).push({ kind: args[0], power: args[1], class: args[2], owner: name, at: found.at })
 }
 
 // `cella.lets_fold(op, version, fn, owner)`: how an action's entry
@@ -1537,16 +1570,18 @@ function collects(b, lib, found, fail) {
     }
     if (b.relation.relname === 'guard' && vals.op && select?.valuesLists) {
       found.guards.push({ op: vals.op, fn: vals.fn ?? null, owner: lib })
-    } else if (b.relation.relname === 'guard' && !(Object.hasOwn(generic, lib) && vals.fn === generic[lib])) {
-      fail(`registers a guard by a query or on an op it does not name: only the circles' generic guards (${Object.values(generic).join(', ')}) attach so; name each op in literal rows`)
+    } else if (b.relation.relname === 'guard' && !(Object.hasOwn(generic, lib) && generic[lib].includes(vals.fn))) {
+      fail(`registers a guard by a query or on an op it does not name: only the circles' generic guards (${Object.values(generic).flat().join(', ')}) attach so; name each op in literal rows`)
     }
   }
 }
 
 // The circles' generic guards, each by the core library attaching it to
 // every op with a power: circle.attach (circle/sql/014-enabled.sql), and
-// circle-person's registration and its trigger (circle-person/sql/002-authority.sql).
-const generic = { circle: 'circle.enabling(jsonb)', 'circle-person': 'circle_person.empowered(jsonb)' }
+// circle-person's registration and its trigger (circle-person/sql/002-authority.sql);
+// and circle-person's on every socket's command, by its registration and
+// its trigger (circle-person/sql/003-hosted.sql).
+const generic = { circle: ['circle.enabling(jsonb)'], 'circle-person': ['circle_person.empowered(jsonb)', 'circle_person.hosted(jsonb)'] }
 
 // A registration under its owner's name: a guard on an op of a feat it may
 // see; a power only on an op of its own. Literal power rows are collected

@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import { attaches, carries, hires, type Attaching, type Carrying, type Hiring } from '../../../shared/models/rules.ts'
+import { carries, hires, type Carrying, type Hiring } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `employment.hires`
 // (`core/sql/001-employment.sql`): the worker as `w`, the payload as `p`,
@@ -24,17 +24,9 @@ const carrying: Columns<Carrying> = {
   key: { sql: 'p.key' },
 }
 
-// Where `employment.attaches` (`core/sql/007-attach.sql`) reads the
-// worker, `w`, and the attachment, `a`.
-const attaching: Columns<Attaching> = {
-  worker: { sql: 'w.address' },
-  attached: { sql: 'a.id' },
-}
-
 // Every guard employment registers, each from rules: `hires` and
 // `carries`, both on a hire, each naming its own.
 export const guards = [
   { fn: 'employment.hires', on: ['employment:worker:hire'], columns, rules: hires } satisfies Guard<Hiring>,
   { fn: 'employment.carries', on: ['employment:worker:hire'], columns: carrying, rules: carries } satisfies Guard<Carrying>,
-  { fn: 'employment.attaches', on: ['employment:worker:attach'], columns: attaching, rules: attaches } satisfies Guard<Attaching>,
 ]

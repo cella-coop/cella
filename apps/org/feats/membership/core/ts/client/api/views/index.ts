@@ -11,6 +11,7 @@ const Rights = lazy(() => import('../../components/Rights.svelte'))
 const Standing = lazy(() => import('../../components/Standing.svelte'))
 const Withdraw = lazy(() => import('../../components/Withdraw.svelte'))
 const Erase = lazy(() => import('../../components/Erase.svelte'))
+const Records = lazy(() => import('../../components/Records.svelte'))
 
 // A person's row as the membership adds to it, where they hold one.
 type Row = { status?: Status; member?: string; since?: string | null; shares?: number }
@@ -19,9 +20,9 @@ type Row = { status?: Status; member?: string; since?: string | null; shares?: n
 // membership, a chip to filter and group by; the people collection's
 // New form, an invitation and its link; and on a person's page where
 // they stand as a member, a panel of their overview, and their
-// membership in its Membership tab: the steps joining asks, and
-// what a member owns and decides, which the grafts joining membership
-// fill beside the feat's own.
+// membership in its Membership tab: the steps joining asks, their
+// records on file, and what a member owns and decides, which the grafts
+// joining membership fill beside the feat's own.
 export const app: App = {
   name: 'membership',
   extends: {
@@ -59,6 +60,7 @@ export const app: App = {
           { tab: 'membership', block: Rights },
           { tab: 'membership', block: Withdraw },
           { tab: 'membership', block: Erase },
+          { tab: 'membership', block: Records },
         ],
         // Its forms' writes show their result at once, by its own evolve.
         intends: intended,

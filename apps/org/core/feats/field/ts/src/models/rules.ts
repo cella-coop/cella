@@ -1,8 +1,8 @@
 import { rule } from '@cella/org-models'
 
 // Field's rules, declared once as data (architecture.md, "Rules, enforced
-// twice"). Its guard in `sql/` is the authority, run by the notary; its
-// driver lists it and compiles each rule to the `WHEN` it refuses under,
+// twice"). Its guards in `sql/` are the authority, run by the notary; its
+// driver lists them and compiles each rule to the `WHEN` it refuses under,
 // and its conformance test holds the two equal.
 
 // What `field.defines` judges: the circle the payload names, null where
@@ -14,9 +14,16 @@ export interface Defining {
   made: string | null
 }
 
-const define = 'field:field:define'
+// What `field.fills` judges: the kind of the record the payload names,
+// null where none plugs the field socket.
+export interface Filling {
+  socket: string | null
+}
 
-// In the order the guard tries them: the first that refuses says why.
+const define = 'field:field:define'
+const fill = 'field:value:fill'
+
+// In the order each guard tries them: the first that refuses says why.
 export const rules = [
   rule<Defining>({
     on: define,
@@ -42,5 +49,15 @@ export const rules = [
     on: define,
     when: (s) => s.made.exists(),
     refuse: { reason: 'the write made no field', fix: 'Define it with this write.' },
+  }),
+  rule<Filling>({
+    on: fill,
+    when: (s) => s.socket.exists(),
+    refuse: { reason: 'the record takes no custom fields', fix: 'Fill one on a record whose feat plugs the field socket.' },
+  }),
+  rule({
+    on: fill,
+    sqlOnly: 'field.unfit, its ELSE: the fill the write made on the record in its circle is of a field defined on its kind there, holding a value of its type',
+    refuse: { reason: 'the field is not one of the record\'s, or its value not of its type', fix: 'Fill a field defined on its kind in its circle with a value of its type.' },
   }),
 ]

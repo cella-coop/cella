@@ -1327,12 +1327,15 @@ types, text, number, money, date and Ref. Core's `field` feat is the
 field store and the field engine
 ([field](../../apps/org/core/feats/field/index.md)). A feat whose
 records want custom fields declares a field socket in its models,
-`fields(kind, types)`, the kind its records are named by and the types
-they accept; task's is the first. Whoever holds `arrange-features` over
-a circle defines a field on a kind of its records, core's command
-`field:field:define`; its values are set by the record's own feat,
-which calls field's published write, `filling`, from a command of its
-own, under its own power and guard, as `task:task:fill` does. Fields
+`fields(kind, types, power)`, the kind its records are named by, the
+types they accept, and which of its own powers covers setting a value on
+them; task's is the first, naming `edit-task`. Defining a field is a
+core admin power: whoever holds `arrange-features` over a circle defines
+a field on a kind of its records, core's command `field:field:define`.
+Field's own command, `field:value:fill`, sets and clears a value, and is
+allowed to whoever holds the socket's power in the host record's circle,
+the circle the record's Ref resolves to; the host writes no fill
+command, guard or fold of its own. Fields
 and their values are read behind the record's own read, as attachments
 are: a function that runs as its owner serves them only once the
 record's own read has found it as the viewer, so one rule decides both.
@@ -1349,7 +1352,8 @@ List columns, filters, sorts and analytics over custom fields are
 
 - *enforced* (`feat-check`): **A field socket names only core's field
   types**, as a list of words: a socket naming another type, or its
-  types other than as words, is refused.
+  types other than as words, is refused, and **names one of its own
+  feat's powers**, one its SQL registers, as an attachments socket does.
 
 ## Grafts
 

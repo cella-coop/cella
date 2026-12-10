@@ -257,9 +257,11 @@ feats.**
   own feat's powers**, and its SQL plugs the same socket: whoever holds
   that power over the record's circle attaches to it.
 - *enforced* (`feat-check`): **A field socket names only core's field
-  types**, text, number, money, date and ref, as a list of words. A
+  types**, text, number, money, date and ref, as a list of words, and
+  **one of its own feat's powers**, and its SQL plugs the same socket. A
   record's custom fields are core's field store's, their values set by
-  the record's own feat ([custom fields](_corpus/doc/architecture.md#custom-fields)).
+  field's own command, allowed to whoever holds that power over the
+  record's circle ([custom fields](_corpus/doc/architecture.md#custom-fields)).
 - *enforced* (`ui-check`): **No graft joins the editor to what it
   embeds.** An embed plug is a feat's own, its collection page's
   `embed`, on core's one embed socket

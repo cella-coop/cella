@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Defining } from '../models/rules.ts'
+import type { Defining, Filling } from '../models/rules.ts'
 
 // Where each field a rule reads sits in `field.defines`
 // (`sql/001-field.sql`): the payload, and the field the write made as `f`.
@@ -9,5 +9,14 @@ const defining: Columns<Defining> = {
   made: { sql: 'f.id' },
 }
 
-// Every guard field registers: its one, from rules.
-export const guards = [{ fn: 'field.defines', on: ['field:field:define'], columns: defining } satisfies Guard<Defining>]
+// Where `field.fills` (`sql/002-fill.sql`) reads the field socket the
+// record's kind plugs, `p`.
+const filling: Columns<Filling> = {
+  socket: { sql: 'p.kind' },
+}
+
+// Every guard field registers: its two, from rules.
+export const guards = [
+  { fn: 'field.defines', on: ['field:field:define'], columns: defining } satisfies Guard<Defining>,
+  { fn: 'field.fills', on: ['field:value:fill'], columns: filling } satisfies Guard<Filling>,
+]

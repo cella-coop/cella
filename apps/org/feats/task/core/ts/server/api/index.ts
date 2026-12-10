@@ -3,15 +3,15 @@
 // slice, which the shell mounts, its bodies handed to core body's session
 // and the mentions waiting on a person to their Inbox.
 import { action, type Slice } from '@cella/org-db'
-import { define, fields } from '@cella/org-field/api'
-import { change, complete, create, fill, move, post, react, resolve, save } from './writes.ts'
+import { define, fields, fill, filled } from '@cella/org-field/api'
+import { change, complete, create, move, post, react, resolve, save } from './writes.ts'
 import { circleOf, listing, page, saved, tasks } from '../drivers/pg/task.ts'
 import { mentions, readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
 import { socket } from '../../shared/models/fields.ts'
 import { contract } from './contract.ts'
 
-export { change, complete, create, creating, fill, move, post, react, resolve, save } from './writes.ts'
+export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
 export { task, tasks } from '../drivers/pg/task.ts'
 export { comments, mentions } from '../drivers/pg/comment.ts'
 export { against } from '../drivers/pg/replay.ts'
@@ -40,7 +40,9 @@ export const slice: Slice = {
         move: action('task:task:move', (form, id) => forms.move(form, id ?? ''), move),
         complete: action('task:task:complete', (_, id) => ({ task: id ?? '' }), complete),
         set: action('task:task:set', (form, id) => forms.change(form, id ?? ''), change),
-        fill: action('task:task:fill', (form, id) => forms.fill(form, id ?? ''), fill),
+        // A custom field's value on the task, core field's own command
+        // through the task's field socket.
+        fill: action('field:value:fill', (form, id) => filled(form, `${socket.kind}/${id ?? ''}`), fill),
         // A custom field on its circle's tasks, core field's own command.
         define: action(
           'field:field:define',

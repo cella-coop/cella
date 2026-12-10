@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-10
+updated = 2026-12-11
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -8,8 +8,9 @@ wants them. A custom field is an extra field on the records of one
 kind, one of core's types, defined by people in a circle and kept here,
 its values tied to each record by its Ref. A feat whose records take
 custom fields declares a field socket in its models, the types its
-records accept; the engine draws every field of every socket the same
-way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
+records accept and which of its own powers sets a value on them; field's
+own command sets it, and the engine draws every field of every socket
+the same way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
 
 ## Types
 
@@ -40,33 +41,48 @@ records are people offers no socket until the vault holds them.
 ## Field socket
 
 A feat's records take custom fields through a **field socket**, one
-`fields(kind, types)` in its models (`shared/models/fields.ts`), naming
-the kind its records are named by and the types they accept, each one
-of core's: `feat-check` refuses a socket naming any other, or naming its
-types other than as a list of words (`tools/fields.mjs`). Task's is the
-first: `fields('tasks', ['text', 'number', 'money', 'date'])`.
+`fields(kind, types, power)` in its models (`shared/models/fields.ts`),
+naming the kind its records are named by, the types they accept, each
+one of core's, and which of its own powers covers setting a value on
+them. Its SQL plugs the same socket, as itself, by
+`field.lets_fields(kind, power, holder, owner)`, `holder` a function of
+its own schema, `(id text) RETURNS jsonb`, giving a record's owning
+circle, null for none there is; `cella.plug` keeps its power and holder,
+as it keeps an attachments socket's. `feat-check` refuses a socket
+naming a type not core's, its types other than as a list of words,
+another feat's power or none, one its SQL does not plug, and a plug its
+models declare as no socket (`tools/fields.mjs`). Task's is the first:
+`fields('tasks', ['text', 'number', 'money', 'date'], 'edit-task')`.
 
 ## Writes
 
-`field:field:define` is field's own command: whoever holds
-`arrange-features` over a circle, the power its features, its icon and
-its views are arranged under, defines a field on a kind of its records,
-by its name and type, from a record's page.
+Defining a field is a core admin power. `field:field:define` is field's
+own command: whoever holds `arrange-features` over a circle, the power
+its features, its icon and its views are arranged under, defines a
+field on a kind of its records, by its name and type, from a record's
+page.
 It is confluent, a fact: each define adds a field of its own id. Its
 guard, `field.defines`, refuses a define naming no circle, a kind no
 Ref could name, a blank name or one longer than 80 characters, and a
 type not core's. Two fields of one name may stand, since each define
 adds its own, so a define never waits on another.
 
-A value is set by the feat whose record it is, as an attachment is:
-field publishes a write, `filling(tx, fill)`, a fill naming the field,
-the record's Ref, its circle and the value, which a feat's own command
-calls inside its own transaction, under its own power and guard, as
-`task:task:fill` does under `edit-task`. `field.unfit(filled, record,
-circle)` says why the fill a write made is wrong, or null: none made on
-that record in that circle, a field not defined on the record's kind in
-its circle, or a value not of its type. The guard of every command that
-fills calls it.
+`field:value:fill` is field's own command too, the field socket's
+(`cella.lets_socket('fields', 'field:value:fill', 'field')`): it sets a
+field's value on a record, by the record's Ref, and a value of null
+clears it. It declares no power of its own but the check `host`: it is
+allowed to whoever holds the power the record's feat names in its
+socket over the record's circle, as the feat's holder finds it, which
+circle-person's guard on every socket's command, `circle_person.hosted`,
+judges ([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
+The feat keeping the record writes no fill command, guard or fold of
+its own. It is confluent: a value is a register, the last writer wins.
+Its guard, `field.fills`, refuses a fill on a record of a kind that
+plugs no field socket, and, by `field.unfit(filled, record, circle)`,
+one the write did not make on that record in its circle, of a field not
+defined on the record's kind in its circle, or of a value not of its
+type. The handler reads the record's circle from its feat's holder
+(`cella.host`) and refuses a record there is not before it fills.
 
 ## Reads
 
@@ -89,9 +105,9 @@ task nor its fields.
 Core's field engine is `properties(fields, write)` in field's models:
 every field of a record as a property of its page, under the record's
 own, its value drawn by its type, and edited in the property's popover,
-text, a number, a sum or a day, posted to the feat's fill command, named
-by `write`, with the field it fills. A feat with a socket adds them to
-its page's properties; a field defined since shows there at once, with
+text, a number, a sum or a day, posted to `field:value:fill` by the
+page's action named `write`, with the field it fills. A feat with a
+socket adds them to its page's properties; a field defined since shows there at once, with
 no value. Its form `Define` (`./bindings`) defines a field on the
 page's kind, offering the types its socket accepts. *accepted*: list
 columns, filters, sorts and analytics over custom fields, and field
@@ -101,28 +117,28 @@ way.
 ## Folds
 
 `field.fold_define(entry)` folds a define as its entry names it, by the
-entry's actor and day ([folds](../../../../../_corpus/doc/architecture.md#folds)).
-`field.fold_filling(payload)` sets or clears a value as its entry
-names it; the command that fills calls it from its own fold, as
-task's `task.fold_fill` does.
+entry's actor and day, and `field.fold_fill(entry)` a fill, setting or
+clearing the value its entry names by `field.fold_filling(payload)`
+([folds](../../../../../_corpus/doc/architecture.md#folds)).
 
 ## Schema
 
 `field` (`sql/`): `field.field`, numbered from `field.number`;
 `field.value`; `field.types()`, `field.fits`, `field.unfit`,
-`field.defines`, `field.fields`, `field.fold_define`,
-`field.fold_filling`. A feat's and a graft's SQL may reference `field.*`
-as they reference `blob.*` ([SQL](../../../../../_corpus/doc/architecture.md#sql));
-only field's own code writes its tables.
+`field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
+`field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
+and a graft's SQL may reference `field.*` as they reference `blob.*`
+([SQL](../../../../../_corpus/doc/architecture.md#sql)), a feat to plug
+its socket; only field's own code writes its tables.
 
 ## Tests
 
 `ts/_tests/field.test.ts` (`cella test slice field`): each type's
-values, fitting and not; what `field.defines` and `field.unfit` refuse;
-a value set, replaced and cleared; the app reads no field and no value
-but through `field.fields`; and how a define and a fill fold.
-`ts/_tests/conformance.test.ts` holds `field.defines`'s WHENs equal to
-its rules compiled.
+values, fitting and not; what `field.defines`, `field.fills` and
+`field.unfit` refuse; a value set, replaced and cleared; the app reads
+no field and no value but through `field.fields`; and how a define and
+a fill fold. `ts/_tests/conformance.test.ts` holds the WHENs of
+`field.defines` and `field.fills` equal to its rules compiled.
 
 ## Lanterne
 

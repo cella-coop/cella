@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Filling, Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
+import type { Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in task's guards
 // (`core/sql/007-comment.sql`): the comment as `c`, its parent as `r`, a
@@ -36,19 +36,13 @@ const reacted: Columns<Reacting> = {
   reacted: { sql: 'EXISTS (SELECT FROM task.reaction r WHERE r.comment = c.id AND r.person = cella.actor() AND r.emoji = p.emoji)', notNull: true },
 }
 
-// Where `task.fills` (`core/sql/008-fields.sql`) reads the task, `t`.
-const filled: Columns<Filling> = {
-  task: { sql: 't.id' },
-}
-
-// Every guard task registers: its comments' three and its fill's from
-// rules, and its body's two, SQL's alone, as every body's are; a task's
-// body has no guard of whether its saver reads it.
+// Every guard task registers: its comments' three from rules, and its
+// body's two, SQL's alone, as every body's are; a task's body has no
+// guard of whether its saver reads it.
 export const guards = [
   { fn: 'task.posts', on: ['task:comment:post'], columns: posted } satisfies Guard<Posting>,
   { fn: 'task.resolves', on: ['task:comment:resolve'], columns: resolved } satisfies Guard<Resolving>,
   { fn: 'task.reacts', on: ['task:comment:react'], columns: reacted } satisfies Guard<Reacting>,
-  { fn: 'task.fills', on: ['task:task:fill'], columns: filled } satisfies Guard<Filling>,
   { fn: 'task.contributed', sqlOnly: 'authority: each contributor holds discuss in the record\'s circle, as the notary reads it' } satisfies Guard,
   { fn: 'task.based', sqlOnly: 'concurrency: the save merged the body the record held, read under its row\'s lock' } satisfies Guard,
 ]

@@ -31,11 +31,6 @@ export const postgres: OpenTasks = (tx: Db): Tasks => ({
     return rows[0]?.circle ?? null
   },
 
-  async circle(task) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [task])
-    return rows[0]?.circle ?? null
-  },
-
   async complete(task) {
     const { rows } = await tx.query<{ completed: string; circle: string }>(
       `UPDATE task.task SET status = 'done', completed = coalesce(completed, cella.verdict_date())

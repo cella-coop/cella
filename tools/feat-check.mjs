@@ -87,7 +87,7 @@ import { marked, unruled } from './guards.mjs'
 import { personal } from './reasons.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
-import { coreTypes, socketed } from './fields.mjs'
+import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 
@@ -507,9 +507,11 @@ const sources = (dir, out = []) => {
 // without core field.
 const fieldModels = join(repo, 'apps/org/core/feats/field/ts/src/models/field.ts')
 const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels, 'utf8')) : []
-// Each feat's attachments sockets, by its name, as its models declare them
-// (tools/attachments.mjs), held against its SQL's plugs once it is read.
+// Each feat's attachments sockets and field sockets, by its name, as its
+// models declare them (tools/attachments.mjs, tools/fields.mjs), held
+// against its SQL's plugs once it is read.
 const sockets = new Map()
+const fieldSockets = new Map()
 for (const dir of byName.values()) {
   const laid = laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
@@ -526,16 +528,20 @@ for (const dir of byName.values()) {
     if (own === 'models' && basename(at) === 'rules.ts') {
       builderOnly(file, text).forEach((p) => fail(p))
     }
-    // A field socket names only core's field types (tools/fields.mjs); an
-    // attachments socket its kind, power and class as words
-    // (tools/attachments.mjs).
+    // A field socket names only core's field types and one of its own
+    // feat's powers (tools/fields.mjs); an attachments socket its kind,
+    // power and class as words (tools/attachments.mjs).
     if (own === 'models') {
-      socketed(file, text, fieldTypes).forEach((p) => fail(p))
+      const p = place(dir)
+      const feat = p?.name ?? p?.lib ?? basename(p?.node ?? dir)
+      const fielded = socketed(file, text, fieldTypes)
+      fielded.problems.forEach((p) => fail(p))
+      if (fielded.sockets.length) {
+        fieldSockets.set(feat, [...(fieldSockets.get(feat) ?? []), ...fielded.sockets])
+      }
       const declared = attachable(file, text)
       declared.problems.forEach((p) => fail(p))
       if (declared.sockets.length) {
-        const p = place(dir)
-        const feat = p?.name ?? p?.lib ?? basename(p?.node ?? dir)
         sockets.set(feat, [...(sockets.get(feat) ?? []), ...declared.sockets])
       }
     }
@@ -837,6 +843,11 @@ if (sql) {
   // plugs the same (tools/attachments.mjs).
   for (const feat of new Set([...sockets.keys(), ...(found.plugs ?? []).map((p) => p.owner)])) {
     errors.push(...plugged(feat, sockets.get(feat) ?? [], found.plugs ?? [], found.powers))
+  }
+  // A field socket names one of its own feat's powers, and its SQL plugs
+  // the same (tools/fields.mjs).
+  for (const feat of new Set([...fieldSockets.keys(), ...(found.fieldPlugs ?? []).map((p) => p.owner)])) {
+    errors.push(...fielded(feat, fieldSockets.get(feat) ?? [], found.fieldPlugs ?? [], found.powers))
   }
   actionCount = ops.length
   // A feat's body or threads kept whole: their commands, powers, folds,

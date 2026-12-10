@@ -23,8 +23,6 @@ export interface Tasks {
   // returns that day and its owning circle, or null where there is no
   // such task.
   complete(task: string): Promise<{ completed: string; circle: string } | null>
-  // A task's owning circle, or null where there is no such task.
-  circle(task: string): Promise<string | null>
   // Locks a task's row and returns the hash of its saved body, empty for
   // none.
   lock(task: string): Promise<string>

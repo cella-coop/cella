@@ -1,8 +1,7 @@
 import { rule } from '@cella/org-models'
 
 // Task's rules, declared once as data (architecture.md, "Rules, enforced
-// twice"). Its guards in `core/sql/007-comment.sql` and
-// `core/sql/008-fields.sql` are the authority,
+// twice"). Its guards in `core/sql/007-comment.sql` are the authority,
 // run by the notary; its pg driver lists them and compiles each rule to
 // the `WHEN` its guard refuses under, and its conformance test holds the
 // two equal, and refusing and allowing alike. A guard judges a write as
@@ -49,14 +48,6 @@ export interface Reacting {
   turned: boolean | null
   reacted: boolean | null
 }
-
-// What `task.fills` judges: the task the payload names, null where there
-// is none.
-export interface Filling {
-  task: string | null
-}
-
-const fill = 'task:task:fill'
 
 const post = 'task:comment:post'
 const resolve = 'task:comment:resolve'
@@ -133,15 +124,5 @@ export const rules = [
     on: react,
     when: (s) => s.turned.eq(s.reacted),
     refuse: { reason: 'the reaction is not as its payload names', fix: 'Turn it as the payload names.' },
-  }),
-  rule<Filling>({
-    on: fill,
-    when: (s) => s.task.exists(),
-    refuse: { reason: 'no such task', fix: 'Name a task there is.' },
-  }),
-  rule({
-    on: fill,
-    sqlOnly: 'core field\'s check, field.unfit, its ELSE: the fill the write made is of a field defined on tasks in the task\'s circle, holding a value of its type',
-    refuse: { reason: 'the field is not one of the task\'s, or its value not of its type', fix: 'Fill a field defined on tasks in its circle with a value of its type.' },
   }),
 ]

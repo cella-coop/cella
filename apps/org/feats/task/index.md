@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-10
+updated = 2026-12-11
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -45,7 +45,6 @@ the backlog, and subtasks wait for a need.
 | `task:task:move` | confluent | `edit-task` | the status is a register: the last writer wins |
 | `task:task:complete` | confluent | `edit-task` | sets the status done with its day; the last writer wins |
 | `task:task:set` | confluent | `edit-task` | the priority and the due day are registers: the last writer wins; the entry carries what it changed, and a due day of null clears it |
-| `task:task:fill` | confluent | `edit-task` | a custom field's value on the task is a register: the last writer wins; a value of null clears it ([fields](#fields)) |
 | `task:body:save` | confluent | `discuss` | an editor's save of the merged body, signed by its device: each save carries the whole snapshot, so the later receipt holds every edit before it |
 | `task:comment:post` | confluent | `discuss` | a fact: comments are appended, each numbered by receipt |
 | `task:comment:resolve` | confluent | `discuss` | resolving a root or reopening it is a register: the last writer wins |
@@ -107,15 +106,16 @@ so it only expands (`cella check public`): `task:task:create`.
 ## Fields
 
 A task takes custom fields through its field socket, `fields('tasks',
-['text', 'number', 'money', 'date'])` (`core/ts/shared/models/fields.ts`),
-core field's ([field](../../core/feats/field/index.md)): whoever holds
-`arrange-features` over a circle defines one on its tasks, and
-`task:task:fill` sets its value on a task, calling field's `filling`
-inside its own write, in the task's circle, which the handler reads from
-the task. Its guard, `task.fills` (`core/sql/008-fields.sql`), refuses a
-fill of a task not there, and, by field's `field.unfit`, one of a field
-not defined on tasks in the task's circle or of a value not of its type.
-A task's page reads its fields, by `field.fields`, only once it has read
+['text', 'number', 'money', 'date'], 'edit-task')`
+(`core/ts/shared/models/fields.ts`), core field's
+([field](../../core/feats/field/index.md)): whoever holds
+`arrange-features` over a circle defines one on its tasks, core's admin
+power, and field's own command, `field:value:fill`, sets its value on a
+task, allowed to whoever holds `edit-task` in the task's circle. Its
+SQL plugs the socket, `field.lets_fields('tasks', 'edit-task',
+'task.holding(text)', 'task')` (`core/sql/008-fields.sql`), its holder
+giving a task's circle; task writes no fill command, guard or fold of
+its own. A task's page reads its fields, by `field.fields`, only once it has read
 the task as the viewer, so one who cannot read the task reads none of
 them.
 
@@ -194,10 +194,9 @@ done task; a completion on the entry's day, keeping the first;
 a change of priority or due day, setting only what its entry carries, a due
 day of null clearing it; a body's save, setting `body` to the snapshot its entry carries; a
 comment's post, under the receipt its entry names, by its actor on its
-day, with the mentions it names, a reply reopening its root; a
-resolve, setting the root resolved on the entry's day or reopening it;
-and a fill, by `task.fold_fill` (`core/sql/008-fields.sql`), setting
-or clearing the value its entry names by core field's fold, `field.fold_filling`.
+day, with the mentions it names, a reply reopening its root;
+and a resolve, setting the root resolved on the entry's day or reopening it.
+A custom field's fill is core field's, and folds by its fold.
 
 Its evolve (`core/ts/shared/models/evolve.ts`) makes a task from its
 create, in the status its entry names, on the entry's day, its title as
@@ -233,7 +232,7 @@ reads the task again; refused, the task returns as read. Its status,
 priority and due day each changed in the popover of its property (a status
 of done is the completion), and each custom field defined on its
 tasks in its circle a property under them, drawn and edited by core
-field's engine, filled by `task:task:fill`; one who holds
+field's engine, filled by field's `field:value:fill`; one who holds
 `arrange-features` over its circle defines another below them
 (`Define`, core field's form);
 its assignee and project are set in its Details, and its main area

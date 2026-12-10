@@ -1,13 +1,13 @@
 // Field alone, on a database holding only the app's core: each type's
-// values, fitting and not; what `field.defines` and `field.unfit` refuse;
-// a value set, replaced and cleared; the app role reads no field and no
+// values, fitting and not; what `field.defines`, `field.fills` and
+// `field.unfit` refuse; a value set, replaced and cleared; the app role reads no field and no
 // value but through `field.fields`; and how a define and a fill fold. Run
 // by `cella test slice field`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { fields, filling } from '../src/api/index.ts'
+import { fields, filling } from '../src/handlers/field.ts'
 import { parsed, properties, typed } from '../src/models/index.ts'
 
 const db = new pg.Client()
@@ -90,6 +90,15 @@ test('a value is set, replaced and cleared, the newest fill holding it, each jud
   assert.match((await unfit((await filling(db, { field: 'fd-0001', record: 'projects/p-1', circle: 'web', value: 1 })).filled, 'projects/p-1')) ?? '', /is not a field of projects in web/)
   assert.match((await unfit(set.filled, 'tasks/t-1002')) ?? '', /^the write filled no field on the record/)
   assert.match((await unfit('fv-9999')) ?? '', /^the write filled no field on the record/)
+})
+
+test('field.fills refuses a fill on a record of a kind that plugs no field socket', async () => {
+  // Core alone plugs the socket for no kind: a fill on any record is one
+  // its feat takes no custom fields on.
+  const { filled } = await filling(db, { field: 'fd-0001', record: 'tasks/t-1009', circle: 'web', value: 2 })
+  const { r } = await one<{ r: string | null }>('SELECT field.fills($1) AS r', [{ record: 'tasks/t-1009', field: 'fd-0001', filled }])
+  assert.match(r ?? '', /^the record takes no custom fields: fill one on a record whose feat plugs the field socket/)
+  assert.deepEqual(await one(`SELECT op FROM cella.socket WHERE socket = 'fields'`), { op: 'field:value:fill' })
 })
 
 test('the app reads no field and no value but through field.fields', async () => {

@@ -46,8 +46,7 @@ CREATE INDEX ON field.field (kind, circle);
 -- Each fill of a field on a record, by the record's Ref, in its circle:
 -- the newest, by its number, is the value the record holds, and one of
 -- null clears it. A fill is never changed: the next one replaces it.
--- What may fill one is the command of the feat keeping the record, under
--- its own power and guard.
+-- Field's own command fills one, through the field socket.
 CREATE TABLE field.value (
   id text PRIMARY KEY CHECK (id ~ '^fv-[0-9]{4,}$'),
   field text NOT NULL REFERENCES field.field,
@@ -107,8 +106,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- Why a fill is not one the write made of a field on the record, or null:
 -- a fill there is, of that record, of a field defined on the record's
--- kind in its circle, holding a value of the field's type. The guard of
--- every command that fills calls it.
+-- kind in its circle, holding a value of the field's type. Field's fill
+-- guard, `field.fills`, calls it.
 CREATE FUNCTION field.unfit(filled text, record text, circle text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -162,8 +161,8 @@ END;
 
 SELECT cella.lets_fold('field:field:define', 1, 'field.fold_define(jsonb)', 'field');
 
--- A fill as `filling` makes it, under the id its entry names: the command
--- that fills calls it from its own fold.
+-- A fill as `filling` makes it, under the id its entry names: its fold,
+-- `field.fold_fill`, calls it.
 CREATE FUNCTION field.fold_filling(payload jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC

@@ -45,7 +45,7 @@
   },
   "blob:attachment:attach": {
     "bytes": "f695a4e35ffcfba3",
-    "file": "fc6273b2f20b522c",
+    "file": "0c9289d31e95f087",
     "name": "268027adc231a696",
     "record": "85a8e6044d5b911a",
     "type": "65d35a87b798e3b8"
@@ -188,6 +188,11 @@
     "kind": "adcdfaa0096f4c01",
     "name": "268027adc231a696",
     "type": "65d35a87b798e3b8"
+  },
+  "field:value:fill": {
+    "field": "8063fe3ac0384ad3",
+    "record": "85a8e6044d5b911a",
+    "value": "ca5f24696df7d701"
   },
   "invoice:invoice:issue": {
     "bill_address": "88706b0dcfee6fdb",

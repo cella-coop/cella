@@ -44,8 +44,8 @@ import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-t
 import { rebill } from '@cella/org-graft-expense-project/api'
 import { add as milestone, archive, budget, complete as reach, create as createProject, icon as projectIcon, postComment as discussProject, reactToComment as reactOnProject, resolveComment as settleProject, saveBody as saveBrief } from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
-import { change as setTask, complete, create as createTask, fill, move, post as postComment, react, resolve, save as saveBody } from '@cella/org-task/api'
-import { define as defineField } from '@cella/org-field/api'
+import { change as setTask, complete, create as createTask, move, post as postComment, react, resolve, save as saveBody } from '@cella/org-task/api'
+import { define as defineField, fill } from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
@@ -380,7 +380,7 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   // core field's, and fills it on one.
   const { task: labels } = settled(await createTask({ title: 'Count the labels', priority: 'normal' }, as(camille))) as { task: string }
   const { field } = settled(await defineField({ circle: 'ag', kind: 'tasks', name: 'Labels', type: 'number' }, as(camille))) as { field: string }
-  settled(await fill({ task: labels, field, value: 1200 }, as(camille)))
+  settled(await fill({ record: `tasks/${labels}`, field, value: 1200 }, as(camille)))
   settled(await adoptVersion({ document: (motions.get('handbook') ?? '').split('@')[0], version: motions.get('handbook') ?? '', base: null, motion: motions.get('assembly') ?? '' }, as(camille)))
   await closed('finance')
   settled(await spread({ member: ines, instalments: 10 }, as(ines)))

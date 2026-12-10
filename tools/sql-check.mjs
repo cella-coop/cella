@@ -1123,7 +1123,7 @@ function registersBy(call, o, fail, found) {
     refers(f, call, o, fail)
     return
   }
-  if (f === 'cella.lets_socket' || f === 'blob.lets_attach') {
+  if (f === 'cella.lets_socket' || f === 'blob.lets_attach' || f === 'field.lets_fields') {
     sockets(f, call, o, fail, found)
     return
   }
@@ -1194,11 +1194,13 @@ function refers(f, call, o, fail) {
 // `blob.lets_attach(kind, power, class, holder, owner)`: the attachments
 // socket plugged for a kind of record by the feat keeping it, naming a
 // power of its own and how a record is found, by a function in its own
-// schema (architecture.md, "Attachments"). Each argument is a literal,
-// so feat-check sees every socket's command and every plug.
+// schema (architecture.md, "Attachments"); and `field.lets_fields(kind,
+// power, holder, owner)`, the field socket plugged the same way
+// (architecture.md, "Custom fields"). Each argument is a literal, so
+// feat-check sees every socket's command and every plug.
 function sockets(f, call, o, fail, found) {
   const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
-  const arity = f === 'cella.lets_socket' ? 3 : 5
+  const arity = { 'cella.lets_socket': 3, 'blob.lets_attach': 5, 'field.lets_fields': 4 }[f]
   if (args.length !== arity || args.includes(undefined)) {
     fail(`calls ${f} with an argument that is no literal string, which the check cannot see`)
     return
@@ -1210,6 +1212,13 @@ function sockets(f, call, o, fail, found) {
   }
   if (f === 'cella.lets_socket') {
     ;(found.sockets ??= []).push({ socket: args[0], op: args[1], owner: name })
+    return
+  }
+  if (f === 'field.lets_fields') {
+    if (args[2].split('.')[0] !== schemaOf(name)) {
+      fail(`finds its ${args[0]} for the field socket by ${args[2]}: a holder is a function in its owner's own schema, ${schemaOf(name)}`)
+    }
+    ;(found.fieldPlugs ??= []).push({ kind: args[0], power: args[1], owner: name, at: found.at })
     return
   }
   if (args[3].split('.')[0] !== schemaOf(name)) {

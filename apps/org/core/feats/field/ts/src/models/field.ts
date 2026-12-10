@@ -4,15 +4,18 @@ export const types = ['text', 'number', 'money', 'date', 'ref'] as const
 export type Type = (typeof types)[number]
 
 // A field socket: the kind a feat's records are named by, as a Ref names
-// them, and the types of the custom fields they accept, each core's. A
-// feat declares one in its models, as its types written as words, which
-// `feat-check` holds (tools/fields.mjs).
+// them, the types of the custom fields they accept, each core's, and
+// which of its own powers covers setting a value on them. A feat
+// declares one in its models, as its kind, types and power written as
+// words, and its SQL plugs the same by `field.lets_fields`, which
+// `feat-check` holds equal, the power one of its own (tools/fields.mjs).
 export interface Socket {
   kind: string
   types: readonly Type[]
+  power: string
 }
 
-export const fields = (kind: string, accepts: readonly Type[]): Socket => ({ kind, types: accepts })
+export const fields = (kind: string, accepts: readonly Type[], power: string): Socket => ({ kind, types: accepts, power })
 
 // A sum, in minor units, whole, and its currency's code.
 export interface Money {
@@ -46,16 +49,16 @@ export interface Kept extends Define {
   field: string
 }
 
-// A fill: the value a field takes on a record, by its Ref, in its circle,
-// null clearing it; and the fill it made, `filled`.
+// A fill: the value a field takes on a record, by its Ref, null clearing
+// it; and, made, the record's circle and the fill it made, `filled`.
 export interface Fill {
   field: string
   record: string
-  circle: string
   value: Value
 }
 
 export interface Filled extends Fill {
+  circle: string
   filled: string
 }
 

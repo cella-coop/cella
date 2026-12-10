@@ -3,7 +3,8 @@
 // the assembly, and a mandate keeps its grant and is a root the assembly
 // issued or issued under a parent its issuer holds, narrower than it in
 // cap, scope and term, and revoking one revokes every mandate issued
-// under it; a role's holder cap counts its holders on each day; and a
+// under it; a role's holder cap counts its holders on each day, and
+// two tenures of it written at once are judged one after the other; and a
 // coop's layout read from a listing, judged, its groups keeping their
 // ids, and a circle's rows of it, each folding as its entry says; and
 // a circle reads a setting as its own rule set it, else the assembly's,
@@ -219,6 +220,71 @@ test('a role\'s holder cap counts the holders on each day, never every tenure a 
     await past(tenure, ['gus@example.org', null, null], /would make 3 holders before the records began/)
   } finally {
     await db.query('ROLLBACK')
+  }
+})
+
+// The other session's write, begun while this one holds the role's row,
+// waits on its lock; this one commits, and the other is judged on what
+// it committed.
+const raced = async (first: string[], second: string, values: unknown[]) => {
+  const other = new pg.Client()
+  let later: Promise<(Error & { code?: string }) | null> | undefined
+  try {
+    await other.connect()
+    const { pid } = (await other.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
+    await db.query('BEGIN')
+    for (const sql of first) await db.query(sql)
+    later = other.query(second, values).then(
+      () => null,
+      (e: Error & { code?: string }) => e,
+    )
+    for (let i = 0; ; i++) {
+      const { rows } = await db.query(`SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid])
+      if (rows[0]?.wait_event_type === 'Lock') break
+      if (i === 200) throw new Error(`the other tenure on backend ${pid} never waited on the role's lock`)
+      await new Promise((done) => setTimeout(done, 10))
+    }
+    await db.query('COMMIT')
+    return await later
+  } finally {
+    await db.query('ROLLBACK')
+    // A failure before the commit frees the other session: let it settle first.
+    await later
+    await other.end()
+  }
+}
+
+test('two tenures of a role capped at one, written at once: one is accepted and the other refused', async () => {
+  const tenure = `INSERT INTO circle.tenure (holder, role, circle, since) VALUES ($1, 'warden', 'marketing', '2026-01-01')`
+  await db.query(`INSERT INTO circle.role (id, circle, name, holders) VALUES ('warden', 'marketing', 'Warden', 1)`)
+  try {
+    const e = await raced([tenure.replace('$1', `'ana@example.org'`)], tenure, ['ben@example.org'])
+    assert.ok(e, 'the later tenure was not refused')
+    assert.equal(e.code, '09000', e.message)
+    assert.match(e.message, /the warden role is held by 1 at most in marketing, and this tenure would make 2 holders on 2026-01-01/)
+    assert.deepEqual((await db.query(`SELECT holder FROM circle.tenure WHERE role = 'warden'`)).rows, [{ holder: 'ana@example.org' }])
+  } finally {
+    await db.query(`DELETE FROM circle.tenure WHERE role = 'warden'`)
+    await db.query(`DELETE FROM circle.role WHERE id = 'warden'`)
+  }
+})
+
+test('a tenure written while a motion lowers its role\'s cap to one is judged by the lowered cap', async () => {
+  await db.query(`INSERT INTO circle.role (id, circle, name, holders) VALUES ('steward', 'marketing', 'Steward', 2)`)
+  try {
+    await db.query(`INSERT INTO circle.tenure (holder, role, circle, since) VALUES ('ana@example.org', 'steward', 'marketing', '2026-01-01')`)
+    // As role.amend does: the row locked, then its cap set.
+    const e = await raced(
+      [`SELECT holders FROM circle.role WHERE id = 'steward' FOR UPDATE`, `UPDATE circle.role SET holders = 1 WHERE id = 'steward'`],
+      `INSERT INTO circle.tenure (holder, role, circle, since) VALUES ($1, 'steward', 'marketing', '2026-02-01')`,
+      ['ben@example.org'],
+    )
+    assert.ok(e, 'the tenure was judged by the cap before it was lowered')
+    assert.equal(e.code, '09000', e.message)
+    assert.match(e.message, /the steward role is held by 1 at most in marketing, and this tenure would make 2 holders on 2026-02-01/)
+  } finally {
+    await db.query(`DELETE FROM circle.tenure WHERE role = 'steward'`)
+    await db.query(`DELETE FROM circle.role WHERE id = 'steward'`)
   }
 })
 

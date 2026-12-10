@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1004,7 +1004,15 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   January to February and another from March to April leave room for a
   third from January to April. The refusal names the first day the cap
   would be passed and the cap, so a later `since`, or an earlier end to
-  a tenure running that day, fixes it.
+  a tenure running that day, fixes it. The cap reads the role under its
+  row's lock (`FOR NO KEY UPDATE`), taken before it counts, so two
+  tenures of one role written at once, and a tenure and an amendment of
+  the role's cap (`role.amend` locks the same row), are judged one after
+  the other: the second waits for the first to commit or roll back, then
+  counts what it committed. The circle feat's tests hold it from two
+  sessions: two tenures of a role capped at one, written at once, of
+  which exactly one is accepted, and a tenure written while a motion
+  lowers the role's cap to one.
 - Both draw their ids from one sequence, so a seat's id names one row
   of either. One with no `since` was held before the records began; an
   ended one keeps its row with `until`, so who sat where on a past day

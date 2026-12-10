@@ -9,7 +9,11 @@
 //! a removed one, reaches no other. It reaches every scenario where it
 //! touches any other file outside a slice's package that a scenario may
 //! read, a file in `_e2e/` no scenario imports among them
-//! ([tests](../../../../../../_corpus/doc/architecture.md#tests)).
+//! ([tests](../../../../../../_corpus/doc/architecture.md#tests)). The
+//! other suites of `cella test --since REV` it picks by the same diff
+//! ([`select`]): the slice tests of the slices sharing a feat with one it
+//! touches, and the guards', the notary's, the CLI's, the tools' and the
+//! pruned tree's where it touches what each reads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -195,19 +199,16 @@ fn package(spec: &str, tree: &Tree) -> Option<String> {
 /// What a file the diff touches reaches, by its path from the repository's
 /// root: a slice's package that slice; a file no scenario reads, a
 /// markdown doc, the records, the research, the agents' settings, the
-/// site or the diagrams, none; anything else, such as the app's core, the
-/// shell, the CLI, the fixtures, the tools, a manifest, a lockfile or the
-/// flake, every slice. A file in an app's `_e2e/` is judged by what reads
-/// it before it comes here ([`reaches`]).
+/// site, the diagrams, a tool only a check runs or a tools' test, none;
+/// anything else, such as the app's core, the shell, the CLI, the
+/// fixtures, the other tools, a manifest, a lockfile or the flake, every
+/// slice. A file in an app's `_e2e/` is judged by what reads it before it
+/// comes here ([`reaches`]).
 pub fn touched(rel: &str) -> Reach {
-    let parts: Vec<&str> = rel.split('/').collect();
-    let unread = rel.ends_with(".md")
-        || ["_corpus", "research", ".claude"].contains(&parts[0])
-        || rel.starts_with("apps/site/")
-        || rel.starts_with("packages/diagrams/");
-    if unread {
+    if unread(rel) || checked(rel) {
         return Reach::Slices(BTreeSet::new());
     }
+    let parts: Vec<&str> = rel.split('/').collect();
     let mut lineage = Vec::new();
     let mut i = 2;
     if parts.len() > 3 && parts[0] == "apps" {
@@ -228,6 +229,156 @@ pub fn touched(rel: &str) -> Reach {
         Some(feat) => Reach::Slices([feat.clone()].into()),
         None => Reach::All(format!("{rel} is outside a slice's package")),
     }
+}
+
+/// A file no test reads: a markdown doc, the records, the research, the
+/// agents' settings, the site or the diagrams.
+fn unread(rel: &str) -> bool {
+    let first = rel.split('/').next().unwrap_or(rel);
+    rel.ends_with(".md")
+        || ["_corpus", "research", ".claude"].contains(&first)
+        || rel.starts_with("apps/site/")
+        || rel.starts_with("packages/diagrams/")
+}
+
+/// The tools only a check runs: the feat, SQL and UI checks and the
+/// writes check, which `cella check` judges the tree by.
+const CHECKS: [&str; 4] = [
+    "tools/feat-check.mjs",
+    "tools/sql-check.mjs",
+    "tools/ui-check.mjs",
+    "tools/writes.mjs",
+];
+
+/// A tool only a check runs, or a tools' test: what the tools' tests read
+/// and no other suite does.
+fn checked(rel: &str) -> bool {
+    CHECKS.contains(&rel) || rel.starts_with("tools/_tests/")
+}
+
+/// Whether a file is in the core directory `dir` of an app,
+/// `apps/<app>/core/<dir>/`.
+fn in_core(rel: &str, dir: &str) -> bool {
+    let parts: Vec<&str> = rel.split('/').collect();
+    parts.len() > 4 && parts[0] == "apps" && parts[2] == "core" && parts[3] == dir
+}
+
+/// A suite of `cella test` a diff reaches by its files, the slice tests
+/// and the e2e aside, which it reaches by its slices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Part {
+    Guards,
+    Cli,
+    Notary,
+    Tools,
+    Pruned,
+}
+
+impl Part {
+    /// Every part, in the order `cella test` runs them.
+    pub const ALL: [Part; 5] = [
+        Part::Guards,
+        Part::Cli,
+        Part::Notary,
+        Part::Tools,
+        Part::Pruned,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Part::Guards => "guards",
+            Part::Cli => "cli",
+            Part::Notary => "notary",
+            Part::Tools => "tools",
+            Part::Pruned => "pruned",
+        }
+    }
+}
+
+/// The parts a file the diff touches reaches: the workspace's manifest or
+/// lockfile, the flake or the guards' crate, which every part builds on,
+/// all of them; the notary every part but the guards'; a tool only a check
+/// runs or a tools' test the tools' alone; any other file outside a slice's
+/// package that a test reads the CLI's, whose tests migrate core and seed
+/// Lanterne, the tools', which read the tools and the fixtures, and the
+/// pruned tree's, which is core alone; a slice's file and a file no test
+/// reads none.
+pub fn parts(rel: &str) -> BTreeSet<Part> {
+    if unread(rel) {
+        return BTreeSet::new();
+    }
+    if checked(rel) {
+        return [Part::Tools].into();
+    }
+    let built_on = ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&rel)
+        || in_core(rel, "guards");
+    if built_on {
+        return Part::ALL.into();
+    }
+    match touched(rel) {
+        Reach::Slices(_) => BTreeSet::new(),
+        Reach::All(_) if in_core(rel, "notary") => {
+            [Part::Cli, Part::Notary, Part::Tools, Part::Pruned].into()
+        }
+        Reach::All(_) => [Part::Cli, Part::Tools, Part::Pruned].into(),
+    }
+}
+
+/// What a diff reaches of `cella test` but its e2e, which [`reaches`]
+/// judges scenario by scenario.
+#[derive(Debug, PartialEq)]
+pub struct Selection {
+    /// Each part it reaches, by the first file reaching it.
+    pub parts: BTreeMap<Part, String>,
+    /// The slices it touches, or every one and why.
+    pub slices: Reach,
+}
+
+/// What the diff's files reach: the parts, by [`parts`], and the slices,
+/// by [`touched`], every one where any file reaches them all.
+pub fn select(files: &[String]) -> Selection {
+    let mut chosen = Selection {
+        parts: BTreeMap::new(),
+        slices: Reach::Slices(BTreeSet::new()),
+    };
+    for file in files {
+        for part in parts(file) {
+            chosen.parts.entry(part).or_insert_with(|| file.clone());
+        }
+        match (&mut chosen.slices, touched(file)) {
+            (Reach::All(_), _) => {}
+            (_, Reach::All(why)) => chosen.slices = Reach::All(why),
+            (Reach::Slices(mine), Reach::Slices(s)) => mine.extend(s),
+        }
+    }
+    chosen
+}
+
+/// Whether the slices a diff touches reach the slice tests of `slice`:
+/// `Ok` its reason to run, `Err` its reason to be left out. It runs where
+/// it shares a feat with a slice the diff touches, as a graft shares the
+/// feats it joins and a nested feat its parent, and where the diff
+/// touches every slice.
+pub fn slice_reached(
+    slice: &str,
+    touched_slices: &Reach,
+    tree: &Tree,
+) -> std::result::Result<String, String> {
+    let touched_slices = match touched_slices {
+        Reach::All(why) => return Ok(why.clone()),
+        Reach::Slices(s) => s,
+    };
+    let mine = feats(slice, tree);
+    for t in touched_slices {
+        if !feats(t, tree).is_disjoint(&mine) {
+            return Ok(if t == slice {
+                "the diff touches it".into()
+            } else {
+                format!("it shares a feat with {t}")
+            });
+        }
+    }
+    Err("the diff touches no slice sharing a feat with it".into())
 }
 
 /// The feats a slice the diff touches is made of: the tree's where it
@@ -333,7 +484,10 @@ pub fn reaches(
 
 #[cfg(test)]
 mod tests {
-    use super::{Reach, Scenario, Suite, Tree, joined, package, reaches, specs, touched};
+    use super::{
+        Part, Reach, Scenario, Suite, Tree, joined, package, parts, reaches, select, slice_reached,
+        specs, touched,
+    };
     use std::collections::BTreeSet;
 
     fn tree() -> Tree {
@@ -388,7 +542,7 @@ mod tests {
             "apps/org/core/shells/web/_e2e/lanterne.ts",
             "apps/org/fixtures/lanterne/motion.toml",
             "apps/org/core/shells/cli/src/test.rs",
-            "tools/feat-check.mjs",
+            "tools/seed.mjs",
             "pnpm-lock.yaml",
             "flake.nix",
             "packages/brand/house.json",
@@ -400,8 +554,111 @@ mod tests {
             "apps/org/core/feats/circle/index.md",
             "apps/site/src/pages/index.astro",
             "packages/diagrams/src/x.ts",
+            "tools/feat-check.mjs",
+            "tools/sql-check.mjs",
+            "tools/ui-check.mjs",
+            "tools/writes.mjs",
+            "tools/_tests/writes.test.mjs",
         ] {
             assert_eq!(touched(f), slices(&[]), "{f}");
+        }
+    }
+
+    fn reached(f: &str) -> Vec<Part> {
+        parts(f).into_iter().collect()
+    }
+
+    /// Each suite but the slice tests and the e2e is reached by the files
+    /// it reads: a slice's file reaches none, a check's tool and a tools'
+    /// test the tools' alone, the notary every one but the guards', the
+    /// guards' crate and the workspace's manifest every one.
+    #[test]
+    fn a_file_reaches_the_suites_that_read_it() {
+        use Part::{Cli, Guards, Notary, Pruned, Tools};
+        for f in [
+            "apps/org/feats/contact/core/sql/contact.sql",
+            "apps/org/grafts/contact-invoice/ts/src/api/x.ts",
+            "apps/org/feats/contact/_tests/contact.test.ts",
+            "_corpus/doc/architecture.md",
+            "apps/org/core/notary/index.md",
+            "apps/site/src/pages/index.astro",
+        ] {
+            assert_eq!(reached(f), [], "{f}");
+        }
+        for f in [
+            "tools/feat-check.mjs",
+            "tools/sql-check.mjs",
+            "tools/ui-check.mjs",
+            "tools/writes.mjs",
+            "tools/_tests/writes.test.mjs",
+        ] {
+            assert_eq!(reached(f), [Tools], "{f}");
+        }
+        for f in [
+            "apps/org/core/guards/rs/src/lib.rs",
+            "Cargo.toml",
+            "Cargo.lock",
+            "flake.nix",
+        ] {
+            assert_eq!(reached(f), [Guards, Cli, Notary, Tools, Pruned], "{f}");
+        }
+        assert_eq!(
+            reached("apps/org/core/notary/rs/src/lib.rs"),
+            [Cli, Notary, Tools, Pruned]
+        );
+        for f in [
+            "apps/org/core/shells/cli/src/test.rs",
+            "apps/org/core/feats/circle/sql/circle.sql",
+            "apps/org/core/shells/web/src/routes/+page.svelte",
+            "apps/org/fixtures/lanterne/motion.toml",
+            "tools/seed.mjs",
+            "pnpm-lock.yaml",
+        ] {
+            assert_eq!(reached(f), [Cli, Tools, Pruned], "{f}");
+        }
+    }
+
+    /// A diff in one feat reaches its slice tests and those sharing a feat
+    /// with it, and no other suite; one touching core reaches every slice.
+    #[test]
+    fn a_diff_reaches_the_slice_tests_sharing_a_feat_with_it() {
+        let t = tree();
+        let feat = select(&files(&["apps/org/feats/contact/core/sql/contact.sql"]));
+        assert!(feat.parts.is_empty(), "{:?}", feat.parts);
+        let ran: Vec<&str> = t
+            .keys()
+            .map(String::as_str)
+            .filter(|s| slice_reached(s, &feat.slices, &t).is_ok())
+            .collect();
+        assert_eq!(ran, ["contact", "contact-invoice"]);
+        assert_eq!(
+            slice_reached("contact-invoice", &feat.slices, &t),
+            Ok("it shares a feat with contact".into())
+        );
+        let check = select(&files(&["tools/sql-check.mjs", "README.md"]));
+        assert_eq!(check.slices, slices(&[]));
+        assert_eq!(
+            check.parts.keys().copied().collect::<Vec<_>>(),
+            [Part::Tools]
+        );
+        let core = select(&files(&[
+            "apps/org/feats/contact/core/sql/contact.sql",
+            "apps/org/core/db/ts/src/index.ts",
+        ]));
+        assert!(matches!(core.slices, Reach::All(_)));
+        assert!(t.keys().all(|s| slice_reached(s, &core.slices, &t).is_ok()));
+        assert_eq!(
+            core.parts.get(&Part::Pruned).map(String::as_str),
+            Some("apps/org/core/db/ts/src/index.ts")
+        );
+    }
+
+    /// A change to a check's tool reaches no scenario of the org's suite.
+    #[test]
+    fn a_check_s_tool_reaches_no_scenario() {
+        let s = suite(Reach::All("covers: all".into()), &[]);
+        for f in ["tools/feat-check.mjs", "tools/_tests/ui.test.mjs"] {
+            assert!(reaches(&files(&[f]), X, &s, &tree()).is_err(), "{f}");
         }
     }
 

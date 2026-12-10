@@ -379,8 +379,10 @@ feats.**
 - *proposed* (`sql-check`): a motion decided at an event is refused
   where the event is below its circle's quorum; holding an event never
   needs one.
-- *proposed* (review): a plugin that needs memory is promoted to a
-  graft, in its own commit.
+- *convention*: a plugin that needs memory is promoted to a graft, in
+  its own commit. The no-memory checks refuse the plugin that
+  remembers; that the graft comes in its own commit no tool sees, and
+  review holds it.
 - *proposed* (`cella test`): each graft and plugin is tested with
   exactly its feats installed.
 - *enforced* (`cella migrate`): migrations run core first, then feats,
@@ -2268,7 +2270,7 @@ transaction is a graft.
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
 | Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |
 | No memory | `sql-check` refuses SQL in `plugins/`, `feat-check` commands, handlers or state there, and `writes` any write its TypeScript makes. |
-| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 
 ### In code
 
@@ -2426,7 +2428,7 @@ removes data, it is a graft.
 | Data | A link, a total or a status that belongs to the pair: a graft. |
 | Atomic writes | Two feats that must change together in one write: a graft. That a plugin posting along a requirement edge may run in its host's transaction, as `transaction`'s would, is *proposed* ([posting](#posting)). |
 | Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
-| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 
 A plugin sits in `plugins/<owner>-<host>/` beside `grafts/`, at the
 lowest node holding both its feats, as a graft does: with every feat

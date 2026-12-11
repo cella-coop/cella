@@ -46,7 +46,11 @@ CREATE INDEX ON circle.tenure (role, circle);
 -- and at each other's `since` inside it, an open `since` or `until` read
 -- as unbounded; the refusal names the first day past the cap. A handover
 -- ends one tenure on the day the next begins, so the two never overlap.
--- An update of `until` is judged as an insert is.
+-- An update of `until` is judged as an insert is. The role is read under
+-- its row's lock, taken before the count, so two tenures of it written at
+-- once, and a tenure and an amendment of its cap (whose handler locks the
+-- same row), are judged one after the other, the second counting what the
+-- first committed.
 CREATE FUNCTION circle.capped() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   r circle.role;
@@ -55,7 +59,7 @@ DECLARE
   passed date;
   held int;
 BEGIN
-  SELECT * INTO r FROM circle.role WHERE id = NEW.role;
+  SELECT * INTO r FROM circle.role WHERE id = NEW.role FOR NO KEY UPDATE;
   IF r.id IS NULL THEN
     RAISE EXCEPTION 'no role %', NEW.role USING ERRCODE = 'triggered_action_exception';
   END IF;

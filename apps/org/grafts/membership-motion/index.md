@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-09
+updated = 2026-12-12
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -234,8 +234,9 @@ she is on no roll of the assembly's.
   `:remove`: the seat ended on the verdict date, and the cited motion
   ends it. `membership_motion.creates`, on `circle:circle:create`: the
   circle the write made is one the cited motion creates, by its id, name
-  and purpose, and the payload names the bundle in force on the verdict
-  date (`circle.bundle`). A slice may register guards on core's actions,
+  and purpose, the payload names the bundle in force on the verdict date
+  (`circle.bundle`), and it carries the circle's own copies of it, one of
+  each of its mandates (`circle.copies`). A slice may register guards on core's actions,
   as on its feats'.
 - `membership_motion.puts`, on `membership:member:apply`: the
   application put the motion to admit the applicant in its own write:

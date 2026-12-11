@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-10
+updated = 2026-12-12
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -131,9 +131,9 @@ granting Web's lead `approve-expense` grants it under coordination's own
 A new circle comes with its default mandate bundle: its members read its
 records and its roles act on them from the day it is created, with no
 further motion. The bundle is every mandate in force on the roles every
-circle has (`*`): the participant's, which every seat in a circle holds
-there, and those of the lead, the secretary and any other `*` role a
-coop defines. Each is a mandate policy of the assembly like any other,
+circle has (`*`) scoped `{scope: own}`: the participant's, which every
+seat in a circle holds there, and those of the lead, the secretary and
+any other `*` role a coop defines. Each is a mandate policy of the assembly like any other,
 its values copied into `circle.mandate` as it is adopted, never parsed
 from its wording, so the bundle is a template each coop changes by
 motion of the assembly: adopting a mandate on a `*` role adds to it,
@@ -144,14 +144,27 @@ The {role: participant} role holds {power: read}, to read the records of its {sc
 The {role: lead} role holds {power: manage-project}, to start and run the projects of its {scope: own} circle
 ```
 
-A mandate on a `*` role scoped `{scope: own}` covers, for each holder,
-the circle they hold the role in, so one mandate reaches every circle,
-the new one among them, the day someone sits there. Creating a circle
-issues the bundle in force on its verdict date: the creation's entry
-names each mandate in it (`circle.bundle(day)`), so the log says what a
-circle was created with. A later change to the template reaches every
-circle, those created before it too, since they hold the same mandates.
-A role made for one circle holds only what a motion grants it.
+A mandate on a `*` role scoped `{scope: own}` is the template's, and
+grants nothing by itself: no seat uses it
+([who may act](../../grafts/circle-person/index.md#who-may-act)).
+Creating a circle issues the bundle in force on its verdict date as the
+circle's own copy, one mandate for each of the template's, granted to
+the circle's role ([schema](#schema)), its power, cap, procedure, scope
+and days the template's, `{scope: own}` covering, on the circle's role,
+that circle alone, its issuer the assembly, under no parent, so the circle's members read its records and its roles act
+on them from that day. A copy has no policy of its own: it names the
+template's mandate it was copied from, whose policy its page shows, so
+ending or replacing that policy ends the template and leaves every copy
+standing. The creation's entry names the bundle (`circle.bundle(day)`)
+and carries each copy with the template it was copied from, so the log
+says what a circle was created with. The founding issues each circle it
+makes beside the root its copy the same way, of the bundle in force on
+its verdict date, once its policies are in. A later change to the
+template reaches only the circles created after it: a circle created
+before it keeps its own copy, and a coop that wants an older circle to
+hold what the template now says grants that circle's role a mandate by
+motion, as `The {role: lead} role of {circle: web} holds …`. A role
+made for one circle holds only what a motion grants it.
 
 **Open books** is one mandate of the assembly, no part of the bundle:
 `The {role: member} role holds {power: read}, to read every circle's
@@ -950,7 +963,10 @@ down to itself, each with its grantee and its issuer. A mandate's
 `limit` and `budget` and a right's `limit` are `cella.amount`s in the
 currency the row carries, which `circle.issue` and `circle.give` take
 from the policy's cap, and a cap in words (`circle.cap`) writes, and each
-names the policy that grants it, one a policy. A circle has no parent
+names the policy that grants it, one a policy, but for a circle's copy
+of the default bundle, which names none and its `template` instead, the
+template's mandate it was copied from ([the default
+bundle](#the-default-bundle)). A circle has no parent
 and no place: one circle only is the assembly, a unique index holding
 it so, and `circle.assembly()` names it. `circle.circle` is what every
 record's owning circle keys into: each table of a feat or a graft has a
@@ -969,7 +985,12 @@ one for `adopt-policy` in force on the verdict date with no `until`
 once the policies `ending` end
 and the mandates `adopting` are granted ([authority](#authority)), and
 `circle.bundle(day)` names the default bundle on a day: every mandate
-in force then on a role every circle has (`*`), by id. A mandate, a
+of the template in force then, on a role every circle has (`*`) scoped
+`own` (`circle.templated`), by id, the template a new circle's copy is
+issued from; `circle.furnish(circle, day)` issues a circle its copy of
+it, `circle.copy(circle, template)` one mandate of the copy, and
+`circle.copies(circle)` names a circle's copies, each by its id and its
+template ([the default bundle](#the-default-bundle)). A mandate, a
 right, open books' values, a publication, the particulars and a
 setting's value are written
 by the circles' own writes alone, which circle-policy calls as a policy
@@ -1163,8 +1184,10 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
 - **create** makes a circle, by the motion it cites: its id, name and
   purpose, deciding by consent until a motion changes its procedure,
   beside every other and inside none. It commits the circle and the
-  default bundle in force on the verdict date (`circle.bundle`), so its
-  members read its records and its roles act on them from that day.
+  default bundle in force on the verdict date (`circle.bundle`) as the
+  circle's own copy, a mandate to the circle's role for each of the
+  template's, so its members read its records and its roles act on
+  them from that day.
   Ordered, since the same motion's later actions seat people in it.
 - **amend** changes a circle's name, its purpose or its procedure, by
   the motion it cites, each from the verdict date; its id never
@@ -1388,7 +1411,7 @@ A mandate's grant and revocation, `granting(tx, policy)` and
 
 - `create` (ordered): inserts the circle, by the id, name and purpose
   the cited motion gives, and commits them with the motion and the
-  bundle in force on the verdict date. The membership-motion graft
+  circle's own copy of the bundle in force on the verdict date. The membership-motion graft
   carries it out as a passing motion's `circle` action.
 - `add` (ordered), and `seating`, its state alone, which a passing
   close runs in its own transaction for each member it admits: inserts
@@ -1413,8 +1436,9 @@ the state before it (`sql/011-folds.sql`,
 [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
 
 - `circle:circle:create` (`circle.fold_create`) inserts the circle by
-  the id, name and purpose its entry carries, and refuses where the
-  default bundle in force on the entry's day is not the one it names.
+  the id, name and purpose its entry carries, and the copies of the
+  bundle it carries, and refuses where the default bundle in force on
+  the entry's day is not the one its copies were made from.
 - `circle:circle:amend` (`circle.fold_amend`) changes the circle's
   name, purpose and procedure to those its entry carries; it refuses
   where a term its entry says it was is not the circle's.

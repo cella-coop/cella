@@ -110,14 +110,18 @@ CREATE TRIGGER held_in AFTER INSERT ON circle.role
 -- decided by, which passes down its chain; the motion feat holds
 -- procedures, so this feat keeps its name alone. `scope` is the
 -- condition on what it covers: a circle's id, or `own`, the circle its
--- holder holds the role in; none, the whole coop.
+-- holder holds the role in; none, the whole coop. A circle's own copy of
+-- the default bundle has no policy: `template` is the mandate of the
+-- bundle it was copied from as the circle was created (`circle.copy`),
+-- whose policy says it, and every other mandate is its policy's alone.
 CREATE TABLE circle.mandate (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   grantee text NOT NULL REFERENCES circle.grantee,
   issuer text NOT NULL REFERENCES circle.grantee,
   parent bigint REFERENCES circle.mandate,
   power text NOT NULL CHECK (power ~ '^[a-z][a-z-]*$'),
-  policy text NOT NULL UNIQUE,
+  policy text UNIQUE,
+  template bigint REFERENCES circle.mandate,
   currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   "limit" cella.amount,
   budget cella.amount,
@@ -129,10 +133,12 @@ CREATE TABLE circle.mandate (
   revoked date,
   CHECK ("limit" IS NULL OR budget IS NULL),
   CHECK ((budget IS NULL) = (per IS NULL)),
-  CHECK (until IS NULL OR "from" < until)
+  CHECK (until IS NULL OR "from" < until),
+  CHECK ((policy IS NULL) = (template IS NOT NULL))
 );
 
 CREATE INDEX ON circle.mandate (grantee);
+CREATE INDEX ON circle.mandate (template);
 CREATE INDEX ON circle.mandate (power);
 CREATE INDEX ON circle.mandate (parent);
 

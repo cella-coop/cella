@@ -64,13 +64,12 @@ const rolled: Borrow = async (fn) => {
 }
 const as = (actor: string): Deps => ({ db: su, borrow: rolled, actor, sign: sign(actor) })
 
-// The participant's `discuss` narrowed to the seat's own circle, inside
-// the write, past the triggers that keep a mandate as granted, so its
-// actor discusses in the other circle and not the
-// task's.
+// The participant's `discuss` narrowed to the other circle, inside the
+// write, past the triggers that keep a mandate as granted, so its actor
+// discusses in the other circle and not the task's.
 const narrowed = async (db: Db) => {
   await db.query(`SET LOCAL session_replication_role = replica`)
-  await db.query(`UPDATE circle.mandate SET scope = 'own' WHERE grantee = 'participant' AND power = 'discuss'`)
+  await db.query(`UPDATE circle.mandate SET scope = $1 WHERE grantee = 'participant' AND power = 'discuss'`, [found.other])
   await db.query(`SET LOCAL session_replication_role = origin`)
   const { rows } = await db.query<{ own: boolean; other: boolean }>(
     `SELECT circle_person.may($1, 'discuss', NULL, $2, cella.verdict_date()) AS own,

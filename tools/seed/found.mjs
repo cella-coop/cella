@@ -304,6 +304,17 @@ export async function seed(db, read0, { from, dir }) {
       }
     }
 
+    // Each circle the founding makes beside its root holds its own copy of
+    // the default bundle in force on the founding's verdict date, as a
+    // circle a motion creates later does (`circle.furnish`): the
+    // template's mandates, once every policy is in, copied to the circle's
+    // roles, each on the template's days.
+    for (const c of structure.circle ?? []) {
+      if (!c.assembly) {
+        await db.query('SELECT circle.furnish($1, cella.verdict_date())', [c.id])
+      }
+    }
+
     const invited = await invitations(db, read)
 
     // Each document's versions become Loro updates, one per version in order,

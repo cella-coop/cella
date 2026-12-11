@@ -159,7 +159,7 @@ test('Julien\'s finance role and coordination each hold their mandates through a
   )
   assert.deepEqual(await all(`SELECT circle FROM circle.seat WHERE member = $1 AND role = 'finance' AND until IS NULL`, [julien]), [{ circle: 'operations' }])
   assert.equal(
-    (await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.mandate m WHERE NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = m.grantee AND g.kind IN ('circle', 'role'))`)).n,
+    (await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.mandate m WHERE NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = m.grantee AND g.kind IN ('circle', 'role', 'circle_role'))`)).n,
     0,
   )
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.grantee WHERE id LIKE '%@%'`)).n, 0, 'no person is a grantee')

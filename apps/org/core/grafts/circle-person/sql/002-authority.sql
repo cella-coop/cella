@@ -81,8 +81,11 @@ RETURN EXISTS (SELECT FROM circle.seated(sits_in.circle, sits_in.day) s WHERE s 
 -- holds the participant's, once for each circle the person sits in. A
 -- mandate on a circle's role, a `*` role as held in one circle, is held
 -- by a seat in that role, or any seat for the participant's, in that
--- circle alone. It is the one place the seats and the mandates are
--- joined: `may` and `covered` ask it, and a person's page lists it.
+-- circle alone. A mandate of the template, on a `*` role scoped `own`
+-- (`circle.templated`), is held by no seat: each circle holds its own
+-- copy of it from the day it was created. It is the one place the seats
+-- and the mandates are joined: `may` and `covered` ask it, `why_not`
+-- reads the same seats and mandates, and a person's page lists it.
 CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -91,6 +94,7 @@ BEGIN ATOMIC
   JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = 'participant'
     OR m.grantee = circle.circle_role(p.circle, p.role) OR m.grantee = circle.circle_role(p.circle, 'participant')
   WHERE p.member = holds.person
+    AND NOT circle.templated(m.grantee, m.scope)
     AND circle_person.counts(p.member, p.circle, holds.day)
     AND (p.since IS NULL OR p.since <= holds.day)
     AND (p.until IS NULL OR p.until > holds.day)
@@ -219,13 +223,14 @@ END;
 -- apply; one in force on a tenure ended; or none, with the roles that
 -- hold the power over the record's circle within the amount and the
 -- circle that issued each one's mandate. It names roles, circles and
--- mandates, never a person, so a reason the log keeps names no one. A
+-- mandates, a mandate on a circle's role by the role it is, as `lead in
+-- web`, and never a person, so a reason the log keeps names no one. A
 -- budget is not checked, as `may` checks none.
 CREATE FUNCTION circle_person.why_not(actor text, power text, cents bigint, about text, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
-    SELECT m.id, m.grantee, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
+    SELECT m.id, p.role AS grantee, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
       p.circle AS seated, p.until AS ended,
       (p.since IS NULL OR p.since <= why_not.day) AND (p.until IS NULL OR p.until > why_not.day) AS sitting,
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
@@ -233,20 +238,21 @@ BEGIN ATOMIC
       circle.covers(m.scope, p.circle, why_not.about) AS covering,
       (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit")) AS within
     FROM circle.seat p
-    JOIN circle.mandate m ON m.grantee = p.role
-    WHERE p.member = why_not.actor AND m.power = why_not.power
+    JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
+    WHERE p.member = why_not.actor AND m.power = why_not.power AND NOT circle.templated(m.grantee, m.scope)
   ),
   holders AS (
     SELECT string_agg(DISTINCT h.said, ', ' ORDER BY h.said) AS said
     FROM (
-      SELECT r.id || ' in ' || CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END
+      SELECT coalesce(r.id, g.role) || ' in ' || coalesce(g.circle, CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END)
         || ' (mandate ' || m.id || ', issued by ' || m.issuer || ')' AS said
       FROM circle.mandate m
-      JOIN circle.role r ON r.id = m.grantee
-      WHERE m.power = why_not.power
+      LEFT JOIN circle.role r ON r.id = m.grantee
+      LEFT JOIN circle.grantee g ON g.id = m.grantee AND g.kind = 'circle_role'
+      WHERE m.power = why_not.power AND (r.id IS NOT NULL OR g.id IS NOT NULL) AND NOT circle.templated(m.grantee, m.scope)
         AND m."from" <= why_not.day AND (m.until IS NULL OR m.until > why_not.day)
         AND (m.revoked IS NULL OR m.revoked > why_not.day)
-        AND circle.covers(m.scope, CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END, why_not.about)
+        AND circle.covers(m.scope, coalesce(g.circle, CASE r.circle WHEN '*' THEN why_not.about ELSE r.circle END), why_not.about)
         AND (m."limit" IS NULL OR why_not.cents IS NULL OR why_not.cents <= cella.minor(m."limit"))
     ) h
   ),

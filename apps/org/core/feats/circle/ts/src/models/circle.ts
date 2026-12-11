@@ -26,7 +26,8 @@ export interface Role {
 }
 
 // A grant of one power to one grantee, here a role of the circle: the
-// values of the mandate policy that grants it, which it names by its id;
+// values of the mandate policy that grants it, which it names by its id,
+// a circle's copy of the default bundle its template's;
 // its cap in the minor units of its currency, the one its policy writes it
 // in, which a read that leaves it out reads as the base.
 export interface Mandate {
@@ -261,11 +262,14 @@ export interface Remade {
   was: Duties
 }
 
-// The circle created and the default bundle it holds from its first day:
-// the mandates on the roles every circle has, in force that day, by id.
+// The circle created and the default bundle it was created with: the
+// template's mandates in force that day, by id, and the circle's own copy
+// of each, which it holds from its first day, by its id and the template
+// it was copied from.
 export interface Created {
   circle: string
   bundle: number[]
+  copies: { mandate: number; template: number }[]
 }
 
 // A mandate as its page and the Mandates collection read it: its grant,

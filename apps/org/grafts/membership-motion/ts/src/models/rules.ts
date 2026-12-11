@@ -296,6 +296,11 @@ export const rules = [
     sqlOnly: 'several records: the default bundle in force on the day, by circle.bundle, against the payload\'s, compared as jsonb',
     refuse: { reason: 'the creation names no bundle but the one in force on its day', fix: 'Name the bundle in force.' },
   }),
+  rule({
+    on: create,
+    sqlOnly: 'several records: the circle\'s copies of the bundle, by circle.copies, against the payload\'s and the bundle in force on the day',
+    refuse: { reason: 'the creation carries no copies but the circle\'s own, one of each mandate of the bundle in force', fix: 'Issue the circle its copy of the bundle in force.' },
+  }),
   // amends
   rule<CircleAmending>({
     on: amend,

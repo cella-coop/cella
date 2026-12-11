@@ -1,7 +1,9 @@
 // A circle's role, alone, on a database holding only the app's core: a
 // role every circle has (`*`) is a grantee as it is held in each circle,
 // one row for each pair, made as a circle or a `*` role is, and a mandate
-// on it is used by a seat in that role in that circle alone. Run by
+// on it is used by a seat in that role in that circle alone, as a
+// circle's copy of the default bundle is, which a mandate of the
+// template itself never is. Run by
 // `cella test slice circle-person`.
 
 import { after, before, test } from 'node:test'
@@ -85,6 +87,33 @@ test('a seat in the lead role in Web uses a mandate on Web\'s lead and not one o
     await grant('brand.participant', 'comment', 'own', 'm-brand-comment')
     assert.equal(await may('read', 'web'), true)
     assert.equal(await may('comment', 'brand'), false)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a mandate of the template lets no seat act, and a circle\'s copy of it lets that circle\'s seat act there alone', async () => {
+  await staged()
+  try {
+    await grant('lead', 'manage-project', 'own', 'm-lead-projects')
+    const template = (await db.query<{ id: string }>(`SELECT id FROM circle.mandate WHERE policy = 'm-lead-projects'`)).rows[0].id
+    assert.deepEqual((await db.query('SELECT circle.bundle($1) AS b', [day])).rows[0].b.map(String), [template], 'it is the bundle')
+    assert.equal(await may('manage-project', 'web'), false, 'the template alone lets Web\'s lead act nowhere')
+    assert.deepEqual((await db.query('SELECT circle_person.holds($1, $2) AS h', [ana, day])).rows, [], 'and no seat holds it')
+
+    const copies = (await db.query<{ c: { mandate: number; template: number }[] }>('SELECT circle.furnish($1, $2) AS c', ['web', day])).rows[0].c
+    assert.deepEqual(copies.map((c) => String(c.template)), [template], 'Web holds one copy of it')
+    assert.deepEqual(
+      (await db.query(`SELECT grantee, issuer, parent, policy, scope, power FROM circle.mandate WHERE id = $1`, [copies[0].mandate])).rows,
+      [{ grantee: 'web.lead', issuer: 'ag', parent: null, policy: null, scope: 'own', power: 'manage-project' }],
+    )
+    assert.equal(await may('manage-project', 'web'), true, 'Web\'s lead acts in Web by Web\'s copy')
+    assert.equal(await may('manage-project', 'brand'), false, 'and nowhere else')
+    assert.match(
+      (await db.query<{ r: string }>('SELECT circle_person.why_not($1, $2, NULL, $3, $4) AS r', [ana, 'manage-project', 'brand', day])).rows[0].r,
+      new RegExp(`mandate ${copies[0].mandate} grants it to lead in web over web's records`),
+      'a refusal names the copy the seat holds',
+    )
   } finally {
     await db.query('ROLLBACK')
   }

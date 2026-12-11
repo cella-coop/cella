@@ -71,7 +71,7 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
 const mandate = (grantee: string, power: string) =>
   one<{ id: string; policy: string; limit: number | null; revoked: string | null }>(
     `SELECT id::text, policy, cella.minor("limit")::int AS "limit", to_char(revoked, 'YYYY-MM-DD') AS revoked
-     FROM circle.mandate WHERE grantee = $1 AND power = $2 ORDER BY id DESC LIMIT 1`,
+     FROM circle.mandate m WHERE grantee = $1 AND power = $2 ORDER BY m.id DESC LIMIT 1`,
     [grantee, power],
   )
 

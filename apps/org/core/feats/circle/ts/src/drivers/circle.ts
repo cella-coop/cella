@@ -101,11 +101,11 @@ const capped = <T extends Standing>(m: T): T => ({ ...m, limit: whole(m.limit, t
 // A mandate's grant as its page reads it, `m` the mandate: its grantee's
 // name and circle, a circle's role's its role's name and that circle,
 // its issuer's name and that of the circle its scope
-// covers, and where it stands on the verdict date, an end by revocation or term since the day
+// covers, its policy, a circle's copy of the default bundle its template's, and where it stands on the verdict date, an end by revocation or term since the day
 // it came.
 const held = `m.id::text, m.grantee, coalesce(r.name, kr.name, g.name, m.grantee) AS "granteeName",
   CASE WHEN cr.id IS NOT NULL THEN cr.circle WHEN r.id IS NULL THEN g.id WHEN r.circle <> '*' THEN r.circle END AS circle,
-  m.issuer, coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName", m.parent::text, m.power, m.policy, m.procedure,
+  m.issuer, coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName", m.parent::text, m.power, coalesce(m.policy, t.policy) AS policy, m.procedure,
   m.currency, cella.minor(m."limit") AS "limit", cella.minor(m.budget) AS budget, m.per, m.scope,
   to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, to_char(m.revoked, 'YYYY-MM-DD') AS revoked,
   CASE WHEN m.revoked <= cella.verdict_date() AND (m.until IS NULL OR m.revoked <= m.until) THEN 'revoked'
@@ -120,7 +120,8 @@ const joined = `LEFT JOIN circle.role r ON r.id = m.grantee
   LEFT JOIN circle.role kr ON kr.id = cr.role
   LEFT JOIN circle.circle g ON g.id = m.grantee
   LEFT JOIN circle.circle i ON i.id = m.issuer
-  LEFT JOIN circle.circle s ON s.id = m.scope`
+  LEFT JOIN circle.circle s ON s.id = m.scope
+  LEFT JOIN circle.mandate t ON t.id = m.template`
 
 // The mandates as the collection lists them, by power, then by the day
 // each came.

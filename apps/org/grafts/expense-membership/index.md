@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-07
+updated = 2026-12-12
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -39,7 +39,8 @@ expenses the member decided, so it lives here.
   naming it, never passed by a second mandate's budget. Its body is
   `allows(actor)`, the guard `allows` of the write's actor.
 
-`within` reads the actor's mandates and every expense they approved over
+`within` reads the actor's mandates, those their seats hold on the
+verdict date (`circle_person.holds`), and every expense they approved over
 each one's period, authority and several records, and is no `SELECT
 CASE`, so its conditions are no rule's: its driver,
 `ts/src/drivers/rules.ts`, lists it `sqlOnly` with why, and its rules,

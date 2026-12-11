@@ -284,11 +284,11 @@ fn grant_leaves_send_quote_granted_under_coordination_and_revoked_with_it() {
 }
 
 #[test]
-fn refusal_leaves_the_leads_set_budget_revoked() {
+fn refusal_leaves_the_manager_s_set_budget_revoked() {
     let revoked = seeded(
         "refusal",
         "SELECT to_char(revoked, 'YYYY-MM-DD') FROM circle.mandate \
-         WHERE grantee = 'lead' AND power = 'set-budget' AND revoked IS NOT NULL",
+         WHERE grantee = 'manager' AND power = 'set-budget' AND revoked IS NOT NULL",
     );
     assert_eq!(revoked, "2026-11-16");
 }

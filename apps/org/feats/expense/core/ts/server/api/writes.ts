@@ -10,7 +10,7 @@ import type { BodySave } from '../../shared/models/body.ts'
 // port (architecture.md, "Ports and drivers").
 
 export const capturing = (input: Capture) => handlers.capturing(input, postgres)
-export const approving = (input: Act, actor: string) => handlers.approving(input, actor, postgres)
+export const approving = (input: Act) => handlers.approving(input, postgres)
 export const reimbursing = (input: Act) => handlers.reimbursing(input, postgres)
 
 export const capture = (input: Capture, deps: Deps) => handlers.capture(input, deps, postgres)

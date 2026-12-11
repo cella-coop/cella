@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -182,9 +182,13 @@ The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`),
 which `cella test e2e` checks after it folds each scenario.
-The folds stay the authority, and evolve serves neither a write nor a
-production replay yet: past the replay-equality checks, it runs only in
-the browser, predicting what a form's write leaves (see [Shell](#shell)).
+The same evolve makes the live write (see [Handlers](#handlers)), and
+predicts in the browser what a form's write leaves (see
+[Shell](#shell)). The folds stay the replay's engine: `cella fold` runs
+them, and no production replay runs evolve yet, until a later change
+lets `cella fold` call a slice's evolve. Replay equality holds the two
+equal over every scenario's log, so each entry a live write made by
+evolve folds back to the expense it wrote.
 
 ## Reads
 
@@ -202,12 +206,41 @@ whole coop, read every one.
 `capture`, `submit` and `refuse`, and the specs `approving` and
 `reimbursing` the graft wraps with their postings.
 
+Each writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens:
+
+- **Load** reads the expense the command names as evolve holds it, and
+  the write's verdict date; a submission, a decision or a reimbursement
+  of an expense not there is refused here, `no expense <id>`. A claim
+  loads none: the load reserves its number from `expense.number` and
+  names its circle, the root's where it names none, and its currency,
+  the coop's base.
+- **Decide** reads the command as the event its entry will be (`event`),
+  on the verdict date, a decision by the actor, evolves the expense by
+  it, and judges what evolve leaves by expense's rules (`decide`), so a
+  write its rules refuse is refused before anything is written, in the
+  rule's words. A move the lifecycle does not make from the status
+  loaded is refused by evolve's step, in `expense.moves`'s words: `<id>
+  is <status>, and cannot become <status>`, or `<id> is <status>
+  already`.
+- **Evolve** gives the next expense, a claim's from none.
+- **Append** writes it: a claim inserted, its label and receipt the
+  member's own words, which the payload commits to; a move updated only
+  where the expense is still in the status it was loaded in, its
+  version, so an append over an expense another write moved since
+  changes no row and is refused, `<id> moved on since it was read`. It
+  returns what the entry carries, as `capture` and `move` returned it.
+
+The guards and `expense.moves` still judge each write as the notary
+settles it, the authority.
+
 They reach the database only through the `Expenses` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `capture` a claim, `move` an
-expense to the next status of its lifecycle, by the actor where a
-decision names its decider, and `lock` and `save` its body. Its pg
+opened on the write's transaction: `claim` reserves a claim's number,
+circle and currency, `load` reads an expense and the verdict date,
+`append` writes the next state, and `lock` and `save` its body. Its pg
 driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
 each handler to it, so `capturing`, `approving` and `reimbursing`, as
 the grafts call them, take no port.
@@ -222,7 +255,7 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 |---|---|---|
 | `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
-| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port |
+| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move and claim a load, decide, evolve and append |
 | `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
@@ -235,7 +268,11 @@ Its SQL stays in `core/sql/`.
 `core/ts/_tests/expense.test.ts` (`cella test slice expense`): an expense
 is numbered and totalled, moves only along its lifecycle, keeps its
 figures once submitted, and the guards refuse a write that did not do what
-it says. `core/ts/_tests/folds.test.ts`: a claim folds under its id, its
+it says; each handler writes the expense evolve leaves, which its entry
+folds back to, row for row, refuses a move its lifecycle does not make
+and a write its rules refuse before it writes anything, and refuses an
+append over an expense another write moved since it was loaded.
+`core/ts/_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.
 `core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds

@@ -5,15 +5,15 @@
 // back: the expense reads submitted at once, Approve and Refuse in its
 // header, before anything reaches the server; he presses Approve on it,
 // which shows it approved and waits behind the submission. Let through,
-// the guard refuses the submission, a member submitting only their own;
+// its rule refuses the submission, a member submitting only their own;
 // the approval made on it is never sent, and the page returns to the
-// draft, Submit carrying a mark whose tooltip gives the guard's reason.
+// draft, Submit carrying a mark whose tooltip gives the rule's reason.
 // Sofia then presses Submit, held back the same way: submitted at once
 // on the coop's day the page read, its clock set apart from the
 // browser's, the header pending, nothing yet in the log; let through, it
 // settles, the header idle again and its Claim still saying that day,
-// with no mark. The browser predicts by expense's own evolve; the guard
-// decides on the server. Run by `cella test e2e predicted`.
+// with no mark. The browser predicts by expense's own evolve; the server
+// decides by it and its guard. Run by `cella test e2e predicted`.
 // covers: expense
 
 import { after, before, test } from 'node:test'
@@ -151,10 +151,10 @@ eachBrowser((engine, launch) => {
       assert.equal(await tip.getAttribute('role'), 'tooltip')
       await mark.focus()
       await tip.waitFor({ timeout: 2_000 })
-      assert.match((await tip.textContent()) ?? '', new RegExp(`^Not done: the actor may not submit another member's expense, ${id}: a member submits their own$`), `${engine}: the guard's reason`)
+      assert.match((await tip.textContent()) ?? '', /^Not done: an expense is claimed and submitted by its member alone\. Sign in as the member who spent it\.$/, `${engine}: the rule's reason`)
       assert.equal(await status(id), 'draft')
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
-      assert.ok(await until(his.answers, (a) => /may not submit/.test(a)), `${engine}: the post answered was the submission, refused by its guard: ${his.answers.join(' | ')}`)
+      assert.ok(await until(his.answers, (a) => /claimed and submitted by its member alone/.test(a)), `${engine}: the post answered was the submission, refused by its rule: ${his.answers.join(' | ')}`)
       assert.equal(his.posts.length, 1, `${engine}: no post of the approval left the browser`)
       assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
 

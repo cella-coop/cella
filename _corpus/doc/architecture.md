@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 # Architecture
@@ -451,8 +451,10 @@ glossary's](glossary.md#state); the checks that hold them are in
 [Evolution](#v-evolution), each labelled. Today's code calls a command
 an action and runs each one's evolve in SQL, as its fold:
 [actions](#actions) and [folds](#folds) say how the notary holds it now.
-Expense's evolve is written in TypeScript too, held equal to its folds
-([replay equality](#replay-equality)).
+Expense's live write runs its evolve in TypeScript: its handlers load,
+decide, evolve and append ([handlers](#handlers)), and its folds stay
+the replay's engine, held equal to that evolve ([replay
+equality](#replay-equality)).
 
 ### The pattern
 
@@ -498,6 +500,11 @@ The same evolve serves every place that needs the next state:
 | the live write | with the append |
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
+
+Expense's evolve serves the browser and the live write. The log's
+replay still runs its SQL folds, which replay equality holds equal to
+it, until `cella fold` calls a slice's evolve, a later change; no
+offline client is built.
 
 ### Rules, enforced twice
 
@@ -583,8 +590,10 @@ the three every body's save runs are: whether each contributor holds
 whether the save merged the body the record held is concurrency.
 
 A guard judges the record as the write leaves it, so a slice's rules
-read that, with the payload and the actor, until evolve runs before
-the append (L4).
+read that, with the payload and the actor. A slice whose handlers
+evolve before the append, expense's, decides its rules over the state
+evolve leaves, before it writes, and the guard judges the same again
+as the notary settles the write.
 
 #### Conformance
 
@@ -878,6 +887,26 @@ expense's submit. Its append applies only if the record's version is
 the one it loaded, so a write decided against a stale state is
 refused, never overwriting another; the load takes no lock
 ([open](#open), decided by default).
+
+Expense's handlers are built so, inside the notary's transaction
+`write` opens. The load reads the expense the command names and the
+write's verdict date, and a command on an expense not there is refused
+there, before any payload is built. Decide reads the command as the
+domain event its entry will be, on the verdict date and by the actor,
+evolves the state by it, and judges the state evolve leaves by the
+slice's rules; a move the lifecycle does not make from the status
+loaded is refused by evolve, in the lifecycle trigger's words, and a
+rule's refusal says the rule's own. The append writes the state evolve
+left, its personal values the command's own, and returns what the
+entry carries; an expense's version is the status it was loaded in,
+which every move changes, so an append over one that has moved since
+changes no row and is refused. A claim has no state to load: the load
+reserves its number and names its circle and currency, the root's and
+the coop's base where the claim names none, and the append inserts the
+expense evolve makes from none. The guards still judge the write as the
+notary settles it, the authority. Every other slice's handlers still
+write their rows by SQL, its evolve run only by replay equality's
+checks and the browser (L4).
 
 ### Drivers
 
@@ -2032,13 +2061,15 @@ must match the database. Then feat by feat.
 L1 to L3 are done for expense: its package is laid out
 ([laid out](#laid-out)), its SQL behind its ports ([ports and drivers,
 laid out](#ports-and-drivers-laid-out)), and its guards written as rules
-([the builder, built](#the-builder-built)). L4 is begun for it: its state
-is evolved from its domain events, and replay equality holds that
-evolve equal to its folds in every e2e scenario folded and its slice
-test ([replay equality](#replay-equality)); bill's, membership's,
+([the builder, built](#the-builder-built)). L4 is done for its live
+write: its handlers load, decide, evolve and append
+([handlers](#handlers)), and replay equality holds that evolve equal to
+its folds in every e2e scenario folded and its slice test ([replay
+equality](#replay-equality)); bill's, membership's,
 proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's and report's evolve are held so in every
-scenario too, a lifecycle's step moving each record whose lifecycle declares moves. L4 is done once evolve
-replaces the folds, which stay the authority until then. L5 and L6 are not begun for it:
+scenario too, a lifecycle's step moving each record whose lifecycle declares moves, their handlers still writing by SQL.
+L4 is done once `cella fold` calls a slice's evolve, a later change;
+until then the folds stay the replay's engine. L5 and L6 are not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. L1 to L3 are done for bill too: its package is laid
 out ([laid out](#laid-out)), its SQL behind its ports ([ports and
@@ -2135,11 +2166,16 @@ fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
 
-The SQL folds and the handlers' SQL writes stay the authority: evolve
-replaces neither yet: no write and no production replay runs it. Past
-the replay-equality checks, it runs only in the browser, predicting
-what an expense's form will leave ([immediate intent](#immediate-intent)),
-which the server's settled entry replaces.
+Expense's evolve makes its live write: its handlers load, decide,
+evolve and append ([handlers](#handlers)), and its guards judge what
+the append leaves. Its SQL folds stay the replay's engine: `cella fold`
+runs them, and no production replay runs evolve yet. Replay equality
+holds the two equal over every scenario's log, the log its live writes
+made, so a write evolve made folds back to the state it wrote. In the
+browser the same evolve predicts what an expense's form will leave
+([immediate intent](#immediate-intent)), which the server's settled
+entry replaces. Every other slice's handlers and folds still write by
+SQL alone, its evolve held equal to them.
 
 ### Today to target
 
@@ -4786,7 +4822,9 @@ them ([writes stay home](#writes-stay-home)).
 ### Folds
 
 A fold is the replay's evolve as the notary runs it today, in SQL
-([one evolve, four places](#one-evolve-four-places)). Every action says
+([one evolve, four places](#one-evolve-four-places)); expense's live
+write runs its evolve in TypeScript, which replay equality holds equal
+to its folds. Every action says
 how its entry applies to the state before it: its
 **fold**, beside its handler in its slice's `sql/`, a function of the
 entry alone, `<schema>.<name>(entry jsonb) RETURNS void`, so the log

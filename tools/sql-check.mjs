@@ -527,7 +527,7 @@ function policy(b, s, found) {
     path: found.at,
     reads: ['all', 'select'].includes(b.cmd_name) && b.permissive === true,
     guards: roles.length > 0 && roles.every((r) => r === 'cella_guards'),
-    known: b.qual ? pattern(b.qual, s, found) : false,
+    known: b.qual ? pattern(b.qual, s, found, false, b.table) : false,
   })
 }
 
@@ -543,15 +543,21 @@ function policy(b, s, found) {
 //   cella.reader() IN (<column>, …)         those of any of its columns
 //   cella.reaches('<feat>', <column>)       a graft's reach, or as a set,
 //   <column> = ANY ((SELECT cella.reached('<feat>'))::text[])
-//   EXISTS (SELECT FROM <its own table> …)  a row of a table of its own,
-//                                           read under that table's policy
+//   EXISTS (SELECT FROM <its own table> t WHERE t.<column> = <guarded table>.<column> …)
+//                                           a row of a table of its own,
+//                                           not a registry, tied to the
+//                                           guarded row and read under
+//                                           that table's policy
 // where '<feat>' is the slice's own name or, a graft's, a feat it joins.
 // In a definer function, which reads as its owner, a superuser,
 // cella.sees answers for the owner and a table of its own reads past its
 // policy: there the test reads (SELECT circle.whole()), which asks the
-// session's login, in their place.
-function pattern(qual, s, found, definer = false) {
+// session's login, in their place. `table` is the table a policy guards;
+// a test that guards no table, a view's or a definer's, reads by no
+// EXISTS.
+function pattern(qual, s, found, definer = false, table = null) {
   const names = new Set([s.own, ...s.feats])
+  const registries = found.registries ?? new Set()
   const lit = (n) => n?.A_Const?.sval?.sval
   const call = (n) => (n?.FuncCall ? { fn: strings(n.FuncCall.funcname).join('.'), args: n.FuncCall.args ?? [] } : null)
   const asked = (n) => {
@@ -609,19 +615,58 @@ function pattern(qual, s, found, definer = false) {
     if (c?.fn === 'cella.reaches' && c.args.length === 2 && names.has(lit(c.args[0])) && column(c.args[1])) {
       return true
     }
-    if (!definer && n?.SubLink?.subLinkType === 'EXISTS_SUBLINK') {
+    if (!definer && table && n?.SubLink?.subLinkType === 'EXISTS_SUBLINK') {
       let plain = true
       walk(n.SubLink.subselect, (key, x) => {
         if (key === 'RangeVar' && !own.has(`${x.schemaname}.${x.relname}`)) {
           plain = false
         }
-        if ((key === 'FuncCall' && strings(x.funcname).join('.') !== 'cella.reader') || key === 'RangeFunction' || key === 'SubLink') {
+        if ((key === 'FuncCall' && strings(x.funcname).join('.') !== 'cella.reader') || key === 'RangeFunction' || key === 'RangeSubselect' || key === 'SubLink') {
           plain = false
         }
       })
-      return plain
+      return plain && tied(n.SubLink.subselect.SelectStmt)
     }
     return false
+  }
+  // Whether an EXISTS's subquery reads a table of the slice's own that is
+  // not a registry, which every reader reads, and a conjunct of its WHERE
+  // equates a column of one such table to a column of the guarded row,
+  // qualified by the guarded table's name: one reading no table, only a
+  // registry, or tied to no column of the guarded row is true of every row.
+  const tied = (q) => {
+    const bound = new Set()
+    const read = new Set()
+    const from = (x) => {
+      if (x?.JoinExpr) {
+        from(x.JoinExpr.larg)
+        from(x.JoinExpr.rarg)
+      } else if (x?.RangeVar) {
+        const name = x.RangeVar.alias?.aliasname ?? x.RangeVar.relname
+        bound.add(name)
+        if (!registries.has(`${x.RangeVar.schemaname}.${x.RangeVar.relname}`)) {
+          read.add(name)
+        }
+      }
+    }
+    ;(q?.fromClause ?? []).forEach(from)
+    // A table of the subquery's named as the guarded one hides it.
+    if (read.size === 0 || bound.has(table.relname)) {
+      return false
+    }
+    const inner = (x) => {
+      const f = strings(x?.ColumnRef?.fields)
+      return f.length === 2 && read.has(f[0])
+    }
+    const outer = (x) => {
+      const f = strings(x?.ColumnRef?.fields)
+      return (f.length === 2 && f[0] === table.relname) || (f.length === 3 && f[0] === table.schemaname && f[1] === table.relname)
+    }
+    const where = q.whereClause?.BoolExpr?.boolop === 'AND_EXPR' ? q.whereClause.BoolExpr.args : q.whereClause ? [q.whereClause] : []
+    return where.some((t) => {
+      const e = t?.A_Expr
+      return e?.kind === 'AEXPR_OP' && strings(e.name).join() === '=' && ((inner(e.lexpr) && outer(e.rexpr)) || (outer(e.lexpr) && inner(e.rexpr)))
+    })
   }
   return term(qual)
 }
@@ -1442,7 +1487,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if (o.kind !== 'core' && b.qual) {
         const p = found.policies?.get(named(b.table))?.get(b.policy_name)
         if (p) {
-          p.known = pattern(b.qual, s, found)
+          p.known = pattern(b.qual, s, found, false, b.table)
         }
       }
       break

@@ -12,6 +12,6 @@ export const guards: Guard[] = [
   },
   {
     fn: 'circle_person.human',
-    sqlOnly: 'the coop\'s human-only commands: whether the actor is an agent and a rule of the assembly\'s in force on the day makes the command human-only, read by the notary; on every command, as each is folded',
+    sqlOnly: 'core\'s agent check: whether an agent\'s entry names its operator, and whether a rule of the assembly\'s in force on the day makes the command human-only, read by the notary; on every command, as each is folded',
   },
 ]

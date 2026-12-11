@@ -140,10 +140,12 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`writes`, `sql-check`): **only `transaction` writes
   journal lines.** Writes stay home refuses any other slice's write of
   its tables; a slice posts by calling transaction's published write.
-- *enforced* (the notary at run time, by `circle_person.empowered`):
-  **every agent has an operator**, a person, a role or a circle, named
-  in each of its entries, and uses no power by a mandate its operator
-  does not give it ([agents](_corpus/doc/architecture.md#agents)).
+- *enforced* (the notary at run time, by `circle_person.human`,
+  `circle_person.empowered` and `motion.operated`): **every agent has an
+  operator**, a person, a role or a circle, named in each of its
+  entries, whatever command it makes, and uses no power its operator
+  does not give it, by a mandate, a vote or a motion it carries out
+  ([agents](_corpus/doc/architecture.md#agents)).
 - *enforced* (the notary at run time, by `circle_person.human`): **a
   command the coop's rules make human-only refuses an agent**, with the
   rule and what would fix it; which commands is the coop's, a rule its

@@ -1,8 +1,8 @@
 // An agent's write against the notary itself: `write` names the agent's
 // operator (`Deps.operator`) in the payload the log commits to,
 // `operator`, readable in the entry's form, and the notary refuses an
-// agent's write naming none or another than its own; a person's names
-// none. Run by `cella test slice db`.
+// agent's write naming none or another than its own, on a command with
+// a power or none; a person's names none. Run by `cella test slice db`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -65,4 +65,25 @@ test("the notary refuses an agent's write naming no operator, or another", async
 
 test('a payload naming an operator of its own is refused before it is signed', async () => {
   await assert.rejects(write(as(bot, `person:${ada}`), profile(bot, 'Scribe', { operator: `person:${ada}` })), /carries an operator of its own/)
+})
+
+test("an agent's write of a command with no power names its operator too, as a vote's must", async () => {
+  // A command with a fold and no power, as a vote and an action a motion
+  // cites are: core's agent check attaches to it by its fold alone.
+  await db.query(`INSERT INTO cella.fold (op, owner, version, fn, since) VALUES ('operator:test:note', 'circle-person', 1, 'circle_person.human(jsonb)', 1)`)
+  const note = (payload: Record<string, unknown> = {}) => ({
+    op: 'operator:test:note' as never,
+    request: { note: 'kept' },
+    state: async () => null,
+    payload: () => ({ note: 'kept', ...payload }),
+  })
+  const none = await write(as(bot), note())
+  assert.equal(none.state, 'refused')
+  assert.match((none as { reason: string }).reason, /operator:test:note is an agent's write, and its entry names no operator/)
+  const other = await write(as(bot, 'role:operator-keeper'), note())
+  assert.equal(other.state, 'refused')
+  assert.match((other as { reason: string }).reason, /another operator than the agent's own/)
+  const named = await write(as(bot, `person:${ada}`), note())
+  assert.equal(named.state, 'settled', (named as { reason?: string }).reason)
+  assert.equal((await form((named as { entry: number }).entry)).operator, `person:${ada}`)
 })

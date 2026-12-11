@@ -631,17 +631,13 @@ RETURN coalesce(
 -- that end's circle, with no amount (`unbound`). This is the one guard
 -- that reads a permission's scope: no slice checks it again. A right
 -- reaches the whole coop. Refused, `why_not` says by what mandate,
--- missing or exceeded, and what would fix it.
--- An agent's write names its operator, `operator`, as `operator_of`
--- says, or is refused before its power is judged, so every entry an
--- agent makes names who answers for it; its power is then judged with
--- its operator's (`acting`).
+-- missing or exceeded, and what would fix it. An agent's power is judged
+-- with its operator's (`acting`); that its entry names its operator is
+-- `human`'s, core's agent check on every command.
 CREATE FUNCTION circle_person.empowered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(CASE
-    WHEN circle_person.unnamed(cella.actor(), payload) IS NOT NULL
-      THEN w.op || ' is an agent''s write, and ' || circle_person.unnamed(cella.actor(), payload)
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
     WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
     WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
@@ -675,11 +671,18 @@ BEGIN ATOMIC
   WHERE r.policy IS NOT NULL AND circle_person.agent(reserved.actor);
 END;
 
--- The guard on every command: an agent's entry for one the coop's rules
--- make human-only is refused on the verdict date, as `reserved` says.
+-- Core's agent check, the guard on every command, a power or none, as a
+-- vote and an action a motion cites have none: an agent's entry names
+-- its operator, `operator`, as `operator_of` says, or is refused
+-- (`unnamed`), so every entry an agent makes names who answers for it;
+-- and one for a command the coop's rules make human-only is refused on
+-- the verdict date, as `reserved` says.
 CREATE FUNCTION circle_person.human(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN circle_person.reserved(cella.actor(), cella.action(), cella.verdict_date());
+RETURN coalesce(
+  cella.action() || ' is an agent''s write, and ' || circle_person.unnamed(cella.actor(), payload),
+  circle_person.reserved(cella.actor(), cella.action(), cella.verdict_date())
+);
 
 -- Why the reader may not make a write over a record of the circle
 -- `about`, asked before they make it: what `empowered` would answer at a
@@ -731,7 +734,7 @@ $$;
 CREATE TRIGGER attach AFTER INSERT ON cella.power
   FOR EACH ROW EXECUTE FUNCTION circle_person.attach();
 
--- The human-only guard attaches to every command, each with its fold
+-- Core's agent check attaches to every command, each with its fold
 -- (architecture.md, "Folds"), a power or none, as a vote has none: those
 -- registered before this graft migrated, and every one after.
 INSERT INTO cella.guard (op, fn, owner)

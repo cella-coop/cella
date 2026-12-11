@@ -281,12 +281,15 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`circle_person.empowered` at run time; `cella test slice
   membership`): every agent has an operator, a person, a role or a
   circle, and uses no power by a mandate its operator does not give it.
+- *enforced* (`motion.operated` at run time; `cella test slice
+  motion`): an agent's vote and an action of its carrying out a motion
+  are bounded by its operator as much as a write with a power is.
 - *enforced* (`circle_person.human` at run time; `cella test slice
   circle-person`): a command the coop's rules make human-only refuses
   an agent, with the rule and what would fix it; cella makes none so.
-- *enforced* (`circle_person.empowered` at run time): an agent's log
-  entry names its operator, and the notary refuses one naming none or
-  another.
+- *enforced* (`circle_person.human` at run time, on every command;
+  `cella test slice db`): an agent's log entry names its operator, and
+  the notary refuses one naming none or another.
 - *enforced* (`sql-check`): every document row and payload carries one
   currency: no `cella.amount` on a table that carries none and reaches
   none, or reaches two, and no fold writing an amount from its entry
@@ -1234,8 +1237,16 @@ a slice, a plugin or a graft.
 An agent cannot exist without one, and holds no more than its operator
 gives it: a power it uses by a mandate passes only where its operator
 gives that power too, as below, and a right every person holds is its
-own, as it is anyone's. The notary refuses an agent's write naming no
-operator or another than its own
+own, as it is anyone's. A vote and an action carrying out a motion are
+bounded the same way, though no mandate grants either: an agent votes
+only where its operator votes on the motion itself, a person on its
+roll, a role whose seats its procedure calls, the motion's own circle;
+and it carries out a motion only where its operator answers in the
+motion's circle, a person seated there, a role of it, the circle itself
+([motion](../../apps/org/feats/motion/index.md#guards)). Every entry an
+agent makes names its operator, whatever its command, a power or none,
+and core's agent check on every command refuses one naming none or
+another than its own
 ([circle-person](../../apps/org/core/grafts/circle-person/index.md#agents)).
 
 | Operator | Who answers on a day | What the agent may hold | A typical agent |

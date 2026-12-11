@@ -76,11 +76,19 @@ so it is kept here.
 - `circle_person.acting(actor, power, cents, about, day)`: `refused`,
   then `unoperated`: what `empowered` and `judged` answer, so an agent
   previews what the notary will say.
-- `circle_person.empowered`, below, refuses an agent's write whose
-  payload names no `operator`, or another than `operator_of` says, before
-  it judges the power, so every entry an agent makes names its operator
-  as it stood on the verdict; `write` names it (`Deps.operator`,
-  [db](../../db/index.md)).
+- `circle_person.unnamed(actor, payload)`: why an agent's payload names
+  no `operator`, or another than `operator_of` says, or null where it
+  names its own or the actor is no agent; it names no person.
+- `circle_person.human`, core's agent check on every command
+  ([below](#human-only-commands)), refuses an agent's write `unnamed`
+  refuses, whatever its command, a power or none, as a vote and an
+  action a motion cites have none, so every entry an agent makes names
+  its operator as it stood on the verdict; `write` names it
+  (`Deps.operator`, [db](../../db/index.md)). `circle_person.empowered`,
+  below, then judges a power with its operator's, by `acting`; a vote's
+  and a cited action's are the motion feat's to bound by the operator,
+  as it alone reads the roll and what a motion cites (`motion.operated`,
+  [motion](../../../feats/motion/index.md#guards)).
 
 The operator's own powers are read on the verdict date, as the agent's
 are: a role's tenure ending changes who answers for its agent, not what
@@ -102,9 +110,11 @@ the actor is an agent is the people's, so the refusal is kept here.
   reason names the command and the rule, and says what would fix it, a
   person making it or a motion of the assembly ending the rule, never a
   person.
-- `circle_person.human`, the guard on every command, each registered
-  with its fold, a power or none, as a vote has none: `reserved` for the
-  entry's actor and command on the verdict date. It attaches to every
+- `circle_person.human`, core's agent check, the guard on every
+  command, each registered with its fold, a power or none, as a vote has
+  none: `unnamed` for the entry's actor and payload
+  ([agents](#agents)), then `reserved` for its actor and command on the
+  verdict date. It attaches to every
   command folded before this graft migrated and, by its trigger on
   `cella.fold` (`circle_person.attach_human`), to every one after;
   `sql-check` lets this graft alone register it so.
@@ -314,11 +324,13 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../libs/ui/index.md)).
 
-Its guards are who may act, the authority the notary reads, so they
-come from no rule: its package, `@cella/org-graft-circle-person`, at its own folder,
-is laid out as every feat's is, and holds its rules, none, in
-`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`, lists
-`circle_person.empowered` and `circle_person.hosted` `sqlOnly`, with why ([guards from
+Its three guards, who may act, who may act on a socket's command and
+core's agent check, are the authority the notary reads, so they come
+from no rule: its package, `@cella/org-graft-circle-person`, at its own
+folder, is laid out as every feat's is, and holds its rules, none, in
+`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`,
+lists `circle_person.empowered`, `circle_person.hosted` and
+`circle_person.human` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
 circle-person`) holds every guard it registers listed so.

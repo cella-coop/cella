@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-02
+updated = 2026-12-10
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -13,22 +13,27 @@ id and its meeting's, and the motion it tables, by theirs, with no
 foreign key into either feat. An item tables one motion at most; a
 motion may be tabled at several meetings, as one is discussed in
 coordination before its assembly votes. A trigger refuses an item not on
-its meeting's agenda and a motion that does not exist. An item removed
+its meeting's agenda, a motion that does not exist, and a motion its
+member may not read, judged as the member reads it, never as the write's
+transaction does, which sees every circle; the refusal names no title.
+An item removed
 leaves its row, which the reads no longer find. The app role may select
 and insert; the guards role, `cella_guards`, may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+circle](../../../../_corpus/doc/architecture.md#sql)): a tabling's is
+its meeting's circle's, whatever circle owns the motion, so it is read
+by whoever reads the meeting's agenda.
 
 ## Actions
 
 Tabling is the meeting feat's `meeting:item:add`, run with the link in
 one transaction under one verdict, as `project-timesheet` books time:
-the item is titled as the motion unless named, and the seat guard on
-the action judges who adds it. It is a write of its own name, `table`, on a
-meeting's page, beside the feat's `item`.
+the item is titled as the motion unless named, its title read as the
+member reads it, and the seat guard on the action judges who adds it.
+It is a write of its own name, `table`, on a meeting's page, beside the
+feat's `item`.
 
 ## Folds
 
@@ -40,7 +45,11 @@ tables it under the item and meeting the entry names; one that names
 none writes nothing here. An item titled as the motion it tables keeps
 the blank title its member signed, and its entry carries the motion's
 title it took as `named`, which the feat's fold reads, so an agenda
-line names the motion in the log as it does on the page.
+line names the motion in the log as it does on the page. The
+handler reads the title it takes as the member reads it, under the
+trigger that refuses a motion they do not read; no fold can hold
+`named` against the motion's title, a personal value a fold keeps only
+as its commitment.
 
 ## Shell
 
@@ -61,7 +70,8 @@ m-2026-007. Operations tabled Brand's print buyer's mandate, m-2026-010,
 on 5 October, and Web its accessibility floor, m-2026-017, on 20
 October: nine tablings in all.
 
-Slice tests: the trigger's two sides.
+Slice tests: the trigger's two sides; the motion its member reads, in
+a write and outside one; the row its meeting's circle's.
 
 ## Analytics
 

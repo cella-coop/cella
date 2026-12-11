@@ -423,9 +423,12 @@ eachBrowser((browserName, launch) => {
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
       await page.waitForURL((u) => !u.searchParams.has('where'))
       // Reset returns to All, which reads the circle Julien is in: its
-      // chip, the circle's own condition, is the bar's one chip.
+      // chip, the circle's own condition, is the bar's one chip. The
+      // scenario waits until no other chip is left, never for the first
+      // one's detaching and then a count, which reads the bar while it
+      // redraws.
       const filtering = page.locator('.bar .chip', { hasNotText: 'Circle is' })
-      await filtering.first().waitFor({ state: 'detached' })
+      await page.waitForFunction(() => [...document.querySelectorAll('.bar .chip')].every((c) => /circle is/i.test(c.textContent ?? '')))
       assert.equal(await filtering.count(), 0, `${browserName}: Reset returns to All's own form, no condition but the circle's`)
       await page.goto(`${base}/expenses?across=1`)
       // The filter bar is what `addFilter` needs next, hydrated.

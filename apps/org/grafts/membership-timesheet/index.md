@@ -1,15 +1,16 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 A member's time, as the members see it: none is a suspended or former
 member's. The timesheet feat holds the member's address on each entry,
 as a motion holds a voter's. Whose time an entry is otherwise, a
-worker's within their employment, is `employment-timesheet`'s, and so are
-a person's months on their page: member or not, a worker logs time by
-every employee's right, and one page shows it once; and whose time a
-power covers ([circles](#circles)). Declared by `timesheet`.
+worker's within their employment, is `employment-timesheet`'s; a
+person's months on their page are timesheet's, drawn on their Work tab
+by the `timesheet-employment` plugin: member or not, a worker logs time
+by every employee's right, and one page shows it once. This graft says
+whose time a power covers ([circles](#circles)). Declared by `timesheet`.
 
 ## Schema
 

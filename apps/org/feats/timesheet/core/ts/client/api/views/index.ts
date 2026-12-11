@@ -10,9 +10,9 @@ const Sheet = lazy(() => import('../../components/Sheet.svelte'))
 
 const kind = (e: Entry) => (e.billable ? 'billable' : 'internal')
 
-// The feat's client side: every entry in a table; logging time as the acting member; and an entry's page, titled
+// The feat's client side: every entry in a table; logging time as the acting member; an entry's page, titled
 // by its note, which opens on its member's month, submitted or approved
-// from its header, then its notes.
+// from its header, then its notes; and its part of a person's page.
 export const app: App = {
   name: 'timesheet',
   collections: {
@@ -30,11 +30,14 @@ export const app: App = {
           { key: 'month', label: 'Month', kind: 'badge', role: 'hidden', value: (e: Listed) => e.month },
           { key: 'state', label: 'Timesheet', kind: 'badge', role: 'meta', value: (e: Listed) => e.state, tone: (e: Listed) => stateTone[e.state] },
           { key: 'member', label: 'Worker', kind: 'person', role: 'sub', value: (e: Listed) => e.member },
+          // The worker's name, which charts by worker; the row shows the
+          // worker as a person, the column above.
+          { key: 'who', label: 'Worker name', kind: 'badge', role: 'hidden', record: 'people', value: (e: Listed) => e.who ?? undefined },
           { key: 'circle', label: 'Circle', kind: 'circle', role: 'hidden', value: (e: Listed) => e.circle },
         ],
         // The approval queue: grouped by where each month stands, the
         // latest day first; the month and the circle stay in the drawer.
-        look: { layout: 'table', by: 'state', sort: { field: 'day', dir: 'desc' }, hide: ['month', 'circle'], lanes: { state: ['open', 'submitted', 'approved'] } },
+        look: { layout: 'table', by: 'state', sort: { field: 'day', dir: 'desc' }, hide: ['month', 'circle', 'who'], lanes: { state: ['open', 'submitted', 'approved'] } },
       },
       page: {
         eyebrow: 'Time entry',
@@ -55,5 +58,11 @@ export const app: App = {
         intends: intended,
       },
     },
+  },
+  // On core's people, a person's months, which the feat serves there and
+  // its `hoursFor` plug draws: declared, so a person's page reads them as
+  // its own part, which a host's socket hands the plug.
+  extends: {
+    people: {},
   },
 }

@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-12-01
+updated = 2026-12-10
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -232,7 +232,7 @@ and admit a member by vote (ordered).
 | `employment-membership` | a worker's candidacy and probation, and each person's path from hired to member |
 | `employment-payslip` | whose a salary and a payslip are: a worker's, member or not |
 | `employment-project-timesheet` | a worker's time booked to a project by their employment, and the week they enter it in |
-| `employment-timesheet` | whose time an entry is, a worker's within their employment, and logging it by that employment |
+| `employment-timesheet` | whose time an entry is, a worker's within their employment |
 | `expense-file` | an expense's receipts, one carried by its claim |
 | `expense-invoice-project-timesheet` | retired: a project's margin is a report; its migrations stay until launch, the second dropping what the first made |
 | `expense-project` | the project an expense is billed on to |
@@ -248,3 +248,13 @@ and admit a member by vote (ordered).
 | `project-task` | which project and milestone a task is in |
 | `project-timesheet` | time against a project, what it spent of the budget and cost the coop, and its spend at completion |
 
+
+## Plugins
+
+A plugin ties an owner feat to a host and holds no memory
+([plugins](../../_corpus/doc/architecture.md#plugins)); each sits in
+`plugins/<owner>-<host>/`.
+
+| Plugin | What it ties |
+|---|---|
+| `timesheet-employment` | a worker's months, timesheet's, in employment's Work tab panels |

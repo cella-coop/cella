@@ -1,0 +1,13 @@
+{
+  "name": "@cella/plugin",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./timesheet-employment/client": "./src/timesheet-employment/client.ts",
+    "./timesheet-employment/server": "./src/timesheet-employment/server.ts"
+  },
+  "dependencies": {
+    "@cella/org-employment": "workspace:*",
+    "@cella/org-timesheet": "workspace:*"
+  }
+}

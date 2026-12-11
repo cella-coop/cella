@@ -21,8 +21,8 @@ test('each plug is keyed by the socket it fills, in the order its plugins are li
     { name: 'timesheet-employment', plugs: [a, c] },
     { name: 'payslip-employment', plugs: [b] },
   ])
-  assert.deepEqual(plugs.get(hours), [a, b])
-  assert.deepEqual(plugs.get(tabs), [c])
+  assert.deepEqual(plugs.get(hours), [{ ...a, owner: 'timesheet' }, { ...b, owner: 'payslip' }], 'each knows its owner, its tie\'s first feat')
+  assert.deepEqual(plugs.get(tabs), [{ ...c, owner: 'timesheet' }])
   assert.equal(plugs.get(socket('employment', 'hours')), undefined, 'a socket is its import, never its name')
 })
 

@@ -72,6 +72,7 @@
     "@cella/org-graft-employment-membership": "workspace:*",
     "@cella/org-graft-employment-payslip": "workspace:*",
     "@cella/org-graft-employment-timesheet": "workspace:*",
+    "@cella/org-plugin-timesheet-employment": "workspace:*",
     "@cella/org-graft-membership-timesheet": "workspace:*",
     "@cella/org-graft-membership-payslip": "workspace:*",
     "@cella/org-graft-employment-project-timesheet": "workspace:*",

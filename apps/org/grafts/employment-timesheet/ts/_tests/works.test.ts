@@ -1,6 +1,7 @@
 // A worker's time, on a database holding the app's core, the timesheet and
 // worker feats and this graft: a worker's entry falls on a day of their
-// employment, while an entry of no worker's is the members' to judge; and
+// employment, while an entry of no worker's is the members' to judge; it
+// holds no table nor view; and
 // the graft has no action of its own, a worker logging by the timesheet
 // feat's. Whose the actor is, the e2e scenario `people` holds. Run by
 // `cella test slice employment-timesheet`.
@@ -38,14 +39,10 @@ test('a worker logs time on days of their employment, and none after they leave'
   assert.match((await whose({ member: paul, day: '2025-12-01' })) ?? '', /the member is not employed on 2025-12-01/)
   // No worker's, a member's: not this graft's to judge.
   assert.equal(await whose({ member: 'nadia@lanterne.example', day: '2026-10-23' }), null)
-  await db.query(`INSERT INTO timesheet.entry (member, day, minutes, billable, note) VALUES ($1, '2026-10-23', 420, false, 'Reviews')`, [ines])
-  await db.query(`INSERT INTO timesheet.entry (member, day, minutes, billable, note) VALUES ($1, '2025-11-28', 420, true, 'Packaging')`, [paul])
-  await db.query(`INSERT INTO timesheet.entry (member, day, minutes, billable, note) VALUES ('nadia@lanterne.example', '2026-10-23', 60, false, '')`)
-  const { rows } = await db.query(`SELECT name, month, hours::float8 AS hours FROM employment_timesheet.sheet ORDER BY name`)
-  assert.deepEqual(rows, [
-    { name: 'Inès Haddad', month: '2026-10', hours: 7 },
-    { name: 'Paul Garnier', month: '2025-11', hours: 7 },
-  ])
+})
+
+test('the graft holds its guard alone: no table and no view, a worker\'s months being timesheet\'s', async () => {
+  assert.deepEqual(await all(`SELECT relname FROM pg_class WHERE relnamespace = 'employment_timesheet'::regnamespace`), [])
 })
 
 test('the graft has no action of its own: a worker logs, corrects and submits by the timesheet feat\'s writes', async () => {

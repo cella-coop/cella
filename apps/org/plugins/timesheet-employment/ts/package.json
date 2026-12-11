@@ -1,0 +1,12 @@
+{
+  "name": "@cella/org-plugin-timesheet-employment",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app": "./src/app/index.ts"
+  },
+  "dependencies": {
+    "@cella/org-ui": "workspace:*",
+    "@cella/plugin": "workspace:*"
+  }
+}

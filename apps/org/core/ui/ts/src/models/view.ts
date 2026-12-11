@@ -236,8 +236,10 @@ export interface Viewer {
 
 // A block: a component the detail view renders in its content, given the
 // item's data, or a graft's data on it, the item's id, the embeds the
-// page's slices draw, and who looks.
-export type Block<T = any> = Component<{ data: T; id: string; embeds?: Embeds; viewer?: Viewer | null }>
+// page's slices draw, and who looks; and, on the page's tabs, each
+// slice's own part of the record by its name (`parts`), which a block
+// hands the plugs of a socket it draws.
+export type Block<T = any> = Component<{ data: T; id: string; embeds?: Embeds; viewer?: Viewer | null; parts?: (slice: string) => unknown }>
 
 // The comment box: a block that also reads whom a mention may name, by
 // fetching it once it mounts; edit-time data, never awaited with the

@@ -14,11 +14,14 @@ export interface Socket<P extends Record<string, any> = Record<string, never>> {
 export const socket = <P extends Record<string, any> = Record<string, never>>(feat: string, name: string): Socket<P> => ({ feat, name })
 
 // What fills a socket: the owner's component, drawn with the socket's
-// props, and what to call it where the host lists its plugs.
+// props, and what to call it where the host lists its plugs; and, once
+// the root holds it, the feat that owns it, whose own part of a record
+// the host passes it (architecture.md, "How a plugin acts").
 export interface Plug<P extends Record<string, any> = any> {
   socket: Socket<P>
   component: Component<P>
   label?: string
+  owner?: string
 }
 
 export const plug = <P extends Record<string, any>>(socket: Socket<P>, component: Component<P>, label?: string): Plug<P> =>
@@ -30,8 +33,8 @@ export interface Tie {
   plugs: Plug[]
 }
 
-// The plugs every tie offers, keyed by socket, as the root holds them;
-// refused, as the shell loads, where a tie is not named `<owner>-<host>`,
+// The plugs every tie offers, keyed by socket, as the root holds them,
+// each knowing its owner, its tie's first feat; refused, as the shell loads, where a tie is not named `<owner>-<host>`,
 // two share a name, or a plug fills a socket its tie's host does not
 // declare.
 export type Plugs = ReadonlyMap<Socket<any>, readonly Plug[]>
@@ -52,7 +55,7 @@ export function plugging(ties: readonly Tie[]): Plugs {
       if (p.socket.feat !== host) {
         throw new Error(`${tie.name} plugs into ${p.socket.feat}'s socket ${p.socket.name}; a plugin plugs only into its host's, ${host}'s`)
       }
-      out.set(p.socket, [...(out.get(p.socket) ?? []), p])
+      out.set(p.socket, [...(out.get(p.socket) ?? []), { ...p, owner }])
     }
   }
   return out

@@ -8,6 +8,8 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import type { Db } from '@cella/org-db'
+import { months } from '../server/drivers/pg/timesheet.ts'
 
 const db = new pg.Client()
 const lea = 'lea@lanterne.example'
@@ -126,6 +128,22 @@ test('time for another circle is a month of its own: open while the root\'s is a
     () => db.query(`UPDATE timesheet.entry SET circle = circle.assembly() WHERE member = $1 AND circle = 'web'`, [lea]),
     /is corrected only by lowering its time/,
   )
+})
+
+test('a person\'s months on core\'s people: a row for each circle\'s, keyed by its month and circle, with its approver by name', async () => {
+  await db.query(`INSERT INTO person.person (address, name) VALUES ('yusuf@lanterne.example', 'Yusuf Benali') ON CONFLICT DO NOTHING`)
+  const read = await months(db as unknown as Db, lea, lea)
+  assert.deepEqual(
+    read.months.map((m) => [m.id.replace(/\/(?!web$).*$/, '/root'), m.state, m.approver_name]),
+    [
+      ['2026-11/root', 'open', null],
+      ['2026-10/root', 'approved', 'Yusuf Benali'],
+      ['2026-10/web', 'open', null],
+    ],
+  )
+  assert.deepEqual([read.own, read.acting], [true, true])
+  const theirs = await months(db as unknown as Db, lea, 'yusuf@lanterne.example')
+  assert.deepEqual([theirs.own, theirs.acting], [false, true])
 })
 
 test('outside a write the guards judge no one\'s time their own', async () => {

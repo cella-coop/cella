@@ -48,12 +48,11 @@ Grafts join feats as equals, a pair, a triple or the quad:
 bills a client, `capital-transaction` holds members' subscriptions,
 draws and repayment schedules, and `event-motion` decisions at an
 event and their quorum; [grafts](#grafts) says each. Plugins run from
-an owner to a host, all proposed: `bill-file`, `motion-event`,
+an owner to a host: `timesheet-employment` is built, a worker's months
+drawn on their employment's Work tab; `bill-file`, `motion-event`,
 `proposal-event`, `task-doc`, `task-event`, `timesheet-task`, and
 `transaction-bill`, `transaction-expense`, `transaction-invoice` and
-`transaction-payslip`, which post to the books; `timesheet-employment`
-is planned, to replace the `employment-timesheet` graft once that
-graft's view moves into `timesheet`. Where a plugin and a graft would
+`transaction-payslip`, which post to the books, are proposed. Where a plugin and a graft would
 share a name, the graft holds the tie, as `expense-file` does.
 
 ## On disk
@@ -1130,8 +1129,8 @@ remember, it becomes a [graft](#grafts). Every tie is a folder,
 `plugins/<owner>-<host>/`, so `ls plugins/ grafts/` is the integration
 map. The checks that hold a plugin are under
 [Grafting](#ii-grafting), each labelled; every plugin below is
-*proposed*, and none is built yet, but `plugins/` and the registry that
-runs a plugin are: the checks refuse what would give one memory
+*proposed* but `timesheet-employment`, the first built, and `plugins/`
+and the registry that runs a plugin are built: the checks refuse what would give one memory
 ([graft or plugin](#graft-or-plugin)), and the shell's registry wires
 its effects and plugs as the shell loads ([how a plugin
 acts](#how-a-plugin-acts)).
@@ -1162,7 +1161,7 @@ as the shell loads.
 | `timesheet-task` | timesheet → task | log time from a task, the entry keeping the task as a Ref | task `recordActions` | timesheet `logTime` |
 | `expense-file` | expense → file | claim a receipt as an expense, held by the `expense-file` graft | file `fileActions` | expense `claimFrom` |
 | `bill-file` | bill → file | record a supplier's PDF as a bill | file `fileActions` | bill `recordFrom` |
-| `timesheet-employment` | timesheet → employment | a worker's hours on their employment; it replaces the `employment-timesheet` graft | employment `panels`, a `Card<PersonRef>` | timesheet `hoursFor` |
+| `timesheet-employment` | timesheet → employment | a worker's months on their employment's Work tab, built: it took the `employment-timesheet` graft's view | employment `panels`, `{ person, data }` | timesheet `hoursFor` |
 | `task-doc` | task → doc | `/task` in a doc | doc `slashCommands` | task `quickCreate` |
 | `transaction-invoice` | transaction → invoice | an issued invoice, its payments and its void, in the same transaction along a requirement edge | transaction `posting` | invoice `posting` |
 | `transaction-bill` | transaction → bill | an approved bill and its payment, likewise | transaction `posting` | bill `posting` |
@@ -1171,9 +1170,11 @@ as the shell loads.
 
 `expense-file`'s tie is held by the graft of that name, which keeps
 data: a graft does all a plugin does. `motion-event` is a plugin beside
-the `event-motion` graft. `timesheet-employment` replaces the
-`employment-timesheet` graft once that graft's view moves into
-timesheet as the `hoursFor` plug.
+the `event-motion` graft. `timesheet-employment` sits beside the
+`employment-timesheet` graft: the graft's view moved into timesheet,
+which serves a person's months itself, drawn by the `hoursFor` plug,
+and the graft keeps only its guard, that a worker logs time within
+their employment, a rule a plugin cannot hold.
 
 A feat that stores a generic core Ref, like "about", "against" or
 "from", makes a plugin possible without a link table: core's reference
@@ -1206,7 +1207,8 @@ in its slice's `public`; only those can be hooked.
 | | |
 |---|---|
 | Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
-| Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
+| Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it, from the owner's `./bindings`. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
+| Data | The owner serves it and the socket passes it. The owner extends the collection the host's page draws with its own read and actions, its slice and its app each declaring the extension, as any feat extends a collection, so only the owner reads its schema; a socket on a record's page passes `{ person, data }`, the record and the owner's own part of it, which the page hands each of its blocks as `parts`, read as `parts(plug.owner)`. The plugin holds only the plug: `timesheet-employment`'s `hoursFor` draws the months timesheet serves on core's people in employment's `panels`. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
 
 ### When a plugin acts
@@ -1240,8 +1242,9 @@ transaction is a graft.
 
 ### In code
 
-The shapes the registry takes, as its tests write them; no plugin is
-built yet, so the names are a meeting's and a task's.
+The shapes the registry takes, as its tests write them, with a
+meeting and a task; `plugins/timesheet-employment` is the one built,
+a client side alone.
 
 ```ts
 // the host's models: a socket on its page, with the props each plug is drawn with

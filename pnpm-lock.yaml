@@ -173,6 +173,15 @@ importers:
 
   apps/org/core/pdf/ts: {}
 
+  apps/org/core/registry/ts:
+    dependencies:
+      '@cella/org-employment':
+        specifier: workspace:*
+        version: link:../../../feats/employment/core/ts
+      '@cella/org-timesheet':
+        specifier: workspace:*
+        version: link:../../../feats/timesheet/core/ts
+
   apps/org/core/shells/web:
     dependencies:
       '@cella/org-account':
@@ -364,6 +373,9 @@ importers:
       '@cella/org-person':
         specifier: workspace:*
         version: link:../../feats/person/ts
+      '@cella/org-plugin-timesheet-employment':
+        specifier: workspace:*
+        version: link:../../../plugins/timesheet-employment/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../../feats/project/core/ts
@@ -1425,21 +1437,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../../core/db/ts
-      '@cella/org-employment':
-        specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../../core/models/ts
-      '@cella/org-timesheet':
-        specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
 
   apps/org/grafts/expense-file/ts:
     dependencies:
@@ -1996,6 +1996,15 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+
+  apps/org/plugins/timesheet-employment/ts:
+    dependencies:
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../../core/ui/ts
+      '@cella/plugin':
+        specifier: workspace:*
+        version: link:../../../core/registry/ts
 
   apps/site:
     dependencies:

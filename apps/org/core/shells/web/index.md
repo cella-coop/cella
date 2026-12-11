@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-03
+updated = 2026-12-10
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -199,6 +199,16 @@ route, the record's 1.29 MB ([fixed](#fixed)); and no fetch before ready
 but the record's one, its readers', its live editor fetched after. A
 budget is changed in the commit that changes what it measures, with the
 new numbers in this section.
+
+On 10 Dec 2026 the first plugin, `timesheet-employment`, put the
+plugins' client wiring on every route: the root's ties, each plug
+knowing its owner, and each slice's part of a record handed its page's
+blocks, 1,249 bytes of script on each route but the record's 1,337. Main measured then 957,643 bytes
+for the sign-in, 960,852 for home, 963,294 for the list, 1,157,397 for
+the record and 962,844 for settings, and with the plugin 958,892,
+962,101, 964,543, 1,158,734 and 964,093: the sign-in's, home's, the
+list's and settings' `js` each rose by 2,000 bytes, to 961,000,
+964,000, 967,000 and 966,000, the record's left at 1,168,000.
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its

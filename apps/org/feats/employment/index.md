@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -25,7 +25,7 @@ hire a membership; folded into `payslip`, a worker paid outside the runs,
 or not yet paid, would not exist. So the feat holds the employment beside
 the membership, both under the person, and grafts join it to what
 employment governs: `employment-payslip` (whose pay is),
-`employment-timesheet` (whose time is, within one's employment),
+`employment-timesheet` (that a worker's time falls within their employment),
 `employment-project-timesheet` (a worker's week of time),
 `employment-file` (their employment records), `employment-membership` (the
 candidacy and the path to membership) and `employment-membership-motion`
@@ -193,10 +193,20 @@ first device, under "Hire". A person's page gains their contract and
 the days it runs among its properties, and all of it, the time it asks
 too, said in a sentence in a Work panel of its overview, whose footer
 opens their Work tab,
-and its days in the activity, and an
-Work tab, which the grafts joining employment fill: their months
-(`employment-timesheet`), their payslips (`employment-payslip`) and
-their employment records (`employment-file`).
+and its days in the activity, and a
+Work tab, which the grafts joining employment fill, their payslips
+(`employment-payslip`) and their employment records
+(`employment-file`), and its own panels, where they are a worker.
+
+The panels are a socket, `panels` in `./models`, which a plugin owned
+by another feat fills: each plug is drawn with `{ person, data }`, the
+person's address and its owner's own part of the page, what the owner
+serves on core's people, so the owner alone reads its schema and the
+plugin holds only the plug ([how a plugin
+acts](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
+worker's months are timesheet's, by `timesheet-employment`'s
+`hoursFor`. Without a plugin, or for a person never employed, the
+panels draw nothing.
 
 ## Code
 
@@ -206,12 +216,12 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, and its domain events and their evolve; `./models` |
+| `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, its domain events and their evolve, and its `panels` socket; `./models` |
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
 | `server/handlers/` | handlers | `hire` and `hiring`, handed its port |
 | `server/drivers/pg/` | drivers | the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
-| `client/components/` | components | `Hire` and `Contract`: the hire form, with the worker's first device, and the Work panel saying a person's contract |
+| `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |
 | `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
 
 Its SQL stays in `core/sql/`.

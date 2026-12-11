@@ -1,13 +1,19 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
 their own time, member or not, through the timesheet feat's own writes,
 which need `log-time`, every employee's right; this graft says that an
-entry falls within its worker's employment, and shows each worker's
-months by name. Declared by `timesheet`.
+entry falls within its worker's employment. Declared by `timesheet`.
+
+It holds a rule that needs both feats, which is why it is a graft. What
+it once showed, each worker's months on their page, is timesheet's,
+served on core's people and drawn in employment's Work tab by the
+`timesheet-employment` plugin
+([plugin](../../plugins/timesheet-employment/index.md)), so the graft
+draws nothing and serves no read.
 
 ## Schema
 
@@ -17,11 +23,9 @@ months by name. Declared by `timesheet`.
   worker's entry falls on a day of their employment, never before their
   hire nor after they leave. An entry of no worker's, a member who is not
   employed, is membership-timesheet's to judge.
-- `employment_timesheet.sheet`: each worker's months by name, one for
-  each circle they worked for, and who approved each.
 
-The graft has no action of its own: logging, correcting, submitting and
-approving are the timesheet feat's.
+The graft has no action of its own, no table and no view: logging,
+correcting, submitting and approving are the timesheet feat's.
 
 The guard's condition is employment-timesheet's rule, declared once as
 data in `ts/src/models/rules.ts` ([guards from
@@ -41,19 +45,8 @@ worker's entries within their employment, one of no worker's left to the
 members, and the guard on the feat's log. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
 
-## Reads
-
-`sheet` reads as its reader, each worker's months as their time does (`sql/002-reads.sql`).
-
-## Shell
-
-Adds each entry's worker by name to the timesheets collection, a field
-they group and filter by; to a person's Work tab, their months, a
-row for each circle's, submitting their own and approving someone
-else's, the timesheet feat's writes. Its forms name a month as its row
-is keyed, `YYYY-MM/<circle>`, so a write names the month's circle.
-
 ## Lanterne
 
 Inès logs seven hours a working day with the web circle, where she sits,
-on no project yet; her September is approved, by Julien.
+on no project yet, every day of it within her employment; Paul, who left
+on 30 November 2025, logs none after.

@@ -1,12 +1,19 @@
 CREATE SCHEMA circle;
 
 -- What a mandate is granted to: a circle or a role, one row for each, by
--- its id, so circles and roles share one key and a mandate's recipient
--- is one foreign key. Never a person: a person holds a role by a seat.
--- Its rows are made by the triggers below as each circle and role is.
+-- its id, or a circle's role, a role every circle has (`*`) as it is held
+-- in one circle, one row for each pair, its `circle` and `role` beside
+-- its id, so circles, roles and circles' roles share one key and a
+-- mandate's recipient is one foreign key. Never a person: a person holds
+-- a role by a seat. Its rows are made by the triggers below as each
+-- circle and role is.
 CREATE TABLE circle.grantee (
   id text PRIMARY KEY,
-  kind text NOT NULL CHECK (kind IN ('circle', 'role'))
+  kind text NOT NULL CHECK (kind IN ('circle', 'role', 'circle_role')),
+  circle text,
+  role text,
+  CHECK ((kind = 'circle_role') = (circle IS NOT NULL) AND (kind = 'circle_role') = (role IS NOT NULL)),
+  UNIQUE (circle, role)
 );
 
 -- A circle of the coop: its members, the membership feat's, and
@@ -55,6 +62,40 @@ CREATE TRIGGER granted_to BEFORE INSERT ON circle.role
 
 ALTER TABLE circle.circle ADD FOREIGN KEY (id) REFERENCES circle.grantee;
 ALTER TABLE circle.role ADD FOREIGN KEY (id) REFERENCES circle.grantee;
+ALTER TABLE circle.grantee ADD FOREIGN KEY (circle) REFERENCES circle.circle ON DELETE CASCADE;
+ALTER TABLE circle.grantee ADD FOREIGN KEY (role) REFERENCES circle.role ON DELETE CASCADE;
+
+-- The id of a circle's role: the circle's, a dot, the role's, as
+-- `web.lead`, which no role's id holds, since a role's is a key of
+-- letters, digits and hyphens (`circle.keyed`), and which holds no `@`,
+-- as a person's address does.
+CREATE FUNCTION circle.circle_role(circle text, role text) RETURNS text
+LANGUAGE sql IMMUTABLE
+RETURN circle_role.circle || '.' || circle_role.role;
+
+-- Each circle holds every `*` role as a grantee of its own, made as the
+-- circle is for every `*` role there is, and as a `*` role is for every
+-- circle there is, so a mandate on one circle's role has its grantee from
+-- the day both are made.
+CREATE FUNCTION circle.held_in() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_ARGV[0] = 'circle' THEN
+    INSERT INTO circle.grantee (id, kind, circle, role)
+    SELECT circle.circle_role(NEW.id, r.id), 'circle_role', NEW.id, r.id FROM circle.role r WHERE r.circle = '*'
+    ON CONFLICT DO NOTHING;
+  ELSIF NEW.circle = '*' THEN
+    INSERT INTO circle.grantee (id, kind, circle, role)
+    SELECT circle.circle_role(c.id, NEW.id), 'circle_role', c.id, NEW.id FROM circle.circle c
+    ON CONFLICT DO NOTHING;
+  END IF;
+  RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER held_in AFTER INSERT ON circle.circle
+  FOR EACH ROW EXECUTE FUNCTION circle.held_in('circle');
+CREATE TRIGGER held_in AFTER INSERT ON circle.role
+  FOR EACH ROW EXECUTE FUNCTION circle.held_in('role');
 
 -- A grant of one power to one grantee, a role, an individual mandate, or
 -- a circle as a whole, a collective mandate its motions use, for a term:

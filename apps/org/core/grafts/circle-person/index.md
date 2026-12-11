@@ -88,7 +88,10 @@ and removing one changes no other slice's authorization.
   is held by: on every seat that counts and has begun and not ended, its
   role's and the participant role's every seat holds, so a seat with no
   role still holds the participant's, and each of those once for every
-  circle the person sits in. It is the one place the seats and mandates
+  circle the person sits in; a mandate on a circle's role, a `*` role as
+  held in one circle ([circle](../../feats/circle/index.md#schema)), is
+  held by a seat in that role, or any seat for the participant's, in
+  that circle alone. It is the one place the seats and mandates
   are joined: `may` and `covered` ask it, and a person's page lists it,
   so nothing lists a mandate `may` would not grant, or leaves out one it
   would.

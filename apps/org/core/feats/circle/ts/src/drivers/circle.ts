@@ -49,7 +49,8 @@ export async function lenses(db: Db, person: string, day: string): Promise<Lens[
 }
 
 // A circle, its roles, those every circle but the assembly has among
-// them, the mandates granted to those roles, each as the Mandates
+// them, the mandates granted to those roles and to the circle's roles
+// held in it, each as the Mandates
 // collection reads it, and how the mandates link it to the other
 // circles: those that issued
 // what it and its roles hold, and those it issued to.
@@ -64,20 +65,23 @@ export async function circle(db: Db, id: string): Promise<Detail | null> {
     [id, c.assembly],
   )
   const mandates = await db.query<Standing>(
-    `SELECT ${held} FROM circle.mandate m ${joined} WHERE m.grantee = ANY($1) ORDER BY m.grantee, m.power, m."from"`,
-    [roles.rows.map((r) => r.id)],
+    `SELECT ${held} FROM circle.mandate m ${joined} WHERE m.grantee = ANY($1) OR cr.circle = $2 ORDER BY m.grantee, m.power, m."from"`,
+    [roles.rows.map((r) => r.id), id],
   )
-  // A grantee is this circle's when it is the circle or one of its own
-  // roles; a role every circle has links no circle by itself.
+  // A grantee is this circle's when it is the circle, one of its own
+  // roles or a role every circle has as held in it; a role every circle
+  // has links no circle by itself.
   const links = await db.query<{ id: string; name: string; way: 'issuer' | 'issued' }>(
     `SELECT DISTINCT o.id, o.name, 'issuer' AS way
      FROM circle.mandate m JOIN circle.circle o ON o.id = m.issuer
-     WHERE o.id <> $1 AND (m.grantee = $1 OR m.grantee IN (SELECT r.id FROM circle.role r WHERE r.circle = $1))
+     WHERE o.id <> $1 AND (m.grantee = $1 OR m.grantee IN (SELECT r.id FROM circle.role r WHERE r.circle = $1)
+       OR m.grantee IN (SELECT k.id FROM circle.grantee k WHERE k.kind = 'circle_role' AND k.circle = $1))
      UNION
      SELECT DISTINCT o.id, o.name, 'issued'
      FROM circle.mandate m
      LEFT JOIN circle.role r ON r.id = m.grantee
-     JOIN circle.circle o ON o.id = coalesce(r.circle, m.grantee)
+     LEFT JOIN circle.grantee cr ON cr.id = m.grantee AND cr.kind = 'circle_role'
+     JOIN circle.circle o ON o.id = coalesce(cr.circle, r.circle, m.grantee)
      WHERE m.issuer = $1 AND o.id <> $1
      ORDER BY name`,
     [id],
@@ -95,11 +99,12 @@ export async function circle(db: Db, id: string): Promise<Detail | null> {
 const capped = <T extends Standing>(m: T): T => ({ ...m, limit: whole(m.limit, true), budget: whole(m.budget, true) })
 
 // A mandate's grant as its page reads it, `m` the mandate: its grantee's
-// name and circle, its issuer's name and that of the circle its scope
+// name and circle, a circle's role's its role's name and that circle,
+// its issuer's name and that of the circle its scope
 // covers, and where it stands on the verdict date, an end by revocation or term since the day
 // it came.
-const held = `m.id::text, m.grantee, coalesce(r.name, g.name, m.grantee) AS "granteeName",
-  CASE WHEN r.id IS NULL THEN g.id WHEN r.circle <> '*' THEN r.circle END AS circle,
+const held = `m.id::text, m.grantee, coalesce(r.name, kr.name, g.name, m.grantee) AS "granteeName",
+  CASE WHEN cr.id IS NOT NULL THEN cr.circle WHEN r.id IS NULL THEN g.id WHEN r.circle <> '*' THEN r.circle END AS circle,
   m.issuer, coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName", m.parent::text, m.power, m.policy, m.procedure,
   m.currency, cella.minor(m."limit") AS "limit", cella.minor(m.budget) AS budget, m.per, m.scope,
   to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, to_char(m.revoked, 'YYYY-MM-DD') AS revoked,
@@ -111,6 +116,8 @@ const held = `m.id::text, m.grantee, coalesce(r.name, g.name, m.grantee) AS "gra
        WHEN m.until <= cella.verdict_date() THEN m.until
        ELSE m."from" END, 'YYYY-MM-DD') AS since`
 const joined = `LEFT JOIN circle.role r ON r.id = m.grantee
+  LEFT JOIN circle.grantee cr ON cr.id = m.grantee AND cr.kind = 'circle_role'
+  LEFT JOIN circle.role kr ON kr.id = cr.role
   LEFT JOIN circle.circle g ON g.id = m.grantee
   LEFT JOIN circle.circle i ON i.id = m.issuer
   LEFT JOIN circle.circle s ON s.id = m.scope`

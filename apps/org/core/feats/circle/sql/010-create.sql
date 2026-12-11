@@ -23,9 +23,12 @@ RETURN ARRAY(
 );
 
 -- The app makes a circle's grantee with it, through the trigger, and
--- never one by hand.
+-- never one by hand, and its circle's roles with it, as a `*` role's
+-- (`circle.held_in`).
 ALTER FUNCTION circle.granted_to() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 REVOKE EXECUTE ON FUNCTION circle.granted_to() FROM PUBLIC;
+ALTER FUNCTION circle.held_in() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
+REVOKE EXECUTE ON FUNCTION circle.held_in() FROM PUBLIC;
 
 GRANT INSERT (id, name, purpose) ON circle.circle TO cella_app;
 

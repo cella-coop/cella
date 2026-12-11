@@ -16,7 +16,9 @@ mandates' provenance, never where it sits. Each circle defines roles, and
 grants powers to them through mandates, each perhaps scoped to the
 resources it covers; a person holds a role by a tenure, and a circle counts people
 and roles among its members, and where each sits is read from the two
-([seats](#seats)). A mandate's grantee is one circle or one role, never a person.
+([seats](#seats)). A mandate's grantee is one circle, one role, or one
+circle's role, a role every circle has as it is held in that circle,
+never a person.
 Each circle is to have a channel for its messages: planned, not built,
 so no action of it is declared.
 
@@ -26,7 +28,7 @@ so no action of it is declared.
 |---|---|---|
 | circle | `id`, `name`, `assembly`, `purpose`, `procedure` | `assembly` marks the general assembly, one circle and only one, which holds every power inherently; no circle contains another; `procedure` names the procedure its motions are decided by where nothing they act under asks another: consent, majority, two thirds or one of the coop's own, which the motion feat holds and checks |
 | role | `id`, `circle`, `name`, `duty`, `holders?` | `circle` is one circle, or `*` for a role every working circle has; `holders` caps how many hold it at once in a circle, one manager or one lead a circle, none uncapped; `participant`, built in, is every circle's, the assembly's too |
-| grantee | `id`, `kind` | what a mandate is granted to, what a procedure's party names and what a motion is proposed as ([motion](../../../feats/motion/index.md#schema)): a `circle` or a `role`, by its id, one row for each, made as the circle or the role is, so circles and roles share one key |
+| grantee | `id`, `kind`, `circle?`, `role?` | what a mandate is granted to, what a procedure's party names and what a motion is proposed as ([motion](../../../feats/motion/index.md#schema)): a `circle` or a `role`, by its id, one row for each, made as the circle or the role is, or a `circle_role`, a `*` role as held in one circle, its `circle` and `role` beside its id, the circle's and the role's joined by a dot (`web.lead`, `circle.circle_role`), one row for each pair, made as the circle is for every `*` role and as a `*` role is for every circle, so circles, roles and circles' roles share one key; a mandate on a `circle_role` is used by a seat in that role in that circle alone |
 | mandate | `id`, `grantee`, `issuer`, `parent?`, `power`, `policy`, `currency`, `limit?`, `budget?`, `per?`, `procedure?`, `scope?`, `from`, `until?`, `revoked?` | the values of the mandate policy `policy` that grants it: its `grantee` is a role, an individual mandate, or a circle, a collective one; `issuer` is the circle whose motion adopted it, and `parent` the mandate it is issued under, none for one the assembly issues; `power` is an id; `limit` caps a single write, `budget` caps a cumulative total over its `per` ("month" or "year"), each in the minor units of `currency`, the currency its policy writes its cap in, the coop's base where it has none; `procedure` names the procedure a motion acting under it is decided by, which passes down to every mandate issued under it, by name, since the motion feat holds procedures; `scope` is the condition on what it covers, a circle's id or `own`, the circle its holder holds the role in, none for the whole coop; `from` and `until` are the days its policy applies |
 | right | `id`, `right`, `power`, `policy`, `currency`, `limit?`, `from`, `until?`, `revoked?` | the values of the right policy `policy`, its `limit` in the minor units of `currency` as a mandate's: a power the legal form gives every `person`, `member` or `employee` as such; no mandate, so no grantee |
 | feature group | `id`, `name`, `position` | a group of the coop's layout ([features](#features)): `id` it keeps whatever it is renamed; `position` its place among the groups, from 0 |
@@ -42,7 +44,7 @@ so no action of it is declared.
 
 A **power** is the id of something a write needs, such as `issue-invoice`
 or `close-period`; the feat owning a write names the power in
-`cella.power`. A mandate grants one power to one grantee, a role or a
+`cella.power`. A mandate grants one power to one grantee, a role, a circle's role or a
 circle, by one key and never to a person, with an optional limit, for a
 term. Who holds a role is a tenure, and where they sit by it a seat
 ([seats](#seats)). Whether an actor may use a power is core's guard,
@@ -62,8 +64,8 @@ their own ([rights](#rights)).
 
 A mandate is a policy, a sentence a circle adopted by motion
 ([policies](../../../../../_corpus/doc/architecture.md#policies)), its
-values marked in it: its grantee, the role it grants to or the circle,
-the power, perhaps a limit per write or a budget over a month or a
+values marked in it: its grantee, the role it grants to, a circle's role
+(`The {role: lead} role of {circle: web}`) or the circle, the power, perhaps a limit per write or a budget over a month or a
 year, and perhaps its scope.
 
 ```text
@@ -1460,7 +1462,7 @@ Core's circles own:
   the assembly;
 - a mandate is a root the assembly issued, or is issued under a parent
   its issuer holds and is narrower than it (`circle.narrows`);
-- a mandate's grantee is one circle or one role, by one key, never a
+- a mandate's grantee is one circle, one role or one circle's role, by one key, never a
   person, and a right has none;
 - a mandate caps its power with a `limit` per write or a `budget` over a
   period, never both;

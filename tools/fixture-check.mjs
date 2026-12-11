@@ -61,6 +61,7 @@ const check = (name) => {
   const circles = ids(circle.circle)
   // The participant role is built in: core's migration makes it.
   const roles = new Set([...ids(circle.role), 'participant'])
+  const everywhere = new Set([...(circle.role ?? []).filter((r) => r.circle === '*').map((r) => r.id), 'participant'])
   // Circles never nest: none names a parent, and one only is the assembly.
   for (const c of circle.circle ?? []) {
     if ('parent' in c) {
@@ -91,10 +92,11 @@ const check = (name) => {
     }
   }
   // A mandate is a policy a closed motion adopted: its sentence marks its
-  // grantee, a role the circles have or, for a collective mandate, a
-  // circle, only one, never a person nor a right, and a power named as an
-  // id. A right is a policy of its own kind: it marks the people it is
-  // given to, every person, member or employee, and a power.
+  // grantee, a role the circles have, for a collective mandate a circle,
+  // or a role every circle has marked with a circle, that role as it is
+  // held in that circle, only one, never a person nor a right, and a power
+  // named as an id. A right is a policy of its own kind: it marks the
+  // people it is given to, every person, member or employee, and a power.
   const policies = (motion.motion ?? [])
     .filter((d) => d.closed)
     .flatMap((d) => (d.action ?? []).map((m, i) => ({ m, where: `${d.id}/${i + 1}` })))
@@ -107,7 +109,8 @@ const check = (name) => {
     } else if (marked('person') || marked('right')) {
       fail(`mandate ${where}: is granted to a role or a circle, never to ${marked('person') ? 'a person' : 'a right'}`)
     } else if (marked('role') && marked('circle')) {
-      fail(`mandate ${where}: has one grantee, a role or a circle`)
+      has(circles, marked('circle'), 'circle', `mandate ${where}`)
+      has(everywhere, marked('role'), 'role every circle has', `mandate ${where}`)
     } else if (marked('circle')) {
       has(circles, marked('circle'), 'circle', `mandate ${where}`)
     } else {

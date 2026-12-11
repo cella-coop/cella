@@ -78,15 +78,18 @@ RETURN EXISTS (SELECT FROM circle.seated(sits_in.circle, sits_in.day) s WHERE s 
 -- with the circle of the seat it is held by: on every seat that counts
 -- and has begun and not ended, its role's and the participant role's,
 -- which every seat holds beside its own, so a seat with no role still
--- holds the participant's, once for each circle the person sits in. It
--- is the one place the seats and the mandates are joined: `may` and
--- `covered` ask it, and a person's page lists it.
+-- holds the participant's, once for each circle the person sits in. A
+-- mandate on a circle's role, a `*` role as held in one circle, is held
+-- by a seat in that role, or any seat for the participant's, in that
+-- circle alone. It is the one place the seats and the mandates are
+-- joined: `may` and `covered` ask it, and a person's page lists it.
 CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT DISTINCT m.id, p.circle
   FROM circle.seat p
   JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = 'participant'
+    OR m.grantee = circle.circle_role(p.circle, p.role) OR m.grantee = circle.circle_role(p.circle, 'participant')
   WHERE p.member = holds.person
     AND circle_person.counts(p.member, p.circle, holds.day)
     AND (p.since IS NULL OR p.since <= holds.day)

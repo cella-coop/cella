@@ -6,9 +6,10 @@
 -- Which circle an action is about: for a mandate policy, the circle of
 -- the role it marks, or the circle it marks for a collective mandate;
 -- for the end of a policy that granted a mandate, the circle of the
--- mandate's role, or the circle that is its grantee. A role every working
--- circle has (`*`) is the assembly's to grant, and so is a right, which
--- reaches every circle: neither names one.
+-- mandate's role, the circle that is its grantee, or the circle a
+-- circle's role is held in. A role every working circle has (`*`) is the
+-- assembly's to grant, and so is a right, which reaches every circle:
+-- neither names one.
 CREATE VIEW motion.circle_action WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args,
        CASE m.kind
@@ -17,10 +18,11 @@ SELECT m.motion, m.n, m.kind, m.args,
            (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = motion.marked(m.args ->> 'wording') ->> 'role')
          )
          WHEN 'end' THEN (
-           SELECT coalesce(c.id, nullif(r.circle, '*'))
+           SELECT coalesce(c.id, k.circle, nullif(r.circle, '*'))
            FROM circle.mandate x
            LEFT JOIN circle.circle c ON c.id = x.grantee
            LEFT JOIN circle.role r ON r.id = x.grantee
+           LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind = 'circle_role'
            WHERE x.policy = m.args ->> 'policy'
          )
        END AS circle
@@ -93,7 +95,8 @@ BEGIN ATOMIC
 END;
 
 -- A mandate policy's values as `circle.parent_for` reads them, from its
--- wording's marks: its grantee and the circle it is about, as
+-- wording's marks: its grantee, the circle's role where it marks a role
+-- and a circle (`circle.circle_role`), and the circle it is about, as
 -- `motion.circle_action` names it, its power, its limit and budget,
 -- each where it is an amount, its period and its scope.
 CREATE FUNCTION motion.granting(wording text) RETURNS TABLE (
@@ -101,7 +104,7 @@ CREATE FUNCTION motion.granting(wording text) RETURNS TABLE (
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(k.marked ->> 'role', k.marked ->> 'circle'),
+  SELECT coalesce(circle.circle_role(k.marked ->> 'circle', k.marked ->> 'role'), k.marked ->> 'role', k.marked ->> 'circle'),
          coalesce(k.marked ->> 'circle', (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = k.marked ->> 'role')),
          k.marked ->> 'power',
          (SELECT (t.value #>> '{}')::bigint::cella.amount FROM policy.typed('limit', k.marked ->> 'limit') t WHERE t.type = 'amount'),

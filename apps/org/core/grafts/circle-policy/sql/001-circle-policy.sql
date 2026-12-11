@@ -12,10 +12,12 @@ CREATE SCHEMA circle_policy;
 
 -- What is wrong with a mandate's values, by name as written (`{"role":
 -- "finance", "power": "pay-supplier", "limit": "3 000 €"}`), or null: it
--- marks one grantee, a role this feat has or a circle it has, never a
--- person nor a right, a power in lower case, at most a limit or a budget,
--- each an amount, a budget with its period, perhaps a procedure by name,
--- perhaps a scope, a circle it has or `own`, and nothing else.
+-- marks one grantee, a role this feat has, a circle it has, or a role
+-- every circle has (`*`) marked with a circle, that role as it is held in
+-- that circle, never a person nor a right, a power in lower case, at
+-- most a limit or a budget, each an amount, a budget with its period,
+-- perhaps a procedure by name, perhaps a scope, a circle it has or `own`,
+-- and nothing else.
 CREATE FUNCTION circle_policy.mandate_flaw(marked jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -25,10 +27,12 @@ BEGIN ATOMIC
     WHEN marked ? 'right' THEN 'a right is no mandate: it is a policy of its own kind, which the legal form gives'
     WHEN x.other IS NOT NULL THEN 'a mandate marks its role or circle, power, limit, budget, per, procedure and scope, not ' || x.other
     WHEN num_nonnulls(v.role, v.circle) = 0
-      THEN 'a mandate policy names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}'
-    WHEN num_nonnulls(v.role, v.circle) > 1 THEN 'a mandate has one grantee, a role or a circle'
+      THEN 'a mandate policy names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
     WHEN v.role IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = v.role AND g.kind = 'role') THEN 'no role ' || v.role
     WHEN v.circle IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = v.circle AND g.kind = 'circle') THEN 'no circle ' || v.circle
+    WHEN v.role IS NOT NULL AND v.circle IS NOT NULL
+      AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.kind = 'circle_role' AND g.circle = v.circle AND g.role = v.role)
+      THEN 'a mandate has one grantee: a role and a circle mark a role every circle has, as held in that circle, and ' || v.role || ' is one circle''s; mark the role or the circle alone'
     WHEN coalesce(v.power, '') !~ '^[a-z][a-z-]*$' THEN 'a mandate names its power in lower case, as {power: approve-time}'
     WHEN v."limit" IS NOT NULL AND v.budget IS NOT NULL THEN 'a mandate caps by a limit per write or by a budget, not both'
     WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
@@ -84,7 +88,8 @@ BEGIN ATOMIC
 END;
 
 -- A mandate or right policy's values as the register types them: its
--- grantee, the role or the circle it marks, or its right, its power, its
+-- grantee, the role or the circle it marks, or the circle's role where
+-- it marks both (`circle.circle_role`), or its right, its power, its
 -- limit or budget in the minor units of its currency and its period, its
 -- procedure, its scope, its days, and the currency its limit or budget is
 -- written in, null where it marks neither.
@@ -96,7 +101,8 @@ CREATE FUNCTION circle_policy.mandated(ref text) RETURNS TABLE (
 )
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(max(v.value #>> '{}') FILTER (WHERE v.name = 'role'), max(v.value #>> '{}') FILTER (WHERE v.name = 'circle')),
+  SELECT coalesce(circle.circle_role(max(v.value #>> '{}') FILTER (WHERE v.name = 'circle'), max(v.value #>> '{}') FILTER (WHERE v.name = 'role')),
+                  max(v.value #>> '{}') FILTER (WHERE v.name = 'role'), max(v.value #>> '{}') FILTER (WHERE v.name = 'circle')),
          max(v.value #>> '{}') FILTER (WHERE v.name = 'right'),
          max(v.value #>> '{}') FILTER (WHERE v.name = 'power'),
          max((v.value #>> '{}')::bigint) FILTER (WHERE v.name = 'limit' AND v.type = 'amount'),

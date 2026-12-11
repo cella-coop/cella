@@ -158,14 +158,20 @@ CREATE FUNCTION motion.marked_by(ref text) RETURNS jsonb
 LANGUAGE sql STABLE
 RETURN (SELECT jsonb_object_agg(v.name, v.literal) FROM policy.value v WHERE v.policy = ref);
 
--- What is wrong with the procedure a policy's values would make, or null:
--- its terms; its parties (`motion.party_flaw`); or a name a procedure has
--- already, unless it is a built-in one no policy has made, whose terms
--- and parties the values repeat.
-CREATE FUNCTION motion.procedure_flaw(marked jsonb) RETURNS text
+-- What is wrong with the procedure a policy of `circle` would make by its
+-- values, or null: its terms; its parties (`motion.party_flaw`); or a name
+-- a procedure has already, unless it is a built-in one no policy has made,
+-- whose terms and parties the values repeat, in a policy of the assembly:
+-- a procedure is the scope's, so a built-in one is the assembly's to adopt.
+CREATE FUNCTION motion.procedure_flaw(marked jsonb, circle text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(t.flaw, motion.party_flaw(t.voters, t.veto, t.consult), (
+    SELECT o.id || ' is a built-in procedure, the assembly''s to adopt: a policy of ' || procedure_flaw.circle
+      || ' makes a procedure of its own by a name no procedure has'
+    FROM motion.procedure o
+    WHERE o.id = t.id AND o.policy IS NULL AND procedure_flaw.circle IS DISTINCT FROM circle.assembly()
+  ), (
     SELECT o.id || ' is a procedure already, and its terms are fixed: a procedure on new terms takes a new name'
     FROM motion.procedure o
     WHERE o.id = t.id AND (o.policy IS NOT NULL
@@ -193,7 +199,7 @@ BEGIN
     RETURN NULL;
   END IF;
   SELECT * INTO t FROM motion.terms(motion.marked_by(ref));
-  wrong := motion.procedure_flaw(motion.marked_by(ref));
+  wrong := motion.procedure_flaw(motion.marked_by(ref), (SELECT p.circle FROM policy.policy p WHERE p.id = ref));
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -295,6 +301,76 @@ BEGIN ATOMIC
   );
 END;
 
+-- The procedure `circle` decides by on `day` where no chain asks one: its
+-- own, followed down the register's replacements, each from the day it
+-- applies, to the procedure the last replacing policy makes; so a circle
+-- deciding by a procedure whose policy was replaced decides by its
+-- successor, with no write to core's table.
+CREATE FUNCTION motion.defaults_to(circle text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  WITH RECURSIVE chain(procedure, depth) AS (
+    SELECT c.procedure, 0 FROM circle.circle c WHERE c.id = defaults_to.circle
+    UNION ALL
+    SELECT n.id, chain.depth + 1
+    FROM chain
+    JOIN motion.procedure o ON o.id = chain.procedure
+    JOIN policy.policy q ON q.replaces = o.policy AND q.applies <= defaults_to.day
+    JOIN motion.procedure n ON n.policy = q.id
+  )
+  SELECT chain.procedure FROM chain ORDER BY chain.depth DESC LIMIT 1;
+END;
+
+-- What keeps a motion from ending the policy `ref` on `day`, replacing it
+-- with none, or null: a circle defaults to the procedure it makes
+-- (`motion.defaults_to`), and would put no motion by default once it
+-- ended; the reason names the circles and what would pass. Given
+-- `until`, what keeps a procedure policy ending then from replacing
+-- `ref` from `day`: the same circles, followed down to it once it
+-- applies, would put none once it lapsed, and the same policy with no
+-- `until` would pass; the policy replacing `ref` is followed only then,
+-- since its adoption is judged once it is written.
+CREATE FUNCTION motion.default_flaw(ref text, day date, until date DEFAULT NULL) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT default_flaw.ref || ' makes ' || o.id || ', by which ' || string_agg(c.id, ', ' ORDER BY c.id)
+    || CASE WHEN count(*) = 1 THEN ' decides' ELSE ' decide' END || ' where no chain asks a procedure: '
+    || CASE WHEN default_flaw.until IS NULL
+      THEN 'a policy replacing ' || default_flaw.ref || ' would pass, or one ending it once '
+        || CASE WHEN count(*) = 1 THEN 'it decides' ELSE 'they decide' END || ' by another'
+      ELSE 'a policy replacing it until ' || to_char(default_flaw.until, 'YYYY-MM-DD') || ' would leave '
+        || CASE WHEN count(*) = 1 THEN 'it' ELSE 'them' END || ' none once it lapsed, and the same policy with no until would pass'
+    END
+  FROM motion.procedure o
+  JOIN circle.circle c ON motion.defaults_to(c.id, default_flaw.day) IN (o.id, CASE WHEN default_flaw.until IS NOT NULL THEN (
+    SELECT n.id FROM policy.policy q JOIN motion.procedure n ON n.policy = q.id WHERE q.replaces = default_flaw.ref
+  ) END)
+  WHERE o.policy = default_flaw.ref
+  GROUP BY o.id;
+END;
+
+-- motion:policy:end — no circle defaults to the procedure the ended
+-- policy makes (`motion.default_flaw`), judged again as the end is
+-- carried out, since a circle's procedure may change while its motion
+-- is open.
+CREATE FUNCTION motion.leaves_default(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN motion.default_flaw(payload ->> 'policy', cella.verdict_date());
+
+-- motion:policy:adopt — a procedure policy with an `until` replaces none
+-- whose procedure a circle defaults to (`motion.default_flaw`), judged
+-- again as it is adopted, since a circle's procedure may change while
+-- its motion is open; so `motion.defaults_to` never stops at a lapsed
+-- policy.
+CREATE FUNCTION motion.keeps_default(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT motion.default_flaw(r.replaces, r.applies, r.ends)
+  FROM policy.policy r
+  WHERE r.id = payload ->> 'policy' AND r.kind = 'procedure' AND r.ends IS NOT NULL AND r.replaces IS NOT NULL
+    AND NOT EXISTS (SELECT FROM policy.policy q WHERE q.replaces = r.id);
+END;
+
 -- motion:motion:propose — the procedure a motion is put to is built in,
 -- or made by a policy in force on the verdict date: one ended, or applying
 -- only later, puts no motion.
@@ -324,9 +400,11 @@ END;
 -- worded and protected as (`policy.takes_flaw`) that no policy in force
 -- it does not replace takes already, and is protected, if it names one, by a
 -- procedure in force no looser than the motion's own; a procedure policy marks terms that
--- make a procedure (`motion.procedure_flaw`); and each policy it would
--- end is one of its circle in force on the verdict date, not protected
--- from it.
+-- make a procedure (`motion.procedure_flaw`) and, with an `until`,
+-- replaces none a circle defaults to (`motion.default_flaw`); and each
+-- policy it would end is one of its circle in force on the verdict date, not protected
+-- from it, and makes no procedure a circle defaults to
+-- (`motion.default_flaw`).
 CREATE FUNCTION motion.asks(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -355,8 +433,11 @@ BEGIN ATOMIC
         WHERE f.takes = m.args ->> 'takes' AND f.id IS DISTINCT FROM m.args ->> 'replaces'
       ) THEN (SELECT f.id FROM policy.in_force(d.circle, cella.verdict_date()) f WHERE f.takes = m.args ->> 'takes' LIMIT 1)
         || ' takes ' || (m.args ->> 'takes') || ' already: a policy taking it again replaces that one'
-      WHEN m.args ->> 'kind' = 'procedure' AND motion.procedure_flaw(motion.marked(m.args ->> 'wording')) IS NOT NULL
-        THEN motion.procedure_flaw(motion.marked(m.args ->> 'wording'))
+      WHEN m.args ->> 'kind' = 'procedure' AND motion.procedure_flaw(motion.marked(m.args ->> 'wording'), d.circle) IS NOT NULL
+        THEN motion.procedure_flaw(motion.marked(m.args ->> 'wording'), d.circle)
+      WHEN m.args ->> 'kind' = 'procedure' AND nullif(m.args ->> 'until', '') IS NOT NULL
+        AND motion.default_flaw(nullif(m.args ->> 'replaces', ''), coalesce((m.args ->> 'from')::date, d.deadline), (m.args ->> 'until')::date) IS NOT NULL
+        THEN motion.default_flaw(nullif(m.args ->> 'replaces', ''), coalesce((m.args ->> 'from')::date, d.deadline), (m.args ->> 'until')::date)
       WHEN m.args ? 'protected' AND NOT EXISTS (
         SELECT FROM motion.procedure o LEFT JOIN policy.policy q ON q.id = o.policy
         WHERE o.id = m.args ->> 'protected'
@@ -375,6 +456,8 @@ BEGIN ATOMIC
         THEN 'no policy of ' || d.circle || ' in force is ' || coalesce(m.args ->> 'policy', 'named') || ': a policy is ended by its own circle'
       WHEN motion.protection_flaw(m.args ->> 'policy', d.id) IS NOT NULL
         THEN motion.protection_flaw(m.args ->> 'policy', d.id)
+      WHEN motion.default_flaw(m.args ->> 'policy', cella.verdict_date()) IS NOT NULL
+        THEN motion.default_flaw(m.args ->> 'policy', cella.verdict_date())
     END
     FROM motion.action m
     JOIN motion.motion d ON d.id = m.motion
@@ -471,4 +554,6 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'motion.asks(jsonb)', 'motion'),
   ('motion:motion:propose', 'motion.decides_by(jsonb)', 'motion'),
   ('motion:policy:adopt', 'motion.adopts(jsonb)', 'motion'),
-  ('motion:policy:end', 'motion.ends(jsonb)', 'motion');
+  ('motion:policy:adopt', 'motion.keeps_default(jsonb)', 'motion'),
+  ('motion:policy:end', 'motion.ends(jsonb)', 'motion'),
+  ('motion:policy:end', 'motion.leaves_default(jsonb)', 'motion');

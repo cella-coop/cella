@@ -6,7 +6,8 @@
 // a motion is open, and at its close; `fixed`, which refuses a proposal
 // that did not fix its roll, and `counted_roll`, a close that did not count it;
 // and a secret ballot's tally, sealed to the app until its close and to
-// whoever reads no motion of its circle. Run by
+// whoever reads no motion of its circle; and an amendment giving a circle
+// a procedure whose policy carries an until, refused. Run by
 // `cella test slice membership-motion`.
 
 import { after, before, test } from 'node:test'
@@ -182,4 +183,24 @@ test('the guard covers every action that cites a motion, registered before the m
   await db.query(`UPDATE motion.motion SET closed = '2026-11-03', cutoff = $2 WHERE id = $1`, ['m-2026-108', ++receipt])
   await db.query('SELECT motion.count($1)', ['m-2026-108'])
   assert.equal(await judge('m-2026-108'), null)
+})
+
+test('an amendment gives a circle no procedure whose policy carries an until, so its procedure never lapses', async () => {
+  const interim =
+    'By the {label: interim assembly}\'s procedure, {procedure: interim}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of those on its roll, by {ballot: open} ballot'
+  const amend = async (procedure: string) =>
+    (await db.query<{ r: string | null }>(`SELECT membership_motion.amend_terms('ag', $1, membership_motion.terms('ag')) AS r`, [{ circle: 'ag', procedure }])).rows[0].r
+  await db.query('BEGIN')
+  try {
+    await db.query(`SET LOCAL cella.clock = '2026-11-21'`)
+    await db.query(`SELECT policy.adopt('ag', 'procedure', $1, NULL, 'm-2026-108', 1, '2026-11-21', '2027-01-01', NULL)`, [interim])
+    await db.query(`SELECT motion.procedure_from('m-2026-108/1')`)
+    assert.equal(
+      await amend('interim'),
+      'interim lapses on 2027-01-01, the until of m-2026-108/1: give ag a procedure whose policy carries no until, so it never decides by a lapsed one',
+    )
+    assert.equal(await amend('ordinary'), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

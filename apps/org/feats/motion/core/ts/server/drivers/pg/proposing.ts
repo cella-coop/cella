@@ -4,9 +4,9 @@ import type { Deciding, Held, Issuing, Mandate, Proposing, Revising } from '../.
 import type { Disclosure } from '../../../shared/models/disclosure.ts'
 
 // Every circle, the assembly first and the others by name, with the
-// procedure its motions follow.
+// procedure its motions follow where no chain asks one (`motion.defaults_to`).
 export async function deciding(db: Db): Promise<Deciding[]> {
-  const { rows } = await db.query<Deciding>('SELECT id, name, procedure FROM circle.circle ORDER BY assembly DESC, name')
+  const { rows } = await db.query<Deciding>('SELECT id, name, motion.defaults_to(id, cella.verdict_date()) AS procedure FROM circle.circle ORDER BY assembly DESC, name')
   return rows
 }
 
@@ -23,7 +23,7 @@ const grants = (wording: string) => /\{power: [^}]+\}, to (.*?)(?:, by motion|, 
 // it and holds `adopt-policy` by motion.
 export async function proposing(db: Db, circle: string): Promise<Proposing | null> {
   const found = await db.query<{ name: string; decider: Deciding }>(
-    `SELECT c.name, json_build_object('id', d.id, 'name', d.name, 'procedure', d.procedure) AS decider
+    `SELECT c.name, json_build_object('id', d.id, 'name', d.name, 'procedure', motion.defaults_to(d.id, cella.verdict_date())) AS decider
      FROM circle.circle c
      JOIN circle.circle d ON d.id = motion.decider(c.id, ARRAY['seat-member'], cella.verdict_date())
      WHERE c.id = $1`,
@@ -34,7 +34,7 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
   }
   const circles = await db.query<{ id: string; name: string }>('SELECT id, name FROM circle.circle ORDER BY assembly DESC, name')
   const issuers = await db.query<Deciding>(
-    `SELECT c.id, c.name, c.procedure FROM circle.circle c
+    `SELECT c.id, c.name, motion.defaults_to(c.id, cella.verdict_date()) AS procedure FROM circle.circle c
      WHERE c.assembly OR (motion.decides(c.id, $1) AND circle.holds(c.id, 'adopt-policy', cella.verdict_date()))
      ORDER BY c.assembly DESC, c.name`,
     [circle],

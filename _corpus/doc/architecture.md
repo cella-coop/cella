@@ -5126,7 +5126,7 @@ method, share, quorum and ballot are copied by the motion feat into
 ([procedures](../../apps/org/feats/motion/index.md#procedures)); the
 procedures a scope starts with, consent, majority, two thirds and
 election, are built in, and name the policy that adopts them once their
-scope's root does. A mandate policy's grantee, a role or a circle, power, limit
+scope's root does, and no other circle's policy. A mandate policy's grantee, a role or a circle, power, limit
 or budget and procedure are copied by core into `circle.mandate`, which
 `circle_person.may` reads for a role's and the motion feat for a
 circle's, and a right policy's right, power and limit into

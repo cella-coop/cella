@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-07
+updated = 2026-12-09
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -56,8 +56,9 @@ By the {label: extraordinary assembly}'s procedure, {procedure: extraordinary}, 
 ```
 
 - `procedure`: its name, lower-case letters and dashes, by which a motion
-  is put to it and a circle defaults to it; a name no procedure has, or a
-  built-in one whose terms the policy repeats.
+  is put to it and a circle defaults to it; a name no procedure has, or,
+  in a policy of the assembly alone, a built-in one whose terms the
+  policy repeats.
 - `method`: `consent` or `majority`.
 - `quorum`: the share of those on the roll who must give a stance, as a
   fraction (`1/4`), a whole percent (`25 %`) or `none`.
@@ -93,11 +94,19 @@ votes by it; and `motion.consults`, the circle it consults. The values are
 copied into `motion.procedure`, and its parties into `motion.party`, as
 the policy is adopted, in the same verdict (`motion.procedure_from`): a
 new row by the name it marks, or the built-in row of that name, which
-names no policy yet and whose terms it repeats, now naming it. A motion
+names no policy yet and whose terms it repeats, now naming it. A
+procedure is the scope's, by its name, so only the assembly's policy
+makes a built-in one name it: another circle's procedure policy marking
+a built-in's name is refused as it is proposed and again as it is
+adopted, saying that a built-in procedure is the assembly's to adopt
+and that a name no procedure has makes the circle its own
+(`motion.procedure_flaw`). So no working circle's policy, ending, ends a
+procedure every circle decides by. A motion
 is counted by those rows, never by the sentence. A procedure's terms are fixed once a motion is put to it,
 so a policy changing them names a new procedure and replaces the old
 policy, which ends; a procedure whose policy has ended, or applies only
-later, puts no motion. A motion's page reads the terms it is decided by
+later, puts no motion, and a circle defaulting to one whose policy was
+replaced decides by its successor ([below](#guards-of-the-circles)). A motion's page reads the terms it is decided by
 from its procedure's row, by its name, whether or not its policy is in
 force now or its reader reads the register, which is the members'
 ([circle](../../core/feats/circle/index.md#who-reads-the-structure)): a seat
@@ -118,7 +127,8 @@ a motion carries acts under the collective mandate its circle holds for
 the action's power; so its requirements are what those chains ask, and
 the procedure protecting each policy it replaces or ends. It is decided
 by the one of them as strict as all the others (`motion.as_strict`), or
-by its circle's procedure where none asks one. This feat reads core's
+by its circle's procedure where none asks one, as its policy's
+replacements leave it (`motion.defaults_to`, [below](#guards-of-the-circles)). This feat reads core's
 mandates and circles' procedures: it finds the requirements (`motion.required`) and refuses a
 proposal decided by another (`motion.requires`), and
 `membership-motion`'s `propose`, through which every proposal
@@ -211,7 +221,7 @@ registries and name none.
 - `motion.closes`, on `motion:motion:close`: the write closed the motion on the verdict date, and not before its deadline. A motion closes only at or after its deadline; closing early once every member has spoken needs to know who the members are, which is a graft's, and is not built.
 - `motion.posts`, on `motion:message:post`: the message is the actor's own and names the motion, the message it answers, the mentions and the links its payload does, which are its text's, since the table generates them. That each mention names one member is `membership-motion`'s guard, that each link names a document `document-motion`'s.
 - `motion.own_stance`, on `motion:motion:vote`: the stance is the actor's own (`cella.actor()`); no member votes for another. `motion.seals`, on the same action: a stance on a secret ballot is logged by its commitment alone, one on an open ballot as given. That the actor holds `vote`, on the motion's roll with a seat that counts, is `motion.on_roll` on the same action ([the roll](#the-roll)).
-- `motion.asks`, on `motion:motion:propose`: each policy the motion would end is one of its circle in force on the verdict date, and each it would replace one of its circle and kind in force on the day the new one would apply were the motion closed at its deadline, its `from` or else the deadline, and replaced by no other policy, so a policy that one still to apply replaces already is refused, the reason naming that one and the day it applies, the one to replace instead; each is not protected from the motion (`motion.protection_flaw`, [protected policies](#protected-policies)); each policy the motion would adopt is a mandate, a right, a rule or a procedure, worded soundly for its kind (`policy.flaw`: each value marked once, with a value, and no stray brace, saying which way is stricter as `more is stricter` or `less is stricter` if at all, and only if it is an amount, a share, a day or a number; each such value of a rule saying it; a friendly wording marking none), its days written YYYY-MM-DD, applying no earlier than the motion's deadline and ending after the day it would apply were the motion closed at its deadline, its `from` or else the deadline, so an `until` on that day is refused as one before it is; protected, if it names a procedure, by one in force no looser than the motion's own; taking, if it names a default, one it is worded and protected as (`policy.takes_flaw`, [default policies](#default-policies)); and a procedure policy marks sound terms and names a procedure no policy has made, as `motion.procedure_flaw` reads them ([procedures](#procedures)).
+- `motion.asks`, on `motion:motion:propose`: each policy the motion would end is one of its circle in force on the verdict date, and each it would replace one of its circle and kind in force on the day the new one would apply were the motion closed at its deadline, its `from` or else the deadline, and replaced by no other policy, so a policy that one still to apply replaces already is refused, the reason naming that one and the day it applies, the one to replace instead; each is not protected from the motion (`motion.protection_flaw`, [protected policies](#protected-policies)); each policy the motion would adopt is a mandate, a right, a rule or a procedure, worded soundly for its kind (`policy.flaw`: each value marked once, with a value, and no stray brace, saying which way is stricter as `more is stricter` or `less is stricter` if at all, and only if it is an amount, a share, a day or a number; each such value of a rule saying it; a friendly wording marking none), its days written YYYY-MM-DD, applying no earlier than the motion's deadline and ending after the day it would apply were the motion closed at its deadline, its `from` or else the deadline, so an `until` on that day is refused as one before it is; protected, if it names a procedure, by one in force no looser than the motion's own; taking, if it names a default, one it is worded and protected as (`policy.takes_flaw`, [default policies](#default-policies)); and a procedure policy marks sound terms and names a procedure no policy has made, and a built-in one only in a policy of the assembly, as `motion.procedure_flaw` reads them ([procedures](#procedures)), and carries no `until` where it replaces one a circle defaults to (`motion.default_flaw`, [guards of the circles](#guards-of-the-circles)).
 - `motion.authored`, on `motion:motion:propose`: the motion's author is the one its payload names, and is its own circle or a role its proposer holds by a tenure on the verdict date (`circle.tenure`, read on `cella.verdict_date()`). A proposal as another circle, or as a role no tenure of its proposer's runs that day, is refused naming the role, the day and what would fix it, as `the clerk role is held by no tenure of the proposer's on 2026-11-07: propose as ag, or as a role held that day`, and never the person. Who votes on a motion a role authors is its procedure's parties, as on any other ([procedures](#procedures)).
 - `motion.decides_by`, on `motion:motion:propose`: the procedure the motion is put to is built in, or its policy is in force on the verdict date.
 - `motion.adopts`, on `motion:policy:adopt`: the policy the register keeps is the one the cited motion's action carries: named by that action, of the motion's circle and the action's kind, its wordings hashing as the action holds them (`policy.hash`; a guard reads no wording back), adopted on the verdict date and applying from the day the action names or the verdict date, whichever is later, until the day it names, which is after that: a motion closed so late that its `until` falls on or before the day the policy would apply adopts nothing, and its action is refused with that reason, as a guard refuses any carried action, while the close stands; the policy it replaces is in force that day and replaced by no other, since another motion may have replaced it while this one was open, or the action is refused the same way, the reason naming the policy that replaces it and the day it applies, never broken by the register's unique `replaces` or by `policy.adopt`'s exception; it ends that day and is not protected from the motion; it is protected as the action names (`protected`) and takes the default it names (`takes`), worded as that default reads; the entry commits to its hash; and a procedure policy has made the procedure its values say, which names it in `motion.procedure`.
@@ -520,12 +530,35 @@ so is a right. It reads as its reader, so it shows the actions of the motions it
   (`motion.as_strict`) as what its parent's chain asks, so a procedure
   passes down the chain and no mandate issued under it loosens it.
 
-No write sets a circle's procedure: the seed carries it in, and the
-fixture check holds it to a procedure the motion feat holds, built in or
-made by a procedure policy the fixture's motions carry. A write
-that sets one will be judged by a guard of this feat's on its action, not by
-a trigger on core's table
+The seed carries a circle's procedure in, and the fixture check holds
+it to a procedure the motion feat holds, built in or made by a
+procedure policy the fixture's motions carry; a motion's `amend-circle`
+action changes it to a procedure in force, judged by
+`membership-motion`'s guard on its action, not by a trigger on core's
+table
 ([writes stay home](../../../../_corpus/doc/architecture.md#writes-stay-home)).
+A circle's procedure whose policy a later one replaced decides as the
+procedure the replacing policy makes, followed down the register's
+replacements, each from the day it applies, to the last
+(`motion.defaults_to(circle, day)`), which `motion.required` reads
+where no chain asks a procedure and a circle's form shows as the
+procedure its motions follow; so replacing Lanterne's consent
+procedure, `m-2021-001/1`, moves every circle defaulting to consent to
+its successor, with no write to core's table. A motion ending a
+procedure policy, replacing it with none, while a circle defaults to
+the procedure it makes (`motion.default_flaw`) is refused as it is
+proposed (`motion.asks`) and again as its action is carried out
+(`motion.leaves_default`), the reason naming the circles and saying
+that a policy replacing it, or one ending it once they decide by
+another, would pass. Nor does a circle's procedure lapse: a procedure
+policy with an `until` that replaces one a circle defaults to, the
+procedure it makes followed down the replacements, is refused the same
+way (`motion.default_flaw`), as proposed (`motion.asks`) and as adopted (`motion.keeps_default`), the reason
+naming the circles and saying that the same policy with no `until`
+would pass; and an `amend-circle` action setting a circle's procedure
+to one whose policy carries an `until` is refused by
+`membership-motion`'s guard on its action, as proposed and as carried
+out. So `motion.defaults_to` never stops at a lapsed policy.
 
 ### Handlers of the circles
 

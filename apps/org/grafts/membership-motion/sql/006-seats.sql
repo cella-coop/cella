@@ -259,8 +259,9 @@ END;
 -- there is; it changes the name, the purpose or the procedure, and
 -- nothing else, a circle's features being arranged apart
 -- (`arrange-features`); a name given is not blank and no other circle's;
--- a procedure given is one in force on the verdict date (`procedures`);
--- and it changes something of `was`, the circle's terms before it.
+-- a procedure given is one in force on the verdict date (`procedures`),
+-- whose policy carries no `until`, since a circle's procedure never
+-- lapses; and it changes something of `was`, the circle's terms before it.
 CREATE FUNCTION membership_motion.amend_terms(circle text, args jsonb, was jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -280,6 +281,9 @@ BEGIN ATOMIC
     WHEN amend_terms.args ? 'procedure' AND (amend_terms.args ->> 'procedure') NOT IN (SELECT membership_motion.procedures(cella.verdict_date()))
       THEN coalesce(amend_terms.args ->> 'procedure', 'none') || ' is no procedure in force on ' || to_char(cella.verdict_date(), 'YYYY-MM-DD')
         || ': give ' || c.id || ' one of ' || (SELECT string_agg(q, ', ') FROM membership_motion.procedures(cella.verdict_date()) q)
+    WHEN l.id IS NOT NULL
+      THEN l.procedure || ' lapses on ' || to_char(l.ends, 'YYYY-MM-DD') || ', the until of ' || l.id
+        || ': give ' || c.id || ' a procedure whose policy carries no until, so it never decides by a lapsed one'
     WHEN NOT EXISTS (
       SELECT FROM jsonb_each(amend_terms.args - 'circle') a WHERE a.value IS DISTINCT FROM amend_terms.was -> a.key
     ) THEN 'the amendment of ' || c.id || ' changes nothing: it is named ' || c.name || ', for ' || coalesce(nullif(c.purpose, ''), 'no purpose')
@@ -296,7 +300,13 @@ BEGIN ATOMIC
     WHERE y.id <> p.circle AND lower(btrim(y.name)) = lower(btrim(amend_terms.args ->> 'name'))
     ORDER BY y.id
     LIMIT 1
-  ) o ON true;
+  ) o ON true
+  LEFT JOIN LATERAL (
+    SELECT r.id, r.ends, n.id AS procedure FROM motion.procedure n
+    JOIN policy.policy r ON r.id = n.policy
+    WHERE n.id = amend_terms.args ->> 'procedure' AND r.ends IS NOT NULL
+      AND NOT EXISTS (SELECT FROM policy.policy q WHERE q.replaces = r.id)
+  ) l ON true;
 END;
 
 -- A circle's terms as an amendment reads them, `was`.

@@ -6,7 +6,12 @@
 // values copied into the procedure a motion is counted by; and, the
 // assembly deciding by it, a motion of its text alone with six for and
 // four against fails, one with seven for and three against passes,
-// whatever procedure its proposal names. Run by `cella test e2e procedure`.
+// whatever procedure its proposal names; and coordination, a working
+// circle, claims no built-in procedure, but makes one of its own name;
+// no motion ends the consent policy the circles default to, nor replaces
+// it with one that lapses by its until, and one with no until
+// replacing it moves them to its successor, with no write to core's table.
+// Run by `cella test e2e procedure`.
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -24,6 +29,7 @@ let app: pg.Client
 const at = (name: string) => `${name}@lanterne.example`
 const camille = at('camille')
 const assembly = ['camille', 'yusuf', 'hugo', 'malik', 'julien', 'amina', 'thomas', 'lea', 'chloe', 'sofia'].map(at)
+const coordination = ['camille', 'yusuf', 'hugo', 'malik', 'julien'].map(at)
 const statutory =
   "By the {label: statutory assembly}'s procedure, {procedure: statutory}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of those on its roll, by {ballot: open} ballot"
 
@@ -144,6 +150,137 @@ test('put under it, six for and four against fails, seven for and three against 
   // The staged procedure goes back, so the log folds into the state the
   // scenario leaves.
   await su.query("SET cella.unbound = on; UPDATE circle.circle SET procedure = 'consent' WHERE id = 'ag'; RESET cella.unbound")
+})
+
+test('coordination claims no built-in procedure: its consent policy is refused at its proposal, and one of its own name is made by its own policy', async () => {
+  const claim = await propose(
+    {
+      circle: 'coordination',
+      title: 'Coordination decides by consent',
+      procedure: 'consent',
+      deadline: '2026-12-19',
+      body: '',
+      actions: [{ kind: 'policy', args: { kind: 'procedure', wording: 'By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}' } }],
+    },
+    as(camille),
+  )
+  assert.match(reason(claim), /consent is a procedure already, and its terms are fixed/)
+  const { motion } = settled(
+    await propose(
+      {
+        circle: 'coordination',
+        title: 'Coordination decides by its own consent',
+        procedure: 'consent',
+        deadline: '2026-12-19',
+        body: '',
+        actions: [
+          {
+            kind: 'policy',
+            args: { kind: 'procedure', wording: 'By {procedure: coordination-consent}, a motion is decided by {method: consent}, with a quorum of {quorum: 1/2}' },
+          },
+        ],
+      },
+      as(camille),
+    ),
+  )
+  for (const member of coordination) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  await on('2026-12-19')
+  settled(await close({ motion }, as(camille)))
+  const out = await carried(motion, as(camille))
+  assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  assert.deepEqual(
+    await one(`SELECT o.method, o.quorum_num, o.quorum_den, r.circle FROM motion.procedure o JOIN policy.policy r ON r.id = o.policy WHERE o.id = 'coordination-consent'`),
+    { method: 'consent', quorum_num: 1, quorum_den: 2, circle: 'coordination' },
+  )
+})
+
+test('no motion ends the consent policy circles default to, nor replaces it with one that lapses, and one replacing it moves them to its successor', async () => {
+  const defaulting = (await all<{ id: string }>(`SELECT id FROM circle.circle WHERE procedure = 'consent' ORDER BY id`)).map((c) => c.id)
+  assert.ok(defaulting.includes('coordination'), 'coordination defaults to consent')
+  const ending = await propose(
+    {
+      circle: 'ag',
+      title: 'Consent ends',
+      procedure: 'consent',
+      deadline: '2027-01-02',
+      body: '',
+      actions: [{ kind: 'end', args: { policy: 'm-2021-001/1' } }],
+    },
+    as(camille),
+  )
+  assert.equal(
+    reason(ending),
+    `m-2021-001/1 makes consent, by which ${defaulting.join(', ')} decide where no chain asks a procedure: a policy replacing m-2021-001/1 would pass, or one ending it once they decide by another`,
+  )
+  // Nor does one replace it with a policy that lapses: past its until, those circles would put no motion by default.
+  const lapsing = await propose(
+    {
+      circle: 'ag',
+      title: 'Consent needs a quorum, for a while',
+      procedure: 'consent',
+      deadline: '2027-01-02',
+      body: '',
+      actions: [
+        {
+          kind: 'policy',
+          args: {
+            kind: 'procedure',
+            replaces: 'm-2021-001/1',
+            until: '2027-06-01',
+            wording: 'By {procedure: quorate-consent}, a motion is decided by {method: consent}, with a quorum of {quorum: 1/4}',
+          },
+        },
+      ],
+    },
+    as(camille),
+  )
+  assert.equal(
+    reason(lapsing),
+    `m-2021-001/1 makes consent, by which ${defaulting.join(', ')} decide where no chain asks a procedure: a policy replacing it until 2027-06-01 would leave them none once it lapsed, and the same policy with no until would pass`,
+  )
+  const { motion } = settled(
+    await propose(
+      {
+        circle: 'ag',
+        title: 'Consent needs a quorum',
+        procedure: 'consent',
+        deadline: '2027-01-02',
+        body: 'A motion decided by consent needs a quarter of its roll to take part.',
+        actions: [
+          {
+            kind: 'policy',
+            args: {
+              kind: 'procedure',
+              replaces: 'm-2021-001/1',
+              wording: 'By {procedure: quorate-consent}, a motion is decided by {method: consent}, with a quorum of {quorum: 1/4}',
+            },
+          },
+        ],
+      },
+      as(camille),
+    ),
+  )
+  for (const member of assembly) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  await on('2027-01-02')
+  settled(await close({ motion }, as(camille)))
+  const out = await carried(motion, as(camille))
+  assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  // Core's table is unchanged; a motion of coordination's text alone is decided by the successor.
+  assert.equal((await one<{ procedure: string }>(`SELECT procedure FROM circle.circle WHERE id = 'coordination'`)).procedure, 'consent')
+  const put = settled(
+    await propose({ circle: 'coordination', title: 'The rota moves to Tuesdays', procedure: 'consent', deadline: '2027-01-16', body: '', actions: [] }, as(camille)),
+  )
+  assert.deepEqual(await one('SELECT method, procedure FROM motion.motion WHERE id = $1', [put.motion]), { method: 'consent', procedure: 'quorate-consent' })
+  // Its successor is ended by no motion either.
+  const again = await propose(
+    { circle: 'ag', title: 'Consent ends', procedure: 'consent', deadline: '2027-01-16', body: '', actions: [{ kind: 'end', args: { policy: `${motion}/1` } }] },
+    as(camille),
+  )
+  assert.match(reason(again), new RegExp(`^${motion}/1 makes quorate-consent, by which ${defaulting.join(', ')} decide where no chain asks a procedure`))
 })
 
 test('the log verifies', async () => {

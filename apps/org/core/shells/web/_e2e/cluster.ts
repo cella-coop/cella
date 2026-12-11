@@ -1,11 +1,14 @@
 // A throwaway Postgres cluster, as a new host runs a scope: a directory and
 // a socket of its own, the extension the dev cluster loads, and key files
 // at paths of its own, which a rehearsal fills or leaves for a restore to
-// write. It never touches the dev cluster, and goes when stopped.
+// write. It never touches the dev cluster, and goes when stopped. Its
+// directory is a short one of its own under /tmp, never under tmpdir(): a
+// gates run's TMPDIR may be long enough to put a socket in it past the 107
+// bytes a Unix socket's path may hold, and every socket a scenario opens in
+// it, its Postgres's and each demo copy's server's, starts under any TMPDIR.
 
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
 
@@ -29,7 +32,7 @@ export interface Cluster {
 }
 
 export async function cluster(): Promise<Cluster> {
-  const dir = mkdtempSync(join(tmpdir(), 'cella-host-'))
+  const dir = mkdtempSync('/tmp/cella-host-')
   const keys = { notary: join(dir, 'keys/notary.key'), vault: join(dir, 'keys/vault.key') }
   mkdirSync(join(dir, 'keys'), { mode: 0o700 })
   const data = join(dir, 'pg')

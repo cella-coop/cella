@@ -95,6 +95,8 @@
         postgresql_18.dev
         (duckdb2 pkgs)
         sops
+        # pgrep and kill, by which the e2e front finds and ends a copy's servers
+        procps
       ];
 
       # pgrx's bindgen: libclang, and the libc headers its search path lacks

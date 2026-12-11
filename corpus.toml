@@ -6,8 +6,13 @@ uncited = "warn"
 # The site, the brand and the diagrams are decoupled (apps/org/core/shells/cli/index.md,
 # Gates): a release counts a change's gates past main moving only in them,
 # where the change touches none of them.
+#
+# The policy tier (the operator's ruling of 22 Nov): the review lanes'
+# pass classed minor, aligned with what was decided, approves by policy
+# as `policy/minor`; a major change waits for the operator's approve.
 [review]
 decoupled = ["apps/site/**", "packages/brand/**", "packages/diagrams/**"]
+minor = ["review"]
 
 # The gates (apps/org/core/shells/cli/index.md, Gates): the org's check, `cella check
 # org`, then `cella test`, and the site's check, `cella check site`, each

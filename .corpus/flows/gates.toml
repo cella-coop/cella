@@ -1,8 +1,10 @@
-# The lanes' gates (apps/org/core/shells/cli/index.md, Gates): what a lane runs before
-# it lands a change, at its commit (`corpus flow run gates --at <sha>`), so
-# the run is logged over the commit that merges. The org's check, then
-# `cella test` on the e2e scenarios the change reaches, `--since` main,
-# and the site's check, each kept by what it reads;
-# `manual`, so a push does not run it twice beside `test`.
-on = ["manual"]
+# Cella's CI (apps/org/core/shells/cli/index.md, Gates): on `proposed`,
+# the merge queue trials a proposed version by these goals alone, over
+# its train, and waits on no other flow, so a merge waits minutes. The
+# org's check, then `cella test` on the e2e scenarios the change
+# reaches, `--since` main, in Chromium, and the site's check, each kept
+# by what it reads. A lane runs it by hand at its change's commit
+# (`corpus flow run gates --at <sha>`), so the run is logged over the
+# commit that merges.
+on = ["manual", "proposed"]
 goals = ["cella-check", "cella-test", "site-check"]

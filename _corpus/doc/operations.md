@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-01
+updated = 2026-12-11
 +++
 
 # Operations
@@ -243,9 +243,9 @@ until its lock moves.
 A release is judged before it deploys, not when it merges. A merge waits
 on the org's check, the e2e scenarios its change reaches in Chromium and
 the site's check ([the CLI's gates](../../apps/org/core/shells/cli/index.md#gates));
-the whole suite in Chromium, Firefox and WebKit runs on each push of
-main, where a red is fixed first, and again on the release's commit
-before it deploys, with cella's nix checks and the production host built
+the whole suite in Chromium, Firefox and WebKit, the `test` flow, runs
+over main after each landing, where a red is fixed first, and on the
+release's commit before it deploys where it has not judged that tree, with cella's nix checks and the production host built
 with it; then staging, a host of its own running production's
 configuration, is switched to it and proven live by `cella smoke
 https://staging.cella.coop/`. A release that fails any of them never

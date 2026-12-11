@@ -25,7 +25,7 @@ import { reader, sign } from './lanterne.ts'
 
 const camille = 'camille@lanterne.example'
 const julien = 'julien@lanterne.example'
-const shots = process.env.SHOTS ?? '/tmp/cella-logged-shots'
+const shots = process.env.SHOTS ?? '.data/shots/logged'
 const su = new pg.Client()
 let app: pg.Client
 

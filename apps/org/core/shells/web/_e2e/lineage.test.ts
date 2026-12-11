@@ -19,7 +19,7 @@ import { Shell } from './serve.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
-const shots = process.env.SHOTS ?? '/tmp/cella-lineage-shots'
+const shots = process.env.SHOTS ?? '.data/shots/lineage'
 
 const camille = 'camille@lanterne.example'
 const page = async (path: string) => {

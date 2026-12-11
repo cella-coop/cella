@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-blocks-shots'
+const shots = process.env.SHOTS ?? '.data/shots/blocks'
 
 eachBrowser((name, launch) => {
   test(`${name}: the block kinds specimen draws every presentational block, read-only`, async () => {

@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright-core'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-narrow-shots'
+const shots = process.env.SHOTS ?? '.data/shots/narrow'
 
 type Box = { x: number; y: number; width: number; height: number }
 const box = async (page: Page, selector: string): Promise<Box> => {

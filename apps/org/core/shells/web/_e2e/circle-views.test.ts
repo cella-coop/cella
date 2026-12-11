@@ -23,7 +23,7 @@ import { source } from '#lib/server/slices.ts'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
-const shots = process.env.SHOTS ?? '/tmp/cella-circle-views-shots'
+const shots = process.env.SHOTS ?? '.data/shots/circle-views'
 const yusuf = 'yusuf@lanterne.example'
 const lea = 'lea@lanterne.example'
 const sofia = 'sofia@lanterne.example'

@@ -38,7 +38,7 @@ import { Shell, type Done } from './serve.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
-const shots = process.env.SHOTS ?? '/tmp/cella-effects-shots'
+const shots = process.env.SHOTS ?? '.data/shots/effects'
 let app: pg.Client | undefined
 
 const camille = 'camille@lanterne.example'

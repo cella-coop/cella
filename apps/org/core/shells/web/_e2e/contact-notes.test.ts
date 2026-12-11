@@ -19,7 +19,7 @@ import pg from 'pg'
 import type { Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-contact-notes-shots'
+const shots = process.env.SHOTS ?? '.data/shots/contact-notes'
 const camille = 'camille@lanterne.example'
 const contacts: Record<string, string> = { chromium: 'velo', firefox: 'ondine', webkit: 'ferrand' }
 

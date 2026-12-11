@@ -38,7 +38,7 @@ import { basket, chosen, review } from './controls.ts'
 const su = new pg.Client()
 let app: pg.Client | undefined
 
-const shots = process.env.SHOTS ?? '/tmp/cella-features-shots'
+const shots = process.env.SHOTS ?? '.data/shots/features'
 const lea = 'lea@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
 const camille = 'camille@lanterne.example'

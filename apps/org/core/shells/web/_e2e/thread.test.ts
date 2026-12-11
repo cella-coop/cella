@@ -20,7 +20,7 @@ import { post } from '@cella/org-task/api'
 import { eachBrowser, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-thread-shots'
+const shots = process.env.SHOTS ?? '.data/shots/thread'
 const lea = 'lea@lanterne.example'
 const thomas = 'thomas@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'

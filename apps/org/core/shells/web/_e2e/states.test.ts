@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-states-shots'
+const shots = process.env.SHOTS ?? '.data/shots/states'
 
 eachBrowser((name, launch) => {
   test(`${name}: Panel, Section and Card share one heading, and a state is one pill with a dot, light and dark`, async () => {

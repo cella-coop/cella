@@ -26,7 +26,7 @@ import { Shell } from './serve.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
-const shots = process.env.SHOTS ?? '/tmp/cella-powers-shots'
+const shots = process.env.SHOTS ?? '.data/shots/powers'
 const day = '2026-10-24'
 let app: pg.Client
 

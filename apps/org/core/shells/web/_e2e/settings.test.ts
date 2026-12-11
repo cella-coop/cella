@@ -20,7 +20,7 @@ import type { Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-settings-shots'
+const shots = process.env.SHOTS ?? '.data/shots/settings'
 const refusal = 'camille@lanterne.example holds no amend-circle in coordination: only a motion of Assembly renames it'
 
 // Answers the specimen's sends as a settings page's would, each settled

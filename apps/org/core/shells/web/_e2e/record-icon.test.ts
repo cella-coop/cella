@@ -17,7 +17,7 @@ import pg from 'pg'
 import type { Locator } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-record-icon-shots'
+const shots = process.env.SHOTS ?? '.data/shots/record-icon'
 const yusuf = 'yusuf@lanterne.example'
 const title = 'Les Halles Paysannes, online shop'
 

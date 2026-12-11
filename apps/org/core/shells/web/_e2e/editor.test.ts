@@ -21,7 +21,7 @@ import { createDoc, edits, type Fragment, type Run } from '@cella/org-body/model
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-editor-shots'
+const shots = process.env.SHOTS ?? '.data/shots/editor'
 const camille = 'camille@lanterne.example'
 const su = new pg.Client()
 let base = ''

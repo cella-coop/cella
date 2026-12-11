@@ -23,7 +23,7 @@ import pg from 'pg'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, chosen, review } from './controls.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-organization-shots'
+const shots = process.env.SHOTS ?? '.data/shots/organization'
 const camille = 'camille@lanterne.example'
 const montreuil = '14 rue des Graviers, 93100 Montreuil, France'
 

@@ -32,7 +32,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { addFilter, filterButton, filterFields } from './controls.ts'
 
 const julien = 'julien@lanterne.example'
-const shots = process.env.SHOTS ?? '/tmp/cella-filter-shots'
+const shots = process.env.SHOTS ?? '.data/shots/filter'
 const app = new pg.Client({ user: 'cella_app' })
 
 before(async () => {

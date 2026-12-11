@@ -23,7 +23,7 @@ import type { Page } from 'playwright-core'
 import { menu } from '@cella/org-ui/models'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-menu-shots'
+const shots = process.env.SHOTS ?? '.data/shots/menu'
 
 const entries: menu.Entry[] = [{ label: 'Rename' }, { label: 'Icon', items: [] }, { label: 'Pin to sidebar' }, menu.rule, { label: 'Move', disabled: 'You hold no power to move it' }, { label: 'Delete', danger: true }]
 

@@ -18,7 +18,7 @@ import type { Page } from 'playwright-core'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
 const julien = 'julien@lanterne.example'
-const shots = process.env.SHOTS ?? '/tmp/cella-fields-shots'
+const shots = process.env.SHOTS ?? '.data/shots/fields'
 
 const panel = (page: Page) => page.locator('section.card', { has: page.getByRole('heading', { name: 'View', exact: true }) })
 

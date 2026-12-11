@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs'
 import type { Route } from 'playwright-core'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-jump-shots'
+const shots = process.env.SHOTS ?? '.data/shots/jump'
 const camille = 'camille@lanterne.example'
 
 eachBrowser((name, launch) => {

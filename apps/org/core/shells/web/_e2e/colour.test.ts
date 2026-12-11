@@ -24,7 +24,7 @@ import { eachBrowser, serve, signIn } from './browser.ts'
 import { choose, chosen } from './controls.ts'
 
 const camille = 'camille@lanterne.example'
-const shots = process.env.SHOTS ?? '/tmp/cella-colour-shots'
+const shots = process.env.SHOTS ?? '.data/shots/colour'
 const app = new pg.Client({ user: 'cella_app' })
 
 before(async () => {

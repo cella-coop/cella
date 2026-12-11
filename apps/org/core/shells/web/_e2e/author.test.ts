@@ -26,7 +26,7 @@ let app: pg.Client
 const at = (name: string) => `${name}@lanterne.example`
 const camille = at('camille')
 const julien = at('julien')
-const shots = process.env.SHOTS ?? '/tmp/cella-author-shots'
+const shots = process.env.SHOTS ?? '.data/shots/author'
 
 const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
 const proposal = (title: string, author?: string): Propose => ({

@@ -446,8 +446,14 @@ its public models and its api.**
 - *proposed* (`feat-check`): every domain event carries a version, and
   every version ever written is frozen. A public one adds only that
   other slices may depend on its latest shape.
-- *proposed* (the registry): a feat with entries in the log cannot be
-  left out of the build, only retired.
+- *enforced* (`cella migrate`; `installs.test.mjs`): a feat with
+  entries in the log cannot be left out of the build, only retired.
+  `cella migrate` refuses a database whose log, `cella.log`, holds an
+  entry of an op of a feat `core/feats/circle/built.json` lacks, a
+  graft's op counting for each feat it joins, installed, `builtin` or
+  retired alike, naming each feat and how many entries name it, so a
+  coop that retired a feat keeps it in its `app.toml` and its log
+  still replays.
 - *proposed* (`cella test`): conformance replays a fixture log through
   every upcaster chain.
 - *enforced* (`circle.enabling` at run time; `cella test e2e

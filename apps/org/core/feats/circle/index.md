@@ -594,6 +594,11 @@ beside this doc; `cella migrate` refuses a database that installed a
 feat the list lacks, naming each, so a coop is served only by a build
 carrying every feat it installed, retired or not ([IV.
 Composition](../../../../../_corpus/doc/architecture.md#iv-composition)).
+It refuses too a database whose log holds an entry of an op of a feat
+the list lacks, a graft's counting for each feat it joins, naming each
+feat and how many entries name it: a feat with entries in the log is
+never left out of the build, only retired, so its log still replays
+([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)).
 
 An install names feats and categories, separated by commas,
 `circle.named(names)` reading them into feats: a name is a feat of the

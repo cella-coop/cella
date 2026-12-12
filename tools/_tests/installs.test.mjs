@@ -3,7 +3,12 @@
 // `app.toml` into `core/feats/circle/built.json`: a build with no list is
 // refused, and so is one lacking a feat the database installed, naming
 // each, the run rolled back; a build carrying every one, and more,
-// passes (architecture.md, "IV. Composition"). It runs on the dev
+// passes (architecture.md, "IV. Composition"); and it holds the feats
+// the log holds entries of, `cella.log`, to the same list, a graft's op
+// counting for each feat it joins and core's never asked of it: a log
+// holding an entry of a feat the build lacks, retired or not, is
+// refused, naming each feat and how many entries name it, and the same
+// build carrying them passes (architecture.md, "V. Evolution"). It runs on the dev
 // cluster, by the PG* variables `cella test tools` sets, in a database of
 // its own, over a tree of core alone, the migrate tool copied into it.
 
@@ -54,6 +59,12 @@ before(async () => {
 
 CREATE TABLE circle.installed_feat (feat text PRIMARY KEY);
 INSERT INTO circle.installed_feat VALUES ('project'), ('report'), ('returns');\n`)
+  // The log, its entries' ops each naming its slice first.
+  write(join(core, '002-log.sql'), `CREATE SCHEMA cella;
+
+CREATE TABLE cella.log (n bigint PRIMARY KEY, op text NOT NULL);
+INSERT INTO cella.log VALUES (1, 'circle:circle:found'), (2, 'project:project:open');\n`)
+  mkdirSync(join(tree, 'apps/org/core/feats/circle'), { recursive: true })
 })
 
 after(async () => {
@@ -96,4 +107,24 @@ test('a database already migrated, with no migration left to run, is still refus
   assert.match(run.stderr, /this database installed ballot, which the build does not carry: build it from an app\.toml naming it, `cella registry`/)
   built(['ballot', 'motion', 'project', 'report', 'returns', 'task'])
   assert.equal(migrate().status, 0)
+})
+
+test('a log holding entries of a feat the build does not carry, retired or not, is refused, naming each and how many entries name it', async () => {
+  // A coop recorded tasks and assigned one, then retired task by motion,
+  // its row kept with its day, and left it out of its app.toml.
+  await query(`INSERT INTO cella.log VALUES (3, 'task:task:create'), (4, 'task:task:move'), (5, 'membership-task:task:assign')`)
+  built(['ballot', 'motion', 'project', 'report', 'returns'])
+  const run = migrate()
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /this database's log holds entries of membership \(1 entry\) and task \(3 entries\), which the build does not carry: a feat with entries in the log is only retired, never left out; build it from an app\.toml naming them, `cella registry`/)
+  assert.doesNotMatch(run.stderr, /circle/, "core's ops are never asked of the list")
+  built(['ballot', 'membership', 'motion', 'project', 'report', 'returns'])
+  assert.match(migrate().stderr, /this database's log holds entries of task \(3 entries\), which the build does not carry: a feat with entries in the log is only retired, never left out; build it from an app\.toml naming it, `cella registry`/)
+})
+
+test('the same build carrying every feat the log names passes', async () => {
+  built(['ballot', 'membership', 'motion', 'project', 'report', 'returns', 'task'])
+  const run = migrate()
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual((await query('SELECT count(*)::int AS n FROM cella.log'))[0].n, 5)
 })

@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 # Enforcement
@@ -94,6 +94,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | No foreign key crosses a feat, and every table names its owning circle or is a registry | [SQL](architecture.md#sql) | sc | `T/powers.test.mjs`: every table names its owning circle, and one holding a foreign key into another feat's is refused |
 | An amount sits on a table that carries its currency or reaches one by a foreign key | [money](architecture.md#money) | sc | `T/powers.test.mjs`: a document carrying its currency, its lines and payments reaching it, passes; a table of amounts carrying none and reaching none is refused by file and line, a core feat's too |
 | Writes stay home, in SQL and in TypeScript | [writes stay home](architecture.md#writes-stay-home) | sc and wr; SQL built at run time and an unqualified target are review's, as that section says | `T/writes.test.mjs` |
+| Only `transaction` writes journal lines | [I. Sealing](architecture.md#i-sealing), [posting](architecture.md#posting) | sc and wr, as writes stay home | `T/writes.test.mjs`: a graft's SQL inserting into `transaction.line`, its function updating `transaction.entry` and its trigger on `transaction.journal`, and a graft's TypeScript inserting into `transaction.line`, refused; transaction's own writes and a graft's call of `transaction.register_line_check` pass |
 | A table's rows are read through forced row-level policies of the known patterns, and a share is declared | [reading](architecture.md#reading) | sc; migrate's `circle.unsecured` | `T/reads.test.mjs`; a share's why, the powers a feat names in `cella.reading`, what a graft's `cella.reach` opens, that its `keys` answer what its `fn` does, and a server reading past the port are review's, as that section says |
 | A definer function or an owner-rights view is declared and sums or filters | [reading](architecture.md#reading) | sc | `T/definers.test.mjs`; `T/views.test.mjs` |
 | A definer function that declares its audience, `audience: …`, revokes EXECUTE from PUBLIC and grants it to `cella_app`, and to whatever else calls it | [ownership](../../AGENTS.md#ownership) | sc (`executes`), in a slice's SQL and a node's core's | `T/definers.test.mjs`: a declared function any login may call; one the app may not call; a grant back to PUBLIC, a revoke from the app and a drop each undo it; one made definer by ALTER; two overloads an array argument alone tells apart, one revoked and granted leaving the other open; a drop naming no arguments takes the sole overload with arguments' privileges, or is refused as ambiguous |
@@ -162,7 +163,6 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | A feat's sockets and plugs name only core's types and its own | [I. Sealing](architecture.md#i-sealing), [plugins](architecture.md#plugins) | proposed | fc |
 | Core is always installed, and its feats cannot be retired | [I. Sealing](architecture.md#i-sealing) | accepted | no tool yet |
 | A refusal is its rule's reason and fix, the same words in the preview and from the notary | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
-| Only `transaction` writes journal lines | [I. Sealing](architecture.md#i-sealing), [posting](architecture.md#posting) | proposed | wr |
 | An amount reaches a currency: no `cella.amount` on a table that reaches none | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A support mandate is time-limited and revocable | [I. Sealing](architecture.md#i-sealing) | proposed | the notary |
 | Every agent has an operator: a person, a role or a circle | [I. Sealing](architecture.md#i-sealing), [agents](architecture.md#agents) | proposed | the registry |

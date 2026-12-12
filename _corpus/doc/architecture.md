@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 # Architecture
@@ -237,7 +237,14 @@ Only a slice's own commands write its data, each through the notary.**
   Linked from too ([references](#references)).
 - *proposed* (the notary): a support mandate is time-limited and
   revocable.
-- *proposed* (`writes`): only `transaction` writes journal lines.
+- *enforced* (`writes`, `sql-check`): only `transaction` writes journal
+  lines. Writes stay home refuses every other slice's insert, update,
+  delete or trigger on `transaction.entry`, `transaction.line` or
+  `transaction.journal`, in its SQL and in its TypeScript; a slice that
+  posts to the books calls transaction's published write, `record`, as
+  `bill-transaction` and `invoice-transaction` do, and registers a line
+  check by `transaction.register_line_check`
+  ([writes stay home](#writes-stay-home), [posting](#posting)).
 - *convention*: something enters core only if every feat needs it, it
   is infrastructure rather than a domain, or it is a generic socket
   every record gets. Anything else stays a feat.

@@ -95,7 +95,9 @@ Only a slice's own commands write its data, each through the notary.**
   test, but those `tools/guards.mjs` lists pending, a list that only
   shrinks; a rule or guard marked `sqlOnly` or `tsOnly` is listed
   ([conformance](_corpus/doc/architecture.md#conformance)).
-- *proposed* (`writes`): only `transaction` writes journal lines.
+- *enforced* (`writes`, `sql-check`): **only `transaction` writes
+  journal lines.** Writes stay home refuses any other slice's write of
+  its tables; a slice posts by calling transaction's published write.
 - *proposed* (the registry; the notary): every agent has an operator, a
   person, a role or a circle; a human-only command refuses an agent,
   with a reason; a support mandate is time-limited and revocable

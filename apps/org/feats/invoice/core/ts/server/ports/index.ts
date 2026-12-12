@@ -1,5 +1,12 @@
 import type { Db } from '@cella/org-db'
-import type { Issue, Issued, Paid, Payment } from '../../shared/models/invoice.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
+import type { Issue, Paid, Payment, Seller } from '../../shared/models/invoice.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
 
 // A line as an invoice was issued with it, priced: each quantity and VAT
 // rate as its text, since a payload holds no float, its amounts in minor
@@ -13,35 +20,61 @@ export interface Priced {
   vat_rate: string
 }
 
-// What an issue made beyond its number and amounts: its due day, filled in
-// where the request named none, the seller as the coop's particulars named
-// it then, and its lines as priced.
-export interface Made {
+// What an issue needs before evolve makes it: its number, spent from its
+// series, as its id and in itself, and the number its series issues next;
+// its circle, the root's, and its currency, the coop's base; its due day,
+// filled in where the request named none; the seller as the coop's
+// particulars name it then; its lines as priced and the amounts they come
+// to, in minor units.
+export interface Claim {
+  invoice: string
+  number: number
+  next: number
+  circle: string
+  currency: string
   due: string
-  seller: unknown
+  seller: Seller
+  net: number
+  vat: number | null
+  total: number
   priced: Priced[]
+}
+
+// An invoice's version: an invoice has no status, so the days it was
+// loaded sent and voided on, the two columns a send or a void changes.
+export type Version = Pick<Evolved, 'sent' | 'voided'>
+
+// What an issue inserts beside what evolve holds: the name and address
+// billed, whose commitments the log keeps, and its lines as priced. A
+// void's reason, the same.
+export interface Words {
+  bill_to?: string
+  bill_address?: string | null
+  priced?: Priced[]
+  reason?: string
 }
 
 // What invoice's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/invoices.ts`, implements it.
 export interface Invoices {
-  // Spends the series' next number and issues the invoice and its lines
-  // on the verdict date, its amounts computed from its lines, and returns
-  // it as its entry keeps it, its figures in cents, with what it made.
-  issue(input: Issue): Promise<{ issued: Issued; made: Made }>
-  // Marks an invoice sent on the verdict date, keeping the first date, and
-  // returns the day it was sent, or null where it is voided.
-  send(invoice: string): Promise<string | null>
+  // Spends the series' next number, prices an issue from its lines and
+  // names its seller, circle and currency, with who writes and the
+  // verdict date.
+  claim(input: Issue): Promise<{ claim: Claim; by: By }>
+  // Reads an invoice as evolve holds it, its personal values unread, and
+  // its owning circle, with who writes and the verdict date; the invoice
+  // null where there is none.
+  load(invoice: string): Promise<{ invoice: Evolved | null; circle: string | null; by: By }>
+  // Writes the invoice evolve left: an issue, `from` null, inserted in
+  // `circle` with its lines as priced; a send or a void only where the
+  // invoice is still in `from`, the version it was loaded in. False where
+  // it changed no row.
+  append(next: Evolved, from: Version | null, words: Words, circle?: string): Promise<boolean>
   // Records a payment against an invoice with a receipt, and returns it
-  // with the invoice's currency and its receipt; a bank reference already
-  // recorded for the invoice merges, and has no receipt of its own.
-  receive(input: Payment): Promise<{ paid: Paid; currency: string | null; receipt: number | null }>
-  // Voids an invoice on the verdict date for the reason given, and returns
-  // the day, empty where there is no such invoice.
-  void(invoice: string, reason: string): Promise<string>
-  // The owning circle of an invoice, null where there is no such invoice.
-  circle(invoice: string): Promise<string | null>
+  // with its receipt; a bank reference already recorded for the invoice
+  // merges, and has no receipt of its own.
+  receive(input: Payment): Promise<{ paid: Paid; receipt: number | null }>
   // Locks an invoice's row and returns the hash of its saved body, empty
   // for none.
   lock(invoice: string): Promise<string>

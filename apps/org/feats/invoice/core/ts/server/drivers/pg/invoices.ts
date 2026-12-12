@@ -1,66 +1,119 @@
 import { whole, type Db } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
-import type { Invoices, Open, Priced } from '../../ports/index.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { By, Claim, Invoices, Open } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// An invoice's columns as evolve holds them, its amounts' minor units as
+// text, read whole, and whether a personal value stands, but its value;
+// and its owning circle.
+const columns = `i.circle, i.id, i.series, i.number, to_char(i.issued, 'YYYY-MM-DD') AS issued,
+  to_char(i.due, 'YYYY-MM-DD') AS due, i.seller, i.label, i.currency,
+  cella.minor(i.net)::text AS net, cella.minor(i.vat)::text AS vat, cella.minor(i.total)::text AS total,
+  to_char(i.sent, 'YYYY-MM-DD') AS sent, to_char(i.voided, 'YYYY-MM-DD') AS voided,
+  i.bill_address IS NOT NULL AS addressed, i.reason IS NOT NULL AS reasoned`
+
+type Figures<T> = Omit<T, 'net' | 'vat' | 'total'> & { net: string; vat: string | null; total: string }
+const figures = <T extends { net: number; vat: number | null; total: number }>(r: Figures<T>): T =>
+  ({ ...r, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total) }) as T
+
+type Loaded = Figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>> & { circle: string; addressed: boolean; reasoned: boolean }
+
+// A personal value evolve holds as its commitment, unread: the append
+// writes only what the command names.
+const unread = { commitment: null, n: 0 }
 
 // The Invoices port over `invoice.invoice`, `invoice.line` and
 // `invoice.payment`, on a write's transaction.
 export const postgres: Open = (tx: Db): Invoices => ({
-  // Spends the series' next number (`invoice.spend`) and issues the
-  // invoice and its lines in one statement, on the verdict date, its
-  // amounts computed in SQL from its lines by the VAT core library's
-  // `priced`, as a bill's are, and the seller kept as the coop's
-  // particulars name it then (`invoice.seller`).
-  async issue(input) {
-    const { rows } = await tx.query<{ id: string; issued: string; currency: string; net: string; vat: string | null; total: string; due: string; seller: unknown; priced: Priced[] }>(
-      `WITH spent AS (SELECT invoice.spend($1) AS number),
-       lines AS (${priced('$5')}),
-       sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines),
-       made AS (
-         INSERT INTO invoice.invoice (id, series, number, issued, due, bill_to, bill_address, label, net, vat, total)
-         SELECT invoice.number_id($1, spent.number), $1, spent.number, cella.verdict_date(),
-                coalesce($4::date, cella.verdict_date() + 30), $2, $6, $3,
-                cella.amount(sums.net), CASE WHEN sums.vat > 0 THEN cella.amount(sums.vat) END,
-                cella.amount(sums.net + sums.vat)
-         FROM spent, sums
-         RETURNING id, issued, due, seller, currency, net, vat, total
-       ),
-       lined AS (
-         INSERT INTO invoice.line (invoice, n, description, quantity, unit_price, amount, vat_rate)
-         SELECT made.id, lines.n, lines.description, lines.quantity, cella.amount(lines.unit_price),
-                cella.amount(lines.amount), lines.vat_rate
-         FROM made, lines
-         RETURNING n, description, quantity, unit_price, amount, vat_rate
-       )
-       SELECT id, to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due, seller, currency,
-              cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
-              (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
-                 'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
-               FROM lined l) AS priced
-       FROM made`,
-      [input.series, input.bill_to, input.label, input.due ?? null, JSON.stringify(input.lines), input.bill_address],
+  // Spends the series' next number (`invoice.spend`), then prices the
+  // lines by the VAT core library's `priced`, as a bill's are, each
+  // quantity and VAT rate as its column holds it, and names the seller as
+  // the coop's particulars name it then (`invoice.seller`) and the number
+  // its series issues next, read once the number is spent.
+  async claim(input) {
+    const spent = await tx.query<{ number: number }>('SELECT invoice.spend($1) AS number', [input.series])
+    const { number } = spent.rows[0]
+    const { rows } = await tx.query<Figures<Omit<Claim, 'number'>> & By>(
+      `WITH lines AS (${priced('$3')}),
+       sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines)
+       SELECT invoice.number_id($1, $2) AS invoice, (SELECT s.next FROM invoice.series s WHERE s.name = $1) AS next,
+              circle.assembly() AS circle, cella.base() AS currency,
+              to_char(coalesce($4::date, cella.verdict_date() + 30), 'YYYY-MM-DD') AS due, invoice.seller() AS seller,
+              sums.net::text AS net, (CASE WHEN sums.vat > 0 THEN sums.vat END)::text AS vat, (sums.net + sums.vat)::text AS total,
+              (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description,
+                 'quantity', l.quantity::numeric(12, 3)::text, 'unit_price', l.unit_price, 'amount', l.amount,
+                 'vat_rate', l.vat_rate::numeric(5, 2)::text) ORDER BY l.n) FROM lines l) AS priced,
+              ${by}
+       FROM sums`,
+      [input.series, number, JSON.stringify(input.lines), input.due ?? null],
     )
-    const r = rows[0]
+    const { actor, today, ...claim } = rows[0]
+    return { claim: { ...figures<Omit<Claim, 'number'>>(claim), number }, by: { actor, today } }
+  },
+
+  async load(invoice) {
+    const { rows } = await tx.query<{ i: Loaded | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM invoice.invoice i WHERE i.id = $1) r) AS i, ${by}`,
+      [invoice],
+    )
+    const { i, actor, today } = rows[0]
+    if (!i) {
+      return { invoice: null, circle: null, by: { actor, today } }
+    }
+    const { circle, addressed, reasoned, ...held } = i
     return {
-      issued: { invoice: r.id, issued: r.issued, currency: r.currency, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total) },
-      made: { due: r.due, seller: r.seller, priced: r.priced },
+      invoice: { ...figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>>(held), bill_to: unread, bill_address: addressed ? unread : null, reason: reasoned ? unread : null },
+      circle,
+      by: { actor, today },
     }
   },
 
-  async send(invoice) {
-    const { rows } = await tx.query<{ sent: string }>(
-      `UPDATE invoice.invoice SET sent = coalesce(sent, cella.verdict_date())
-       WHERE id = $1 AND voided IS NULL
-       RETURNING to_char(sent, 'YYYY-MM-DD') AS sent`,
-      [invoice],
-    )
-    return rows[0]?.sent ?? null
+  // An issue's invoice and lines in one statement; a send dates it sent
+  // and a void voids it, each setting only its own columns, since
+  // `invoice.voided_once` fires by the columns an update sets, and each
+  // only where the invoice is still sent and voided as it was loaded.
+  async append(next, from, words, circle) {
+    if (from === null) {
+      const { rows } = await tx.query(
+        `WITH made AS (
+           INSERT INTO invoice.invoice (circle, id, series, number, issued, due, bill_to, bill_address, seller, label, currency, net, vat, total)
+           VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9::jsonb, $10, $11, cella.amount($12::bigint), cella.amount($13::bigint),
+                   cella.amount($14::bigint))
+           RETURNING id, circle
+         ),
+         lined AS (
+           INSERT INTO invoice.line (invoice, circle, n, description, quantity, unit_price, amount, vat_rate)
+           SELECT made.id, made.circle, l.n, l.description, l.quantity::numeric, cella.amount(l.unit_price), cella.amount(l.amount), l.vat_rate::numeric
+           FROM made, jsonb_to_recordset($15::jsonb) AS l (n integer, description text, quantity text, unit_price bigint, amount bigint, vat_rate text)
+         )
+         SELECT id FROM made`,
+        [circle, next.id, next.series, next.number, next.issued, next.due, words.bill_to, words.bill_address ?? null, JSON.stringify(next.seller),
+          next.label, next.currency, next.net, next.vat, next.total, JSON.stringify(words.priced ?? [])],
+      )
+      return rows.length === 1
+    }
+    const version = `id = $1 AND sent IS NOT DISTINCT FROM $2::date AND voided IS NOT DISTINCT FROM $3::date`
+    if (next.voided !== from.voided) {
+      const { rowCount } = await tx.query(`UPDATE invoice.invoice SET voided = $4::date, reason = $5 WHERE ${version}`, [
+        next.id, from.sent, from.voided, next.voided, words.reason,
+      ])
+      return rowCount === 1
+    }
+    if (next.sent !== from.sent) {
+      const { rowCount } = await tx.query(`UPDATE invoice.invoice SET sent = $4::date WHERE ${version}`, [next.id, from.sent, from.voided, next.sent])
+      return rowCount === 1
+    }
+    return true
   },
 
-  // The invoice's currency, then the payment with a receipt
-  // (`cella.receipt`); a reference already recorded inserts nothing, and is
-  // read as recorded before.
+  // The payment with a receipt (`cella.receipt`); a reference already
+  // recorded inserts nothing, and is read as recorded before.
   async receive(input) {
-    const currency = (await tx.query<{ currency: string }>('SELECT currency FROM invoice.invoice WHERE id = $1', [input.invoice])).rows[0]?.currency ?? null
     const fresh = await tx.query<{ id: string; receipt: string }>(
       `INSERT INTO invoice.payment (invoice, receipt, at, amount, method, reference)
        VALUES ($1, cella.receipt(), $2, cella.amount($3), $4, $5)
@@ -71,7 +124,6 @@ export const postgres: Open = (tx: Db): Invoices => ({
     if (fresh.rows.length) {
       return {
         paid: { invoice: input.invoice, payment: Number(fresh.rows[0].id), at: input.at, merged: false },
-        currency,
         receipt: Number(fresh.rows[0].receipt),
       }
     }
@@ -79,22 +131,7 @@ export const postgres: Open = (tx: Db): Invoices => ({
       `SELECT id, to_char(at, 'YYYY-MM-DD') AS at FROM invoice.payment WHERE invoice = $1 AND reference = $2`,
       [input.invoice, input.reference],
     )
-    return { paid: { invoice: input.invoice, payment: Number(rows[0].id), at: rows[0].at, merged: true }, currency, receipt: null }
-  },
-
-  async void(invoice, reason) {
-    const { rows } = await tx.query<{ voided: string }>(
-      `UPDATE invoice.invoice SET voided = cella.verdict_date(), reason = $2
-       WHERE id = $1
-       RETURNING to_char(voided, 'YYYY-MM-DD') AS voided`,
-      [invoice, reason],
-    )
-    return rows[0]?.voided ?? ''
-  },
-
-  async circle(invoice) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM invoice.invoice WHERE id = $1', [invoice])
-    return rows[0]?.circle ?? null
+    return { paid: { invoice: input.invoice, payment: Number(rows[0].id), at: rows[0].at, merged: true }, receipt: null }
   },
 
   async lock(invoice) {

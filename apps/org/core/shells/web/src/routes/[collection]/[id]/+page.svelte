@@ -9,7 +9,7 @@
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
   import { embeddable, embedded } from '#lib/remote/embed.remote.ts'
   import { caret, here as arrive, point } from '#lib/remote/presence.remote.ts'
-  import { collection, columns, embedPlugs, extensions } from '#lib/slices.ts'
+  import { collection, columns, embedPlugs, extensions, owner, readOnly } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
   const name = $derived(here.params.collection ?? '')
@@ -147,9 +147,13 @@
       ...(page?.details ?? []).map((block) => ({ block, data: item })),
       ...added.flatMap((a) => (a.page.details ?? []).map((block) => ({ block: block as Block, data: a.data }))),
     ]
+    // Its writes: the owner's actions, then each extension's, but those of
+    // a slice built read-only, joining a feat the coop retired, so a
+    // retired feat's record draws none.
+    const writable = (slice: string | undefined) => !readOnly(slice, data.retired)
     const writes = [
-      ...(page?.actions ? [{ block: page.actions, data: item }] : []),
-      ...added.flatMap((a) => (a.page.actions ? [{ block: a.page.actions as Block, data: a.data }] : [])),
+      ...(page?.actions && writable(owner(data.name)) ? [{ block: page.actions, data: item }] : []),
+      ...added.flatMap((a) => (a.page.actions && writable(a.slice) ? [{ block: a.page.actions as Block, data: a.data }] : [])),
     ]
     // Its slices' properties, then when and by whom it was created and last
     // updated, as the log has it, but what they already name; a page too

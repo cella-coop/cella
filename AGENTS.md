@@ -415,9 +415,14 @@ its public models and its api.**
 **A module is retired, never erased; the log keeps replaying its
 entries.**
 
+- *enforced* (`circle.enabling` at run time; `cella test e2e
+  retired`): a retired module's commands are refused, a graft's that
+  retired with it too, saying that a motion reinstating it would allow
+  them; its queries and pages stay readable, drawn with no create or
+  action form
+  ([features](apps/org/core/feats/circle/index.md#features)).
 - *accepted*: retiring is refused while a hard requirement depends on
-  it; folds are versioned per release; a retired module's queries stay
-  readable and its commands are refused; it may be reinstated by motion.
+  it; folds are versioned per release.
 
 ### Beyond the axioms
 

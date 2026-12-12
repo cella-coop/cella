@@ -4,7 +4,7 @@ import { anchor, declared, fields, grouping, itemised, items as known, LANE, lim
 import { named } from '@cella/org-log/api'
 import type { Named } from '@cella/org-body/models'
 import { people, person } from '@cella/org-person/api'
-import { assembly } from '@cella/org-circle/api'
+import { assembly, retired } from '@cella/org-circle/api'
 import { circled, lensed, lensing } from '#lib/server/lens.ts'
 import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
@@ -176,6 +176,9 @@ export const collection = {
       // the write's name: every circle the rows drawn name, judged in one
       // read, which their menus read.
       refused: who.actor ? await refusals(db, name, [...new Set(rows.map(circleOf))]) : {},
+      // The feats the coop retired: the page draws no form of a slice
+      // joining one, which is built read-only.
+      retired: await retired(db),
     }
   },
 }
@@ -263,12 +266,14 @@ export const item = {
     if (!m || !one) {
       throw new Missing(`There is no collection ${name} with pages`)
     }
-    const [found, added, stamped, day] = await Promise.all([
+    const [found, added, stamped, day, gone] = await Promise.all([
       borrow((db) => one(db, id, new URLSearchParams(search))),
       Promise.all(m.extensions.filter((e) => e.extension.item).map((e) => borrow(async (db) => [e.slice.name, await e.extension.item?.(db, id, who.actor)] as const))),
       borrow((db) => made(db, [id])),
       // The scope's day, which a write the page predicts is dated by.
       borrow((db) => today(db)),
+      // The feats the coop retired, whose slices the page draws read-only.
+      borrow((db) => retired(db)),
     ])
     if (!found) {
       throw new Missing(`${name} has no ${id}`)
@@ -295,6 +300,9 @@ export const item = {
       jumps: jumped,
       linking: linked,
       embedded: embeds,
+      // The feats the coop retired: the page draws no form of a slice
+      // joining one, which is built read-only.
+      retired: gone,
     }
   },
 }

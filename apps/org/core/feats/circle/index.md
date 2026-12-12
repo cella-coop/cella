@@ -652,8 +652,10 @@ name that `was` holds, its `grafts` those joining them, and the coop's
 installed now `was` without `feats`; it folds by `circle.fold_retire`,
 which keeps each feat's row with the entry's day, so a log holding a
 retire folds to the installs its live write left, which `cella test e2e
-founding` holds on a fresh scope. A retired feat is
-reinstated by an install naming it, which clears its day.
+founding` holds on a fresh scope. A retired feat is built read-only,
+its commands refused and its pages still answering
+([features](#features)), and is reinstated by an install naming it,
+which clears its day.
 Membership-motion registers the action and judges it as it judges an
 install, at the proposal and again as it is written
 (`membership_motion.retire_asks`, `membership_motion.retires`), which
@@ -882,6 +884,26 @@ with project disabled in Web, a project of Web's is refused as
 `project is not enabled in web, which enables contact, document,
 expense, file, invoice, meeting, proposal, task, timesheet: enabling
 project in web (enable-feature, arrange-features) would allow it`.
+
+A **retired** feat is built read-only ([installing](#installing)): the
+same guard refuses every op of a feat it concerns that the coop retired
+(`circle.retired()`), before it judges what the circle enables, in
+every circle and whether or not the write names one, so a graft that
+retired with the feat is refused too, naming it. Refused, it names the
+feat and, as what would fix it, a motion reinstating it: with task
+retired, a task's move, or its assignment, membership-task's, is
+refused as `task is retired: a motion reinstating task (install-feat,
+install-feats) would allow it`. A reaction of a retired slice is
+refused the same way, so it is forgone as any refused effect is, and
+its cause stands unless it requires it. Its evolve and its folds stay,
+so the log replays its entries, and its rows read as before: its
+collections, its pages and its queries still answer. The shell's
+collection and item reads name the feats retired (`retired`, circle's
+api), and the pages draw no form of a slice joining one: a retired
+feat's collection offers no New and moves no card, its record's page
+draws no action, its threads still read, and a graft retired with it
+adds none to a live feat's page. Core's own writes and the motion feat's are
+never refused by it, as none of them can be retired.
 
 The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads

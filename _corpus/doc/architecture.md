@@ -450,9 +450,16 @@ its public models and its api.**
   left out of the build, only retired.
 - *proposed* (`cella test`): conformance replays a fixture log through
   every upcaster chain.
-- *accepted* (no tool yet): a feat is available, installed or retired,
-  never erased. Retired, it is built read-only: its evolve and
-  upcasters kept, its commands refused, its queries answering.
+- *enforced* (`circle.enabling` at run time; `cella test e2e
+  retired`): a feat is available, installed or retired, never erased.
+  Retired, it is built read-only: its evolve and upcasters kept, its
+  commands refused, its queries answering. Core's guard on every op a
+  feat or a graft registers a power for refuses an op of a retired
+  feat, or of a graft that retired with it, naming the feat and, as
+  its fix, a motion reinstating it, so a reaction of it is forgone as
+  any refused effect is; its collections and pages still answer, drawn
+  with no create or action form
+  ([features](../../apps/org/core/feats/circle/index.md#features)).
 - *enforced* (`circle.retire_flaw`, `circle.retires` at run time;
   `cella test e2e install`): retiring a feat retires the joints that
   need it; a feat others require stays installed until they go. A
@@ -2365,7 +2372,6 @@ The checks labelled *no tool yet* above, and what could hold each:
 
 | Check | Could be held by |
 |---|---|
-| Available, installed, retired; retired, built read-only ([V. Evolution](#v-evolution)) | the registry |
 | A feat adds a socket only when a joint needs it | `feat-check`, warning on a socket nothing fills |
 | Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |

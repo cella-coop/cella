@@ -176,3 +176,10 @@ export async function kept(db: Db, collection: string, inside: string | null): P
   )
   return rows
 }
+
+// The feats the coop retired, in the order of their names: a slice
+// joining one is built read-only, and the shell draws none of its forms.
+export async function retired(db: Db): Promise<string[]> {
+  const { rows } = await db.query<{ feat: string }>('SELECT f AS feat FROM circle.retired() f')
+  return rows.map((r) => r.feat)
+}

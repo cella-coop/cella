@@ -285,8 +285,18 @@ feats.**
   check registry` refuses a registry naming one whose feat `app.toml`
   leaves out, and the shell's registry refuses, as it loads, a plugin
   tying a feat no slice mounts.
-- *proposed* (review; no tool yet): a feat adds a socket only when a
-  plugin or a graft needs it.
+- *enforced* (`feat-check`): a feat adds a socket only when a plugin
+  or a graft fills it. A socket a feat's models declare, `const <name> =
+  socket(…)`, that no plugin of `plugins/` and no graft joining the feat
+  plugs, `plug(<name>, …)`, is refused by name, the check saying to
+  remove it or add the joint that plugs it. A plug counts only where its
+  argument resolves to the module declaring the feat's own socket,
+  through the joint's imports, the export each package names for the
+  subpath imported, and the barrels and re-exports on the way: a local
+  of the joint's own, or another export of the same name, even the
+  feat's, plugs nothing. Field and attachments
+  sockets, which core's stores fill, are held by their own checks
+  ([custom fields](#custom-fields), [attachments](#attachments)).
 - *enforced* (`ui-check`): embeds go through core's embed socket; no
   graft joins the editor to what it embeds ([embeds](#embeds)).
 - *enforced* (`sql-check`, `feat-check`, `writes`): no SQL, commands,
@@ -2474,7 +2484,6 @@ The checks labelled *no tool yet* above, and what could hold each:
 
 | Check | Could be held by |
 |---|---|
-| A feat adds a socket only when a joint needs it | `feat-check`, warning on a socket nothing fills |
 | Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |
 | An agent's log entry names its operator | the notary |

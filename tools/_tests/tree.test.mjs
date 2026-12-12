@@ -619,16 +619,119 @@ test('a plugin depends on its app\'s core, its barrels among it, and imports onl
   assert.equal(errors, '')
 })
 
+// Employment's package as the tree holds it: its models and bindings
+// exported, its models' index re-exporting each of its modules.
+const employed = (models = ['panels']) => ({
+  'apps/org/feats/employment/core/ts/package.json': JSON.stringify({
+    name: '@t/employment',
+    exports: { './models': './src/models/index.ts', './bindings': './src/bindings/index.ts' },
+    dependencies: { '@t/kin': 'workspace:*' },
+  }),
+  'apps/org/feats/employment/core/ts/src/models/index.ts': models.map((m) => `export * from './${m}.ts'\n`).join(''),
+})
+
 test('a feat\'s socket is named for it and typed by core\'s and its own types, and passes', () => {
   const errors = tree({
     deps: { employment: ['kin'] },
     files: {
+      ...employed(),
       'apps/org/feats/employment/core/ts/src/models/panels.ts':
         "import { socket } from '@t/kin'\nimport type { Worker } from './worker.ts'\n// socket('motion', 'x') in a comment is no socket\nexport const panels = socket<{ person: string; data: Record<string, Worker> }>('employment', 'panels')\n",
       'apps/org/feats/employment/core/ts/src/bindings/index.ts': "import { plug } from '@t/kin'\nimport Hours from '../components/Hours.svelte'\nexport { Hours }\n",
+      'apps/org/core/registry/ts/package.json': JSON.stringify({
+        name: '@t/plugin',
+        exports: { './motion-employment/client': './src/motion-employment/client.ts' },
+        dependencies: { '@t/motion': 'workspace:*', '@t/employment': 'workspace:*' },
+      }),
+      'apps/org/core/registry/ts/src/motion-employment/client.ts': "export { panels } from '@t/employment/models'\n",
+      'apps/org/plugins/motion-employment/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels } from '@t/plugin/motion-employment/client'\nimport Votes from './Votes.svelte'\nexport const tie = { name: 'motion-employment', plugs: [plug(panels, Votes)] }\n",
     },
+    plugins: { 'motion-employment': { at: org, deps: ['plugin', 'kin'] } },
   })
   assert.equal(errors, '')
+})
+
+// A socket a feat's models declare, with the joint that fills it or none.
+const panels = (joint = {}) =>
+  tree({
+    deps: { employment: ['kin'] },
+    ...joint,
+    files: { ...employed(), 'apps/org/feats/employment/core/ts/src/models/panels.ts': "import { socket } from '@t/kin'\nexport const panels = socket<{ person: string }>('employment', 'panels')\n", ...joint.files },
+  })
+
+test('a socket no plugin or graft plugs is refused by name', () => {
+  assert.match(panels(), /src\/models\/panels\.ts: declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs; a feat adds a socket only when a joint fills it/)
+})
+
+test('a socket plugged only by a joint of other feats is refused, and one a graft joining it plugs, under another name, passes', () => {
+  const stranger = panels({
+    plugins: { 'motion-party': { at: org, deps: ['plugin', 'kin'] } },
+    files: { 'apps/org/plugins/motion-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nconst panels = {}\nexport const tie = { name: 'motion-party', plugs: [plug(panels, null)] }\n" },
+  })
+  assert.match(stranger, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
+  const grafted = panels({
+    grafts: { 'employment-membership': { at: org, by: 'employment', deps: ['employment', 'membership', 'kin'] } },
+    files: { 'apps/org/grafts/employment-membership/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels as work } from '@t/employment/models'\nexport const plugs = [plug(work, null)]\n" },
+  })
+  assert.doesNotMatch(grafted, /declares the socket/)
+})
+
+test('a socket an employment joint plugs only by a local or an import of the same name from elsewhere is refused, and one through its barrel passes', () => {
+  const plugin = { 'employment-party': { at: org, deps: ['plugin', 'party', 'kin'] } }
+  const own = panels({
+    plugins: plugin,
+    files: { 'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nconst panels = {}\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n" },
+  })
+  assert.match(own, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
+  const elsewhere = panels({
+    plugins: plugin,
+    files: { 'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels } from '@t/party/models'\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n" },
+  })
+  assert.match(elsewhere, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
+  const barrel = panels({
+    plugins: plugin,
+    files: {
+      'apps/org/core/registry/ts/package.json': JSON.stringify({
+        name: '@t/plugin',
+        exports: { './employment-party/client': './src/employment-party/client.ts' },
+        dependencies: { '@t/employment': 'workspace:*', '@t/party': 'workspace:*' },
+      }),
+      'apps/org/core/registry/ts/src/employment-party/client.ts': "export * from '@t/party/bindings'\nexport * from '@t/employment/models'\n",
+      'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { panels as work } from '@t/plugin/employment-party/client'\nexport const tie = { name: 'employment-party', plugs: [plug(work, null)] }\n",
+    },
+  })
+  assert.doesNotMatch(barrel, /declares the socket/)
+})
+
+test('a socket an employment joint plugs only by another export of employment of the same name is refused, and the socket itself, renamed on the way, passes', () => {
+  const plugin = { 'employment-party': { at: org, deps: ['employment', 'party', 'kin'] } }
+  const tie = (spec) => `import { plug } from '@t/kin'\nimport { panels } from '${spec}'\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n`
+  const other = panels({
+    plugins: plugin,
+    files: {
+      'apps/org/feats/employment/core/ts/src/bindings/index.ts': 'export const panels = {}\n',
+      'apps/org/plugins/employment-party/ts/src/app/index.ts': tie('@t/employment/bindings'),
+    },
+  })
+  assert.match(other, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
+  const sibling = panels({
+    plugins: plugin,
+    files: {
+      ...employed(['panels', 'other']),
+      'apps/org/feats/employment/core/ts/src/models/other.ts': 'export const panels = {}\n',
+      'apps/org/feats/employment/core/ts/src/models/index.ts': "export { panels } from './other.ts'\n",
+      'apps/org/plugins/employment-party/ts/src/app/index.ts': tie('@t/employment/models'),
+    },
+  })
+  assert.match(sibling, /declares the socket panels, panels, which no plugin of plugins\/ and no graft joining employment plugs/)
+  const renamed = panels({
+    plugins: plugin,
+    files: {
+      'apps/org/feats/employment/core/ts/src/models/index.ts': "export { panels as hours } from './panels.ts'\n",
+      'apps/org/plugins/employment-party/ts/src/app/index.ts': "import { plug } from '@t/kin'\nimport { hours as panels } from '@t/employment/models'\nexport const tie = { name: 'employment-party', plugs: [plug(panels, null)] }\n",
+    },
+  })
+  assert.doesNotMatch(renamed, /declares the socket/)
 })
 
 test('a feat\'s socket named for another feat is refused', () => {

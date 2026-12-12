@@ -3,21 +3,30 @@ import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { OpenPeriod, PeriodOpened } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
+import { evolved, judged, loaded, perioded } from './books.ts'
 
 const op = 'account:period:open' satisfies keyof typeof actions
 
-// Opens a period, so entries dated in it post; opening one already open
-// changes nothing. Whether it may open, after the latest and with no gap,
-// is `account.opens`'s. The payload names the period's circle, read from it
-// once opened, which the guards read; a period not there once opened is
-// refused, in `account.opens`' words.
+// Opens a period, so entries dated in it post: the books' periods
+// loaded, the month evolved open and judged by `account.opens`' rules,
+// after the latest or before the first with no gap, then inserted;
+// opening one already open changes nothing and appends nothing. The
+// payload names the period's circle, read from it once opened, which the
+// guards read; a period not there once opened is refused, in
+// `account.opens`' words.
 export async function open(input: OpenPeriod, deps: Deps, books: Open): Promise<Outcome<(typeof actions)[typeof op], PeriodOpened>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
       const port = books(tx)
-      await port.open(input.month)
+      const { periods, by } = await port.loadPeriods()
+      const s = loaded({ periods })
+      if (!s.periods.has(input.month)) {
+        const next = evolved(s, op, { month: input.month }, by)
+        judged(op, perioded(next, input.month, by))
+        await port.appendPeriod(next.periods.get(input.month)!, null)
+      }
       const circle = await port.circle('period', input.month)
       if (!circle) {
         throw refusal(`no period ${input.month}`)

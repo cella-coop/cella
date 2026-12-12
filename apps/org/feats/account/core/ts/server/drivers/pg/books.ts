@@ -1,5 +1,12 @@
 import type { Db } from '@cella/org-db'
-import type { Bodied, Books, Open } from '../../ports/index.ts'
+import type { Copied, Kept } from '../../../shared/models/evolve.ts'
+import type { Bodied, Books, By, Held, Open, Rule } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date; no one outside a write, as a test that opens accounts
+// on its own transaction reads it.
+const by = `coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // Each bodied record's statements, keyed on the record: the read of its
 // owning circle, the lock that reads the hash of its saved body, and the
@@ -24,65 +31,86 @@ const bodies: Record<Bodied, { circle: string; lock: string; save: string }> = {
 
 // The Books port over `account.*`, on a write's transaction.
 export const postgres: Open = (tx: Db): Books => ({
-  async open(month) {
-    await tx.query('INSERT INTO account.period (month) VALUES ($1) ON CONFLICT DO NOTHING', [month])
-  },
-
-  async close(month) {
-    const { rows } = await tx.query<{ closed: string }>(
-      `UPDATE account.period SET closed = cella.verdict_date() WHERE month = $1
-       RETURNING to_char(closed, 'YYYY-MM-DD') AS closed`,
-      [month],
+  async loadPeriods() {
+    const { rows } = await tx.query<{ periods: Kept[] } & By>(
+      `SELECT coalesce((SELECT json_agg(r ORDER BY r.month) FROM (
+         SELECT month, to_char(closed, 'YYYY-MM-DD') AS closed FROM account.period) r), '[]') AS periods, ${by}`,
     )
-    return rows[0]?.closed ?? ''
+    const { periods, actor, today } = rows[0]
+    return { periods, by: { actor, today } }
   },
 
-  async adopt(policy) {
-    const made = await tx.query<{ terms: string | null }>('SELECT account.terms_from($1) AS terms', [policy])
-    const terms = made.rows[0]?.terms ?? ''
-    const { rows } = await tx.query<{ adopted: string }>(`SELECT to_char(adopted, 'YYYY-MM-DD') AS adopted FROM account.terms WHERE id = $1`, [terms])
-    return { terms, adopted: rows[0]?.adopted ?? '' }
-  },
-
-  async freeze(holder) {
-    const { rows } = await tx.query<{ code: string }>(
-      'UPDATE account.account SET frozen = true WHERE holder = $1 AND NOT frozen RETURNING code',
-      [holder],
+  // A capital account's label names its holder: the log keeps it as its
+  // commitment, so the load leaves it out.
+  async loadChart(holder) {
+    const { rows } = await tx.query<{ accounts: Held[] } & By>(
+      `SELECT coalesce((SELECT json_agg(r ORDER BY r.code) FROM (
+         SELECT a.code, CASE WHEN a.holder IS NULL THEN a.label END AS label, NULL AS committed, a.kind, a.parent, a.holder,
+                a.frozen, a.cash, a.circle
+         FROM account.account a WHERE $1::text IS NULL OR a.holder = $1) r), '[]') AS accounts, ${by}`,
+      [holder ?? null],
     )
-    return rows.map((r) => r.code)
+    const { accounts, actor, today } = rows[0]
+    return { accounts, by: { actor, today } }
   },
 
-  async circles(holder) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT DISTINCT circle FROM account.account WHERE holder = $1 ORDER BY circle', [holder])
-    return rows.map((r) => r.circle)
-  },
-
-  async chart(code, label) {
-    const { rows } = await tx.query<{ code: string }>(
-      `INSERT INTO account.account (code, label, kind, parent)
-       SELECT $1, $2, account.kind_of($1),
-              (SELECT p.code FROM account.account p WHERE $1 LIKE p.code || '%' AND p.code <> $1 ORDER BY length(p.code) DESC LIMIT 1)
-       WHERE account.kind_of($1) IS NOT NULL AND NOT EXISTS (SELECT FROM account.account a WHERE a.code = $1)
-       RETURNING code`,
-      [code, label],
+  // What the rule would make its terms of, read as `account.terms_from`
+  // reads it: a rule of the register that marks a value of this feat's.
+  async loadRule(policy) {
+    const { rows } = await tx.query<{ terms: Copied | null; rule: Rule | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (
+                 SELECT t.id, t.policy, to_char(t.adopted, 'YYYY-MM-DD') AS adopted FROM account.terms t WHERE t.policy = $1) r) AS terms,
+              (SELECT row_to_json(r) FROM (
+                 SELECT to_char(p.adopted, 'YYYY-MM-DD') AS adopted, c.delay + 12 * (c.repayments - 1) AS span
+                 FROM policy.policy p, account.capital(account.marked_by(p.id)) c
+                 WHERE p.id = $1 AND p.kind = 'rule' AND account.reads(account.marked_by(p.id))) r) AS rule,
+              ${by}`,
+      [policy],
     )
-    return rows.map((r) => r.code)
+    const { terms, rule, actor, today } = rows[0]
+    return { terms, rule, by: { actor, today } }
   },
 
-  async hold(parent, label, holder) {
-    const { rows } = await tx.query<{ code: string }>(
+  async appendPeriod(next, from) {
+    if (from === null) {
+      const { rowCount } = await tx.query('INSERT INTO account.period (month) VALUES ($1) ON CONFLICT DO NOTHING', [next.month])
+      return rowCount === 1
+    }
+    const { rowCount } = await tx.query(
+      'UPDATE account.period SET closed = $2 WHERE month = $1 AND closed IS NOT DISTINCT FROM $3',
+      [next.month, next.closed, from.closed],
+    )
+    return rowCount === 1
+  },
+
+  async appendOpened(accounts) {
+    if (accounts.length === 0) {
+      return 0
+    }
+    const { rowCount } = await tx.query(
       `INSERT INTO account.account (code, label, kind, parent, holder)
-       SELECT p.code || lpad(x.next::text, greatest(2, length(x.next::text)), '0'), $2, p.kind, p.code, $3
-       FROM account.account p
-       CROSS JOIN LATERAL (
-         SELECT coalesce(max(substr(a.code, length(p.code) + 1)::integer), 0) + 1 AS next
-         FROM account.account a WHERE a.parent = p.code AND a.code ~ ('^' || p.code || '[0-9]{2,}$')
-       ) x
-       WHERE p.code = $1
-       RETURNING code`,
-      [parent, label, holder],
+       SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[])
+       ON CONFLICT DO NOTHING`,
+      [accounts.map((a) => a.code), accounts.map((a) => a.label), accounts.map((a) => a.kind), accounts.map((a) => a.parent), accounts.map((a) => a.holder)],
     )
-    return rows[0]?.code ?? null
+    return rowCount ?? 0
+  },
+
+  async appendFrozen(holder, accounts) {
+    if (accounts.length === 0) {
+      return 0
+    }
+    const { rowCount } = await tx.query(
+      `UPDATE account.account a SET frozen = true FROM unnest($2::text[], $3::text[]) AS l(code, circle)
+       WHERE a.code = l.code AND a.holder = $1 AND a.circle = l.circle AND NOT a.frozen`,
+      [holder, accounts.map((a) => a.code), accounts.map((a) => a.circle)],
+    )
+    return rowCount ?? 0
+  },
+
+  async appendTerms(policy) {
+    const { rows } = await tx.query<{ terms: string | null }>('SELECT account.terms_from($1) AS terms', [policy])
+    return rows[0]?.terms ?? ''
   },
 
   async lock(record, key) {

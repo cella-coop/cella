@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -394,40 +394,77 @@ day, and the settled period closed on that same day.
 
 ## Handlers
 
-- `open` (ordered): makes the period's row, or keeps it as it is, its
-  payload naming the period's circle, read from it;
-  `nextPeriod`, a read, names the month after the latest, which the New
-  form offers.
-- `close` (ordered): sets the period's `closed` to the verdict date, its
-  payload naming the period's circle, read from it; a month the books
-  do not hold is refused before, `no period <month>`, as
-  `account.closes` says it. The
-  update takes the period's row, which the graft's trigger reads `FOR
-  SHARE`, so a concurrent post waits for the close or sees it.
-- `adopt` (ordered): copies the rule's values into terms by
-  `account.terms_from`, adopted the day the rule was.
+Each of account's own handlers loads, decides, evolves and appends, as
+expense's do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens. The load reads what the command
+names and the write's verdict date; the command is read as the domain
+event its entry will be, by the actor on the verdict date; account's own
+evolve (`core/ts/shared/models/evolve.ts`) makes the state it leaves,
+and account's rules (`core/ts/shared/models/rules.ts`) judge that state,
+so a write they refuse is refused before anything is written, in the
+rule's words; the append writes what evolve left, its version what the
+load read, so an append over a period or an account another write moved
+since changes no row and is refused. The guards still judge the write as
+the notary settles it, the authority, and the rules marked `sqlOnly` are
+theirs alone. A body's save stays the body's.
+
+- `open` (ordered): loads the books' periods, evolves the month opened
+  and judges them by `account.opens`' rules, the months following one
+  another with no gap; the append inserts the period, and opening one
+  the books hold changes nothing and appends nothing. Its payload names
+  the period's circle, read from it once opened; `nextPeriod`, a read,
+  names the month after the latest, which the New form offers.
+- `close` (ordered): loads the books' periods, evolves the month closed
+  on the verdict date and judges it by `account.closes`' rules; the
+  append sets its `closed` only where it is still open, else `<month>
+  moved on since it was read`. A month the books do not hold is refused
+  at the load, `no period <month>`, as `account.closes` says it, and one
+  closed already, `<month> closed on <day>`, in the trigger's words,
+  before evolve would refuse it. The payload names the period's circle,
+  read from it. The update takes the period's row, which the graft's
+  trigger reads `FOR SHARE`, so a concurrent post waits for the close or
+  sees it.
+- `adopt` (ordered): loads the terms copied from the rule, if any, and
+  what of the rule they copy, the day it was adopted and the months its
+  repayments span, evolves the terms adopted and judges them by
+  `account.adopts`' rules; a rule copied already is refused at the load,
+  `<rule> are copied into terms already`. The append copies the rule's
+  values into the terms by `account.terms_from`, which evolve leaves
+  out, and is refused where it makes other terms than evolve's.
 - `freeze` (ordered), and `freezing`, the same as a write a graft
-  composes: sets `frozen` on every account the holder holds that is not
-  frozen yet, citing the motion; its payload names the accounts and
-  their one circle, read from them (the first where they span several,
-  which `account.freezes` refuses). A holder who holds no account is
-  refused before, `the holder holds no account to freeze`; one whose
-  accounts are all frozen, by `account.freezes`.
-  `freezeOwn` (ordered) is the same freeze as the holder's own,
-  `account:own:freeze`, citing no motion.
+  composes: loads the accounts the holder holds, evolves every one not
+  frozen yet frozen, citing the motion, and judges them by
+  `account.freezes`' rules; the append freezes each only where it is
+  still unfrozen, still the holder's and still in the circle it was
+  loaded in, else `the holder's accounts moved on since they were
+  read`. Its payload names the accounts and their one circle, read from
+  them (the first where they span several, which `account.freezes`
+  refuses). A holder who holds no account is refused before, `the holder
+  holds no account to freeze`; one whose accounts are all frozen, by
+  `account.freezes`. `freezeOwn` (ordered) is the same freeze as the
+  holder's own, `account:own:freeze`, citing no motion.
 - `holding`: the spec that opens, inside a write, a capital account for
-  its holder under `1013`, the next code there, with the label the write
-  gives it; `account-membership-transaction`'s subscription opens one so.
+  its holder under `1013`, the next code there, two digits or more, with
+  the label the write gives it: it loads the chart, evolves the account
+  held, its label a commitment the notary makes as it settles, and
+  appends it only where the chart still lacks its code, else `the chart
+  moved on since it was read`; `account-membership-transaction`'s
+  subscription opens one so.
 - `opening`: the spec that opens, inside a write, the accounts the chart
   lacks, each of its code's kind and under the longest code that begins
-  its own; `account-transaction` carries an entry over with it.
+  its own: it loads the chart once, evolves each account opened and
+  appends those evolve added, each only where the chart still lacks it,
+  else `the chart moved on since it was read`; `account-transaction`
+  carries an entry over with it.
 
 The handlers reach the database only through one port, `Books`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to open a period and close it, make
-terms from a rule, freeze a holder's accounts, open an account the chart
-lacks or a holder's capital account, and lock and save the body of an
+opened on the write's transaction: to load the periods, the chart or a
+holder's accounts, and the terms a rule makes, each with who writes and
+the verdict date; to append a period, the accounts opened, the accounts
+frozen and the terms copied; and to lock and save the body of an
 account, a period or terms. Its pg driver, `core/ts/server/drivers/pg/books.ts`,
 holds their SQL; the api binds each handler to it
 (`core/ts/server/api/writes.ts`), so the shell, the grafts that compose
@@ -448,14 +485,18 @@ only rubrics of its own sheet and a line its side, and the spans are each
 month, quarter and year of the books against the one before.
 `core/ts/_tests/periods.test.ts`: the first month opens alone and each
 next one after the latest, twice changing nothing; a month leaving a gap
-is refused. `core/ts/_tests/numbers.test.ts`: a holder's account is the
+is refused; an append closing a period another write closed since its
+load changes no row. `core/ts/_tests/numbers.test.ts`: a holder's account is the
 next under its parent, two digits or more, so the 100th holder's follows
 the 99th's. `core/ts/_tests/freeze.test.ts`, the freeze judged by
 `account.freezes` alone: a holder with accounts in two circles is
 refused, naming them, nothing frozen; once all are in one, it settles
 naming that circle; a payload naming another is refused; a holder who
 holds no account is refused before, and one whose accounts are frozen
-already, by the guard. The e2e scenario
+already, by the guard; an append over an account another write froze,
+handed to another holder or moved to another circle since its load is
+refused, nothing frozen, as the freeze's write and as the `freezing` a
+graft composes. The e2e scenario
 `returns` opens 2027's first month.
 
 ## Reads

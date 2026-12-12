@@ -9,8 +9,8 @@ import type { BodySave } from '../../shared/models/body.ts'
 // the shell, a graft and a test call them by name and never see the port
 // (architecture.md, "Ports and drivers").
 
-export const recording = (input: Incoming, actor: string) => handlers.recording(input, actor, postgres)
-export const approving = (input: Act, actor: string) => handlers.approving(input, actor, postgres)
+export const recording = (input: Incoming) => handlers.recording(input, postgres)
+export const approving = (input: Act) => handlers.approving(input, postgres)
 export const paying = (input: Act) => handlers.paying(input, postgres)
 
 export const record = (input: Incoming, deps: Deps) => handlers.record(input, deps, postgres)

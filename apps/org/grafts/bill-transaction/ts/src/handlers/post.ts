@@ -50,7 +50,7 @@ function posting(w: Write<Acted>, event: Event): Write<Acted & { entry: string |
 // debited, what is owed the supplier (401) credited. The approver's limit
 // caps its total.
 export async function approve(input: Act, deps: Deps): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(approving(input, deps.actor), 'charge'))
+  return write(deps, posting(approving(input), 'charge'))
 }
 
 // Pays an approved bill: what is owed the supplier settled from the bank,

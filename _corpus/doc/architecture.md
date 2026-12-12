@@ -465,9 +465,9 @@ glossary's](glossary.md#state); the checks that hold them are in
 [Evolution](#v-evolution), each labelled. Today's code calls a command
 an action and runs each one's evolve in SQL, as its fold:
 [actions](#actions) and [folds](#folds) say how the notary holds it now.
-Expense's, task's, project's and timesheet's live writes run their evolve in TypeScript: their
+Expense's, task's, project's, timesheet's and bill's live writes run their evolve in TypeScript: their
 handlers load, decide, evolve and append ([handlers](#handlers)), and
-their folds stay the replay's engine, held equal to that evolve ([replay
+their folds stay the replay's engine, held equal to each evolve ([replay
 equality](#replay-equality)).
 
 ### The pattern
@@ -515,7 +515,7 @@ The same evolve serves every place that needs the next state:
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
 
-Expense's, task's, project's and timesheet's evolves serve the browser and the live write. The
+Expense's, task's, project's, timesheet's and bill's evolves serve the browser and the live write. The
 log's replay still runs their SQL folds, which replay equality holds
 equal to them, until `cella fold` calls a slice's evolve, a later change; no
 offline client is built.
@@ -605,7 +605,7 @@ whether the save merged the body the record held is concurrency.
 
 A guard judges the record as the write leaves it, so a slice's rules
 read that, with the payload and the actor. A slice whose handlers
-evolve before the append, expense's, task's, project's and timesheet's, decides its rules over
+evolve before the append, expense's, task's, project's, timesheet's and bill's, decides its rules over
 the state evolve leaves, before it writes, and the guard judges the same again
 as the notary settles the write.
 
@@ -988,9 +988,15 @@ brings the one it corrected down to the minutes given, makes or keeps
 the first day of a month evolve submitted and approves one it
 approved. An entry's minutes are personal: evolve holds only their
 commitment, and the append takes them beside it.
-Every other slice's
-handlers still write their rows by SQL, its evolve run only by replay
-equality's checks and the browser (L4).
+
+Bill's handlers are built the same way. Its version is the status it
+was loaded in, as an expense's is. A record has no state to load: the
+load prices its lines and reserves its number, circle and currency, and
+the append inserts the bill and its lines; the same supplier's
+reference recorded again loads the bill it merges into, and writes
+nothing new. Every other slice's handlers still write their rows by
+SQL, its evolve run only by replay equality's checks and the browser
+(L4).
 
 ### Drivers
 
@@ -2214,8 +2220,8 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
-equality](#replay-equality)); task's, project's and timesheet's evolves make their live writes too,
-their handlers loading, evolving and appending as expense's do; bill's, membership's,
+equality](#replay-equality)); task's, project's, timesheet's and bill's evolves make their live writes too,
+their handlers loading, evolving and appending as expense's do; membership's,
 proposal's, invoice's, payslip's, contact's, document's, employment's, motion's, account's, returns', transaction's, file's, import's and report's evolve are held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle declares moves, their handlers still writing by SQL.
 L4 is done once `cella fold` calls a slice's evolve, a later change;

@@ -1,5 +1,12 @@
 import type { Db } from '@cella/org-db'
-import type { Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
+import type { Incoming, Recorded, Status } from '../../shared/models/bill.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
 
 // A line as a bill recorded it, priced: each quantity and VAT rate as
 // its text, since a payload holds no float, its amounts in minor units.
@@ -12,11 +19,20 @@ export interface Priced {
   vat_rate: string
 }
 
-// What a recording made: the days the bill bears, its due day filled in
-// where the supplier named none, and its lines as priced.
-export interface Made {
+// What a record needs before evolve makes it: its number, reserved, its
+// circle, the one it names or the root's, and its currency, the coop's
+// base; the days it bears, its due day filled in where the supplier
+// named none; its lines as priced and the amounts they come to, in minor
+// units.
+export interface Claim {
+  bill: string
+  circle: string
+  currency: string
   issued: string
   due: string
+  net: number
+  vat: number | null
+  total: number
   priced: Priced[]
 }
 
@@ -24,16 +40,20 @@ export interface Made {
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/bills.ts`, implements it.
 export interface Bills {
-  // Records a supplier's bill and its lines, as the recorder on the
-  // verdict date, its amounts computed from its lines, in the circle it
-  // names or the root's, and returns it as its entry keeps it, its
-  // figures in cents; with what it made, or null where the supplier's
-  // reference was recorded already and it merged into that bill.
-  record(input: Incoming, recorder: string): Promise<{ recorded: Recorded; made: Made | null }>
-  // Moves a bill to a status on the verdict date, an approval by the
-  // approver it names, and returns its owning circle, its total and the
-  // day, or null where there is no such bill.
-  move(bill: string, to: 'approved' | 'paid', approver?: string): Promise<Acted | null>
+  // Prices a supplier's bill from its lines, reserves its number and
+  // names its circle and currency, with who writes and the verdict date;
+  // or, where the supplier's reference was recorded already, returns the
+  // bill it merges into as its entry keeps it, its figures in minor
+  // units.
+  claim(input: Incoming): Promise<{ by: By } & ({ merged: Recorded } | { merged: null; claim: Claim })>
+  // Reads a bill as evolve holds it, with who writes and the verdict
+  // date; the bill null where there is none.
+  load(bill: string): Promise<{ bill: Evolved | null; by: By }>
+  // Writes the bill evolve left: a record, `from` null, inserted with its
+  // lines as priced, unless another write recorded the same supplier's
+  // reference since; a move only where the bill is still in `from`, the
+  // status it was loaded in. False where it changed no row.
+  append(next: Evolved, from: Status | null, priced?: Priced[]): Promise<boolean>
   // Locks a bill's row and returns the hash of its saved body, empty for
   // none.
   lock(bill: string): Promise<string>

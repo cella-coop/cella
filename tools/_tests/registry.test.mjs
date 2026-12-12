@@ -120,6 +120,19 @@ test('a graft whose feats are all installed is refused left out, one of SQL alon
   ])
 })
 
+test('a folder holding only installed modules and build output is no slice, as a checkout keeps of one folded away', () => {
+  const repo = tree()
+  for (const path of ['apps/org/grafts/motion-report-task/ts/node_modules/x/index.js', 'apps/org/grafts/motion-report-task/ts/dist/index.js', 'apps/org/plugins/task-motion/ts/node_modules/x/index.js']) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), '')
+  }
+  const held = read(repo)
+  assert.deepEqual([...held.grafts.keys()], ['motion-report', 'motion-task', 'report-task'])
+  assert.deepEqual(held.plugins, [])
+  assert.deepEqual(registry(held, app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report'])).errors, [])
+  rmSync(repo, { recursive: true, force: true })
+})
+
 test('--check fails on a registry its app.toml no longer makes, and passes once written', () => {
   const repo = tree()
   writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)

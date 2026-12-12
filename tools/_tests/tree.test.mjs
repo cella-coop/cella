@@ -423,6 +423,17 @@ test('a graft is named by the feats it joins, in alphabetical order', () => {
   assert.match(errors, /apps\/org\/grafts\/motion-membership: a graft is named by two or more distinct feats, in alphabetical order/)
 })
 
+test('a folder holding only installed modules and build output is no graft nor plugin, as a checkout keeps of one folded away', () => {
+  const errors = tree({
+    files: {
+      'apps/org/grafts/membership-motion/ts/node_modules/x/index.js': '',
+      'apps/org/grafts/membership-motion/ts/.svelte-kit/x.js': '',
+      'apps/org/plugins/motion-party/ts/node_modules/x/index.js': '',
+    },
+  })
+  assert.equal(errors, '')
+})
+
 test('a graft is declared by a feat it joins, and a feat declares only the grafts that join it', () => {
   const errors = tree({ grafts: { 'membership-motion': { at: org } } })
   assert.match(errors, /apps\/org\/grafts\/membership-motion: no feat it joins declares it in its feat\.toml/)

@@ -90,6 +90,7 @@ import { builderOnly } from './rules.mjs'
 import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
+import { slices as slicesIn } from './slices.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -178,7 +179,7 @@ const coreFeat = (p) => p.kind === 'core' && Boolean(p.feat)
 // A node's core feats, by name.
 const coreFeats = (node) => {
   const dir = join(repo, node, 'core', 'feats')
-  return existsSync(dir) ? readdirSync(dir).filter((f) => statSync(join(dir, f)).isDirectory()) : []
+  return slicesIn(dir)
 }
 
 const describe = (p, dir) => (p ? `${p.kind} ${p.name ?? p.node ?? ''}`.trim() : 'unplaced') + ` (${dir})`
@@ -343,7 +344,7 @@ const nodes = [...new Set(dirs.map(place).filter((p) => p && p.node).map((p) => 
 for (const node of nodes) {
   const kids = childrenOf(node)
   const gdir = join(repo, node, 'grafts')
-  const present = existsSync(gdir) ? readdirSync(gdir) : []
+  const present = slicesIn(gdir)
   for (const g of present) {
     const parts = g.split('-')
     if (parts.length < 2 || parts.join('-') !== [...new Set(parts)].sort().join('-')) {
@@ -386,7 +387,7 @@ for (const node of nodes) {
   // node, at the lowest node that holds both, and never where a graft
   // holds the same tie. No feat declares one.
   const pdir = join(repo, node, 'plugins')
-  for (const t of existsSync(pdir) ? readdirSync(pdir) : []) {
+  for (const t of slicesIn(pdir)) {
     const parts = t.split('-')
     if (parts.length !== 2 || parts[0] === parts[1]) {
       fail(`${node}/plugins/${t}: a plugin is named by its owner and its host, two feats, <owner>-<host>`)
@@ -443,7 +444,7 @@ for (const app of apps) {
   }
   const held = new Set([app, ...descendants(app)].flatMap((n) => {
     const d = join(repo, n, 'grafts')
-    return existsSync(d) ? readdirSync(d) : []
+    return slicesIn(d)
   }))
   for (const d of descendants(app)) {
     for (const g of grafted(d).filter((g) => !held.has(g))) {
@@ -458,7 +459,7 @@ for (const app of apps) {
   const e2e = join(app, 'core/shells/web/_e2e')
   const tied = [app, ...descendants(app)].flatMap((n) => {
     const d = join(repo, n, 'plugins')
-    return existsSync(d) ? readdirSync(d) : []
+    return slicesIn(d)
   })
   const slices = new Set([...held, ...tied, ...descendants(app).map((d) => basename(d)), 'all', 'core'])
   const helpers = (file) => [...readFileSync(join(repo, e2e, file), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([^'"]+)['"]/g)].map((m) => m[1])
@@ -788,14 +789,14 @@ if (sql) {
   for (const node of nodes) {
     childrenOf(node).forEach((k) => known.add(basename(k)))
     const gdir = join(repo, node, 'grafts')
-    for (const g of existsSync(gdir) ? readdirSync(gdir) : []) {
+    for (const g of slicesIn(gdir)) {
       known.add(schemaName(g))
     }
     // A core feat's schema, which its SQL names: org's circle; and a core
     // graft's: org's circle_policy.
     const cdir = join(repo, node, 'core')
     coreFeats(node).forEach((f) => known.add(f))
-    for (const g of existsSync(join(cdir, 'grafts')) ? readdirSync(join(cdir, 'grafts')) : []) {
+    for (const g of slicesIn(join(cdir, 'grafts'))) {
       known.add(schemaName(g))
     }
   }

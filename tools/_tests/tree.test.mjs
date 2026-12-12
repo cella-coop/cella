@@ -619,6 +619,48 @@ test('a plugin depends on its app\'s core, its barrels among it, and imports onl
   assert.equal(errors, '')
 })
 
+test('a feat\'s socket is named for it and typed by core\'s and its own types, and passes', () => {
+  const errors = tree({
+    deps: { employment: ['kin'] },
+    files: {
+      'apps/org/feats/employment/core/ts/src/models/panels.ts':
+        "import { socket } from '@t/kin'\nimport type { Worker } from './worker.ts'\n// socket('motion', 'x') in a comment is no socket\nexport const panels = socket<{ person: string; data: Record<string, Worker> }>('employment', 'panels')\n",
+      'apps/org/feats/employment/core/ts/src/bindings/index.ts': "import { plug } from '@t/kin'\nimport Hours from '../components/Hours.svelte'\nexport { Hours }\n",
+    },
+  })
+  assert.equal(errors, '')
+})
+
+test('a feat\'s socket named for another feat is refused', () => {
+  const errors = tree({
+    deps: { employment: ['kin'] },
+    files: { 'apps/org/feats/employment/core/ts/src/models/panels.ts': "import { socket } from '@t/kin'\nexport const panels = socket<{ person: string }>('membership', 'panels')\n" },
+  })
+  assert.match(errors, /src\/models\/panels\.ts: declares the socket panels under membership's name; a feat declares its sockets under its own, socket\('employment', 'panels'\)/)
+})
+
+test('a socket whose props import another feat\'s model is refused, with no dependency declared', () => {
+  const errors = tree({
+    deps: { employment: ['kin'] },
+    files: {
+      'apps/org/feats/employment/core/ts/src/models/panels.ts':
+        "import { socket } from '@t/kin'\nimport type { Seat } from '@t/membership/models'\nexport const panels = socket<{ seat: Seat }>('employment', 'panels')\n",
+    },
+  })
+  assert.match(errors, /src\/models\/panels\.ts: declares a socket and imports @t\/membership\/models, of @t\/membership; a feat's sockets and plugs name only core's types and its own/)
+})
+
+test('a plug in a feat\'s ./bindings typed by a peer\'s model is refused', () => {
+  const errors = tree({
+    deps: { employment: ['kin'] },
+    files: {
+      'apps/org/feats/employment/core/ts/package.json': JSON.stringify({ name: '@t/employment', imports: { '#peer': '@t/motion/models' }, dependencies: { '@t/kin': 'workspace:*' } }),
+      'apps/org/feats/employment/core/ts/src/bindings/index.ts': "import type { Motion } from '#peer'\nimport Hours from '../components/Hours.svelte'\nexport { Hours }\n",
+    },
+  })
+  assert.match(errors, /src\/bindings\/index\.ts: is of its \.\/bindings, where its plugs are, and imports #peer, of @t\/motion/)
+})
+
 test('a plugin is named by two distinct feats of its app, owner first', () => {
   const errors = tree({
     plugins: {

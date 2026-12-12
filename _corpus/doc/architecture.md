@@ -197,8 +197,11 @@ Only a slice's own commands write its data, each through the notary.**
 - *accepted* (`feat-check`): a core feat has a feat's anatomy and
   layers.
 - *proposed* (`feat-check`): only plugins and grafts name two feats.
-- *proposed* (`feat-check`): sockets and plugs mention only core's
-  types and their own feat's.
+- *enforced* (`feat-check`): sockets and plugs name only core's types
+  and their own feat's. A socket a feat's models declare is named for
+  the feat, `socket('<feat>', …)`, and the file declaring it, as each
+  file of its `./bindings` where its plugs are, imports no package of
+  the tree but its app's core and the feat's own ([plugins](#plugins)).
 - *convention*: a feat that stores a generic core Ref, like "about",
   "against" or "from", makes plugins possible without a link table.
 - *enforced* (`sql-check`): no foreign key crosses a feat.
@@ -1423,7 +1426,7 @@ transaction is a graft.
 
 | | |
 |---|---|
-| Peer-agnostic | A feat's sockets and plugs name only core's types and its own. |
+| Peer-agnostic | A feat's sockets and plugs name only core's types and its own: `feat-check` refuses a socket declared under another feat's name, and a file of a feat's models declaring a socket, or of its `./bindings`, that imports another feat's, a graft's or a plugin's package, naming the file and what would fix it. |
 | Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](#embeds)). |
 | Joints only | Only plugins and grafts name two feats. |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |

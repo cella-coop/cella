@@ -35,10 +35,8 @@ const motionPage = page<Detail>(motions, {
   activity: (d: Detail) => d.given.map((g) => ({ at: g.at, who: g.member, text: `${g.stance}, receipt ${g.receipt}` })),
   // The motion itself, its body, and then the data central to
   // it, each its own view: who stands where on it, what it does, to
-  // the mandates and at its close, and the proposals it weighs in
-  // full, which motion-proposal fills and is not shown where it is
-  // pruned.
-  tabs: [motionsTabs.overview, motionsTabs.stances, motionsTabs.effects, motionsTabs.proposals],
+  // the mandates and at its close.
+  tabs: [motionsTabs.overview, motionsTabs.stances, motionsTabs.effects],
   layout: 'body',
   body: Text,
   blocks: [Vote, { tab: motionsTabs.effects, block: Effects }],

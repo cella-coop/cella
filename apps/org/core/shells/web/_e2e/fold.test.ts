@@ -73,7 +73,6 @@ import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api
 import * as returnsApi from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
 import * as importApi from '@cella/org-import/api'
-import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
 import { type Deps, single } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
 import { evolved, folded, tables, unfold } from './fold.ts'
@@ -366,9 +365,9 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await archiveContact({ id: 'velo' }, as(camille)))
   settled(await eraseContact({ id: 'halles-roux' }, as(camille)))
   const { project } = settled(await createProject({ title: 'Terres d\'Oc, label refresh', circle: 'brand', summary: 'A new label range' }, as(hugo))) as { project: string }
-  // Hugo, Brand's lead, who arranges its features, enables proposals
+  // Hugo, Brand's lead, who arranges its features, enables reports
   // there, of which Brand holds none yet.
-  settled(await enable({ circle: 'brand', feature: 'proposal', enabled: true }, as(hugo)))
+  settled(await enable({ circle: 'brand', feature: 'report', enabled: true }, as(hugo)))
   settled(await clientOf({ project, contact: 'terres' }, as(hugo)))
   settled(await budget({ project, amount: 8_000_00 }, as(hugo)))
   settled(await share({ project, member: sofia, amount: 2_000_00 }, as(hugo)))
@@ -467,30 +466,6 @@ test('24 October: documents are written, versioned, commented and read; a report
     analytics.analytics.close()
     analytics.stop()
   }
-})
-
-test('24 October: proposals are drafted, written together, revised, published and discussed, and one withdrawn', async () => {
-  const text = (proposal: string, said: string) => {
-    const doc = createDoc(5n)
-    edits.paste(doc, undefined, 0, [{ type: 'paragraph', runs: [{ text: said }], children: [] }])
-    return { proposal, snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [] as string[] }
-  }
-  const hours = (settled(await draftProposal({ title: 'Core hours from ten to four' }, as(thomas))) as { proposal: string }).proposal
-  settled(await coauthor({ proposal: hours, person: lea }, as(thomas)))
-  settled(await proposalBody({ ...text(hours, 'Everyone is in the studio from ten to four.'), contributors: [lea, thomas] }, as(lea)))
-  settled(await revise({ proposal: hours, note: 'First draft' }, as(thomas)))
-  settled(await publish({ proposal: hours }, as(thomas)))
-  const { comment: root } = settled(await discussProposal({ proposal: hours, parent: null, text: 'Ten is early for the night owls.' }, as(hugo))) as { comment: number }
-  settled(await reactOnProposal({ comment: root, emoji: '👀', on: true }, as(lea)))
-  settled(await settleProposal({ comment: root, resolved: true }, as(thomas)))
-  const flexible = (settled(await draftProposal({ title: 'No core hours at all', circle: 'ag' }, as(sofia))) as { proposal: string }).proposal
-  settled(await proposalBody(text(flexible, 'Each member keeps their own hours.'), as(sofia)))
-  settled(await revise({ proposal: flexible, note: 'First draft' }, as(sofia)))
-  settled(await publish({ proposal: flexible }, as(sofia)))
-  const tossed = (settled(await draftProposal({ title: 'A studio dog' }, as(chloe))) as { proposal: string }).proposal
-  settled(await withdrawProposal({ proposal: tossed }, as(chloe)))
-  motions.set('hours', hours)
-  motions.set('flexible', flexible)
 })
 
 test('24 October: the assembly and coordination put their motions, which are discussed and tabled at coordination\'s meeting', async () => {
@@ -740,20 +715,15 @@ test('its log names every op cella.fold registers but the install, the retire an
   // person's, which folds an enrolment and a revocation
   // (`_tests/folds.test.ts`). No motion of the year grants or ends
   // support: the scenario `support` folds its entries back, as every
-  // scenario's log is. Nothing puts a motion to adopt a proposal or to
-  // choose among proposals now, so no write weighs, adopts or casts on
-  // one, nor copies a choice policy: proposal's folds test folds an
-  // adoption back (`_tests/folds.test.ts`), and motion-proposal's writes
-  // fold until it goes.
+  // scenario's log is.
   const missed = await all<{ op: string }>(
     `SELECT DISTINCT op FROM cella.fold
      WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire', 'membership-project:project:crew', 'circle-person:agent:add',
        'circle-person:mandate:grant', 'circle-person:mandate:renew', 'circle-person:mandate:revoke',
-       'circle-person:device:enrol', 'circle-person:device:unenrol', 'circle-person:support:grant', 'circle-person:support:end',
-       'proposal:proposal:adopt', 'motion-proposal:proposal:consider', 'motion-proposal:ballot:cast', 'motion-proposal:choices:adopt')
+       'circle-person:device:enrol', 'circle-person:device:unenrol', 'circle-person:support:grant', 'circle-person:support:end')
      EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
   )
-  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to, an agent\'s add, mandate and device, since the year brings no agent in, support, which no motion of the year grants, and a proposal weighed or adopted, which no motion carries now')
+  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to, an agent\'s add, mandate and device, since the year brings no agent in, and support, which no motion of the year grants')
   try {
     const t = performance.now()
     assert.match(folded(db), /matches .* row for row, state [0-9a-f]+/)

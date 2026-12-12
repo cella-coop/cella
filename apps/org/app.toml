@@ -31,7 +31,6 @@ feats = [
   "bill",
   "payslip",
   "report",
-  "proposal",
 ]
 
 grafts = [
@@ -39,7 +38,6 @@ grafts = [
   "document-membership",
   "membership-motion",
   "document-motion",
-  "motion-proposal",
   "contact-invoice",
   "contact-project",
   "invoice-project",

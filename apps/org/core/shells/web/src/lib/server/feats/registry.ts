@@ -21,12 +21,10 @@ import { slice as expense } from '@cella/org-expense/api'
 import { slice as bill } from '@cella/org-bill/api'
 import { slice as payslip } from '@cella/org-payslip/api'
 import { slice as report } from '@cella/org-report/api'
-import { slice as proposal } from '@cella/org-proposal/api'
 import { slice as employmentMembershipMotion } from '@cella/org-graft-employment-membership-motion/api'
 import { slice as documentMembership } from '@cella/org-graft-document-membership/api'
 import { slice as membershipMotion, circles as membershipMotionCircles } from '@cella/org-graft-membership-motion/api'
 import { slice as documentMotion } from '@cella/org-graft-document-motion/api'
-import { slice as motionProposal } from '@cella/org-graft-motion-proposal/api'
 import { slice as contactInvoice } from '@cella/org-graft-contact-invoice/api'
 import { slice as contactProject } from '@cella/org-graft-contact-project/api'
 import { slice as invoiceProject } from '@cella/org-graft-invoice-project/api'
@@ -86,13 +84,11 @@ export const installed: Slice[] = [
   bill,
   payslip,
   report(port),
-  proposal,
   employmentMembershipMotion,
   documentMembership,
   membershipMotion,
   membershipMotionCircles.slice,
   documentMotion,
-  motionProposal,
   contactInvoice,
   contactProject,
   invoiceProject(port),

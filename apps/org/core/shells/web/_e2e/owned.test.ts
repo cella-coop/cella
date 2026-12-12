@@ -48,7 +48,7 @@ const { named } = (await import(new URL('../../../../../../tools/owned.mjs', imp
 // Lanterne's with its circle, by a query answering `payload` and
 // `circle`, the record of a circle other than the root's where it holds
 // one. Where Lanterne holds none of its records, as it holds no agent,
-// import, report, capital call or comment on a project or a proposal,
+// import, report, capital call or comment on a project,
 // `stage` makes one around the notary first, as only a superuser may, in
 // a transaction rolled back after.
 type Tried = { member: string; none?: unknown; stage?: string; sql: string }
@@ -90,14 +90,11 @@ const tried: Record<string, Tried> = {
   'membership_project.owning_project(jsonb)': { member: 'project', sql: `SELECT jsonb_build_object('project', r.id) AS payload, r.circle FROM project.project r ${notRoot}, r.id` },
   'membership_task.owning_task(jsonb)': { member: 'task', sql: `SELECT jsonb_build_object('task', r.id) AS payload, r.circle FROM task.task r ${notRoot}, r.id` },
   'motion.owning(jsonb)': { member: 'motion', sql: `SELECT jsonb_build_object('motion', r.id) AS payload, r.circle FROM motion.motion r ${notRoot}, r.id` },
-  'motion_proposal.owning_motion(jsonb)': { member: 'motion', sql: `SELECT jsonb_build_object('motion', r.id) AS payload, r.circle FROM motion.motion r ${notRoot}, r.id` },
   'payslip.owning(jsonb)': { member: 'payslip', sql: `SELECT jsonb_build_object('payslip', r.id) AS payload, r.circle FROM payslip.payslip r ORDER BY r.id` },
   'payslip.owning_run(jsonb)': { member: 'month', sql: `SELECT jsonb_build_object('month', r.month) AS payload, r.circle FROM payslip.run r ORDER BY r.month` },
   'project.owning_comment(jsonb)': { member: 'comment', none: 0, stage: `INSERT INTO project.comment (circle, id, project, author, text, posted) SELECT r.circle, 1, r.id, '${camille}', 'Owned', '2026-10-24' FROM project.project r ${notRoot}, r.id LIMIT 1`, sql: `SELECT jsonb_build_object('comment', c.id) AS payload, r.circle FROM project.comment c JOIN project.project r ON r.id = c.project ORDER BY c.id` },
   'project.owning(jsonb)': { member: 'project', sql: `SELECT jsonb_build_object('project', r.id) AS payload, r.circle FROM project.project r ${notRoot}, r.id` },
   'project_task.owning_task(jsonb)': { member: 'task', sql: `SELECT jsonb_build_object('task', r.id) AS payload, r.circle FROM task.task r ${notRoot}, r.id` },
-  'proposal.owning_comment(jsonb)': { member: 'comment', none: 0, stage: `INSERT INTO proposal.comment (circle, id, proposal, author, text, posted) SELECT r.circle, 1, r.id, '${camille}', 'Owned', '2026-10-24' FROM proposal.proposal r ${notRoot}, r.id LIMIT 1`, sql: `SELECT jsonb_build_object('comment', c.id) AS payload, r.circle FROM proposal.comment c JOIN proposal.proposal r ON r.id = c.proposal ORDER BY c.id` },
-  'proposal.owning(jsonb)': { member: 'proposal', sql: `SELECT jsonb_build_object('proposal', r.id) AS payload, r.circle FROM proposal.proposal r ${notRoot}, r.id` },
   'report.owning(jsonb)': { member: 'report', stage: `INSERT INTO report.report (circle, id, title, definition, owner, saved) VALUES ('operations', 'owned', 'Owned', '{}', '${camille}', '2026-10-24')`, sql: `SELECT jsonb_build_object('report', r.id) AS payload, r.circle FROM report.report r ORDER BY r.id` },
   'returns.owning_distribution(jsonb)': { member: 'distribution', sql: `SELECT jsonb_build_object('distribution', r.id) AS payload, r.circle FROM returns.distribution r ORDER BY r.id` },
   'returns.owning_terms(jsonb)': { member: 'terms', sql: `SELECT jsonb_build_object('terms', r.id) AS payload, r.circle FROM returns.terms r ORDER BY r.id` },

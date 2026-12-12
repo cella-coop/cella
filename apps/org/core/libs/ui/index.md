@@ -1868,7 +1868,7 @@ the chain is done, it is sent at once and the reason kept for it goes
 (`ts/_tests/record.test.ts`). The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's, and the extensions of invoice-project, expense-project,
+but expense's, bill's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's, and the extensions of invoice-project, expense-project,
 account-membership-transaction,
 account-membership-payslip-transaction, document-membership,
 meeting-membership and membership-project, until its slice's evolve runs

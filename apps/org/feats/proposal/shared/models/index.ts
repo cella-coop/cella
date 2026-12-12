@@ -1,7 +1,0 @@
-export * from './commands.ts'
-export * from './proposal.ts'
-export * from './body.ts'
-export * from './comment.ts'
-export * from './rules.ts'
-export * from './status.ts'
-export * from './evolve.ts'

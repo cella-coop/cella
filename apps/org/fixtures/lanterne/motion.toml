@@ -435,19 +435,6 @@ args = { kind = "mandate", wording = "The {role: member} role holds {power: read
 kind = "policy"
 args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project's members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}" }
 
-# Proposals: the assembly and coordination each held the power to adopt
-# one by motion, under a collective mandate of their own. Nothing puts a
-# motion to adopt a proposal now, so no motion uses them; they stay while
-# the proposal feat declares its adoption, and go with it. Lanterne's
-# own, no default of the form.
-[[motion.action]]
-kind = "policy"
-args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
-
-[[motion.action]]
-kind = "policy"
-args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
-
 # The feats the coop runs are installed by the assembly, by motion: one
 # at a time or a whole category at once.
 [[motion.action]]

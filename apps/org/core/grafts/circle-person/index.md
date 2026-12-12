@@ -591,9 +591,8 @@ and removing one changes no other slice's authorization.
   contact they name by `edit-contact`; expense-project's rebill and
   invoice-project's link the project they file onto by `charge-project`,
   its kind `projects`, so a project member's mandate scoped `held`
-  covers the project they hold the role for; motion-proposal's weighing
-  the proposal it weighs by `discuss`; expense-file's attach the receipt
-  it stores by `upload-file`; and account-transaction's carry each
+  covers the project they hold the role for; expense-file's attach the
+  receipt it stores by `upload-file`; and account-transaction's carry each
   account it opens, a list, by `carry-books`. An op registering none
   binds nothing past its own record. `sql-check` refuses every graft's
   op with a power that registers no end and is not declared to bind

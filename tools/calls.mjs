@@ -24,9 +24,8 @@ import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 import { slices } from './slices.mjs'
 
-// The slices whose calls are not yet plural: proposal and
-// motion-proposal, which the motion stream removes after the refactor.
-export const pending = new Set(['apps/org/feats/proposal', 'apps/org/grafts/motion-proposal'])
+// The slices whose calls are not yet plural.
+export const pending = new Set([])
 
 // Where a node keeps its slices: its core's feats and grafts, its feats
 // and grafts.

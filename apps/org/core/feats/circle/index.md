@@ -706,7 +706,7 @@ keeping jurisdiction data and holding none for the coop's country, the
 country of `cella.jurisdiction`, and every feat each of them requires
 installed, always installed or named with it; refused, it names what
 would fix it, `report is installed already: install one of meeting,
-proposal, or a category, office, governance`, `account holds no data
+or a category, office`, `account holds no data
 for DE, the coop's country, only for ES, FR: add its jurisdictions/de.ts,
 or install another feat`, or `returns requires transaction, which the
 coop has not installed: name it in the install too`. A category is
@@ -1004,7 +1004,7 @@ circle is refused. Refused, it names the feature, the circle and what
 the circle enables, and that enabling the feature there would allow it:
 with project disabled in Web, a project of Web's is refused as
 `project is not enabled in web, which enables contact, document,
-expense, file, invoice, meeting, proposal, task, timesheet: enabling
+expense, file, invoice, meeting, task, timesheet: enabling
 project in web (enable-feature, arrange-features) would allow it`.
 
 A **retired** feat is built read-only ([installing](#installing)): the
@@ -2188,15 +2188,15 @@ none:
 
 | Circle | Features |
 |---|---|
-| General assembly | every feature installed: meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment, proposal |
-| Coordination | meeting, proposal, project, timesheet, document, task, expense |
-| Web | project, task, timesheet, document, file, contact, meeting, proposal, invoice, expense |
+| General assembly | every feature installed: meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment |
+| Coordination | meeting, project, timesheet, document, task, expense |
+| Web | project, task, timesheet, document, file, contact, meeting, invoice, expense |
 | Brand | project, task, timesheet, document, file, bill, expense, meeting, contact, invoice |
 | Marketing | project, task, timesheet, document, contact, expense, meeting, file, invoice |
 | Operations | timesheet, document, contact, account, transaction, report, import, invoice, bill, expense, payslip, employment, meeting, project, task |
-| Clients | meeting, proposal, project, task, timesheet, document, contact, expense |
-| Hiring | meeting, proposal, task, timesheet, document, employment, project, expense |
-| Care | meeting, proposal, task, timesheet, document, project, expense |
+| Clients | meeting, project, task, timesheet, document, contact, expense |
+| Hiring | meeting, task, timesheet, document, employment, project, expense |
+| Care | meeting, task, timesheet, document, project, expense |
 | Tools | project, task, timesheet, document, file, expense, meeting |
 
 Every circle but Hiring holds `arrange-features` over itself, `{scope:

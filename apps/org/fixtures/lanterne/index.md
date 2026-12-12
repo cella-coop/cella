@@ -101,8 +101,8 @@ The coop lays its features out once
 `[layout]` in `circle.toml`, the root's listing of menu items, each a
 collection of a feature, `feature.collection`, placed as the coop
 arranges it apart from the feature that provides it, under one of five
-groups: Organization, circles, people, mandates, motions, meetings and
-proposals, in that order, though circles and mandates are both core's circle's;
+groups: Organization, circles, people, motions and meetings, in that
+order;
 Work, projects, tasks, timesheets, documents, files and contacts;
 Books, accounts, periods, terms, transactions, reports and imports;
 Payments, invoices, bills, expenses and payslips; and Membership, the
@@ -110,24 +110,24 @@ returns' distributions, bases and statements. Policy, membership and
 employment own no collection of their own, so the menu lists nothing of
 them. The assembly, the root, shows it all. Each other circle shows the groups
 its work uses and hides the menu items it does not, the founding's
-`[[show]]` rows: coordination its organization, proposals, projects,
+`[[show]]` rows: coordination its organization, projects,
 timesheets and documents; Operations, where finance sits, the books and
 the payments, with timesheets, documents, contacts and employment; Web its
 projects, tasks, timesheets, documents, files, contacts and expenses; Brand
 its projects, tasks, timesheets, documents, files, expenses and the print
 and paper bills Sofia approves; Marketing its projects, tasks, timesheets,
-documents, contacts and expenses; Clients its organization, proposals,
+documents, contacts and expenses; Clients its organization
 and its contacts, projects, tasks, timesheets and documents; Hiring its
-organization, proposals, tasks, timesheets, documents and employment;
-Care its organization, proposals, tasks, timesheets and documents; Tools
+organization, tasks, timesheets, documents and employment;
+Care its organization, tasks, timesheets and documents; Tools
 its projects, tasks, timesheets, documents, files and expenses. A circle
 that logs time shows Timesheet and one that spends shows
 Expense, so its sidebar tells what its records are. Apart from what it
 shows, each circle enables the features its work writes, the founding's
 `[[enable]]` rows: the root every feature installed but core's,
-motions and membership, which need none, proposals among them; each
+motions and membership, which need none; each
 other circle every feature it holds records of, whether its sidebar
-shows them or not, so Web its meeting, proposal, invoices and expense
+shows them or not, so Web its meeting, invoices and expense
 beside what it shows, and employment where it hires. A record a record
 holds, a meeting's item or a task's comment, is its record's, and a
 graft's row, a client's commission of a project or a receipt filed on
@@ -294,7 +294,7 @@ work for their circle, unbooked, never a project member), and what the coop char
   worked a year, which the assembly must rule on`, and in the
   collective mandates' place, `m-2021-001/50`, `Every {right: person}
   holds {power: erase-own-data}, to erase their own personal data once
-  they have left`, and `m-2021-001/91`, `Every
+  they have left`, and `m-2021-001/89`, `Every
   {right: person} holds {power: keep-agents}, to grant, renew and
   revoke the mandates of the agents they answer for`: every person keeps
   their profile and devices, keeps the mandates of the agents they answer for,
@@ -363,14 +363,10 @@ work for their circle, unbooked, never a project member), and what the coop char
   founding into `circle.electorate`, so the rule binds their figures, and
   Inès's and Paul's, who had no vote on it, keep each floor until they
   opt in
-  ([open books](../../core/feats/circle/index.md#open-books)); and its next
-  two, `/83` and `/84`, the assembly's and coordination's collective
-  `adopt-proposal`, Lanterne's own, which no motion uses now, since
-  nothing puts a motion to adopt a proposal, and which go with the
-  proposal feat. After `/85`, the assembly's `install-feats`, its next
-  five, `/86` to `/90`, are Lanterne's human-only rules, naming its
-  votes, approvals, payments, employment and membership by their
-  commands, `{human_only: motion:motion:vote, motion:ballot:cast}`
+  ([open books](../../core/feats/circle/index.md#open-books)); and after
+  `/83`, the assembly's `install-feats`, its next five, `/84` to `/88`,
+  are Lanterne's human-only rules, naming its votes, approvals,
+  payments, employment and membership by their commands, `{human_only: motion:motion:vote, motion:ballot:cast}`
   and the like, which core copies into `circle.human_only` and the
   notary holds against an agent
   ([human-only commands](../../../../_corpus/doc/architecture.md#human-only-commands)).
@@ -435,14 +431,6 @@ work for their circle, unbooked, never a project member), and what the coop char
   tool library. Its options carry no action: what the fund pays for is
   the assembly's next motion. The four motions are closed; the first
   three are numbered before the summer's.
-- **Proposals (confluent).** Four ideas put to the coop apart from any
-  motion (`proposal.toml`): Julien and Sofia's rates by seniority,
-  `p-2`, open; Web's stand-up on Tuesdays, `p-4`, which Web authors
-  jointly, open; Chloé's draft of a shared tool library, `p-5`; and
-  Malik's second studio, `p-6`, withdrawn. Nothing puts a motion to
-  adopt a proposal or to choose among proposals now: a motion's options
-  weigh what they did
-  ([motion-proposal](../../grafts/motion-proposal/index.md)).
 - **Working texts (confluent).** Each working circle keeps one of its
   own: Web's accessibility checklist, which embeds its motion on
   accessibility, Brand's print specifications, Marketing's newsletter

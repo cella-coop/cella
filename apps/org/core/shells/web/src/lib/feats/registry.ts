@@ -21,12 +21,10 @@ import { views as expense } from '@cella/org-expense/app'
 import { views as bill } from '@cella/org-bill/app'
 import { views as payslip } from '@cella/org-payslip/app'
 import { views as report } from '@cella/org-report/app'
-import { views as proposal } from '@cella/org-proposal/app'
 import { app as employmentMembershipMotion } from '@cella/org-graft-employment-membership-motion/app'
 import { app as documentMembership } from '@cella/org-graft-document-membership/app'
 import { app as membershipMotion, circles as membershipMotionCircles } from '@cella/org-graft-membership-motion/app'
 import { app as documentMotion } from '@cella/org-graft-document-motion/app'
-import { app as motionProposal } from '@cella/org-graft-motion-proposal/app'
 import { app as contactInvoice } from '@cella/org-graft-contact-invoice/app'
 import { app as contactProject } from '@cella/org-graft-contact-project/app'
 import { app as invoiceProject } from '@cella/org-graft-invoice-project/app'
@@ -84,13 +82,11 @@ export const installed: App[] = [
   mounted('bill', bill),
   mounted('payslip', payslip),
   mounted('report', report),
-  mounted('proposal', proposal),
   employmentMembershipMotion,
   documentMembership,
   membershipMotion,
   membershipMotionCircles.app,
   documentMotion,
-  motionProposal,
   contactInvoice,
   contactProject,
   invoiceProject,

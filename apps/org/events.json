@@ -1195,45 +1195,6 @@
       "project": "473287f8298dba71"
     }
   },
-  "proposal:adopted": {
-    "1": {
-      "day": "473287f8298dba71",
-      "motion": "473287f8298dba71",
-      "n": "12886f9d00055adf",
-      "proposal": "473287f8298dba71",
-      "revision": "12886f9d00055adf"
-    }
-  },
-  "proposal:drafted": {
-    "1": {
-      "circle": "473287f8298dba71",
-      "day": "473287f8298dba71",
-      "joint": "f0da4c9ce1e9612a",
-      "n": "12886f9d00055adf",
-      "proposal": "473287f8298dba71",
-      "title": "48c8db9d735cbc64"
-    }
-  },
-  "proposal:erased": {
-    "1": {
-      "n": "12886f9d00055adf",
-      "proposal": "473287f8298dba71"
-    }
-  },
-  "proposal:published": {
-    "1": {
-      "day": "473287f8298dba71",
-      "n": "12886f9d00055adf",
-      "proposal": "473287f8298dba71"
-    }
-  },
-  "proposal:withdrawn": {
-    "1": {
-      "day": "473287f8298dba71",
-      "n": "12886f9d00055adf",
-      "proposal": "473287f8298dba71"
-    }
-  },
   "report:saved": {
     "1": {
       "n": "12886f9d00055adf",

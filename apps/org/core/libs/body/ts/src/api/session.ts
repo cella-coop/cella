@@ -10,8 +10,7 @@ import { baseOf, since, type LoroDoc } from '../models/body.ts'
 // sees them, null where they see no such record or no body yet, and the
 // name of its save write, which an editor's browser sends its save as,
 // signed by its device; and, where the feat narrows who edits a body
-// beyond who may discuss it, whether `actor` may, as a proposal's
-// authors alone edit its text.
+// beyond who may discuss it, whether `actor` may.
 export interface Mount {
   kind: string
   circle(db: Db, record: string): Promise<string | null>

@@ -32,12 +32,11 @@ const own = (read, feat) =>
     .filter(([, rows]) => Array.isArray(rows) && rows.length > 0 && rows.every((r) => r !== null && typeof r === 'object' && !Array.isArray(r)))
     .map(([key]) => ({ file: feat, key, needs: [feat], name: (r, i) => named(key, r, i), rootward: rootward[feat]?.includes(key) ?? false }))
 
-// Each other kind of row that needs a feature enabled: a joint proposal's
-// second circle and a graft's rows; the file and key that hold it, the
-// features it needs, how it is named, and the circle it is in, given the
-// circles of the records it attaches to.
+// Each other kind of row that needs a feature enabled, a graft's rows:
+// the file and key that hold it, the features it needs, how it is named,
+// and the circle it is in, given the circles of the records it attaches
+// to.
 const kinds = [
-  { file: 'proposal', key: 'proposal', needs: ['proposal'], name: (r) => `proposal ${r.id}, authored jointly`, circle: (r) => r.joint, when: (r) => r.joint },
   { file: 'graft.contact-invoice', key: 'billing', needs: ['contact', 'invoice'], name: (r) => `billing of ${r.invoice} to ${r.contact}`, circle: (r, of) => of.invoice(r.invoice) },
   { file: 'graft.contact-project', key: 'commission', needs: ['contact', 'project'], name: (r) => `commission of ${r.project} by ${r.contact}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.document-membership', key: 'reading', needs: ['document'], name: (r) => `reading of ${r.version} by ${r.member}`, circle: (r, of) => of.version(r.version) },
@@ -48,7 +47,6 @@ const kinds = [
   { file: 'graft.membership-project', key: 'place', needs: ['project'], name: (r) => `members of ${r.project}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.membership-project', key: 'share', needs: ['project'], name: (r) => `share of ${r.project} for ${r.member}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.membership-task', key: 'assignment', needs: ['task'], name: (r) => `assignment of ${r.task} to ${r.member}`, circle: (r, of) => of.task(r.task) },
-  { file: 'graft.motion-proposal', key: 'consideration', needs: ['proposal'], name: (r) => `consideration of ${r.proposal} by ${r.motion}`, circle: (r, of) => of.motion(r.motion) },
   { file: 'graft.project-task', key: 'filing', needs: ['project', 'task'], name: (r) => `filing of ${r.task} in ${r.project}`, circle: (r, of) => of.task(r.task) },
   { file: 'graft.employment-membership', key: 'candidacy', needs: ['employment'], name: (r) => `candidacy of ${r.worker}` },
 ]
@@ -79,9 +77,6 @@ export function enabled(read, fail, judged = feats) {
   const missing = new Map()
   for (const k of [...judged.flatMap((feat) => own(read, feat)), ...kinds]) {
     for (const [i, r] of (read(k.file)[k.key] ?? []).entries()) {
-      if (k.when && !k.when(r)) {
-        continue
-      }
       const circle = (k.circle ? k.circle(r, of) : r.circle) ?? root
       if (k.rootward && circle !== root) {
         fail(`circle ${circle}: holds ${k.name(r, i)}, which is the root's by design (circle.rootward) and names no circle`)

@@ -18,7 +18,6 @@ const kinds = new Set(['admit', 'suspend', 'exit', 'seat', 'unseat', 'seat-role'
 export function governance(read, fail) {
   const members = new Map((read('membership').member ?? []).map((m) => [m.address, m]))
   const circles = new Set((read('circle').circle ?? []).map((c) => c.id))
-  const proposals = new Map((read('proposal').proposal ?? []).map((p) => [p.id, p]))
   const versions = new Set((read('document').document ?? []).flatMap((x) => (x.version ?? []).map((v) => v.id)))
   for (const d of read('motion').motion ?? []) {
     const offered = d.option ?? []
@@ -74,23 +73,6 @@ export function governance(read, fail) {
       if (['seat', 'unseat', 'seat-role', 'unseat-role'].includes(m.kind) && !circles.has(a.circle)) {
         fail(`${where}: no circle ${a.circle}`)
       }
-    }
-  }
-  // A proposal is its circle's, by authors the coop knows; no motion
-  // weighs one, so none is adopted, and no motion of the fixture's names
-  // one.
-  const people = new Set((read('person').person ?? []).map((x) => x.address))
-  for (const pr of proposals.values()) {
-    if (!circles.has(pr.circle) || (pr.joint && !circles.has(pr.joint))) {
-      fail(`proposal ${pr.id}: no circle ${circles.has(pr.circle) ? pr.joint : pr.circle}`)
-    }
-    for (const a of pr.author ?? []) {
-      if (!people.has(a)) {
-        fail(`proposal ${pr.id}: its author ${a} is no one the coop knows`)
-      }
-    }
-    if (pr.state === 'adopted' || pr.motion) {
-      fail(`proposal ${pr.id}: no motion weighs a proposal, so none is adopted or names one`)
     }
   }
   const carried = new Set()

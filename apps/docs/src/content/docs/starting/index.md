@@ -19,7 +19,7 @@ When the app refuses a change, it says why and what would allow it.
 
 - [Starting](/starting/): the ideas every coop shares, signing in, and
   what every coop has whatever it installs.
-- [Deciding together](/deciding/): motions, proposals, meetings, and
+- [Deciding together](/deciding/): motions, meetings, and
   installing the features a coop uses.
 - [The books](/books/): accounts, the journal, bills, invoices,
   expenses, returns and reports.

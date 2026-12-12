@@ -447,9 +447,6 @@ importers:
       '@cella/org-graft-membership-timesheet':
         specifier: workspace:*
         version: link:../../../grafts/membership-timesheet
-      '@cella/org-graft-motion-proposal':
-        specifier: workspace:*
-        version: link:../../../grafts/motion-proposal
       '@cella/org-graft-motion-returns':
         specifier: workspace:*
         version: link:../../../grafts/motion-returns
@@ -507,9 +504,6 @@ importers:
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../../feats/project
-      '@cella/org-proposal':
-        specifier: workspace:*
-        version: link:../../../feats/proposal
       '@cella/org-report':
         specifier: workspace:*
         version: link:../../../feats/report
@@ -959,30 +953,6 @@ importers:
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../../core/libs/sign/ts
-
-  apps/org/feats/proposal:
-    dependencies:
-      '@cella/org-commands':
-        specifier: workspace:*
-        version: link:../../core/libs/commands/ts
-      '@cella/org-body':
-        specifier: workspace:*
-        version: link:../../core/libs/body/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../core/libs/db/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../core/libs/models/ts
-      '@cella/org-sign':
-        specifier: workspace:*
-        version: link:../../core/libs/sign/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../core/libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
 
   apps/org/feats/report:
     dependencies:
@@ -1954,33 +1924,6 @@ importers:
       '@cella/org-person':
         specifier: workspace:*
         version: link:../../core/feats/person
-
-  apps/org/grafts/motion-proposal:
-    dependencies:
-      '@cella/org-commands':
-        specifier: workspace:*
-        version: link:../../core/libs/commands/ts
-      '@cella/org-body':
-        specifier: workspace:*
-        version: link:../../core/libs/body/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../core/libs/db/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../core/libs/models/ts
-      '@cella/org-motion':
-        specifier: workspace:*
-        version: link:../../feats/motion
-      '@cella/org-proposal':
-        specifier: workspace:*
-        version: link:../../feats/proposal
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../core/libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
 
   apps/org/grafts/motion-returns:
     dependencies:

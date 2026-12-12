@@ -35,7 +35,6 @@ export const named = new Map([
   ['payslip:run:generate', "makes a month's run"],
   ['person:device:enrol', 'makes a device'],
   ['project:project:create', 'makes a project'],
-  ['proposal:proposal:draft', 'makes a proposal'],
   ['task:task:create', 'makes a task'],
   ['timesheet:entry:log', 'makes a time entry'],
   ['timesheet:period:approve', "its record, a member's month, is keyed by the circle it names"],

@@ -30,4 +30,4 @@ export const motions = collection<Motion>('motions', {
 
 // Its page's tabs, by their handles, which its page lists and the slices
 // extending it place their blocks in.
-export const motionsTabs = tabs({ overview: 'Overview', stances: 'Stances', effects: 'Effects', proposals: 'Proposals' })
+export const motionsTabs = tabs({ overview: 'Overview', stances: 'Stances', effects: 'Effects' })

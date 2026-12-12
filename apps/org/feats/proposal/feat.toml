@@ -1,7 +1,0 @@
-name = "proposal"
-category = "governance"
-requires = []
-group = "governance"
-builtin = false
-rung = 1
-grafts = ["motion-proposal"]

@@ -7,7 +7,4 @@
 // only shrinks.
 
 export const pending = new Set([
-  // Its ballot's cast and its proposal's consideration, until the motion
-  // stream folds it into motion after the refactor.
-  'motion-proposal',
 ])

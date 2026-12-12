@@ -42,7 +42,6 @@ import { invitations, options, actions, linked, ballot, adopted } from './govern
 import { meetings } from './meeting.mjs'
 import { history } from '../fixture/history.mjs'
 import { files } from './file.mjs'
-import { proposals } from './proposal.mjs'
 
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null)
 const receipt = `nextval('cella.receipt_seq')`
@@ -518,12 +517,11 @@ export async function seed(db, read0, { from, dir }) {
     const financed = await finance(db, read, day)
     const met = await meetings(db, read, day)
     const filed = await files(db, read, day, dir)
-    const proposed = await proposals(db, read, day)
     said =
       `${people.length} people, ${members.length} members, ${workers.length} workers, ${candidacies.length} candidacies, ${devices.length} devices, ${seats.length} seats, ` +
       `${motions.length} motions, ${offered} options, ${pinned} linked, ${votes} stances, ${messages} messages, ` +
       `${moved} actions, ${policies} policies, ${invited} invitations, ${versions} versions, ${adoptions.length} adoptions, ${readings.length} readings, ${contacts.length} contacts, ${entries.length} entries, ${invoices.length} invoices, ` +
-      `${postings.length} postings, ${worked}, ${financed}, ${met}, ${filed}, ${proposed}`
+      `${postings.length} postings, ${worked}, ${financed}, ${met}, ${filed}`
     return {
       people: people.length, members: members.length, workers: workers.length, devices: devices.length, seats: seats.length,
       motions: motions.length, stances: votes, versions, contacts: contacts.length, entries: entries.length, invoices: invoices.length,

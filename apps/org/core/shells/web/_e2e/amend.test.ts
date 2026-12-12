@@ -284,7 +284,7 @@ test('Yusuf, Web\'s lead, shows and hides Web\'s at once by his own write; Léa,
 test('a feature\'s write in a circle that has not enabled it is refused, naming the feature, the circle and the fix, and let once it is enabled; what the circle shows changes none', async () => {
   const refusal = (feature: string, enables: string) =>
     new RegExp(`^${feature} is not enabled in web, which enables ${enables}: enabling ${feature} in web \\(enable-feature, arrange-features\\) would allow it$`)
-  const enables = 'contact, document, expense, file, invoice, meeting, project, proposal, task, timesheet'
+  const enables = 'contact, document, expense, file, invoice, meeting, project, task, timesheet'
   assert.equal((await one<{ e: string }>(`SELECT circle.enables('web') AS e`)).e, enables)
   settled(await enable({ circle: 'web', feature: 'project', enabled: false }, as(yusuf)))
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web, 'disabling it leaves what Web shows as it was')

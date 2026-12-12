@@ -1,14 +1,30 @@
 // The block editor in real browsers, Chromium, Firefox and WebKit, driven as
 // a person does: keys, clicks, drags, the clipboard, composition. Two tabs
-// are two members' devices on one document, syncing through the shell's
-// server: their edits go up as signed writes and come back on the
+// are two devices of one member on one document, syncing through the
+// shell's server: their edits go up as signed writes and come back on the
 // document's stream. Each test edits a fresh copy of the 2027 rate card.
+// Each browser signs in as a member of its own, and closes a document's
+// tabs only once each says its edits are saved. The relay lets one person
+// have three writes waiting on a signature and refuses a fourth at once,
+// a refusal no form or edit sends again; a browser's two tabs, each
+// sending one edit at a time, and the one form it waits on post at most
+// three. Three browsers as one person post up to nine, and a tab closed
+// while its edit waits holds that place for the relay's minute of
+// patience, so either overlaps past three whenever the box is slow, and
+// a version's dialog then stays open on its refusal. A test that saves a
+// version presses the editor only once the dialog has closed, which it
+// does once the version settles: pressed before, the open dialog takes
+// the press, and a quote posted before it settles may name a version
+// not yet saved, whose mark never comes. These waits hold in every
+// browser, since none depends on how fast one runs.
 // Then a fuzzer drives random keys, compositions and remote edits through
 // the editor and checks that the page shows the model and the two tabs
-// converge. Last, a field of a New form the keyboard reaches draws the
-// focus ring in both themes, the row j and k reach in a collection takes
-// the focus and has it again on back, and a table marks the column its
-// rows are ordered by. Run by `cella test e2e editor`, on the built shell.
+// converge; a remote edit picks its block in the other tab as it makes
+// it, so no edit arriving in between leaves it a deleted block. Last, a
+// field of a New form the keyboard reaches draws the focus ring in both
+// themes, the row j and k reach in a collection takes the focus and has
+// it again on back, and a table marks the column its rows are ordered
+// by. Run by `cella test e2e editor`, on the built shell.
 // unfolded: it carries each fresh rate card in around the notary, which its logged edits then write to, since no test of it signs a creation
 // covers: document expense motion
 
@@ -23,6 +39,9 @@ import { choose } from './controls.ts'
 
 const shots = process.env.SHOTS ?? '.data/shots/editor'
 const camille = 'camille@lanterne.example'
+// Each browser's member, all three in the assembly, whose member role
+// edits, versions and comments on documents.
+const members: Record<string, string> = { chromium: camille, firefox: 'julien@lanterne.example', webkit: 'hugo@lanterne.example' }
 const su = new pg.Client()
 let base = ''
 let stop = async () => {}
@@ -202,10 +221,20 @@ eachBrowser((name, launch) => {
     await page.waitForSelector('[data-sync=live]')
   }
 
+  // Closes the document's tabs, each once its draft says its edits are
+  // saved: no edit of a closed tab is left waiting on its signature.
+  async function shut() {
+    for (const page of [a, bo]) {
+      if (page && !page.isClosed()) {
+        await page.locator('[data-state=saved]').waitFor()
+        await page.close()
+      }
+    }
+  }
+
   async function fresher() {
     const id = await fresh()
-    await a?.close()
-    await bo?.close()
+    await shut()
     a = await context.newPage()
     bo = await context.newPage()
     await open(a, id)
@@ -216,7 +245,7 @@ eachBrowser((name, launch) => {
   before(async () => {
     browser = await launch()
     context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
-    await signIn(context, base, camille)
+    await signIn(context, base, members[name])
   })
 
   after(async () => {
@@ -656,10 +685,17 @@ eachBrowser((name, launch) => {
       for (let i = 0; i < steps; i++) {
         const roll = next()
         if (roll < 0.08) {
-          // A remote edit at a random block's start.
-          const r = await rows(bo)
-          const id = pick(r.filter((x) => x.kind !== 'embed' && x.kind !== 'divider')).id
-          await remote(`doc.getTree('blocks').getNodeByID(x).data.get('text').insert(0, 'r')`, id)
+          // A remote edit at a random block's start, the block picked in
+          // the other tab's document in the same call that edits it: this
+          // tab's edit arriving between a pick and its edit may have
+          // deleted the block picked.
+          await bo.evaluate((at) => {
+            const ed = (document.querySelector('[data-editor]') as any).cellaEditor
+            const tree = ed.doc.getTree('blocks')
+            const ids = ed.rows.filter((v: any) => v.kind !== 'embed' && v.kind !== 'divider' && !tree.isNodeDeleted(v.id)).map((v: any) => v.id)
+            tree.getNodeByID(ids[Math.floor(at * ids.length)]).data.get('text').insert(0, 'r')
+            ed.doc.commit()
+          }, next())
         } else if (roll < 0.12) {
           // A composition, as an IME ends one.
           await a.evaluate(() => {
@@ -707,8 +743,7 @@ eachBrowser((name, launch) => {
     async function empty(): Promise<void> {
       const id = `empty-${++made}`
       await su.query('INSERT INTO document.document (id, title) VALUES ($1, $2)', [id, `Empty ${made}`])
-      await a?.close()
-      await bo?.close()
+      await shut()
       a = await context.newPage()
       await open(a, id)
     }
@@ -887,6 +922,7 @@ eachBrowser((name, launch) => {
       await fresher()
       await a.getByRole('button', { name: 'New version' }).click()
       await a.locator('dialog[open]').getByRole('button', { name: 'Save version' }).click()
+      await a.locator('dialog[open]').waitFor({ state: 'hidden' })
       await editable(0).click()
       await a.keyboard.press('Control+Home')
       await a.keyboard.press('Shift+End')
@@ -940,6 +976,7 @@ eachBrowser((name, launch) => {
       await fresher()
       await a.getByRole('button', { name: 'New version' }).click()
       await a.locator('dialog[open]').getByRole('button', { name: 'Save version' }).click()
+      await a.locator('dialog[open]').waitFor({ state: 'hidden' })
       await editable(0).click()
       await a.keyboard.press('Control+Home')
       await a.keyboard.press('Shift+End')
@@ -959,6 +996,7 @@ eachBrowser((name, launch) => {
       await fresher()
       await a.getByRole('button', { name: 'New version' }).click()
       await a.locator('dialog[open]').getByRole('button', { name: 'Save version' }).click()
+      await a.locator('dialog[open]').waitFor({ state: 'hidden' })
       await editable(0).click()
       await a.keyboard.press('Control+Home')
       await a.keyboard.press('Shift+End')

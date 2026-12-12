@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
-import { acted, empty, type ActionRow, type MessageRow, type MotionRow, type Said } from '../../../shared/models/evolve.ts'
-import type { Ballot } from '../../../shared/models/motion.ts'
+import { acted, empty, type ActionRow, type MessageRow, type MotionRow, type OptionRow, type Said } from '../../../shared/models/evolve.ts'
+import type { Ballot, Stance } from '../../../shared/models/motion.ts'
 import type { By, Decision, Motions, Open } from '../../ports/index.ts'
 
 // Who writes, the person the write's transaction reads for (`write` sets
@@ -44,6 +44,7 @@ export const postgres: Open = (tx: Db): Motions => ({
   async load(motion, reply = null) {
     const { rows } = await tx.query<{
       motion: Row | null
+      options: Omit<OptionRow, 'motion' | 'text'>[]
       actions: Omit<ActionRow, 'motion'>[]
       reply: Reply | null
     }>(
@@ -52,6 +53,9 @@ export const postgres: Open = (tx: Db): Motions => ({
                         to_char(d.proposed, 'YYYY-MM-DD') AS proposed, to_char(d.deadline, 'YYYY-MM-DD') AS deadline,
                         to_char(d.closed, 'YYYY-MM-DD') AS closed, d.cutoff
                  FROM motion.motion d WHERE d.id = $1) r) AS motion,
+              coalesce((SELECT json_agg(json_build_object('n', o.n, 'proposer', o.proposer, 'link', o.link, 'version', o.version, 'hash', o.hash,
+                                                   'attachment', o.attachment, 'circle', o.circle) ORDER BY o.n)
+                        FROM motion.option o WHERE o.motion = $1), '[]') AS options,
               coalesce((SELECT json_agg(json_build_object('n', a.n, 'kind', a.kind, 'args', a.args, 'option', a.option, 'circle', a.circle) ORDER BY a.n)
                         FROM motion.action a WHERE a.motion = $1), '[]') AS actions,
               (SELECT row_to_json(g) FROM (
@@ -59,12 +63,15 @@ export const postgres: Open = (tx: Db): Motions => ({
                  FROM motion.message m WHERE m.motion = $1 AND m.receipt = $2) g) AS reply`,
       [motion, reply],
     )
-    const { motion: m, actions, reply: g } = rows[0]
+    const { motion: m, options, actions, reply: g } = rows[0]
     if (!m) {
       return null
     }
     const state = empty()
     state.motions.set(m.id, { ...m, cutoff: m.cutoff === null ? null : Number(m.cutoff), title: unread(m.proposer), body: unread(m.proposer) })
+    for (const o of options) {
+      state.options.set(acted({ motion: m.id, n: o.n }), { ...o, motion: m.id, text: unread(o.proposer) })
+    }
     for (const a of actions) {
       state.actions.set(acted({ motion: m.id, n: a.n }), { ...a, motion: m.id })
     }
@@ -115,6 +122,22 @@ export const postgres: Open = (tx: Db): Motions => ({
       [next.receipt, next.motion, next.member, stance, next.at],
     )
     return rowCount === 1
+  },
+
+  // The ranks as JSON, which the table keeps as text, so the fold's and
+  // the guard's read them alike.
+  async cast(next, ranks) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO motion.ballot (receipt, motion, member, ranks, at)
+       SELECT $1, d.id, $3, $4::jsonb::text, $5 FROM motion.motion d WHERE d.id = $2 AND d.closed IS NULL`,
+      [next.receipt, next.motion, next.member, JSON.stringify(ranks), next.at],
+    )
+    return rowCount === 1
+  },
+
+  async stance(motion, member, ranks) {
+    const { rows } = await tx.query<{ stance: Stance }>('SELECT motion.ballot_stance($1, $2, $3::jsonb) AS stance', [motion, member, JSON.stringify(ranks)])
+    return rows[0].stance
   },
 
   async post(next, body) {

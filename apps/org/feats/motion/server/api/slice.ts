@@ -3,7 +3,7 @@ import { verdicts } from '@cella/org-commands'
 import { actions } from '../../shared/models/commands.ts'
 import { kinds as policyKinds } from '@cella/org-policy'
 import { defaults, register } from '@cella/org-policy/api'
-import { close, postMessage, propose, vote } from './writes.ts'
+import { castBallot, close, postMessage, propose, ranked, vote } from './writes.ts'
 import { authors, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
 import type { Stance } from '../../shared/models/motion.ts'
 import * as forms from './forms.ts'
@@ -19,6 +19,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: [
+    'motion:ballot:cast',
     'motion:message:post',
     'motion:motion:close',
     'motion:motion:propose',
@@ -55,8 +56,13 @@ export const slice: Slice = {
           forms.voted,
         ),
         close: plural('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close, forms.recorded),
+        cast: plural('motion:ballot:cast', (form, id, deps) => forms.ranking(form, id ?? '', deps.actor), castBallot, forms.ranked),
         post: plural('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), postMessage, forms.posted),
       },
     },
+  },
+  // A ranked ballot gives its member's stance, an effect citing it.
+  on: {
+    'motion:ballot:cast': ranked,
   },
 }

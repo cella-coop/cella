@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
+  import { Button, Cell, date, Form, Hidden, icons, marked, Note, Ordered, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
   import { stanceTone, stances, stateTone, type Detail, type Labelled, type Option, type Stance } from '../../shared/models/motion.ts'
+  import { useRanking } from '../hooks/useRanking.ts'
 
   // The motion's vote, one panel after its body: its state and
   // deadline at its head, the tally so far, where it stands by its
@@ -14,8 +15,13 @@
   // in its own tone with its icon, and on its left the reader's own
   // stance; closed, or off its roll, the buttons give way to why. The
   // vote itself is `motion:motion:vote`, cast as the Stances tab's form
-  // casts it; this never computes it.
+  // casts it; this never computes it. A motion of two or more options
+  // takes a ranked ballot instead: the options and none of these dragged
+  // into the reader's order, cast by Cast ballot in its footer, which
+  // gives their stance (`motion:ballot:cast`).
   let { data, viewer }: { data: Detail; id: string; viewer?: Viewer | null } = $props()
+  const form = $props.id()
+  const ranking = useRanking(() => data)
 
   const closed = $derived(!!data.closed)
   const secret = $derived(data.ballot === 'secret')
@@ -82,6 +88,7 @@
   })
   const turnout = $derived(data.tally.counted === null ? null : `${data.tally.given ?? 0} of ${data.tally.counted} stances`)
   const votes = $derived(!closed && !!viewer && !!data.seated)
+  const ranks = $derived(data.options.length > 1)
 
   // Each option's actions, and the motion's own, none naming an option.
   const of = (n: number | null) => data.actions.filter((m) => (m.option ?? null) === n)
@@ -142,6 +149,10 @@
   {/if}
 {/snippet}
 
+{#snippet ballot()}
+  <Button type="submit" {form} lead={icons.CheckSquare}>{data.ranks ? 'Cast again' : 'Cast ballot'}</Button>
+{/snippet}
+
 {#snippet cast()}
   {#each options as s (s)}
     <Form action="vote" button submit={word(s)} tone={tone(s)} lead={leads[s]}>
@@ -156,7 +167,7 @@
   status={state ? { label: state, tone: stateTone(state) } : null}
   meta="{closed ? 'Closed' : 'Closes'} {date(closed ? data.closed : data.deadline)}"
   help={why}
-  actions={votes ? cast : undefined}
+  actions={votes ? (ranks ? ballot : cast) : undefined}
 >
   {#if secret && !closed}
     <Note text="Secret ballot: {turnout ?? 'sealed until the close'} given; the tally opens at the close." />
@@ -182,4 +193,13 @@
   {#each data.leaves as l (l.id)}
     <Note text="Leaves the {l.form} default, by {l.action}: {l.sentence}." subtle />
   {/each}
+  {#if ranks && votes}
+    <Note text="Your ballot: drag the options into your order, the one you prefer most first, and none of these where you would rather have none of those below it." subtle />
+    <Form id={form} action="cast" bare>
+      <Ordered name="ranking" rows={ranking.ranked} columns={[{ key: 'text', label: 'Option', kind: 'title', value: (r: { text: string }) => r.text }]} onmove={(a, b) => ranking.move(a, b)} />
+      {#each ranking.ranked as r (r.id)}
+        <Hidden name="rank" value={r.id} />
+      {/each}
+    </Form>
+  {/if}
 </Panel>

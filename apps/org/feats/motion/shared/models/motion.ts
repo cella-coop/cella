@@ -10,6 +10,10 @@ export type Method = 'consent' | 'majority'
 // Whether every member reads each stance, or each its own alone.
 export type Ballot = 'open' | 'secret'
 
+// How a motion of two or more options is counted: Ranked Pairs, a
+// Condorcet method, unless its procedure names instant runoff.
+export type Ranked = 'ranked-pairs' | 'instant-runoff'
+
 // The stances each method counts, in the order they are offered: the
 // negative first, the positive last, as a run of actions stands.
 export const stances: Record<Method, Stance[]> = {
@@ -48,7 +52,8 @@ export function closedTone(closed: string | null): Tone {
 // votes cast it needs, at least `[num, den]` of those for and against, or
 // none for more for than against; and its quorum, at least `[num, den]`
 // of those counted giving a stance; the ballot a motion under it takes
-// unless its proposal names the other; and the circle it consults, if any.
+// unless its proposal names the other; the circle it consults, if any;
+// and how it counts a motion of two or more options.
 export interface Procedure {
   id: string
   label: string
@@ -57,18 +62,21 @@ export interface Procedure {
   quorum: [number, number]
   ballot: Ballot
   consult: string | null
+  ranked: Ranked
 }
 
 const fraction = ([n, d]: [number, number]) => (n === d ? 'all' : `${n} in ${d}`)
 
 // A procedure's terms in words: "consent", "majority, quorum 1 in 4",
 // "2 in 3 of votes cast, quorum 1 in 2", "majority, secret ballot",
-// "consent, consulting coordination".
+// "consent, consulting coordination", "majority, options by instant
+// runoff"; Ranked Pairs, every procedure's that names none, unsaid.
 export function terms(p: Procedure): string {
   const method = p.share ? `${fraction(p.share)} of votes cast` : p.method
   const quorum = p.quorum[0] ? `${method}, quorum ${fraction(p.quorum)}` : method
   const ballot = p.ballot === 'secret' ? `${quorum}, secret ballot` : quorum
-  return p.consult ? `${ballot}, consulting ${p.consult}` : ballot
+  const consult = p.consult ? `${ballot}, consulting ${p.consult}` : ballot
+  return p.ranked === 'instant-runoff' ? `${consult}, options by instant runoff` : consult
 }
 
 // A motion as the feat reads it. Its outcome is never stored: the
@@ -135,6 +143,10 @@ export interface Detail extends Motion {
   // Whether the acting member is on the motion's roll, by its own
   // `motion.roll`, no graft needed.
   seated: boolean
+  // The acting member's latest ranked ballot on a motion of two or more
+  // options, each option by its number and `none` beside its rank; null
+  // where they have cast none.
+  ranks: Record<string, number> | null
   // What it counts, by `motion.tally`: null, all of it, while a secret
   // ballot stays sealed.
   tally: { passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }
@@ -285,6 +297,14 @@ export interface Vote {
 
 export interface Cast {
   receipt: number
+}
+
+// A member's ranked ballot on a motion of two or more options: each
+// option by its number, and none of these, `none`, beside its rank from 1.
+export interface Ranking {
+  motion: string
+  member: string
+  ranks: Record<string, number>
 }
 
 export interface Close {

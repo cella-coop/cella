@@ -33,6 +33,7 @@ const rows = () => ({
   action: [{ motion: 'm-1', n: 1, kind: 'policy', args: { wording: 'x', kind: 'procedure' }, option: null, circle: 'ag' }] as Record<string, unknown>[],
   option: [] as Record<string, unknown>[],
   vote: [{ receipt: 40, motion: 'm-1', member: camille, stance: 'consent', at: '2026-11-08', circle: 'ag' }] as Record<string, unknown>[],
+  ballot: [] as Record<string, unknown>[],
   message: [] as Record<string, unknown>[],
 })
 const commitments = () =>
@@ -42,7 +43,7 @@ const commitments = () =>
 // reads, and its read of the commitments with `applied`.
 const folded = (held = rows(), applied = commitments()): Db => ({
   query: async <R>(sql: string) => {
-    const table = sql.includes('cella.commitment') ? null : (['motion', 'option', 'action', 'vote', 'message'] as const).find((t) => sql.includes(`FROM motion.${t} `))
+    const table = sql.includes('cella.commitment') ? null : (['motion', 'option', 'action', 'vote', 'ballot', 'message'] as const).find((t) => sql.includes(`FROM motion.${t} `))
     return { rows: (table ? held[table] : applied) as R[], rowCount: null }
   },
 })

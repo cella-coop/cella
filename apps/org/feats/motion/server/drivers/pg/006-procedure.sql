@@ -2,7 +2,10 @@
 -- counts; for a majority, the share of the votes cast it needs, at least
 -- `share_num` in every `share_den` of those for and against, or with none
 -- more for than against; and its quorum, how many of those counted must
--- give a stance, at least `quorum_num` in every `quorum_den`. Who votes,
+-- give a stance, at least `quorum_num` in every `quorum_den`; and its
+-- ranked method, by which a motion of two or more options is counted:
+-- Ranked Pairs, `ranked-pairs`, a Condorcet method, unless it names
+-- instant runoff, `instant-runoff` (index.md, "Ranked ballots"). Who votes,
 -- who may veto and who is consulted are its parties, `motion.party`. A
 -- motion is decided by the one its requirements fix, never one its
 -- proposal names, and keeps it. Every procedure but the built-in ones is
@@ -19,6 +22,7 @@ CREATE TABLE motion.procedure (
   CHECK ((share_num IS NULL) = (share_den IS NULL)),
   CHECK (share_num IS NULL OR (method = 'majority' AND 0 < share_num AND share_num <= share_den)),
   CHECK (0 <= quorum_num AND quorum_num <= quorum_den),
+  ranked text NOT NULL DEFAULT 'ranked-pairs' CHECK (ranked IN ('ranked-pairs', 'instant-runoff')),
   -- The procedure policy whose values these are, in the register; none
   -- for a built-in one its scope has not adopted.
   policy text UNIQUE,

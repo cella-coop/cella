@@ -1,6 +1,6 @@
 import { minor, type Db, type Form, type FormFields } from '@cella/org-db'
 import { kinds } from '../drivers/pg/motion.ts'
-import { stances, type Arg, type Carried, type Offer, type Propose } from '../../shared/models/motion.ts'
+import { stances, type Arg, type Carried, type Offer, type Propose, type Ranking } from '../../shared/models/motion.ts'
 import type { Post } from '../../shared/models/thread.ts'
 
 // The New form's fields: the circle the motion is put to, the person or
@@ -148,3 +148,19 @@ export const voted = { stance: { kind: 'text', required: true, values: [...new S
 
 // Closing a motion reads no field: its record is the motion.
 export const recorded = {} as const satisfies FormFields
+
+// A ranked ballot as the Vote panel sends it, as the acting member: the
+// options by their numbers and none of these, `none`, in the order
+// ranked, each its place from 1.
+export const ranked = { rank: { kind: 'texts', required: true } } as const satisfies FormFields
+
+export function ranking(form: Form, motion: string, member: string): Ranking {
+  const ranks: Record<string, number> = {}
+  form.all('rank').forEach((r, i) => {
+    const name = r.trim()
+    if (name !== '' && !(name in ranks)) {
+      ranks[name] = i + 1
+    }
+  })
+  return { motion, member, ranks }
+}

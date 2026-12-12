@@ -58,6 +58,13 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
   // far, by its own `motion.roll` and `motion.tally`: no graft needed to
   // say where and how one votes.
   const seated = await db.query<{ motion: string }>(`SELECT DISTINCT motion FROM motion.roll WHERE motion = ANY($1::text[]) AND member = cella.reader()`, [read])
+  // The reader's latest ranked ballot on each, its ranks as they were
+  // cast, behind the ballots' own read, which shows a member theirs.
+  const ranked = await db.query<{ motion: string; ranks: string }>(
+    `SELECT DISTINCT ON (motion) motion, ranks FROM motion.ballot
+     WHERE motion = ANY($1::text[]) AND member = cella.reader() AND ranks <> 'redacted' ORDER BY motion, receipt DESC`,
+    [read],
+  )
   const tallies = await db.query<{ motion: string; passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }>(
     `SELECT m.id AS motion, t.passes, t.counted::int AS counted, t.given::int AS given, t.quorate
      FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.tally(m.id) t`,
@@ -105,6 +112,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
       messages: messages.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
       leaves: left[read.indexOf(id)],
       seated: on.has(id),
+      ranks: ((r) => (r ? (JSON.parse(r.ranks) as Record<string, number>) : null))(ranked.rows.find((r) => r.motion === id)),
       tally: tally ? { passes: tally.passes, counted: tally.counted, given: tally.given, quorate: tally.quorate } : { passes: null, counted: null, given: null, quorate: null },
       ...(await effects(db, id, m.cutoff)),
     })
@@ -115,7 +123,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
 // A procedure's terms, as a motion is taken by them.
 const procedureColumns = `id, label, method,
   CASE WHEN share_num IS NULL THEN NULL ELSE json_build_array(share_num, share_den) END AS share,
-  json_build_array(quorum_num, quorum_den) AS quorum, ballot, motion.consults(o.id) AS consult`
+  json_build_array(quorum_num, quorum_den) AS quorum, ballot, motion.consults(o.id) AS consult, ranked`
 
 // The procedures a motion may be taken by, the built-in ones first: those
 // whose policy is in force, or which name none.

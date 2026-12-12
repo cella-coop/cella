@@ -5,7 +5,9 @@
 // statutes' Linked from names the motion, and a reader who reads no
 // document of a circle sees a link to one as Restricted; a link to a
 // version hashing otherwise than it names is refused, and so is an action
-// of no option in a motion of two; closed, a motion of one option carries
+// of no option in a motion of two; the motion of three takes a ranked
+// ballot ranking every option and none of these, which gives its member's
+// stance, and no stance of its own; closed, a motion of one option carries
 // its action, while one of three carries none of its options'. Its log
 // folds row for row, and motion's and blob's evolves replay it. Run by
 // `cella test e2e options`.
@@ -35,9 +37,11 @@ export async function resolve(spec, ctx, next) {
 register(`data:text/javascript,${encodeURIComponent(stub)}`)
 const { linking } = await import('#lib/server/calls.ts')
 const { onMotion } = await import('@cella/org-graft-document-motion/api')
+const { reacting } = await import('../src/lib/server/slices.ts')
 const { closed } = await import('./closed.ts')
 
 const vote = single(motionApi.vote)
+const castBallot = single(motionApi.castBallot)
 
 const su = new pg.Client()
 let app: pg.Client
@@ -55,6 +59,8 @@ async function on(date: string) {
 }
 
 const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+// A ballot's deps with every slice's reactions, so its stance follows it.
+const casting = (actor: string): Deps => reacting(as(actor))
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
 const one = async <R>(sql: string, values: unknown[] = []) => (await all<R>(sql, values))[0]
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : '')
@@ -151,6 +157,21 @@ test('a link to a version hashing otherwise is refused, and so is an action of n
   assert.match(reason(loose), /action 1 of m-2026-\d+ to no option, and m-2026-\d+ offers 2; name the option each action belongs to/)
 })
 
+test('a motion of options takes a ranked ballot ranking every option and none of these, which gives its member\'s stance', async () => {
+  const left = await castBallot({ motion: motions.three, member: camille, ranks: { 1: 1, 2: 2, none: 3 } }, casting(camille))
+  assert.match(reason(left), /ballot ranks every option and none of these\. Rank option 3\./)
+  assert.match(reason(await vote({ motion: motions.three, member: camille, stance: 'consent' }, as(camille))), /weighs options: a stance on it is its member's latest ballot's/)
+  settled(await castBallot({ motion: motions.three, member: camille, ranks: { none: 1, 1: 2, 2: 3, 3: 4 } }, casting(camille)))
+  const { method, veto } = await one<{ method: string; veto: boolean }>(
+    'SELECT d.method, r.veto FROM motion.motion d JOIN motion.roll r ON r.motion = d.id WHERE d.id = $1 AND r.member = $2',
+    [motions.three, camille],
+  )
+  assert.deepEqual(
+    await one('SELECT b.ranks::jsonb AS ranks, v.stance FROM motion.ballot b, motion.vote v WHERE b.motion = $1 AND v.motion = $1 AND v.member = $2 ORDER BY b.receipt DESC, v.receipt DESC LIMIT 1', [motions.three, camille]),
+    { ranks: { none: 1, 1: 2, 2: 3, 3: 4 }, stance: method === 'consent' ? (veto ? 'object' : 'abstain') : 'against' },
+  )
+})
+
 test('closed, a motion of one option carries its action, and one of three carries none of its options\'', async () => {
   motions.one = settled(
     await propose(
@@ -160,7 +181,11 @@ test('closed, a motion of one option carries its action, and one of three carrie
   ).motion
   for (const motion of [motions.three, motions.one]) {
     for (const { member } of await all<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1', [motion])) {
-      settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+      settled(
+        motion === motions.three
+          ? await castBallot({ motion, member, ranks: { 1: 1, none: 2, 2: 3, 3: 4 } }, casting(member))
+          : await vote({ motion, member, stance: 'consent' }, as(member)),
+      )
     }
   }
   await on('2026-11-21')

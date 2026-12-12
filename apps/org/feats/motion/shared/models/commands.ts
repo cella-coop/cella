@@ -10,6 +10,10 @@ export const actions = {
   // motion's procedure gives the seats on its roll. Each stance of a call
   // stands alone: one on a motion closed since leaves the others given
   'motion:motion:vote': confluent({ power: 'vote', atomic: false }),
+  // a ranked ballot on a motion of two or more options, signed by its
+  // member; their latest counts, and gives their stance. Needs the power
+  // a stance does. Each ballot of a call stands alone, as a stance does
+  'motion:ballot:cast': confluent({ power: 'vote', atomic: false }),
   // the notary fixes which votes made the deadline; closed by a
   // participant of the motion's circle. Each close of a call stands alone:
   // one closed since, or not yet due, leaves the rest to close; a verdict,

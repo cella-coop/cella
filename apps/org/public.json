@@ -284,6 +284,11 @@
     "motion": "1e38aaa933af042b",
     "policy": "0a54c1dfad66deb0"
   },
+  "motion:ballot:cast": {
+    "member": "81a103b917f9b671",
+    "motion": "1e38aaa933af042b",
+    "ranks": "c5658141d310b3f5"
+  },
   "motion:message:post": {
     "body": "5607b5df9def3c5f",
     "member": "81a103b917f9b671",

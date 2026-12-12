@@ -81,10 +81,10 @@ const terms = async (legal: string) => (await db.query('SELECT * FROM motion.ter
 
 test('a procedure policy\'s terms are the values its wording marks, a share written as a fraction, a percent or none, roles by id', async () => {
   assert.deepEqual(await terms(twoThirds), {
-    id: 'statutory', label: 'Statutory assembly', method: 'majority', share_num: 2, share_den: 3, quorum_num: 1, quorum_den: 2, ballot: 'open', voters: null, veto: [], consult: null, flaw: null,
+    id: 'statutory', label: 'Statutory assembly', method: 'majority', share_num: 2, share_den: 3, quorum_num: 1, quorum_den: 2, ballot: 'open', voters: null, veto: [], consult: null, ranked: 'ranked-pairs', flaw: null,
   })
   assert.deepEqual(await terms('By {procedure: open-floor}, {method: consent}, with {quorum: 25 %}'), {
-    id: 'open-floor', label: 'Open floor', method: 'consent', share_num: null, share_den: null, quorum_num: 25, quorum_den: 100, ballot: 'open', voters: null, veto: [], consult: null, flaw: null,
+    id: 'open-floor', label: 'Open floor', method: 'consent', share_num: null, share_den: null, quorum_num: 25, quorum_den: 100, ballot: 'open', voters: null, veto: [], consult: null, ranked: 'ranked-pairs', flaw: null,
   })
   assert.equal((await terms('By {procedure: open-floor}, {method: consent}, with {quorum: none}')).quorum_num, 0)
   // The roles that vote and those that may veto, by id, in order.
@@ -106,7 +106,7 @@ test('a procedure policy names itself, decides by consent or majority, marks its
   assert.match((await flaw('By {procedure: crowd}, {method: consent}, {share: 2/3}, with {quorum: none}')) ?? '', /a share is a majority's/)
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, {share: 0/3}, with {quorum: none}')) ?? '', /more than none of the votes cast and at most all/)
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, by {ballot: show} of hands')) ?? '', /a ballot is open or secret, not show/)
-  assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, {delegates: coordination}')) ?? '', /marks its procedure, label, method, share, quorum, ballot, voters, veto and consult, not delegates/)
+  assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, {delegates: coordination}')) ?? '', /marks its procedure, label, method, share, quorum, ballot, voters, veto, consult and ranked, not delegates/)
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, by {voters: Circle Leads}')) ?? '', /names the roles that vote by id, as \{voters: lead, secretary\}, not Circle Leads/)
   assert.match((await flaw('By {procedure: crowd}, {method: majority}, with {quorum: none}, the {veto: , } may veto')) ?? '', /names the roles that may veto by id/)
   assert.match((await flaw('By {procedure: crowd}, {method: consent}, with {quorum: none}, after consulting {consult: Coordination}')) ?? '', /names the circle it consults by id, as \{consult: coordination\}, not Coordination/)
@@ -272,6 +272,7 @@ test('a procedure is as strict as another when whatever passes by it passes by t
          ('quorate-consent', 'Quorate consent', 'consent', NULL, NULL, 1, 2)`,
     )
     await db.query(`INSERT INTO motion.procedure (id, label, method) VALUES ('heard', 'Heard', 'consent'), ('elsewhere', 'Elsewhere', 'consent')`)
+    await db.query(`INSERT INTO motion.procedure (id, label, method, share_num, share_den, quorum_num, quorum_den, ranked) VALUES ('runoff', 'Runoff', 'majority', 2, 3, 1, 2, 'instant-runoff')`)
     await grantees()
     await db.query(
       `INSERT INTO motion.party (procedure, kind, grantee) VALUES
@@ -303,10 +304,57 @@ test('a procedure is as strict as another when whatever passes by it passes by t
       ['heard', 'consent', true],
       ['consent', 'heard', false],
       ['heard', 'elsewhere', false],
+      // Instant runoff can eliminate early the option a majority prefers, so it is less strict than Ranked Pairs.
+      ['runoff', 'extraordinary', false],
+      ['extraordinary', 'runoff', true],
+      ['runoff', 'runoff', true],
     ]
     for (const [a, b, s] of pairs) {
       assert.equal(await strict(a, b), s, `${a} as strict as ${b}`)
     }
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a procedure counts options by Ranked Pairs unless it marks instant runoff, and marks no other method', async () => {
+  assert.equal((await terms('By {procedure: runoff}, a {method: majority}, with {quorum: none}, its options by {ranked: instant-runoff}')).ranked, 'instant-runoff')
+  assert.equal((await terms('By {procedure: pairs}, a {method: majority}, with {quorum: none}')).ranked, 'ranked-pairs')
+  assert.equal(
+    (await terms('By {procedure: borda}, a {method: majority}, with {quorum: none}, its options by {ranked: borda}')).flaw,
+    'a procedure counts options by ranked-pairs or instant-runoff, as {ranked: instant-runoff}, not borda',
+  )
+  const { rows } = await db.query(`SELECT DISTINCT ranked FROM motion.procedure WHERE policy IS NULL`)
+  assert.deepEqual(rows, [{ ranked: 'ranked-pairs' }], 'every built-in procedure counts by Ranked Pairs')
+})
+
+test('a protected policy is decided among options by Ranked Pairs alone', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`SET LOCAL cella.clock = '2026-11-21'`)
+    await db.query(`INSERT INTO motion.procedure (id, label, method, quorum_num, quorum_den, ranked) VALUES ('runoff', 'Runoff', 'majority', 0, 1, 'instant-runoff')`)
+    const wording = 'Refused clients are named in the internal rules'
+    await db.query(
+      `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES
+         ('m-2026-401', 'ag', 'camille@lanterne.example', 'The rule', 'majority', 'majority', '2026-11-07', '2026-11-21'),
+         ('m-2026-402', 'ag', 'camille@lanterne.example', 'Another rule', 'majority', 'majority', '2026-11-07', '2026-11-21'),
+         ('m-2026-403', 'ag', 'camille@lanterne.example', 'Which rule', 'majority', 'runoff', '2026-11-07', '2026-11-21')`,
+    )
+    await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-2026-401', 1, 'policy', $1), ('m-2026-402', 1, 'policy', $1)`, [{ kind: 'rule', wording }])
+    const by = (await db.query<{ id: string }>(`SELECT policy.adopt('ag', 'rule', $1, NULL, 'm-2026-401', 1, '2026-11-21', NULL, NULL, 'majority') AS id`, [wording])).rows[0].id
+    const itself = (await db.query<{ id: string }>(`SELECT policy.adopt('ag', 'rule', $1, NULL, 'm-2026-402', 1, '2026-11-21', NULL, NULL, 'runoff') AS id`, [wording])).rows[0].id
+    const flaw = async (ref: string) => (await db.query<{ f: string | null }>(`SELECT motion.protection_flaw($1, 'm-2026-403') AS f`, [ref])).rows[0].f
+    await db.query(`INSERT INTO motion.option (motion, n, proposer, text) VALUES ('m-2026-403', 1, 'camille@lanterne.example', 'One way')`)
+    assert.equal(await flaw(itself), null, 'one option is decided by its procedure\'s stances, as any motion is')
+    assert.equal(
+      await flaw(by),
+      `${by} is protected: only a motion decided by majority, or by a stricter procedure, replaces or ends it, and m-2026-403 is decided by runoff`,
+    )
+    await db.query(`INSERT INTO motion.option (motion, n, proposer, text) VALUES ('m-2026-403', 2, 'camille@lanterne.example', 'Another way')`)
+    assert.equal(
+      await flaw(itself),
+      `${itself} is protected, and m-2026-403 weighs 2 options by runoff, which counts them by instant runoff: a protected policy is decided among options by Ranked Pairs alone, and a procedure counting by Ranked Pairs would allow it`,
+    )
   } finally {
     await db.query('ROLLBACK')
   }

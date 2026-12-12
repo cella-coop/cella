@@ -191,6 +191,7 @@ const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
 const message = single(motionApi.postMessage)
 const vote = single(motionApi.vote)
+const castBallot = single(motionApi.castBallot)
 // Account's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const closePeriod = single(accountApi.closePeriod)
@@ -588,6 +589,17 @@ test('2 November: the assembly chooses among three proposals by approval; Octobe
     settled(await cast({ motion: choice, member, marks: i % 3 ? { 'p-8': 1 } : { 'p-8': 1, 'p-9': 1 } }, as(member)))
   }
   motions.set('choice', choice)
+  // A motion of two options, each member on its roll ranking them and
+  // none of these, which gives their stance.
+  const { motion: where } = settled(
+    await propose({ circle: 'ag', title: 'Where the tool library goes', deadline: '2026-11-07', body: '', options: [{ text: 'The back room' }, { text: 'The yard shed' }], actions: [] }, as(camille)),
+  ) as { motion: string }
+  for (const [i, { member }] of (await all<{ member: string }>(
+    `SELECT r.member FROM motion.roll r JOIN membership.member m ON m.address = r.member WHERE r.motion = $1 AND m.status = 'active' ORDER BY r.member`,
+    [where],
+  )).entries()) {
+    settled(await castBallot({ motion: where, member, ranks: i % 2 ? { 1: 1, 2: 2, none: 3 } : { 2: 1, none: 2, 1: 3 } }, as(member)))
+  }
   for (const { member, circle, submitted } of await all<{ member: string; circle: string; submitted: string | null }>(
     `SELECT p.member, p.circle, p.submitted FROM timesheet.period p WHERE p.month = '2026-10' AND p.member IN (SELECT member FROM payslip.salary WHERE "from" <= '2026-10-01') ORDER BY p.member, p.circle`,
   )) {

@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Ballot, Stance } from '../../shared/models/motion.ts'
-import type { Evolved, MessageRow, MotionRow, OptionRow, VoteRow } from '../../shared/models/evolve.ts'
+import type { BallotRow, Evolved, MessageRow, MotionRow, OptionRow, VoteRow } from '../../shared/models/evolve.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
 export interface By {
@@ -69,8 +69,9 @@ export interface Motions {
   // Reads the year's next number on the verdict date and the procedure
   // named, with who writes when, the proposer as the reader.
   number(procedure: string): Promise<Numbered>
-  // Reads the motion named as evolve holds it, with its actions and the
-  // message `reply` names on it, each personal value uncommitted, as the
+  // Reads the motion named as evolve holds it, with its options, its
+  // actions and the message `reply` names on it, each personal value
+  // uncommitted, as the
   // connection it is opened on reads: opened on the reader's, before the
   // write's transaction, null where there is no such motion or its reader
   // cannot read it. It holds the built-in procedures alone; `reading`
@@ -94,6 +95,13 @@ export interface Motions {
   // where its motion is still open; false where another write closed it
   // since it was loaded.
   vote(next: VoteRow, stance: Stance): Promise<boolean>
+  // Appends a ranked ballot as evolve cast it, the member's ranks
+  // themselves, only where its motion is still open; false where another
+  // write closed it since it was loaded.
+  cast(next: BallotRow, ranks: Record<string, number>): Promise<boolean>
+  // The stance a member's ranked ballot gives on a motion
+  // (`motion.ballot_stance`).
+  stance(motion: string, member: string, ranks: Record<string, number>): Promise<Stance>
   // Appends a message as evolve posted it, its text itself, only where
   // its motion is still open, and returns the handles and documents its
   // text names; null where another write closed it since it was loaded.

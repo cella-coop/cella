@@ -266,7 +266,29 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'voted', n: 3, date: '2026-10-24', p: { motion: 'mo-1', receipt: 1, member: sofia, stance: 'for' } } },
   { v: 1, event: { type: 'closed', n: 4, date: '2026-10-25', p: { motion: 'mo-1', cutoff: 2 } } },
   { v: 1, event: { type: 'adopted', n: 5, p: { policy: 'po-1', motion: 'mo-1', n: 1 } } },
-  { v: 1, event: { type: 'erased', n: 6, subject: sofia, classes: ['profile', 'books'] } },
+  {
+    v: 1,
+    event: {
+      type: 'proposed',
+      n: 6,
+      actor: sofia,
+      date: '2026-10-24',
+      p: {
+        motion: 'mo-2',
+        procedure: 'majority',
+        circle: 'assembly',
+        ballot: 'open',
+        deadline: '2026-11-01',
+        title: titleCommit,
+        body: bodyCommit,
+        author: null,
+        offered: [{ text: titleCommit, actions: [1] }, { text: bodyCommit, actions: [2] }],
+        actions: [{ kind: 'policy', args: { kind: 'rule' } }, { kind: 'policy', args: { kind: 'rule' } }],
+      },
+    },
+  },
+  { v: 1, event: { type: 'cast', n: 7, date: '2026-10-24', p: { motion: 'mo-2', receipt: 3, member: sofia, ranks: { 2: 1, none: 2, 1: 3 } } } },
+  { v: 1, event: { type: 'erased', n: 8, subject: sofia, classes: ['profile', 'books'] } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -275,6 +297,7 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   assert.equal(state.motions.get('mo-1')?.closed, '2026-10-25')
   assert.equal(state.motions.get('mo-1')?.title.commitment, null)
   assert.equal(state.votes.get(1)?.stance.value, 'redacted')
+  assert.equal(state.ballots.get(3)?.ranks.value, 'redacted')
 })
 
 // Close's check before showing, over generated states: a motion in the

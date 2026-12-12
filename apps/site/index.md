@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-12-01
+updated = 2026-12-12
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -820,21 +820,20 @@ The site session works on it and never pushes main: each of its
 commits is one change, carrying its `Change-Id:` trailer, so the queue
 hands each out, in the stack's order, once it is built and approved. A
 build lane takes it as it takes any built change: it gates the change
-by the `gates` flow at its commit and lands it by its release,
-`corpus change release --merged`, one change a turn. Cella has no
-landing pass of the integrator's: a lane's release lands every change
-of it, the site's with them. Its paths are decoupled, so main moving
-only outside them, as an org landing does, leaves a site change's green
-gates standing, and main moving only in them holds back no change that
-touches none of them; a change touching both rebases and gates again
-where main moved before it lands ([gates](../org/core/shells/cli/index.md#gates)).
+by the `gates` flow at its commit and proposes its version by its
+release, `corpus change release --entry`, one change a turn. The merge
+queue lands it, as it lands every change: it trials the version
+composed with the versions ahead of it in its train, by the same
+`gates` flow, and merges it once it passes and is approved; a conflict
+or a red trial returns it to the stream
+([gates](../org/core/shells/cli/index.md#gates)).
 
 It lands once the operator approves it. Their push of a version is
 that approval, said by record on the version, in their words, by the
 session that pushed it for them (`corpus change review <id>@<n>`),
 since the forge does not yet record who pushed
-([whose words](#whose-words)). The build lane's release then merges it
-into main, and `site` stands on the merge for the next piece of work.
+([whose words](#whose-words)). The merge queue then merges it into
+main, and `site` stands on the merge for the next piece of work.
 
 A release is `cella site release`, run on bacillus, and only it puts
 the site live. It builds main's head as the forge holds it, never a

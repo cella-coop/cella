@@ -143,13 +143,6 @@ BEGIN ATOMIC
   );
 END;
 
--- The authority every read asks: whether a person holds a power on a
--- day (`may`), and the circles those mandates cover (`covered`), so a
--- feat's rows read by a power open to whoever holds it, in the circles
--- its scope covers.
-INSERT INTO cella.authority (fn, covered, owner) VALUES
-  ('circle_person.may(text, text, bigint, text, date)', 'circle_person.covered(text, text, date)', 'circle-person');
-
 -- A right needs no seat, and is no mandate: the actor holds it where
 -- core's person says they are one of the people it names on the day
 -- (`person.holds`), every person, every member or every employee. A
@@ -352,13 +345,15 @@ END;
 
 REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, text) FROM PUBLIC;
 
--- The owning circle of the record the write being judged concerns: where
--- its op registered how to read it from the record, what that reads, null
--- where there is no such record, and the payload's `circle` never read;
--- otherwise the payload's `circle`, as its handler reads it from the
--- record or writes it there, and the root's, the assembly's, where it
--- names none.
-CREATE FUNCTION circle_person.owning_circle(payload jsonb) RETURNS text
+-- The owning circle of the record a write of `op` concerns, by its
+-- payload: where its op registered how to read it from the record, what
+-- that reads, null where there is no such record, and the payload's
+-- `circle` never read; otherwise the payload's `circle`, as its handler
+-- reads it from the record or writes it there, and the root's, the
+-- assembly's, where it names none. The authority's `owning`, which the
+-- notary asks of an entry's op before it opens the entry to a holder of
+-- its power, so a mandate opens the entries it would have let be written.
+CREATE FUNCTION circle_person.owning_of(op text, payload jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
@@ -367,7 +362,7 @@ BEGIN
   SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) INTO call
   FROM circle_person.owning o
   CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
-  WHERE o.op = cella.action();
+  WHERE o.op = owning_of.op;
   IF call IS NULL THEN
     RETURN coalesce(payload ->> 'circle', circle.assembly());
   END IF;
@@ -375,6 +370,21 @@ BEGIN
   RETURN found;
 END
 $$;
+
+-- The owning circle of the record the write being judged concerns, its
+-- op's (`owning_of`).
+CREATE FUNCTION circle_person.owning_circle(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+RETURN circle_person.owning_of(cella.action(), payload);
+
+-- The authority every read asks: whether a person holds a power on a
+-- day (`may`), and the circles those mandates cover (`covered`), so a
+-- feat's rows read by a power open to whoever holds it, in the circles
+-- its scope covers; and the owning circle of the record a write concerns
+-- (`owning_of`), so an entry opens to a holder of its power over that
+-- circle alone.
+INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
+  ('circle_person.may(text, text, bigint, text, date)', 'circle_person.covered(text, text, date)', 'circle_person.owning_of(text, jsonb)', 'circle-person');
 
 -- Every op with a power in cella.power — the actor holds it on the verdict
 -- date, by a seat's mandate whose scope covers the owning circle of the

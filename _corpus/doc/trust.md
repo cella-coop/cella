@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-08
+updated = 2026-12-13
 +++
 
 # Trust
@@ -379,9 +379,15 @@ sequenceDiagram
   entry's payload, its commitments opened from the vault, opens only
   through `cella.disclosed(n)`: to the entry's writer, to the person
   every commitment in it is about where it makes one, or to a holder of
-  the power its action needs over the circle its write names, a mandate
-  scoped to one circle opening that circle's entries and no other's. An
-  entry that commits to no one opens to
+  the power its action needs over the owning circle of the record its
+  write concerns, a mandate scoped to one circle opening that circle's
+  entries and no other's. That circle is resolved before the power is
+  asked, as the power's guard resolved it when the write was made: read
+  from the record where the write's slice registered how, as a comment's
+  from its task, otherwise the circle the write names, and the root's
+  where it names none. An entry whose record's circle cannot be resolved
+  opens to no holder, only to its writer and the people its commitments
+  are about. An entry that commits to no one opens to
   its writer and its power's holders alone, never to every reader: what
   a slice shows its record's readers of a write, it keeps in its own
   rows, read under their row-level policies.

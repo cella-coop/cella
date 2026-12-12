@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -46,14 +46,53 @@ and then of `pay-payroll`, is `membership-payslip`'s, in their inbox.
 The handlers reach the database only through one port, `Payslips`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to prepare a month's run in its one
-currency and make its payslips, read their figures and its totals, time
-them, approve and pay the run, and lock and save a payslip's body. Its
+opened on the write's transaction: to read a month's one currency and
+what its salaried members are due, load its run, append what evolve
+leaves of it, read its totals, time its payslips, and lock and save a
+payslip's body. Its
 pg driver, `core/ts/server/drivers/pg/payslips.ts`, holds their SQL; the api
 binds each handler to it (`core/ts/server/api/writes.ts`), so
 `generating`, `timing`, `approving` and `paying`, as the
 `payslip-timesheet` and `payslip-transaction` grafts call them, and
 every write a test calls take no port.
+
+Each writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
+expense's do, inside the notary's transaction `write` opens:
+
+- **Load** reads the month's run as evolve holds it, its payslips left
+  out, which an approval and a payment leave as they are, with its
+  circle, who writes and the write's verdict date. An approval or a
+  payment of a month with no run is refused here, in its guard's words:
+  `no run for <month>`. A generation has no run to load: it is refused
+  where the month has one, in its trigger's words, `the <month> run was
+  prepared on <day>`, and otherwise reads the month's one currency,
+  `payslip.currency`, refusing a month whose salaries name several, and
+  what each salaried member is due, `payslip.due`, refusing a month
+  with none in its guard's words, `<month> has no salaried member`.
+- **Decide** reads the command as the event its entry will be (`event`),
+  on the verdict date and by the actor, each figure a commitment the
+  notary makes as it settles, evolves the run by it, and judges what
+  evolve leaves by payslip's rules (`decide`), so a write its rules
+  refuse is refused before anything is written, in the rule's words. An
+  approval of a run approved already is refused before evolve's step, in
+  its trigger's words, `the <month> run was approved on <day>`, as are a
+  payment of one paid already, `the <month> run was paid on <day>`, and
+  of one not approved, `the <month> run is not approved`.
+- **Evolve** gives the next run, a generation's from none, by payslip's
+  own evolve (`shared/models/evolve.ts`).
+- **Append** writes it: a generation's run inserted on the day evolve
+  gave it with a payslip for each member it names, each the figures the
+  load read them due, the figures the payload commits to; an approval or
+  a payment updates the run only where it is still approved and paid as
+  it was loaded, its version, setting only the days evolve changed, so an
+  append over a run another write approved or paid since changes no row
+  and is refused, `<month>'s run moved on since it was read`. It returns
+  the run's circle, which the payload names for the guards.
+
+The guards and the triggers still judge each write as the notary
+settles it, the authority. A body's save stays the body's, as
+expense's does.
 
 ## Public
 
@@ -174,7 +213,8 @@ from the runs and payslips its founding carried, and every e2e scenario
 folded holds it equal to `payslip.run` and `payslip.payslip`, row for
 row, and to the figures' commitments the fold applied ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-The folds stay the authority: no write runs it.
+The folds stay the replay's engine; the live write runs it, its
+handlers evolving each run before they append it.
 
 ## Tests
 
@@ -186,7 +226,14 @@ a run in its salaries' one currency, and one whose salaries are in EUR
 and ISK refused, naming both and that foreign exchange is not yet
 supported; the notary's guard on the run, `generates`, refusing
 payslips in EUR and ISK written past the handler, and payslips in
-another currency than their salaries'.
+another currency than their salaries'. Its handlers, each a write signed
+by a holder of the payroll power it needs: a generation, an approval and
+a payment write the run and payslips evolve leaves, which their entries
+replay to, row for row; a second run of a month, a month with no
+salaried member, an approval or payment of no run, a second approval, a
+payment of a run not approved and a second payment are refused before
+the append, and an append over a run another write approved since its
+load is refused.
 
 `core/ts/_tests/evolve.test.ts` (`cella test slice payslip`): a log
 folded by payslip's folds and replayed by its evolve gives the same

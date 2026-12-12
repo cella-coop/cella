@@ -1,12 +1,22 @@
 // The payslips alone, on a database holding only the app's core and this
 // feat: what each salaried member is due, from the salary in force and
 // the terms' rates, and nothing once it has ended; a run prepared with exactly that; a run approved and
-// paid once, its payslips fixed from its approval; and the pay ratio.
-// Run by `cella test slice payslip`.
+// paid once, its payslips fixed from its approval; and the pay ratio; and
+// its handlers write what evolve leaves, refusing a write over a run
+// prepared, approved or paid already, or not there, or that its rules
+// refuse, before the append, and an append over a run approved since its
+// load. Run by `cella test slice payslip`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { write, type Db, type Deps } from '@cella/org-db'
+import { fixture, signer } from '@cella/org-sign'
+import { replay, type Entry } from '../shared/models/evolve.ts'
+import type { Ran } from '../shared/models/payslip.ts'
+import { approve, approving, generate, pay } from '../server/handlers/run.ts'
+import { postgres } from '../server/drivers/pg/payslips.ts'
+import type { Open } from '../server/ports/index.ts'
 
 const db = new pg.Client()
 
@@ -35,8 +45,13 @@ const refused = async (run: () => Promise<unknown>, says: RegExp) => {
 const guard = async (fn: string, payload: object) =>
   (await db.query<{ r: string | null }>(`SELECT payslip.${fn}($1) AS r`, [payload])).rows[0].r
 
+// Core's authority, which the reading test stands a stub in for and the
+// handlers' tests put back.
+let authority: { fn: string; covered: string; owner: string } | undefined
+
 before(async () => {
   await db.connect()
+  authority = (await db.query('SELECT fn, covered, owner FROM cella.authority')).rows[0]
   await db.query(`SET cella.clock = '2026-11-02'`)
   await db.query(`INSERT INTO payslip.terms (employee, employer, ratio) VALUES (22, 40, 1.6)`)
   await db.query(
@@ -224,4 +239,124 @@ test('a write\'s transaction reads every row, whoever writes, and the guards rea
   } finally {
     await db.query('ROLLBACK')
   }
+})
+
+// The handlers, each a write signed by a payroll officer who holds
+// prepare-payroll, approve-payroll and pay-payroll in the root: a
+// generation, an approval and a payment write the run and payslips evolve
+// leaves, which their entries replay to, row for row; a write over a run
+// prepared, approved or paid already, or not there, or that the rules
+// refuse, is refused before the append, and an append over a run another
+// write approved since its load is refused. The terms' ratio is widened
+// first, so Amina's salary keeps within it.
+const scope = 'handlers.example'
+const officer = 'officer@handlers.example'
+const as = (actor: string): Deps => ({ db: db as unknown as Db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
+
+// The pg driver, each append it makes counted, and `after` run after each
+// load, as another write landing between the two.
+const counted = (after?: (tx: Db) => Promise<unknown>) => {
+  const seen = { appends: 0 }
+  const open: Open = (tx) => {
+    const port = postgres(tx)
+    return {
+      ...port,
+      load: async (month) => {
+        const loaded = await port.load(month)
+        await after?.(tx)
+        return loaded
+      },
+      append: async (...args) => {
+        seen.appends++
+        return port.append(...args)
+      },
+    }
+  }
+  return { open, seen }
+}
+
+const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
+  assert.equal(out.state, 'settled', reason(out))
+  return out.value as T
+}
+
+// The log's settled entries, in order, as a fold reads them.
+const settled = async (): Promise<Entry[]> =>
+  (
+    await db.query<Entry>(
+      `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+       FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
+       WHERE l.settled ORDER BY l.n, i.at`,
+    )
+  ).rows
+
+let root = ''
+
+test('the handlers sign in as a payroll officer holding the three payroll powers in the root, which enables payslip', async () => {
+  await db.query('UPDATE cella.authority SET fn = $1, covered = $2, owner = $3', [authority!.fn, authority!.covered, authority!.owner])
+  await db.query(`SET cella.scope = '${scope}'`)
+  await db.query(`UPDATE payslip.terms SET ratio = 2.5`)
+  root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $1)`, [officer])
+  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(officer, 'laptop')).key, officer])
+  for (const power of ['prepare-payroll', 'approve-payroll', 'pay-payroll']) {
+    await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ($1, $2, $1)`, [`handlers-${power}`, root])
+    await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ($1, $2, $3, $4, '2025-01-01')`, [`handlers-${power}`, root, power, `m-test/${power}`])
+    await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, $3)`, [root, officer, `handlers-${power}`])
+  }
+  await db.query(`INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, 'payslip')`, [root])
+})
+
+test('each handler writes the run and payslips evolve leaves, which its entries replay to, row for row', async () => {
+  const { open } = counted()
+  const run = { month: '2027-03' }
+  const made = settledOf<Ran>(await generate(run, as(officer), open))
+  assert.deepEqual(made, { month: '2027-03', day: '2026-11-02', circle: root, payslips: 3, gross: 700000, currency: 'EUR' })
+  assert.equal(settledOf<Ran>(await approve(run, as(officer), open)).day, '2026-11-02')
+  assert.equal(settledOf<Ran>(await pay(run, as(officer), open)).day, '2026-11-02')
+  const { rows: slips } = await db.query(
+    `SELECT member, currency, cella.minor(gross)::float8 AS gross, cella.minor(net)::float8 AS net FROM payslip.payslip WHERE month = '2027-03' ORDER BY member`,
+  )
+  assert.deepEqual(slips, [
+    { member: 'amina@lanterne.example', currency: 'EUR', gross: 150000, net: 117000 },
+    { member: 'camille@lanterne.example', currency: 'EUR', gross: 300000, net: 234000 },
+    { member: 'chloe@lanterne.example', currency: 'EUR', gross: 250000, net: 195000 },
+  ], 'each payslip takes the figures its member is due')
+  const evolved = replay(await settled(), 'EUR').get('2027-03')!
+  const { rows: runs } = await db.query(
+    `SELECT month, to_char(generated, 'YYYY-MM-DD') AS generated, to_char(approved, 'YYYY-MM-DD') AS approved, approver, to_char(paid, 'YYYY-MM-DD') AS paid
+     FROM payslip.run WHERE month = '2027-03'`,
+  )
+  const { payslips, ...held } = evolved
+  assert.deepEqual([held], runs)
+  assert.deepEqual(payslips.map((p) => ({ member: p.member, currency: p.currency })), slips.map((p) => ({ member: p.member, currency: p.currency })))
+  for (const p of payslips) {
+    assert.match(p.gross.commitment ?? '', /^[0-9a-f]{64}$/, `${p.member}'s gross is kept as its commitment`)
+  }
+})
+
+test('a write over a run prepared, approved or paid already, or not there, or that the rules refuse, is refused before the append', async () => {
+  const { open, seen } = counted()
+  assert.equal(reason(await generate({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was prepared on 2026-11-02')
+  assert.equal(reason(await generate({ month: '2024-06' }, as(officer), open)), '2024-06 has no salaried member')
+  assert.equal(reason(await approve({ month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
+  assert.equal(reason(await pay({ month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
+  assert.equal(reason(await approve({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was approved on 2026-11-02')
+  assert.equal(reason(await pay({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was paid on 2026-11-02')
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  settledOf(await generate({ month: '2027-04' }, as(officer), open))
+  assert.equal(reason(await pay({ month: '2027-04' }, as(officer), open)), 'the 2027-04 run is not approved')
+  assert.equal(
+    reason(await write(as(officer), approving({ month: '2027-04' }, 'someone@handlers.example', open))),
+    'the write did not approve the run, by its actor on its day. Approve a prepared run.',
+  )
+  assert.equal(seen.appends, 1, 'only the generation reached the append')
+})
+
+test('an append over a run another write approved since its load is refused', async () => {
+  const { open } = counted((tx) => tx.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = $1 WHERE month = '2027-04'`, [officer]))
+  assert.equal(reason(await approve({ month: '2027-04' }, as(officer), open)), '2027-04\'s run moved on since it was read')
+  const { rows: left } = await db.query(`SELECT approved FROM payslip.run WHERE month = '2027-04'`)
+  assert.deepEqual(left, [{ approved: null }], 'the refusal rolled the other write back with it')
 })

@@ -783,11 +783,15 @@ out. So `motion.defaults_to` never stops at a lapsed policy.
 Adds to the motions collection's `about` the circles a motion may be
 put in, which the motion feat's New form offers.
 On a mandate's page, while it stands, Change… and Revoke… (below,
-under Shell). On a circle's page, which circle decides about it, the open motions
-about it, and Propose…: granting a mandate to one of its roles or to
-it, changing one of its mandates or revoking one, with a deadline and
-why, posted to the `put` membership-motion serves (below, under
-Shell); and, in its Policies tab, the
+under Shell). On a circle's page, which circle decides about it and the open motions
+about it; in its Settings tab, its Mandates: those standing or yet to
+be on each of its roles, then on the circle itself, each by whom it is
+granted to, its power, its cap, what it covers, the circle that issued
+it and whether it stands or is yet to be, in the Mandates collection's
+words, each opening its own page, with Propose… beside them: granting
+a mandate to one of its roles or to it, changing one of its mandates
+or revoking one, with a deadline and why, posted to the `put`
+membership-motion serves (below, under Shell); and, in its Policies tab, the
 policies it adopted that are in force, each as its legal wording
 reads (`policy.sentence`), its kind, whether it takes a default of the
 coop's legal form (Default, or Default, since updated, where cella has
@@ -875,8 +879,8 @@ Its roll and its outcome are this feat's ([the roll](#the-roll)), drawn with the
 the stance it posts is this feat's `vote`, for the acting member.
 
 A mandate is granted, changed and revoked from where it is read, by a
-motion this feat proposes from the circle's page, its Propose… form
-posted to the `put` membership-motion serves, or, for a mandate that
+motion this feat proposes from the circle's Settings tab, its
+Propose… form beside the mandates it lists, posted to the `put` membership-motion serves, or, for a mandate that
 stands, from its own page, whose Change… and Revoke… post the same
 forms, of its own policy, to the `put` membership-motion serves there
 (`revised`); a revoked or expired mandate's page offers neither. Grant a mandate asks for
@@ -986,7 +990,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Motions` port over `motion.*`, its reads of motions, its circles' reads, its rules compiled to its guards' SQL, and its folded motions compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |
-| `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |
+| `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Grants`, `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |
 | `client/api/` | bindings | the handle of its `motions` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `motionsTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `motions` collection and its page, and its circles' part, which the shell mounts by spec; `./app` |
 

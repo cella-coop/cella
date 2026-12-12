@@ -6,3 +6,9 @@ import type { Standing } from './circle.ts'
 // the circles' pages do.
 export const cap = (m: Pick<Standing, 'limit' | 'budget' | 'per' | 'currency'>) =>
   m.limit !== null ? `up to ${money(m.limit, m.currency)} a write` : m.budget !== null ? `within ${money(m.budget, m.currency)} a ${m.per}` : 'uncapped'
+
+// What a mandate covers in words, a circle by its name where it is read:
+// the whole coop, its own circle, the record its tenure is held for, or a
+// circle; a public model, as its cap is.
+export const covers = (m: Pick<Standing, 'scope'> & { scopeName?: string | null }) =>
+  m.scope === null ? 'the whole coop' : m.scope === 'own' ? 'its own circle' : m.scope === 'held' ? 'the record its tenure is held for' : (m.scopeName ?? m.scope)

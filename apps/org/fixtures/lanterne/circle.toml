@@ -74,7 +74,7 @@ purpose = "the studio's own stack: hosting, accounts, licences and internal tool
 # a circle may write is what it enables, below.
 
 [layout]
-features = "Organization: circle.circles, person.people, circle.mandates, motion.motions, meeting.meetings, proposal.proposals; Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips; Membership: returns.distributions, returns.bases, returns.statements"
+features = "Organization: circle.circles, person.people, motion.motions, meeting.meetings, proposal.proposals; Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips; Membership: returns.distributions, returns.bases, returns.statements"
 
 # What each other circle shows of it: the groups it shows, by id, and the
 # menu items it hides inside them. A circle drops an item, never moves or

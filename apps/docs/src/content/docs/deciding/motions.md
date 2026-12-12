@@ -34,7 +34,7 @@ Your **Inbox** lists each open motion you are on the roll of and have given no s
 
 You never choose the procedure. The app fixes it from what the motion does: a policy protected by a stricter procedure, or a mandate that names one, decides it; otherwise the circle's own procedure does. The motion's page shows which.
 
-You can also propose from where a thing lives: **Propose…** on a circle's page grants, changes or revokes a mandate, and **Change…** and **Revoke…** on a mandate's page do the same for that mandate. A person's page proposes admitting, suspending, reinstating or excluding a member ([membership](/work/membership/)).
+You can also propose from where a thing lives: **Propose…** beside the **Mandates** in a circle's **Settings** tab grants, changes or revokes a mandate, and **Change…** and **Revoke…** on a mandate's page do the same for that mandate. A person's page proposes admitting, suspending, reinstating or excluding a member ([membership](/work/membership/)).
 
 ## How to discuss a motion
 

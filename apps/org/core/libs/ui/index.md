@@ -248,8 +248,8 @@ draws.
   which returns to the last page left, then Settings' own heading, the
   sidebar's title, above the `platform` collections in two groups, each
   under a small, dim label naming its `subgroup`: Personal, the
-  member's own (Devices), then Organization, the coop's (Imports,
-  and Features, the circle the member is in, the same page More…
+  member's own (Devices), then Organization, the coop's (Mandates,
+  which are its permissions, Imports, and Features, the circle the member is in, the same page More…
   opens). The account menu's Settings opens
   it at Personal's first page, the coop menu's at Organization's. A demo build's banner (`DemoBanner`) is one
   fixed strip along the viewport's foot, on every page, never dismissed,

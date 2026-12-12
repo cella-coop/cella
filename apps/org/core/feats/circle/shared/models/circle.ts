@@ -56,9 +56,6 @@ export interface Detail extends Circle {
   issuers: { id: string; name: string }[]
   issued: { id: string; name: string }[]
   roles: Role[]
-  // The mandates granted to its roles, as the Mandates collection reads
-  // them.
-  mandates: Standing[]
 }
 
 // A circle someone may work for, as a form offers it.

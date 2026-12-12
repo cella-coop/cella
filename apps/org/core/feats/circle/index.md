@@ -785,9 +785,10 @@ never one. So
 there are two things a circle says of a feature, apart: what its
 sidebar shows, and what it enables. The coop's **layout** is its menu:
 it lists **menu items**, each one collection of a feature,
-`feature.collection`, so circle's Circles and Mandates are two items,
-each placed under one of the layout's groups in any order, apart from
-the feature that provides it; and a circle shows the groups it uses and
+`feature.collection`, so circle's Circles and person's People are two
+items, each placed under one of the layout's groups in any order, apart
+from the feature that provides it; a collection of Settings, as
+circle's Mandates, is no menu item, and Settings' sidebar lists it; and a circle shows the groups it uses and
 hides the menu items of them it does not. That is display alone, and
 changes no write. Apart from it, a circle
 **enables** features by its own setting, which the guard of enabling
@@ -799,7 +800,7 @@ group's run after its name and a colon, the runs separated by
 semicolons, every item under a group.
 
 ```text
-Organization: circle.circles, person.people, circle.mandates, motion.motions; Work: project.projects, task.tasks; Books: account.accounts, account.periods
+Organization: circle.circles, person.people, motion.motions; Work: project.projects, task.tasks; Books: account.accounts, account.periods
 ```
 
 SQL knows no feat's collections: an item is sound where it is
@@ -2047,15 +2048,13 @@ own words, then its roles summarised, each with its duty, in a panel (it
 keeps no body and is laid out as `panels`, [record page
 layout](../../../../../_corpus/doc/architecture.md#record-page-layout)); its
 Roles tab lists its roles, those every working circle
-has among them, each with its duty and the circle it is of, and the
-mandates granted to them in the Mandates collection's columns: its
-power, the role it is granted to, its cap, what it covers, who issued
-it and whether it stands, each linking to its mandate's page, which
-reads its policy's sentence, circle-policy's to give, and under them
-the seats membership fills them by. Its four tabs are this core's to
-choose: Overview, Roles, Policies, the policies in force, which motion
-fills, and Settings, its terms and the roles a motion makes, which
-membership-motion fills; a tab no slice fills is not shown. Its
+has among them, each with its duty and the circle it is of, and under
+them the seats membership fills them by. Its four tabs are this core's
+to choose: Overview, Roles, Policies, the policies in force, which
+motion fills, and Settings, its terms and the roles a motion makes,
+which membership-motion fills, and the mandates granted to its roles
+and to it, which motion lists beside the form that grants, changes and
+revokes them; a tab no slice fills is not shown. Its
 projects, motions, meetings and every other collection whose rows name
 it are jumps in Related, each counting the rows of the circle the
 member is in, as the collection it lands on reads them, so in the
@@ -2067,7 +2066,9 @@ them back in the assembly, whose own page offers neither then; the coop
 selector lists the circles the member sits in, and the one they are in, so any
 other circle is entered from its page here.
 
-The `mandates` collection lists every mandate, by power, with its
+The `mandates` collection is a page of Settings, in its Organization
+group, since a mandate is a permission and no feature a circle uses;
+no menu item names it. It lists every mandate, by power, with its
 grantee, cap, scope, issuer and whether it stands on the verdict date;
 its issuer is a column of the `circle` kind, the circle's id drawn as
 its name, so a view filters the mandates by the circle that issued them.

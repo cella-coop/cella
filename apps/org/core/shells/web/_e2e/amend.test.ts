@@ -419,15 +419,15 @@ test('the manager, granted arrange-features over the root, arranges the layout a
   // circle's item is hidden only under `arrange-features` over the
   // circle: Yusuf, Web's lead, hides one of Web's at once, and Léa, a
   // member, and Yusuf over Brand's may not.
-  const whole = layout.replace('circle.circles, ', 'circle, ').replace(', circle.mandates', '')
-  assert.match(reason(await arrange({ circle: 'ag', features: whole }, as(camille))), /circle is a feature, no menu item: list the menu items that place it, as circle\.collection, as the layout does: circle\.circles, circle\.mandates/)
+  const whole = layout.replace('circle.circles, ', 'circle, ')
+  assert.match(reason(await arrange({ circle: 'ag', features: whole }, as(camille))), /circle is a feature, no menu item: list the menu items that place it, as circle\.collection, as the layout does: circle\.circles/)
   assert.equal((await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f, later!.features, 'nothing was laid')
   settled(await arrange({ circle: 'ag', features: layout }, as(camille)))
-  assert.match(reason(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(lea))), /the actor holds no mandate for arrange-features/, 'a member may not hide a menu item')
-  assert.match(reason(await hide({ circle: 'brand', item: 'circle.mandates', hidden: true }, as(yusuf))), /arrange-features/, 'a lead may not hide one in a circle not their own')
-  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
-  assert.doesNotMatch((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, /circle\.mandates/)
-  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: false }, as(yusuf)))
+  assert.match(reason(await hide({ circle: 'web', item: 'motion.motions', hidden: true }, as(lea))), /the actor holds no mandate for arrange-features/, 'a member may not hide a menu item')
+  assert.match(reason(await hide({ circle: 'brand', item: 'motion.motions', hidden: true }, as(yusuf))), /arrange-features/, 'a lead may not hide one in a circle not their own')
+  settled(await hide({ circle: 'web', item: 'motion.motions', hidden: true }, as(yusuf)))
+  assert.doesNotMatch((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, /motion\.motions/)
+  settled(await hide({ circle: 'web', item: 'motion.motions', hidden: false }, as(yusuf)))
   assert.deepEqual(await all(`SELECT id FROM circle.feature_group ORDER BY position`), ['organization', 'work', 'books', 'payments', 'membership'].map((id) => ({ id })))
 })
 

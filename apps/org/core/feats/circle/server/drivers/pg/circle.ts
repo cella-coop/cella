@@ -78,11 +78,8 @@ export async function lenses(db: Db, person: string, day: string): Promise<Lens[
 }
 
 // A circle, its roles, those every circle but the assembly has among
-// them, the mandates granted to those roles and to the circle's roles
-// held in it, each as the Mandates
-// collection reads it, and how the mandates link it to the other
-// circles: those that issued
-// what it and its roles hold, and those it issued to.
+// them, and how the mandates link it to the other circles: those that
+// issued what it and its roles hold, and those it issued to.
 export async function circle(db: Db, id: string): Promise<Detail | null> {
   const found = await db.query<Circle>('SELECT c.id, c.name, c.assembly, c.purpose, c.procedure, c.icon FROM circle.circle c WHERE c.id = $1', [id])
   const c = found.rows[0]
@@ -92,10 +89,6 @@ export async function circle(db: Db, id: string): Promise<Detail | null> {
   const roles = await db.query<Role>(
     `SELECT id, circle, name, duty FROM circle.role WHERE circle = $1 OR (circle = '*' AND NOT $2) ORDER BY circle = '*', name`,
     [id, c.assembly],
-  )
-  const mandates = await db.query<Standing>(
-    `SELECT ${held} FROM circle.mandate m ${joined} WHERE m.grantee = ANY($1) OR cr.circle = $2 ORDER BY m.grantee, m.power, m."from"`,
-    [roles.rows.map((r) => r.id), id],
   )
   // A grantee is this circle's when it is the circle, one of its own
   // roles or a role every circle has as held in it; a role every circle
@@ -120,7 +113,6 @@ export async function circle(db: Db, id: string): Promise<Detail | null> {
     issuers: links.rows.filter((l) => l.way === 'issuer').map(({ id, name }) => ({ id, name })),
     issued: links.rows.filter((l) => l.way === 'issued').map(({ id, name }) => ({ id, name })),
     roles: roles.rows,
-    mandates: mandates.rows.map(capped),
   }
 }
 

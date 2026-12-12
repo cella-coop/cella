@@ -1,12 +1,9 @@
 import type { Standing } from '../../shared/models/circle.ts'
-import { cap } from '../../shared/models/words.ts'
+import { cap, covers } from '../../shared/models/words.ts'
 
-// A mandate's cap in words is the circles' public model's.
-export { cap }
-
-// What a mandate covers in words, a circle by its name where it is read.
-export const covers = (m: Pick<Standing, 'scope'> & { scopeName?: string | null }) =>
-  m.scope === null ? 'the whole coop' : m.scope === 'own' ? 'its own circle' : m.scope === 'held' ? 'the record its tenure is held for' : (m.scopeName ?? m.scope)
+// A mandate's cap and what it covers in words are the circles' public
+// models'.
+export { cap, covers }
 
 // How a link of a chain narrows the one above it, in words: a smaller
 // cap, a narrower scope, a later start, an earlier end; none where it is

@@ -4,11 +4,11 @@
   import { usePut } from '../hooks/usePut.ts'
   import Granted from './Granted.svelte'
 
-  // Proposing a change to the circle's powers: granting a mandate to one
-  // of its roles or to the circle, by motion of the circle chosen to issue
-  // it or else the first that may; changing one of its mandates, by
-  // motion of the circle that issued it, the form filled with its values;
-  // or revoking one. The form shows the sentence the policy will read; the
+  // Proposing a change to the circle's powers, from its Settings tab's
+  // Mandates: granting a mandate to one of its roles or to the circle, by
+  // motion of the circle chosen to issue it or else the first that may;
+  // changing one of its mandates, by motion of the circle that issued it,
+  // the form filled with its values; or revoking one. The form shows the sentence the policy will read; the
   // SQL judges it before anything is proposed, and the refusal names the
   // field. Put by the procedure its requirements fix, and carried out
   // when it passes.

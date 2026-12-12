@@ -22,16 +22,20 @@ it by mandates, and its open motions. Its tabs:
 
 - **Overview**: its purpose and a summary of its roles.
 - **Roles**: its roles, each with its **Duty** and whether it is the
-  circle's own or of **every working circle**; the **Mandates** granted
-  to them, each with its **Power**, **Granted to**, **Cap**, **Covers**,
-  **Issued by** and **State**; and who sits in it, with their roles and
-  days.
+  circle's own or of **every working circle**, and who sits in it, with
+  their roles and days.
 - **Policies**: the policies the circle adopted that are in force (see
   [Policies](/starting/policies/)).
 - **Settings**: its name, purpose and procedure, its roles, a link to
-  its features and a link to its rules.
+  its features and a link to its rules, and its **Mandates**: those
+  standing or yet to be on each of its roles, then on the circle itself,
+  each with **Granted to**, **Power**, **Cap**, **Covers**, **Issued
+  by** and **State**, and **Propose…** beside them.
 
-**Mandates** lists every mandate, grouped by whom it is granted to. A
+A mandate is a permission, so the coop's mandates are read in Settings,
+under Organization, beside Imports and Features, and never in the
+sidebar's menu. **Mandates** there lists every mandate, grouped by whom
+it is granted to. A
 mandate's page reads as its sentence, with its state, cap, reach, days,
 the circle that issued it and the motion that adopted it. Its **Chain**
 shows where its authority comes from, from the assembly down, and how
@@ -59,7 +63,8 @@ not yet enforced: the table marks it **unchecked**.
 
 ## How to grant, change or revoke a mandate
 
-1. On the circle's page, choose **Propose…**.
+1. On the circle's page, open its **Settings** tab and choose
+   **Propose…** beside its **Mandates**.
 2. Under **Proposes to**, choose **Grant a mandate**, **Change one of
    its mandates** or **Revoke one of its mandates**.
 3. For a grant, choose the **Grantee** (one of its roles, or the circle

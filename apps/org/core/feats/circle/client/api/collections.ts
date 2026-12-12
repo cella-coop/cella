@@ -23,8 +23,12 @@ export const circles = collection<Circle>('circles', {
 // extending it place their blocks in.
 export const circlesTabs = tabs({ overview: 'Overview', roles: 'Roles', policies: 'Policies', settings: 'Settings' })
 
-// The mandates, each grant of a power.
+// The mandates, each grant of a power: a permission, so a page of
+// Settings, the coop's, under Organization, and no menu item of the
+// coop's layout.
 export const mandates = collection<Standing>('mandates', {
+  group: 'platform',
+  subgroup: 'Organization',
   title: 'Mandates',
   caption: 'Each grant of a power, issued down from the assembly',
   icon: icons.TreeStructure,

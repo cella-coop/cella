@@ -548,11 +548,11 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   await closed('assembly')
   // Membership renamed Members keeps its id; the manager, granted the
   // power over the root, moves Contacts into it at once, and Yusuf hides
-  // Web's Mandates at once.
+  // Web's Motions at once.
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   assert.match(layout, /Members: returns.distributions/)
   settled(await arrange({ circle: 'ag', features: layout.replace(', contact.contacts;', ';').replace('Members: ', 'Members: contact.contacts, ') }, as(camille)))
-  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'motion.motions', hidden: true }, as(yusuf)))
   // The manager, arranging the root, defines a custom field on its tasks,
   // core field's, and fills it on one.
   const { task: labels } = settled(await createTask({ title: 'Count the labels', priority: 'normal' }, as(camille))) as { task: string }

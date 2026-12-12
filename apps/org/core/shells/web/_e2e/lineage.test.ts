@@ -44,7 +44,7 @@ test('the print buyer\'s mandate opens from Brand\'s page, and its chain walks u
     (await su.query<{ id: string }>(`SELECT id::text FROM circle.mandate WHERE grantee = $1 AND power = 'approve-bill'`, [grantee])).rows[0].id
   const [root, mid, deep] = [await id('coordination'), await id('operations'), await id('print-buyer')]
 
-  assert.ok(links(await page('/circles/brand?tab=roles')).includes(deep), 'Brand\'s Roles link the print buyer\'s mandate')
+  assert.ok(links(await page('/circles/brand?tab=settings')).includes(deep), 'Brand\'s Settings link the print buyer\'s mandate')
 
   const deepest = await page(`/mandates/${deep}`)
   assert.ok(deepest.includes('(this one)'), 'the chain marks the mandate the page is of')
@@ -94,8 +94,8 @@ test('in every browser, light and dark, the walk is clicked through from Brand\'
           await chain.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
-        await page.goto(`${dev.base}/circles/brand?tab=roles`)
-        // The roles tab's link to the deep mandate is what open() needs next.
+        await page.goto(`${dev.base}/circles/brand?tab=settings`)
+        // The Settings tab's link to the deep mandate is what open() needs next.
         await page.locator(`a[href="/mandates/${deep}"]`).first().waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await open(deep)

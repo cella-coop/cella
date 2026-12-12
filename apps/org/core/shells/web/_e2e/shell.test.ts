@@ -89,12 +89,13 @@ test('the sidebar names the coop as the database does, and its menus open in the
 })
 
 test("the sidebar draws one entry a menu item, in the coop's order, whichever feat provides it", async () => {
-  // Organization holds the page, so it is open: circle's Circles and
-  // Mandates, two items of one feat, stand apart, People between them.
+  // Organization holds the page, so it is open: circle's Circles, then
+  // person's People and motion's Motions, each feat's items in the
+  // layout's order; circle's Mandates are Settings', no menu item.
   const { text } = await page('/circles')
   const middle = text.slice(text.indexOf('class="middle'), text.indexOf('class="more"'))
   const hrefs = [...middle.matchAll(/<a [^>]*href="(\/[a-z]+)"/g)].map((m) => m[1])
-  assert.deepEqual(hrefs.slice(0, 5), ['/circles', '/people', '/mandates', '/motions', '/meetings'], 'Organization draws its menu items in the layout’s order')
+  assert.deepEqual(hrefs.slice(0, 4), ['/circles', '/people', '/motions', '/meetings'], 'Organization draws its menu items in the layout’s order')
   assert.equal(hrefs.filter((h) => h === '/circles').length, 1, 'each item once')
 })
 

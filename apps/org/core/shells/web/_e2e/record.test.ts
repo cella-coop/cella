@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-record-shots'
+const shots = process.env.SHOTS ?? '.data/shots/record'
 const camille = 'camille@lanterne.example'
 
 // Each kind a record page shows, with a body mounted: the table its

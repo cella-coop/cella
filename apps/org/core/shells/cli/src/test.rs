@@ -617,6 +617,12 @@ fn scenario(
         println!("{:<22} {why}", format!("apart e2e/{name}"));
         test.env(APART, "1");
     }
+    // Its screenshots go where `SHOTS` names; unset, under the checkout's
+    // `.data/shots`, a directory of its own, never a fixed path under /tmp,
+    // which a gates run shares with every other run of the forge's server.
+    if std::env::var_os("SHOTS").is_none_or(|s| s.is_empty()) {
+        test.env("SHOTS", repo.root.join(".data/shots").join(name));
+    }
     if let Some(dir) = trace {
         overlap::trace(repo, &mut test, dir, name);
     }

@@ -20,7 +20,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 
-const shots = process.env.SHOTS ?? '/tmp/cella-pinned-shots'
+const shots = process.env.SHOTS ?? '.data/shots/pinned'
 const ines = 'ines@lanterne.example'
 const name = 'Tasks across circles'
 

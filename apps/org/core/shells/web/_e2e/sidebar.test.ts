@@ -22,7 +22,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 
-const shots = process.env.SHOTS ?? '/tmp/cella-sidebar-shots'
+const shots = process.env.SHOTS ?? '.data/shots/sidebar'
 const camille = 'camille@lanterne.example'
 
 // The menu items the sidebar keeps out, their collections Settings' or

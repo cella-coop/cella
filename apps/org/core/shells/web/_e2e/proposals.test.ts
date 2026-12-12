@@ -41,7 +41,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-proposals-shots'
+const shots = process.env.SHOTS ?? '.data/shots/proposals'
 let su = new pg.Client()
 let app: pg.Client
 

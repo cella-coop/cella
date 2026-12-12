@@ -42,7 +42,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 const su = new pg.Client()
 let app: pg.Client | undefined
 
-const shots = process.env.SHOTS ?? '/tmp/cella-roles-shots'
+const shots = process.env.SHOTS ?? '.data/shots/roles'
 const camille = 'camille@lanterne.example'
 const lea = 'lea@lanterne.example'
 let today = '2026-11-09'

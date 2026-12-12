@@ -30,7 +30,7 @@ import type { Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-record-menu-shots'
+const shots = process.env.SHOTS ?? '.data/shots/record-menu'
 const camille = 'camille@lanterne.example'
 const chloe = 'chloe@lanterne.example'
 const hugo = 'hugo@lanterne.example'

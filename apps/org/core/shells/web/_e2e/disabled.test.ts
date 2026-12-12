@@ -20,7 +20,7 @@ import { eachBrowser, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 
-const shots = process.env.SHOTS ?? '/tmp/cella-disabled-shots'
+const shots = process.env.SHOTS ?? '.data/shots/disabled'
 const chloe = 'chloe@lanterne.example'
 const hugo = 'hugo@lanterne.example'
 const expense = 'ex-0001'

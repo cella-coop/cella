@@ -22,7 +22,7 @@ import type { Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-view-shots'
+const shots = process.env.SHOTS ?? '.data/shots/view'
 const rows = ['Group by', 'Order by', 'Fields']
 const boardRows = ['Columns', 'Grouping', 'Order by', 'Fields']
 const calendarRows = ['Date', 'Show', 'Colour by', 'Order by', 'Fields']

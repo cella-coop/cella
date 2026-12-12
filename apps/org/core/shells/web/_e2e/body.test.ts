@@ -24,7 +24,7 @@ import pg from 'pg'
 import type { BrowserContext, Page, Route } from 'playwright-core'
 import { browsers, eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-body-shots'
+const shots = process.env.SHOTS ?? '.data/shots/body'
 const lea = 'lea@lanterne.example'
 const thomas = 'thomas@lanterne.example'
 const camille = 'camille@lanterne.example'

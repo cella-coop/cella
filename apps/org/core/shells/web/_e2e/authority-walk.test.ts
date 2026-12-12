@@ -47,7 +47,7 @@ let app: pg.Client | undefined
 const camille = 'camille@lanterne.example'
 const sofia = 'sofia@lanterne.example'
 const julien = 'julien@lanterne.example'
-const shots = process.env.SHOTS ?? '/tmp/cella-authority-walk-shots'
+const shots = process.env.SHOTS ?? '.data/shots/authority-walk'
 const paper = 'bi-0001'
 const rent = 'bi-0002'
 

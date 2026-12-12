@@ -26,7 +26,7 @@ import { Shell } from './serve.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
-const shots = process.env.SHOTS ?? '/tmp/cella-meeting-shots'
+const shots = process.env.SHOTS ?? '.data/shots/meetings'
 
 const at = (name: string) => `${name}@lanterne.example`
 const camille = at('camille')

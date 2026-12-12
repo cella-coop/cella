@@ -62,7 +62,7 @@ import { reacting } from '../src/lib/server/slices.ts'
 const su = new pg.Client()
 let app: pg.Client | undefined
 
-const shots = process.env.SHOTS ?? '/tmp/cella-amend-shots'
+const shots = process.env.SHOTS ?? '.data/shots/amend'
 const camille = 'camille@lanterne.example'
 const lea = 'lea@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'

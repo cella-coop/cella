@@ -18,7 +18,7 @@ import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
 import { eachBrowser, serve, signIn } from './browser.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-scaffold-shots'
+const shots = process.env.SHOTS ?? '.data/shots/scaffold'
 const lea = 'lea@lanterne.example'
 const thomas = 'thomas@lanterne.example'
 const project = 'halles-shop'

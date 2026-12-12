@@ -18,7 +18,7 @@ import pg from 'pg'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, choose, chosen, review } from './controls.ts'
 
-const shots = process.env.SHOTS ?? '/tmp/cella-basket-shots'
+const shots = process.env.SHOTS ?? '.data/shots/basket'
 const camille = 'camille@lanterne.example'
 
 eachBrowser((name, launch) => {

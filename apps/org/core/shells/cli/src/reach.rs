@@ -11,7 +11,12 @@
 //! type, none. One that takes the registry's whole list of slices, passes
 //! one of those a value no literal spells, or calls anything else of the
 //! shell's source reaches every slice, its reason naming the line that made
-//! it so. A diff reaches a scenario
+//! it so, unless the scenario walks the slices one at a time, its line
+//! `// walks: collections` or `// walks: slices` ([`Walk`]): it reaches each
+//! slice its walk takes, and the registry's list, a collection's reads by
+//! its name ([`WALKED`]) and a value its walk names are its walk. Under `--since` it walks only the slices the diff reaches,
+//! their collections and settings pages ([`walk`]), which the run hands it
+//! as `CELLA_E2E_WALK`. A diff reaches a scenario
 //! where a slice it touches shares a feat with one the scenario reaches,
 //! or where it changes the scenario's own file or a helper the scenario
 //! imports, directly or through other helpers; another scenario's file, or
@@ -102,6 +107,19 @@ pub struct Scenario {
     /// Its own file and the helpers it imports, directly or through other
     /// helpers, each by its path from the repository's root.
     pub reads: BTreeSet<String>,
+    /// What it walks one at a time, by its line `// walks: <what>`.
+    pub walks: Option<Walk>,
+}
+
+/// What a scenario walks one at a time, as `a11y` scans each collection's
+/// pages and `denial` reads each slice's schema: under `--since`, only the
+/// slices the diff reaches ([`walk`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Walk {
+    /// Each collection the slices own and each settings page they serve.
+    Collections,
+    /// Each slice.
+    Slices,
 }
 
 /// The scenarios of a run, by the path of each one's file from the
@@ -114,6 +132,8 @@ pub type Suite = BTreeMap<String, Scenario>;
 pub struct Shell {
     /// Each collection's owner, by the collection's name.
     pub collections: BTreeMap<String, String>,
+    /// Each settings page's server, by the page's name.
+    pub settings: BTreeMap<String, String>,
     /// Each import kind's reader, by the kind.
     pub kinds: BTreeMap<String, String>,
     /// The commands each slice's `on` hooks, by the slice's name.
@@ -121,8 +141,8 @@ pub struct Shell {
 }
 
 /// What the slices of the app at `app` declare: the keys of each one's
-/// `collections`, `imports` (but a collection's of that name) and `on`, a
-/// command's `<slice>:<noun>:<verb>`.
+/// `collections`, `settings`, `imports` (but a collection's of that name)
+/// and `on`, a command's `<slice>:<noun>:<verb>`.
 pub fn shell(app: &Path) -> Shell {
     let mut dirs = BTreeMap::new();
     packages(app, &mut dirs);
@@ -143,6 +163,11 @@ pub fn shell(app: &Path) -> Shell {
             for (_, _, keys) in held {
                 for k in keys {
                     out.collections.entry(k).or_insert_with(|| slice.clone());
+                }
+            }
+            for (_, _, keys) in blocks(&text, "settings") {
+                for k in keys {
+                    out.settings.entry(k).or_insert_with(|| slice.clone());
                 }
             }
             for (at, _, keys) in blocks(&text, "imports") {
@@ -340,6 +365,23 @@ pub const CALLS: [(&str, &str, Arg); 5] = [
     ("lib/server/slices.ts", "queried", Arg::Slice(0)),
     ("lib/server/calls.ts", "linking", Arg::Collection(1)),
     ("lib/server/feats/import.ts", "imported", Arg::Kind(1)),
+];
+
+/// What a scenario walking the slices may take of the shell's source as its
+/// walk, each by its module: the registry's list of slices, and the reads
+/// of a collection by its name, its columns, look, views, the extensions
+/// providing its fields, and its item's and its offers' calls. Any slice
+/// they read is one the walk reaches.
+pub const WALKED: [(&str, &str); 9] = [
+    ("lib/server/slices.ts", "slices"),
+    ("lib/slices.ts", "columns"),
+    ("lib/slices.ts", "look"),
+    ("lib/slices.ts", "views"),
+    ("lib/slices.ts", "providing"),
+    ("lib/slices.ts", "extending"),
+    ("lib/server/calls.ts", "needing"),
+    ("lib/server/calls.ts", "item"),
+    ("lib/server/calls.ts", "offers"),
 ];
 
 /// What a call of the shell's source reaches, by the argument naming it.
@@ -561,8 +603,10 @@ struct Through {
     all: Option<String>,
 }
 
-/// What `text`, the file `name`, reaches through the shell's source.
-fn through(text: &str, name: &str, tree: &Tree, shell: &Shell) -> Through {
+/// What `text`, the file `name`, reaches through the shell's source, the
+/// scenario walking `walks`: the registry's list of slices, and a value its
+/// walk names, are its walk, and reach nothing more.
+fn through(text: &str, name: &str, tree: &Tree, shell: &Shell, walks: Option<Walk>) -> Through {
     let mut out = Through::default();
     let imported = imports(text);
     let skip: Vec<(usize, usize)> = imported.iter().map(|i| i.2).chain(quoted(text)).collect();
@@ -576,6 +620,9 @@ fn through(text: &str, name: &str, tree: &Tree, shell: &Shell) -> Through {
             continue;
         };
         for (export, local) in names {
+            if walks.is_some() && WALKED.iter().any(|(m, n)| spec.ends_with(m) && n == export) {
+                continue;
+            }
             let Some(&(_, _, arg)) = CALLS
                 .iter()
                 .find(|(m, n, _)| spec.ends_with(m) && n == export)
@@ -601,13 +648,20 @@ fn through(text: &str, name: &str, tree: &Tree, shell: &Shell) -> Through {
                 }
                 Arg::Collection(n) | Arg::Slice(n) | Arg::Kind(n) => n,
             };
+            let walked = match walks {
+                Some(Walk::Slices) => true,
+                Some(Walk::Collections) => matches!(arg, Arg::Collection(_)),
+                None => false,
+            };
             for (line, args) in found {
                 let Some(value) = args.get(place).and_then(|a| literal(a)) else {
-                    out.all.get_or_insert_with(|| {
-                        format!(
-                            "{name}:{line} passes the shell's {export} a value no literal spells"
-                        )
-                    });
+                    if !walked {
+                        out.all.get_or_insert_with(|| {
+                            format!(
+                                "{name}:{line} passes the shell's {export} a value no literal spells"
+                            )
+                        });
+                    }
                     continue;
                 };
                 // A name no slice declares is core's, which every diff
@@ -660,7 +714,31 @@ fn reacting(slices: &mut BTreeSet<String>, tree: &Tree, shell: &Shell) {
 /// directory it sits in, each path taken from `root`.
 pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<Scenario> {
     let dir = file.parent().unwrap_or(Path::new("."));
-    let mut slices = BTreeSet::new();
+    let own =
+        fs::read_to_string(file).map_err(|e| Fail::new(format!("{}: {e}", file.display())))?;
+    let walks = match own.lines().find_map(|l| l.strip_prefix("// walks: ")) {
+        None => None,
+        Some("collections") => Some(Walk::Collections),
+        Some("slices") => Some(Walk::Slices),
+        Some(other) => {
+            return Err(Fail::new(format!(
+                "{}: walks {other}, neither collections nor slices",
+                file.display()
+            )));
+        }
+    };
+    // What its walk takes, each slice one at a time.
+    let mut slices: BTreeSet<String> = match walks {
+        None => BTreeSet::new(),
+        Some(Walk::Collections) => shell
+            .collections
+            .values()
+            .chain(shell.settings.values())
+            .filter(|s| tree.contains_key(*s))
+            .cloned()
+            .collect(),
+        Some(Walk::Slices) => tree.keys().cloned().collect(),
+    };
     let mut all = None;
     let mut react = false;
     let mut seen = BTreeSet::new();
@@ -700,7 +778,7 @@ pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<
             }
         }
         let name = next.file_name().unwrap_or_default().to_string_lossy();
-        let shelled = through(&text, &name, tree, shell);
+        let shelled = through(&text, &name, tree, shell, walks);
         slices.extend(shelled.slices);
         react |= shelled.reacting;
         if let Some(why) = shelled.all {
@@ -717,7 +795,11 @@ pub fn scenario(root: &Path, file: &Path, tree: &Tree, shell: &Shell) -> Result<
         Some(why) => Reach::All(why),
         None => Reach::Slices(slices),
     };
-    Ok(Scenario { reach, reads })
+    Ok(Scenario {
+        reach,
+        reads,
+        walks,
+    })
 }
 
 /// A file's path from the repository's root, as the diff names it.
@@ -1029,6 +1111,87 @@ pub fn reaches(
     })
 }
 
+/// What a walking scenario walks under `--since`, as `CELLA_E2E_WALK` hands
+/// it to `_e2e/walk.ts`: the slices of its walk the diff reaches, and their
+/// collections and settings pages.
+#[derive(Debug, Default, PartialEq)]
+pub struct Walked {
+    pub slices: BTreeSet<String>,
+    pub collections: BTreeSet<String>,
+    pub settings: BTreeSet<String>,
+}
+
+impl Walked {
+    /// As the scenario reads it, one JSON object.
+    pub fn json(&self) -> String {
+        let list = |names: &BTreeSet<String>| {
+            let quoted: Vec<String> = names
+                .iter()
+                .map(|n| format!("\"{}\"", n.replace('\\', "\\\\").replace('"', "\\\"")))
+                .collect();
+            format!("[{}]", quoted.join(","))
+        };
+        format!(
+            "{{\"slices\":{},\"collections\":{},\"settings\":{}}}",
+            list(&self.slices),
+            list(&self.collections),
+            list(&self.settings)
+        )
+    }
+}
+
+/// What the scenario `me` of `suite` walks of the diff's files, where it
+/// walks: only the slices sharing a feat with a slice the diff touches, of
+/// those its walk takes, and their collections and settings pages; `None`
+/// where it walks whole, since it walks nothing, or the diff changes its
+/// own file, a helper it imports, a file in `_e2e/` no scenario imports or
+/// any file outside a slice's package.
+pub fn walk(
+    files: &[String],
+    me: &str,
+    suite: &Suite,
+    tree: &Tree,
+    shell: &Shell,
+) -> Option<Walked> {
+    let scenario = suite.get(me)?;
+    scenario.walks?;
+    let mut touched_slices = BTreeSet::new();
+    for file in files {
+        if in_e2e(file) {
+            let read = suite.values().any(|s| s.reads.contains(file));
+            if scenario.reads.contains(file) || !(read || file.ends_with(".test.ts")) {
+                return None;
+            }
+            continue;
+        }
+        match touched(file) {
+            Reach::All(_) => return None,
+            Reach::Slices(s) => touched_slices.extend(s),
+        }
+    }
+    let reached: BTreeSet<String> = touched_slices
+        .iter()
+        .flat_map(|t| {
+            let theirs = feats(t, tree);
+            tree.iter()
+                .filter(move |(_, f)| !f.is_disjoint(&theirs))
+                .map(|(s, _)| s.clone())
+        })
+        .collect();
+    let within = |owner: &String| reached.contains(owner);
+    Some(Walked {
+        collections: (shell.collections.iter())
+            .filter(|(_, o)| within(o))
+            .map(|(c, _)| c.clone())
+            .collect(),
+        settings: (shell.settings.iter())
+            .filter(|(_, o)| within(o))
+            .map(|(p, _)| p.clone())
+            .collect(),
+        slices: reached,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -1243,12 +1406,20 @@ mod tests {
         x.insert(at("x.test.ts"));
         let y = [at("y.test.ts"), at("shared.ts")].into();
         [
-            (at("x.test.ts"), Scenario { reach, reads: x }),
+            (
+                at("x.test.ts"),
+                Scenario {
+                    reach,
+                    reads: x,
+                    walks: None,
+                },
+            ),
             (
                 at("y.test.ts"),
                 Scenario {
                     reach: slices(&["contact"]),
                     reads: y,
+                    walks: None,
                 },
             ),
         ]
@@ -1420,23 +1591,88 @@ mod tests {
             unreachable!()
         };
         assert!(colour.contains("meeting"), "{colour:?}");
-        for n in ["reads", "lenses", "related", "reading", "analytics-shell"] {
-            assert!(matches!(at(n), Reach::All(_)), "{n}: {:?}", at(n));
+        // Those that walk the slices one at a time reach each slice their
+        // walk takes, and under --since walk only those a feat's diff
+        // reaches.
+        let walking = [
+            "a11y", "denial", "lenses", "new", "perf", "reads", "related", "view",
+        ];
+        for n in walking {
+            assert!(matches!(at(n), Reach::Slices(_)), "{n}: {:?}", at(n));
+            let me = format!("apps/org/core/shells/web/_e2e/{n}.test.ts");
+            assert!(s[&me].walks.is_some(), "{n} walks");
+            let sql = ["apps/org/feats/contact/core/sql/contact.sql".to_owned()];
+            let walked = super::walk(&sql, &me, &s, &t, &sh).expect("a feat's diff narrows it");
+            assert!(walked.slices.contains("contact"), "{n}: {walked:?}");
+            assert!(!walked.slices.contains("motion"), "{n}: {walked:?}");
+            let core = ["apps/org/core/db/ts/src/index.ts".to_owned()];
+            assert!(
+                super::walk(&core, &me, &s, &t, &sh).is_none(),
+                "{n}: core walks it whole"
+            );
+            let own = [me.clone()];
+            assert!(
+                super::walk(&own, &me, &s, &t, &sh).is_none(),
+                "{n}: its own file walks it whole"
+            );
         }
+        let Some(walked) = super::walk(
+            &["apps/org/feats/contact/core/sql/contact.sql".to_owned()],
+            "apps/org/core/shells/web/_e2e/a11y.test.ts",
+            &s,
+            &t,
+            &sh,
+        ) else {
+            unreachable!()
+        };
+        assert!(walked.collections.contains("contacts"), "{walked:?}");
+        assert!(!walked.collections.contains("meetings"), "{walked:?}");
         assert!(!contact.contains(&"colour".to_owned()), "{contact:?}");
-        let all: Vec<_> = s
+        // Each that still reaches every slice, and why: it reads the tree
+        // as one whole, where no item belongs to one slice, or names a
+        // collection through a function of its own, by a value no literal
+        // spells, and walks nothing.
+        let all: std::collections::BTreeMap<String, String> = s
             .iter()
             .filter_map(|(n, sc)| match &sc.reach {
-                Reach::All(why) => Some(format!("{n}: {why}")),
+                Reach::All(why) => Some((
+                    n.replace("apps/org/core/shells/web/_e2e/", "")
+                        .replace(".test.ts", ""),
+                    why.clone(),
+                )),
                 Reach::Slices(_) => None,
             })
             .collect();
-        println!(
-            "{} of {} reach every slice:\n{}",
-            all.len(),
-            s.len(),
-            all.join("\n")
-        );
+        let whole = [
+            // The views the slices publish, reconciled across them: the
+            // books, the projects' time and the payroll.
+            ("analytics", "its covers line says all"),
+            // The port's catalog, every published query declared once, and
+            // reports joining the slices.
+            ("analytics-shell", "imports slices from"),
+            // Reading across the mandates, by the queries the slices
+            // publish, whatever slice serves them.
+            ("reading", "imports slices from"),
+            // The layout's order, each item whichever feat provides it.
+            ("sidebar", "its covers line says all"),
+            // Every main page, and one write of each kind.
+            ("shell", "its covers line says all"),
+            // Each names a collection through a function of its own, by a
+            // value no literal spells.
+            ("circle-views", "passes the shell's source a value"),
+            ("filter", "passes the shell's source a value"),
+            ("fold", "passes the shell's imported a value"),
+            ("group", "passes the shell's source a value"),
+            ("import", "passes the shell's imported a value"),
+            ("order", "passes the shell's source a value"),
+        ];
+        let mut named: Vec<&str> = whole.iter().map(|(n, _)| *n).collect();
+        named.sort_unstable();
+        assert_eq!(all.keys().collect::<Vec<_>>(), named, "{all:#?}");
+        for (n, why) in whole {
+            assert!(all[n].contains(why), "{n}: {}", all[n]);
+        }
+        println!("{} of {} reach every slice:\n{all:#?}", all.len(), s.len(),);
         println!(
             "contact reaches {} of {}: {contact:?}",
             contact.len(),
@@ -1506,7 +1742,7 @@ mod tests {
         let mut t = tree();
         t.insert("import".into(), ["import".to_owned()].into());
         let sh = shell();
-        let on = |text: &str| through(text, "x.test.ts", &t, &sh);
+        let on = |text: &str| through(text, "x.test.ts", &t, &sh, None);
         let set = |n: &[&str]| n.iter().map(|s| (*s).to_owned()).collect::<BTreeSet<_>>();
         let src = "import { source, queried, reacting } from '../src/lib/server/slices.ts'\nimport type { Reader } from '#lib/server/calls.ts'\nimport { linking } from '#lib/server/calls.ts'\n";
         let r = on(&format!(

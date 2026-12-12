@@ -438,9 +438,9 @@ fn e2e(
             known.join(", ")
         )));
     }
-    let chosen = match since {
+    let (chosen, walks) = match since {
         Some(rev) => reached(repo, rev, &named, chosen)?,
-        None => chosen,
+        None => (chosen, Walks::new()),
     };
     if chosen.is_empty() {
         println!(
@@ -458,7 +458,16 @@ fn e2e(
         let (name, file) = chosen[0];
         let trace = std::env::var_os(overlap::DIR).map(PathBuf::from);
         let worker = Worker::new(w);
-        return scenario(repo, steps, &dev, &worker, name, file, trace.as_deref());
+        let walk = std::env::var(WALK).ok();
+        return scenario(
+            repo,
+            steps,
+            &dev,
+            &worker,
+            (name, file),
+            walk.as_deref(),
+            trace.as_deref(),
+        );
     }
     let trace = overlaps.then(|| overlap::dir(repo)).transpose()?;
     // The load is read before the build, whose own cores it would count.
@@ -501,11 +510,12 @@ fn e2e(
     let trace = trace.as_deref();
     let ran = if jobs == 1 {
         let worker = Worker::new(1);
-        chosen
-            .iter()
-            .try_for_each(|(name, file)| scenario(repo, steps, &dev, &worker, name, file, trace))
+        chosen.iter().try_for_each(|(name, file)| {
+            let walk = walks.get(name).map(String::as_str);
+            scenario(repo, steps, &dev, &worker, (name, file), walk, trace)
+        })
     } else {
-        workers(repo, steps, &chosen, jobs, trace)
+        workers(repo, steps, &chosen, &walks, jobs, trace)
     };
     // The overlaps are written only from a whole run that passed, the
     // relations a read may name read from the seeded template.
@@ -553,14 +563,16 @@ fn trees(repo: &Repo) -> reach::Tree {
 }
 
 /// The scenarios of `chosen` the diff from `rev` reaches, each printed with
-/// why it runs or is left out; what every scenario of `named` reads judges
-/// a helper the diff changes.
+/// why it runs or is left out, and what each that walks the slices walks
+/// where it walks only those the diff reaches, by its name, as
+/// `CELLA_E2E_WALK` hands it ([`reach::walk`]); what every scenario of
+/// `named` reads judges a helper the diff changes.
 fn reached<'a>(
     repo: &Repo,
     rev: &str,
     named: &[(String, PathBuf)],
     chosen: Vec<&'a (String, PathBuf)>,
-) -> Result<Vec<&'a (String, PathBuf)>> {
+) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
     let files = reach::diff(&repo.root, rev)?;
     let mut trees: BTreeMap<PathBuf, (reach::Tree, reach::Shell)> = BTreeMap::new();
     // The app a scenario sits in, `<app>/core/shells/web/_e2e/<name>.test.ts`.
@@ -577,13 +589,20 @@ fn reached<'a>(
         );
     }
     let mut kept = Vec::new();
+    let mut walks = Walks::new();
     let mut left = 0;
     for pair in chosen {
         let (name, file) = pair;
-        let tree = &trees[&app(file)].0;
-        match reach::reaches(&files, &reach::rel(&repo.root, file), &suite, tree) {
+        let (tree, shell) = &trees[&app(file)];
+        let me = reach::rel(&repo.root, file);
+        match reach::reaches(&files, &me, &suite, tree) {
             Ok(why) => {
                 println!("{:<22} {why}", format!("reached e2e/{name}"));
+                if let Some(walked) = reach::walk(&files, &me, &suite, tree, shell) {
+                    let slices: Vec<&str> = walked.slices.iter().map(String::as_str).collect();
+                    println!("{:<22} {}", format!("walks e2e/{name}"), slices.join(", "));
+                    walks.insert(name.clone(), walked.json());
+                }
                 kept.push(pair);
             }
             Err(why) => {
@@ -598,8 +617,16 @@ fn reached<'a>(
         files.len(),
         kept.len()
     );
-    Ok(kept)
+    Ok((kept, walks))
 }
+
+/// What each scenario that walks only the slices the diff reaches walks,
+/// by its name, as `CELLA_E2E_WALK` hands it; one absent walks whole.
+type Walks = BTreeMap<String, String>;
+
+/// The variable that hands a walking scenario the slices it walks
+/// (`_e2e/walk.ts`); unset, it walks every one.
+const WALK: &str = "CELLA_E2E_WALK";
 
 fn drop_templates(dev: &Dev, steps: &Steps) -> Result {
     let mut drops: Vec<_> = [TEMPLATE, FOLD_TEMPLATE]
@@ -665,17 +692,18 @@ const APART: &str = "CELLA_BROWSERS_APART";
 /// offset.
 const SPREAD: u16 = 100;
 
-/// One scenario on a worker's database cloned from the run's seeded
-/// template, then its log folded into the worker's fold database and
-/// compared, unless its file says why not. Given a trace directory, what
-/// it reaches is traced there ([`overlap`]).
+/// One scenario, by its name and file, on a worker's database cloned from
+/// the run's seeded template, then its log folded into the worker's fold
+/// database and compared, unless its file says why not. Given a walk, it
+/// walks only the slices that names (`CELLA_E2E_WALK`); given a trace
+/// directory, what it reaches is traced there ([`overlap`]).
 fn scenario(
     repo: &Repo,
     steps: &Steps,
     dev: &Dev,
     worker: &Worker,
-    name: &str,
-    file: &PathBuf,
+    (name, file): (&str, &PathBuf),
+    walk: Option<&str>,
     trace: Option<&Path>,
 ) -> Result {
     let cloning = Instant::now();
@@ -701,6 +729,9 @@ fn scenario(
     // which a gates run shares with every other run of the forge's server.
     if std::env::var_os("SHOTS").is_none_or(|s| s.is_empty()) {
         test.env("SHOTS", repo.root.join(".data/shots").join(name));
+    }
+    if let Some(walk) = walk {
+        test.env(WALK, walk);
     }
     if let Some(dir) = trace {
         overlap::trace(repo, &mut test, dir, name);
@@ -755,11 +786,14 @@ fn scenario(
 /// its output whole; a failure is named with its worker, the others run to
 /// their end, and the run fails naming each that failed. A scenario whose
 /// file has a line `// alone: <why>` disturbs what every worker shares, the
-/// cluster or the build, so it runs after the others, by itself.
+/// cluster or the build, so it runs after the others, by itself. A walking
+/// scenario walks what `walks` names it, and keeps no time, since the
+/// times are a whole walk's.
 fn workers(
     repo: &Repo,
     steps: &Steps,
     chosen: &[&(String, PathBuf)],
+    walks: &Walks,
     jobs: usize,
     trace: Option<&Path>,
 ) -> Result {
@@ -794,6 +828,7 @@ fn workers(
         repo,
         steps,
         trace,
+        walks,
         ended: Mutex::new(Vec::new()),
         failed: Mutex::new(Vec::new()),
     };
@@ -803,7 +838,9 @@ fn workers(
         pool.run(vec![name], 1);
     }
     for (name, secs) in pool.ended.into_inner().unwrap_or_default() {
-        times.set(name, secs);
+        if !walks.contains_key(&name) {
+            times.set(name, secs);
+        }
     }
     times.write();
     let mut failed = pool.failed.into_inner().unwrap_or_default();
@@ -827,6 +864,8 @@ struct Pool<'a> {
     steps: &'a Steps,
     /// Where each child traces what its scenario reaches, given `--overlap`.
     trace: Option<&'a Path>,
+    /// What each walking scenario walks, by its name.
+    walks: &'a Walks,
     /// Each scenario that passed, and the seconds it took.
     ended: Mutex<Vec<(String, f64)>>,
     failed: Mutex<Vec<String>>,
@@ -868,6 +907,9 @@ impl Pool<'_> {
         }
         if let Some(dir) = self.trace {
             child.env(overlap::DIR, dir);
+        }
+        if let Some(walk) = self.walks.get(name) {
+            child.env(WALK, walk);
         }
         child.args(["test", "e2e", name]);
         let begun = Instant::now();

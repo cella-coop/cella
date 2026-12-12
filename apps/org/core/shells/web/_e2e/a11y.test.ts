@@ -5,8 +5,11 @@
 // in dark, on each browser `BROWSERS` names. A violation of impact
 // serious or critical fails it, unless `waiting` lists its rule on that
 // page: what waits for the operator's design session, since its fix
-// would change the design system's look. Run by `cella test e2e a11y`.
-// covers: all
+// would change the design system's look. Under `cella test e2e --since` it
+// scans only the collections and settings pages of the slices the diff
+// reaches, and none of the core's pages (`walk.ts`). Run by `cella test
+// e2e a11y`.
+// walks: collections
 
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,6 +18,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from 'playwright-core'
 import { eachBrowser, serve, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
+import * as walk from './walk.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
@@ -81,8 +85,11 @@ eachBrowser((name, launch) => {
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         }
 
+        // The core's own pages, the sign-in, the Inbox and the sidebar,
+        // are scanned on a whole walk alone.
+        const core = async () => (walk.whole ? found.push(...(await scan(page, scheme))) : 0)
         await visit('/sign-in', page.locator('section.card'))
-        found.push(...(await scan(page, scheme)))
+        await core()
 
         base = dev.base
         await signIn(context, base, camille)
@@ -101,7 +108,7 @@ eachBrowser((name, launch) => {
             await shut.first().click()
           }
           hrefs.push(...(await links()))
-          found.push(...(await scan(page, scheme)))
+          await core()
         }
         const menus = nav.locator('a[role="menuitem"]', { hasText: 'Settings' })
         const organization = await menus.nth(0).getAttribute('href')
@@ -111,10 +118,11 @@ eachBrowser((name, launch) => {
         await visit(settings)
         assert.deepEqual(await nav.locator('p.group').allTextContents(), ['Personal', 'Organization'], "Settings groups the member's pages, then the coop's")
         hrefs.push(...(await links()))
-        const collections = [...new Set(hrefs)].filter((h) => h !== '/')
-        assert.ok(collections.length > 10, `the sidebar mounts the collections: ${collections.join(' ')}`)
+        const mounted = [...new Set(hrefs)].filter((h) => h !== '/')
+        assert.ok(mounted.length > 10, `the sidebar mounts the collections: ${mounted.join(' ')}`)
+        const collections = mounted.filter((h) => walk.page(h))
         seen.collections = collections.length
-        found.push(...(await scan(page, scheme)))
+        await core()
 
         for (const path of collections) {
           await visit(path)
@@ -143,8 +151,8 @@ eachBrowser((name, launch) => {
         await browser.close()
         await dev.stop()
       }
-      t.diagnostic(`scanned ${seen.collections} collections, ${seen.items} items and ${seen.forms} New forms`)
-      assert.ok(seen.items > 10 && seen.forms > 10, 'an item and a New form are scanned on most collections')
+      t.diagnostic(`scanned ${seen.collections} collections, ${seen.items} items and ${seen.forms} New forms, walking ${walk.said}`)
+      assert.ok(!walk.whole || (seen.items > 10 && seen.forms > 10), 'an item and a New form are scanned on most collections')
       const failing = found.filter((f) => !waiting[f.rule]?.includes(f.page))
       assert.deepEqual(
         failing.map((f) => `${f.rule} (${f.impact}) on ${f.page}, ${f.scheme}: ${f.targets.slice(0, 3).join(', ')}`),

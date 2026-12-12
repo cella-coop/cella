@@ -15,10 +15,12 @@
 // `PERF_ONLY` names the one route such a run measures, and `PERF_HOLD`,
 // as `<route>:<ms>`, the route it holds back and by how long. `PERF_REPORT` names a file
 // the measures are written to, as JSON. Run by `cella test perf`, which
-// is `cella test e2e perf`.
+// is `cella test e2e perf`. Under `cella test e2e --since` it measures only
+// the routes of the collections of the slices the diff reaches, and the
+// budget's own tests run on a whole walk alone (`walk.ts`).
 
 // alone: it measures time, which the other scenarios' load would take from it
-// covers: all
+// walks: collections
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -28,6 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright-core'
 import { serve, signIn } from './browser.ts'
 import { load, measure, over, routes, type Budget, type Cookie, type Load } from './perf.ts'
+import * as walk from './walk.ts'
 
 const budgets = JSON.parse(readFileSync(new URL('./perf.json', import.meta.url), 'utf8')) as Record<string, Budget>
 const camille = 'camille@lanterne.example'
@@ -38,7 +41,7 @@ let cookies: Cookie[]
 const cookiesOf = (route: string) => (route === 'sign-in' ? [] : cookies)
 const only = process.env.PERF_ONLY
 if (only && !Object.hasOwn(routes, only)) throw new Error(`PERF_ONLY names ${only}, no main route; the routes are ${Object.keys(routes).join(', ')}`)
-const measured = Object.entries(routes).filter(([route]) => !only || route === only)
+const measured = Object.entries(routes).filter(([route, path]) => (!only || route === only) && walk.page(path))
 const [held, holding] = (process.env.PERF_HOLD ?? ':0').split(':')
 
 before(async () => {
@@ -90,7 +93,7 @@ const again = (hold: number, only = 'record') => {
   return { status: run.status, out: run.stdout + run.stderr }
 }
 
-test('a route held back past its budget fails the run, naming the route and its budget, and the run passes once nothing holds it back', { skip: !!process.env.PERF_ONLY }, () => {
+test('a route held back past its budget fails the run, naming the route and its budget, and the run passes once nothing holds it back', { skip: !!process.env.PERF_ONLY || !walk.whole }, () => {
   const budget = budgets.record.ready
   const slowed = again(budget + 500)
   assert.notEqual(slowed.status, 0, slowed.out)
@@ -99,7 +102,7 @@ test('a route held back past its budget fails the run, naming the route and its 
   assert.equal(freed.status, 0, freed.out)
 })
 
-test('a run naming no main route to measure fails, never passing having measured nothing', { skip: !!process.env.PERF_ONLY }, () => {
+test('a run naming no main route to measure fails, never passing having measured nothing', { skip: !!process.env.PERF_ONLY || !walk.whole }, () => {
   for (const only of ['recrod', 'constructor', 'toString']) {
     const run = again(0, only)
     assert.notEqual(run.status, 0, run.out)
@@ -107,18 +110,18 @@ test('a run naming no main route to measure fails, never passing having measured
   }
 })
 
-test("a route's script is counted whole however slowly its modules come, one its page imports as it mounts too", { skip: !!process.env.PERF_ONLY }, async () => {
+test("a route's script is counted whole however slowly its modules come, one its page imports as it mounts too", { skip: !!process.env.PERF_ONLY || !walk.whole }, async () => {
   const prompt = await measure(browser, served.base, routes.record, cookies, 1)
   const slow = await measure(browser, served.base, routes.record, cookies, 1, { scripts: 300 })
   assert.equal(slow.js, prompt.js)
 })
 
-test('a load whose script fails to come fails, naming the script, never measured as a fast one', { skip: !!process.env.PERF_ONLY }, async () => {
+test('a load whose script fails to come fails, naming the script, never measured as a fast one', { skip: !!process.env.PERF_ONLY || !walk.whole }, async () => {
   await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: 'network' }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: /)
   await assert.rejects(load(browser, served.base, routes.record, cookies, { drop: 'server' }), /\/projects\/halles-shop failed to fetch \S+\/_app\/\S+: answered 500/)
 })
 
-test("a load keeps every script's timing, and one whose timings overflow fails rather than counting less", { skip: !!process.env.PERF_ONLY }, async () => {
+test("a load keeps every script's timing, and one whose timings overflow fails rather than counting less", { skip: !!process.env.PERF_ONLY || !walk.whole }, async () => {
   await assert.rejects(load(browser, served.base, routes.record, cookies, { entries: 2 }), /\/projects\/halles-shop filled its resource-timing buffer/)
   const whole = await load(browser, served.base, routes.record, cookies)
   assert.ok(whole.js > 0)

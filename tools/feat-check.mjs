@@ -454,8 +454,9 @@ for (const app of apps) {
   // Each e2e scenario's `// covers:` line names slices of the app, its
   // feats and grafts, or `all`, or `core` for the core's alone; and a
   // scenario that drives the shell, importing `./browser.ts` or
-  // `./serve.ts` itself or through a helper beside it, has one, since its
-  // imports do not say whose pages it drives (architecture.md, "Tests").
+  // `./serve.ts` itself or through a helper beside it, has one, or a
+  // `// walks:` line, since its imports do not say whose pages it drives
+  // (architecture.md, "Tests").
   const e2e = join(app, 'core/shells/web/_e2e')
   const tied = [app, ...descendants(app)].flatMap((n) => {
     const d = join(repo, n, 'plugins')
@@ -468,14 +469,21 @@ for (const app of apps) {
     return helpers(file).some((h) => h === 'browser.ts' || h === 'serve.ts' || (!seen.has(h) && existsSync(join(repo, e2e, h)) && drives(h, seen)))
   }
   for (const file of existsSync(join(repo, e2e)) ? readdirSync(join(repo, e2e)).filter((f) => f.endsWith('.test.ts')).sort() : []) {
-    const covers = readFileSync(join(repo, e2e, file), 'utf8').match(/^\/\/ covers: (.*)$/m)
+    const text = readFileSync(join(repo, e2e, file), 'utf8')
+    const covers = text.match(/^\/\/ covers: (.*)$/m)
     for (const name of covers ? covers[1].split(/\s+/).filter(Boolean) : []) {
       if (!slices.has(name)) {
         fail(`${e2e}/${file}: covers ${name}, a slice ${app} lacks`)
       }
     }
-    if (!covers && drives(file)) {
-      fail(`${e2e}/${file}: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives`)
+    // A scenario walking the slices one at a time says what it walks,
+    // which reaches each slice its walk takes.
+    const walks = text.match(/^\/\/ walks: (.*)$/m)
+    if (walks && !['collections', 'slices'].includes(walks[1])) {
+      fail(`${e2e}/${file}: walks ${walks[1]}, neither \`collections\` nor \`slices\``)
+    }
+    if (!covers && !walks && drives(file)) {
+      fail(`${e2e}/${file}: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives, nor a \`// walks:\` line`)
     }
   }
 }

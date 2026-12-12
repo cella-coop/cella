@@ -10,9 +10,11 @@
 // opens to its writer and its power's holders alone, never to a person
 // signed in who reads none of its records, and a holder reads it only
 // where their mandate covers the owning circle of the record its write
-// concerns, even where the write names no circle. Run by `cella test e2e
+// concerns, even where the write names no circle. Under `cella test e2e
+// --since` it reads only the slices the diff reaches, and neither core's
+// structure nor the tree whole (`walk.ts`). Run by `cella test e2e
 // denial`.
-// covers: all
+// walks: slices
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,6 +26,7 @@ import { schedule } from '@cella/org-meeting/api'
 import { post } from '@cella/org-task/api'
 import { table } from '@cella/org-graft-meeting-motion/api'
 import { reader as lanterne, sign } from './lanterne.ts'
+import * as walk from './walk.ts'
 
 const root = join(import.meta.dirname, '../../../..')
 
@@ -163,7 +166,7 @@ after(async () => {
 
 const tree = slices()
 
-test('every feat and graft the tree holds owns a schema of the database, and every schema is a slice\'s, core\'s or a layer\'s', async () => {
+test('every feat and graft the tree holds owns a schema of the database, and every schema is a slice\'s, core\'s or a layer\'s', { skip: !walk.whole && 'the tree whole, read on a whole walk alone' }, async () => {
   const schemas: string[] = (
     await su.query(`SELECT nspname FROM pg_namespace WHERE nspname !~ '^(pg_|information_schema$)' ORDER BY 1`)
   ).rows.map((r) => r.nspname)
@@ -173,7 +176,10 @@ test('every feat and graft the tree holds owns a schema of the database, and eve
   assert.deepEqual(astray, [], 'a schema no slice owns escapes the denial test')
 })
 
-for (const [schema, name] of [[PORT, PORT] as const, [PEOPLE, PEOPLE] as const, [BLOBS, BLOBS] as const, [FIELDS, FIELDS] as const, ...STRUCTURE.map((s) => [s, s] as const), ...[...tree].map(([s, { name }]) => [s, name] as const)]) {
+// Core's own schemas, and each slice's, on a whole walk; else the slices
+// the diff reaches alone.
+const core = walk.whole ? [[PORT, PORT] as const, [PEOPLE, PEOPLE] as const, [BLOBS, BLOBS] as const, [FIELDS, FIELDS] as const, ...STRUCTURE.map((s) => [s, s] as const)] : []
+for (const [schema, name] of [...core, ...[...tree].filter(([, { name }]) => walk.slice(name)).map(([s, { name }]) => [s, name] as const)]) {
   test(`${name} shows a person with no mandate nothing but what it declares shared`, async (t) => {
     const slice = tree.get(schema)
     if (slice && retired(schema, slice.sql)) return t.skip('retired: its migrations drop its schema')
@@ -207,7 +213,7 @@ for (const [schema, name] of [[PORT, PORT] as const, [PEOPLE, PEOPLE] as const, 
 // A member of the scope, who holds the member role seated in the
 // assembly, reads the whole structure: every row of each table and view
 // of core's circles and its register of policies.
-test('a member of the scope reads every row of the structure', async () => {
+test('a member of the scope reads every row of the structure', { skip: !walk.whole && "core's, read on a whole walk alone" }, async () => {
   const member: string = (
     await su.query(
       `SELECT t.holder FROM circle.tenure t

@@ -368,6 +368,11 @@ its public models and its api.**
   `feat.toml` marks `builtin`; naming a graft without every feat it
   joins; or leaving out a graft whose feats it installs every one of,
   a graft of SQL alone with them, which the shell mounts nothing of.
+  It reads the tree by its source, never by its folders alone: a
+  folder under `feats/`, `grafts/` or `plugins/` holding no file but
+  installed packages' modules (`node_modules`) and build output, as a
+  checkout keeps after a slice folds away, is no slice to the registry
+  nor to `feat-check`, so a long-lived checkout reads what main holds.
   So building is installing: every install costs the coop a build, and
   `cella check registry` refuses a registry its `app.toml` no longer
   makes. `cella migrate` still migrates every feat of the tree, so the

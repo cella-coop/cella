@@ -40,6 +40,7 @@ import { dirname, join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { parse as parseToml } from 'smol-toml'
+import { slices } from './slices.mjs'
 
 export const CLIENT = 'apps/org/core/shells/web/src/lib/feats/registry.ts'
 export const SERVER = 'apps/org/core/shells/web/src/lib/server/feats/registry.ts'
@@ -159,21 +160,21 @@ const files = (dir) =>
         .sort()
     : []
 
-const dirs = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : [])
-
-// The org app's feats and grafts above core, as the tree holds them.
+// The org app's feats and grafts above core, as the tree holds them: a
+// folder of installed modules alone, as a slice folded away leaves, is
+// none (slices.mjs).
 export function read(repo) {
   const root = join(repo, 'apps/org')
   const feats = new Map()
-  for (const name of dirs(join(root, 'feats'))) {
+  for (const name of slices(join(root, 'feats'))) {
     const toml = join(root, 'feats', name, 'feat.toml')
     if (existsSync(toml)) {
       const builtin = /^builtin\s*=\s*true\s*$/m.test(readFileSync(toml, 'utf8'))
       feats.set(name, { builtin, pkg: pkg(join(root, 'feats', name, 'core/ts')) ?? pkg(join(root, 'feats', name, 'ts')) })
     }
   }
-  const grafts = new Map(dirs(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name, 'ts')) }]))
-  const plugins = dirs(join(root, 'plugins'))
+  const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name, 'ts')) }]))
+  const plugins = slices(join(root, 'plugins'))
   // The public ops, the domain events a host lets a plugin hook.
   const file = join(repo, 'apps/org/public.json')
   const events = existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))).sort() : []

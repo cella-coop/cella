@@ -408,7 +408,7 @@ its public models and its api.**
   words; a command sends the state it sets, never a delta, so a retry
   is safe; an element posts one write at a time, a newer one
   superseding any still waiting, and a late answer is ignored. Built in
-  the kit's write path for a property, a setting and expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's and account's forms,
+  the kit's write path for a property, a setting and expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's and contact's forms,
   held by its own tests; another slice's form shows its result once its
   slice's evolve runs in the browser (L4).
 
@@ -1418,7 +1418,7 @@ keeps what the write intended and is read again at once, tried again
 where a read fails, and is drawn as read once a read lands, so a refusal
 never draws a read the log has left behind. A record posts one write at a time. The
 guard stays in SQL and decides: the browser predicts what a write
-would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's and account's forms are built
+would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's and contact's forms are built
 so, each by its own evolve (L4); another slice's form waits for its
 slice's L4, its button pending as any write's is and its record moving
 when the outcome comes.

@@ -1,4 +1,4 @@
-import type { Kind, Stage } from './contact.ts'
+import { stages, type Contact, type Kind, type Stage } from './contact.ts'
 
 // A contact's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a contact added under its id with the
@@ -316,4 +316,61 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
     }
   }
   return state
+}
+
+// What a write of a contact's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the contact shown by `evolve`, the same evolve replay
+// equality holds equal to the folds: Set role, `update` of the `client`
+// field alone, the stage its form names, or none for its empty choice;
+// Archive, the contact archived. A stage no role has is predicted by
+// none, as the server refuses it. Its personal values, which evolve
+// holds as commitments, and its body and threads stay the page's, which
+// neither write changes. The add, the erase and a body's save are
+// predicted by none. The server's guard still decides whether the write
+// may be made.
+const ops: Record<string, string> = { client: 'contact:contact:update', archive: 'contact:contact:archive' }
+
+function payload(action: string, s: Contact, fields: Record<string, string | string[]>): Record<string, unknown> | null {
+  if (action === 'archive') {
+    return { contact: s.id, fields: ['archived'], values: { archived: true } }
+  }
+  if (action === 'client') {
+    const typed = String(fields.client ?? '')
+    const client = typed ? stages.find((x) => x === typed) : null
+    return client === undefined ? null : { contact: s.id, fields: ['client'], values: { client } }
+  }
+  return null
+}
+
+export function intended<T extends Contact>(action: string, s: T, by: { actor: string; day: string; fields: Record<string, string | string[]> }): T | null {
+  const p = ops[action] ? payload(action, s, by.fields) : null
+  if (!p) {
+    return null
+  }
+  // The contact as evolve holds it, its personal values none: a company
+  // keeps a name, which evolve holds it to, standing for the one read.
+  const shown: Evolved = {
+    id: s.id,
+    kind: s.kind,
+    person: s.person,
+    name: s.kind === 'company' ? { commitment: null, n: 0 } : null,
+    form: s.form,
+    email: null,
+    phone: null,
+    address: null,
+    parent: s.parent,
+    tags: s.tags,
+    client: s.client,
+    archived: s.archived,
+    commitments: [],
+  }
+  let next: Evolved
+  try {
+    next = evolve(shown, event({ n: 0, op: ops[action]!, actor: by.actor, date: by.day, payload: p })!)
+  } catch {
+    return null
+  }
+  return { ...s, client: next.client, archived: next.archived }
 }

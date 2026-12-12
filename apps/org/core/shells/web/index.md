@@ -226,6 +226,15 @@ field's engine that comes to 964,157, 967,366, 969,808 and 969,358, and
 their `js` each rose by 2,000 bytes, to 965,000, 968,000, 971,000 and
 970,000, the record's left at 1,168,000.
 
+On 12 Dec 2026 contact's evolve, by which its page predicts Set role
+and Archive, joined every route's script with its app, 1,598 bytes on
+each but the record's: the sign-in measured 965,755 bytes, home
+968,964, the list 971,406, the record 1,165,597 and settings 970,956,
+and the sign-in's, home's, the list's and settings' `js` each rose by
+2,000 bytes, to 967,000, 970,000, 973,000 and 972,000, the record's
+left at 1,168,000.
+
+
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its
 document held back 500 ms past its `ready` budget, as a slower read on

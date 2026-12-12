@@ -3,11 +3,11 @@ title = "Motion"
 updated = 2026-12-24
 +++
 
-How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
+How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech, a passed motion of two or more options the option it carried ([the count](#the-count)); the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
 
 Which actions a form offers together as one motion, a role with its mandates, a circle with its enables, an install with its place in the layout, and what a refusal at the close does to the rest, is a design, proposed: [motions offered together](../../../../_corpus/doc/26-12-23-motions-offered-together.md).
 
-A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its body its own text, never called its proposal, a word only the `proposal` feat's records carry: it reads as its body, in its proposer's words, drawn as prose by its `Text` block, since it is fixed as it is proposed and has no live document for core's `Body` to edit, then one Vote panel (`Panel`, [the UI core](../../core/libs/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides: its options, each its number and its one line, its file a chip opening its bytes, and its actions under it, its document among the page's properties, which `document-motion` draws as the reader reads it: by its title and the version pinned, opening the document's versions, never its latest, or Restricted where the reader reads no document of its circle; then each action of the motion's own with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/libs/ui/index.md#components)); a motion of two or more options shows its ballot under them, the options and None of these in the reader's order, their latest ballot's or else as offered with None of these last, each dragged into place by its grip (`Ordered`, [the UI core](../../core/libs/ui/index.md#dragging)), and its footer Cast ballot, or Cast again once they have cast one, which gives their stance ([ranked ballots](#ranked-ballots)); any other's footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
+A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its body its own text, never called its proposal, a word only the `proposal` feat's records carry: it reads as its body, in its proposer's words, drawn as prose by its `Text` block, since it is fixed as it is proposed and has no live document for core's `Body` to edit, then one Vote panel (`Panel`, [the UI core](../../core/libs/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides: its options, each its number and its one line, its file a chip opening its bytes, and its actions under it, its document among the page's properties, which `document-motion` draws as the reader reads it: by its title and the version pinned, opening the document's versions, never its latest, or Restricted where the reader reads no document of its circle; then each action of the motion's own with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/libs/ui/index.md#components)); a motion of two or more options shows its ballot under them, the options and None of these in the reader's order, their latest ballot's or else as offered with None of these last, each dragged into place by its grip (`Ordered`, [the UI core](../../core/libs/ui/index.md#dragging)), and its footer Cast ballot, or Cast again once they have cast one, which gives their stance ([ranked ballots](#ranked-ballots)), and once its close stands, the count under its options ([the count](#the-count)): Ranked Pairs' head-to-head table, each option and None of these a row, its column for each other the ballots ranking it above that one, and its Locked over column each it beat in a pair locked in, marked by order where that turns on the order of equal margins, or instant runoff's rounds, each candidate's count in each round and the round it went in, and under it the outcome, the option carried, the option chosen and not carried, None of these, or the tied (`Table`, [the UI core](../../core/libs/ui/index.md#components)); any other's footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
 
 ## Commands
 
@@ -123,11 +123,10 @@ chosen option's actions run, each in its order as a motion's actions
 run, and those of the motion's own; no other option's ever does (the
 operator, 13 Dec: options keep their own actions). Which option is
 chosen is `motion.chosen(motion)`: a motion of one option chooses it,
-and a motion of two or more chooses none until its members' ranked
-ballots are counted ([ranked ballots](#ranked-ballots)), whose count is
-not built, so it carries out none of its options' actions.
-A motion of none or one option is decided by its procedure's stances,
-as any motion is. `motion.actions` gives each action its option and
+and a motion of two or more the option its members' ranked ballots
+carry ([the count](#the-count)), none where they carry none, when it
+carries out none of its options' actions. A motion of none or one
+option is decided by its procedure's stances, as any motion is. `motion.actions` gives each action its option and
 whether it runs should its motion carry (`runs`), which is what
 `membership-motion`'s close carries out.
 
@@ -149,7 +148,8 @@ naming the motion, and a reader who reads no document of a circle
 seeing a link to one as Restricted among its properties; a link to a version hashing otherwise is refused; the motion
 of three takes a ranked ballot, which gives its member's stance, and
 refuses a stance of its own; a motion of one option carries its action,
-one of three carries none; and the log folds row for row.
+one of three only the action of the option its ballots carry; and the
+log folds row for row.
 
 Who may vote on a motion, its roll, is what its procedure says ([procedures](#procedures)), and fixing it is this feat's, from core's seats and whether each counts ([the roll](#the-roll)): by default the people seated in its circle on the day it was proposed, never an agent or a service. A seat above carries no vote below.
 
@@ -396,9 +396,7 @@ its ballot, open or secret, still rule it.
   latest ballot an erasure redacted is none cast, which casting again
   gives.
 
-How the ballots are counted, by Ranked Pairs or instant runoff, is not
-built: until it is, `motion.chosen` chooses none of a motion's two or
-more options.
+How the ballots are counted is [the count](#the-count).
 
 `_tests/ballot.test.ts` (`cella test slice motion`): a ballot leaving
 out an option or none of these, ranking one twice, ranking one the
@@ -407,6 +405,86 @@ saying what would fix it; a ballot on a motion of one option is
 refused; a secret motion's ballot is logged by its commitment alone; each ballot gives its stance, a veto party ranking
 none of these first giving Object under consent; and a stance other than
 its member's latest ballot's is refused.
+
+### The count
+
+A motion of two or more options is counted by its procedure's ranked
+method ([procedures](#procedures)), over the ballots that count
+([ranked ballots](#ranked-ballots)), each option and none of these a
+candidate. The count is SQL in this feat's schema, read by the close:
+`motion.option_count(motion)` counts, and `motion.option_tally(motion)`,
+running as its owner, gives a reader of the motion what it counts: its
+method, its rows, the candidate chosen or the tied, and its outcome,
+sealed on a secret motion until its close, as `motion.tally` is.
+Neither reads randomness, so the same ballots always count the same.
+
+- **Ranked Pairs** (`ranked-pairs`, every procedure's that marks none):
+  for each pair of candidates, how many ballots rank one above the
+  other. A pair whose two counts differ has a winner, by the margin
+  between them; the pairs are taken by their winner's margin, largest
+  first, each locked in unless it would close a cycle with those locked
+  before it; and the candidate no locked pair beats is chosen. Every
+  ballot ranks every candidate, so two pairs of equal margin hold equal
+  counts and nothing in the ballots orders them: they are locked in
+  together where every order of them locks the same, and where some
+  order locks otherwise, the count follows every order. Where every
+  order chooses one candidate, it is chosen; where the winner turns on
+  the order, or two candidates are each beaten by no locked pair, the
+  count ends tied between them. Its rows are the head-to-head table:
+  each ordered pair, the ballots ranking the first above the second,
+  and, for the pair's winner, whether it was locked in, in every order,
+  in none, or as the order falls (null).
+- **Instant runoff** (`instant-runoff`): round by round, each ballot
+  counts for the candidate it ranks highest among those left; a
+  candidate counted on more than half wins, its round the last, and
+  otherwise every candidate with the fewest is eliminated, unless that
+  would leave none, when those left are tied. Its rows are its rounds,
+  each candidate's count in each and whether it went.
+
+The candidate chosen is carried only where it is an option and its
+procedure says so: under a majority, head to head against none of
+these, it holds the procedure's share of the ballots, as a stance holds
+of those for and against (`share_num` in every `share_den`), more than
+half where the procedure names none; under consent, the option chosen
+over none of these is carried, objections the stances' to judge. So the
+outcome is `carried`, the option chosen and carried; `not-carried`, an
+option chosen and short of its share; `none`, none of these chosen; or
+`tied`, naming the tied; and none where no ballot counts. A guard reads
+no randomness, so a tie for the win, none of these, or an option not
+carried carries nothing, and a later motion decides. A motion of two
+or more options passes where its quorum is met, its stances pass by
+its procedure, no veto stands and its count carries an option
+(`motion.passes`); `motion.chosen` is the option carried, whose actions
+alone its close carries out.
+
+Lanterne's surplus vote, counted both ways: nine ballots over a tool
+library (1), a training fund (2) and a solidarity fund (3), each ranking
+none of these last; four rank the tool library, then the training fund,
+then the solidarity fund; three the solidarity fund, then the training
+fund, then the tool library; two the training fund, then the tool
+library, then the solidarity fund. Head to head, the training fund
+beats the tool library five to four and the solidarity fund six to
+three, the tool library beats the solidarity fund six to three, and
+each beats none of these nine to none. Ranked Pairs locks every pair,
+none closing a cycle, and chooses the training fund, which beats each
+other, carried nine to none against none of these. Instant runoff
+counts the tool library 4, the solidarity fund 3, the training fund 2
+and none of these 0 in its first round, eliminating none of these; the
+same in its second, eliminating the training fund, whose two ballots go
+to the tool library; and the tool library 6 to the solidarity fund's 3
+in its third, more than half, so it chooses the tool library.
+
+`_tests/count.test.ts` (`cella test slice motion`): the surplus vote
+counted both ways, the training fund by Ranked Pairs with its table and
+the tool library by instant runoff with its rounds; a Condorcet cycle
+Ranked Pairs resolves at its weakest pair; pairs of equal margin whose
+order turns the winner, ending tied; none of these chosen, carrying
+nothing; an option short of two thirds, not carried; and a secret
+motion's count sealed until its close. The e2e scenario
+(`_e2e/ranked.test.ts`, `cella test e2e ranked`): a motion of three
+options closed under each method, its table or its rounds drawn light
+and dark, only the carried option's action carried out, and its log
+folding row for row.
 
 ## Guards
 

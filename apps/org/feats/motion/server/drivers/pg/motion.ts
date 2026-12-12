@@ -1,6 +1,6 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
 import { leftBy } from '@cella/org-policy/api'
-import type { Motion, Detail, Effect, Given, Kind, Labelled, Option, Procedure, Summary } from '../../../shared/models/motion.ts'
+import type { Count, Motion, Detail, Effect, Given, Kind, Labelled, Option, Procedure, Summary } from '../../../shared/models/motion.ts'
 import type { Message } from '../../../shared/models/thread.ts'
 
 // Its circle by name, and its author by its grantee's name, a role's or a
@@ -70,6 +70,13 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
      FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.tally(m.id) t`,
     [read],
   )
+  // What each one's ranked ballots count, by its own `motion.option_tally`,
+  // sealed as the tally is; no row for a motion of fewer than two options.
+  const counts = await db.query<Count & { motion: string }>(
+    `SELECT m.id AS motion, c.method, coalesce(c.rows, '[]') AS rows, c.chosen, c.tied, c.outcome
+     FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.option_tally(m.id) c WHERE c.method IS NOT NULL`,
+    [read],
+  )
   const actions = await db.query<Labelled & { motion: string }>(
     `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args, m.option
      FROM motion.action m JOIN motion.carries k ON k.kind = m.kind
@@ -114,6 +121,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
       seated: on.has(id),
       ranks: ((r) => (r ? (JSON.parse(r.ranks) as Record<string, number>) : null))(ranked.rows.find((r) => r.motion === id)),
       tally: tally ? { passes: tally.passes, counted: tally.counted, given: tally.given, quorate: tally.quorate } : { passes: null, counted: null, given: null, quorate: null },
+      count: ((c) => (c ? (({ motion: _, ...rest }) => rest as Count)(c) : null))(counts.rows.find((c) => c.motion === id)),
       ...(await effects(db, id, m.cutoff)),
     })
   }

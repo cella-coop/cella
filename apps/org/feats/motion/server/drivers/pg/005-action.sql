@@ -67,14 +67,21 @@ CREATE TABLE motion.action (
 );
 
 -- The option a motion chooses, whose actions run should it carry: its
--- one option, where it carries one; none where it carries none, or two
--- or more, whose members rank them, which is not built. An action of the
--- motion's own runs whichever it chooses.
+-- one option, where it carries one; none where it carries none; and
+-- where it carries two or more, the option its count carries, none where
+-- the count carries none (`motion.option_count`, 021-count.sql, bound as
+-- it is called). An action of the motion's own runs whichever it chooses.
 CREATE FUNCTION motion.chosen(ref text) RETURNS integer
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT min(o.n) FROM motion.option o WHERE o.motion = ref HAVING count(*) = 1;
-END;
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  RETURN CASE
+    WHEN (SELECT count(*) FROM motion.option o WHERE o.motion = ref) = 1
+      THEN (SELECT min(o.n) FROM motion.option o WHERE o.motion = ref)
+    WHEN (SELECT count(*) FROM motion.option o WHERE o.motion = ref) > 1
+      THEN (SELECT c.chosen::integer FROM motion.option_count(ref) c WHERE c.outcome = 'carried')
+  END;
+END
+$$;
 
 CREATE INDEX ON motion.action (kind);
 

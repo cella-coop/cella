@@ -34,6 +34,7 @@ const open: Detail = {
   seated: true,
   ranks: null,
   tally: { passes: true, counted: 4, given: 1, quorate: true },
+  count: null,
   close: null,
   effects: [],
 }

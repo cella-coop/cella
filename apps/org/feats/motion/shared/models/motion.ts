@@ -150,6 +150,10 @@ export interface Detail extends Motion {
   // What it counts, by `motion.tally`: null, all of it, while a secret
   // ballot stays sealed.
   tally: { passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }
+  // What its ranked ballots count, by `motion.option_tally`, on a motion
+  // of two or more options; null on any other, and while a secret ballot
+  // stays sealed.
+  count: Count | null
   // The log entry of its close, and the effects its close carried, in
   // the order logged; none while it is open.
   close: number | null
@@ -235,6 +239,63 @@ export interface Option {
   hash: string | null
   attachment: string | null
   file: string | null
+}
+
+// A candidate of a ranked count: an option by its number, or none of
+// these, `none`.
+export type Candidate = string
+
+// One ordered pair of Ranked Pairs' head-to-head table: the ballots
+// ranking `a` above `b`, whether `a` won the pair, and where it won,
+// whether the pair was locked in, in every order (true), in none (false)
+// or as the order of pairs of equal margin falls (null).
+export interface Pair {
+  a: Candidate
+  b: Candidate
+  n: number
+  won: boolean
+  locked: boolean | null
+}
+
+// One candidate's count in one round of instant runoff, and whether it
+// went in that round.
+export interface Round {
+  round: number
+  candidate: Candidate
+  n: number
+  gone: boolean
+}
+
+// A motion's count of its options (index.md, "The count"): its method,
+// its rows, the candidate chosen or the tied, and its outcome, none while
+// no ballot counts.
+export type Count = { chosen: Candidate | null; tied: Candidate[] | null; outcome: Outcome | null } & (
+  | { method: 'ranked-pairs'; rows: Pair[] }
+  | { method: 'instant-runoff'; rows: Round[] }
+)
+
+export type Outcome = 'carried' | 'not-carried' | 'none' | 'tied'
+
+// A candidate as a reader reads it: an option by its number and line,
+// none of these as itself.
+export const candidate = (options: Option[], c: Candidate): string =>
+  c === 'none' ? 'None of these' : ((o) => (o ? `Option ${o.n}: ${o.text}` : `Option ${c}`))(options.find((o) => String(o.n) === c))
+
+// A count's outcome in plain speech.
+export function outcomeOf(options: Option[], count: Count): string | null {
+  const name = (c: Candidate) => candidate(options, c)
+  switch (count.outcome) {
+    case 'carried':
+      return `${name(count.chosen ?? '')} is carried`
+    case 'not-carried':
+      return `${name(count.chosen ?? '')} is chosen, short of its share against none of these, so nothing is carried`
+    case 'none':
+      return 'None of these is chosen, so nothing is carried'
+    case 'tied':
+      return `Tied between ${(count.tied ?? []).map(name).join(' and ')}, so nothing is carried; a later motion decides`
+    default:
+      return null
+  }
 }
 
 export interface Labelled extends Carried {

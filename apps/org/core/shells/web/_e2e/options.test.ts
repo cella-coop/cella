@@ -8,7 +8,8 @@
 // of no option in a motion of two; the motion of three takes a ranked
 // ballot ranking every option and none of these, which gives its member's
 // stance, and no stance of its own; closed, a motion of one option carries
-// its action, while one of three carries none of its options'. Its log
+// its action, while one of three carries only the action of the option
+// its ballots carry, the first, ranked above none of these by all. Its log
 // folds row for row, and motion's and blob's evolves replay it. Run by
 // `cella test e2e options`.
 // covers: document
@@ -172,7 +173,7 @@ test('a motion of options takes a ranked ballot ranking every option and none of
   )
 })
 
-test('closed, a motion of one option carries its action, and one of three carries none of its options\'', async () => {
+test('closed, a motion of one option carries its action, and one of three only the action of the option its ballots carry', async () => {
   motions.one = settled(
     await propose(
       { circle: 'ag', title: 'The solidarity rate, once', deadline: '2026-11-21', body: '', options: [{ text: 'Pay them a quarter less', actions: [1] }], actions: [rule(25)] },
@@ -191,9 +192,13 @@ test('closed, a motion of one option carries its action, and one of three carrie
   await on('2026-11-21')
   const ofThree = await closed(motions.three, as(camille))
   const ofOne = await closed(motions.one, as(camille))
-  assert.deepEqual(ofThree.map((d) => [d.op, d.state]), [])
+  assert.deepEqual(ofThree.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   assert.deepEqual(ofOne.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
-  assert.equal((await one<{ n: number }>('SELECT count(*)::int AS n FROM policy.policy WHERE motion = $1', [motions.three])).n, 0)
+  assert.deepEqual(
+    (await all<{ id: string }>('SELECT id FROM policy.policy WHERE motion = $1', [motions.three])).map((p) => p.id),
+    [`${motions.three}/1`],
+    'only the first option\'s rule is adopted',
+  )
   assert.equal((await one<{ n: number }>('SELECT count(*)::int AS n FROM policy.policy WHERE motion = $1', [motions.one])).n, 1)
 })
 

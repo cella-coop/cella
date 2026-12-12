@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { Button, Cell, date, Form, Hidden, icons, marked, Note, Ordered, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
-  import { stanceTone, stances, stateTone, type Detail, type Labelled, type Option, type Stance } from '../../shared/models/motion.ts'
+  import { Button, Cell, date, Form, Hidden, icons, marked, Note, Ordered, Panel, power, Row, Table, Tally, Wording, type Column, type Viewer } from '@cella/org-ui'
+  import { candidate, outcomeOf, stanceTone, stances, stateTone, type Count, type Detail, type Labelled, type Option, type Stance } from '../../shared/models/motion.ts'
   import { useRanking } from '../hooks/useRanking.ts'
 
   // The motion's vote, one panel after its body: its state and
@@ -18,7 +18,10 @@
   // casts it; this never computes it. A motion of two or more options
   // takes a ranked ballot instead: the options and none of these dragged
   // into the reader's order, cast by Cast ballot in its footer, which
-  // gives their stance (`motion:ballot:cast`).
+  // gives their stance (`motion:ballot:cast`). Once its close stands, its
+  // count shows under its options as `motion.option_tally` reads it:
+  // Ranked Pairs' head-to-head table or instant runoff's rounds, and the
+  // outcome; this never counts it.
   let { data, viewer }: { data: Detail; id: string; viewer?: Viewer | null } = $props()
   const form = $props.id()
   const ranking = useRanking(() => data)
@@ -89,6 +92,56 @@
   const turnout = $derived(data.tally.counted === null ? null : `${data.tally.given ?? 0} of ${data.tally.counted} stances`)
   const votes = $derived(!closed && !!viewer && !!data.seated)
   const ranks = $derived(data.options.length > 1)
+
+  // The count, once its close stands: each candidate a row, by Ranked
+  // Pairs its ballots over each other and the pairs it won and locked in,
+  // a pair whose locking turns on the order of equal margins said so; by
+  // instant runoff its count in each round and the round it went in.
+  const count = $derived(counted ? data.count : null)
+  const named = (c: string) => candidate(data.options, c)
+  // A candidate in a column's head or a Locked cell: its number, or none.
+  const short = (c: string) => (c === 'none' ? 'none' : c)
+  const table = (c: Count): { columns: Column[]; rows: Record<string, unknown>[] } => {
+    const all = [...data.options.map((o) => String(o.n)), 'none']
+    if (c.method === 'ranked-pairs') {
+      const rows = c.rows
+      return {
+        columns: [
+          { key: 'name', label: 'Option', kind: 'title', value: (r) => r.name },
+          ...all.map((b) => ({ key: `over-${b}`, label: `Over ${short(b)}`, kind: 'number' as const, value: (r: Record<string, unknown>) => r[`over-${b}`] ?? null })),
+          { key: 'locked', label: 'Locked over', kind: 'text', value: (r) => r.locked },
+        ],
+        rows: all.map((a) => {
+          const won = rows.filter((p) => p.a === a && p.won)
+          const locked = won
+            .filter((p) => p.locked !== false)
+            .map((p) => `${short(p.b)}${p.locked === null ? ' (by order)' : ''}`)
+          return {
+            id: a,
+            name: named(a),
+            ...Object.fromEntries(rows.filter((p) => p.a === a).map((p) => [`over-${p.b}`, p.n])),
+            locked: locked.join(', ') || '—',
+          }
+        }),
+      }
+    }
+    const rows = c.rows
+    const rounds = [...new Set(rows.map((r) => r.round))]
+    return {
+      columns: [
+        { key: 'name', label: 'Option', kind: 'title', value: (r) => r.name },
+        ...rounds.map((n) => ({ key: `r${n}`, label: `Round ${n}`, kind: 'number' as const, value: (r: Record<string, unknown>) => r[`r${n}`] ?? null })),
+        { key: 'went', label: 'Went', kind: 'text', value: (r) => r.went },
+      ],
+      rows: all.map((a) => {
+        const of = rows.filter((r) => r.candidate === a)
+        const gone = of.find((r) => r.gone)
+        return { id: a, name: named(a), ...Object.fromEntries(of.map((r) => [`r${r.round}`, r.n])), went: gone ? `Round ${gone.round}` : '—' }
+      }),
+    }
+  }
+  const drawn = $derived(count ? table(count) : null)
+  const method = $derived(count?.method === 'instant-runoff' ? 'instant runoff' : 'Ranked Pairs')
 
   // Each option's actions, and the motion's own, none naming an option.
   const of = (n: number | null) => data.actions.filter((m) => (m.option ?? null) === n)
@@ -187,6 +240,11 @@
       {@render decides(m)}
     {/each}
   {/each}
+  {#if count && drawn}
+    <Note text="Counted by {method}" subtle />
+    <Table dense columns={drawn.columns} rows={drawn.rows} empty="No ballot counts" />
+    <Note text={outcomeOf(data.options, count) ?? 'No ballot counts, so nothing is carried'} />
+  {/if}
   {#each of(null) as m (m.id)}
     {@render decides(m)}
   {/each}

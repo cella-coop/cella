@@ -8,8 +8,10 @@
 -- names it: under the id, in the circle and as the author it names, by
 -- its procedure, whose method it keeps, and its ballot, proposed on the
 -- entry's day by the entry's actor, open until its deadline, its title
--- and its text as their commitments, its proposer their subject, and the
--- actions it decides in the order listed, and its roll fixed as
+-- and its text as their commitments, its proposer their subject, its
+-- options in the order listed, each text as its commitment and each file
+-- it attaches by blob's `blob.fold_attaching`, and the actions it decides
+-- in the order listed, each with its option, and its roll fixed as
 -- `proposing` fixes it (`motion.fix`). Published for a slice whose
 -- own write proposes a motion by `proposing`, as membership-motion's
 -- application does, to fold from its entry.
@@ -24,8 +26,17 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motion: entry % proposes % by %, which is no procedure', n, p ->> 'motion', coalesce(p ->> 'procedure', 'none');
   END IF;
-  INSERT INTO motion.action (motion, n, kind, args)
-  SELECT p ->> 'motion', a.i, a.x ->> 'kind', coalesce(a.x -> 'args', '{}')
+  PERFORM blob.fold_attaching(fold_proposal.n, fold_proposal.actor, fold_proposal.day, o.x -> 'attached')
+  FROM jsonb_array_elements(coalesce(p -> 'offered', '[]')) AS o (x)
+  WHERE jsonb_typeof(o.x -> 'attached') = 'object';
+  INSERT INTO motion.option (motion, n, proposer, text, link, version, hash, attachment)
+  SELECT p ->> 'motion', o.i, fold_proposal.actor,
+         cella.commits('motion.option.text', fold_proposal.actor, fold_proposal.n, o.x -> 'text'),
+         o.x ->> 'link', o.x ->> 'version', o.x ->> 'hash', o.x -> 'attached' ->> 'attachment'
+  FROM jsonb_array_elements(coalesce(p -> 'offered', '[]')) WITH ORDINALITY AS o (x, i);
+  INSERT INTO motion.action (motion, n, kind, args, option)
+  SELECT p ->> 'motion', a.i, a.x ->> 'kind', coalesce(a.x -> 'args', '{}'),
+         (SELECT o.i FROM jsonb_array_elements(coalesce(p -> 'offered', '[]')) WITH ORDINALITY AS o (x, i) WHERE o.x -> 'actions' @> to_jsonb(a.i))
   FROM jsonb_array_elements(coalesce(p -> 'actions', '[]')) WITH ORDINALITY AS a (x, i);
   PERFORM motion.fix(p ->> 'motion');
 END
@@ -150,6 +161,10 @@ SELECT cella.lets_version('motion:message:post', 'posted', 1);
 SELECT cella.lets_version('motion:motion:vote', 'voted', 1);
 SELECT cella.lets_version('motion:motion:close', 'closed', 1);
 SELECT cella.lets_version('motion:policy:adopt', 'adopted', 1);
+
+-- And core blob's, the files a proposal's options attach in its own write
+-- (`blob.fold_attaching`; core/feats/blob's index.md, "Folds").
+SELECT cella.lets_version('motion:motion:propose', 'attached', 1);
 
 -- And core's policy register's, which an adoption and an end make by
 -- `policy.adopt` and `policy.end`: a policy registered and a policy

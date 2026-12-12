@@ -9,10 +9,21 @@ CREATE VIEW motion.docket WITH (security_invoker = true) AS
 SELECT t.id, t.circle, t.author, t.proposer, t.title, t.method, t.proposed, t.deadline, t.body, t.closed, t.cutoff, t.procedure, t.ballot
 FROM motion.motion t;
 
--- What each motion decides, an action a row, in the order it was put.
+-- What each motion decides, an action a row, in the order it was put:
+-- the option it belongs to, none where it is the motion's own, and
+-- whether it runs should its motion carry, being the motion's own or of
+-- the option it chooses (`motion.chosen`).
 CREATE VIEW motion.actions WITH (security_invoker = true) AS
-SELECT t.circle, t.motion, t.n, t.kind, t.args
+SELECT t.circle, t.motion, t.n, t.kind, t.args, t.option,
+       t.option IS NULL OR t.option IS NOT DISTINCT FROM motion.chosen(t.motion) AS runs
 FROM motion.action t;
+
+-- The options each motion weighs, an option a row, in the order put: its
+-- text, its link, the version it pins and that version's hash, or the
+-- attachment it names.
+CREATE VIEW motion.options WITH (security_invoker = true) AS
+SELECT t.circle, t.motion, t.n, t.text, t.link, t.version, t.hash, t.attachment
+FROM motion.option t;
 
 -- Each message posted on a motion.
 CREATE VIEW motion.messages WITH (security_invoker = true) AS
@@ -34,4 +45,4 @@ CREATE VIEW motion.rolls WITH (security_invoker = true) AS
 SELECT t.circle, t.motion, t.member, t.veto
 FROM motion.roll t;
 
-GRANT SELECT ON motion.docket, motion.actions, motion.messages, motion.followed, motion.votes, motion.rolls TO cella_app, cella_guards;
+GRANT SELECT ON motion.docket, motion.actions, motion.options, motion.messages, motion.followed, motion.votes, motion.rolls TO cella_app, cella_guards;

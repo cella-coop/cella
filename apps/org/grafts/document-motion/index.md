@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -29,12 +29,19 @@ its own feat's circle.
 
 ## Reads
 
-document-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions` and `motion.messages`, and document's `document.written` and `document.versions`, each reading as its reader. `document_motion.adoption` reads as its reader too, so a reader sees a motion's adoption only where they read both the motion's action and the version it names. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+document-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions`, `motion.options` and `motion.messages`, and document's `document.written` and `document.versions`, each reading as its reader. `document_motion.adoption` reads as its reader too, so a reader sees a motion's adoption only where they read both the motion's action and the version it names. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Guards
 
 - `document_motion.asks`, on `motion:motion:propose`: each action
   to adopt names a version, and no two name versions of one document.
+- `document_motion.options`, on `motion:motion:propose`, registered by
+  `motion.register_ask_guard` so a motion put by any write is judged
+  alike: each option linking a document names a version there, of the
+  document its Ref names, hashing as the option names it, as an action
+  to adopt is judged as it is carried out: `statutes@2 does not hash as
+  option 2 of m-2026-031 names it. Link the version the option was
+  written on.` It reads several records, so it is `sqlOnly`.
 - `document_motion.adopts`, on `document:document:adopt`: the cited
   motion asks to adopt this document, and the version adopted hashes as
   the motion names it. The members consented to content, not to a row:
@@ -102,7 +109,9 @@ A proposal folds by `server/drivers/pg/007-folds.sql`
 its action, which the motion feat's fold writes and `adoption` reads, so
 this fold writes nothing: it checks each action to adopt names a version
 and no two name versions of one document, as `document_motion.asks`
-judged it when it was proposed, and refuses otherwise, saying what it
+judged it when it was proposed, and each option linking a document
+links a version hashing as it names, as `document_motion.options` judged
+it, and refuses otherwise, saying what it
 found.
 
 Its evolve, `shared/models/evolve.ts`, makes what `adoption` reads of a
@@ -160,7 +169,10 @@ chain into its evolve. `_tests/bound.test.ts`: a post linking a document
 of a circle the actor holds no `edit-document` over is refused, naming
 that circle, and let once they hold it; a link by a version's id binds
 its document's circle, a post linking nothing binds none, and a link
-naming no document is refused as one not there.
+naming no document is refused as one not there. `_tests/options.test.ts`: an option linking a version that hashes as
+it names is let, and one naming another hash, a version not there or
+one of another document than its Ref is refused, by its guard and by
+its fold.
 
 ## Code
 
@@ -190,6 +202,11 @@ that queries it.
   with the document feat's `Reader` from the version's canonical form as
   the database computed it, with its version id, its hash and the version
   it would replace, or the day it was adopted.
+- Among a motion's properties, each option's document (`pinned`, read
+  through motion's `motion.options` as the reader): `Option 2` and the
+  document's title with the version it pins, opening the document's
+  Versions tab, never its latest; `Restricted` where the reader reads no
+  document of its circle, its title never shown.
 - In a motion's discussion, the `document` embed: each link drawn by
   its document's title, linking to its page.
 - On a document's page, the motions that adopt its versions. A motion
@@ -203,7 +220,9 @@ that queries it.
   which a circle that adopts its minutes (the meeting feat) adopts this
   way. The adoption itself, once the
   motion passes, is the document's `adopt` write, which the shell does
-  not offer yet.
+  not offer yet. An option linking a document picks from the same
+  versions, `pins`, each carrying its document's Ref and its hash, which
+  the option names as the version it pins.
 
 ## Lanterne
 

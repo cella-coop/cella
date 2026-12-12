@@ -171,8 +171,11 @@ const stored: file.Stores = (e) =>
 
 // The writes a host folds that store a blob, each calling
 // `blob.fold_storing` with its whole payload, through file's: an upload,
-// and every write storing a file.
-const blobbed: blob.Stores = (e) => (e.op === 'file:file:upload' ? e.payload : stored(e))
+// and every write storing a file; and a motion's proposal, each file its
+// options attach by `blob.fold_attaching`, as motion's fold calls it.
+const attached = (e: blob.Entry) =>
+  ((e.payload.offered as { attached?: Record<string, unknown> | null }[] | undefined) ?? []).flatMap((o) => (o.attached ? [o.attached] : []))
+const blobbed: blob.Stores = (e) => (e.op === 'file:file:upload' ? e.payload : e.op === 'motion:motion:propose' ? attached(e) : stored(e))
 
 // The writes that bring a person in, each calling person's folds with its
 // whole payload, read by person's own keys: an invitation enters the
@@ -236,7 +239,8 @@ const holds: circle.Holds = (e) => (e.op === 'membership-project:project:place' 
 // transaction's evolve posts from the posting its entry carries (`posted`).
 // A file an attaching graft's write stores by `file.fold_storing`, file's
 // evolve stores from the store its entry carries (`stored`), and blob's
-// its blob, as from an upload's (`blobbed`). A person a feat's write
+// its blob, as from an upload's (`blobbed`), and a motion's proposal its
+// options' files. A person a feat's write
 // enters and the first device it enrols, which that write hands person's
 // folds, person's evolve makes from what its entry carries (`hosted`).
 // A policy a passed motion's adoption registers and one its end ends,

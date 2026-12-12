@@ -1,3 +1,4 @@
+import { attachments, ref } from '@cella/org-blob/models'
 import type { Tone } from '@cella/org-ui'
 import type { Left } from '@cella/org-policy'
 import type { Message } from './thread.ts'
@@ -123,6 +124,9 @@ export interface Detail extends Motion {
   // The terms of its procedure.
   terms: Procedure
   given: Given[]
+  // Its options, in the order proposed, each action naming the one it
+  // belongs to.
+  options: Option[]
   actions: Labelled[]
   // Its deliberation, in the order received.
   messages: Message[]
@@ -194,16 +198,46 @@ export interface Carried {
   args: Record<string, string | number | null>
 }
 
+// An option a proposal offers (index.md, "Options"): its one line, and at
+// most one link to what describes it in depth: a document at a pinned
+// version, by the document's Ref, the version and its canonical hash in
+// hex, or a file attached with it, its bytes in base64 as the member
+// signs them; and the proposal's actions it carries, by their numbers,
+// none of them another option's. An action no option names is the
+// motion's own, which a motion of two or more options refuses.
+export interface Offer {
+  text: string
+  actions?: number[]
+  link?: { ref: string; version: string; hash: string } | null
+  file?: { name: string; type: string; bytes: string } | null
+}
+
+// An option as a motion's page reads it: its number, its line, the Ref
+// it links, the version it pins and its hash, or the attachment it names
+// with the file's name.
+export interface Option {
+  n: number
+  text: string
+  link: string | null
+  version: string | null
+  hash: string | null
+  attachment: string | null
+  file: string | null
+}
+
 export interface Labelled extends Carried {
   id: string
   n: number
+  // The option it belongs to, by its number; none where it is the
+  // motion's own.
+  option: number | null
   label: string
   // Its kind's arguments, which name what its args hold.
   fields: Arg[]
 }
 
-// A proposal: a motion of a circle, open until its deadline, and the
-// actions it decides. Its id, the day it is proposed, its procedure and
+// A proposal: a motion of a circle, open until its deadline, the options
+// it offers and the actions it decides. Its id, the day it is proposed, its procedure and
 // its method, its procedure's, are the server's.
 export interface Propose {
   circle: string
@@ -219,6 +253,8 @@ export interface Propose {
   author?: string
   deadline: string
   body: string
+  // Its options, none, one or several, in the order offered.
+  options?: Offer[]
   actions: Carried[]
 }
 
@@ -289,3 +325,14 @@ export interface Ended {
   // The day it ends, the verdict date.
   ends: string
 }
+
+// A motion's attachments socket: its record, `motions/<id>`, takes
+// attachments of class profile about its proposer, which its proposal
+// attaches to the options naming them, and whoever holds propose over its
+// circle attaches later by core blob's own command (architecture.md,
+// "Attachments"). `server/drivers/pg/019-options.sql` plugs it.
+export const socket = attachments('motions', 'propose', 'profile')
+
+// A motion as a Ref names it, which its attachments are tied to and its
+// options' links are stored from: `motions/<id>`.
+export const motionRef = (id: string) => ref(socket, id)

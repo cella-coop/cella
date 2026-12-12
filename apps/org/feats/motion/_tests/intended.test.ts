@@ -27,6 +27,7 @@ const open: Detail = {
   cutoff: null,
   terms: { id: 'majority', label: 'Majority', method: 'majority', share: null, quorum: [0, 1], ballot: 'open', consult: null },
   given: [{ id: '12', receipt: 12, member: 'ana@intended.example', stance: 'for', at: '2041-02-05' }],
+  options: [],
   actions: [],
   messages: [],
   leaves: [],

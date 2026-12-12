@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Component } from 'svelte'
   import { Cell, date, Form, Hidden, icons, marked, Note, Panel, power, Row, Tally, Wording, type Viewer } from '@cella/org-ui'
-  import { stanceTone, stances, stateTone, type Detail, type Labelled, type Stance } from '../../shared/models/motion.ts'
+  import { stanceTone, stances, stateTone, type Detail, type Labelled, type Option, type Stance } from '../../shared/models/motion.ts'
 
   // The motion's vote, one panel after its body: its state and
   // deadline at its head, the tally so far, where it stands by its
-  // procedure, and what it decides, each action as its kind names it with
+  // procedure, and what it decides: its options, each its line, its
+  // document at the version pinned or its file, and its actions under it;
+  // then each action of its own as its kind names it with
   // its arguments as chips, a policy linking to the motion that made it,
   // and each default a legal form's policy its actions leave. Its footer
   // holds the stances its method takes, one run at its right end, each
@@ -81,6 +83,16 @@
   const turnout = $derived(data.tally.counted === null ? null : `${data.tally.given ?? 0} of ${data.tally.counted} stances`)
   const votes = $derived(!closed && !!viewer && !!data.seated)
 
+  // Each option's actions, and the motion's own, none naming an option.
+  const of = (n: number | null) => data.actions.filter((m) => (m.option ?? null) === n)
+
+  // An option's file by its name, opening its bytes; its document is
+  // the graft's that joins documents to motions, which reads it as its
+  // reader, drawn among the page's properties.
+  const link = (o: Option): { value: string; href?: string } | null =>
+    o.attachment ? { value: o.file ?? 'A file', href: `/attachments/${o.attachment}/content` } : null
+  const listed = $derived(data.options.map((o) => ({ ...o, linked: link(o) })))
+
   // An action's arguments as chips: a member as their name, a policy as a
   // link to the motion that adopted it, a day as a date, any other by its
   // label as it reads, without what the form asking for it adds; a
@@ -103,6 +115,18 @@
         return { key: f.name, value: `${shown(f.label)}: ${valued(f.name, v)}` }
       })
 </script>
+
+{#snippet decides(m: Labelled)}
+  <Row>
+    <Note text="Decides: {m.label.toLowerCase()}." subtle />
+    {#each args(m) as a (a.key)}
+      <Cell value={a.value} kind={a.kind} record={a.record} href={a.href} />
+    {/each}
+  </Row>
+  {#each worded(m) as f (f.name)}
+    <Wording legal={String(m.args[f.name])} label={shown(f.label)} />
+  {/each}
+{/snippet}
 
 {#snippet why()}
   {#if closed}
@@ -141,16 +165,19 @@
   {/if}
   <Note text={[outcome, turnout].filter(Boolean).join(' · ')} />
 
-  {#each data.actions as m (m.id)}
+  {#each listed as o (o.n)}
     <Row>
-      <Note text="Decides: {m.label.toLowerCase()}." subtle />
-      {#each args(m) as a (a.key)}
-        <Cell value={a.value} kind={a.kind} record={a.record} href={a.href} />
-      {/each}
+      <Note text="Option {o.n}: {o.text}" />
+      {#if o.linked}
+        <Cell value={o.linked.value} href={o.linked.href} />
+      {/if}
     </Row>
-    {#each worded(m) as f (f.name)}
-      <Wording legal={String(m.args[f.name])} label={shown(f.label)} />
+    {#each of(o.n) as m (m.id)}
+      {@render decides(m)}
     {/each}
+  {/each}
+  {#each of(null) as m (m.id)}
+    {@render decides(m)}
   {/each}
   {#each data.leaves as l (l.id)}
     <Note text="Leaves the {l.form} default, by {l.action}: {l.sentence}." subtle />

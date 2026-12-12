@@ -222,7 +222,9 @@ the plug equal, and the power the feat's own
 ([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
 Employment's names `hire-worker` for its workers, of class payroll;
 membership's `file-record`, every person's right, for its members, of
-class profile.
+class profile; motion's `propose` for its motions, of class profile about
+their proposer, whose proposal attaches each option's file in its own
+write by `attaching`.
 
 Every record page offers the socket's block, core's `Attachments`
 (`client/api/Attachments.svelte`), which blob offers in its
@@ -255,7 +257,11 @@ type and size, the coop's own with its name and the bytes its entry
 keeps, a personal one with its name and bytes as the commitments the
 log keeps, an erasure of its class about its subject taking them; and
 an attach's blob, tied to the record its entry names in that record's
-circle, under the attachment's id. A blob a host's write stores, blob's
+circle, under the attachment's id. A host's write may store several, each a
+payload `Stores` hands, and one naming an attachment is tied to its
+record as an attach's is, by `blob.fold_attaching`, as a motion's
+proposal attaches its options' files: the host's slice registers
+`attached` for its op too. A blob a host's write stores, blob's
 evolve reads from what that write hands `blob.fold_storing`, by blob's
 own keys (`Stores`): the shell that replays names the host's ops, and
 blob names none of them. Its hash, which the database computes from its

@@ -15,8 +15,14 @@ const Linked = lazy(() => import('../../components/Linked.svelte'))
 export const app: App = mounted('document-motion', [], [
   extend(motions, {
     page: {
-      properties: (d: OnMotion) =>
-        d.adopting.map((x) => ({ label: x.adopted ? 'Adopted' : 'Adopts', value: x.version, kind: 'mono' as const, href: `/documents/${x.document}`, lead: x.adopted ? 'adopted' : 'adopts' })),
+      properties: (d: OnMotion) => [
+        ...d.adopting.map((x) => ({ label: x.adopted ? 'Adopted' : 'Adopts', value: x.version, kind: 'mono' as const, href: `/documents/${x.document}`, lead: x.adopted ? 'adopted' : 'adopts' })),
+        // Each option's document, at the version it pins, opening its
+        // versions, never its latest; Restricted to a reader of none.
+        ...d.pinned.map((p) =>
+          p.document ? { label: `Option ${p.n}`, value: `${p.title}, ${p.version}`, href: `/documents/${p.document}?tab=versions` } : { label: `Option ${p.n}`, value: 'Restricted' },
+        ),
+      ],
       related: (d: OnMotion) => d.adopting.map((x) => ({ label: x.name, sub: x.version, href: `/documents/${x.document}` })),
       blocks: [{ tab: motionsTabs.overview, block: Adoption }],
       // The documents a message of its discussion links.

@@ -23,4 +23,5 @@ export const guards = [
   { fn: 'document_motion.adopts', on: ['document:document:adopt'], columns } satisfies Guard<Judged>,
   { fn: 'document_motion.asks', sqlOnly: 'several records: each action of the motion to adopt, its version, and the others naming versions of one document' },
   { fn: 'document_motion.links', sqlOnly: 'several records: each link the message gives, against the documents and their versions, by document_motion.linked' },
+  { fn: 'document_motion.options', sqlOnly: 'several records: each option of the motion linking a document, against the document\'s versions and their hashes' },
 ]

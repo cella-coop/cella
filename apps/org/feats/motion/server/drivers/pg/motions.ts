@@ -52,7 +52,7 @@ export const postgres: Open = (tx: Db): Motions => ({
                         to_char(d.proposed, 'YYYY-MM-DD') AS proposed, to_char(d.deadline, 'YYYY-MM-DD') AS deadline,
                         to_char(d.closed, 'YYYY-MM-DD') AS closed, d.cutoff
                  FROM motion.motion d WHERE d.id = $1) r) AS motion,
-              coalesce((SELECT json_agg(json_build_object('n', a.n, 'kind', a.kind, 'args', a.args, 'circle', a.circle) ORDER BY a.n)
+              coalesce((SELECT json_agg(json_build_object('n', a.n, 'kind', a.kind, 'args', a.args, 'option', a.option, 'circle', a.circle) ORDER BY a.n)
                         FROM motion.action a WHERE a.motion = $1), '[]') AS actions,
               (SELECT row_to_json(g) FROM (
                  SELECT m.receipt, m.member, m.reply, to_char(m.at, 'YYYY-MM-DD') AS at, m.circle
@@ -93,8 +93,15 @@ export const postgres: Open = (tx: Db): Motions => ({
     return rowCount === 1
   },
 
-  async act(motion, n, kind, args) {
-    await tx.query('INSERT INTO motion.action (motion, n, kind, args) VALUES ($1, $2, $3, $4)', [motion, n, kind, args])
+  async offer(option, words) {
+    await tx.query(
+      'INSERT INTO motion.option (motion, n, proposer, text, link, version, hash, attachment) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [option.motion, option.n, option.proposer, words, option.link, option.version, option.hash, option.attachment],
+    )
+  },
+
+  async act(motion, n, kind, args, option) {
+    await tx.query('INSERT INTO motion.action (motion, n, kind, args, option) VALUES ($1, $2, $3, $4, $5)', [motion, n, kind, args, option])
   },
 
   async fix(motion) {

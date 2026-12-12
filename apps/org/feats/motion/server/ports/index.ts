@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Ballot, Stance } from '../../shared/models/motion.ts'
-import type { Evolved, MessageRow, MotionRow, VoteRow } from '../../shared/models/evolve.ts'
+import type { Evolved, MessageRow, MotionRow, OptionRow, VoteRow } from '../../shared/models/evolve.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
 export interface By {
@@ -83,8 +83,11 @@ export interface Motions {
   // words, and its actions; false where its number was taken since it
   // was read.
   propose(next: MotionRow, words: { title: string; body: string }): Promise<boolean>
-  // Records a motion's action `n`.
-  act(motion: string, n: number, kind: string, args: Record<string, unknown>): Promise<void>
+  // Records an option as evolve made it, its proposer's words, the
+  // attachment it names already stored.
+  offer(option: OptionRow, words: string): Promise<void>
+  // Records a motion's action `n`, of the option it belongs to or none.
+  act(motion: string, n: number, kind: string, args: Record<string, unknown>, option: number | null): Promise<void>
   // Fixes a motion's roll, those its procedure calls (`motion.fix`).
   fix(motion: string): Promise<void>
   // Appends a stance as evolve gave it, the member's stance itself, only

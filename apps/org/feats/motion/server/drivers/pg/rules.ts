@@ -229,6 +229,8 @@ export const guards = [
   { fn: 'motion.mandated', on: cites, columns: mandating, rules: mandated } satisfies Guard<Mandating>,
   { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting, rules: adopts } satisfies Guard<Adopting>,
   { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending, rules: ends } satisfies Guard<Ending>,
+  { fn: 'motion.offers', sqlOnly: 'several records: the options the motion offers, the option each of its actions names and each file an option names against blob\'s attachments, by blob.stored' },
+  { fn: 'motion.chose', sqlOnly: 'several records: the cited motion\'s actions of the kinds the write carries out, against the option it chose, by motion.chosen' },
   { fn: 'motion.asks', sqlOnly: 'several records: each policy and each end the motion carries, against the policies in force, their procedures and their defaults' },
   { fn: 'motion.empowers', sqlOnly: 'authority: the motion\'s circle holds a collective mandate for every action it carries, scoped to cover the circle each concerns, as circle.holds reads it' },
   { fn: 'motion.requires', sqlOnly: 'several records: the procedure every action the motion carries requires, by motion.requirements' },

@@ -879,6 +879,9 @@ importers:
       '@cella/org-commands':
         specifier: workspace:*
         version: link:../../core/libs/commands/ts
+      '@cella/org-blob':
+        specifier: workspace:*
+        version: link:../../core/feats/blob
       '@cella/org-circle':
         specifier: workspace:*
         version: link:../../core/feats/circle

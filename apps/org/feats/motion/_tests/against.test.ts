@@ -21,7 +21,7 @@ const replayed = (): Evolved => {
   const s = empty()
   s.motions.set('m-1', motion('m-1', 1))
   s.motions.set('m-2', motion('m-2', 2))
-  s.actions.set('m-1/1', { motion: 'm-1', n: 1, kind: 'policy', args: { kind: 'procedure', wording: 'x' }, circle: 'ag' })
+  s.actions.set('m-1/1', { motion: 'm-1', n: 1, kind: 'policy', args: { kind: 'procedure', wording: 'x' }, option: null, circle: 'ag' })
   s.votes.set(40, { receipt: 40, motion: 'm-1', member: camille, stance: { value: 'consent', commitment: null, n: 3, subject: camille }, at: '2026-11-08', circle: 'ag' })
   return s
 }
@@ -30,7 +30,8 @@ const replayed = (): Evolved => {
 // columns as the fold writes them; and each commitment it applied.
 const rows = () => ({
   motion: [...replayed().motions.values()].map((m) => ({ ...m, title: 'redacted', body: 'redacted' }) as Record<string, unknown>),
-  action: [{ motion: 'm-1', n: 1, kind: 'policy', args: { wording: 'x', kind: 'procedure' }, circle: 'ag' }] as Record<string, unknown>[],
+  action: [{ motion: 'm-1', n: 1, kind: 'policy', args: { wording: 'x', kind: 'procedure' }, option: null, circle: 'ag' }] as Record<string, unknown>[],
+  option: [] as Record<string, unknown>[],
   vote: [{ receipt: 40, motion: 'm-1', member: camille, stance: 'consent', at: '2026-11-08', circle: 'ag' }] as Record<string, unknown>[],
   message: [] as Record<string, unknown>[],
 })
@@ -41,7 +42,7 @@ const commitments = () =>
 // reads, and its read of the commitments with `applied`.
 const folded = (held = rows(), applied = commitments()): Db => ({
   query: async <R>(sql: string) => {
-    const table = sql.includes('cella.commitment') ? null : (['motion', 'action', 'vote', 'message'] as const).find((t) => sql.includes(`FROM motion.${t} `))
+    const table = sql.includes('cella.commitment') ? null : (['motion', 'option', 'action', 'vote', 'message'] as const).find((t) => sql.includes(`FROM motion.${t} `))
     return { rows: (table ? held[table] : applied) as R[], rowCount: null }
   },
 })

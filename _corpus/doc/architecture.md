@@ -2555,7 +2555,11 @@ writes no attach command, guard or fold of its own. Employment's socket
 names `hire-worker`, so whoever hires keeps a worker's employment
 records, of class payroll; membership's names `file-record`, every
 person's right over their own record, so a member files their own
-records, of class profile. Detaching is not built. Attachments are
+records, of class profile. Motion's names `propose`, so whoever may put a
+motion in its circle attaches to it, of class profile about its
+proposer; and its proposal attaches the file an option carries in its
+own write, by blob's published `attaching`, the option naming the
+attachment. Detaching is not built. Attachments are
 read behind the record's own read, as a Ref is: a function that runs as
 its owner serves them only after the record's collection has read the
 record as the viewer, so one rule decides both, with no read power of

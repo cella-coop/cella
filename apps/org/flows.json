@@ -231,11 +231,15 @@
     "account": [
       "account_motion.subscribes(jsonb)"
     ],
+    "document": [
+      "document_motion.options(jsonb)"
+    ],
     "employment": [
       "employment_membership.serves(jsonb)"
     ],
     "motion": [
       "account_motion.subscribes(jsonb)",
+      "document_motion.options(jsonb)",
       "membership_motion.puts(jsonb)",
       "motion_proposal.asks(jsonb)",
       "motion_proposal.chooses(jsonb)"
@@ -288,8 +292,12 @@
       "account_motion.asks(jsonb)",
       "account_motion.subscribes(jsonb)"
     ],
+    "blob": [
+      "motion.offers(jsonb)"
+    ],
     "document": [
-      "document_motion.asks(jsonb)"
+      "document_motion.asks(jsonb)",
+      "document_motion.options(jsonb)"
     ],
     "membership": [
       "membership_motion.asks(jsonb)",

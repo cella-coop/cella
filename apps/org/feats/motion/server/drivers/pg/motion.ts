@@ -1,6 +1,6 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
 import { leftBy } from '@cella/org-policy/api'
-import type { Motion, Detail, Effect, Given, Kind, Labelled, Procedure, Summary } from '../../../shared/models/motion.ts'
+import type { Motion, Detail, Effect, Given, Kind, Labelled, Option, Procedure, Summary } from '../../../shared/models/motion.ts'
 import type { Message } from '../../../shared/models/thread.ts'
 
 // Its circle by name, and its author by its grantee's name, a role's or a
@@ -64,9 +64,16 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
     [read],
   )
   const actions = await db.query<Labelled & { motion: string }>(
-    `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args
+    `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args, m.option
      FROM motion.action m JOIN motion.carries k ON k.kind = m.kind
      WHERE m.motion = ANY($1::text[]) ORDER BY m.motion, m.n`,
+    [read],
+  )
+  // Its options, each file by its name as blob holds it, behind the
+  // motion's own read, which these rows passed.
+  const options = await db.query<Option & { motion: string }>(
+    `SELECT o.motion, o.n, o.text, o.link, o.version, o.hash, o.attachment, blob.held(o.attachment) ->> 'name' AS file
+     FROM motion.option o WHERE o.motion = ANY($1::text[]) ORDER BY o.motion, o.n`,
     [read],
   )
   const messages = await db.query<Message & { motion: string }>(
@@ -93,6 +100,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
       // Its terms are its procedure's, by the ballot it was proposed under.
       terms: { ...procedure, ballot: m.ballot },
       given: given.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
+      options: options.rows.filter((o) => o.motion === id).map(({ motion: _, ...o }) => o),
       actions: actions.rows.filter((a) => a.motion === id).map(({ motion: _, ...a }) => a),
       messages: messages.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
       leaves: left[read.indexOf(id)],

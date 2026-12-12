@@ -4,7 +4,8 @@ import { upcast } from '@cella/org-models'
 // The motion feat's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a motion proposed under its id by its
 // procedure, whose method it keeps, its title and text as their
-// commitments, and its actions in the order listed; a stance and a
+// commitments, its options, each text as its commitment, and its actions
+// in the order listed, each with its option; a stance and a
 // message by the receipts their entries carry, in their motion's circle;
 // a close setting the closed day and the cutoff. A motion declares no
 // lifecycle to step, so evolve sets its closed day as its fold does and
@@ -69,6 +70,22 @@ export interface ActionRow {
   n: number
   kind: string
   args: Record<string, unknown>
+  option: number | null
+  circle: string
+}
+
+// An option as `motion.option` holds it: its text, its proposer's words,
+// as its commitment; the Ref it links, the version it pins and its hash,
+// or the attachment it names.
+export interface OptionRow {
+  motion: string
+  n: number
+  proposer: string
+  text: Said
+  link: string | null
+  version: string | null
+  hash: string | null
+  attachment: string | null
   circle: string
 }
 
@@ -92,10 +109,12 @@ export interface MessageRow {
 }
 
 // The motion feat's state as evolve makes it from the log, each table's
-// rows by their key, an action's its motion and number; and each
-// procedure's method by its name, which a motion proposed by it keeps.
+// rows by their key, an action's and an option's its motion and number;
+// and each procedure's method by its name, which a motion proposed by it
+// keeps.
 export interface Evolved {
   motions: Map<string, MotionRow>
+  options: Map<string, OptionRow>
   actions: Map<string, ActionRow>
   votes: Map<number, VoteRow>
   messages: Map<number, MessageRow>
@@ -108,6 +127,7 @@ export const builtin: Record<string, string> = { consent: 'consent', majority: '
 
 export const empty = (): Evolved => ({
   motions: new Map(),
+  options: new Map(),
   actions: new Map(),
   votes: new Map(),
   messages: new Map(),
@@ -231,6 +251,7 @@ const erase = (v: Said, subject: string): Said =>
 export function evolve(before: Evolved, e: Event): Evolved {
   const s: Evolved = {
     motions: new Map(before.motions),
+    options: new Map(before.options),
     actions: new Map(before.actions),
     votes: new Map(before.votes),
     messages: new Map(before.messages),
@@ -257,14 +278,46 @@ export function evolve(before: Evolved, e: Event): Evolved {
         title: committed(e.p.title, e.n, e.actor, 'title'), method, procedure: procedure as string, ballot,
         proposed: e.date, deadline: day(e.p.deadline), body: committed(e.p.body, e.n, e.actor, 'body'), closed: null, cutoff: null,
       })
+      const options = Array.isArray(e.p.offered) ? (e.p.offered as Record<string, unknown>[]) : []
+      const owner = new Map<number, number>()
+      options.forEach((o, i) => {
+        for (const n of Array.isArray(o.actions) ? o.actions : []) {
+          if (owner.has(Number(n))) {
+            throw new Error(`motion: entry ${e.n} gives action ${n} of ${id} to options ${owner.get(Number(n))} and ${i + 1}; an action is one option's at most`)
+          }
+          owner.set(Number(n), i + 1)
+        }
+      })
+      options.forEach((o, i) => {
+        const link = text(o.link)
+        const attached = o.attached === null || o.attached === undefined ? null : (o.attached as Record<string, unknown>)
+        if (link !== null && attached) {
+          throw new Error(`motion: entry ${e.n} gives option ${i + 1} of ${id} both a link and a file; an option links at most one`)
+        }
+        if ((link === null) !== (text(o.version) === null) || (link === null) !== (text(o.hash) === null)) {
+          throw new Error(`motion: entry ${e.n} gives option ${i + 1} of ${id} a link without its version and hash; a link pins a version by its hash`)
+        }
+        s.options.set(acted({ motion: id, n: i + 1 }), {
+          motion: id, n: i + 1, proposer: e.actor, text: committed(o.text, e.n, e.actor, 'option'),
+          link, version: text(o.version), hash: text(o.hash), attachment: attached ? text(attached.attachment) : null, circle,
+        })
+      })
       const actions = Array.isArray(e.p.actions) ? (e.p.actions as Record<string, unknown>[]) : []
       actions.forEach((a, i) => {
         const args = (a.args ?? {}) as Record<string, unknown>
         if (typeof args !== 'object' || Array.isArray(args)) {
           throw new Error(`motion: entry ${e.n} gives action ${i + 1} of ${id} the arguments ${JSON.stringify(args)}, not an object`)
         }
-        s.actions.set(acted({ motion: id, n: i + 1 }), { motion: id, n: i + 1, kind: String(a.kind), args, circle })
+        const option = owner.get(i + 1) ?? null
+        owner.delete(i + 1)
+        if (option === null && options.length > 1) {
+          throw new Error(`motion: entry ${e.n} gives action ${i + 1} of ${id} to no option, and ${id} offers ${options.length}; name the option each action belongs to`)
+        }
+        s.actions.set(acted({ motion: id, n: i + 1 }), { motion: id, n: i + 1, kind: String(a.kind), args, option, circle })
       })
+      for (const [n, o] of owner) {
+        throw new Error(`motion: entry ${e.n} gives option ${o} of ${id} action ${n}, which ${id} does not carry`)
+      }
       return s
     }
     case 'posted': {
@@ -339,6 +392,9 @@ export function evolve(before: Evolved, e: Event): Evolved {
         for (const [id, m] of s.motions) {
           s.motions.set(id, { ...m, title: erase(m.title, e.subject), body: erase(m.body, e.subject) })
         }
+        for (const [id, o] of s.options) {
+          s.options.set(id, { ...o, text: erase(o.text, e.subject) })
+        }
         for (const [id, g] of s.messages) {
           s.messages.set(id, { ...g, body: erase(g.body, e.subject) })
         }
@@ -382,8 +438,19 @@ export function founded(entry: Entry): Evolved | null {
       cutoff: r.cutoff === null || r.cutoff === undefined ? null : Number(r.cutoff),
     })
   }
+  for (const r of rows('motion.option')) {
+    const proposer = String(r.proposer)
+    const o = {
+      motion: String(r.motion), n: Number(r.n), proposer, text: kept(r.text, proposer, 'option'), link: text(r.link),
+      version: text(r.version), hash: text(r.hash), attachment: text(r.attachment), circle: String(r.circle),
+    }
+    s.options.set(acted(o), o)
+  }
   for (const r of rows('motion.action')) {
-    const a = { motion: String(r.motion), n: Number(r.n), kind: String(r.kind), args: json(r.args) ?? {}, circle: String(r.circle) }
+    const a = {
+      motion: String(r.motion), n: Number(r.n), kind: String(r.kind), args: json(r.args) ?? {},
+      option: r.option === null || r.option === undefined ? null : Number(r.option), circle: String(r.circle),
+    }
     s.actions.set(acted(a), a)
   }
   for (const r of rows('motion.vote')) {
@@ -452,6 +519,7 @@ export function replay(entries: Iterable<Entry>, proposes?: (entry: Entry) => Re
 export function commitments(s: Evolved): string[] {
   const all: [string, Said][] = [
     ...[...s.motions.values()].flatMap((m): [string, Said][] => [['motion.motion.title', m.title], ['motion.motion.body', m.body]]),
+    ...[...s.options.values()].map((o): [string, Said] => ['motion.option.text', o.text]),
     ...[...s.messages.values()].map((g): [string, Said] => ['motion.message.body', g.body]),
     ...[...s.votes.values()].map((v): [string, Said] => ['motion.vote.stance', v.stance]),
   ]

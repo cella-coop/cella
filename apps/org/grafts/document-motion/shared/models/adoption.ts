@@ -28,6 +28,17 @@ export interface Adopting extends Asked {
 export interface OnMotion {
   adopting: Adopting[]
   linked: Record<string, { document: string; title: string }>
+  // Each option linking a document, by its number: the version it pins,
+  // and the document by its id and title as its reader reads it, both
+  // null where they read none of its circle, Restricted.
+  pinned: Pinned[]
+}
+
+export interface Pinned {
+  n: number
+  version: string
+  document: string | null
+  title: string | null
 }
 
 // The graft's data on a document's page: the motions adopting it.

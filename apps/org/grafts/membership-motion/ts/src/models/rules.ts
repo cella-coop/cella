@@ -72,7 +72,7 @@ export interface CircleAmending {
   motion: string | null
 }
 
-// What `arranges`, `shows`, `hides`, `enables`, `installs` and `admits`
+// What `arranges`, `shows`, `hides`, `enables`, `installs`, `retires` and `admits`
 // judge: the cited motion.
 export interface Carrying {
   motion: string | null
@@ -123,6 +123,7 @@ const show = 'circle:circle:show'
 const hide = 'circle:circle:hide-item'
 const enable = 'circle:circle:enable'
 const install = 'circle:circle:install'
+const retire = 'circle:circle:retire'
 const make = 'circle:role:make'
 const remake = 'circle:role:amend'
 const admit = 'membership:member:admit'
@@ -324,7 +325,7 @@ export const rules = [
   }),
   // arranges, shows, hides, enables
   rule<Carrying>({
-    on: [arrange, show, hide, enable, install],
+    on: [arrange, show, hide, enable, install, retire],
     when: (s) => s.motion.exists(),
     refuse: cited,
   }),
@@ -348,6 +349,17 @@ export const rules = [
     on: install,
     sqlOnly: 'authority: whether the motion\'s circle holds install-feats over the root still, by install_root_flaw, its ELSE',
     refuse: { reason: 'the motion\'s circle holds install-feats by no mandate covering the root', fix: 'Put the install to a circle holding it over the root.' },
+  }),
+  // retires
+  rule({
+    on: retire,
+    sqlOnly: 'several records: the cited motion\'s actions, one retiring these names',
+    refuse: { reason: 'the cited motion does not retire these feats', fix: 'Cite the motion that retires them.' },
+  }),
+  rule({
+    on: retire,
+    sqlOnly: 'authority: whether the motion\'s circle holds install-feats over the root still, by install_root_flaw, its ELSE',
+    refuse: { reason: 'the motion\'s circle holds install-feats by no mandate covering the root', fix: 'Put the retire to a circle holding it over the root.' },
   }),
   // makes, remakes
   rule<RoleMaking>({

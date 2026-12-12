@@ -381,7 +381,8 @@ its public models and its api.**
 - *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
   installs a feat, or a whole category, by motion**, core's
   `circle:circle:install`, its entry in the log; core and a feat its
-  `feat.toml` marks `builtin` are always installed, and none is retired
+  `feat.toml` marks `builtin` are always installed, and neither is retired;
+  a coop retires a feat by motion too, `circle:circle:retire`
   ([installing](apps/org/core/feats/circle/index.md#installing)).
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,

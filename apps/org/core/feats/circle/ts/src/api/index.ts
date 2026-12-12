@@ -8,7 +8,7 @@ import { icon, view } from '../handlers/circle.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/circle.ts'
 import * as forms from './forms.ts'
 
-export { amend, amending, arrange, arranging, create, enable, enabling, hide, hiding, hold, icon, install, show, showing, view } from '../handlers/circle.ts'
+export { amend, amending, arrange, arranging, create, enable, enabling, hide, hiding, hold, icon, install, retire, show, showing, view } from '../handlers/circle.ts'
 export { make, remake, remaking } from '../handlers/role.ts'
 export { add, remove, seatRole, seating, unseatRole } from '../handlers/seat.ts'
 export { assembly, circle, circles, kept, lenses, mandate, sitting } from '../drivers/circle.ts'
@@ -26,6 +26,7 @@ export const slice: Slice = {
     'circle:circle:enable',
     'circle:circle:hide-item',
     'circle:circle:install',
+    'circle:circle:retire',
     'circle:circle:show',
     'circle:feature:arrange',
     'circle:feature:enable',

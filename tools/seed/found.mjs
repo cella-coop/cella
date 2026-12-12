@@ -156,7 +156,7 @@ export async function seed(db, read0, { from, dir }) {
     // The feats the coop installed, before its layout knows them: judged as
     // a motion's install is, and written as one.
     if (structure.install?.feats) {
-      await sound('SELECT circle.install_flaw($1, ARRAY(SELECT i.feat FROM circle.installed_feat i)) AS flaw', [structure.install.feats])
+      await sound('SELECT circle.install_flaw($1, ARRAY(SELECT circle.live())) AS flaw', [structure.install.feats])
       await db.query('SELECT circle.install(ARRAY(SELECT circle.named($1)))', [structure.install.feats])
     }
     if (structure.layout?.features) {

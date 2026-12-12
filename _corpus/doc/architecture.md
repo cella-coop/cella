@@ -208,8 +208,11 @@ Only a slice's own commands write its data, each through the notary.**
   install`): a feat requires another only at install, checked when a
   coop installs feats by motion: an install missing a feat it requires
   is refused.
-- *accepted* (no tool yet): core is always installed, and its feats
-  cannot be retired.
+- *enforced* (`circle.retire_flaw` at run time; `cella test e2e
+  install`): core is always installed, and its feats cannot be
+  retired, nor a feat its `feat.toml` marks `builtin`: a retire naming
+  one is refused at its proposal and as it is written
+  ([installing](../../apps/org/core/feats/circle/index.md#installing)).
 - *enforced* (`writes`, `sql-check`): writes stay home: a slice writes
   only its own schema ([writes stay home](#writes-stay-home)).
 - *enforced* (`writes`): every write is a command through the notary,
@@ -413,9 +416,12 @@ its public models and its api.**
   What the build holds is the catalogue, `circle.catalogue`, which
   `cella migrate` writes from each feat's `feat.toml`: a feat in it and
   not installed is available. Core is always installed, and so is a
-  feat its `feat.toml` marks `builtin`; neither is installed by motion.
-  An install folds as every write does: a fresh scope's log holding an
-  install by motion folds to the installs its live write left
+  feat its `feat.toml` marks `builtin`; neither is installed or retired
+  by motion. A coop retires a feat the same way, core's
+  `circle:circle:retire` carrying out a motion's `retire-feat`, and
+  reinstates it by an install. An install folds as every write does: a
+  fresh scope's log holding an install by motion folds to the installs
+  its live write left
   ([installing](../../apps/org/core/feats/circle/index.md#installing)).
 - *proposed* (the notary): every pipeline run records the authority it
   used: a motion, a mandate or an upgrade policy.
@@ -447,8 +453,13 @@ its public models and its api.**
 - *accepted* (no tool yet): a feat is available, installed or retired,
   never erased. Retired, it is built read-only: its evolve and
   upcasters kept, its commands refused, its queries answering.
-- *accepted* (no tool yet): retiring a feat retires the joints that
-  need it; a feat others require stays installed until they go.
+- *enforced* (`circle.retire_flaw`, `circle.retires` at run time;
+  `cella test e2e install`): retiring a feat retires the joints that
+  need it; a feat others require stays installed until they go. A
+  retire's entry names the grafts joining each feat it retires, and a
+  retire leaving an installed feat without one it requires is refused,
+  naming the feat to retire with it or first
+  ([installing](../../apps/org/core/feats/circle/index.md#installing)).
 - *proposed* (no tool yet): saved work degrades: a saved view, sheet
   relation or circle template that points at a retired or available
   feat shows it as unavailable, and retiring first lists what it will
@@ -2354,8 +2365,7 @@ The checks labelled *no tool yet* above, and what could hold each:
 
 | Check | Could be held by |
 |---|---|
-| Core is always installed, its feats never retired ([I. Sealing](#i-sealing)) | the registry |
-| Available, installed, retired; retiring a feat retires the joints that need it ([V. Evolution](#v-evolution)) | the registry |
+| Available, installed, retired; retired, built read-only ([V. Evolution](#v-evolution)) | the registry |
 | A feat adds a socket only when a joint needs it | `feat-check`, warning on a socket nothing fills |
 | Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |

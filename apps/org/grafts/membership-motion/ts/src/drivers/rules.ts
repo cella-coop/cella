@@ -75,6 +75,7 @@ export const guards = [
   { fn: 'membership_motion.hides', on: ['circle:circle:hide-item'], columns: carrying } satisfies Guard<Carrying>,
   { fn: 'membership_motion.enables', on: ['circle:circle:enable'], columns: carrying } satisfies Guard<Carrying>,
   { fn: 'membership_motion.installs', on: ['circle:circle:install'], columns: carrying } satisfies Guard<Carrying>,
+  { fn: 'membership_motion.retires', on: ['circle:circle:retire'], columns: carrying } satisfies Guard<Carrying>,
   { fn: 'membership_motion.makes', on: ['circle:role:make'], columns: roleMaking } satisfies Guard<RoleMaking>,
   { fn: 'membership_motion.remakes', on: ['circle:role:amend'], columns: roleMaking } satisfies Guard<RoleMaking>,
   { fn: 'membership_motion.closes', on: ['membership:member:admit'], columns: closing, rules: closes } satisfies Guard<Closing>,
@@ -88,6 +89,7 @@ export const guards = [
     'membership_motion.arrange_asks',
     'membership_motion.role_making_asks',
     'membership_motion.install_asks',
+    'membership_motion.retire_asks',
   ].map((fn) => ({
     fn,
     sqlOnly: 'several records: each of the motion\'s actions of its kinds, judged against the members, circles, roles or the coop as they stand; a SELECT over them, no SELECT CASE',

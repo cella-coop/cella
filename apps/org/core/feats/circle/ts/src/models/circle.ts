@@ -184,6 +184,21 @@ export interface Installed extends Install {
   was: string[]
 }
 
+// Feats and categories the coop retires, separated by commas, by the
+// motion it cites.
+export interface Retire {
+  names: string
+  motion: string
+}
+
+// The feats a retire retired, the grafts that retired with them, and
+// those installed and not retired before it.
+export interface Retired extends Retire {
+  feats: string[]
+  grafts: string[]
+  was: string[]
+}
+
 // A feature enabled or not, and whether the circle enabled it before.
 export interface Enabled extends Enable {
   was: boolean

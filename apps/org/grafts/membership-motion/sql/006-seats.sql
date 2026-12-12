@@ -797,7 +797,7 @@ CREATE FUNCTION membership_motion.install_root_flaw(decider text) RETURNS text
 LANGUAGE sql STABLE
 RETURN CASE WHEN NOT circle.installs_over_root(install_root_flaw.decider, cella.verdict_date())
   THEN coalesce(install_root_flaw.decider, 'no circle') || ' holds install-feats by no mandate covering the coop''s root, '
-    || coalesce(circle.assembly(), 'none') || ': put the install to a circle holding it over the root'
+    || coalesce(circle.assembly(), 'none') || ': put the motion to a circle holding it over the root'
   END;
 
 -- motion:motion:propose — an install is the motion of a circle holding
@@ -812,7 +812,7 @@ BEGIN ATOMIC
     SELECT coalesce(
       CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
         THEN 'the motion installs feats twice: name them all in one install-feat' END,
-      circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT i.feat FROM circle.installed_feat i)),
+      circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT circle.live())),
       membership_motion.install_root_flaw(d.circle)) AS r
     FROM motion.action m
     JOIN motion.motion d ON d.id = m.motion
@@ -848,3 +848,58 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:propose', 'membership_motion.install_asks(jsonb)', 'membership-motion'),
   ('circle:circle:install', 'membership_motion.installs(jsonb)', 'membership-motion');
+
+-- Feats a motion retires in the coop, or whole categories, carried out
+-- by core's circle:circle:retire under the same collective mandate as an
+-- install, `install-feats` over the root: `feats`, feats and categories
+-- separated by commas.
+SELECT motion.register_cite('circle:circle:retire', 'install-feats', 'membership-motion');
+SELECT motion.register_carries('retire-feat', 'Retire feats or categories', '[{"name": "feats", "label": "Feats or categories, separated by commas", "type": "text"}]', 'circle:circle:retire', 'membership-motion');
+
+-- motion:motion:propose — a retire is the motion of a circle holding
+-- `install-feats` over the root (`install_root_flaw`), and is sound and
+-- retires a feat installed that no installed feat requires
+-- (`circle.retire_flaw`), against the coop's installs as it stands; a
+-- motion carries one retire, as it carries one install.
+CREATE FUNCTION membership_motion.retire_asks(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r FROM (
+    SELECT coalesce(
+      CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
+        THEN 'the motion retires feats twice: name them all in one retire-feat' END,
+      circle.retire_flaw(m.args ->> 'feats', ARRAY(SELECT circle.live())),
+      membership_motion.install_root_flaw(d.circle)) AS r
+    FROM motion.action m
+    JOIN motion.motion d ON d.id = m.motion
+    WHERE m.motion = payload ->> 'motion' AND m.kind = 'retire-feat'
+    ORDER BY m.n
+  ) x
+  WHERE r IS NOT NULL
+  LIMIT 1;
+END;
+
+-- circle:circle:retire — the names the write retires are those the cited
+-- motion's retire-feat carries, compared as written. That they are sound
+-- and the coop has them retired is core's guard (`circle.retires`); that
+-- the motion's circle holds the power still, the motion feat's, and that
+-- its mandate still covers the root, this one's (`install_root_flaw`).
+CREATE FUNCTION membership_motion.retires(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN NOT EXISTS (
+      SELECT FROM motion.action m
+      WHERE m.motion = d.id AND m.kind = 'retire-feat' AND m.args ->> 'feats' = payload ->> 'names'
+    )
+      THEN d.id || ' does not retire ' || coalesce(payload ->> 'names', 'any feat')
+    ELSE membership_motion.install_root_flaw(d.circle)
+  END
+  FROM (SELECT) one
+  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES
+  ('motion:motion:propose', 'membership_motion.retire_asks(jsonb)', 'membership-motion'),
+  ('circle:circle:retire', 'membership_motion.retires(jsonb)', 'membership-motion');

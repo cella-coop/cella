@@ -14,7 +14,13 @@
 // whose install-feats is scoped to another circle than the root is refused
 // both at its proposal and at its close. With transaction staged as
 // available too, an install of returns, which requires it, is refused
-// until it names transaction as well. Run by
+// until it names transaction as well. A retire is refused at its
+// proposal for core's circle, the motion feat, a name the catalogue lacks,
+// a blank one, a feat not installed, account while bill requires it, a
+// feat retired already
+// and a motion carrying two retires; the assembly retires task by motion,
+// its entry naming the grafts that retire with it, task kept with its day
+// and still a feature, and reinstates it by an install. Run by
 // `cella test e2e install`.
 
 // unfolded: it stages two feats available around the notary, which the log's founding installed and its install entry then says were not; founding folds an install on a fresh scope
@@ -24,7 +30,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
-import { install } from '@cella/org-circle/api'
+import { install, retire } from '@cella/org-circle/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import type { Deps, Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -137,7 +143,7 @@ test('a circle whose install-feats covers another circle than the root installs 
   const { motion } = settled(await installing('report')) as { motion: string }
   await scoped('coordination')
   try {
-    const root = /^ag holds install-feats by no mandate covering the coop's root, ag: put the install to a circle holding it over the root$/
+    const root = /^ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root$/
     assert.match(reason(await installing('report')), root)
     const out = await decided(motion)
     assert.deepEqual(out.map((d) => [d.op, d.state]), [['circle:circle:install', 'refused']])
@@ -158,4 +164,52 @@ test('a feat is installed with the feats it requires', async () => {
   assert.match(reason(await installing('returns')), /^returns requires transaction, which the coop has not installed: name it in the install too$/)
   settled(await installing('returns, transaction'))
   settled(await installing('finance'))
+})
+
+// An assembly motion carrying a retire of each of `names`, proposed by
+// Camille, or its refusal.
+const retiring = (...names: string[]) =>
+  propose(
+    { circle: 'ag', title: 'Retire feats', deadline: fortnight(), body: '', actions: names.map((feats) => ({ kind: 'retire-feat', args: { feats } })) },
+    as(camille),
+  )
+
+test('a retire is refused at its proposal, naming what would fix it, and the assembly retires a feat by motion and reinstates it', async () => {
+  const refused = async (...names: string[]) => reason(await retiring(...names))
+  assert.match(await refused('circle'), /^circle is always installed and never retired: retire one of /)
+  assert.match(await refused('motion, task'), /^motion is always installed and never retired: /)
+  assert.match(await refused('garden'), /^garden is no feat or category the build holds: /)
+  assert.match(await refused(' '), /^name a feat or a category to retire: /)
+  assert.match(await refused('report'), /^report is not installed: retire one of /, 'report, left available above, is not installed')
+  assert.match(await refused('account'), /^bill requires account: name bill in the retire too, or retire it first$/)
+  assert.match(await refused('account, bill'), /^expense requires account: name expense in the retire too, or retire it first$/)
+  assert.match(await refused('task', 'project'), /^the motion retires feats twice: name them all in one retire-feat$/)
+
+  const was = await feats('circle.live()')
+  const { motion } = settled(await retiring('task')) as { motion: string }
+  assert.deepEqual(states(await decided(motion)), [['circle:circle:retire', 'settled', '']])
+  const entry = await one<{ p: { names: string; feats: string[]; grafts: string[]; was: string[]; motion: string } }>(
+    `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:retire' ORDER BY n DESC LIMIT 1`,
+  )
+  assert.deepEqual(
+    entry.p,
+    { names: 'task', feats: ['task'], grafts: ['membership-task', 'project-task'], was, motion },
+    'its entry names the feats it retired, the grafts retiring with them and those installed before it',
+  )
+  assert.deepEqual(await feats('circle.retired()'), ['task'])
+  assert.deepEqual(
+    await all('SELECT feat, retired::text FROM circle.installed_feat WHERE feat = $1', ['task']),
+    [{ feat: 'task', retired: today }],
+    'the feat is kept, with the day it retired',
+  )
+  assert.ok((await feats('circle.installed()')).includes('task'), 'a retired feat stays a feature')
+  assert.ok(!(await feats('circle.available()')).includes('task'), 'a retired feat is not available')
+  assert.match(await refused('task'), /^task is not installed: retire one of /)
+  assert.match(reason(await retire({ names: 'project', motion }, as(camille))), new RegExp(`${motion} does not retire project`))
+  assert.deepEqual(await feats('circle.retired()'), ['task'], 'the refused write retired nothing')
+
+  const back = settled(await installing('task')) as { motion: string }
+  assert.deepEqual(states(await decided(back.motion)), [['circle:circle:install', 'settled', '']])
+  assert.deepEqual(await feats('circle.retired()'), [], 'an install reinstates a retired feat')
+  assert.deepEqual(await feats('circle.live()'), was)
 })

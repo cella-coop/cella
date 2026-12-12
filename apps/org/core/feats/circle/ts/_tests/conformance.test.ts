@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Enabling, type Hiding, type Installing, type Showing, type Viewing } from '../src/models/index.ts'
+import { rules, type Enabling, type Hiding, type Installing, type Retiring, type Showing, type Viewing } from '../src/models/index.ts'
 import { guards } from '../src/drivers/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
@@ -78,6 +78,10 @@ const near = {
   'circle:circle:install': {
     fitting: { featsType: 'array', wasType: 'array' } satisfies Installing,
     others: { featsType: ['string', null], wasType: ['object', null] },
+  },
+  'circle:circle:retire': {
+    fitting: { featsType: 'array', graftsType: 'array', wasType: 'array' } satisfies Retiring,
+    others: { featsType: ['string', null], graftsType: ['object', null], wasType: ['object', null] },
   },
 } as const
 

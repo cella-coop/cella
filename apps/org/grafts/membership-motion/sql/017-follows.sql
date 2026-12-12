@@ -13,6 +13,7 @@ SELECT cella.lets_follow('motion:motion:close', 'circle:circle:show', 'membershi
 SELECT cella.lets_follow('motion:motion:close', 'circle:circle:hide-item', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:circle:enable', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:circle:install', 'membership-motion');
+SELECT cella.lets_follow('motion:motion:close', 'circle:circle:retire', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:role:make', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:role:amend', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:seat:add', 'membership-motion');

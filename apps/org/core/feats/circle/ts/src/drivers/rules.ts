@@ -1,5 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
-import type { Enabling, Hiding, Installing, Showing, Viewing } from '../models/rules.ts'
+import type { Enabling, Hiding, Installing, Retiring, Showing, Viewing } from '../models/rules.ts'
 
 // Where each field a rule reads sits in circle's guards (`sql/`): the
 // payload, read as each guard reads it, and the circle as `c`. A value
@@ -42,6 +42,12 @@ const installed: Columns<Installing> = {
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
 }
 
+const retired: Columns<Retiring> = {
+  featsType: { sql: 'jsonb_typeof(payload -> \'feats\')' },
+  graftsType: { sql: 'jsonb_typeof(payload -> \'grafts\')' },
+  wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
+}
+
 // Every guard circle registers: its four from rules, and two SQL's
 // alone.
 export const guards = [
@@ -58,4 +64,5 @@ export const guards = [
   { fn: 'circle.enabled_as', on: ['circle:feature:enable', 'circle:circle:enable'], columns: enabled } satisfies Guard<Enabling>,
   { fn: 'circle.viewed', on: ['circle:view:save'], columns: viewed } satisfies Guard<Viewing>,
   { fn: 'circle.installs', on: ['circle:circle:install'], columns: installed } satisfies Guard<Installing>,
+  { fn: 'circle.retires', on: ['circle:circle:retire'], columns: retired } satisfies Guard<Retiring>,
 ]

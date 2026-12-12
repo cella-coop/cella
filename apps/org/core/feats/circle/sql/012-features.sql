@@ -69,9 +69,11 @@ CREATE TABLE circle.catalogue (
 COMMENT ON TABLE circle.catalogue IS 'registry: the feats the build holds, written by cella migrate from each feat.toml, the same in every scope';
 
 -- A feat of the catalogue the coop installed, by motion
--- (`016-install.sql`).
+-- (`016-install.sql`), kept once it retires it with the day it did,
+-- `retired`, null while it is installed (`017-retire.sql`).
 CREATE TABLE circle.installed_feat (
-  feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$')
+  feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$'),
+  retired date
 );
 
 -- A feature the coop had installed when its layout was last arranged:
@@ -90,8 +92,9 @@ RETURN 'New';
 
 -- The features the coop installed: core's collections a circle shows
 -- or not, its circles and mandates, its people and its register, and
--- every feat of the catalogue `builtin` or installed by motion, in the
--- order of their names; a graft is never one.
+-- every feat of the catalogue `builtin` or installed by motion, retired
+-- or not, since a retired feat stays a feature, its rows and its place in
+-- the layout kept, in the order of their names; a graft is never one.
 CREATE FUNCTION circle.installed() RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -104,14 +107,29 @@ BEGIN ATOMIC
   ORDER BY f;
 END;
 
--- The feats of the catalogue the coop has not installed, in the order of
--- their names.
+-- The feats of the catalogue the coop has neither installed nor retired,
+-- in the order of their names.
 CREATE FUNCTION circle.available() RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT c.feat FROM circle.catalogue c
   WHERE NOT c.builtin AND c.feat NOT IN (SELECT i.feat FROM circle.installed_feat i)
   ORDER BY c.feat;
+END;
+
+-- The feats the coop installed by motion and has not retired, in the
+-- order of their names: those an install or a retire judges against.
+CREATE FUNCTION circle.live() RETURNS SETOF text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT i.feat FROM circle.installed_feat i WHERE i.retired IS NULL ORDER BY i.feat;
+END;
+
+-- The feats the coop retired, in the order of their names.
+CREATE FUNCTION circle.retired() RETURNS SETOF text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT i.feat FROM circle.installed_feat i WHERE i.retired IS NOT NULL ORDER BY i.feat;
 END;
 
 -- The categories of the catalogue's feats a motion installs, those not
@@ -595,7 +613,7 @@ GRANT SELECT ON circle.feature_group, circle.feature, circle.shown, circle.hidde
 GRANT INSERT, UPDATE, DELETE ON circle.feature_group, circle.feature TO cella_app;
 GRANT INSERT, DELETE ON circle.known TO cella_app;
 GRANT SELECT ON circle.catalogue, circle.installed_feat TO cella_app, cella_guards;
-GRANT INSERT ON circle.installed_feat TO cella_app;
+GRANT INSERT, UPDATE ON circle.installed_feat TO cella_app;
 GRANT INSERT, DELETE ON circle.shown, circle.hidden TO cella_app;
 
 -- The layout is the coop's, read by everyone in it, as every sidebar

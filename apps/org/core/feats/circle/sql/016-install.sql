@@ -3,7 +3,8 @@
 -- over the root, carried out at its close by `circle:circle:install`,
 -- which membership-motion registers with its power. Core is always
 -- installed, and so is a feat of the catalogue marked `builtin`; neither
--- is installed by motion, and none is retired. Ordered: an install
+-- is installed by motion; a retired feat is reinstated by one, its rows
+-- as the coop left them (`017-retire.sql`). Ordered: an install
 -- changes what every later write of the layout judges installed.
 
 -- The feats `names` names, feats and categories separated by commas, in
@@ -96,11 +97,13 @@ BEGIN ATOMIC
   );
 END;
 
--- Installs the feats `feats`: its handler and its fold write it alike.
+-- Installs the feats `feats`, reinstating a retired one: its handler and
+-- its fold write it alike.
 CREATE FUNCTION circle.install(feats text[]) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle.installed_feat (feat) SELECT DISTINCT f FROM unnest(install.feats) f ON CONFLICT DO NOTHING;
+  INSERT INTO circle.installed_feat (feat) SELECT DISTINCT f FROM unnest(install.feats) f
+  ON CONFLICT (feat) DO UPDATE SET retired = NULL WHERE circle.installed_feat.retired IS NOT NULL;
 END;
 
 -- Its WHENs are circle's rules, ts/src/models/rules.ts, compiled by its
@@ -126,7 +129,7 @@ BEGIN ATOMIC
       THEN 'the install of ' || (payload ->> 'names') || ' installs '
         || coalesce((SELECT string_agg(f, ', ' ORDER BY f) FROM circle.named(payload ->> 'names') f
                      WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say'
-    WHEN ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
+    WHEN ARRAY(SELECT circle.live())
         IS DISTINCT FROM ARRAY(SELECT f FROM (SELECT jsonb_array_elements_text(payload -> 'was') UNION SELECT jsonb_array_elements_text(payload -> 'feats')) x(f) ORDER BY f)
       THEN 'the coop does not have installed what its entry says was installed, and ' || (payload ->> 'names')
   END;
@@ -142,10 +145,10 @@ LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
-  IF ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat)
+  IF ARRAY(SELECT circle.live())
       IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(p -> 'was') f ORDER BY f) THEN
     RAISE EXCEPTION 'circle: entry % says the coop had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
-      ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat);
+      ARRAY(SELECT circle.live());
   END IF;
   PERFORM circle.install(ARRAY(SELECT jsonb_array_elements_text(p -> 'feats')));
 END

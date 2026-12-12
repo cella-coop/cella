@@ -29,16 +29,16 @@ after(async () => {
 })
 
 test('a claim folds its receipt stored about its actor and attached; one without one attaches nothing; one attached later folds the same', async () => {
-  await fold('fold_capture', 1, 'expense:expense:capture', { expense: 'ex-9901', member: sofia, label: commitment('ef'), ...receipt('fi-9901') })
+  await fold('fold_capture', 1, 'expense:expense:capture', { expense: 'ex-9901', member: sofia, label: commitment('ef'), ...receipt('fi-9901'), blob: 'bl-9901' })
   await fold('fold_capture', 2, 'expense:expense:capture', { expense: 'ex-9902', member: sofia, label: commitment('ef'), receipt: null })
-  await fold('fold_attach', 3, 'expense-file:expense:attach', { expense: 'ex-9902', ...receipt('fi-9902') })
-  assert.deepEqual((await db.query(`SELECT r.expense, f.id, f.class, f.subject, f.name, f.bytes, f.size, f.uploader, to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded
-    FROM expense_file.receipt r JOIN file.file f ON f.id = r.file WHERE r.expense IN ('ex-9901', 'ex-9902') ORDER BY r.expense`)).rows, [
+  await fold('fold_attach', 3, 'expense-file:expense:attach', { expense: 'ex-9902', ...receipt('fi-9902'), blob: 'bl-9902' })
+  assert.deepEqual((await db.query(`SELECT r.expense, f.id, f.class, f.subject, b.name, b.bytes, b.size, f.uploader, to_char(b.uploaded, 'YYYY-MM-DD') AS uploaded
+    FROM expense_file.receipt r JOIN file.file f ON f.id = r.file JOIN blob.blob b ON b.id = f.blob WHERE r.expense IN ('ex-9901', 'ex-9902') ORDER BY r.expense`)).rows, [
     { expense: 'ex-9901', id: 'fi-9901', class: 'expense-receipt', subject: sofia, name: 'redacted', bytes: null, size: 12, uploader: sofia, uploaded: '2041-02-03' },
     { expense: 'ex-9902', id: 'fi-9902', class: 'expense-receipt', subject: sofia, name: 'redacted', bytes: null, size: 12, uploader: sofia, uploaded: '2041-02-03' },
   ])
-  assert.deepEqual((await db.query(`SELECT field, count(*)::int AS n FROM cella.commitment WHERE subject = $1 AND field LIKE 'file.receipt.%' GROUP BY field ORDER BY field`, [sofia])).rows, [
-    { field: 'file.receipt.bytes', n: 2 },
-    { field: 'file.receipt.name', n: 2 },
+  assert.deepEqual((await db.query(`SELECT field, count(*)::int AS n FROM cella.commitment WHERE subject = $1 AND field LIKE 'blob.receipt.%' GROUP BY field ORDER BY field`, [sofia])).rows, [
+    { field: 'blob.receipt.bytes', n: 2 },
+    { field: 'blob.receipt.name', n: 2 },
   ])
 })

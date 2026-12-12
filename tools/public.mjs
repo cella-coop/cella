@@ -130,9 +130,14 @@ function spell(ts, checker, type, at, seen = []) {
 }
 
 // A type's members, each name (`?` if optional) and its type spelled out.
+// A well-known symbol's name, `__@iterator@1380`, carries the id the
+// program gave it, which moves as files come and go: it is spelled
+// without it, so a request's fingerprint is its own and no other
+// file's.
+const named = (name) => name.replace(/^(__@[A-Za-z]+)@\d+$/, '$1')
 function members(ts, checker, type, at, seen = []) {
   const props = checker.getPropertiesOfType(type).map((p) => [
-    p.getName() + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
+    named(p.getName()) + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
     spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen),
   ])
   const index = checker.getIndexInfosOfType(type).map((i) => [`[${checker.typeToString(i.keyType)}]`, spell(ts, checker, i.type, at, seen)])

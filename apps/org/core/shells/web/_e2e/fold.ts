@@ -95,7 +95,7 @@ const posted: transaction.Posting = (e) => {
 // The writes an attaching graft folds that store a file, each calling
 // `file.fold_storing` with its whole payload; a claim only where it names
 // a receipt.
-const storing = new Set(['expense-file:expense:attach', 'employment-file:worker:attach', 'file-membership:member:attach'])
+const storing = new Set(['expense-file:expense:attach'])
 const stored: file.Stores = (e) =>
   storing.has(e.op) || (e.op === 'expense:expense:capture' && typeof e.payload.file === 'string') ? e.payload : null
 

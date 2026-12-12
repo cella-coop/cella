@@ -340,7 +340,7 @@ sequenceDiagram
   whole for every reader, below. A graft that knows whose a row is opens it further
   (`cella.reach`): `account-transaction` opens the lines on the coop's
   own accounts to every member and a capital account's to its holder, and
-  `file-membership` a class of personal files to the powers over
+  `expense-file` receipts to the powers over
   what they record. No one signed in reads none of it. A view the app reads
   reads as its reader, so these policies hold through it, or is
   declared shared and shows only what every member reads

@@ -87,6 +87,9 @@ import { marked, unruled } from './guards.mjs'
 import { personal } from './reasons.mjs'
 import { home, homes, laidOut, layerOf, layers, roots } from './layers.mjs'
 import { builderOnly } from './rules.mjs'
+import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
+import { plugged, socketed as attachable } from './attachments.mjs'
+import { linksOnly, opsOf } from './linking.mjs'
 
 const args = process.argv.slice(2)
 const sql = !args.includes('--no-sql')
@@ -352,6 +355,19 @@ for (const node of nodes) {
     const cores = new Set([node, ...ancestors(node)].flatMap((n) => coreFeats(n)))
     parts.filter((part, i) => !joined[i] && cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, a core feat, which every feat and graft reads already; no graft joins core (architecture.md, "People are core")`))
     parts.filter((part, i) => !joined[i] && !cores.has(part)).forEach((part) => fail(`${node}/grafts/${g}: joins ${part}, which is not a feat below ${node}`))
+    // No graft only links a record to a file: a record's files are its
+    // attachments, core blob's (tools/linking.mjs).
+    const gpath = join(gdir, g)
+    const actionsFile = [join(gpath, 'ts', 'src', 'models', 'actions.ts'), join(gpath, 'ts', 'shared', 'models', 'actions.ts')].find(existsSync)
+    const sqlDir = join(gpath, 'sql')
+    const linked = linksOnly({
+      name: g,
+      ops: actionsFile ? opsOf(readFileSync(actionsFile, 'utf8')) : [],
+      sql: existsSync(sqlDir) ? readdirSync(sqlDir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(sqlDir, f), 'utf8')).join('\n') : '',
+    })
+    if (linked) {
+      fail(`${node}/grafts/${linked}`)
+    }
     const found = joined.filter(Boolean)
     for (const a of found) {
       for (const b of found.filter((b) => b !== a && below(b, a))) {
@@ -487,6 +503,15 @@ const sources = (dir, out = []) => {
   }
   return out
 }
+// Core's field types, as core field's models list them, none in a tree
+// without core field.
+const fieldModels = join(repo, 'apps/org/core/feats/field/ts/src/models/field.ts')
+const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels, 'utf8')) : []
+// Each feat's attachments sockets and field sockets, by its name, as its
+// models declare them (tools/attachments.mjs, tools/fields.mjs), held
+// against its SQL's plugs once it is read.
+const sockets = new Map()
+const fieldSockets = new Map()
 for (const dir of byName.values()) {
   const laid = laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
@@ -502,6 +527,23 @@ for (const dir of byName.values()) {
     // A slice's rules use only the builder (tools/rules.mjs).
     if (own === 'models' && basename(at) === 'rules.ts') {
       builderOnly(file, text).forEach((p) => fail(p))
+    }
+    // A field socket names only core's field types and one of its own
+    // feat's powers (tools/fields.mjs); an attachments socket its kind,
+    // power and class as words (tools/attachments.mjs).
+    if (own === 'models') {
+      const p = place(dir)
+      const feat = p?.name ?? p?.lib ?? basename(p?.node ?? dir)
+      const fielded = socketed(file, text, fieldTypes)
+      fielded.problems.forEach((p) => fail(p))
+      if (fielded.sockets.length) {
+        fieldSockets.set(feat, [...(fieldSockets.get(feat) ?? []), ...fielded.sockets])
+      }
+      const declared = attachable(file, text)
+      declared.problems.forEach((p) => fail(p))
+      if (declared.sockets.length) {
+        sockets.set(feat, [...(sockets.get(feat) ?? []), ...declared.sockets])
+      }
     }
     if (laid && own === 'handlers' && /\.query\s*[<(]/.test(text)) {
       fail(`${file}: a handler calls a query of its own; a laid-out package's handlers reach the database only through its ports, ${homes.interfaces}/, their SQL in its drivers, ${homes.drivers}/ (architecture.md, "Ports and drivers")`)
@@ -797,6 +839,16 @@ if (sql) {
   // Every action's fold: one with none is refused, as one with no power
   // is (architecture.md, "Folds").
   errors.push(...unfolded(ops, found.folds ?? []))
+  // An attachments socket names one of its own feat's powers, and its SQL
+  // plugs the same (tools/attachments.mjs).
+  for (const feat of new Set([...sockets.keys(), ...(found.plugs ?? []).map((p) => p.owner)])) {
+    errors.push(...plugged(feat, sockets.get(feat) ?? [], found.plugs ?? [], found.powers))
+  }
+  // A field socket names one of its own feat's powers, and its SQL plugs
+  // the same (tools/fields.mjs).
+  for (const feat of new Set([...fieldSockets.keys(), ...(found.fieldPlugs ?? []).map((p) => p.owner)])) {
+    errors.push(...fielded(feat, fieldSockets.get(feat) ?? [], found.fieldPlugs ?? [], found.powers))
+  }
   actionCount = ops.length
   // A feat's body or threads kept whole: their commands, powers, folds,
   // the mention table, the reaction guard and the session's mount.

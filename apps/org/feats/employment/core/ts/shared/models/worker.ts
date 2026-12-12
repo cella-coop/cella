@@ -1,3 +1,5 @@
+import { attachments, ref, type Attachment } from '@cella/org-blob/models'
+
 export const contracts = ['permanent', 'fixed-term', 'apprenticeship'] as const
 export type Contract = (typeof contracts)[number]
 
@@ -49,7 +51,19 @@ export interface Hired {
   key: string
 }
 
-// A person's employment on their page, if they hold one.
+// A person's employment on their page, if they hold one, and the
+// employment records attached to them, read behind the worker's own read.
 export interface Employment {
   worker: Worker | null
+  attachments?: Attachment[]
 }
+
+// A worker's attachments socket: their records, `workers/<address>`, take
+// attachments of class payroll about them, which whoever holds
+// hire-worker over their circle attaches by core blob's own command
+// (architecture.md, "Attachments"). `core/sql/007-attach.sql` plugs it.
+export const socket = attachments('workers', 'hire-worker', 'payroll')
+
+// A worker's record as a Ref names it, which their attachments are tied
+// to: `workers/<address>`.
+export const workerRef = (address: string) => ref(socket, address)

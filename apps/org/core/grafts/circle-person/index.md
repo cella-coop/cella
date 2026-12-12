@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-04
+updated = 2026-12-11
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -127,8 +127,20 @@ and removing one changes no other slice's authorization.
   judged over their record's own circle and never over one a handler
   put in their payload; a body's guard on its contributors reads the
   same function ([body](../../body/index.md#the-live-session)).
-- `circle_person.empowered`, on every action in `cella.power`, the one
-  guard that reads a permission's scope: the actor may use the action's
+- `circle_person.hosted`, on every socket's command (`sql/003-hosted.sql`),
+  as blob's `blob:attachment:attach`, which names no power of its own:
+  the actor holds the power the record's own feat names for it, as
+  `cella.host` reads it, over the record's owning circle as its feat
+  finds it, on the verdict date, by a seat's mandate covering that
+  circle (`may`), or by a right (`entitled`) over a record of their own,
+  the person it concerns. A right reaches only a record of one's own: a
+  socket's command has no guard of the host's to check that, so this one
+  does, saying so in words naming no one. A record of a kind no feat
+  plugs, or none there is, is refused, saying so; otherwise `refused`
+  says by what mandate, missing or exceeded, and what would fix it
+  ([sockets](../../notary/index.md#sockets)).
+- `circle_person.empowered`, on every action in `cella.power`, with
+  `hosted` the guards that read a permission's scope: the actor may use the action's
   power on the verdict date over the record the write concerns, by a
   seat's mandate covering its circle (`may`) or by a right
   (`entitled`), for the amount the payload names in the action's
@@ -186,10 +198,10 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../ui/index.md)).
 
-Its one guard is who may act, the authority the notary reads, so it
-comes from no rule: its package, `ts/` (`@cella/org-graft-circle-person`),
+Its guards are who may act, the authority the notary reads, so they
+come from no rule: its package, `ts/` (`@cella/org-graft-circle-person`),
 holds its rules, none, and its driver, `ts/src/drivers/rules.ts`, lists
-`circle_person.empowered` `sqlOnly`, with why ([guards from
+`circle_person.empowered` and `circle_person.hosted` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `ts/_tests/conformance.test.ts` (`cella test conformance
 circle-person`) holds every guard it registers listed so.

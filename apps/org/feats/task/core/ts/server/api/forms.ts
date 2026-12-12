@@ -87,3 +87,4 @@ export function change(form: Form, task: string): Change {
   }
   throw new Error(`a task changes its priority or its due day, not “${set}”`)
 }
+

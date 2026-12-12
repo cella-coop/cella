@@ -501,10 +501,11 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   cancelled for the Nuvola workshop. Marketing meets next on 29 October,
   Web on 3 November.
 - **Files (confluent).** The statutes as adopted in 2024 are the coop's
-  own; Camille's subscription form is on her file, Inès's contract on
-  hers, filed by Camille as manager, and Sofia's and Chloé's receipts on
+  own; Camille's subscription form is on her member record, filed by
+  herself, Inès's contract on her worker record, filed by Camille as
+  manager, and Sofia's and Chloé's receipts on
   their October expenses. Julien, as finance, opens the receipts and
-  Camille, as manager, the contract.
+  whoever reads Inès's worker record, Camille among them, the contract.
 
 ## The authority walk
 

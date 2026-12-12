@@ -1,0 +1,28 @@
+# The attachments Lanterne keeps on its records, core blob's, each blob's
+# bytes read from files/ beside this one: Inès's contract, attached to her
+# worker record by Camille as manager when she was hired; and Camille's
+# subscription form, filed on her own member record. A blob's class is the
+# retention class of the personal data it holds, and its subject whose
+# data it is. The blobs its files point at are file.toml's.
+
+[[attachment]]
+id = "at-0001"
+blob = "bl-0003"
+record = "workers/ines@lanterne.example"
+class = "payroll"
+subject = "ines@lanterne.example"
+name = "employment-contract-ines-haddad.pdf"
+type = "application/pdf"
+uploader = "camille@lanterne.example"
+uploaded = 2025-08-25
+
+[[attachment]]
+id = "at-0002"
+blob = "bl-0002"
+record = "members/camille@lanterne.example"
+class = "profile"
+subject = "camille@lanterne.example"
+name = "share-subscription-camille.pdf"
+type = "application/pdf"
+uploader = "camille@lanterne.example"
+uploaded = 2024-06-14

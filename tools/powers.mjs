@@ -102,9 +102,11 @@ export function agree(ops, registered, cites = [], stances = []) {
   return errors
 }
 
-// The checks a label may declare, each backed by a guard registered on the
-// action in cella.guard.
-const checks = new Set(['first'])
+// The checks a label may declare: `first`, backed by a guard registered on
+// the action in cella.guard; `host`, a socket's command, backed by the
+// socket a core feat offers for it (`cella.lets_socket`), on whose command
+// circle-person's guard judges the power the record's own feat names.
+const checks = new Set(['first', 'host'])
 
 // Where an action is allowed by omission: it names no power, and declares no
 // check, or one that no SQL backs. `found` holds the literal rows the SQL
@@ -137,6 +139,10 @@ export function covered(ops, found) {
       errors.push(`${o.file}: ${o.op} names neither a power nor a check: no action is allowed by omission`)
     } else if (!checks.has(o.check)) {
       errors.push(`${o.file}: ${o.op} declares the check ${o.check}, which is none of ${[...checks].join(', ')}`)
+    } else if (o.check === 'host') {
+      if (!(found.sockets ?? []).some((s) => s.op === o.op)) {
+        errors.push(`${o.file}: ${o.op} checks host, but no core feat offers a socket whose command it is, by cella.lets_socket: circle-person's guard judges a socket's command alone`)
+      }
     } else if (!judged.has(o.op)) {
       errors.push(`${o.file}: ${o.op} checks ${o.check}, but no SQL registers a guard on it in cella.guard`)
     }

@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-07
+updated = 2026-12-11
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -127,6 +127,31 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
 the assembly's, unless the write that makes it names another.
+
+## Records on file
+
+A member's records on file, such as their signed subscription form or
+the papers their admission asked for, are attachments on the member,
+core's ([blob](../../core/feats/blob/index.md#attachments-socket)).
+Membership declares a member's attachments socket in its models,
+`attachments('members', 'file-record', 'profile')`
+(`core/ts/shared/models/member.ts`), and plugs it from
+`core/sql/018-attach.sql` by `blob.lets_attach`, finding a member's
+circle and the person their record concerns, themselves, by
+`membership.holding`, which finds no record of one who has left.
+`file-record` is every person's right, and a right reaches only a record
+of one's own, so a member, or an invitee, files their own records on
+`members/<address>` by blob's own command, `blob:attachment:attach`,
+each a blob of class `profile` about them, erased with their profile,
+and never another's: circle-person's guard refuses it in words naming
+no one. Membership writes no attach command, guard or fold of its own.
+The log commits to a record's name and BLAKE3, never its bytes.
+
+The records are read behind the member's own read: a viewer who reads
+the member reads their records, and one who cannot reads neither them
+nor their bytes. A member's page shows them in its Membership tab,
+Records, each opening its bytes, and on their own page the File form,
+the people collection's `file` write (`cella test e2e attachments`).
 
 ## Personal data
 
@@ -495,6 +520,7 @@ is served in employment; leave and member categories are not built.
 Twelve memberships: ten active, Paul's exited on 30 November 2025, and
 Inès's invited on 30 September 2026, who took up her invitation on
 1 October on her phone, which it enrolled; m-2026-012's close admits her.
+Camille's subscription form is on her member record, filed by herself.
 
 ## Analytics
 

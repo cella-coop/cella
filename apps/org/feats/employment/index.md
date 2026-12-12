@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-10
+updated = 2026-12-11
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -27,7 +27,7 @@ the membership, both under the person, and grafts join it to what
 employment governs: `employment-payslip` (whose pay is),
 `employment-timesheet` (that a worker's time falls within their employment),
 `employment-project-timesheet` (a worker's week of time),
-`employment-file` (their employment records), `employment-membership` (the
+`employment-membership` (the
 candidacy and the path to membership) and `employment-membership-motion`
 (the admission once the probation is over). An employee applies to join
 through `membership-motion`, which puts their admission to the
@@ -58,6 +58,31 @@ transaction, so a worker signs their own writes from their first day,
 member or not. Ending a contract, changing one, and a salary set from the
 shell are not built; the salary is the `payslip` feat's.
 
+## Attachments
+
+A worker's employment records, such as their signed contract and its
+amendments, are attachments on the worker, core's
+([blob](../../core/feats/blob/index.md#attachments-socket)). Employment
+declares a worker's attachments socket in its models,
+`attachments('workers', 'hire-worker', 'payroll')`
+(`core/ts/shared/models/worker.ts`), and plugs it from
+`core/sql/007-attach.sql` by `blob.lets_attach`, finding a worker's
+circle and the person their record concerns by `employment.holding`:
+whoever holds `hire-worker`, its own power, over a worker's circle
+attaches a record to `workers/<address>` by blob's own command,
+`blob:attachment:attach`, its blob of class `payroll` about the worker,
+kept five years (Code du travail, art. L3243-4), member or not.
+Employment writes no attach command, guard or fold of its own: blob's
+guard and circle-person's judge the write. No graft links a worker to a
+file: the record's retention class rides on the attachment. The log
+commits to the record's name and BLAKE3, never its bytes. A worker's
+page offers the attach form in their Work tab, as the people
+collection's `attach` write.
+
+The records are read behind the worker's own read: a viewer who reads
+the worker reads its attachments, and one who cannot reads neither
+them nor their bytes (`cella test e2e attachments`).
+
 ## Powers
 
 | Action | Power | Lanterne |
@@ -66,7 +91,9 @@ shell are not built; the salary is the `payslip` feat's.
 
 `002-powers.sql` registers it in `cella.power`, and the
 membership feat checks it. What a hire costs is the salary's,
-which the `payslip` feat holds, so the power has no limit.
+which the `payslip` feat holds, so the power has no limit. Its
+attachments socket names `hire-worker` too: Camille, as manager,
+attaches a worker's records.
 
 ## Guards
 
@@ -194,9 +221,10 @@ the days it runs among its properties, and all of it, the time it asks
 too, said in a sentence in a Work panel of its overview, whose footer
 opens their Work tab,
 and its days in the activity, and a
-Work tab, which the grafts joining employment fill, their payslips
-(`employment-payslip`) and their employment records
-(`employment-file`), and its own panels, where they are a worker.
+Work tab: their employment records, core's attachments socket on the
+worker, each opening its bytes, and another attached; what the grafts
+joining employment fill, their payslips (`employment-payslip`); and its
+own panels, where they are a worker.
 
 The panels are a socket, `panels` in `./models`, which a plugin owned
 by another feat fills: each plug is drawn with `{ person, data }`, the
@@ -232,7 +260,8 @@ Twelve workers, all on permanent contracts of 35 hours: the four
 founders hired on 1 March 2021, everyone else six months to a year
 before the assembly admitted them, Paul until he left on 30 November
 2025, and Inès, a junior developer hired on 1 September 2025, employed
-and not yet a member.
+and not yet a member, her contract attached to her worker record by
+Camille as manager.
 
 ## Analytics
 

@@ -3,38 +3,17 @@
 -- publishes, which a graft's fold calls as its handler calls it.
 
 -- What `storing` stored, in the write of entry `n`, by its actor on its
--- day: the file under the id `stored` names, of its class and about its
--- subject, with its type and size. A file of the coop's own folds with
--- its name and its bytes, which its entry keeps in base64, as the member
--- signed them, and which must hash to the BLAKE3 the entry names; a
--- personal file's name and bytes, which its entry keeps as commitments,
--- the bytes' to their BLAKE3, fold as erasure leaves them, its name
--- `redacted` and its bytes null.
+-- day: the blob `stored` names, folded by blob's `blob.fold_storing`, of
+-- the coop's own with its name and the bytes its entry keeps, personal
+-- with its name `redacted` and its bytes null, as erasure leaves them;
+-- then the file under the id it names, pointing at that blob, of its
+-- class and about its subject.
 CREATE FUNCTION file.fold_storing(n bigint, uploader text, uploaded date, stored jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
-DECLARE
-  class text := stored ->> 'class';
-  part text := CASE class WHEN 'none' THEN 'shared' WHEN 'expense-receipt' THEN 'receipt' WHEN 'payroll' THEN 'contract' WHEN 'profile' THEN 'record' END;
-  made text;
 BEGIN
-  IF part IS NULL THEN
-    RAISE EXCEPTION 'file: entry % stores % of class %, which no part keeps', n, stored ->> 'file', coalesce(class, 'none named');
-  END IF;
-  IF class = 'none' THEN
-    INSERT INTO file.file (id, class, subject, name, type, size, bytes, uploader, uploaded)
-    VALUES (stored ->> 'file', class, NULL, stored ->> 'name', stored ->> 'type', (stored ->> 'size')::integer,
-            decode(stored ->> 'bytes', 'base64'), uploader, uploaded)
-    RETURNING encode(hash, 'hex') INTO made;
-    IF made IS DISTINCT FROM stored ->> 'hash' THEN
-      RAISE EXCEPTION 'file: entry % stores % hashing to %, but its bytes hash to %', n, stored ->> 'file', stored ->> 'hash', coalesce(made, 'nothing');
-    END IF;
-  ELSE
-    PERFORM cella.commits('file.' || part || '.bytes', stored ->> 'subject', n, stored -> 'hash');
-    INSERT INTO file.file (id, class, subject, name, type, size, bytes, uploader, uploaded)
-    VALUES (stored ->> 'file', class, stored ->> 'subject',
-            cella.commits('file.' || part || '.name', stored ->> 'subject', n, stored -> 'name'),
-            stored ->> 'type', (stored ->> 'size')::integer, NULL, uploader, uploaded);
-  END IF;
+  PERFORM blob.fold_storing(n, uploader, uploaded, stored);
+  INSERT INTO file.file (id, blob, class, subject, uploader)
+  VALUES (stored ->> 'file', stored ->> 'blob', stored ->> 'class', stored ->> 'subject', uploader);
 END
 $$;
 

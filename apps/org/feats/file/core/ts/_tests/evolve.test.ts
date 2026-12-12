@@ -36,12 +36,12 @@ const storing = (e: Entry) =>
 // to Ana's expense; a record attached to Camille's membership; a claim
 // with no receipt and another feat's entry, which store none.
 const log: Entry[] = [
-  entry(1, 'file:file:upload', { file: 'fi-9101', class: 'none', subject: null, type: 'text/plain', size: 3, hash: abc, name: 'statutes.txt', bytes: 'YWJj' }),
+  entry(1, 'file:file:upload', { file: 'fi-9101', blob: 'bl-9101', class: 'none', subject: null, type: 'text/plain', size: 3, hash: abc, name: 'statutes.txt', bytes: 'YWJj' }),
   entry(2, 'expense-file:expense:attach', {
-    expense: 'ex-9101', file: 'fi-9102', class: 'expense-receipt', subject: ana, type: 'application/pdf', size: 4, hash: commit('a'), name: commit('b'),
+    expense: 'ex-9101', file: 'fi-9102', blob: 'bl-9102', class: 'expense-receipt', subject: ana, type: 'application/pdf', size: 4, hash: commit('a'), name: commit('b'),
   }, ana),
   entry(3, 'file-membership:member:attach', {
-    member: camille, file: 'fi-9103', class: 'profile', subject: camille, type: 'application/pdf', size: 5, hash: commit('c'), name: commit('d'),
+    member: camille, file: 'fi-9103', blob: 'bl-9103', class: 'profile', subject: camille, type: 'application/pdf', size: 5, hash: commit('c'), name: commit('d'),
   }),
   entry(4, 'expense:expense:capture', { expense: 'ex-9102', file: null }, ana),
   entry(5, 'contact:contact:update', { contact: 'evolved-mill', fields: ['tags'], values: { tags: [] } }),
@@ -78,7 +78,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same files,
   const state = replay(log, storing)
   assert.deepEqual([...state.keys()], ['fi-9101', 'fi-9102', 'fi-9103'])
   assert.deepEqual(state.get('fi-9101'), {
-    id: 'fi-9101', class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', size: 3, bytes: '616263', uploader: camille, uploaded: '2041-03-01',
+    id: 'fi-9101', blob: 'bl-9101', class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', size: 3, bytes: '616263', uploader: camille, uploaded: '2041-03-01',
   })
   assert.deepEqual(state.get('fi-9102')?.bytes, { commitment: 'a'.repeat(64), n: 2 })
   assert.deepEqual(state.get('fi-9102')?.uploader, ana)
@@ -88,12 +88,12 @@ test('a log folded by the SQL folds and replayed by evolve gives the same files,
 test('evolve refuses a file stored twice, one of a class no part keeps and a personal file\'s name kept plain', () => {
   assert.throws(() => replay([...log, { ...log[0], n: 6 }], storing), /entry 6 stores fi-9101, which is already there/)
   assert.throws(
-    () => evolve(new Map(), { type: 'stored', n: 7, actor: ana, date: '2041-03-07', p: { file: 'fi-9107', class: 'secret', type: 'text/plain', size: 1 } }),
+    () => evolve(new Map(), { type: 'stored', n: 7, actor: ana, date: '2041-03-07', p: { file: 'fi-9107', blob: 'bl-9107', class: 'secret', type: 'text/plain', size: 1 } }),
     /entry 7 stores fi-9107 of class secret, which no part keeps/,
   )
   assert.throws(
     () => evolve(new Map(), {
-      type: 'stored', n: 8, actor: ana, date: '2041-03-08', p: { file: 'fi-9108', class: 'payroll', subject: ana, type: 'text/plain', size: 1, hash: commit('e'), name: 'contract.pdf' },
+      type: 'stored', n: 8, actor: ana, date: '2041-03-08', p: { file: 'fi-9108', blob: 'bl-9108', class: 'payroll', subject: ana, type: 'text/plain', size: 1, hash: commit('e'), name: 'contract.pdf' },
     }),
     /entry 8 keeps the name of fi-9108 as "contract.pdf", not as its commitment/,
   )
@@ -101,22 +101,27 @@ test('evolve refuses a file stored twice, one of a class no part keeps and a per
 
 test('replay starts from the files the founding carried, and an erasure of a subject\'s class takes the commitments of their files of it, as the folds do', async () => {
   const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const row = { circle, subject: null, body: null, uploader: camille, uploaded: '2041-02-01' }
+  const blobRow = { subject: null, uploader: camille, uploaded: '2041-02-01' }
+  const fileRow = { circle, body: null, uploader: camille }
   const rows = {
-    'file.contract': [],
-    'file.receipt': [{ ...row, id: 'fi-9202', class: 'expense-receipt', subject: ana, name: commit('e'), type: 'application/pdf', size: 3, bytes: commit('f') }],
-    'file.record': [],
-    'file.shared': [{ ...row, id: 'fi-9201', class: 'none', name: 'carried.txt', type: 'text/plain', size: 3, bytes: '\\x616263' }],
+    'blob.contract': [],
+    'blob.receipt': [{ ...blobRow, id: 'bl-9202', class: 'expense-receipt', subject: ana, name: commit('e'), type: 'application/pdf', size: 3, bytes: commit('f') }],
+    'blob.record': [],
+    'blob.shared': [{ ...blobRow, id: 'bl-9201', class: 'none', name: 'carried.txt', type: 'text/plain', size: 3, bytes: '\\x616263' }],
+    'file.file': [
+      { ...fileRow, id: 'fi-9201', blob: 'bl-9201', class: 'none', subject: null },
+      { ...fileRow, id: 'fi-9202', blob: 'bl-9202', class: 'expense-receipt', subject: ana },
+    ],
   }
   const carried = { tables: Object.entries(rows).map(([table, r]) => ({ table, rows: r })) }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [
     founding,
     entry(2, 'expense:expense:capture', {
-      expense: 'ex-9201', file: 'fi-9203', class: 'expense-receipt', subject: ana, type: 'image/png', size: 6, hash: commit('1'), name: commit('2'),
+      expense: 'ex-9201', file: 'fi-9203', blob: 'bl-9203', class: 'expense-receipt', subject: ana, type: 'image/png', size: 6, hash: commit('1'), name: commit('2'),
     }, ana),
     entry(3, 'file-membership:member:attach', {
-      member: ana, file: 'fi-9204', class: 'profile', subject: ana, type: 'application/pdf', size: 7, hash: commit('3'), name: commit('4'),
+      member: ana, file: 'fi-9204', blob: 'bl-9204', class: 'profile', subject: ana, type: 'application/pdf', size: 7, hash: commit('3'), name: commit('4'),
     }, ana),
     entry(4, 'membership:member:erase', { erasure: { $erasure: { subject: ana, erased: ['expense-receipt'], restricted: [] } } }),
   ]
@@ -135,7 +140,7 @@ test('replay starts from the files the founding carried, and an erasure of a sub
   // rows, in place of every part's, each graft's store by
   // `file.fold_storing`, then each entry's erasures.
   await db.query('SAVEPOINT carried')
-  await db.query(`DELETE FROM cella.commitment WHERE field LIKE 'file.%'`)
+  await db.query(`DELETE FROM cella.commitment WHERE field LIKE 'blob.%'`)
   await db.query('SELECT cella.fold_carried($1, $2)', [founding.n, { ...carried, sequences: {} }])
   await fold(logged.slice(1))
   // Held as `cella test e2e` holds a scope, by `against`.

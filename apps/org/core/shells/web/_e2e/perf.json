@@ -1,7 +1,7 @@
 {
-  "sign-in": { "ready": 600, "js": 961000, "reads": 0 },
-  "home": { "ready": 1200, "js": 964000, "reads": 0 },
-  "list": { "ready": 1300, "js": 967000, "reads": 0 },
+  "sign-in": { "ready": 600, "js": 965000, "reads": 0 },
+  "home": { "ready": 1200, "js": 968000, "reads": 0 },
+  "list": { "ready": 1300, "js": 971000, "reads": 0 },
   "record": { "ready": 1500, "js": 1168000, "reads": 1 },
-  "settings": { "ready": 1000, "js": 966000, "reads": 0 }
+  "settings": { "ready": 1000, "js": 970000, "reads": 0 }
 }

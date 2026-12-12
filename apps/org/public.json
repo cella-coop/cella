@@ -43,6 +43,13 @@
   "bill:bill:pay": {
     "bill": "cd94f98c66e798d5"
   },
+  "blob:attachment:attach": {
+    "bytes": "f695a4e35ffcfba3",
+    "file": "0c9289d31e95f087",
+    "name": "268027adc231a696",
+    "record": "85a8e6044d5b911a",
+    "type": "65d35a87b798e3b8"
+  },
   "circle:circle:amend": {
     "circle": "51c1583386809e63",
     "motion": "1e38aaa933af042b",
@@ -175,6 +182,17 @@
   },
   "expense:expense:reimburse": {
     "expense": "58a0704250a1db0d"
+  },
+  "field:field:define": {
+    "circle": "51c1583386809e63",
+    "kind": "adcdfaa0096f4c01",
+    "name": "268027adc231a696",
+    "type": "65d35a87b798e3b8"
+  },
+  "field:value:fill": {
+    "field": "8063fe3ac0384ad3",
+    "record": "85a8e6044d5b911a",
+    "value": "ca5f24696df7d701"
   },
   "invoice:invoice:issue": {
     "bill_address": "88706b0dcfee6fdb",

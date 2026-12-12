@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto'
 import type { Db } from '@cella/org-db'
 import type { Evolved } from '../../../shared/models/evolve.ts'
-import { parts } from '../../../shared/models/file.ts'
+import { parts } from '@cella/org-blob/models'
 
-// Each personal field of a file's parts the fold commits to.
-const fields = Object.values(parts).filter((p) => p !== 'shared').flatMap((p) => [`file.${p}.name`, `file.${p}.bytes`])
+// Each personal field of a file's blob's parts the fold commits to.
+const fields = Object.values(parts).filter((p) => p !== 'shared').flatMap((p) => [`blob.${p}.name`, `blob.${p}.bytes`])
 
 // Bytes as the comparison reads them: the md5 of the bytes, in hex, as
 // the fold's read gives them, so a difference names no file whole.
 const md5 = (hex: string) => createHash('md5').update(Buffer.from(hex, 'hex')).digest('hex')
 
-// A file as the fold writes it: every column but its hash, its circle and
-// its body, its bytes by their md5; a personal file's name `redacted`
+// A file as the fold writes it, with its blob's columns: every column but
+// its hash, its circle and its body, its bytes by their md5; a personal file's name `redacted`
 // where a commitment stands and its bytes null.
 const written = (f: Evolved) => ({
   ...f,
@@ -27,10 +27,13 @@ const commitments = (f: Evolved): string[] => {
   }
   const part = parts[f.class]
   return [['name', f.name], ['bytes', f.bytes]].flatMap(([col, c]) =>
-    c && typeof c === 'object' && c.commitment ? [`file.${part}.${col} ${f.subject} ${c.n} ${c.commitment}`] : [],
+    c && typeof c === 'object' && c.commitment ? [`blob.${part}.${col} ${f.subject} ${c.n} ${c.commitment}`] : [],
   )
 }
 
+// The commitments compared are those of the classes and subjects files
+// hold: a blob attached to a record, no file's, is blob's to compare.
+//
 // Replay equality (architecture.md, "Replay equality"): each way the
 // files `db`, a folded scope, holds differ from `state`, evolved from its
 // log: a file on one side alone or one whose row is unlike its other, and
@@ -39,8 +42,8 @@ const commitments = (f: Evolved): string[] => {
 // an erasure taking it from both.
 export async function against(db: Db, state: Map<string, Evolved>): Promise<string[]> {
   const { rows } = await db.query<Record<string, unknown> & { id: string }>(
-    `SELECT f.id, f.class, f.subject, f.name, f.type, f.size, md5(f.bytes) AS bytes, f.uploader, to_char(f.uploaded, 'YYYY-MM-DD') AS uploaded
-     FROM file.file f ORDER BY f.id`,
+    `SELECT f.id, f.blob, f.class, f.subject, b.name, b.type, b.size, md5(b.bytes) AS bytes, f.uploader, to_char(b.uploaded, 'YYYY-MM-DD') AS uploaded
+     FROM file.file f JOIN blob.blob b ON b.id = f.blob ORDER BY f.id`,
   )
   const held = new Map(rows.map((r) => [r.id, r]))
   const differ: string[] = []
@@ -60,7 +63,11 @@ export async function against(db: Db, state: Map<string, Evolved>): Promise<stri
   }
   const made = new Set([...state.values()].flatMap(commitments))
   const { rows: applied } = await db.query<{ c: string }>(
-    `SELECT field || ' ' || subject || ' ' || n || ' ' || encode(commitment, 'hex') AS c FROM cella.commitment WHERE field = ANY($1)`,
+    `SELECT c.field || ' ' || c.subject || ' ' || c.n || ' ' || encode(c.commitment, 'hex') AS c FROM cella.commitment c
+     WHERE c.field = ANY($1) AND EXISTS (
+       SELECT FROM file.file f
+       WHERE f.subject = c.subject
+         AND split_part(c.field, '.', 2) = CASE f.class WHEN 'expense-receipt' THEN 'receipt' WHEN 'payroll' THEN 'contract' WHEN 'profile' THEN 'record' END)`,
     [fields],
   )
   const folded = new Set(applied.map((r) => r.c))

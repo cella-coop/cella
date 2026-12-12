@@ -1,9 +1,14 @@
 // The files alone, on a database holding only the app's core and this
-// feat: a file of the coop's own uploaded through its write, named by the
-// BLAKE3 of its bytes, which the log commits to; a file never changes and
-// holds at most 10 MiB; who may open it by its own guard; what `file.stored`
-// refuses; and a personal file's name and hash committed to, never logged.
-// Run by `cella test slice file`.
+// feat: a file points at a blob named by the BLAKE3 of its bytes, which
+// the log commits to; a file never changes, and its class and subject
+// must agree; who may open it, by its own guard (`file.opens`); what
+// `file.stored` refuses; a personal file's name and hash are commitments
+// in the log, now the blob's own fields; and reads under row-level
+// security, the policy on `file.file`, its name and hash read through
+// `blob.held` only for the rows the reader reads. BLAKE3's reference
+// vector, the 10 MiB limit, each class's part and a blob's immutability
+// are blob's own tests (`cella test slice blob`). Run by `cella test
+// slice file`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,6 +32,16 @@ const camille = 'camille@test.example'
 const sofia = 'sofia@test.example'
 const as: Deps = { db, actor: camille, sign: signer(scope, camille, fixture(camille, 'laptop')) }
 const abc = new TextEncoder().encode('abc')
+
+// Stores a blob directly, below the notary, and a file pointing at it: a
+// stand-in for `file.fold_storing`, which a write's own path takes.
+const add = async (id: string, blob: string, cls: string, subject: string | null, uploader: string) => {
+  await db.query(
+    `INSERT INTO blob.blob (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES ($1, $2, $3, 'x.pdf', 'application/pdf', 3, $4, $5, '2026-10-24')`,
+    [blob, cls, subject, abc, uploader],
+  )
+  await db.query(`INSERT INTO file.file (id, blob, class, subject, uploader) VALUES ($1, $2, $3, $4, $5)`, [id, blob, cls, subject, uploader])
+}
 
 const refused = async (run: () => Promise<unknown>, says: RegExp) => {
   await db.query('BEGIN')
@@ -65,7 +80,7 @@ test('only the app\'s core and this feat are migrated', async () => {
   assert.deepEqual(rows, [])
 })
 
-test('a file of the coop\'s own is named by the BLAKE3 of its bytes, which the log commits to', async () => {
+test('a file of the coop\'s own points at a blob named by the BLAKE3 of its bytes, which the log commits to', async () => {
   const out = await upload({ class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', bytes: abc }, as)
   assert.equal(out.state, 'settled', out.state === 'refused' ? out.reason : '')
   const f = await file(db, 'fi-0001')
@@ -79,36 +94,26 @@ test('a file of the coop\'s own is named by the BLAKE3 of its bytes, which the l
   assert.equal(rows[0].form.name, 'statutes.txt')
 })
 
-test('a file never changes, holds what its size says, and at most 10 MiB', async () => {
-  await refused(() => db.query(`UPDATE file.file SET name = 'other.txt' WHERE id = 'fi-0001'`), /fi-0001 never changes once uploaded/)
-  const insert = (size: number, bytes: Uint8Array | null) =>
-    db.query(`INSERT INTO file.file (class, name, type, size, bytes, uploader, uploaded) VALUES ('none', 'x', 'text/plain', $1, $2, $3, '2026-10-24')`, [size, bytes, camille])
-  await refused(() => insert(10 * 1024 * 1024 + 1, null), /file_size_check/)
-  await refused(() => insert(4, abc), /file_check/)
-  await refused(() => db.query(`INSERT INTO file.file (class, name, type, size, uploader, uploaded) VALUES ('payroll', 'x', 'text/plain', 1, $1, '2026-10-24')`, [camille]), /file_check/)
+test('a file never changes, and its class and subject must agree', async () => {
+  await refused(() => db.query(`UPDATE file.file SET uploader = 'other@test.example' WHERE id = 'fi-0001'`), /fi-0001 never changes once uploaded/)
+  await refused(
+    () => db.query(`INSERT INTO file.file (blob, class, subject, uploader) VALUES ('bl-9999', 'payroll', NULL, $1)`, [camille]),
+    /file_check/,
+  )
 })
 
 test('the coop\'s own files open to anyone, a personal file to whom it concerns and who uploaded it', async () => {
-  const { rows: added } = await db.query<{ id: string }>(
-    `INSERT INTO file.file (class, subject, name, type, size, bytes, uploader, uploaded)
-     VALUES ('expense-receipt', $1, 'ticket.png', 'image/png', 3, $2, $1, '2026-10-24'),
-            ('payroll', $1, 'contrat.pdf', 'application/pdf', 3, $2, $3, '2026-10-24')
-     RETURNING id`,
-    [sofia, abc, camille],
-  )
-  const [receipt, contract] = added.map((r) => r.id)
+  await add('fi-8201', 'bl-8201', 'expense-receipt', sofia, sofia)
+  await add('fi-8202', 'bl-8202', 'payroll', sofia, camille)
   const opens = async (id: string, who: string | null) => (await content(db, id, who))?.open
   assert.equal(await opens('fi-0001', 'anyone@test.example'), true)
-  assert.equal(await opens(receipt, sofia), true)
-  assert.equal(await opens(receipt, camille), false)
-  assert.equal(await opens(contract, sofia), true)
-  assert.equal(await opens(contract, camille), true)
-  assert.equal(await opens(contract, 'hugo@test.example'), false)
-  assert.equal(await opens(contract, null), false)
+  assert.equal(await opens('fi-8201', sofia), true)
+  assert.equal(await opens('fi-8201', camille), false)
+  assert.equal(await opens('fi-8202', sofia), true)
+  assert.equal(await opens('fi-8202', camille), true)
+  assert.equal(await opens('fi-8202', 'hugo@test.example'), false)
+  assert.equal(await opens('fi-8202', null), false)
   assert.equal(await content(db, 'fi-0009', camille), null)
-  // The parts: each class's files sit in its own.
-  const { rows } = await db.query(`SELECT tableoid::regclass::text AS part FROM file.file ORDER BY uploaded, class`)
-  assert.deepEqual(rows.map((r) => r.part).sort(), ['file.contract', 'file.receipt', 'file.shared'])
 })
 
 test('file.stored says why a file is not the one a write stored', async () => {
@@ -117,22 +122,23 @@ test('file.stored says why a file is not the one a write stored', async () => {
     const stored = async (id: string, cls: string, subject: string | null) =>
       (await db.query<{ r: string | null }>('SELECT file.stored($1, $2, $3) AS r', [id, cls, subject])).rows[0].r
     assert.match((await stored('fi-0009', 'none', null)) ?? '', /no file fi-0009/)
-    // Outside a write, no one is acting, so no file was uploaded by it.
-    assert.match((await stored('fi-0001', 'none', null)) ?? '', /fi-0001 was not uploaded by this write/)
+    // Outside a write, no one is acting, so its blob's reason is that no
+    // one stored it by this write.
+    assert.match((await stored('fi-0001', 'none', null)) ?? '', /bl-0001 was not uploaded by this write/)
   } finally {
     await db.query('ROLLBACK')
   }
 })
 
 test('a personal file\'s name and hash are committed to, and the coop\'s own are logged', () => {
-  const stored = { file: 'fi-0002', class: 'expense-receipt' as const, subject: sofia, type: 'image/png', size: 3, hash: 'ab' }
+  const stored = { file: 'fi-0002', blob: 'bl-0002', class: 'expense-receipt' as const, subject: sofia, type: 'image/png', size: 3, hash: 'ab' }
   const logged = committed(stored, 'ticket.png')
-  assert.deepEqual(logged.name, { $personal: { field: 'file.receipt.name', subject: sofia, value: 'ticket.png' } })
-  assert.deepEqual(logged.hash, { $personal: { field: 'file.receipt.bytes', subject: sofia, value: 'ab' } })
+  assert.deepEqual(logged.name, { $personal: { field: 'blob.receipt.name', subject: sofia, value: 'ticket.png' } })
+  assert.deepEqual(logged.hash, { $personal: { field: 'blob.receipt.bytes', subject: sofia, value: 'ab' } })
   assert.equal(committed({ ...stored, class: 'none', subject: null }, 'statutes.txt').name, 'statutes.txt')
 })
 
-test('as the app role, the coop\'s own files are their circle\'s readers\', a personal one its person\'s, its uploader\'s and a reading power\'s; the parts only through file.file', async () => {
+test('as the app role, the coop\'s own files are their circle\'s readers\', a personal one its person\'s, its uploader\'s and a reading power\'s; its name and hash read through blob.held only for rows the reader reads', async () => {
   await app.connect()
   await db.query(`CREATE SCHEMA mandate`)
   await db.query(
@@ -146,14 +152,9 @@ test('as the app role, the coop\'s own files are their circle\'s readers\', a pe
   )
   await db.query(`INSERT INTO cella.authority (fn, covered, owner) VALUES ('mandate.may(text, text, bigint, text, date)', 'mandate.covered(text, text, date)', 'test') ON CONFLICT (one) DO UPDATE SET fn = excluded.fn, covered = excluded.covered, owner = excluded.owner`)
   await db.query(`INSERT INTO cella.reading (what, key, power, owner) VALUES ('file', 'expense-receipt', 'approve-expense', 'test')`)
-  const add = (id: string, cls: string, subject: string | null, uploader: string) =>
-    db.query(
-      `INSERT INTO file.file (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES ($1, $2, $3, 'x.pdf', 'application/pdf', 3, $4, $5, '2026-10-24')`,
-      [id, cls, subject, abc, uploader],
-    )
-  await add('fi-9001', 'none', null, camille)
-  await add('fi-9002', 'expense-receipt', sofia, sofia)
-  await add('fi-9003', 'payroll', sofia, camille)
+  await add('fi-9001', 'bl-9001', 'none', null, camille)
+  await add('fi-9002', 'bl-9002', 'expense-receipt', sofia, sofia)
+  await add('fi-9003', 'bl-9003', 'payroll', sofia, camille)
   const ids = async (actor: string | null) => (await reading(actor, `SELECT id FROM file.file WHERE id LIKE 'fi-9%' ORDER BY id`)).map((r) => r.id)
   assert.deepEqual(await ids(null), [], 'no one signed in reads none')
   assert.deepEqual(await ids('anyone@test.example'), [], 'nor one who holds no read over the coop\'s circle')
@@ -162,5 +163,4 @@ test('as the app role, the coop\'s own files are their circle\'s readers\', a pe
   assert.deepEqual(await ids('lea@test.example'), ['fi-9001', 'fi-9002'], 'a power registered for a class reads that class alone')
   assert.equal(await content(app, 'fi-9002', 'lea@test.example').then((c) => c?.name), 'x.pdf')
   assert.equal(await content(app, 'fi-9003', 'lea@test.example'), null, 'a file its reader may not read is none to them')
-  await assert.rejects(reading(sofia, 'SELECT id FROM file.receipt'), /permission denied for table receipt/)
 })

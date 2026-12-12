@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-10
+updated = 2026-12-12
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -209,6 +209,22 @@ the record and 962,844 for settings, and with the plugin 958,892,
 962,101, 964,543, 1,158,734 and 964,093: the sign-in's, home's, the
 list's and settings' `js` each rose by 2,000 bytes, to 961,000,
 964,000, 967,000 and 966,000, the record's left at 1,168,000.
+
+On 12 Dec 2026 core field's engine, which a task's page draws its
+custom fields by, joined every route's script, 2,650 bytes on each: the
+sign-in measured 961,542 bytes, home 964,751, the list 967,193, the
+record 1,161,384 and settings 966,743, and the sign-in's, home's, the
+list's and settings' `js` each rose by 2,000 bytes, to 963,000,
+966,000, 969,000 and 968,000, the record's left at 1,168,000.
+
+On 11 Dec 2026 core blob's models, by which employment's and
+membership's models declare their attachments sockets, and membership's
+Records block joined the script, 2,615 bytes on each route but the
+record's: on main without field's engine the sign-in measured 961,507
+bytes, home 964,716, the list 967,158 and settings 966,708. Above
+field's engine that comes to 964,157, 967,366, 969,808 and 969,358, and
+their `js` each rose by 2,000 bytes, to 965,000, 968,000, 971,000 and
+970,000, the record's left at 1,168,000.
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its

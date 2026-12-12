@@ -69,6 +69,26 @@ for (const s of slices) {
 
 export const mounted = (name: string) => collections.get(name)
 
+// Each kind of record a slice keeps that no collection lists, by the Ref
+// kind it is named by, with its read of one as the viewer.
+const records = new Map(slices.flatMap((s) => Object.entries(s.records ?? {})))
+
+// A record by its Ref, `<kind>/<id>`, read as the viewer, through its
+// collection's own read of one item, or the read its slice gives a kind
+// no collection lists; null for one they cannot read, or of no kind
+// mounted. What is held behind a record's read, its attachments and their
+// bytes, is served only once this passes.
+export async function readable(db: Db, ref: string): Promise<unknown | null> {
+  const at = ref.indexOf('/')
+  if (at < 1) {
+    return null
+  }
+  const [kind, id] = [ref.slice(0, at), ref.slice(at + 1)]
+  const item = mounted(kind)?.collection.item
+  const read = records.get(kind)
+  return item ? await item(db, id, new URLSearchParams()) : read ? await read(db, id) : null
+}
+
 // A write the collection's pages offer: an extension's, which replaces
 // the owner's of the same name, as a graft that posts an invoice's issue
 // replaces the invoice feat's issue; else the owner's.

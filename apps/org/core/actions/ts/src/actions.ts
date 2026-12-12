@@ -30,14 +30,18 @@ export interface Grant {
 
 // Who may take an action that needs no power, a guard registered on the
 // action in `cella.guard`: `first`, the log's first entry, as the state a
-// scope held before its log is carried in once.
+// scope held before its log is carried in once; `host`, a core feat's
+// command through a socket, as blob's attaches to a record of any feat,
+// which needs the power the record's own feat names for it over the
+// record's circle, as `cella.plug` holds it and circle-person's guard
+// judges it (architecture.md, "Attachments").
 // A stance is no check: it needs the power its procedure gives the seats
 // on the roll. What is the actor's own is no check: it needs the power
 // their right grants, and the feat's guard that it is theirs. A seat is
 // no check: what it allows is its roles' mandates, its circle's
 // participant role among them. Nor is a passed motion: what it carries
 // needs the power its circle's collective mandate grants.
-export type Check = 'first'
+export type Check = 'first' | 'host'
 
 export interface Confluent extends Grant {
   label: 'confluent'

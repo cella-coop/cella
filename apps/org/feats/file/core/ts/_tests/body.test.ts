@@ -48,13 +48,15 @@ before(async () => {
   await db.connect()
   await db.query('BEGIN')
   await db.query(`SET LOCAL cella.clock = '2041-01-10'`)
-  const add = (id: string, cls: string, subject: string | null) =>
-    db.query(
-      `INSERT INTO file.file (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES ($1, $2, $3, 'x.pdf', 'application/pdf', 3, $4, $5, '2041-01-10')`,
-      [id, cls, subject, abc, camille],
+  const add = async (id: string, blob: string, cls: string, subject: string | null) => {
+    await db.query(
+      `INSERT INTO blob.blob (id, class, subject, name, type, size, bytes, uploader, uploaded) VALUES ($1, $2, $3, 'x.pdf', 'application/pdf', 3, $4, $5, '2041-01-10')`,
+      [blob, cls, subject, abc, camille],
     )
-  await add('fi-body1', 'none', null)
-  await add('fi-body2', 'payroll', sofia)
+    await db.query(`INSERT INTO file.file (id, blob, class, subject, uploader) VALUES ($1, $2, $3, $4, $5)`, [id, blob, cls, subject, camille])
+  }
+  await add('fi-body1', 'bl-9001', 'none', null)
+  await add('fi-body2', 'bl-9002', 'payroll', sofia)
 })
 
 after(async () => {
@@ -72,7 +74,7 @@ test('a file takes its body, saved again the same, and folded from its entry', a
 })
 
 test('a file\'s body saved with another column beside it is refused, its id included', async () => {
-  await refused(() => db.query(`UPDATE file.file SET body = $1, name = 'y.pdf' WHERE id = 'fi-body1'`, [body('x')]), /fi-body1 never changes once uploaded/)
+  await refused(() => db.query(`UPDATE file.file SET body = $1, uploader = 'other@body.example' WHERE id = 'fi-body1'`, [body('x')]), /fi-body1 never changes once uploaded/)
   await refused(() => db.query(`UPDATE file.file SET body = $1, id = 'fi-body9' WHERE id = 'fi-body1'`, [body('x')]), /fi-body1 never changes once uploaded/)
 })
 

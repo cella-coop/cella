@@ -88,7 +88,7 @@ state is that of 24 October 2026.
 | `meeting.hold`, `.cancel` | ordered | right: one of them stands, and the hold fixes the agenda and who came |
 | `meeting-membership:attendance.mark`, `.record` | confluent | right: a register per member; fixed by the hold |
 | `file.upload` | confluent | right: a fact, the uploader's own; two uploads commute ([files](#files-are-facts-and-imports-are-the-writes-they-carry)) |
-| `expense-file:expense.attach`, `file-membership:member.attach`, `employment-file:worker.attach` | confluent | right: facts, a file attached once; a receipt is refused once its expense is refused or reimbursed |
+| `expense-file:expense.attach`, `blob:attachment.attach` | confluent | right: facts, a file attached once; a receipt is refused once its expense is refused or reimbursed |
 | `import:run.record` | confluent | right: the importer's own record; each line is the write it carries, with that write's label |
 | `account-transaction:entry.carry` | confluent | right: entries add up in any order, and an account two carries open keeps the first's label |
 
@@ -741,13 +741,13 @@ count; arriving after, it is refused and he stays excused.
 
 ## Files are facts, and imports are the writes they carry
 
-Owners: the `file` feat for the files; `expense-file`, `file-membership` and
-`employment-file` for what each attaches; the `import` feat for the record;
+Owners: the `file` feat for the files; `expense-file` for the receipts it
+attaches, and core `blob` for every record's attachments; the `import` feat for the record;
 `account-transaction` for the carry.
 
 A file never changes, so uploading one is a fact: `file.upload`, and the
-grafts' writes that store a file and attach it, `expense-file:expense.attach`,
-`file-membership:member.attach` and `employment-file:worker.attach`, are
+write that stores a file and attaches it, `expense-file:expense.attach`,
+and blob's own, `blob:attachment.attach`, an attachment on any record, are
 confluent. Two attached commute, a file is attached once, and a receipt
 is refused once its expense is refused or reimbursed, which the expense
 feat orders. The claim that carries its receipt is `expense.capture`

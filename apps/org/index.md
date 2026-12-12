@@ -132,7 +132,7 @@ guard's reason:
   departed associate's next repayment paid from the bank, once it falls
   due;
 - an expense claimed with its receipt, or a receipt attached to one
-  later; a worker's employment record filed by whoever hires, a member's
+  later; a worker's employment record attached by whoever hires, a member's
   own record, and a paper of the coop's own uploaded, each opening at
   `/files/<id>/content` to whom it concerns, who uploaded it and whoever
   holds a power over what it records;
@@ -215,7 +215,6 @@ and admit a member by vote (ordered).
 | `account-transaction` | a transaction's lines post to accounts, never into a closed period; the income statement and the balance sheet; the books carried over from a FEC |
 | `membership-motion` | a motion's roll, who was seated in its circle when it was proposed as its procedure says, and who may veto it, whether it passes on it, and what a passing one does to members and seats; admission, suspension and exclusion by a motion |
 | `expense-membership` | a mandate's budget, spent by the expenses its holder approves; the expenses waiting on a member's approval or reimbursement; whose an expense is |
-| `file-membership` | who opens a personal file by a power over what it records; a member's records on their own file |
 | `meeting-membership` | who is expected at a meeting, its quorum, who may draw up its agenda, schedule, hold and record it; who came to a meeting: present, excused or absent |
 | `membership-payslip` | the pay runs waiting on a member to approve or pay them |
 | `membership-project` | a lead runs their own circle's projects; shares of a project's budget, never beyond it |
@@ -228,12 +227,11 @@ and admit a member by vote (ordered).
 | `motion-returns` | a year's distribution and the motion that approves its split; the work share's terms and the motion that adopts them |
 | `document-meeting` | a meeting's minutes, written as a document |
 | `document-membership` | who has read the coop's adopted texts |
-| `employment-file` | a worker's employment records, filed by whoever hires |
 | `employment-membership` | a worker's candidacy and probation, and each person's path from hired to member |
 | `employment-payslip` | whose a salary and a payslip are: a worker's, member or not |
 | `employment-project-timesheet` | a worker's time booked to a project by their employment, and the week they enter it in |
 | `employment-timesheet` | whose time an entry is, a worker's within their employment |
-| `expense-file` | an expense's receipts, one carried by its claim |
+| `expense-file` | an expense's receipts, one carried by its claim; a receipt opened to whoever approves or reimburses expenses |
 | `expense-invoice-project-timesheet` | retired: a project's margin is a report; its migrations stay until launch, the second dropping what the first made |
 | `expense-project` | the project an expense is billed on to |
 | `expense-transaction` | an expense's approval and reimbursement post transactions |

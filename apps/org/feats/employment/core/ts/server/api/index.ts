@@ -2,9 +2,10 @@
 // the write a graft may extend in its transaction, its reads, and its
 // slice, which the shell mounts.
 import { action, type Form, type Slice } from '@cella/org-db'
+import { attach, attached, attachments } from '@cella/org-blob/api'
 import { hire } from './writes.ts'
 import { employments, today, worker } from '../drivers/pg/worker.ts'
-import type { Contract, Hire } from '../../shared/models/worker.ts'
+import { workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 
 export { hire, hiring } from './writes.ts'
@@ -40,13 +41,23 @@ export const hired = (form: Form): Hire => ({
 export const slice: Slice = {
   name: 'employment',
   queries: contract,
+  // A worker, by the Ref their attachments are tied to, read as the viewer.
+  records: { workers: worker },
   extends: {
     people: {
       list: employments,
       about: today,
-      item: async (db, address) => ({ worker: await worker(db, address) }),
+      // The worker as their viewer reads them, and only then their
+      // employment records, read behind that read.
+      item: async (db, address) => {
+        const w = await worker(db, address)
+        return { worker: w, attachments: w ? await attachments(db, workerRef(address)) : [] }
+      },
       actions: {
         hire: action('employment:worker:hire', (form) => hired(form), hire),
+        // A record attached to the worker, by core blob's own command
+        // through the worker's attachments socket.
+        attach: action('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach),
       },
     },
   },

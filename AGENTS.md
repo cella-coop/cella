@@ -49,9 +49,10 @@ Only a slice's own commands write its data, each through the notary.**
   feat imports no other feat.** Imports, SQL references and UI
   extensions reach only the cores of the lineage, or from a graft to
   what it joins. A feat's SQL references only its own schema,
-  `cella.*`, core's circles, `circle.*`, and core's people, `person.*`;
-  a graft's, its own, those of the feats it joins, those of its
-  lower-order grafts, `circle.*` and `person.*`.
+  `cella.*`, core's circles, `circle.*`, core's people, `person.*`,
+  core's blobs, `blob.*`, and core's fields, `field.*`; a graft's, its
+  own, those of the feats it joins, those of its lower-order grafts,
+  `circle.*`, `person.*`, `blob.*` and `field.*`.
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   core feat uses no other core feat.** A core feat, in `core/feats/`,
   uses only its core's libs, the notary among them, and its ancestors'
@@ -150,7 +151,8 @@ notary.**
   power and a fold.** Its label and permission are in its feat's
   `models/actions.ts`; the power it needs its SQL registers, and a
   mandate, collective mandate or right that Lanterne adopts grants it.
-  Only the log's first entry declares a check, `first`, instead. A
+  Only the log's first entry declares a check, `first`, instead, and a
+  socket's command `host`, the power the record's own feat names. A
   command not yet built is not declared
   ([actions](_corpus/doc/architecture.md#actions)). Its slice's SQL
   registers how its entry applies to the state before it, by
@@ -248,6 +250,18 @@ feats.**
   of its owner's published writes, a write of its own naming the entry
   it follows ([how a plugin
   acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+- *enforced* (`feat-check`): **No graft only links a record to a
+  file.** A record's files are its attachments, core's blob's, attached
+  by blob's own command ([attachments](_corpus/doc/architecture.md#attachments)).
+- *enforced* (`feat-check`): **An attachments socket names one of its
+  own feat's powers**, and its SQL plugs the same socket: whoever holds
+  that power over the record's circle attaches to it.
+- *enforced* (`feat-check`): **A field socket names only core's field
+  types**, text, number, money, date and ref, as a list of words, and
+  **one of its own feat's powers**, and its SQL plugs the same socket. A
+  record's custom fields are core's field store's, their values set by
+  field's own command, allowed to whoever holds that power over the
+  record's circle ([custom fields](_corpus/doc/architecture.md#custom-fields)).
 - *enforced* (`ui-check`): **No graft joins the editor to what it
   embeds.** An embed plug is a feat's own, its collection page's
   `embed`, on core's one embed socket

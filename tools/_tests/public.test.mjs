@@ -106,6 +106,13 @@ test('an optional tuple element fingerprints apart from one that may be undefine
   assert.notEqual(a['task:task:create'].title, b['task:task:create'].title)
 })
 
+test('a member holding bytes fingerprints the same whatever other files the program holds', async () => {
+  const bytes = 'title: string; due?: Uint8Array'
+  const a = (await prints({ fresh: bytes }))['task:task:create'].due
+  const b = (await prints({ fresh: bytes, graft: 'export const more = Symbol("more")\nexport interface Many { a: Iterable<number>; b: AsyncIterable<string> }\n' }))['task:task:create'].due
+  assert.equal(a, b)
+})
+
 test('a recursive request member, a Json, is fingerprinted, and a change to it still counts', async () => {
   const json = (leaf) => `title: string; due?: Json }\ntype Json = ${leaf} | boolean | null | Json[] | { [key: string]: Json }\nexport interface Unused {`
   const a = await fingerprint(tree({ fresh: json('string') }).repo)

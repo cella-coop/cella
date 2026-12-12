@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-07
+updated = 2026-12-12
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -103,6 +103,23 @@ The ops other slices guard on, run or react to, marked public in its
 slice's `public`, each request fingerprinted in `apps/org/public.json`
 so it only expands (`cella check public`): `task:task:create`.
 
+## Fields
+
+A task takes custom fields through its field socket, `fields('tasks',
+['text', 'number', 'money', 'date'], 'edit-task')`
+(`core/ts/shared/models/fields.ts`), core field's
+([field](../../core/feats/field/index.md)): whoever holds
+`arrange-features` over a circle defines one on its tasks, core's admin
+power, and field's own command, `field:value:fill`, sets its value on a
+task, allowed to whoever holds `edit-task` in the task's circle. Its
+SQL plugs the socket, `field.lets_fields('tasks', ARRAY['text',
+'number', 'money', 'date'], 'edit-task', 'task.holding(text)', 'task')`
+(`core/sql/008-fields.sql`), its holder giving a task's circle, so a
+field of another type, `ref`, is never defined on a task; task writes no fill command, guard or fold of
+its own. A task's page reads its fields, by `field.fields`, only once it has read
+the task as the viewer, so one who cannot read the task reads none of
+them.
+
 ## Powers
 
 | Power | Lanterne |
@@ -178,8 +195,9 @@ done task; a completion on the entry's day, keeping the first;
 a change of priority or due day, setting only what its entry carries, a due
 day of null clearing it; a body's save, setting `body` to the snapshot its entry carries; a
 comment's post, under the receipt its entry names, by its actor on its
-day, with the mentions it names, a reply reopening its root; and a
-resolve, setting the root resolved on the entry's day or reopening it.
+day, with the mentions it names, a reply reopening its root;
+and a resolve, setting the root resolved on the entry's day or reopening it.
+A custom field's fill is core field's, and folds by its fold.
 
 Its evolve (`core/ts/shared/models/evolve.ts`) makes a task from its
 create, in the status its entry names, on the entry's day, its title as
@@ -213,7 +231,11 @@ predicted by its evolve (`intended`, [immediate
 intent](../../core/ui/index.md#immediate-intent)) until the write's answer
 reads the task again; refused, the task returns as read. Its status,
 priority and due day each changed in the popover of its property (a status
-of done is the completion);
+of done is the completion), and each custom field defined on its
+tasks in its circle a property under them, drawn and edited by core
+field's engine, filled by field's `field:value:fill`; one who holds
+`arrange-features` over its circle defines another below them
+(`Define`, core field's form);
 its assignee and project are set in its Details, and its main area
 opens on its body in core body's editor over the live session, read-only
 for one who may read the task and not discuss it. Under it, past a
@@ -291,6 +313,13 @@ Yusuf's Inbox until he answers.
   body and threads untouched; one done already keeps its first day, as
   evolve keeps it; a move, a change, a body's save and a comment are
   predicted by none.
+- `_e2e/custom-fields.test.ts` (`cella test e2e custom-fields`): Yusuf, who
+  arranges Web, defines an estimate, a number, on its tasks, and one of
+  a type not core's is refused; Léa fills it on a task of Web's, and
+  its page shows it; a value not a number, and a fill of a field not
+  defined in the task's circle, are refused; Hugo defines a print
+  budget on Brand's tasks and Sofia fills it on one; Inès, who reads no
+  task of Brand's, reads neither that task nor its fields.
 - In Chromium, Firefox and WebKit (`_e2e/completed.test.ts`, the
   shell's): Thomas presses Complete on his task while its post is held
   back, and it reads done at once, completed on the coop's day the page

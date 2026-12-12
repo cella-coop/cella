@@ -1,3 +1,4 @@
+import type { Defined } from '@cella/org-field/models'
 import type { Canon, Comment } from '@cella/org-body/models'
 import { status } from './status.ts'
 
@@ -62,6 +63,9 @@ export interface Page extends Task {
   comments: Comment[]
   discuss: boolean
   reactions: boolean
+  // Its custom fields, each with its value, read behind its own read by
+  // its slice's item, none where a page is read alone.
+  fields?: Defined[]
 }
 
 // An editor's save of a task's body: the merged snapshot as its browser
@@ -93,3 +97,4 @@ export interface Changed {
   priority?: Priority
   due?: string | null
 }
+

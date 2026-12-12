@@ -1,5 +1,6 @@
 import type { Tone } from '@cella/org-ui'
 import type { Device } from '@cella/org-person/models'
+import { attachments, ref, type Attachment } from '@cella/org-blob/models'
 import { status } from './status.ts'
 
 export type Status = (typeof status.states)[number]['value']
@@ -124,10 +125,24 @@ export interface Membership {
   first: First | null
   links: number
   devices: Device[]
-  // Whether the page is the reader's own, where they may withdraw, and
-  // once they have left erase their data.
+  // Their records on file, core's attachments on their member record,
+  // read behind the member's own read.
+  attachments?: Attachment[]
+  // Whether the page is the reader's own, where they may withdraw and
+  // file a record, and once they have left erase their data.
   own: boolean
 }
+
+// A member's attachments socket: their records, `members/<address>`, take
+// attachments of class profile about them, which a member files on their
+// own by file-record, every person's right, which reaches only a record of
+// one's own (architecture.md, "Attachments"). `core/sql/018-attach.sql`
+// plugs it.
+export const socket = attachments('members', 'file-record', 'profile')
+
+// A member's record as a Ref names it, which their records on file are
+// tied to: `members/<address>`.
+export const memberRef = (address: string) => ref(socket, address)
 
 // An application, an employee asking to join by their own right: the
 // applicant, who is the actor.

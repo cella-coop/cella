@@ -1,14 +1,17 @@
 // The graft's writes, reads and slice, which the shell mounts: a claim
 // carrying its receipt, replacing the expense feat's, and on an
-// expense's page its receipts and another attached.
+// expense's page its receipts and another attached; and a receipt opened
+// to whoever approves or reimburses expenses.
 import { action, type Slice } from '@cella/org-db'
 import { forms as expense } from '@cella/org-expense/api'
 import { forms as file } from '@cella/org-file/api'
 import { attach, capture } from '../handlers/index.ts'
 import { counts, receipted, receipts } from '../drivers/receipt.ts'
+import { opens } from '../drivers/opens.ts'
 
 export { attach, capture } from '../handlers/index.ts'
 export { counts, receipts } from '../drivers/receipt.ts'
+export { opens } from '../drivers/opens.ts'
 
 export const slice: Slice = {
   name: 'expense-file',
@@ -32,5 +35,6 @@ export const slice: Slice = {
         ),
       },
     },
+    files: { allows: opens },
   },
 }

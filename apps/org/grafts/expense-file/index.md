@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-07
+updated = 2026-12-11
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -50,6 +50,21 @@ guard on both commands with the columns its rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance expense-file`)
 holds its `WHEN`s equal to its rules compiled, and refusing and allowing
 as `decide` does over generated states.
+
+## Who opens a receipt
+
+Beyond the person it concerns and who uploaded it, a receipt opens to
+whoever approves or reimburses expenses, the powers over what it records
+(`sql/003-opens.sql`): `expense_file.opens(id, actor)` reads
+`circle_person.may` on the verdict date, and each power is also
+registered as one that reads the class `expense-receipt`
+(`cella.reading`), so the file feat's row-level policy lets its holder
+see the receipt before `opens` opens it. In the shell it extends the
+files collection with `allows`: the shell serves a file's bytes where
+the file feat's guard or this one opens them. `ts/_tests/opens.test.ts`
+(`cella test slice expense-file`): a power over expenses opens receipts
+and only receipts, one to hire none, and no seat nothing. In Lanterne,
+Julien, as finance, opens Sofia's receipt; Thomas does not.
 
 ## Folds
 

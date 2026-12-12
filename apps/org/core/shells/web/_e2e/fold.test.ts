@@ -45,14 +45,14 @@ import { rebill } from '@cella/org-graft-expense-project/api'
 import { add as milestone, archive, budget, complete as reach, create as createProject, icon as projectIcon, postComment as discussProject, reactToComment as reactOnProject, resolveComment as settleProject, saveBody as saveBrief } from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
 import { change as setTask, complete, create as createTask, move, post as postComment, react, resolve, save as saveBody } from '@cella/org-task/api'
+import { define as defineField, fill } from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hire } from '@cella/org-employment/api'
-import { attach as contract } from '@cella/org-graft-employment-file/api'
 import { saveBody as fileBody, upload } from '@cella/org-file/api'
-import { attach as record } from '@cella/org-graft-file-membership/api'
+import { attach } from '@cella/org-blob/api'
 import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import { read } from '@cella/org-graft-document-membership/api'
@@ -228,8 +228,8 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await correct({ entry, minutes: 60 }, as(thomas)))
   settled(await book({ member: sofia, day: '2026-10-23', minutes: 120, billable: true, project }, as(sofia)))
   settled(await upload({ class: 'none', subject: null, ...pdf('reglement interieur v3') }, as(thomas)))
-  settled(await record({ member: camille, file: { class: 'profile', subject: camille, ...pdf('rib') } }, as(camille)))
-  settled(await contract({ worker: ines, file: { class: 'payroll', subject: ines, ...pdf('avenant 1') } }, as(camille)))
+  settled(await attach({ record: `members/${camille}`, file: pdf('rib') }, as(camille)))
+  settled(await attach({ record: `workers/${ines}`, file: pdf('avenant 1') }, as(camille)))
   settled(await archive({ project: 'clairval-site' }, as(camille)))
   motions.set('project', project)
 })
@@ -376,6 +376,11 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   assert.match(layout, /Members: returns.distributions/)
   settled(await arrange({ circle: 'ag', features: layout.replace(', contact.contacts;', ';').replace('Members: ', 'Members: contact.contacts, ') }, as(camille)))
   settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
+  // The manager, arranging the root, defines a custom field on its tasks,
+  // core field's, and fills it on one.
+  const { task: labels } = settled(await createTask({ title: 'Count the labels', priority: 'normal' }, as(camille))) as { task: string }
+  const { field } = settled(await defineField({ circle: 'ag', kind: 'tasks', name: 'Labels', type: 'number' }, as(camille))) as { field: string }
+  settled(await fill({ record: `tasks/${labels}`, field, value: 1200 }, as(camille)))
   settled(await adoptVersion({ document: (motions.get('handbook') ?? '').split('@')[0], version: motions.get('handbook') ?? '', base: null, motion: motions.get('assembly') ?? '' }, as(camille)))
   await closed('finance')
   settled(await spread({ member: ines, instalments: 10 }, as(ines)))

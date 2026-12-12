@@ -67,6 +67,7 @@ apps/org/                      one coop's app
       person/                1
       policy/                1
       blob/                  3  bytes once, attachments on every record
+      field/                 3  the field store and engine: custom fields on every record
     grafts/                    its own grafts
       circle-person/         1  tenures
       circle-policy/         1
@@ -77,7 +78,6 @@ apps/org/                      one coop's app
     notary/                  2  the cella Postgres extension: checks and signs every write
     shells/                  2  every transport, built per coop: analytics, cli,
                                 docs, graphql, mcp, rest, web
-    fields/                  3  the field store and engine: custom fields on every record
     import/                  2  the import engine: parse, map, preview, dedupe, undo
     jurisdictions/           2  the jurisdiction record, currencies, rounding modes
     editor/                  3  the block editor, and its embed socket
@@ -135,7 +135,7 @@ landing its row:
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `circle`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
+| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics` | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/{ts,sql}` | `apps/org/grafts/<graft>/`, as a feat's |
@@ -1276,23 +1276,84 @@ export const plugin: Plugin = {
 
 ### Attachments
 
-Core's `blob` feat stores bytes once, with previews, quotas and
-scanning, and gives every record an attachments socket, as core gives
-every record fields. A file is the Drive's, office's feat: a record with
-a name, a folder and sharing, pointing at a blob. File plugs "Save to
-Drive" and "Attach from Drive" into the attachments socket.
+Core's `blob` feat stores bytes once, and gives every record an
+attachments socket, as core gives every record fields
+([blob](../../apps/org/core/feats/blob/index.md)). A blob holds an
+upload's name, type, size and bytes, of a retention class and about a
+subject, in a table split by class so erasure finds it; previews,
+quotas and scanning are later. A file is the Drive's, office's feat: a
+record pointing at a blob, with a folder and sharing to come. File
+plugs "Save to Drive" and "Attach from Drive" into the attachments
+socket.
+
+An attachment ties a blob to any record by its Ref. A feat whose
+records take attachments declares an attachments socket in its models,
+`attachments(kind, power, class)`: the kind its records are named by,
+which of its own powers covers attaching to them, and the retention
+class its attachments ride on; its SQL plugs the same socket by
+`blob.lets_attach`, with a function of its own finding a record's
+owning circle and the person it concerns. Blob's own command,
+`blob:attachment:attach`, attaches, and is allowed to whoever holds
+that power in the host record's circle, the circle the record's Ref
+resolves to: its label declares the check `host`, and circle-person's
+guard on every socket's command judges the power the host names over
+that circle, as `empowered` judges a command's own, a power held as a
+right reaching only a record of the actor's own
+([sockets](../../apps/org/core/notary/index.md#sockets)). The host
+writes no attach command, guard or fold of its own. Employment's socket
+names `hire-worker`, so whoever hires keeps a worker's employment
+records, of class payroll; membership's names `file-record`, every
+person's right over their own record, so a member files their own
+records, of class profile. Detaching is not built. Attachments are
+read behind the record's own read, as a Ref is: a function that runs as
+its owner serves them only after the record's collection has read the
+record as the viewer, so one rule decides both, with no read power of
+their own.
+
+- *enforced* (`feat-check`): **No graft only links a record to a
+  file.** A graft joining `file` whose every op attaches and whose SQL
+  makes no function but its guards and folds is refused: a record's
+  files are its attachments.
+- *enforced* (`feat-check`): **An attachments socket names one of its
+  own feat's powers**, and its SQL plugs the same socket: a socket
+  naming another feat's power, or none, or one its SQL does not plug,
+  and a plug its models declare as no socket, are refused
+  (`tools/attachments.mjs`).
 
 ### Custom fields
 
 A field socket is a socket too: a record accepts extra fields of core's
-types, text, number, money, date and Ref. Core's field engine renders
-every field the same way, in forms, list columns, filters, sorts and
-analytics.
+types, text, number, money, date and Ref. Core's `field` feat is the
+field store and the field engine
+([field](../../apps/org/core/feats/field/index.md)). A feat whose
+records want custom fields declares a field socket in its models,
+`fields(kind, types, power)`, the kind its records are named by, the
+types they accept, and which of its own powers covers setting a value on
+them; task's is the first, naming `edit-task`. Defining a field is a
+core admin power: whoever holds `arrange-features` over a circle defines
+a field on a kind of its records, core's command `field:field:define`.
+Field's own command, `field:value:fill`, sets and clears a value, and is
+allowed to whoever holds the socket's power in the host record's circle,
+the circle the record's Ref resolves to; the host writes no fill
+command, guard or fold of its own. Fields
+and their values are read behind the record's own read, as attachments
+are: a function that runs as its owner serves them only once the
+record's own read has found it as the viewer, so one rule decides both.
+
+Core's field engine draws every field the same way: on a record's page,
+each a property under the record's own, drawn and edited by its type.
+List columns, filters, sorts and analytics over custom fields are
+*accepted*, not yet built.
 
 | | |
 |---|---|
 | User-defined | Made by people, kept in core's field store. |
-| Field plug | Values a slice keeps in its own schema, keyed by the record's Ref. |
+| Field plug | Values a slice keeps in its own schema, keyed by the record's Ref; *accepted*, none yet. |
+
+- *enforced* (`feat-check`): **A field socket names only core's field
+  types**, as a list of words: a socket naming another type, or its
+  types other than as words, is refused, and **names one of its own
+  feat's powers**, one its SQL registers, as an attachments socket does.
 
 ## Grafts
 
@@ -2037,7 +2098,7 @@ stay as they are. Grouped, with where each stands:
 | 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
-| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); not yet: any plugin, the generated barrels, custom fields, attachments and posting ([plugins](#plugins)) |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
 | 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
@@ -3053,9 +3114,9 @@ motion. Custom feats are how cella is extended.
 
 | SQL in | may reference |
 |---|---|
-| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
-| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
-| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a node's core | `cella.*`; the notary's `vault.*`; the catalog; a core feat's own schema, named for it (`analytics`, `blob`, `field`, `policy`, `circle`, `person`); a core graft's own, named for it (`circle_policy`, `circle_person`), and those of the core feats it joins |
+| a feat's schema | its own schema; the schemas of the feats it nests in; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; core's fields, `field.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
+| a graft's schema | its own schema; the schemas of the feats it joins and of the feats they nest in; the schemas of its lower-order grafts, found by name; `cella.*`; core's circles, `circle.*`; core's people, `person.*`; core's blobs, `blob.*`; core's fields, `field.*`; the policy register but its wording; core's grafts, `circle_policy.*`; the catalog |
 
 Every record names its **owning circle**: each table of a feat or a graft
 has a `circle` column, text, never null, a foreign key into core's
@@ -4782,7 +4843,7 @@ configuration and not built
 ([the roll](../../apps/org/feats/motion/index.md#the-roll)).
 
 No action is allowed by omission: every action declares the power it
-needs. The one that cannot is the log's first entry, the founding
+needs. One that cannot is the log's first entry, the founding
 (`membership-motion:scope:found`), which founds the coop once,
 before any mandate is adopted: it declares the check `first` instead,
 backed by `membership-motion`'s guard registered on it in
@@ -4790,7 +4851,11 @@ backed by `membership-motion`'s guard registered on it in
 and the one its policies take, and the state it writes is a root that
 can decide, one assembly deciding by a procedure a policy in force
 there makes, with its signer seated there with a vote
-([the first entry](trust.md#one-server)). A stance is no check: it
+([the first entry](trust.md#one-server)). A socket's command, as
+blob's `blob:attachment:attach`, declares the check `host`: the power
+it needs is the one the record's own feat names as it plugs the socket,
+which circle-person's guard on every socket's command judges over the
+record's circle ([attachments](#attachments)). A stance is no check: it
 needs the power its procedure gives the seats on the roll, and `cella
 check feats` refuses `check: 'roll'`. What is the actor's own is no
 check: it needs the power their right grants, and `cella check feats`
@@ -4807,7 +4872,8 @@ power by a row in `motion.stance_power`.
 
 `cella check feats` refuses, each with a negative test in
 `tools/_tests/powers.test.mjs`: an action that names neither a power
-nor `first`, or `first` with no guard on it; a power no SQL registers;
+nor a check, `first` with no guard on it, or `host` on a command no
+core feat offers a socket for; a power no SQL registers;
 a label and its SQL that name a different power or amount; and a power
 that no mandate, collective mandate or right grants among the policies
 a fixture's coop adopts by its closed motions, Lanterne's, but `vote`,

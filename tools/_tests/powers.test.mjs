@@ -166,6 +166,12 @@ test('a declared check is backed by SQL: a guard on the op', () => {
   assert.deepEqual(covered([first], { guards: [{ op: 'person:person:first', owner: 'person' }], cites: [] }), [])
 })
 
+test('a socket\'s command checks host, backed by the socket a core feat offers for it', () => {
+  const attach = op('blob:attachment:attach', null, null, 'host')
+  assert.match(covered([attach], { guards: [], cites: [] })[0], /blob:attachment:attach checks host, but no core feat offers a socket whose command it is/)
+  assert.deepEqual(covered([attach], { guards: [], cites: [], sockets: [{ socket: 'attachments', op: 'blob:attachment:attach', owner: 'blob' }] }), [])
+})
+
 test('a stance is no check: check roll is refused, with a guard on the op or without one, and a stance names vote', () => {
   const roll = covered([op('motion:motion:vote', null, null, 'roll')], { guards: [{ op: 'motion:motion:vote', owner: 'membership-motion' }], cites: [] })
   assert.match(roll[0], /motion:motion:vote checks roll, which is no check: a stance needs the power its procedure gives the seats on the roll, so name it, vote, and list it in motion.stance_power/)

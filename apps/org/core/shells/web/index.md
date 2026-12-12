@@ -241,6 +241,13 @@ list 976,901, the record 1,171,092 and settings 976,451, and each
 route's `js` rose by 6,000 bytes, to 973,000, 976,000, 979,000,
 1,174,000 and 978,000.
 
+On 13 Dec 2026 returns' evolve, by which its distribution's page
+predicts Approve and Distribute, joined every route's script with its
+app, 5,492 bytes on each, the record's too: the sign-in measured
+976,742 bytes, home 979,951, the list 982,393, the record 1,176,584 and
+settings 981,943, and each route's `js` rose by 6,000 bytes, to
+979,000, 982,000, 985,000, 1,180,000 and 984,000.
+
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its
 document held back 500 ms past its `ready` budget, as a slower read on

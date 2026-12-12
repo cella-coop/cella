@@ -16,6 +16,8 @@
 // log folded by them and replayed by this evolve equal, row for row, as
 // every e2e scenario folded holds its log (`_e2e/fold.ts`).
 
+import type { Detail } from './distribution.ts'
+
 // An entry of the log, as evolve reads it.
 export interface Entry {
   n: number
@@ -394,4 +396,38 @@ export function replay(entries: Iterable<Entry>, base: string): Evolved {
     }
   }
   return state
+}
+
+// What a write of a distribution's page would leave it, as the page shows
+// at once while the write is under way (immediate intent): the entry its
+// command would log for the distribution, by `actor` on `day`, read as
+// `event` reads it and applied to the split shown by `evolve`, the same
+// evolve replay equality holds equal to the folds: Approve, the split
+// approved that day; Distribute, distributed that day; its stage reads
+// them as the page does. Its figures, shares and basis stay the page's,
+// and the parts an approval makes, which its entry carries and the page
+// does not show, are left out. Null for a write that makes no event of
+// the split, a draft, a body's save or a terms' adoption, which no page
+// of this feat posts, and for a write evolve refuses from the split
+// shown, an approval of one distributed or approved on another day or a
+// distribution of one not approved or distributed already, whose refusal
+// the write's answer brings. The server's guard still decides whether
+// the write may be made.
+export function intended<T extends Detail>(action: string, s: T, by: { actor: string; day: string }): T | null {
+  if (action !== 'approve' && action !== 'distribute') {
+    return null
+  }
+  const shown = empty()
+  shown.distributions.set(s.id, { id: s.id, year: s.year, currency: s.currency, surplus: s.surplus, approved: s.approved, distributed: s.distributed })
+  let next: Yearly | undefined
+  try {
+    const e = event({ n: 0, op: `returns:distribution:${action}`, actor: by.actor, date: by.day, payload: { distribution: s.id } }, s.currency)!
+    next = evolve(shown, e).distributions.get(s.id)
+  } catch {
+    return null
+  }
+  if (!next) {
+    return null
+  }
+  return { ...s, approved: next.approved, distributed: next.distributed }
 }

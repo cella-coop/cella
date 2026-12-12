@@ -1743,7 +1743,7 @@ the chain is done, it is sent at once and the reason kept for it goes
 (`ts/_tests/record.test.ts`). The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's and document's until its slice's evolve runs in the browser, posts its
+but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's and returns' until its slice's evolve runs in the browser, posts its
 forms as before, and the guard decides on the server either way.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of

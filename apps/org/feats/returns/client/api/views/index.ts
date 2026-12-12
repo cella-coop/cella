@@ -3,6 +3,7 @@ import { Body } from '@cella/org-body/app'
 import { stage, stageTone, type Detail, type Distribution } from '../../../shared/models/distribution.ts'
 import { divides, termsTone, type Terms } from '../../../shared/models/terms.ts'
 import type { Sheet, Statement } from '../../../shared/models/statement.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Shares = lazy(() => import('../../components/Shares.svelte'))
@@ -18,7 +19,8 @@ type Divided = Omit<Terms, 'basis'> & { basis: string; state: string }
 // The feat's client side: each year's distribution, opening on its split,
 // the statutes' terms for the work share, opening on their clauses, and
 // each worker's statement of their part, opening on it basis by basis;
-// each page's notes at the foot of its panels.
+// each page's notes at the foot of its panels; a distribution's approval
+// and payment show at once, by its evolve.
 export const app: App = {
   name: 'returns',
   collections: {
@@ -62,6 +64,9 @@ export const app: App = {
         layout: 'panels',
         body: Body,
         blocks: [Shares],
+        // Approve and Distribute, its extenders' forms over its writes, show
+        // their result at once, by its own evolve.
+        intends: intended,
       },
     },
     bases: {

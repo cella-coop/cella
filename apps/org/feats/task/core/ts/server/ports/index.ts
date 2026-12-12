@@ -1,28 +1,32 @@
 import type { Db } from '@cella/org-db'
 import type { Post } from '../../shared/models/comment.ts'
-import type { Change, Create, Created, Move } from '../../shared/models/task.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What task's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/tasks.ts` and `drivers/pg/threads.ts`,
 // implements them.
 
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
 export interface Tasks {
-  // Creates a task on the verdict date, numbered by the server, in its
-  // table's default circle, and returns its id, the circle it was made
-  // in and its day.
-  create(input: Create): Promise<Created>
-  // Moves a task to a status short of done, reopening a done one, and
-  // returns its owning circle; null where there is no such task.
-  move(input: Move): Promise<string | null>
-  // Sets the priority or the due day, whichever the input names, a due
-  // day of null clearing it, and returns its owning circle; null where
-  // there is no such task.
-  change(input: Change): Promise<string | null>
-  // Sets a task done on the verdict date, keeping its first day, and
-  // returns that day and its owning circle, or null where there is no
-  // such task.
-  complete(task: string): Promise<{ completed: string; circle: string } | null>
+  // Reserves a new task's number and names its circle, the assembly's,
+  // with who writes and the verdict date.
+  claim(): Promise<{ task: string; circle: string; by: By }>
+  // Reads a task as evolve holds it, its title left uncommitted, and its
+  // owning circle, with who writes and the verdict date; the task null
+  // where there is none.
+  load(task: string): Promise<{ task: Evolved | null; circle: string | null; by: By }>
+  // Writes the task evolve left: a creation, `from` null, inserted in
+  // `circle` with its title; a move, a completion or a change only where
+  // the task is still in the status `from` was loaded in, its status and
+  // completion day as `next` holds them, its priority and due day only
+  // where `next` changed them from `from`. False where it changed no row.
+  append(next: Evolved, from: Evolved | null, made?: { circle: string; title: string }): Promise<boolean>
   // Locks a task's row and returns the hash of its saved body, empty for
   // none.
   lock(task: string): Promise<string>

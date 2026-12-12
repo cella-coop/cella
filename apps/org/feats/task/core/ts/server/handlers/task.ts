@@ -1,24 +1,46 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
+import { event, evolve } from '../../shared/models/evolve.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
-import type { OpenTasks } from '../ports/index.ts'
+import type { By, OpenTasks, Tasks } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Each handler reaches the database only through the Tasks port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
+// Each creation, move, completion and change is a load, an evolve and an
+// append (architecture.md, "Handlers"); task's rules judge only its
+// comments, so nothing is decided between the two, and the guards still
+// judge the write as the notary settles it, the authority.
 
-// Creates a task on the verdict date, numbered by the server, in its
-// table's default circle. A graft that files a new task under something
-// of its own, as a project, runs this in its own write. The payload
-// names the circle the task was made in, as the insert wrote it, which
-// the guards read.
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date.
+const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+  event({ n: 0, op, actor: by.actor, date: by.today, payload })!
+
+// The title stands as a commitment the notary makes as it settles;
+// evolve reads only that it is there.
+const pending = { $commit: '' }
+
+// Creates a task on the verdict date, numbered by the server, in the
+// assembly's circle: its number reserved, evolved from none, then
+// inserted. A graft that files a new task under something of its own,
+// as a project, runs this in its own write. The payload names the circle
+// the task was made in, which the guards read.
 export const creating = (input: Create, open: OpenTasks): Write<Created> => ({
   op: 'task:task:create' satisfies Action,
   request: input,
-  state: (tx) => open(tx).create(input),
+  state: async (tx) => {
+    const op = 'task:task:create'
+    const port = open(tx)
+    const { task, circle, by } = await port.claim()
+    const named = { task, title: pending, priority: input.priority ?? 'normal', due: input.due || null, status: input.status ?? 'next' }
+    const next = evolve(null, happened(op, named, by))
+    await port.append(next, null, { circle, title: input.title })
+    return { task, circle, created: next.created }
+  },
   // The task as it was made, which its fold writes. The title may name a
   // person, so the log keeps its commitment and the vault the title.
   payload: (v) => ({
@@ -34,19 +56,36 @@ export async function create(input: Create, deps: Deps, open: OpenTasks): Out<'t
   return write(deps, creating(input, open))
 }
 
+// Loads the task the command names, evolves it by the command's event,
+// and appends what evolve left only where the task is still in the
+// status it was loaded in, its version. It returns what evolve left and
+// the task's owning circle, read from it, which the guards read.
+const evolving = async (port: Tasks, op: Action, payload: { task: string } & Record<string, unknown>) => {
+  const { task: s, circle, by } = await port.load(payload.task)
+  if (!s || !circle) {
+    throw refusal(`no task ${payload.task}`)
+  }
+  const next = evolve(s, happened(op, payload, by))
+  if (!(await port.append(next, s))) {
+    throw refusal(`${s.id} moved on since it was read`)
+  }
+  return { next, circle }
+}
+
 // Sets the status register, short of done: moving a done task back
-// reopens it. The payload names the task's circle, read from it, which
-// the guards read.
+// reopens it, and a move to done is refused before evolve, a
+// completion's to make. The payload names the task's circle, which the
+// guards read.
 export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:task:move', Moved> {
   return write(deps, {
     op: 'task:task:move' satisfies Action,
     request: input,
     state: async (tx) => {
-      const circle = await open(tx).move(input)
-      if (!circle) {
-        throw refusal(`no task ${input.task}`)
+      if ((input.status as string) === 'done') {
+        throw refusal(`${input.task} is made done by its completion, never a move`)
       }
-      return { task: input.task, circle, status: input.status, completed: null }
+      const { next, circle } = await evolving(open(tx), 'task:task:move', { task: input.task, status: input.status })
+      return { task: next.id, circle, status: input.status, completed: null }
     },
     payload: (v) => ({ ...v }),
   })
@@ -54,42 +93,36 @@ export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:
 
 // Sets the priority or the due day, whichever the input names; a due day
 // of null clears it. The entry carries what it changed, which its fold
-// sets, and names the task's circle, read from it, which the guards read.
+// sets, and names the task's circle, which the guards read.
 export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'task:task:set', Changed> {
   return write(deps, {
     op: 'task:task:set' satisfies Action,
     request: input,
     state: async (tx) => {
-      const circle = await open(tx).change(input)
-      if (!circle) {
-        throw refusal(`no task ${input.task}`)
-      }
-      const changed: Changed = { task: input.task, circle }
+      const named: { task: string; priority?: Change['priority']; due?: Change['due'] } = { task: input.task }
       if (input.priority !== undefined) {
-        changed.priority = input.priority
+        named.priority = input.priority
       }
       if (input.due !== undefined) {
-        changed.due = input.due
+        named.due = input.due
       }
-      return changed
+      const { circle } = await evolving(open(tx), 'task:task:set', named)
+      return { ...named, circle }
     },
     payload: (v) => ({ ...v }),
   })
 }
 
 // Sets the status done on the verdict date; completing a done task keeps
-// its first day. The payload names the task's circle, read from it,
-// which the guards read.
+// its first day. The payload names the task's circle, which the guards
+// read.
 export async function complete(input: Complete, deps: Deps, open: OpenTasks): Out<'task:task:complete', Moved> {
   return write(deps, {
     op: 'task:task:complete' satisfies Action,
     request: input,
     state: async (tx) => {
-      const done = await open(tx).complete(input.task)
-      if (!done) {
-        throw refusal(`no task ${input.task}`)
-      }
-      return { task: input.task, circle: done.circle, status: 'done' as const, completed: done.completed }
+      const { next, circle } = await evolving(open(tx), 'task:task:complete', { task: input.task })
+      return { task: next.id, circle, status: 'done' as const, completed: next.completed }
     },
     payload: (v) => ({ ...v }),
   })

@@ -199,7 +199,7 @@ pub enum Command {
         #[command(subcommand)]
         only: Option<Test>,
 
-        /// Run only the e2e scenarios the diff from this revision reaches, the other parts whole
+        /// Run only the suites the diff from this revision reaches: the slice tests sharing a feat with a slice it touches, the e2e scenarios it reaches, and the other parts where it touches what they read
         #[arg(long, value_name = "REV")]
         since: Option<String>,
     },

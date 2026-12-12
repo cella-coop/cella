@@ -12,7 +12,7 @@ use crate::db::{self, Dev};
 use crate::fold;
 use crate::overlap;
 use crate::pruned;
-use crate::reach;
+use crate::reach::{self, Part};
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, last_line, quiet};
 use crate::shell;
@@ -43,12 +43,29 @@ impl Worker {
 pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) -> Result {
     match only {
         None => {
-            rust(repo, steps, "guards", "cella-guards")?;
-            rust(repo, steps, "cli", "cella-cli")?;
-            notary(repo, steps)?;
-            tools(repo, steps)?;
-            pruned::serve(repo, steps)?;
-            slices(repo, steps, None, None)?;
+            let chosen = since.map(|rev| selected(repo, rev)).transpose()?;
+            let runs = |part| chosen.as_ref().is_none_or(|c| c.parts.contains_key(&part));
+            if runs(Part::Guards) {
+                rust(repo, steps, "guards", "cella-guards")?;
+            }
+            if runs(Part::Cli) {
+                rust(repo, steps, "cli", "cella-cli")?;
+            }
+            if runs(Part::Notary) {
+                notary(repo, steps)?;
+            }
+            if runs(Part::Tools) {
+                tools(repo, steps)?;
+            }
+            if runs(Part::Pruned) {
+                pruned::serve(repo, steps)?;
+            }
+            let tree = chosen.as_ref().map(|_| trees(repo));
+            let reached = chosen
+                .as_ref()
+                .zip(tree.as_ref())
+                .map(|(c, t)| (&c.slices, t));
+            slices(repo, steps, None, None, reached)?;
             e2e(repo, steps, None, None, since, false)
         }
         Some(Test::Guards) => rust(repo, steps, "guards", "cella-guards"),
@@ -56,8 +73,10 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
         Some(Test::Notary) => notary(repo, steps),
         Some(Test::Tools) => tools(repo, steps),
         Some(Test::Pruned) => pruned::serve(repo, steps),
-        Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None),
-        Some(Test::Conformance { name }) => slices(repo, steps, name.as_deref(), Some(CONFORMANCE)),
+        Some(Test::Slice { name }) => slices(repo, steps, name.as_deref(), None, None),
+        Some(Test::Conformance { name }) => {
+            slices(repo, steps, name.as_deref(), Some(CONFORMANCE), None)
+        }
         Some(Test::E2e {
             name,
             jobs,
@@ -285,7 +304,15 @@ const CONFORMANCE: &str = "conformance";
 /// reads each view as `cella_analytics`, or fails.
 /// Given `file`, only the test file of that name each holds runs, and only
 /// the slices holding one: `conformance`, as `cella test conformance` runs.
-fn slices(repo: &Repo, steps: &Steps, only: Option<&str>, file: Option<&str>) -> Result {
+/// Given the slices a diff touches, only the slices sharing a feat with one
+/// of them, each printed with why it runs or is left out ([`reach`]).
+fn slices(
+    repo: &Repo,
+    steps: &Steps,
+    only: Option<&str>,
+    file: Option<&str>,
+    reached: Option<(&reach::Reach, &reach::Tree)>,
+) -> Result {
     let mut found: Vec<(String, PathBuf)> = tests(repo)?
         .into_iter()
         .filter_map(|(kind, f)| match kind {
@@ -318,6 +345,26 @@ fn slices(repo: &Repo, steps: &Steps, only: Option<&str>, file: Option<&str>) ->
             only.unwrap_or("any slice"),
             names.join(", ")
         )));
+    }
+    let chosen: Vec<&str> = match reached {
+        None => chosen,
+        Some((touched, tree)) => chosen
+            .into_iter()
+            .filter(|n| match reach::slice_reached(n, touched, tree) {
+                Ok(why) => {
+                    println!("{:<22} {why}", format!("reached slice/{n}"));
+                    true
+                }
+                Err(why) => {
+                    println!("{:<22} {why}", format!("left out slice/{n}"));
+                    false
+                }
+            })
+            .collect(),
+    };
+    if chosen.is_empty() {
+        println!("{:<22} the diff reaches no slice test", "slice");
+        return Ok(());
     }
     let dev = Dev::new(repo);
     dev.up()?;
@@ -471,6 +518,38 @@ fn e2e(
     }
     let cleaned = drop_templates(&dev, steps);
     ran.and(written).and(cleaned)
+}
+
+/// What the diff from `rev` reaches of `cella test` but its e2e: each part
+/// printed with why it runs or is left out, and the slices it touches
+/// ([`reach::select`]).
+fn selected(repo: &Repo, rev: &str) -> Result<reach::Selection> {
+    let files = reach::diff(&repo.root, rev)?;
+    let chosen = reach::select(&files);
+    for part in Part::ALL {
+        match chosen.parts.get(&part) {
+            Some(file) => println!("{:<22} {file} changed", format!("reached {}", part.name())),
+            None => println!(
+                "{:<22} the diff touches nothing it reads",
+                format!("left out {}", part.name())
+            ),
+        }
+    }
+    Ok(chosen)
+}
+
+/// The slices of every app, `apps/<app>/` holding a `feat.toml`, as one
+/// tree: what a slice test's slice is made of.
+fn trees(repo: &Repo) -> reach::Tree {
+    let apps = repo.root.join("apps");
+    let mut dirs: Vec<PathBuf> = fs::read_dir(&apps)
+        .map(|read| read.flatten().map(|e| e.path()).collect())
+        .unwrap_or_default();
+    dirs.sort();
+    dirs.iter()
+        .filter(|app| app.join("feat.toml").is_file())
+        .flat_map(|app| reach::tree(app))
+        .collect()
 }
 
 /// The scenarios of `chosen` the diff from `rev` reaches, each printed with

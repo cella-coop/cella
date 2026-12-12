@@ -3500,7 +3500,18 @@ file anywhere else fails `cella test`:
   the CLI, the notary, the fixtures, the tools, a file in `_e2e/` no
   scenario imports, a manifest, a lockfile or the flake. A markdown
   doc, the records, the research, the agents' settings, the site and the
-  diagrams reach none. The `fold` scenario is
+  diagrams reach none, and so do a tool only a check runs, the feat, SQL
+  and UI checks and the writes check, and a tools' test, since `cella
+  check` judges the tree by them and no scenario runs them. `cella test
+  --since <rev>` picks its other suites by the same diff: the slice
+  tests of each slice sharing a feat with one the diff touches, and all
+  of them where it touches a file outside a slice's package; the Rust
+  tests of the guards, the notary and the CLI, the tools' tests and the
+  pruned tree's where it touches what each reads, a check's tool and a
+  tools' test reaching the tools' tests alone. So a change in one feat
+  runs its slice tests and the scenarios reaching it, and nothing else;
+  without `--since` every suite runs, as the whole suite after merge
+  does. The `fold` scenario is
   Lanterne's year: from its seed it writes a year through the handlers,
   every action the tree declares at least once, an admission, a close
   carrying its effects and one refusing one, invoices, a payroll, a

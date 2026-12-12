@@ -313,7 +313,7 @@ test('Inès corrects the hours she booked too high from the entry\'s page, and t
   // Someone else may not correct her time, though they log their own.
   const other = await shell.act(`/timesheets/${booked.id}`, 'correct', { hours: '0' }, camille)
   assert.equal(other.state, 'refused')
-  assert.match(reason(other), /the actor may not correct another member's time: only their own/)
+  assert.match(reason(other), /an entry is corrected by its worker alone\. Sign in as the worker who logged it\./)
   const fixed = await shell.act(`/timesheets/${booked.id}`, 'correct', { hours: '0,5' }, ines)
   assert.equal(fixed.state, 'settled', reason(fixed))
   assert.equal(fixed.op, 'timesheet:entry:correct')

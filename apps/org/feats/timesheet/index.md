@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-10
+updated = 2026-12-13
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -51,13 +51,57 @@ closing a period of the books is, and every log and correction stays
 confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them. A correction of
 an entry not there is refused by its handler before its payload is
-built, in its guard's words: `no entry <id>`.
+built, in its guard's words: `no entry <id>`. Every other refusal before the
+append is said below.
+
+Each of timesheet's handlers loads, decides, evolves and appends, as
+expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+A log reserves the id its entry takes, names its circle, the one it
+names or the root's, and loads its member's month of its day in that
+circle; a correction loads the entry it names and its month; a
+submission and an approval load the month they name and, for a
+submission, its entries with time in them. Each reads the write's
+verdict date and its actor, reads the command as the domain event its
+entry will be, and evolves what it loaded by timesheet's own evolve.
+What evolve would refuse is refused before it, in the words of the
+trigger or the guard that refuses it: a log into an approved month,
+`the member's <month> in <circle> was approved on <day>: it takes no new
+entries`; a correction of no entry, `no entry <id>`, and of one in an
+approved month, `…: its entries stand`; a submission of an approved
+month, `the member's <month> in <circle> was approved on <day>`, as an
+approval of one is; and an approval of a month not there, `the member
+has no timesheet for <month> in <circle>`, or not submitted, `the
+member's <month> in <circle> is not submitted`. Timesheet's rules then
+judge what evolve leaves, before anything is written, in the rule's
+words after what it judged, `the entry on <day>: …`, `entry <id>: …` or
+`the member's <month> in <circle>: …`, so a week of entries names the
+day refused: an entry its worker's own and on a day that has come, a month
+submitted by its member with time in it, approved by someone other than
+its member once it is over, and an entry corrected by its worker. The
+guards and the triggers still judge every write as the notary settles
+it. A month's version is its approval day as loaded, none for a month
+open, submitted or not there, since approval is the one ordered write:
+the append reads it first, locking the month's row for an update where
+the write moves it and sharing it where it does not, as the entry's
+triggers read it, and changes nothing where it moved, refused as
+`<what> moved on since it was read`, so a log, a correction and a
+submission stay confluent with one another and none passes an approval
+made since its load. The append inserts the entry evolve added with
+the minutes the command names, its trigger making the member's month
+where none is there, brings the entry evolve corrected down to the
+minutes given, keeping it where it holds fewer, makes or keeps the
+first day of a month evolve submitted, and approves a month evolve
+approved, by its actor. An entry's minutes are personal, so evolve
+holds only that the log commits to them, and the append takes them
+beside it, as expense's takes a claim's label. A body's save stays a
+write of its own.
 
 The handlers reach the database only through one port, `Timesheets`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to log an entry, correct it,
-submit or approve its month, and lock and save its body. Its pg
+opened on the write's transaction: to claim a new entry's id and load
+its month, load an entry and its month, load a month with its entries
+with time in them, append what evolve left, and lock and save its body. Its pg
 driver, `core/ts/server/drivers/pg/timesheets.ts`, holds their SQL; the api
 binds each handler to it (`core/ts/server/api/writes.ts`), so `logging`,
 as `project-timesheet` calls it, and every write a graft or a test
@@ -137,8 +181,8 @@ SQL's: they are no guard.
 `timesheet` (`core/sql/`): `timesheet.entry`, `timesheet.period` and
 `timesheet.sheet`, each month's hours, billable hours, entries and state,
 summed over the entries of its circle, member and month.
-The app role may select and insert entries, update their minutes, and
-update periods; the guards role may select. A month's `entries` counts
+The app role may select and insert entries, draw an entry's id from
+its sequence, update their minutes, and update periods; the guards role may select. A month's `entries` counts
 those with time in them.
 
 Every record names its owning circle, `circle`, a foreign key into
@@ -184,9 +228,9 @@ entries and months its founding carried, a carried entry's minutes
 none, and every e2e scenario folded holds it equal to `timesheet.entry`
 and `timesheet.period`, row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-The folds stay the authority: no write runs it, and past the
-replay-equality checks it runs only in the browser, predicting what a
-form's write leaves (see [Shell](#shell)).
+Its handlers run it to make each log, correction, submission and
+approval they append, and the browser runs it to predict what a form's
+write leaves (see [Shell](#shell)); the folds stay the replay's engine.
 
 `core/ts/_tests/evolve.test.ts` (`cella test slice timesheet`) folds a
 fixture log by timesheet's folds and replays it by its evolve, and
@@ -200,6 +244,14 @@ member's `payroll` data takes their minutes and commitments.
 entry the replay misses, one it holds and the fold does not, a changed
 column, a changed month and a changed commitment, and none where the
 two agree.
+
+`core/ts/_tests/timesheet.test.ts` (`cella test slice timesheet`) holds
+that each handler writes the entries and months evolve leaves, which its
+entries replay to, row for row, a correction lowering alone; that a
+write over an entry or a month not there, over an approved month, or
+that the rules refuse is refused before the append; and that an append
+over a month another write approved since its load is refused, rolling
+that write back with it.
 
 `core/ts/_tests/intended.test.ts` (`cella test slice timesheet`):
 submitting and approving move the month an entry's page shows, and the

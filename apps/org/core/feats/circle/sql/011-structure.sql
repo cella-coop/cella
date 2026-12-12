@@ -23,8 +23,9 @@ RETURN cella.reader() IS NOT NULL AND EXISTS (
 );
 -- The roles the reader's own seats hold, on any day: the role of each
 -- tenure of theirs, and the participant role, which every seat holds,
--- where they hold any. It runs as its owner, as `inside` does, and says
--- nothing of anyone else's seats.
+-- where they hold any, each also as its seat's circle's role where it is
+-- a `*` role (`circle.circle_role`). It runs as its owner, as `inside`
+-- does, and says nothing of anyone else's seats.
 CREATE FUNCTION circle.held() RETURNS text[]
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
@@ -32,6 +33,10 @@ RETURN ARRAY(
   SELECT t.role FROM circle.tenure t WHERE t.holder = cella.reader()
   UNION
   SELECT 'participant' FROM circle.seat p WHERE p.member = cella.reader()
+  UNION
+  SELECT g.id FROM circle.seat p
+  JOIN circle.grantee g ON g.kind = 'circle_role' AND g.circle = p.circle AND (g.role = p.role OR g.role = 'participant')
+  WHERE p.member = cella.reader()
   ORDER BY 1
 );
 
@@ -107,7 +112,7 @@ GRANT EXECUTE ON FUNCTION circle.inside(), circle.held(), circle.own(), circle.p
 ALTER TABLE circle.grantee ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.grantee TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR id = ANY ((SELECT circle.own())::text[])
-    OR (kind = 'circle' AND (SELECT circle.published('circles'))) OR (kind = 'role' AND (SELECT circle.published('roles')))) WITH CHECK (true);
+    OR (kind = 'circle' AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.grantee FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.circle ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;

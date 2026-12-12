@@ -25,12 +25,16 @@ export async function seats(db: Db, by: { circle?: string; member?: string }): P
 
 // The mandates a member holds on the verdict date, as `circle_person.holds`
 // gives them: what `circle_person.may` grants them, before any limit is
-// spent, the participant's once for each circle they sit in.
+// spent, the participant's once for each circle they sit in, a circle's
+// copy of the default bundle by its role and its template's policy.
 export async function held(db: Db, member: string): Promise<Held[]> {
   const { rows } = await db.query<Omit<Held, 'sentence'>>(
-    `SELECT md.id || '@' || h.circle AS id, md.power, md.policy, cella.minor(md."limit") AS "limit", md.grantee AS role, h.circle, c.name AS "circleName"
+    `SELECT md.id || '@' || h.circle AS id, md.power, coalesce(md.policy, tm.policy) AS policy, cella.minor(md."limit") AS "limit",
+       coalesce(cg.role, md.grantee) AS role, h.circle, c.name AS "circleName"
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate
+     LEFT JOIN circle.mandate tm ON tm.id = md.template
+     LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind = 'circle_role'
      JOIN circle.circle c ON c.id = h.circle
      ORDER BY md.power, c.name, md.id`,
     [member],
@@ -43,8 +47,8 @@ export async function held(db: Db, member: string): Promise<Held[]> {
 // Every power a person holds on the verdict date and what through, as
 // `circle_person.may` and `circle_person.entitled` grant it: each mandate
 // `circle_person.holds` gives, in the circle of its seat, with the tenure
-// that holds its role there, none for the participant's, and its caps and
-// scope; and each right `circle_person.rights` gives, with its power and
+// that holds its role there, a circle's role's by the role it is, none
+// for the participant's, and its caps and scope; and each right `circle_person.rights` gives, with its power and
 // limit, which it reads as its owner and answers the reader for
 // themselves, or for anyone where they are a member: never by joining
 // `circle.right`, which a non-member reads no row of. A power held twice
@@ -58,7 +62,8 @@ export async function powers(db: Db, member: string): Promise<Power[]> {
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate
      JOIN circle.circle c ON c.id = h.circle
-     LEFT JOIN circle.tenure t ON t.holder = $1 AND t.role = md.grantee AND t.circle = h.circle
+     LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind = 'circle_role'
+     LEFT JOIN circle.tenure t ON t.holder = $1 AND t.role = coalesce(cg.role, md.grantee) AND t.circle = h.circle
        AND (t.since IS NULL OR t.since <= cella.verdict_date()) AND (t.until IS NULL OR t.until > cella.verdict_date())
      LEFT JOIN circle.role r ON r.id = t.role
      LEFT JOIN circle.circle sc ON sc.id = md.scope

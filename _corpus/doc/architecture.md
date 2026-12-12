@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-10
+updated = 2026-12-12
 +++
 
 # Architecture
@@ -5215,8 +5215,9 @@ circle's default mandate bundle is read from the same rows: the mandate
 policies of the assembly on the roles every circle has (`*`), whose
 members read their circle's records and whose roles act on them by
 `{scope: own}`, so a coop changes the template by adopting and ending
-such policies, and a circle created by motion holds the bundle in force
-that day, which its creation's entry names. Open books is one mandate
+such policies, and a circle created by motion holds its own copy of the
+bundle in force that day, which its creation's entry carries, so a
+later change of the template reaches only the circles created after it. Open books is one mandate
 policy of the assembly, `read` on the member role with no scope
 ([the default bundle](../../apps/org/core/feats/circle/index.md#the-default-bundle)),
 and one rule of the assembly marking its disclosure values,

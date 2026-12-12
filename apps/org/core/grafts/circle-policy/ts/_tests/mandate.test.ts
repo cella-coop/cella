@@ -76,7 +76,11 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     // is the one it is marked as.
     assert.equal(await flaw({ circle: 'operations', power: 'admit-member' }), null)
     assert.match((await flaw({ power: 'admit-member' })) ?? '', /names its grantee, a role, as {role: finance}, or a circle, as {circle: ag}/)
-    assert.match((await flaw({ role: 'finance', circle: 'operations', power: 'admit-member' })) ?? '', /one grantee, a role or a circle/)
+    // A role every circle has marked with a circle is that role as it is
+    // held there, one grantee; a role of one circle never is.
+    assert.equal(await flaw({ role: 'lead', circle: 'operations', power: 'manage-project', scope: 'operations' }), null)
+    assert.match((await flaw({ role: 'finance', circle: 'operations', power: 'admit-member' })) ?? '', /one grantee: a role and a circle mark a role every circle has, as held in that circle, and finance is one circle's/)
+    assert.match((await flaw({ role: 'lead', circle: 'web', power: 'manage-project' })) ?? '', /no circle web/)
     assert.match((await flaw({ circle: 'web', power: 'admit-member' })) ?? '', /no circle web/)
     assert.match((await flaw({ role: 'operations', power: 'admit-member' })) ?? '', /no role operations/)
     assert.match((await flaw({ circle: 'finance', power: 'admit-member' })) ?? '', /no circle finance/)
@@ -107,6 +111,18 @@ test('adopting a mandate policy copies its values into its mandate, and one repl
     const rule = await adopt('rule', 'Refused clients are named in the internal rules', 'm-2026-020', 3)
     assert.equal(await db.query('SELECT mandate AS m FROM circle_policy.mandate_from($1)', [rule]).then((r) => r.rows[0].m), null)
     assert.equal(await guard('grants', rule), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a mandate policy marking a role every circle has and a circle grants that role as it is held in the circle', async () => {
+  await staged()
+  try {
+    const policy = await adopt('mandate', 'The {role: lead} role of {circle: operations} holds {power: manage-project}, to run its {scope: operations} projects', 'm-2026-022', 1)
+    await db.query('SELECT circle_policy.mandate_from($1)', [policy])
+    assert.equal((await mandate(policy)).grantee, 'operations.lead')
+    assert.equal(await guard('grants', policy), null)
   } finally {
     await db.query('ROLLBACK')
   }

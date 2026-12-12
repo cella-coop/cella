@@ -8,20 +8,24 @@ type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Creates a circle, citing the motion that creates it: beside every other
-// and inside none, deciding by consent until a motion changes it. Its
-// entry names the default bundle in force on the verdict date, the
-// mandates on the roles every circle has, which its members and its roles
-// hold there from that day with no further motion.
+// and inside none, deciding by consent until a motion changes it. It
+// issues the circle its own copy of the default bundle in force on the
+// verdict date (`circle.furnish`), which its members and its roles hold
+// there from that day with no further motion, and its entry names the
+// bundle and carries each copy with the template it was copied from.
 export async function create(input: Create, deps: Deps): Out<'circle:circle:create', Created> {
   return write(deps, {
     op: 'circle:circle:create' satisfies Action,
     request: input,
     state: async (tx) => {
       await tx.query(`INSERT INTO circle.circle (id, name, purpose) VALUES ($1, $2, $3)`, [input.id, input.name, input.purpose])
-      const { rows } = await tx.query<{ bundle: string[] }>(`SELECT circle.bundle(cella.verdict_date()) AS bundle`)
-      return { circle: input.id, bundle: rows[0].bundle.map(Number) }
+      const { rows } = await tx.query<{ bundle: string[]; copies: { mandate: number; template: number }[] }>(
+        `SELECT circle.bundle(cella.verdict_date()) AS bundle, circle.furnish($1, cella.verdict_date()) AS copies`,
+        [input.id],
+      )
+      return { circle: input.id, bundle: rows[0].bundle.map(Number), copies: rows[0].copies }
     },
-    payload: (v) => ({ circle: v.circle, name: input.name, purpose: input.purpose, bundle: v.bundle, motion: input.motion }),
+    payload: (v) => ({ circle: v.circle, name: input.name, purpose: input.purpose, bundle: v.bundle, copies: v.copies, motion: input.motion }),
   })
 }
 

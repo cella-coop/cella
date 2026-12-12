@@ -41,6 +41,11 @@ before(async () => {
        ('manager', 'ag', 'approve-time', 'm-2026-001/2', '2026-01-01', NULL),
        ('finance', 'ag', 'approve-time', 'm-2026-001/3', '2026-01-01', 'web')`,
   )
+  // The lead's is the default bundle's template: each circle holds its
+  // own copy of it, on its lead, as one created that day does.
+  for (const id of ['coordination', 'brand', 'web', 'operations']) {
+    await db.query(`SELECT circle.furnish($1, '2026-01-01')`, [id])
+  }
   await db.query(
     `INSERT INTO circle.tenure (circle, holder, role, until) VALUES
        ('brand', $1, 'lead', NULL), ('ag', $2, 'manager', NULL), ('web', $1, 'lead', '2026-01-01'), ('operations', $3, 'finance', NULL)`,

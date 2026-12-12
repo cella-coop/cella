@@ -22,6 +22,14 @@ const amina = 'amina@why'
 const whyNot = async (actor: string, power: string, about: string, cents: number | null = null, day = '2026-10-24') =>
   (await db.query<{ w: string | null }>('SELECT circle_person.why_not($1, $2, $3, $4, $5) AS w', [actor, power, cents, about, day])).rows[0].w
 const id = async (policy: string) => (await db.query<{ id: string }>('SELECT id FROM circle.mandate WHERE policy = $1', [policy])).rows[0].id
+// A circle's copy of the template's mandate of the policy, on its role.
+const copy = async (circle: string, policy: string) =>
+  (
+    await db.query<{ id: string }>(
+      'SELECT m.id FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE g.circle = $1 AND m.template = (SELECT id FROM circle.mandate WHERE policy = $2)',
+      [circle, policy],
+    )
+  ).rows[0].id
 
 before(async () => {
   await db.connect()
@@ -47,6 +55,11 @@ before(async () => {
        ('treasurer', 'ag', 'close-books', 'why/5', NULL, '2026-01-01', '2026-06-30', NULL, NULL),
        ('treasurer', 'ag', 'issue-invoice', 'why/6', NULL, '2026-12-01', NULL, NULL, NULL)`,
   )
+  // The steward's is the default bundle's template: each circle holds its
+  // own copy of it, on its steward, as one created that day does.
+  for (const c of ['brand', 'web', 'operations']) {
+    await db.query(`SELECT circle.furnish($1, '2026-01-01')`, [c])
+  }
   await db.query(
     `INSERT INTO circle.tenure (circle, holder, role, since, until) VALUES
        ('operations', $1, 'treasurer', NULL, NULL), ('brand', $2, 'steward', NULL, NULL), ('web', $5, 'steward', NULL, NULL),
@@ -72,9 +85,8 @@ test('an amount over a mandate\'s limit names the mandate, its limit and who cou
 
 test('a mandate whose scope misses the record\'s circle names what it covers and what would', async () => {
   const why = await whyNot(hugo, 'approve-time', 'web')
-  const m = await id('why/3')
-  assert.ok(why?.startsWith(`the actor holds approve-time by no mandate covering web's records: mandate ${m} grants it to steward in brand over brand's records, issued by ag; a tenure of a role holding it there, `), why ?? '')
-  assert.ok(why?.includes(`steward in web (mandate ${m}, issued by ag)`), 'the steward\'s mandate covers its own circle, web here')
+  assert.ok(why?.startsWith(`the actor holds approve-time by no mandate covering web's records: mandate ${await copy('brand', 'why/3')} grants it to steward in brand over brand's records, issued by ag; a tenure of a role holding it there, `), why ?? '')
+  assert.ok(why?.includes(`steward in web (mandate ${await copy('web', 'why/3')}, issued by ag)`), 'Web\'s copy of the steward\'s mandate covers Web')
   assert.ok(why?.endsWith(', or a motion of ag granting it over web\'s records would allow it'), why ?? '')
 })
 

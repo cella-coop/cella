@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-11
+updated = 2026-12-12
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -88,8 +88,17 @@ and removing one changes no other slice's authorization.
   is held by: on every seat that counts and has begun and not ended, its
   role's and the participant role's every seat holds, so a seat with no
   role still holds the participant's, and each of those once for every
-  circle the person sits in. It is the one place the seats and mandates
-  are joined: `may` and `covered` ask it, and a person's page lists it,
+  circle the person sits in; a mandate on a circle's role, a `*` role as
+  held in one circle ([circle](../../feats/circle/index.md#schema)), is
+  held by a seat in that role, or any seat for the participant's, in
+  that circle alone. A mandate of the default bundle's template, on a
+  `*` role scoped `own` (`circle.templated`), is held by no seat: each
+  circle holds its own copy of it, on its circle's role, from the day
+  it was created ([the default
+  bundle](../../feats/circle/index.md#the-default-bundle)). It is the one
+  place the seats and mandates are joined: `may` and `covered` ask it,
+  `why_not` and expense-membership's `allows` read the same mandates,
+  and a person's page lists it,
   so nothing lists a mandate `may` would not grant, or leaves out one it
   would.
 - `circle_person.covered(actor, power, day)`: the owning circles whose

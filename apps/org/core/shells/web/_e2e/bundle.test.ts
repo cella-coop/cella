@@ -3,14 +3,16 @@
 // `create-circle`, and seats Inès in it and Chloé as its lead in the same
 // motion; with no further motion but her own write showing Work in it,
 // Chloé runs Design's projects and Inès,
-// no member, reads them, by the mandates on the roles every circle has;
-// open books lets Hugo, in Brand, read Web's expenses, while Inès reads
-// no Brand project; and once the assembly grants the secretary role
-// `manage-project` on its own circle, the next circle it creates holds
-// the changed bundle, and its creation's entry names it; once the
-// assembly shows Work in it by motion, its secretary starts a project
-// there. Run by `cella
-// test e2e bundle`.
+// no member, reads them, by Design's own copy of the template's
+// mandates; open books lets Hugo, in Brand, read Web's expenses, while
+// Inès reads no Brand project; once the assembly grants the secretary
+// role `manage-project` on its own circle, the next circle it creates
+// holds a copy of the changed bundle, and its creation's entry names it,
+// while Design keeps its own; once the assembly shows Work in it by
+// motion, its secretary starts a project there; and once the assembly
+// ends the lead's `manage-project` on its own circle, a circle created
+// after holds none, while Web, made by the founding, and Design keep
+// theirs. Run by `cella test e2e bundle`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -90,6 +92,16 @@ const granted = async (wording: string) =>
     ).id,
   )
 
+// The copies a creation's entry carries, and a circle's copies as the
+// circles hold them, each by its id and its template's.
+type Copy = { mandate: number; template: number }
+const copied = async (out: Done[]) => {
+  const made = out.find((d) => d.op === 'circle:circle:create')
+  assert.ok(made?.entry, 'the creation settled')
+  return (await one<{ c: Copy[] }>(`SELECT cella.opened($1) -> 'copies' AS c`, [made.entry])).c
+}
+const copies = async (circle: string) => (await one<{ c: Copy[] }>(`SELECT circle.copies($1) AS c`, [circle])).c
+
 let first: number[] = []
 
 before(async () => {
@@ -129,6 +141,16 @@ test('the assembly creates Design by motion and seats Inès and its lead in it, 
   assert.ok(first.includes(await granted('The participant role holds read, to read the records of its own circle')), 'its members read its records')
   assert.ok(first.includes(await granted('The lead role holds manage-project, to start and run the projects of its own circle')), 'its lead runs its projects')
   assert.ok(!first.includes(await granted("The member role holds read, to read every circle's records")), 'open books is no part of it')
+  assert.deepEqual(await copied(out), await copies('design'), 'the entry carries the copies the creation issued')
+  assert.deepEqual((await copies('design')).map((c) => c.template), first, 'one copy of each of the bundle\'s mandates')
+  assert.deepEqual(
+    await all(
+      `SELECT DISTINCT m.issuer, m.parent, m.policy, m.scope, g.circle FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee
+       WHERE m.template IS NOT NULL AND g.circle = 'design'`,
+    ),
+    [{ issuer: 'ag', parent: null, policy: null, scope: 'own', circle: 'design' }],
+    'each copy is Design\'s roles\', scoped to their own circle, issued by the assembly, with no policy of its own',
+  )
 })
 
 test('with no further motion, Design\'s lead runs its projects, and Inès, seated there, reads them', async () => {
@@ -173,6 +195,8 @@ test('a coop that changes the template issues the changed bundle to the next cir
   ])
   const changed = await named(out)
   assert.deepEqual(changed, [...first, added].sort((a, b) => a - b), 'the changed bundle: the first, and the secretary\'s new mandate')
+  assert.deepEqual((await copies('events')).map((c) => c.template), changed, 'Events holds a copy of the changed bundle')
+  assert.deepEqual((await copies('design')).map((c) => c.template), first, 'and Design keeps its own, of the bundle on its day')
   // Events has no lead, so the assembly enables its projects there by
   // motion, and shows Work in its menu.
   const shown = await decided('Events runs its projects', [
@@ -206,4 +230,38 @@ test('a circle is created only with a fresh id in lower case and a name, and a s
     as(at('amina')),
   )
   assert.match(reason(web), /web holds no collective mandate for create-circle, so its motion may not create a circle/)
+})
+
+test('once the assembly ends the lead\'s manage-project on its own circle, a circle created after holds none, while Web, made by the founding, and Design keep theirs', async () => {
+  const template = await granted('The lead role holds manage-project, to start and run the projects of its own circle')
+  const { policy } = await one<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE id = $1`, [template])
+  const ended = await decided('Leads run their circle\'s projects by motion alone', [{ kind: 'end', args: { policy } }], '2026-12-21', '2027-01-04')
+  assert.deepEqual(states(ended), [['motion:policy:end', 'settled', '']])
+  assert.ok((await copies('design')).some((c) => c.template === template), 'Design keeps its copy')
+  assert.ok((await copies('web')).some((c) => c.template === template), 'and so does Web, which the founding made')
+
+  const out = await decided(
+    'Create the Studio circle',
+    [
+      { kind: 'circle', args: { id: 'studio', name: 'Studio', purpose: 'photography and film' } },
+      { kind: 'seat', args: { circle: 'studio', member: chloe, role: 'lead' } },
+    ],
+    '2027-01-04',
+    '2027-01-18',
+  )
+  assert.deepEqual(states(out), [
+    ['circle:circle:create', 'settled', ''],
+    ['circle:seat:add', 'settled', ''],
+  ])
+  assert.ok(!(await named(out)).includes(template), 'the bundle Studio is created with holds it no more')
+  assert.ok(!(await copies('studio')).some((c) => c.template === template), 'nor do Studio\'s copies')
+
+  await on('2027-01-19')
+  // The lead's `arrange-features` on its own circle is still the
+  // template's, so Studio's lead enables its projects by her own write.
+  settled(await enable({ circle: 'studio', feature: 'project', enabled: true }, as(chloe)))
+  const astray = await create({ id: 'studio-first', title: 'The first shoot', circle: 'studio' }, as(chloe))
+  assert.match(reason(astray), /holds manage-project by no mandate covering studio's records/, 'Studio\'s lead runs no project by the ended template')
+  settled(await create({ id: 'design-second', title: 'Design tokens', circle: 'design' }, as(chloe)))
+  settled(await create({ id: 'web-kept', title: 'A shop kept', circle: 'web' }, as(at('yusuf'))))
 })

@@ -32,6 +32,8 @@ const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sq
 const one = async <R>(sql: string, values: unknown[] = []) => (await all<R>(sql, values))[0]
 const mandate = async (grantee: string, power: string) =>
   (await one<{ id: string }>('SELECT id FROM circle.mandate WHERE grantee = $1 AND power = $2 AND revoked IS NULL ORDER BY id LIMIT 1', [grantee, power])).id
+// A circle's copy of the default bundle's mandate for a power, on its role.
+const copy = (circle: string, role: string, power: string) => mandate(`${circle}.${role}`, power)
 
 // The shell, and the scenario's own connection, on `date`.
 async function on(date: string) {
@@ -76,12 +78,12 @@ test('none: Camille issues an invoice, and the page names the role that holds is
 
 test('exceeded: Yusuf budgets a project past his limit, and the page names his mandate, its limit and who may raise it', async () => {
   const reason = refused(await shell.act('/projects/halles-shop', 'budget', { amount: '60000' }, yusuf))
-  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 60000\\.00 EUR: mandate ${await mandate('lead', 'set-budget')} grants it to lead in web up to [0-9.]+ EUR a write, issued by [a-z-]+; a motion of [a-z-]+ raising its limit to 60000\\.00 EUR`))
+  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 60000\\.00 EUR: mandate ${await copy('web', 'lead', 'set-budget')} grants it to lead in web up to [0-9.]+ EUR a write, issued by [a-z-]+; a motion of [a-z-]+ raising its limit to 60000\\.00 EUR`))
 })
 
 test('scope: Yusuf budgets Brand\'s project, and the page names what his mandate covers and what would cover it', async () => {
   const reason = refused(await shell.act('/projects/velo-identity', 'budget', { amount: '3400' }, yusuf))
-  assert.match(reason, new RegExp(`^the actor holds set-budget by no mandate covering brand's records: mandate ${await mandate('lead', 'set-budget')} grants it to lead in web over web's records, issued by [a-z-]+; a tenure of a role holding it there, .*lead in brand .*would allow it$`))
+  assert.match(reason, new RegExp(`^the actor holds set-budget by no mandate covering brand's records: mandate ${await copy('web', 'lead', 'set-budget')} grants it to lead in web over web's records, issued by [a-z-]+; a tenure of a role holding it there, .*lead in brand .*would allow it$`))
 })
 
 test('suspended: Thomas, suspended, marks a client, and the page says his mandate grants to an active member alone', async () => {
@@ -98,12 +100,14 @@ test('suspended: Thomas, suspended, marks a client, and the page says his mandat
   }
 })
 
-// Last, since a revocation stays: the assembly revokes the leads'
+// Last, since a revocation stays: the assembly revokes the manager's
 // set-budget by a motion proposed from Web's page, every member on its
 // roll but Chloé, suspended, consenting, and closed from its page on its
-// deadline; then Yusuf's own project's budget names the mandate and the day.
-test('revoked: once the leads\' set-budget is revoked by motion, Yusuf\'s own project\'s budget names the mandate and the day', async () => {
-  const id = await mandate('lead', 'set-budget')
+// deadline; then Camille's budget of a Web project names the mandate and
+// the day. The leads' set-budget is the default bundle's, and revoking
+// it reaches only the circles created after, so Web's lead keeps his.
+test('revoked: once the manager\'s set-budget is revoked by motion, Camille\'s budget of a Web project names the mandate and the day', async () => {
+  const id = await mandate('manager', 'set-budget')
   const { policy } = await one<{ policy: string }>('SELECT policy FROM circle.mandate WHERE id = $1', [id])
   await on('2026-11-09')
   const put = await shell.act('/circles/web', 'put', { kind: 'revoke', 'arg.policy': policy, deadline: '2026-11-16' }, camille)
@@ -115,8 +119,10 @@ test('revoked: once the leads\' set-budget is revoked by motion, Yusuf\'s own pr
   await on('2026-11-16')
   const closed = await shell.act(`/motions/${motion}`, 'close', {}, camille)
   assert.equal(closed.state, 'settled', closed.reason)
-  const reason = refused(await shell.act('/projects/clairval-site', 'budget', { amount: '14000' }, yusuf))
-  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 14000\\.00 EUR: mandate ${id} grants it to lead in web, revoked on 2026-11-16; a motion of [a-z-]+ granting it anew would allow it$`))
+  const reason = refused(await shell.act('/projects/clairval-site', 'budget', { amount: '14000' }, camille))
+  assert.match(reason, new RegExp(`^the actor holds no mandate for set-budget up to 14000\\.00 EUR: mandate ${id} grants it to manager in ag, revoked on 2026-11-16; a motion of [a-z-]+ granting it anew would allow it$`))
+  const kept = await shell.act('/projects/clairval-site', 'budget', { amount: '14000' }, yusuf)
+  assert.equal(kept.state, 'settled', kept.reason)
 })
 
 if (!process.env.CELLA_STORY) runTest('refusal story', async (t) => story((name, step) => t.test(name, step)))

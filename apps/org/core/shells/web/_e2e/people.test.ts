@@ -282,7 +282,11 @@ test('Inès, no member, reads her own seats in Web, Care and Tools and the manda
   assert.deepEqual(seats, [{ circle: 'care', member: ines }, { circle: 'tools', member: ines }, { circle: 'web', member: ines }], 'her own seats and no one else\'s')
   assert.deepEqual(await read(ines, 'SELECT id FROM circle.circle ORDER BY id'), [{ id: 'care' }, { id: 'tools' }, { id: 'web' }], 'the circles she sits in and no other')
   const mandates = await read<{ grantee: string }>(ines, 'SELECT DISTINCT grantee FROM circle.mandate ORDER BY grantee')
-  assert.deepEqual(mandates, [{ grantee: 'participant' }], 'the participant\'s, which her seat holds, and not the member role\'s, the manager\'s or the assembly\'s')
+  assert.deepEqual(
+    mandates,
+    [{ grantee: 'care.participant' }, { grantee: 'participant' }, { grantee: 'tools.participant' }, { grantee: 'web.participant' }],
+    'the participant\'s, which her seat holds, and her circles\' copies of it, and not the member role\'s, the manager\'s or the assembly\'s',
+  )
   for (const table of ['circle.right', 'circle.disclosure', 'circle.tenure', 'policy.policy', 'policy.wording', 'policy.value']) {
     assert.deepEqual(await read(ines, `SELECT count(*)::int AS n FROM ${table}`), [{ n: 0 }], `${table} is the members'`)
   }

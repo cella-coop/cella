@@ -31,7 +31,8 @@ END;
 -- through one whose budget their approvals over its month or year, this
 -- one included, stay within. Whether they hold the power at all, and
 -- within its limit for this one expense, is the membership feat's guard; this one
--- reads the same seats and mandates, and the expenses they decided.
+-- reads the same mandates, those the actor's seats hold on the verdict
+-- date (`circle_person.holds`), and the expenses they decided.
 CREATE FUNCTION expense_membership.allows(actor text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -39,15 +40,9 @@ BEGIN ATOMIC
     SELECT cella.minor(m.budget) AS budget, m.per,
            expense_membership.approved(allows.actor, cella.verdict_date(), coalesce(m.per, 'month')) AS spent,
            expense_membership.unlike(allows.actor, cella.verdict_date(), coalesce(m.per, 'month')) AS unlike
-    FROM circle.seat p
-    JOIN circle.mandate m ON m.grantee = p.role
-    WHERE p.member = allows.actor
-      AND m.power = 'approve-expense'
-      AND (p.since IS NULL OR p.since <= cella.verdict_date())
-      AND (p.until IS NULL OR p.until > cella.verdict_date())
-      AND (m."from" IS NULL OR m."from" <= cella.verdict_date())
-      AND (m.until IS NULL OR m.until > cella.verdict_date())
-      AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
+    FROM circle_person.holds(allows.actor, cella.verdict_date()) h
+    JOIN circle.mandate m ON m.id = h.mandate
+    WHERE m.power = 'approve-expense'
   )
   -- One mandate must allow the approval whole: one with no budget, or one
   -- whose period holds approvals in the base alone and whose budget they

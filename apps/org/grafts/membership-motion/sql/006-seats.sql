@@ -211,8 +211,9 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- circle:circle:create — the circle the write made is one the cited
 -- motion creates, by its id, name and purpose, and its entry names the
--- default bundle in force on the verdict date (`circle.bundle`), the
--- mandates its members and its roles hold there from that day.
+-- default bundle in force on the verdict date (`circle.bundle`) and
+-- carries the circle's own copies of it (`circle.copies`), the mandates
+-- its members and its roles hold there from that day.
 CREATE FUNCTION membership_motion.creates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -227,8 +228,12 @@ BEGIN ATOMIC
     ) THEN d.id || ' does not create ' || c.id || ' as ' || c.name
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND p.bundle IS DISTINCT FROM to_jsonb(circle.bundle(cella.verdict_date()))
       THEN 'the creation of ' || c.id || ' names no bundle but the one in force on its verdict date'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (p.copies IS DISTINCT FROM circle.copies(c.id)
+        OR ARRAY(SELECT (x ->> 'template')::bigint FROM jsonb_array_elements(circle.copies(c.id)) x ORDER BY 1)
+          IS DISTINCT FROM circle.bundle(cella.verdict_date()))
+      THEN 'the creation of ' || c.id || ' carries no copies but its own, one of each mandate of the bundle in force on its verdict date'
   END
-  FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion, payload -> 'bundle' AS bundle) p
+  FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion, payload -> 'bundle' AS bundle, payload -> 'copies' AS copies) p
   LEFT JOIN circle.circle c ON c.id = p.circle
   LEFT JOIN motion.motion d ON d.id = p.motion;
 END;

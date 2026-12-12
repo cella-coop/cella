@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-04
+updated = 2026-12-12
 +++
 
 # Lanterne
@@ -299,8 +299,10 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   or by a stricter one, replaces or ends them. `m-2021-001/76`, `The
   {circle: ag} circle holds {power: create-circle}, to create a circle,
   by motion`, is how a circle is made, and the policy after it, `The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion`, how one is changed, and `/78`, `The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion`, how its features are, and a circle the assembly creates
-  holds Lanterne's default bundle from that day, the mandates on the
-  participant, lead and secretary roles. The last three of the founding
+  holds its own copy of Lanterne's default bundle from that day, the
+  mandates on the participant, lead and secretary roles scoped to their
+  own circle; the founding issues each working circle its copy of the
+  bundle in force on its day. The last three of the founding
   motion, `m-2021-001/79` to `/81`, are how Lanterne reads: `The {role:
   participant} role holds {power: read}, to read the records of its
   {scope: own} circle`, and of the `{scope: ag}` circle, the whole

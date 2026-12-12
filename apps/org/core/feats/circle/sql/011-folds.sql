@@ -5,17 +5,29 @@
 -- what the entry says.
 
 -- circle:circle:create: the circle, by the id, name and purpose its entry
--- carries; the default bundle it names is the one in force that day.
+-- carries, and its copies of the default bundle, each by the id and the
+-- template its entry gives (`circle.copy`); the default bundle it names
+-- is the one in force that day, and its copies were made from it.
 CREATE FUNCTION circle.fold_create(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
   bundle bigint[];
+  c jsonb;
 BEGIN
   INSERT INTO circle.circle (id, name, purpose) VALUES (p ->> 'circle', p ->> 'name', p ->> 'purpose');
   bundle := circle.bundle((entry ->> 'date')::date);
   IF bundle IS DISTINCT FROM ARRAY(SELECT b::bigint FROM jsonb_array_elements_text(p -> 'bundle') b) THEN
     RAISE EXCEPTION 'circle: entry % names the bundle %, where the mandates folded give %', entry ->> 'n', p -> 'bundle', bundle;
+  END IF;
+  FOR c IN SELECT x FROM jsonb_array_elements(coalesce(p -> 'copies', '[]')) x LOOP
+    PERFORM circle.pin_mandate((c ->> 'mandate')::bigint);
+    PERFORM circle.copy(p ->> 'circle', (c ->> 'template')::bigint);
+  END LOOP;
+  IF circle.copies(p ->> 'circle') IS DISTINCT FROM coalesce(p -> 'copies', '[]')
+    OR ARRAY(SELECT (x ->> 'template')::bigint FROM jsonb_array_elements(coalesce(p -> 'copies', '[]')) x ORDER BY 1) IS DISTINCT FROM bundle THEN
+    RAISE EXCEPTION 'circle: entry % carries the copies % of the bundle %, where the fold gives %',
+      entry ->> 'n', p -> 'copies', bundle, circle.copies(p ->> 'circle');
   END IF;
 END
 $$;

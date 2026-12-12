@@ -1,31 +1,84 @@
 -- A circle is created by motion, `circle:circle:create`, with its id,
 -- name and purpose, beside every other and inside none: never the
--- assembly, which the founding makes. It holds the default bundle from
--- the day it is created, with no further motion.
+-- assembly, which the founding makes. It holds its own copy of the
+-- default bundle from the day it is created, with no further motion.
 
--- The default bundle on a day: every mandate in force then on a role
--- every circle has (`*`), the participant's, the lead's, the
+-- Whether a mandate to `grantee` scoped `scope` is the template's: one
+-- on a role every circle has (`*`) scoped `own`, which grants nothing by
+-- itself, no seat using it (`circle_person.holds`), and which each circle
+-- created while it stands is issued a copy of.
+CREATE FUNCTION circle.templated(grantee text, scope text) RETURNS boolean
+LANGUAGE sql STABLE
+RETURN templated.scope IS NOT DISTINCT FROM 'own' AND EXISTS (SELECT FROM circle.role r WHERE r.id = templated.grantee AND r.circle = '*');
+
+-- The default bundle on a day: every mandate of the template in force
+-- then (`circle.templated`), the participant's, the lead's, the
 -- secretary's, by id. Each is a mandate policy of the assembly, so a
--- coop changes the template by motion; one scoped `own` covers, for each
--- holder, the circle they hold the role in, the new one among them. The
--- creation's entry names it, so the log says what a circle was created
--- with.
+-- coop changes the template by motion, and the change reaches only the
+-- circles created after it. The creation's entry names it, so the log
+-- says what a circle was created with.
 CREATE FUNCTION circle.bundle(day date) RETURNS bigint[]
 LANGUAGE sql STABLE
 RETURN ARRAY(
   SELECT m.id
   FROM circle.mandate m
-  JOIN circle.role r ON r.id = m.grantee AND r.circle = '*'
-  WHERE m."from" <= bundle.day
+  WHERE circle.templated(m.grantee, m.scope)
+    AND m."from" <= bundle.day
     AND (m.until IS NULL OR m.until > bundle.day)
     AND (m.revoked IS NULL OR m.revoked > bundle.day)
   ORDER BY m.id
 );
 
+-- Issues the circle `circle` its own copy of the template's mandate
+-- `template`: to the circle's role (`circle.circle_role`), issued by the
+-- assembly under no parent, its power, cap, procedure, scope and term the
+-- template's, its scope `own` covering, on the circle's role, that
+-- circle alone, and no policy of its own, naming the template instead.
+-- Returns it.
+CREATE FUNCTION circle.copy(circle text, template bigint) RETURNS bigint
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, template, currency, "limit", budget, per, procedure, scope, "from", until)
+  SELECT circle.circle_role(copy.circle, t.grantee), circle.assembly(), NULL, t.power, NULL, t.id, t.currency,
+         t."limit", t.budget, t.per, t.procedure, t.scope, t."from", t.until
+  FROM circle.mandate t
+  WHERE t.id = copy.template
+  RETURNING id;
+END;
+
+-- A circle's copies of the default bundle, each by its id and the
+-- template's mandate it was copied from, in the template's order.
+CREATE FUNCTION circle.copies(circle text) RETURNS jsonb
+LANGUAGE sql STABLE
+RETURN coalesce((
+  SELECT jsonb_agg(jsonb_build_object('mandate', m.id, 'template', m.template) ORDER BY m.template, m.id)
+  FROM circle.mandate m
+  JOIN circle.grantee g ON g.id = m.grantee AND g.circle = copies.circle
+  WHERE m.template IS NOT NULL
+), '[]');
+
+-- Issues the circle `id` its own copy of the default bundle in force
+-- on `day`, one mandate for each of the template's, in its order.
+-- Returns its copies (`circle.copies`).
+CREATE FUNCTION circle.furnish(id text, day date) RETURNS jsonb
+LANGUAGE plpgsql AS $$
+DECLARE
+  t bigint;
+BEGIN
+  FOREACH t IN ARRAY circle.bundle(furnish.day) LOOP
+    PERFORM circle.copy(furnish.id, t);
+  END LOOP;
+  RETURN circle.copies(furnish.id);
+END
+$$;
+
 -- The app makes a circle's grantee with it, through the trigger, and
--- never one by hand.
+-- never one by hand, and its circle's roles with it, as a `*` role's
+-- (`circle.held_in`).
 ALTER FUNCTION circle.granted_to() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
 REVOKE EXECUTE ON FUNCTION circle.granted_to() FROM PUBLIC;
+ALTER FUNCTION circle.held_in() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
+REVOKE EXECUTE ON FUNCTION circle.held_in() FROM PUBLIC;
 
 GRANT INSERT (id, name, purpose) ON circle.circle TO cella_app;
 

@@ -628,6 +628,16 @@ type Walks = BTreeMap<String, String>;
 /// (`_e2e/walk.ts`); unset, it walks every one.
 const WALK: &str = "CELLA_E2E_WALK";
 
+/// Hands the scenario `command` runs its walk; given none, it walks whole,
+/// the variable removed, so a walk the caller's shell exported never leaks
+/// into a scenario the run walks whole.
+fn walking(command: &mut Command, walk: Option<&str>) {
+    match walk {
+        Some(walk) => command.env(WALK, walk),
+        None => command.env_remove(WALK),
+    };
+}
+
 fn drop_templates(dev: &Dev, steps: &Steps) -> Result {
     let mut drops: Vec<_> = [TEMPLATE, FOLD_TEMPLATE]
         .iter()
@@ -730,9 +740,7 @@ fn scenario(
     if std::env::var_os("SHOTS").is_none_or(|s| s.is_empty()) {
         test.env("SHOTS", repo.root.join(".data/shots").join(name));
     }
-    if let Some(walk) = walk {
-        test.env(WALK, walk);
-    }
+    walking(&mut test, walk);
     if let Some(dir) = trace {
         overlap::trace(repo, &mut test, dir, name);
     }
@@ -908,9 +916,7 @@ impl Pool<'_> {
         if let Some(dir) = self.trace {
             child.env(overlap::DIR, dir);
         }
-        if let Some(walk) = self.walks.get(name) {
-            child.env(WALK, walk);
-        }
+        walking(&mut child, self.walks.get(name).map(String::as_str));
         child.args(["test", "e2e", name]);
         let begun = Instant::now();
         let (passed, out) = output(child);
@@ -1176,8 +1182,49 @@ pub fn tap(out: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{JOBS, Kind, classify, contract, jobs_for};
+    use super::{JOBS, Kind, WALK, classify, contract, jobs_for, walking};
+    use crate::reach::Walked;
     use std::path::Path;
+    use std::process::Command;
+
+    /// What a scenario `walking` hands `walk` is handed, where the caller's
+    /// shell exported a walk of its own: the variable's value, or `unset`.
+    fn handed(walk: Option<&str>) -> String {
+        let mut scenario = Command::new("sh");
+        scenario
+            .args(["-c", "printf %s \"${CELLA_E2E_WALK-unset}\""])
+            .env(
+                WALK,
+                r#"{"slices":["leaked"],"collections":[],"settings":[]}"#,
+            );
+        walking(&mut scenario, walk);
+        let out = scenario.output().expect("sh runs");
+        assert!(out.status.success());
+        String::from_utf8(out.stdout).expect("utf-8")
+    }
+
+    #[test]
+    fn a_scenario_walked_whole_runs_with_no_walk() {
+        assert_eq!(handed(None), "unset");
+    }
+
+    #[test]
+    fn a_walking_scenario_walks_what_it_was_handed_and_no_more() {
+        let empty = Walked::default().json();
+        assert_eq!(empty, r#"{"slices":[],"collections":[],"settings":[]}"#);
+        assert_eq!(handed(Some(&empty)), empty);
+        let one = Walked {
+            slices: ["contact".to_owned()].into(),
+            collections: ["contacts".to_owned()].into(),
+            settings: Default::default(),
+        }
+        .json();
+        assert_eq!(
+            one,
+            r#"{"slices":["contact"],"collections":["contacts"],"settings":[]}"#
+        );
+        assert_eq!(handed(Some(&one)), one);
+    }
 
     fn kind(p: &str) -> Option<String> {
         classify(Path::new(p)).map(|k| match k {

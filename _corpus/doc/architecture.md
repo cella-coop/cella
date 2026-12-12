@@ -3665,7 +3665,13 @@ file anywhere else fails `cella test`:
   the core's pages and what a scenario reads of the tree as one whole, it
   leaves out, since a diff touching the core reaches every slice. Its own
   file, a helper it imports, or any file outside a slice's package that
-  the diff touches walks it whole, as a run without `--since` does. A
+  the diff touches walks it whole, as a run without `--since` does, and
+  a scenario walked whole runs with no `CELLA_E2E_WALK` at all, the run
+  removing one the caller's shell exported, so no walk leaks in from
+  outside the run; the CLI's tests hand a scenario's command, under a
+  walk the caller exported, no walk, an empty walk and one naming a
+  slice, and hold that the first runs with none and each other with what
+  it was handed and no more. A
   scenario that reads the tree as one whole, where no item belongs to
   one slice, as `sidebar` reads the layout's order and `analytics`
   reconciles the books across the slices, walks nothing and still

@@ -5,12 +5,14 @@ import type { Entry, Evolved } from '../../../shared/models/expense.ts'
 // as a fold reads them, and how `expense.expense` and the commitments a
 // fold applied differ from the expenses evolve made of them.
 
-// The log's settled entries, in order, each as `cella.fold_log` hands it
-// to a fold; a forgone one, which no fold reads, left out.
+// The log's settled entries, in order, each applied item of a call
+// (`cella.items`) in the call's order, as `cella.fold_log` hands it to a
+// fold; a forgone entry and a refused item, which no fold reads, left out.
 export async function logged(db: Db): Promise<Entry[]> {
   const { rows } = await db.query<Entry>(
-    `SELECT n::float8 AS n, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload
-     FROM cella.log WHERE settled ORDER BY n`,
+    `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+     FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
+     WHERE l.settled ORDER BY l.n, i.at`,
   )
   return rows
 }

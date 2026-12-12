@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-11-25
+updated = 2026-12-08
 +++
 
 # Trust
@@ -135,6 +135,19 @@ sequenceDiagram
   the same write and settled, and names the action, a passed motion's
   close and the action's number, or the write a reaction follows; and no
   settled entry lacks an effect it requires.
+- **A call is one entry.** Every call is plural, and the notary logs
+  it as one entry, signed once: one receipt, one verdict and one
+  signature of the member over the call's items together. The entry
+  holds each item and its outcome, applied as it is logged, or refused
+  by its place with its reason and fix and never its payload,
+  its savepoint rolled back where the call is not atomic, which the
+  notary checks, refusing a call where a row a refused item wrote
+  stands, or a row written after its verdict that no effect claims in
+  a savepoint of its own; a
+  single-record call is a call of one, so the log has one shape. A call
+  where nothing applied, an atomic one with any refusal among them, is
+  refused whole and leaves no entry. The fold applies an entry item by
+  item ([plural calls](architecture.md#plural-calls)).
 - **Only the extension's functions may write the log.** No client, script or
   psql session can append to it any other way. Each settled write has one
   receipt, numbered as it arrives, which the notary signs with the member's
@@ -884,10 +897,11 @@ What the build does not yet do, and what lifts each:
   write is checked everywhere; a budget only where a graft tracks the
   spend it caps, so far `approve-expense`'s. A budget over another power
   needs that power's spend summed by the graft that sees it.
-- **Confluent writes are single-entry log entries, not batches.** Each
-  confluent write is submitted on its own and takes its own signed entry.
-  Signed batches come with the offline queue at rung 2, which syncs a
-  device's confluent writes together.
+- **Confluent calls are single log entries, not batches.** Each
+  confluent call is submitted on its own and takes its own signed entry,
+  its items in it. Signed batches of a device's calls come with the
+  offline queue at rung 2, which syncs a device's confluent writes
+  together.
 - **Entries balance and periods are open by triggers in their owners'
   schemas**, PL/pgSQL in `transaction` and `account_transaction`, not yet
   `cella.*` trigger functions.

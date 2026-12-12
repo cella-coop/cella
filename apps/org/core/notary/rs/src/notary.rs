@@ -18,7 +18,7 @@ use pgrx::{
     register_subxact_callback, register_xact_callback,
 };
 use serde_json::{Value, json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 thread_local! {
     static DATE: RefCell<Option<(i32, u8, u8)>> = const { RefCell::new(None) };
@@ -27,6 +27,49 @@ thread_local! {
     static WRITE: RefCell<Option<Context>> = const { RefCell::new(None) };
     static WRITTEN: RefCell<Vec<(Written, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
     static FOLLOWS: RefCell<Vec<Follows>> = const { RefCell::new(Vec::new()) };
+    static JUDGED: RefCell<Vec<(Judged, pg_sys::SubTransactionId)>> = const { RefCell::new(Vec::new()) };
+    static CHANGED: RefCell<Vec<Changed>> = const { RefCell::new(Vec::new()) };
+    static ITEMS: RefCell<Vec<Opened>> = const { RefCell::new(Vec::new()) };
+    static NEXT: Cell<usize> = const { Cell::new(0) };
+    static VERDICT: Cell<Option<pg_sys::SubTransactionId>> = const { Cell::new(None) };
+    static EFFECTS: RefCell<Vec<pg_sys::SubTransactionId>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The key a call of several items keeps them under in its entry's
+/// logged payload, each applied item's as it is logged and each refused
+/// one as its reason and fix.
+pub(crate) const CALL: &str = "$call";
+
+/// An item of the call begun that its guards accepted: its payload and
+/// its logged form.
+#[derive(Clone)]
+struct Judged {
+    place: usize,
+    payload: Value,
+    form: Value,
+}
+
+/// An item of the call begun that `cella.item` opened: its place in the
+/// call, the savepoint that opened it, which a released savepoint hands
+/// to its parent and a rolled-back one takes with it, and whether `judge`
+/// accepted it.
+struct Opened {
+    place: usize,
+    sub: pg_sys::SubTransactionId,
+    judged: bool,
+}
+
+/// Rows a begun write changed in one table, counted against the item open
+/// when they changed, none where none was, and the subtransaction they
+/// were changed in, which a released savepoint hands to its parent and a
+/// rolled-back one takes with it; and whether their item's judgment
+/// claims them.
+struct Changed {
+    table: String,
+    sub: pg_sys::SubTransactionId,
+    item: Option<usize>,
+    claimed: bool,
+    rows: u64,
 }
 
 pub(crate) fn fail(msg: impl Into<String>) -> ! {
@@ -281,6 +324,8 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
             settled: None,
         })
     });
+    ITEMS.with(|i| i.borrow_mut().clear());
+    NEXT.set(0);
     register_xact_callback(PgXactCallbackEvent::PreCommit, settled);
     register_xact_callback(PgXactCallbackEvent::PrePrepare, settled);
     for end in [
@@ -290,14 +335,33 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
     ] {
         register_xact_callback(end, forget_begun);
     }
-    // A released savepoint hands the begin, the verdict and the entries
-    // appended in it to its parent; one rolled back undoes them.
+    // A released savepoint hands the begin, the verdict, the items judged
+    // and the entries appended in it to its parent; one rolled back undoes
+    // them.
     register_subxact_callback(PgSubXactCallbackEvent::CommitSub, |sub, parent| {
+        JUDGED.with(|j| {
+            j.borrow_mut()
+                .iter_mut()
+                .filter(|(_, s)| *s == sub)
+                .for_each(|(_, s)| *s = parent)
+        });
         WRITTEN.with(|w| {
             w.borrow_mut()
                 .iter_mut()
                 .filter(|(_, s)| *s == sub)
                 .for_each(|(_, s)| *s = parent)
+        });
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.sub == sub)
+                .for_each(|c| c.sub = parent)
+        });
+        ITEMS.with(|i| {
+            i.borrow_mut()
+                .iter_mut()
+                .filter(|i| i.sub == sub)
+                .for_each(|i| i.sub = parent)
         });
         BEGUN.with(|b| {
             if let Some(b) = b.borrow_mut().as_mut() {
@@ -311,31 +375,46 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
         });
     });
     register_subxact_callback(PgSubXactCallbackEvent::AbortSub, |sub, _| {
+        JUDGED.with(|j| j.borrow_mut().retain(|(_, s)| *s != sub));
         WRITTEN.with(|w| w.borrow_mut().retain(|(_, s)| *s != sub));
+        CHANGED.with(|c| c.borrow_mut().retain(|c| c.sub != sub));
+        ITEMS.with(|i| i.borrow_mut().retain(|i| i.sub != sub));
         BEGUN.with(|b| {
             let mut held = b.borrow_mut();
             if held.as_ref().is_some_and(|b| b.sub == sub) {
                 held.take();
+                VERDICT.set(None);
             } else if let Some(b) = held.as_mut().filter(|b| b.settled == Some(sub)) {
                 b.settled = None;
+                VERDICT.set(None);
             }
         });
     });
 }
 
-/// The begun write's verdict is appended, in this subtransaction.
+/// The begun write's verdict is appended, in this subtransaction, whose
+/// id `VERDICT` keeps as Postgres numbered it: a savepoint opened after
+/// the verdict has a greater one.
 fn settle() {
+    let sub = subtransaction();
     BEGUN.with(|b| {
         if let Some(b) = b.borrow_mut().as_mut() {
-            b.settled = Some(subtransaction());
+            b.settled = Some(sub);
         }
     });
+    VERDICT.set(Some(sub));
 }
 
 pub(crate) fn forget_begun() {
     BEGUN.with(|b| b.borrow_mut().take());
     WRITTEN.with(|w| w.borrow_mut().clear());
     FOLLOWS.with(|f| f.borrow_mut().clear());
+    JUDGED.with(|j| j.borrow_mut().clear());
+    CHANGED.with(|c| c.borrow_mut().clear());
+    ITEMS.with(|i| i.borrow_mut().clear());
+    NEXT.set(0);
+    VERDICT.set(None);
+    EFFECTS.with(|e| e.borrow_mut().clear());
 }
 
 /// The entries this transaction appended and stands to commit.
@@ -368,8 +447,10 @@ fn wrote(c: &SpiClient<'_>, e: Written) {
 /// Before a begun transaction commits: it appended its verdict, or it
 /// rolls back. A handler that skips `submit`, or a savepoint that rolled
 /// the verdict back, commits nothing; nor does a write in which a settled
-/// entry lacks a settled effect it requires.
-fn settled() {
+/// entry lacks a settled effect it requires, nor a call of several items
+/// in which a row changed after its verdict stands that no effect's
+/// `follow` claims.
+pub(crate) fn settled() {
     let unsettled = BEGUN.with(|b| {
         b.borrow()
             .as_ref()
@@ -380,6 +461,21 @@ fn settled() {
         refuse(
             format!(
                 "{} by its actor was never submitted: a write's state commits only with its verdict",
+                open.op
+            ),
+            "refused at commit by the notary",
+        );
+    }
+    let after = CHANGED.with(|c| {
+        c.borrow()
+            .iter()
+            .find(|c| !c.claimed)
+            .map(|c| (c.table.clone(), c.rows))
+    });
+    if let (Some((table, rows)), Some(open)) = (after.filter(|_| NEXT.get() > 0), begun()) {
+        refuse(
+            format!(
+                "{} changed {rows} row(s) of {table} after its verdict that no effect claims: a call's state is written in its items, before cella.submit, and an effect's before the cella.follow that judges it",
                 open.op
             ),
             "refused at commit by the notary",
@@ -399,9 +495,42 @@ fn settled() {
 
 /// The notary's trigger on every registered state table: a row changes
 /// only inside a transaction `cella.begin` opened, while the notary
-/// redacts, or where a superuser set `cella.unbound`.
+/// redacts, or where a superuser set `cella.unbound`. A write's row is
+/// counted against the item open in it, for `judge` to claim; once a call
+/// opened an item, a row its items' savepoints do not hold is refused
+/// until the call is submitted, and one written after its verdict is an
+/// effect's, for `follow` to claim, or the call is refused at commit.
 pub fn notarised(table: &str) {
-    if begun().is_some() || vault::redacting() || UNBOUND.get() {
+    if vault::redacting() || UNBOUND.get() {
+        return;
+    }
+    if let Some(open) = begun() {
+        let (sub, item) = (subtransaction(), open_item_now());
+        let settled = BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.settled.is_some()));
+        if item.is_none() && NEXT.get() > 0 && !settled {
+            refuse(
+                format!(
+                    "{} writes {table} with no item open: each item of a call opens with cella.item first in a savepoint of its own, and its state is written before cella.judge closes it",
+                    open.op
+                ),
+                "refused by the notary's trigger",
+            );
+        }
+        CHANGED.with(|c| {
+            let mut c = c.borrow_mut();
+            match c.last_mut() {
+                Some(l) if l.sub == sub && l.item == item && !l.claimed && l.table == table => {
+                    l.rows += 1
+                }
+                _ => c.push(Changed {
+                    table: table.into(),
+                    sub,
+                    item,
+                    claimed: false,
+                    rows: 1,
+                }),
+            }
+        });
         return;
     }
     refuse(
@@ -580,7 +709,12 @@ fn signed(v: &Value) -> Option<Signed> {
     })
 }
 
-pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
+/// Checks what a write carries before the head's lock: that it is signed,
+/// that the transaction began it, by the same op, actor and device, and
+/// the member's signature over the scope, the op, the actor, the device,
+/// the salted request's digest and the nonce; returns the envelope and
+/// that digest.
+fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
     let at_ingress = || format!("{op} refused at ingress, before any guard");
     let Some(s) = signed(&envelope.0) else {
         refuse(
@@ -629,8 +763,68 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             at_ingress(),
         );
     }
+    (s, request)
+}
+
+/// Under the head's lock, so a revocation or a use of the same nonce that
+/// committed first is seen: the keyring says the device is a current key
+/// of the actor, and no receipt of the device holds the nonce.
+fn admit(
+    c: &SpiClient<'_>,
+    role: pg_sys::Oid,
+    actor: &str,
+    s: &Signed,
+    after: &dyn Fn(&str) -> String,
+) {
+    let current = keyring(c);
+    let why = {
+        let _as = AsGuards::enter(role);
+        let rows = spi(c.select(
+            &format!("SELECT {current}($1, $2)"),
+            Some(1),
+            &[actor.into(), s.device.to_vec().into()],
+        ));
+        first::<String>(rows)
+    };
+    if let Some(why) = why {
+        refuse(why, after("the keyring"));
+    }
+    let used = spi(c.select(
+        "SELECT n FROM cella.receipt WHERE device = $1 AND nonce = $2",
+        Some(1),
+        &[s.device.to_vec().into(), s.nonce.clone().into()],
+    ));
+    if let Some(earlier) = first::<i64>(used) {
+        refuse(
+            format!(
+                "nonce {} was already counted, at receipt {earlier}: a signature counts once",
+                s.nonce
+            ),
+            after("the notary"),
+        );
+    }
+}
+
+pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
+    // A write that opened an item is a call of items, which only the
+    // call's submit settles: a call of one's entry would sign a payload
+    // of its own beside the state `judge` claimed for its items.
+    let opened = NEXT.get();
+    if opened > 0 {
+        refuse(
+            format!(
+                "{op} is submitted as a call of one in a write that opened {opened} item{} with cella.item: a call of items is settled by cella.submit(op, items, refused, actor, signed, atomic)",
+                if opened == 1 { "" } else { "s" }
+            ),
+            format!("{op} refused at ingress, before any guard"),
+        );
+    }
+    let (s, request) = ingress(op, actor, envelope);
     if let Err(e) = sign::restates(&s.request, &payload.0) {
-        refuse(format!("{e}: {op} by its actor"), at_ingress());
+        refuse(
+            format!("{e}: {op} by its actor"),
+            format!("{op} refused at ingress, before any guard"),
+        );
     }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
@@ -645,117 +839,513 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
             device: Some(s.device),
             cause: None,
         });
-
-        // Under the head lock, so a revocation or a use of the same nonce
-        // that committed first is seen.
-        let current = keyring(c);
-        let why = {
-            let _as = AsGuards::enter(role);
-            let rows = spi(c.select(
-                &format!("SELECT {current}($1, $2)"),
-                Some(1),
-                &[actor.into(), s.device.to_vec().into()],
-            ));
-            first::<String>(rows)
-        };
-        if let Some(why) = why {
-            refuse(why, after("the keyring"));
-        }
-        let used = spi(c.select(
-            "SELECT n FROM cella.receipt WHERE device = $1 AND nonce = $2",
-            Some(1),
-            &[s.device.to_vec().into(), s.nonce.clone().into()],
-        ));
-        if let Some(earlier) = first::<i64>(used) {
-            refuse(
-                format!(
-                    "nonce {} was already counted, at receipt {earlier}: a signature counts once",
-                    s.nonce
-                ),
-                after("the notary"),
-            );
-        }
+        admit(c, role, actor, &s, &after);
 
         // Personal values out of the payload, under the head's lock, so an
         // erasure that settled first is seen: what the log keeps, and what
         // the guards judge, holds commitments in their place.
         let (number, time) = taken();
         let form = vault::logged(c, &payload.0, number, &date);
-        let digest =
-            log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
-
         let registered = judge(c, role, op, &form, &after);
-
-        let receipt = Receipt {
-            n: number,
-            op: op.into(),
-            actor: actor.into(),
-            device: s.device,
-            nonce: s.nonce.clone(),
-            request,
-            signature: s.sig,
-            payload: digest,
-            time,
-        };
-        let key = signer(c, n);
-        let receipt_hash = receipt.hash();
-        let receipt_sig = with_key(|k| k.sign(&receipt_hash));
-        // The receipt keeps the entry that names it, appended below.
-        spi(c.update(
-            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
-            None,
-            &[
-                number.into(),
-                op.into(),
-                actor.into(),
-                s.device.to_vec().into(),
-                s.nonce.clone().into(),
-                request.to_vec().into(),
-                s.sig.to_vec().into(),
-                digest.to_vec().into(),
-                receipt.time.clone().into(),
-                receipt_hash.to_vec().into(),
-                receipt_sig.to_vec().into(),
-                key.into(),
-                s.salt.clone().into(),
-                n.into(),
-            ],
-        ));
-
-        let basis = Basis::Receipt {
-            n: number,
-            hash: receipt_hash,
-        };
-        let hash = append(
+        seal(
             c,
-            Appended {
+            Sealed {
                 n,
                 prev,
                 op,
                 actor,
                 date: &date,
-                digest,
+                number,
+                time,
+                s: &s,
+                request,
                 form,
-                basis,
                 registered: &registered,
-                key,
             },
-        );
-        wrote(
-            c,
-            Written {
-                n,
-                op: op.into(),
-                hash,
-                cause: None,
-                settled: true,
-                depth: 0,
-            },
-        );
-        settle();
-        n
+        )
     })
+}
+
+/// The item open in this write: one `cella.item` opened in a savepoint
+/// still under the call's and `judge` has not closed.
+fn open_item_now() -> Option<usize> {
+    let call = BEGUN.with(|b| b.borrow().as_ref().map(|b| b.sub));
+    ITEMS.with(|i| {
+        i.borrow()
+            .iter()
+            .rev()
+            .find(|i| !i.judged && Some(i.sub) != call)
+            .map(|i| i.place)
+    })
+}
+
+/// Opens the item at `place` of the call this transaction began, first in
+/// the item's own savepoint, before its state: until `judge` closes it,
+/// every row the trigger counts is its. One savepoint opens one item, in
+/// the call's order, and never while another is open, so two items never
+/// share a savepoint and no judgment claims another item's rows.
+pub fn open_item(place: i32) {
+    let Some(open) = begun() else {
+        refuse(
+            "an item is opened only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "refused at ingress, before any guard",
+        );
+    };
+    let at_ingress = || format!("{} refused at ingress, before any guard", open.op);
+    let (call, settled) = BEGUN.with(|b| {
+        let b = b.borrow();
+        let b = b.as_ref();
+        (b.map(|b| b.sub), b.is_some_and(|b| b.settled.is_some()))
+    });
+    if settled {
+        refuse(
+            format!(
+                "{} is submitted already: a call's items are opened before its verdict",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    let sub = subtransaction();
+    if call == Some(sub) {
+        refuse(
+            format!(
+                "{} opens item {place} at the call's own level: each item is opened, written and judged in a savepoint of its own, under the call's",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    if let Some(held) = ITEMS.with(|i| i.borrow().iter().find(|i| i.sub == sub).map(|i| i.place)) {
+        refuse(
+            format!(
+                "{} opens item {place} in the savepoint that opened item {held}: one savepoint holds one item, so a refused item's savepoint is rolled back before the next item opens",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    if let Some(held) = open_item_now() {
+        refuse(
+            format!(
+                "{} opens item {place} while item {held} is open: an item is judged or rolled back before the next opens",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    let next = NEXT.get();
+    if usize::try_from(place).ok() != Some(next) {
+        refuse(
+            format!(
+                "{} opens item {place} out of the call's order: the next item is {next}",
+                open.op
+            ),
+            at_ingress(),
+        );
+    }
+    ITEMS.with(|i| {
+        i.borrow_mut().push(Opened {
+            place: next,
+            sub,
+            judged: false,
+        })
+    });
+    NEXT.set(next + 1);
+}
+
+/// Judges the item its savepoint opened, last in that savepoint, after
+/// its state: under the head's lock, its personal values
+/// committed under the call's receipt, every guard registered for the op
+/// runs on it. A refusal raises SQLSTATE 09000 with the guard's reason,
+/// and the handler rolls back to the item's savepoint; an item judged in a
+/// savepoint rolled back is judged no longer.
+pub fn judge_item(payload: &JsonB) {
+    let Some(open) = begun() else {
+        refuse(
+            "an item is judged only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "refused at ingress, before any guard",
+        );
+    };
+    if BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.settled.is_some())) {
+        refuse(
+            format!(
+                "{} is submitted already: a call's items are judged before its verdict",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    }
+    let sub = subtransaction();
+    if BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.sub == sub)) {
+        refuse(
+            format!(
+                "{} judges an item at the call's own level: each item is written and judged in a savepoint of its own, under the call's",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    }
+    let place = ITEMS.with(|i| {
+        i.borrow()
+            .iter()
+            .find(|i| i.sub == sub && !i.judged)
+            .map(|i| i.place)
+    });
+    let Some(place) = place else {
+        refuse(
+            format!(
+                "{} judges an item its savepoint never opened: each item opens with cella.item(place) first in a savepoint of its own, and is judged once, last in it",
+                open.op
+            ),
+            "refused at ingress, before any guard",
+        );
+    };
+    let date = iso(verdict_date());
+    Spi::connect_mut(|c| {
+        let (last, _) = lock_head(c);
+        let op = open.op.clone();
+        let after = |by: &str| format!("{op} refused by {by} after verdict {last}");
+        let role = guards_role(c);
+        let _during = During::enter(open.clone());
+        let (number, _) = taken();
+        let form = vault::logged(c, &payload.0, number, &date);
+        judge(c, role, &op, &form, &after);
+        // The item is accepted and closed: it claims its own rows alone.
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.item == Some(place))
+                .for_each(|c| c.claimed = true)
+        });
+        ITEMS.with(|i| {
+            i.borrow_mut()
+                .iter_mut()
+                .filter(|i| i.place == place)
+                .for_each(|i| i.judged = true)
+        });
+        JUDGED.with(|j| {
+            j.borrow_mut().push((
+                Judged {
+                    place,
+                    payload: payload.0.clone(),
+                    form,
+                },
+                sub,
+            ));
+        });
+    });
+}
+
+/// An item of a call its handler refused, rolled back to its savepoint:
+/// its place in the call, the reason and what would fix it.
+struct Refusal {
+    item: usize,
+    reason: String,
+    fix: Option<String>,
+}
+
+fn refusals(op: &str, refused: &Value, count: usize) -> Vec<Refusal> {
+    let at_ingress = || format!("{op} refused at ingress, before any guard");
+    let Some(listed) = refused.as_array() else {
+        refuse(
+            format!("{op}'s refused items are not a list of {{item, reason, fix}}"),
+            at_ingress(),
+        );
+    };
+    let mut out: Vec<Refusal> = Vec::with_capacity(listed.len());
+    for r in listed {
+        let item = r
+            .get("item")
+            .and_then(Value::as_u64)
+            .and_then(|i| usize::try_from(i).ok());
+        let reason = r
+            .get("reason")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty());
+        let (Some(item), Some(reason)) = (item, reason) else {
+            refuse(
+                format!("{op}'s refused item {r} names no item by its place or gives no reason"),
+                at_ingress(),
+            );
+        };
+        if item >= count || out.iter().any(|o| o.item == item) {
+            refuse(
+                format!(
+                    "{op}'s refused item {item} is not an item of its call of {count}, or is refused twice"
+                ),
+                at_ingress(),
+            );
+        }
+        out.push(Refusal {
+            item,
+            reason: reason.to_string(),
+            fix: r.get("fix").and_then(Value::as_str).map(str::to_string),
+        });
+    }
+    out.sort_by_key(|r| r.item);
+    out
+}
+
+/// Each refused item, by its place and reason, for a refusal of the whole
+/// call.
+fn listed(refused: &[Refusal]) -> String {
+    refused
+        .iter()
+        .map(|r| format!("item {}: {}", r.item, r.reason))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Settles a call of several items as one entry, signed once: `items` the
+/// call's payloads in its order, `refused` those its handler rolled back
+/// to their savepoints, each `{item, reason, fix}`, and the member's one
+/// signature over the call's requests together, one per item. Every other
+/// item is applied, and must be one `judge_item` accepted in this write,
+/// in the call's order. An atomic call with any item refused, or a call
+/// where none applied, is refused whole, as a call of one is.
+pub fn submit_call(
+    op: &str,
+    items: &JsonB,
+    refused: &JsonB,
+    actor: &str,
+    envelope: &JsonB,
+    atomic: bool,
+) -> i64 {
+    let at_ingress = || format!("{op} refused at ingress, before any guard");
+    let (s, request) = ingress(op, actor, envelope);
+    let Some(items) = items.0.as_array().filter(|i| !i.is_empty()) else {
+        refuse(
+            format!("{op}'s call holds no items: a call is a list of one item or more"),
+            at_ingress(),
+        );
+    };
+    let Some(asked) = s.request.as_array().filter(|r| r.len() == items.len()) else {
+        refuse(
+            format!(
+                "{op}'s signed request is not a list of its {} items' requests",
+                items.len()
+            ),
+            at_ingress(),
+        );
+    };
+    for (i, (asked, item)) in asked.iter().zip(items).enumerate() {
+        if let Err(e) = sign::restates(asked, item) {
+            refuse(format!("{e}: {op} by its actor, item {i}"), at_ingress());
+        }
+    }
+    let refused = refusals(op, &refused.0, items.len());
+    if atomic && !refused.is_empty() {
+        refuse(
+            format!(
+                "{op} is atomic and {} of its {} items were refused, so none applied: {}",
+                refused.len(),
+                items.len(),
+                listed(&refused)
+            ),
+            at_ingress(),
+        );
+    }
+    if refused.len() == items.len() {
+        refuse(
+            format!(
+                "none of {op}'s {} items applied: {}",
+                items.len(),
+                listed(&refused)
+            ),
+            at_ingress(),
+        );
+    }
+    // Each applied item is one the notary judged under its savepoint, in
+    // the call's order, and no other item was judged.
+    let judged: Vec<Judged> = JUDGED.with(|j| j.borrow().iter().map(|(j, _)| j.clone()).collect());
+    let applied: Vec<usize> = (0..items.len())
+        .filter(|i| !refused.iter().any(|r| r.item == *i))
+        .collect();
+    let as_judged = |i: usize, j: &Judged| j.place == i && items[i] == j.payload;
+    if judged.len() != applied.len() || applied.iter().zip(&judged).any(|(i, j)| !as_judged(*i, j))
+    {
+        let missing = applied
+            .iter()
+            .enumerate()
+            .find(|(k, i)| judged.get(*k).is_none_or(|j| !as_judged(**i, j)))
+            .map_or(applied.len(), |(_, i)| *i);
+        refuse(
+            format!(
+                "{op}'s item {missing} is applied but not as the notary judged it: each applied item is judged by cella.judge, in the call's order, last in its savepoint"
+            ),
+            at_ingress(),
+        );
+    }
+    // Every row the call changed is an accepted item's: a refused item's
+    // savepoint rolled back, and its rows with it.
+    let unclaimed = CHANGED.with(|c| {
+        c.borrow()
+            .iter()
+            .find(|c| !c.claimed)
+            .map(|c| (c.table.clone(), c.item, c.rows))
+    });
+    if let Some((table, item, rows)) = unclaimed {
+        let written = item.map_or("outside its items".into(), |i| format!("item {i}"));
+        refuse(
+            format!(
+                "{op} changed {rows} row(s) of {table} that no accepted item claims, written {written}: a refused item's state is rolled back to its savepoint, and an applied item's is judged last in it"
+            ),
+            format!("{op} refused by the notary before its verdict"),
+        );
+    }
+    let mut kept = judged.into_iter();
+    let call: Vec<Value> = (0..items.len())
+        .map(|i| match refused.iter().find(|r| r.item == i) {
+            Some(r) => json!({ "$refused": { "reason": r.reason, "fix": r.fix } }),
+            None => kept
+                .next()
+                .map(|j| j.form)
+                .unwrap_or_else(|| fail("cella: a judged item went missing")),
+        })
+        .collect();
+    let form = json!({ CALL: call });
+
+    let date = iso(verdict_date());
+    Spi::connect_mut(|c| {
+        let (last, prev) = lock_head(c);
+        let n = last + 1;
+        let after = |by: &str| format!("{op} refused by {by} after verdict {}", n - 1);
+        let role = guards_role(c);
+        let _during = During::enter(Context {
+            op: op.into(),
+            actor: actor.into(),
+            device: Some(s.device),
+            cause: None,
+        });
+        admit(c, role, actor, &s, &after);
+        let (number, time) = taken();
+        // The guards judged each applied item under its savepoint; the
+        // entry names them as it names a call of one's.
+        let registered = guards(c, op);
+        seal(
+            c,
+            Sealed {
+                n,
+                prev,
+                op,
+                actor,
+                date: &date,
+                number,
+                time,
+                s: &s,
+                request,
+                form,
+                registered: &registered,
+            },
+        )
+    })
+}
+
+/// A call's entry, judged and ready to sign: its number, the hash it
+/// chains on, its receipt's number and time, the envelope and the
+/// request's digest, the logged payload and the guards that judged it.
+struct Sealed<'a> {
+    n: i64,
+    prev: [u8; 32],
+    op: &'a str,
+    actor: &'a str,
+    date: &'a str,
+    number: i64,
+    time: String,
+    s: &'a Signed,
+    request: [u8; 32],
+    form: Value,
+    registered: &'a [Registered],
+}
+
+/// Signs the receipt, keeping the request's salt, and appends the entry
+/// naming it: the write's verdict, settled.
+fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
+    let Sealed {
+        n,
+        prev,
+        op,
+        actor,
+        date,
+        number,
+        time,
+        s,
+        request,
+        form,
+        registered,
+    } = w;
+    let digest =
+        log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
+    let receipt = Receipt {
+        n: number,
+        op: op.into(),
+        actor: actor.into(),
+        device: s.device,
+        nonce: s.nonce.clone(),
+        request,
+        signature: s.sig,
+        payload: digest,
+        time,
+    };
+    let key = signer(c, n);
+    let receipt_hash = receipt.hash();
+    let receipt_sig = with_key(|k| k.sign(&receipt_hash));
+    // The receipt keeps the entry that names it, appended below.
+    spi(c.update(
+        "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+        None,
+        &[
+            number.into(),
+            op.into(),
+            actor.into(),
+            s.device.to_vec().into(),
+            s.nonce.clone().into(),
+            request.to_vec().into(),
+            s.sig.to_vec().into(),
+            digest.to_vec().into(),
+            receipt.time.clone().into(),
+            receipt_hash.to_vec().into(),
+            receipt_sig.to_vec().into(),
+            key.into(),
+            s.salt.clone().into(),
+            n.into(),
+        ],
+    ));
+
+    let basis = Basis::Receipt {
+        n: number,
+        hash: receipt_hash,
+    };
+    let hash = append(
+        c,
+        Appended {
+            n,
+            prev,
+            op,
+            actor,
+            date,
+            digest,
+            form,
+            basis,
+            registered,
+            key,
+        },
+    );
+    wrote(
+        c,
+        Written {
+            n,
+            op: op.into(),
+            hash,
+            cause: None,
+            settled: true,
+            depth: 0,
+        },
+    );
+    settle();
+    n
 }
 
 /// Runs every guard registered for `op` on the logged payload, as the
@@ -931,6 +1521,30 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
             format!("{op} refused at ingress, before any guard"),
         );
     }
+    // An effect of a call of several items is appended in a savepoint of
+    // its own, opened after the call's verdict, so the rows it claims are
+    // those written in it: never a row the call wrote after its verdict,
+    // at its own level or in a savepoint opened before it, nor another
+    // effect's.
+    let sub = subtransaction();
+    if NEXT.get() > 0 {
+        if VERDICT.get().is_none_or(|v| sub <= v) {
+            refuse(
+                format!(
+                    "{op} follows entry {cause} outside a savepoint of its own: an effect of a call of several items is written and followed in a savepoint opened after the call's verdict, so it claims no row the call wrote"
+                ),
+                format!("{op} refused at ingress, before any guard"),
+            );
+        }
+        if EFFECTS.with(|e| e.borrow().contains(&sub)) {
+            refuse(
+                format!(
+                    "{op} follows entry {cause} in the savepoint of an earlier effect: one savepoint holds one effect of a call of several items, so no effect claims another's rows"
+                ),
+                format!("{op} refused at ingress, before any guard"),
+            );
+        }
+    }
     let date = iso(verdict_date());
     Spi::connect_mut(|c| {
         let (last, prev) = lock_head(c);
@@ -950,6 +1564,15 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
         let digest =
             log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
         let registered = judge(c, role, op, &form, &after);
+        // The effect's state, written after its call's verdict in the
+        // effect's own savepoint, is its own.
+        CHANGED.with(|c| {
+            c.borrow_mut()
+                .iter_mut()
+                .filter(|c| c.item.is_none() && c.sub == sub)
+                .for_each(|c| c.claimed = true)
+        });
+        EFFECTS.with(|e| e.borrow_mut().push(sub));
         let key = signer(c, n);
         let basis = Basis::Cause {
             n: cause,

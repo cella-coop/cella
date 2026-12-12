@@ -639,8 +639,36 @@ export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { ato
 |---|---|
 | Result | One shape in every mode: `{ applied, refused: [{ item, reason, fix }] }`. Atomic, any refusal means nothing applied, and `refused` names the items that caused it. |
 | Transaction | One in every mode. Item by item, each runs under its own Postgres savepoint. |
+| Log | One entry per call, signed once: it holds the call's items and each item's outcome, applied, or refused with its reason. A single-record call is a call of one, so the log has one shape. |
 | Effects | They fire once for the applied set, with one caused-by link. |
 | Transports | Rest answers 200 where anything applied and 422 where nothing did; the cli prints both lists; the screen says "28 approved, 2 refused", each with its reason and fix. |
+
+The member signs a call once, its items together, and the notary
+appends one entry for it, with one receipt and one verdict
+([trust](trust.md#one-server)). Item by item, the handler opens the
+item in a savepoint of its own with `cella.item`, writes the item's
+state and calls `cella.judge` last in that savepoint, which runs its
+guards under the head's lock; a refused item's savepoint is rolled
+back and the entry keeps the item in its place with its reason and fix,
+never its payload, which applied nothing, beside the items that
+applied, each as it is logged. The notary checks the rollback rather
+than trusting it, and binds each write to one item: its trigger on
+every state table counts each row the write changes against the item
+open in it and refuses a write with none open, one savepoint opens one
+item, in the call's order, `judge` claims only its own item's rows, so
+no item's judgment claims another's, and a rollback to an item's savepoint takes its rows and
+their count with it, so `submit` refuses the call whole, naming the
+table and the item's place, where a row stands that no accepted item
+claims, and a refused item's state never commits unlogged, nor a row written after the verdict that no effect's `follow` claims, which the notary refuses at commit, each effect followed in a savepoint of its own opened after the verdict, so it claims only the rows written there
+([notary](../../apps/org/core/notary/index.md#calls)). An atomic call with any refusal applies
+nothing, and a call where nothing applied is refused whole, as a call
+of one is, so it uses no number and leaves no entry. A call of one
+keeps its item as the entry's logged payload, as every entry did before
+calls; a call of several keeps its items under `$call`
+([notary](../../apps/org/core/notary/index.md#calls)). Folds stay per
+item: a plural entry folds item by item, in the call's order, each
+applied item by its op's fold and a refused one by none
+([folds](#folds)).
 
 ### Domain events over time
 
@@ -728,9 +756,9 @@ edited in place, its draft.
 ### The notary and the log
 
 The notary is the only path that appends to the log: one append is one
-Postgres transaction, holding the state and the signed entry, its
-domain events each with its version
-([trust](trust.md#one-server)). It refuses an append whose actor holds
+Postgres transaction, holding the state and the signed entry, one per
+call, its items each with its outcome and its domain events each with
+its version ([plural calls](#plural-calls), [trust](trust.md#one-server)). It refuses an append whose actor holds
 no power for the command, whose state has moved on, or that a rule's
 SQL refuses, each with the rule's reason and fix. Whether a command is
 confluent, bounded or ordered follows from which commands conflict
@@ -2105,7 +2133,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | not yet ([plural calls](#plural-calls), [domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once ([plural calls](#plural-calls)); not yet: calls taking and returning arrays, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
@@ -2167,7 +2195,10 @@ rows its founding carried. An expense's body is the body's to fold
 and evolve leaves it out.
 
 Replay equality is the gate. `evolved` (`_e2e/fold.ts`) replays a
-scenario's log and compares each expense, row for row, with
+scenario's log as a fold reads it (expense's `logged`): a call's entry
+item by item, in the call's order, each applied item an event of its
+own under the entry's number, date and actor, and a refused one none.
+It compares each expense, row for row, with
 `expense.expense` in the database `cella fold` made of it: every column
 but the body, a personal one as the fold writes it, `redacted` where a
 commitment stands and null where none does; and every commitment the
@@ -2574,12 +2605,14 @@ it. **Core keeps a reference index**, one row per stored Ref, from, to,
 role and the entry that stored it (`cella.ref`), beside the notary in
 org's core SQL ([the notary](../../apps/org/core/notary/index.md#references)).
 It is written by the log, never by a handler: an entry whose logged
-payload carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
+payload, or an applied item of its call ([plural calls](#plural-calls)),
+carries `refs`, a list of `{ "from": "<kind>/<id>", "role":
 "<role>", "to": ["<kind>/<id>", …] }`, each the whole set of that
 record's Refs in that role, replaces the index's rows for each record
 and role it names as the entry is appended, keeping the entry that first
 stored a Ref that stays, so a command stores its Refs by saying them in
-its payload, and an empty `to` drops them. The index is no state table:
+its payload, and an empty `to` drops them; a call's items restate
+theirs one by one, in the call's order, and a refused item none. The index is no state table:
 the log alone makes it, so a fold, copying the log into a fresh
 database, makes it again, entry for entry.
 
@@ -4951,7 +4984,11 @@ one order: the action's own slice's first, then core's and the feats',
 then the grafts', a graft joining fewer feats before one joining more,
 each by name, as a handler writes its own state before the slices
 extending it write theirs and a graft extends the slices it joins. A
-forgone entry changed nothing and folds by none. An entry whose payload
+forgone entry changed nothing and folds by none. An entry holds its
+call's items ([plural calls](#plural-calls)), and folds them one by
+one in the call's order, each applied item as the payload of its op's
+folds and a refused item by none, so a fold stays a function of one
+item. An entry whose payload
 erases, as the notary carried out each `$erasure` it keeps, folds it
 after its folds (`cella.fold_erasures`): each class it erased of its
 subject loses its commitments and its columns are redacted by

@@ -589,10 +589,568 @@ $f$;
         assert!(verifies());
     }
 
+    /// A guard refusing an item over 500 cents, a registered state table
+    /// each item writes, and `t.call`, which begins a call, opens, writes and
+    /// judges each item in a savepoint of its own, but the item at `skip`,
+    /// which it writes and never judges, and the one at `unrolled`, which
+    /// it writes and lists refused without rolling it back, keeps each item
+    /// refused with its reason, and submits the call once, answering the
+    /// error it raised.
+    fn calls() {
+        Spi::run(
+            r"
+CREATE FUNCTION t.small(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN (payload->>'cents')::bigint > 500 THEN cella.action() || ' is over 500 cents' END
+$f$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('test:thing:make', 't.small(jsonb)', 't');
+CREATE TABLE t.made (cents bigint NOT NULL);
+SELECT cella.notarise('t.made');
+CREATE FUNCTION t.call(op text, items jsonb, actor text, signed jsonb, atomic boolean, skip int, unrolled int) RETURNS text LANGUAGE plpgsql AS $f$
+DECLARE
+  refused jsonb := '[]';
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  FOR i IN 0 .. jsonb_array_length(items) - 1 LOOP
+    BEGIN
+      PERFORM cella.item(i);
+      INSERT INTO t.made (cents) VALUES ((items -> i ->> 'cents')::bigint);
+      IF i = unrolled THEN
+        refused := refused || jsonb_build_object('item', i, 'reason', 'the handler refused it');
+      ELSIF i <> skip THEN
+        PERFORM cella.judge(items -> i);
+      END IF;
+    EXCEPTION WHEN SQLSTATE '09000' THEN
+      refused := refused || jsonb_build_object('item', i, 'reason', SQLERRM, 'fix', 'ask for 500 cents or less');
+    END;
+  END LOOP;
+  PERFORM cella.submit(op, items, refused, actor, signed, atomic);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a call's scope");
+    }
+
+    /// Makes a call of `items`, each its own request, signed once by
+    /// Julien's device; `None` when it settles, else the error it raised.
+    fn call(items: &Value, request: &Value, atomic: bool, skip: i32) -> Option<String> {
+        unrolled(items, request, atomic, skip, -1)
+    }
+
+    /// Makes a call as `call` does, but the item at `unrolled`, which is
+    /// written, listed refused and never rolled back to its savepoint.
+    fn unrolled(
+        items: &Value,
+        request: &Value,
+        atomic: bool,
+        skip: i32,
+        unrolled: i32,
+    ) -> Option<String> {
+        let signed = signed(&device(1), JULIEN, request, NONCE);
+        Spi::get_one_with_args::<String>(
+            "SELECT t.call($1, $2, $3, $4, $5, $6, $7)",
+            &[
+                OP.into(),
+                JsonB(items.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed).into(),
+                atomic.into(),
+                skip.into(),
+                unrolled.into(),
+            ],
+        )
+        .expect("a call")
+    }
+
+    fn made() -> Vec<i64> {
+        Spi::get_one::<Vec<i64>>(
+            "SELECT coalesce(array_agg(cents ORDER BY cents), '{}') FROM t.made",
+        )
+        .expect("the rows made")
+        .unwrap_or_default()
+    }
+
+    #[pg_test]
+    fn a_call_is_one_entry_signed_once_with_each_item_s_outcome() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 900 }, { "cents": 200 }]);
+        assert_eq!(call(&items, &items, false, -1), None);
+        assert_eq!(head(), 1, "one call, one entry");
+        assert_eq!(
+            Spi::get_one::<i64>("SELECT count(*) FROM cella.receipt").expect("the receipts"),
+            Some(1),
+            "one call, one receipt"
+        );
+        assert_eq!(
+            made(),
+            vec![100, 200],
+            "the refused item's savepoint rolled back"
+        );
+        let call = Spi::get_one::<JsonB>("SELECT form -> '$call' FROM cella.log WHERE n = 1")
+            .expect("the entry's call")
+            .expect("a call")
+            .0;
+        assert_eq!(call[0], json!({ "cents": 100 }));
+        assert_eq!(call[2], json!({ "cents": 200 }));
+        assert_eq!(
+            call[1]["$refused"]["reason"].as_str(),
+            Some("test:thing:make is over 500 cents")
+        );
+        assert_eq!(
+            call[1]["$refused"]["fix"].as_str(),
+            Some("ask for 500 cents or less")
+        );
+        assert_eq!(
+            Spi::get_one::<String>("SELECT guards->0->>'function' FROM cella.log WHERE n = 1")
+                .expect("the entry's guards")
+                .as_deref(),
+            Some("t.small(jsonb)")
+        );
+        assert!(verifies());
+        let about = Spi::get_one::<bool>(
+            r#"SELECT cella.about('circle:role:seat', '{"$call": [{"role": "r-1", "circle": "web"}, {"$refused": {"reason": "no"}}, {"role": "r-2", "circle": "web"}]}')
+                 = ARRAY['r-1', 'web', 'r-2', 'web']"#,
+        );
+        assert_eq!(
+            about.expect("about"),
+            Some(true),
+            "a call is about each item's records"
+        );
+    }
+
+    #[pg_test]
+    fn a_call_with_nothing_applied_or_atomic_with_a_refusal_is_refused_whole() {
+        beside();
+        scope();
+        calls();
+        let some = json!([{ "cents": 100 }, { "cents": 900 }]);
+        let error = call(&some, &some, true, -1).expect("an atomic refusal");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("is atomic and 1 of its 2 items were refused")
+                && error.contains("item 1: test:thing:make is over 500 cents"),
+            "{error}"
+        );
+        let none = json!([{ "cents": 800 }, { "cents": 900 }]);
+        let error = call(&none, &none, false, -1).expect("a refusal");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("none of test:thing:make's 2 items applied"),
+            "{error}"
+        );
+        assert_eq!(head(), 0, "a call refused whole takes no verdict");
+        assert!(made().is_empty());
+    }
+
+    #[pg_test]
+    fn an_applied_item_is_one_the_notary_judged_and_the_member_signed() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 200 }]);
+        let error = call(&items, &items, false, 1).expect("an item never judged");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains("item 1 is applied but not as the notary judged it"),
+            "{error}"
+        );
+        let other = json!([{ "cents": 100 }, { "cents": 300 }]);
+        let error = call(&items, &other, false, -1).expect("an item not signed");
+        assert!(
+            error.starts_with("09000 ") && error.contains("item 1"),
+            "{error}"
+        );
+        let one = json!([{ "cents": 100 }]);
+        let error = call(&items, &one, false, -1).expect("a request of another length");
+        assert!(
+            error.starts_with("09000 ") && error.contains("is not a list of its 2 items' requests"),
+            "{error}"
+        );
+        assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn a_refused_item_s_state_standing_unrolled_back_refuses_its_call() {
+        beside();
+        scope();
+        calls();
+        let items = json!([{ "cents": 100 }, { "cents": 200 }, { "cents": 300 }]);
+        let error = unrolled(&items, &items, false, -1, 1).expect("a refused item's state stands");
+        assert!(
+            error.starts_with("09000 ")
+                && error.contains(
+                    "changed 1 row(s) of t.made that no accepted item claims, written item 1"
+                ),
+            "{error}"
+        );
+        let error = unrolled(&items, &items, false, -1, 0).expect("the first item's state stands");
+        assert!(
+            error.contains("of t.made that no accepted item claims, written item 0"),
+            "{error}"
+        );
+        assert_eq!(head(), 0, "a call refused whole takes no verdict");
+        assert!(made().is_empty());
+        let items = json!([{ "cents": 100 }, { "cents": 900 }, { "cents": 200 }]);
+        assert_eq!(
+            unrolled(&items, &items, false, -1, -1),
+            None,
+            "a refused item rolled back to its savepoint leaves its call to settle"
+        );
+        assert_eq!(made(), vec![100, 200]);
+    }
+
+    #[pg_test]
+    fn an_item_is_judged_in_a_savepoint_of_its_own() {
+        beside();
+        scope();
+        calls();
+        Spi::run(
+            r"
+CREATE FUNCTION t.flat(op text, item jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
+  PERFORM cella.judge(item);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a flat call");
+        let item = json!({ "cents": 100 });
+        let error = Spi::get_one_with_args::<String>(
+            "SELECT t.flat($1, $2, $3, $4)",
+            &[
+                OP.into(),
+                JsonB(item.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed(&device(1), JULIEN, &json!([item]), NONCE)).into(),
+            ],
+        )
+        .expect("a judge")
+        .expect("a refusal");
+        assert!(
+            error.starts_with("09000 ") && error.contains("judges an item at the call's own level"),
+            "{error}"
+        );
+    }
+
+    #[pg_test]
+    fn items_never_share_a_savepoint() {
+        beside();
+        scope();
+        calls();
+        // Item 0 is judged in a savepoint of its own; item 1 is opened and
+        // written in a second, listed refused and its savepoint kept, and
+        // item 2 written and judged in that same savepoint, but as `how`
+        // says. A block with a handler is a savepoint; this one's re-raises.
+        Spi::run(
+            r#"
+CREATE FUNCTION t.shared(op text, items jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  BEGIN
+    IF how = 'out of order' THEN
+      PERFORM cella.item(1);
+    END IF;
+    PERFORM cella.item(0);
+    INSERT INTO t.made (cents) VALUES ((items -> 0 ->> 'cents')::bigint);
+    PERFORM cella.judge(items -> 0);
+    IF how = 'after its judgment' THEN
+      PERFORM cella.item(1);
+    END IF;
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+  IF how = 'no item' THEN
+    INSERT INTO t.made (cents) VALUES ((items -> 1 ->> 'cents')::bigint);
+  END IF;
+  BEGIN
+    PERFORM cella.item(1);
+    INSERT INTO t.made (cents) VALUES ((items -> 1 ->> 'cents')::bigint);
+    IF how = 'opened' THEN
+      PERFORM cella.item(2);
+    END IF;
+    INSERT INTO t.made (cents) VALUES ((items -> 2 ->> 'cents')::bigint);
+    PERFORM cella.judge(items -> 2);
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+  PERFORM cella.submit(op, items, '[{"item": 1, "reason": "the handler refused it"}]', actor, signed, false);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;"#,
+        )
+        .expect("a call whose items share a savepoint");
+        let items = json!([{ "cents": 100 }, { "cents": 200 }, { "cents": 300 }]);
+        let signed = signed(&device(1), JULIEN, &items, NONCE);
+        let shared = |how: &str| {
+            Spi::get_one_with_args::<String>(
+                "SELECT t.shared($1, $2, $3, $4, $5)",
+                &[
+                    OP.into(),
+                    JsonB(items.clone()).into(),
+                    JULIEN.into(),
+                    JsonB(signed.clone()).into(),
+                    how.into(),
+                ],
+            )
+            .expect("a call")
+            .unwrap_or_else(|| panic!("a call whose items share a savepoint ({how}) settled"))
+        };
+        for (how, says) in [
+            (
+                "judged",
+                "item 2 is applied but not as the notary judged it",
+            ),
+            ("opened", "opens item 2 in the savepoint that opened item 1"),
+            (
+                "after its judgment",
+                "opens item 1 in the savepoint that opened item 0",
+            ),
+            ("no item", "writes t.made with no item open"),
+            (
+                "out of order",
+                "opens item 1 out of the call's order: the next item is 0",
+            ),
+        ] {
+            let error = shared(how);
+            assert!(
+                error.starts_with("09000 ") && error.contains(says),
+                "{how}: {error}"
+            );
+        }
+        assert_eq!(head(), 0, "no call whose items share a savepoint settles");
+        assert!(made().is_empty(), "nor commits a refused item's state");
+    }
+
+    #[pg_test]
+    fn a_call_of_one_is_refused_in_a_write_that_opened_an_item() {
+        beside();
+        scope();
+        calls();
+        // An item opened and written in a savepoint of its own, judged or
+        // its savepoint rolled back as `how` says, then the write settled
+        // by the call of one's submit, with a payload of its own.
+        Spi::run(
+            r"
+CREATE FUNCTION t.mixed(op text, item jsonb, payload jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  BEGIN
+    PERFORM cella.item(0);
+    INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
+    IF how = 'judged' THEN
+      PERFORM cella.judge(item);
+    ELSE
+      RAISE no_data_found;
+    END IF;
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
+  PERFORM cella.submit(op, payload, actor, signed);
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;",
+        )
+        .expect("a call of one beside an item");
+        let item = json!({ "cents": 100 });
+        let payload = json!({ "cents": 200 });
+        let signed = signed(&device(1), JULIEN, &payload, NONCE);
+        for how in ["judged", "rolled back"] {
+            let error = Spi::get_one_with_args::<String>(
+                "SELECT t.mixed($1, $2, $3, $4, $5, $6)",
+                &[
+                    OP.into(),
+                    JsonB(item.clone()).into(),
+                    JsonB(payload.clone()).into(),
+                    JULIEN.into(),
+                    JsonB(signed.clone()).into(),
+                    how.into(),
+                ],
+            )
+            .expect("a submit")
+            .unwrap_or_else(|| panic!("a call of one beside an item ({how}) settled"));
+            assert!(
+                error.starts_with("09000 ")
+                    && error.contains(
+                        "is submitted as a call of one in a write that opened 1 item with cella.item"
+                    ),
+                "{how}: {error}"
+            );
+        }
+        assert_eq!(head(), 0, "no entry signs a payload beside an item's state");
+        assert!(made().is_empty(), "nor commits the item's state");
+        settle(100);
+        assert_eq!(head(), 1, "a call of one in a write with no item settles");
+    }
+
+    #[pg_test(
+        error = "test:thing:make changed 1 row(s) of t.made after its verdict that no effect claims: a call's state is written in its items, before cella.submit, and an effect's before the cella.follow that judges it"
+    )]
+    fn a_state_write_after_a_call_s_verdict_refuses_it_at_commit() {
+        beside();
+        scope();
+        calls();
+        // Item 0 is judged in a savepoint of its own, kept open; the call
+        // is submitted, and a row is written after its verdict, in that
+        // savepoint, before the transaction commits.
+        Spi::run(
+            r"
+CREATE FUNCTION t.after(op text, items jsonb, actor text, signed jsonb) RETURNS void LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  BEGIN
+    PERFORM cella.item(0);
+    INSERT INTO t.made (cents) VALUES ((items -> 0 ->> 'cents')::bigint);
+    PERFORM cella.judge(items -> 0);
+    PERFORM cella.submit(op, items, '[]', actor, signed, false);
+    INSERT INTO t.made (cents) VALUES (700);
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+END
+$f$;",
+        )
+        .expect("a call that writes after its verdict");
+        let items = json!([{ "cents": 100 }]);
+        Spi::run_with_args(
+            "SELECT t.after($1, $2, $3, $4)",
+            &[
+                OP.into(),
+                JsonB(items.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed(&device(1), JULIEN, &items, NONCE)).into(),
+            ],
+        )
+        .expect("the call settles, its write after the verdict unseen until commit");
+        assert_eq!(head(), 1);
+        // What the transaction's commit runs first.
+        crate::notary::settled();
+    }
+
+    #[pg_test]
+    fn an_effect_of_a_call_claims_only_the_rows_of_its_own_savepoint() {
+        beside();
+        effects();
+        calls();
+        // A carry stands here without a pay.
+        Spi::run("DELETE FROM cella.follows WHERE op = 'test:thing:pay'").expect("no pay");
+        // Item 0 is judged in a savepoint of its own and the call
+        // submitted; a row is written after its verdict and a carry
+        // follows it, as `how` says: at the call's own level, in the
+        // savepoint the verdict was appended in, two in one savepoint, or
+        // each in a savepoint of its own opened after the verdict.
+        Spi::run(
+            r#"
+CREATE FUNCTION t.effect(op text, items jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
+DECLARE
+  made bigint;
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  BEGIN
+    PERFORM cella.item(0);
+    INSERT INTO t.made (cents) VALUES ((items -> 0 ->> 'cents')::bigint);
+    PERFORM cella.judge(items -> 0);
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+  IF how = 'in its verdict''s savepoint' THEN
+    BEGIN
+      SELECT verdict INTO made FROM cella.submit(op, items, '[]', actor, signed, false);
+      INSERT INTO t.made (cents) VALUES (700);
+      PERFORM cella.follow('test:thing:carry', '{"cents": 700}', made);
+    EXCEPTION WHEN no_data_found THEN RAISE;
+    END;
+    RETURN NULL;
+  END IF;
+  SELECT verdict INTO made FROM cella.submit(op, items, '[]', actor, signed, false);
+  IF how = 'at the call''s level' THEN
+    INSERT INTO t.made (cents) VALUES (700);
+    PERFORM cella.follow('test:thing:carry', '{"cents": 700}', made);
+    RETURN NULL;
+  END IF;
+  BEGIN
+    INSERT INTO t.made (cents) VALUES (700);
+    PERFORM cella.follow('test:thing:carry', '{"cents": 700}', made);
+    IF how = 'two in one savepoint' THEN
+      INSERT INTO t.made (cents) VALUES (800);
+      PERFORM cella.follow('test:thing:carry', '{"cents": 800}', made);
+    END IF;
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+  BEGIN
+    INSERT INTO t.made (cents) VALUES (800);
+    PERFORM cella.follow('test:thing:carry', '{"cents": 800}', made);
+  EXCEPTION WHEN no_data_found THEN RAISE;
+  END;
+  RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  RETURN SQLSTATE || ' ' || SQLERRM;
+END
+$f$;"#,
+        )
+        .expect("a call with effects");
+        let items = json!([{ "cents": 100 }]);
+        let signed = signed(&device(1), JULIEN, &items, NONCE);
+        let effect = |how: &str| {
+            Spi::get_one_with_args::<String>(
+                "SELECT t.effect($1, $2, $3, $4, $5)",
+                &[
+                    OP.into(),
+                    JsonB(items.clone()).into(),
+                    JULIEN.into(),
+                    JsonB(signed.clone()).into(),
+                    how.into(),
+                ],
+            )
+            .expect("a call")
+        };
+        for (how, says) in [
+            (
+                "at the call's level",
+                "test:thing:carry follows entry 1 outside a savepoint of its own",
+            ),
+            (
+                "in its verdict's savepoint",
+                "test:thing:carry follows entry 1 outside a savepoint of its own",
+            ),
+            (
+                "two in one savepoint",
+                "test:thing:carry follows entry 1 in the savepoint of an earlier effect",
+            ),
+        ] {
+            let error = effect(how).unwrap_or_else(|| panic!("an effect {how} settled"));
+            assert!(
+                error.starts_with("09000 ") && error.contains(says),
+                "{how}: {error}"
+            );
+        }
+        assert_eq!(
+            head(),
+            0,
+            "no effect claims a row outside its own savepoint"
+        );
+        assert!(made().is_empty(), "nor commits one");
+        assert_eq!(
+            effect("each in its own"),
+            None,
+            "effects in their own savepoints settle"
+        );
+        assert_eq!(head(), 3);
+        assert_eq!(made(), vec![100, 700, 800]);
+        // What the transaction's commit runs first: every row is claimed.
+        crate::notary::settled();
+    }
+
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 13] = [
+    const EARLIER: [(&str, &str); 14] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -606,6 +1164,7 @@ $f$;
         ("0.11.0", "action"),
         ("0.12.0", "action"),
         ("0.13.0", "action"),
+        ("0.14.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -617,13 +1176,19 @@ $f$;
     /// each earlier version with a guard whose SQL body calls `cella.op()`,
     /// or `cella.action()` from 0.6.0, and updates it to the current one,
     /// where the guard reads the action; and a function whose SQL body calls
-    /// `cella.cents`, which the 0.14.0 upgrade renames `cella.minor` in place,
+    /// `cella.cents`, or `cella.minor` from 0.14.0, which that upgrade renames in place,
     /// still runs.
     #[pg_test]
     fn each_earlier_version_upgrades_in_place_and_keeps_the_guards_that_call_it() {
         alone();
         let current = version();
         for (earlier, reads) in EARLIER {
+            // The minor units of an amount, `cella.cents` before 0.14.0.
+            let minor = if earlier == "0.14.0" {
+                "minor"
+            } else {
+                "cents"
+            };
             Spi::run(&format!(
                 r"
 SELECT set_config('cella.scope', '{SCOPE}', true);
@@ -637,7 +1202,7 @@ BEGIN ATOMIC
 END;
 CREATE FUNCTION old.counting(a cella.amount) RETURNS bigint LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT cella.cents(a);
+  SELECT cella.{minor}(a);
 END;
 ALTER EXTENSION cella UPDATE;"
             ))
@@ -683,6 +1248,17 @@ ALTER EXTENSION cella UPDATE;"
                 money.expect("the currencies"),
                 Some(true),
                 "{earlier} upgrades to amounts in minor units and a table of currencies"
+            );
+            let calls = Spi::get_one::<bool>(
+                r#"SELECT to_regprocedure('cella.item(integer)') IS NOT NULL
+                    AND to_regprocedure('cella.judge(jsonb)') IS NOT NULL
+                    AND to_regprocedure('cella.submit(text, jsonb, jsonb, text, jsonb, boolean)') IS NOT NULL
+                    AND cella.about('circle:role:seat', '{"$call": [{"role": "r-1"}, {"role": "r-2"}]}') = ARRAY['r-1', 'r-2']"#,
+            );
+            assert_eq!(
+                calls.expect("the calls"),
+                Some(true),
+                "{earlier} upgrades to a call of several items logged as one entry"
             );
             scope();
             Spi::run(

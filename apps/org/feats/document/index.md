@@ -503,7 +503,19 @@ saying what it saves, the draft as the version it will number, and
 whether that is unchanged or changed since the latest one; it ends in
 Save version and Cancel, posting `version` and closing on a settled
 write, a refusal staying inside with its reason, and Cancel, Escape or
-a click outside it saves nothing. Its comments are drawn as every
+a click outside it saves nothing. Save version shows its result at
+once, predicted by its evolve (`intended`, [immediate
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's
+answer reads the document again: the next version, numbered after the
+latest, saved on the day the page read, named by the draft's hash as
+the page read it and not adopted, heads the Versions tab, and the line
+over the draft says the draft is saved as the latest version. Refused,
+the document returns as read, its versions without it, and the guard's
+reason is given. An adoption is no write of this page: the motion that
+adopts a version carries it out as it closes, on the motion's page, so
+this page predicts none, nor an edit, which the editor draws as it is
+typed, nor a comment or a create; a generated document's version,
+refused by hand, is predicted by none. Its comments are drawn as every
 comment is ([comments](../../core/libs/ui/index.md#comments)), under its
 Activity, oldest first: each a card, in its rich text, under the
 version it is on and what it quotes, if anything, a resolved one folded
@@ -559,6 +571,20 @@ draft still subject to change is neutral.
   folds (`folds.test.ts`): a document started, edited, saved, commented
   on, with a quote and without, a quote the version lacks refused, and
   adopted, and a generation, each folded from its entry.
+- `_tests/intended.test.ts` (`cella test slice document`):
+  saving shows the next version, numbered after the latest, dated the
+  day the page read, named by the draft's hash and not adopted, all
+  else as read; a document never saved shows version 1; a generated
+  document's save, an adoption, an edit, a comment and a create are
+  predicted by none.
+- `_e2e/versioned.test.ts`, the shell's (`cella test e2e versioned`):
+  in Chromium, Firefox and WebKit Hugo saves a document he started
+  while its posts are held back, and its Versions tab reads version 1
+  at once, before anything reaches the log; let through, it settles
+  with no mark. With the member role's mandate for `edit-document`
+  scoped to Web's records while a second save is held, his write is
+  refused, and the document returns to the one version last read, the
+  guard's reason given.
 - `_e2e/document.test.ts`: concurrent edits, versions named by hash,
   comments by cursor and on the version as a whole, adoption by hash
   under m-2026-011.
@@ -614,7 +640,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the document, its versions, comments and adoptions, its domain events and their evolve, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
+| `shared/models/` | models | the document, its versions, comments and adoptions, its domain events and their evolve, what its page's writes intend by it, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
 | `server/ports/` | interfaces | `Documents`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `edit`, `version`, `comment`, `adopt` and `generate`, with `creating` and `generating`, each handed its port, and the draft merged, read and held through it |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Documents` port over `document.*`, its reads of documents and versions, its rules compiled to its guards' SQL, and its folded state compared for replay equality |

@@ -1,5 +1,6 @@
 import { lazy, icons, short, type App } from '@cella/org-ui'
 import { tone, type Listed, type Page } from '../../../shared/models/document.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Comment = lazy(() => import('../../components/Comment.svelte'))
@@ -10,7 +11,8 @@ const Save = lazy(() => import('../../components/Save.svelte'))
 
 // The feat's client side: the documents, and a document's page with its
 // draft in the block editor, saved as a version from its header, the
-// comments on its versions under it, and its versions in a tab.
+// comments on its versions under it, and its versions in a tab; a
+// version saved shows at once, by its evolve.
 export const app: App = {
   name: 'document',
   collections: {
@@ -61,6 +63,8 @@ export const app: App = {
         blocks: [{ tab: 'versions', block: History }],
         comment: Comment,
         actions: Save,
+        // Its New version's save shows its result at once, by its own evolve.
+        intends: intended,
       },
     },
   },

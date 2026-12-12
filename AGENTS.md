@@ -250,6 +250,11 @@ feats.**
   of its owner's published writes, a write of its own naming the entry
   it follows ([how a plugin
   acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+- *enforced* (the shell's registry as it loads): **No cycle among
+  plugins' subscriptions.** Effects whose owners' published writes
+  other plugins hook, and so on back to the first, are refused, naming
+  each plugin, event and write on the cycle ([when a plugin
+  acts](_corpus/doc/architecture.md#when-a-plugin-acts)).
 - *enforced* (`feat-check`): **No graft only links a record to a
   file.** A record's files are its attachments, core's blob's, attached
   by blob's own command ([attachments](_corpus/doc/architecture.md#attachments)).

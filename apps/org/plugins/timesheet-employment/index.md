@@ -1,6 +1,6 @@
 +++
 title = "timesheet-employment"
-updated = 2026-12-10
+updated = 2026-12-13
 +++
 
 A worker's months on their employment, from timesheet, its owner, to
@@ -31,8 +31,9 @@ employment, is a rule, which a plugin cannot hold; the
 ## Code
 
 `ts/src/app/index.ts`, its `./app`: the tie, `timesheet-employment`,
-with its one plug, which the shell's root lists among its plugins
-(`core/shells/web/src/lib/feats/index.ts`).
+with its one plug, which `cella registry` writes among the plugins of
+the shell's client registry (`core/shells/web/src/lib/feats/registry.ts`)
+wherever the coop installs timesheet and employment.
 
 ## Tests
 

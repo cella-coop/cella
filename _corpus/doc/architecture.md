@@ -273,9 +273,15 @@ feats.**
   contract, never a slice's `./app`.
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
-- *accepted* (the registry): a plugin or a graft exists only when all
-  its feats are installed. Today the registry refuses, as the shell
-  loads, a plugin tying a feat no slice mounts.
+- *enforced* (`cella check registry`, the shell's registry as it
+  loads; `registry.test.mjs`): a plugin or a graft exists only when all
+  its feats are installed. `cella registry` writes a graft into the
+  shell's registry only where `app.toml` installs every feat it joins,
+  and a plugin, its client side and its server side, exactly where it
+  installs its owner and its host, as it writes its barrels; `cella
+  check registry` refuses a registry naming one whose feat `app.toml`
+  leaves out, and the shell's registry refuses, as it loads, a plugin
+  tying a feat no slice mounts.
 - *proposed* (review; no tool yet): a feat adds a socket only when a
   plugin or a graft needs it.
 - *enforced* (`ui-check`): embeds go through core's embed socket; no
@@ -375,8 +381,11 @@ its public models and its api.**
   slice, and those its contract exports beside them as namespaces, as
   membership's `seats`; a slice whose contract exports its slice as a
   function of the shell's analytics port, as report's, is called with
-  it. The composition root's `index.ts` adds the root's own slice
-  after them. The registry refuses an `app.toml` naming a feat or a
+  it; and each plugin of `plugins/` whose owner and host it installs,
+  the client's `plugins` its ties and the server's its effects, from
+  each plugin's `./app` and `./api`, none where it installs only one of
+  them. The composition root's `index.ts` adds the root's own slice
+  after them and hands the plugins on. The registry refuses an `app.toml` naming a feat or a
   graft the tree does not hold, or one twice; leaving out a feat its
   `feat.toml` marks `builtin`; naming a graft without every feat it
   joins; or leaving out a graft whose feats it installs every one of,
@@ -1379,9 +1388,12 @@ them, react to the host's domain event and call transaction's own
 
 ### How a plugin acts
 
-The shell's root lists the plugins beside the slices, each side's in
-the `feats/` module beside its slices' (`plugins`), and the registry
-wires them as the shell loads: `wire` in `@cella/org-db` for the server
+The registry `cella registry` writes from the coop's `app.toml` lists
+the plugins beside the slices, each side's in the registry beside its
+slices' (`plugins`): a plugin's tie, the `tie` its `./app` exports, and
+its effects, the `plugin` its `./api` exports, written only where the
+coop installs both its feats. The shell's registry wires them as the
+shell loads: `wire` in `@cella/org-db` for the server
 sides, `plugging` in `@cella/org-ui` for the client sides. A host
 declares the domain events others may hook, the ops of its own writes,
 in its slice's `public`; only those can be hooked.

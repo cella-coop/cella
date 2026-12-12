@@ -1,14 +1,22 @@
 import type { Db } from '@cella/org-db'
-import type { Files, Open } from '../../ports/index.ts'
+import type { Claim, Files, Open } from '../../ports/index.ts'
 
 // The Files port over `file.file`, on a write's transaction.
 export const postgres: Open = (tx: Db): Files => ({
-  async store(blob, input, actor) {
-    const { rows } = await tx.query<{ id: string }>(
-      'INSERT INTO file.file (blob, class, subject, uploader) VALUES ($1, $2, $3, $4) RETURNING id',
-      [blob, input.class, input.subject, actor],
+  async claim() {
+    const { rows } = await tx.query<Claim>(
+      `SELECT 'fi-' || to_char(nextval('file.number'), 'FM9999999999999990000') AS file,
+         circle.assembly() AS circle, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
     )
-    return rows[0].id
+    return rows[0]
+  },
+
+  async append(next, circle) {
+    const { rowCount } = await tx.query(
+      'INSERT INTO file.file (circle, id, blob, class, subject, uploader) VALUES ($1, $2, $3, $4, $5, $6)',
+      [circle, next.id, next.blob, next.class, next.subject, next.uploader],
+    )
+    return rowCount === 1
   },
 
   async lock(file) {

@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-11
+updated = 2026-12-13
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -41,15 +41,45 @@ commits to it with `committed`. No graft only links a record to a file:
 a record's files are its attachments, core's
 ([enforcement](../../../../_corpus/doc/enforcement.md)).
 
-The handlers reach the database only through one port, `Files`
+## Handlers
+
+`upload`, and `storing`, the published write a graft's own write calls
+to store a file in it. Each stores by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens:
+
+- **Load** finds no file: a file is new. It reserves the file's number
+  from `file.number`, names its circle, the root's, and reads who writes
+  and the write's verdict date. Its blob is stored first, by blob's own
+  `storing`, the database naming its bytes by their BLAKE3, so the file
+  has a blob to point at.
+- **Decide** reads the command as the domain event its entry will be
+  (`event`), the store by the actor on the verdict date, a personal
+  file's name and bytes as the commitments the notary makes as it
+  settles, and evolves the file by it from none. An upload's is judged
+  by file's rules (`decide`, `shared/models/rules.ts`): a file of the
+  coop's own, uploaded by the actor on its day and holding its bytes; a
+  write they refuse is refused before the file is written, in the rule's
+  words. A graft's store is judged by that graft's own guard, which no
+  rule of file's names.
+- **Evolve** gives the file, made from none.
+- **Append** inserts it, under the number the load reserved. Its hash
+  stays the database's, computed from its bytes as blob stored them.
+
+The guard, `file.uploads`, and an attaching graft's still judge the
+write as the notary settles it, the authority. A body's save stays the
+body's: it locks and saves, and evolves nothing.
+
+They reach the database only through one port, `Files`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to store a file and to lock and save
-its body. Its pg driver, `core/ts/server/drivers/pg/files.ts`, holds their
-SQL; the api binds each handler to it (`core/ts/server/api/writes.ts`),
-`storing` on the transaction a graft's write hands it, so the shell, the
-`expense-file` graft and every
-write a test calls take no port.
+opened on the write's transaction: `claim` reserves a file's number and
+names its circle, with who writes and the verdict date, `append`
+inserts the file evolve made, and `lock` and `save` its body. Its pg
+driver, `core/ts/server/drivers/pg/files.ts`, holds their SQL; the api
+binds each handler to it (`core/ts/server/api/writes.ts`), `storing` on
+the transaction a graft's write hands it, so the shell, the
+`expense-file` graft and every write a test calls take no port.
 
 ## What the log keeps
 
@@ -169,7 +199,8 @@ a row the replay misses, one it holds alone and a changed column.
 
 `core/ts/_tests/file.test.ts` (`cella test slice file`): a file points
 at a blob named by BLAKE3's reference vector for its bytes, which the
-log commits to; it never changes; who opens a file; what `file.stored`
+log commits to, and is the file evolve makes from its entry, from
+none; it never changes; who opens a file; what `file.stored`
 refuses; and a personal file's name and hash are commitments in the log; `folds.test.ts`,
 how an upload and a stored personal file fold.
 

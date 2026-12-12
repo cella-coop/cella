@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-11
+updated = 2026-12-12
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -45,13 +45,16 @@ A feat's records take custom fields through a **field socket**, one
 naming the kind its records are named by, the types they accept, each
 one of core's, and which of its own powers covers setting a value on
 them. Its SQL plugs the same socket, as itself, by
-`field.lets_fields(kind, power, holder, owner)`, `holder` a function of
-its own schema, `(id text) RETURNS jsonb`, giving a record's owning
-circle, null for none there is; `cella.plug` keeps its power and holder,
-as it keeps an attachments socket's. `feat-check` refuses a socket
-naming a type not core's, its types other than as a list of words,
-another feat's power or none, one its SQL does not plug, and a plug its
-models declare as no socket (`tools/fields.mjs`). Task's is the first:
+`field.lets_fields(kind, types, power, holder, owner)`, `types` the same
+list of core types, `holder` a function of its own schema, `(id text)
+RETURNS jsonb`, giving a record's owning circle, null for none there
+is; `cella.plug` keeps its power and holder, as it keeps an attachments
+socket's, and field keeps each plugged kind with the types it accepts
+(`field.socket`). `feat-check` refuses a socket naming a type not
+core's, its types other than as a list of words, another feat's power
+or none, one its SQL does not plug, a plug whose types are not its
+models' types, and a plug its models declare as no socket
+(`tools/fields.mjs`). Task's is the first:
 `fields('tasks', ['text', 'number', 'money', 'date'], 'edit-task')`.
 
 ## Writes
@@ -63,8 +66,12 @@ field on a kind of its records, by its name and type, from a record's
 page.
 It is confluent, a fact: each define adds a field of its own id. Its
 guard, `field.defines`, refuses a define naming no circle, a kind no
-Ref could name, a blank name or one longer than 80 characters, and a
-type not core's. Two fields of one name may stand, since each define
+Ref could name, a kind no field socket plugs (people's records, until
+the vault holds them), a blank name or one longer than 80 characters, a
+type not core's, and a type its kind's socket does not accept, `ref` on
+a task. It reads the kind and its types from `field.socket`, so a
+define the form never offers is refused on the write path too, and its
+refusal names the types the kind accepts. Two fields of one name may stand, since each define
 adds its own, so a define never waits on another.
 
 `field:value:fill` is field's own command too, the field socket's
@@ -124,7 +131,8 @@ clearing the value its entry names by `field.fold_filling(payload)`
 ## Schema
 
 `field` (`sql/`): `field.field`, numbered from `field.number`;
-`field.value`; `field.types()`, `field.fits`, `field.unfit`,
+`field.value`; `field.socket`, a registry of the plugged kinds;
+`field.types()`, `field.fits`, `field.unfit`,
 `field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
 `field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
@@ -135,7 +143,8 @@ its socket; only field's own code writes its tables.
 
 `ts/_tests/field.test.ts` (`cella test slice field`): each type's
 values, fitting and not; what `field.defines`, `field.fills` and
-`field.unfit` refuse; a value set, replaced and cleared; the app reads
+`field.unfit` refuse, a define on a kind no socket plugs and one of a
+type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
 no field and no value but through `field.fields`; and how a define and
 a fill fold. `ts/_tests/conformance.test.ts` holds the WHENs of
 `field.defines` and `field.fills` equal to its rules compiled.

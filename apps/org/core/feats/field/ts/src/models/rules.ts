@@ -6,10 +6,11 @@ import { rule } from '@cella/org-models'
 // and its conformance test holds the two equal.
 
 // What `field.defines` judges: the circle the payload names, null where
-// it names none, its type, and the field the write made, null where it
-// made none.
+// it names none, the kind whose field socket it plugs, null where none
+// does, its type, and the field the write made, null where it made none.
 export interface Defining {
   circle: string | null
+  socket: string | null
   type: string | null
   made: string | null
 }
@@ -35,6 +36,11 @@ export const rules = [
     sqlOnly: 'a pattern, a kind as a Ref names it, which the builder has no term for',
     refuse: { reason: 'a field is on a kind of records', fix: 'Name it as a Ref does, tasks.' },
   }),
+  rule<Defining>({
+    on: define,
+    when: (s) => s.socket.exists(),
+    refuse: { reason: 'the kind takes no custom fields', fix: 'Define one on a kind whose feat plugs the field socket.' },
+  }),
   rule({
     on: define,
     sqlOnly: 'a pattern, a name not blank, which the builder has no term for, in one WHEN with its length',
@@ -44,6 +50,11 @@ export const rules = [
     on: define,
     when: (s) => s.type.in(['text', 'number', 'money', 'date', 'ref']),
     refuse: { reason: 'a field is of one of core\'s types', fix: 'Choose text, number, money, date or ref.' },
+  }),
+  rule({
+    on: define,
+    sqlOnly: 'the type one of those its kind\'s socket accepts, a list read from field.socket, which the builder has no term for',
+    refuse: { reason: 'the kind takes no field of the type', fix: 'Choose one of the types its socket accepts.' },
   }),
   rule<Defining>({
     on: define,

@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-11
+updated = 2026-12-12
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -112,9 +112,10 @@ A task takes custom fields through its field socket, `fields('tasks',
 `arrange-features` over a circle defines one on its tasks, core's admin
 power, and field's own command, `field:value:fill`, sets its value on a
 task, allowed to whoever holds `edit-task` in the task's circle. Its
-SQL plugs the socket, `field.lets_fields('tasks', 'edit-task',
-'task.holding(text)', 'task')` (`core/sql/008-fields.sql`), its holder
-giving a task's circle; task writes no fill command, guard or fold of
+SQL plugs the socket, `field.lets_fields('tasks', ARRAY['text',
+'number', 'money', 'date'], 'edit-task', 'task.holding(text)', 'task')`
+(`core/sql/008-fields.sql`), its holder giving a task's circle, so a
+field of another type, `ref`, is never defined on a task; task writes no fill command, guard or fold of
 its own. A task's page reads its fields, by `field.fields`, only once it has read
 the task as the viewer, so one who cannot read the task reads none of
 them.

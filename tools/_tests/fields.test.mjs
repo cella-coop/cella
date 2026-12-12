@@ -1,8 +1,9 @@
 // The rule "A field socket names only core's field types, and one of its
 // own feat's powers" (tools/fields.mjs): a socket naming `percent` is
 // refused, one naming its types by a variable, one naming another feat's
-// power or none, one its SQL does not plug and a plug its models do not
-// declare; task's, naming four of core's and edit-task, passes. Run by
+// power or none, one its SQL does not plug, a plug naming other types
+// than its socket and a plug its models do not declare; task's, naming
+// four of core's and edit-task, passes. Run by
 // `cella test tools`.
 
 import { test } from 'node:test'
@@ -12,7 +13,7 @@ import { coreTypes, plugged, socketed } from '../fields.mjs'
 
 const types = coreTypes(readFileSync(new URL('../../apps/org/core/feats/field/ts/src/models/field.ts', import.meta.url), 'utf8'))
 const source = (call) => `import { fields } from '@cella/org-field/models'\n\nexport const socket = ${call}\n`
-const plug = (owner, kind, power) => ({ owner, kind, power })
+const plug = (owner, kind, power, types = ['text']) => ({ owner, kind, power, types })
 const powers = [
   { op: 'task:task:move', power: 'edit-task', owner: 'task' },
   { op: 'expense:expense:approve', power: 'approve-expense', owner: 'expense' },
@@ -27,7 +28,16 @@ test('task\'s socket, naming four of core\'s types and edit-task, its own power,
   const { sockets, problems } = socketed('task/fields.ts', text, types)
   assert.deepEqual(problems, [])
   assert.deepEqual(sockets.map(({ kind, power }) => [kind, power]), [['tasks', 'edit-task']])
-  assert.deepEqual(plugged('task', sockets, [plug('task', 'tasks', 'edit-task')], powers), [])
+  assert.deepEqual(plugged('task', sockets, [plug('task', 'tasks', 'edit-task', ['text', 'number', 'money', 'date'])], powers), [])
+})
+
+test('a plug naming other types than its socket is refused', () => {
+  const { sockets } = socketed('t.ts', source(`fields('tasks', ['text', 'date'], 'edit-task')`), types)
+  for (const named of [['text'], ['text', 'date', 'ref'], ['date', 'text']]) {
+    const problems = plugged('task', sockets, [plug('task', 'tasks', 'edit-task', named)], powers)
+    assert.equal(problems.length, 1, named.join())
+    assert.match(problems[0], /a plug names its socket's types/)
+  }
 })
 
 test('a socket naming a type not core\'s is refused', () => {

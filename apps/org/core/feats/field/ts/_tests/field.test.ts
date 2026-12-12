@@ -1,6 +1,7 @@
 // Field alone, on a database holding only the app's core: each type's
 // values, fitting and not; what `field.defines`, `field.fills` and
-// `field.unfit` refuse; a value set, replaced and cleared; the app role reads no field and no
+// `field.unfit` refuse, a define on a kind no socket plugs and one of a
+// type its kind's socket does not accept among them; a value set, replaced and cleared; the app role reads no field and no
 // value but through `field.fields`; and how a define and a fill fold. Run
 // by `cella test slice field`.
 
@@ -56,14 +57,26 @@ test('each type holds only its own values, and null clears any', async () => {
 })
 
 test('what field.defines refuses, in its words', async () => {
+  // Tasks take four of core's types, as task's plug says; core alone
+  // plugs no kind, so the row is the test's.
+  await db.query(`INSERT INTO field.socket (kind, types, owner) VALUES ('tasks', ARRAY['text', 'number', 'money', 'date'], 'task')`)
   const says = async (payload: object) => (await one<{ r: string | null }>('SELECT field.defines($1) AS r', [payload])).r
   const fitting = { field: 'fd-0001', circle: 'web', kind: 'tasks', name: 'Estimate', type: 'number' }
-  assert.equal(await says(fitting), null)
-  assert.match((await says({ ...fitting, circle: '' })) ?? '', /^a field is defined in a circle/)
-  assert.match((await says({ ...fitting, kind: 'Tasks' })) ?? '', /^a field is on a kind of records/)
-  assert.match((await says({ ...fitting, name: ' ' })) ?? '', /^a field has a name of at most 80 characters/)
-  assert.match((await says({ ...fitting, type: 'percent' })) ?? '', /^a field is of one of core's types/)
-  assert.match((await says({ ...fitting, field: 'fd-9999' })) ?? '', /^the write made no field/)
+  try {
+    assert.equal(await says(fitting), null)
+    assert.match((await says({ ...fitting, circle: '' })) ?? '', /^a field is defined in a circle/)
+    assert.match((await says({ ...fitting, kind: 'Tasks' })) ?? '', /^a field is on a kind of records/)
+    assert.match((await says({ ...fitting, name: ' ' })) ?? '', /^a field has a name of at most 80 characters/)
+    assert.match((await says({ ...fitting, type: 'percent' })) ?? '', /^a field is of one of core's types/)
+    assert.match((await says({ ...fitting, field: 'fd-9999' })) ?? '', /^the write made no field/)
+    // A kind no socket plugs, people's records among them, and a type of
+    // core's the kind's socket does not accept, each refused in words
+    // naming what would do.
+    assert.equal(await says({ ...fitting, kind: 'people' }), 'people take no custom fields: define one on a kind whose feat plugs the field socket')
+    assert.equal(await says({ ...fitting, type: 'ref' }), 'tasks take fields of text, number, money, date alone: choose one of them')
+  } finally {
+    await db.query(`DELETE FROM field.socket WHERE kind = 'tasks'`)
+  }
 })
 
 test('a value is set, replaced and cleared, the newest fill holding it, each judged by field.unfit', async () => {

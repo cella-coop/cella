@@ -1195,12 +1195,19 @@ function refers(f, call, o, fail) {
 // socket plugged for a kind of record by the feat keeping it, naming a
 // power of its own and how a record is found, by a function in its own
 // schema (architecture.md, "Attachments"); and `field.lets_fields(kind,
-// power, holder, owner)`, the field socket plugged the same way
-// (architecture.md, "Custom fields"). Each argument is a literal, so
-// feat-check sees every socket's command and every plug.
+// types, power, holder, owner)`, the field socket plugged the same way,
+// its types an `ARRAY[…]` of literal words (architecture.md, "Custom
+// fields"). Each argument is a literal, so feat-check sees every socket's
+// command and every plug.
 function sockets(f, call, o, fail, found) {
-  const args = (call.args ?? []).map((a) => a.A_Const?.sval?.sval)
-  const arity = { 'cella.lets_socket': 3, 'blob.lets_attach': 5, 'field.lets_fields': 4 }[f]
+  const words = (a) => {
+    const elements = a.A_ArrayExpr?.elements?.map((e) => e.A_Const?.sval?.sval)
+    return elements?.length && !elements.includes(undefined) ? elements : undefined
+  }
+  const raw = call.args ?? []
+  const types = f === 'field.lets_fields' ? words(raw[1] ?? {}) : undefined
+  const args = raw.map((a, i) => (f === 'field.lets_fields' && i === 1 ? types && '' : a.A_Const?.sval?.sval))
+  const arity = { 'cella.lets_socket': 3, 'blob.lets_attach': 5, 'field.lets_fields': 5 }[f]
   if (args.length !== arity || args.includes(undefined)) {
     fail(`calls ${f} with an argument that is no literal string, which the check cannot see`)
     return
@@ -1215,10 +1222,10 @@ function sockets(f, call, o, fail, found) {
     return
   }
   if (f === 'field.lets_fields') {
-    if (args[2].split('.')[0] !== schemaOf(name)) {
-      fail(`finds its ${args[0]} for the field socket by ${args[2]}: a holder is a function in its owner's own schema, ${schemaOf(name)}`)
+    if (args[3].split('.')[0] !== schemaOf(name)) {
+      fail(`finds its ${args[0]} for the field socket by ${args[3]}: a holder is a function in its owner's own schema, ${schemaOf(name)}`)
     }
-    ;(found.fieldPlugs ??= []).push({ kind: args[0], power: args[1], owner: name, at: found.at })
+    ;(found.fieldPlugs ??= []).push({ kind: args[0], types, power: args[2], owner: name, at: found.at })
     return
   }
   if (args[3].split('.')[0] !== schemaOf(name)) {

@@ -57,6 +57,20 @@ CREATE TABLE field.value (
 
 CREATE INDEX ON field.value (record, field);
 
+-- The kinds of record that take custom fields, each with the types it
+-- accepts, some of core's, and the feat keeping it, plugged by
+-- `field.lets_fields`: a field is defined only on a kind here, of a type
+-- it accepts.
+CREATE TABLE field.socket (
+  kind text PRIMARY KEY CHECK (kind ~ '^[a-z][a-z0-9-]{0,39}$'),
+  types text[] NOT NULL CHECK (cardinality(types) > 0 AND types <@ field.types()),
+  owner text NOT NULL
+);
+
+-- Every reader reads it, under the policy `registry` it takes as it is
+-- made (`circle.scoped`): which kinds take which fields is no one's data.
+COMMENT ON TABLE field.socket IS 'registry: the kinds of record that take custom fields, each with the types it accepts, plugged by the feat keeping it';
+
 -- The app reads no field and no value but through `field.fields`,
 -- served behind the read of the record they are on: their rows are under
 -- row-level security, which lets the app insert and read none, and the
@@ -72,6 +86,7 @@ GRANT USAGE ON SCHEMA field TO cella_app, cella_guards;
 GRANT INSERT ON field.field, field.value TO cella_app;
 GRANT USAGE ON SEQUENCE field.number, field.filled TO cella_app;
 GRANT SELECT ON field.field, field.value TO cella_guards;
+GRANT SELECT ON field.socket TO cella_app, cella_guards;
 
 -- Its WHENs are field's rules, ts/src/models/rules.ts, compiled by its
 -- driver, the patterns written by hand at their place;
@@ -79,7 +94,8 @@ GRANT SELECT ON field.field, field.value TO cella_guards;
 
 -- field:field:define — whoever holds arrange-features over the circle the
 -- payload names defines a field on a kind of its records: a kind as a
--- Ref names it, a name, a type of core's, and the field the write made.
+-- Ref names it, which a field socket plugs, a name, a type of core's its
+-- kind's socket accepts, and the field the write made.
 CREATE FUNCTION field.defines(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -88,14 +104,19 @@ BEGIN ATOMIC
       THEN 'a field is defined in a circle: name the circle whose records show it'
     WHEN coalesce(payload ->> 'kind', '') !~ '^[a-z][a-z0-9-]{0,39}$'
       THEN 'a field is on a kind of records: name it as a Ref does, tasks'
+    WHEN s.kind IS NULL
+      THEN p.kind || ' take no custom fields: define one on a kind whose feat plugs the field socket'
     WHEN coalesce(payload ->> 'name', '') !~ '\S' OR length(payload ->> 'name') > 80
       THEN 'a field has a name of at most 80 characters: give it one'
     WHEN payload ->> 'type' NOT IN ('text', 'number', 'money', 'date', 'ref')
       THEN 'a field is of one of core''s types: text, number, money, date or ref'
+    WHEN NOT (payload ->> 'type' = ANY (s.types))
+      THEN s.kind || ' take fields of ' || array_to_string(s.types, ', ') || ' alone: choose one of them'
     WHEN f.id IS NULL
       THEN 'the write made no field: define it with this write'
   END
-  FROM (SELECT payload ->> 'field' AS id) p
+  FROM (SELECT payload ->> 'field' AS id, payload ->> 'kind' AS kind) p
+  LEFT JOIN field.socket s ON s.kind = p.kind
   LEFT JOIN field.field f ON f.id = p.id;
 END;
 

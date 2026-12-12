@@ -7,17 +7,21 @@
 SELECT cella.lets_socket('fields', 'field:value:fill', 'field');
 
 -- Plugs the field socket for a kind of record, from the migration of the
--- feat keeping it, as itself: which of its own powers covers setting a
--- value on one, and `holder`, a function `(id text) RETURNS jsonb` of its
--- own schema giving a record's owning circle (`cella.lets_plug`).
-CREATE FUNCTION field.lets_fields(kind text, power text, holder regprocedure, owner text) RETURNS void
+-- feat keeping it, as itself: the types its records accept, some of
+-- core's, which field keeps (`field.socket`); which of its own powers
+-- covers setting a value on one; and `holder`, a function `(id text)
+-- RETURNS jsonb` of its own schema giving a record's owning circle
+-- (`cella.lets_plug`).
+CREATE FUNCTION field.lets_fields(kind text, types text[], power text, holder regprocedure, owner text) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   PERFORM cella.lets_plug('fields', lets_fields.kind, lets_fields.power, lets_fields.holder, lets_fields.owner);
+  INSERT INTO field.socket (kind, types, owner) VALUES (lets_fields.kind, lets_fields.types, lets_fields.owner)
+  ON CONFLICT ON CONSTRAINT socket_pkey DO UPDATE SET types = EXCLUDED.types WHERE field.socket.owner = EXCLUDED.owner;
 END
 $$;
 
-REVOKE EXECUTE ON FUNCTION field.lets_fields(text, text, regprocedure, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION field.lets_fields(text, text[], text, regprocedure, text) FROM PUBLIC;
 
 -- Its WHENs are field's rules, ts/src/models/rules.ts, compiled by its
 -- driver, but its ELSE, `field.unfit`, which it marks sqlOnly;

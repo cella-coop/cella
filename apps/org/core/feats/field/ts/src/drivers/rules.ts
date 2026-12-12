@@ -2,9 +2,11 @@ import type { Columns, Guard } from '@cella/org-db'
 import type { Defining, Filling } from '../models/rules.ts'
 
 // Where each field a rule reads sits in `field.defines`
-// (`sql/001-field.sql`): the payload, and the field the write made as `f`.
+// (`sql/001-field.sql`): the payload, the field socket its kind plugs as
+// `s`, and the field the write made as `f`.
 const defining: Columns<Defining> = {
   circle: { sql: 'nullif(payload ->> \'circle\', \'\')' },
+  socket: { sql: 's.kind' },
   type: { sql: 'payload ->> \'type\'' },
   made: { sql: 'f.id' },
 }

@@ -4,11 +4,12 @@
 // socket, `fields(kind, types, power)` from core field's models, in its
 // own models: its kind and its power written as words and its types as a
 // list of words, each one of core's, which core field's `types` lists.
-// Its SQL plugs the same socket by `field.lets_fields(kind, power,
-// holder, owner)`, as itself, and the power is its own. A socket naming
-// another type, its kind, types or power by anything but words, another
-// feat's power, a socket its SQL does not plug and a plug its models do
-// not declare are refused, so what a feat accepts, and who sets it, is
+// Its SQL plugs the same socket by `field.lets_fields(kind, types, power,
+// holder, owner)`, as itself, naming the same types, and the power is its
+// own. A socket naming another type, its kind, types or power by anything
+// but words, another feat's power, a socket its SQL does not plug, a plug
+// naming other types than its socket and a plug its models do not declare
+// are refused, so what a feat accepts, and who sets it, is
 // read from its source as the field store will hold it.
 
 // Core's field types, as core field's models list them.
@@ -36,21 +37,25 @@ export function socketed(file, text, types) {
     for (const t of named.filter((t) => !types.includes(t))) {
       problems.push(`${file}: a field socket names only core's field types, ${types.join(', ')}; ${t} is none of them (architecture.md, "Custom fields")`)
     }
-    sockets.push({ file, kind: m[1], power: m[3] })
+    sockets.push({ file, kind: m[1], types: named, power: m[3] })
   }
   return { sockets, problems }
 }
 
 // What is wrong with a feat's field sockets and its plugs: `feat` its
 // name, `sockets` what its models declare, `plugs` every
-// `field.lets_fields` the SQL makes, `powers` every row of cella.power it
-// registers.
+// `field.lets_fields` the SQL makes, its types as words, `powers` every
+// row of cella.power it registers.
 export function plugged(feat, sockets, plugs, powers) {
   const problems = []
   const own = plugs.filter((p) => p.owner === feat)
   for (const s of sockets) {
-    if (!own.some((p) => p.kind === s.kind && p.power === s.power)) {
-      problems.push(`${s.file}: ${feat} declares a field socket for ${s.kind} by ${s.power}, which its SQL does not plug: field.lets_fields('${s.kind}', '${s.power}', '<${feat}>.holding(text)', '${feat}') (architecture.md, "Custom fields")`)
+    const plug = own.find((p) => p.kind === s.kind && p.power === s.power)
+    const list = (types) => `ARRAY[${types.map((t) => `'${t}'`).join(', ')}]`
+    if (!plug) {
+      problems.push(`${s.file}: ${feat} declares a field socket for ${s.kind} by ${s.power}, which its SQL does not plug: field.lets_fields('${s.kind}', ${list(s.types)}, '${s.power}', '<${feat}>.holding(text)', '${feat}') (architecture.md, "Custom fields")`)
+    } else if ((plug.types ?? []).join() !== s.types.join()) {
+      problems.push(`${plug.at ?? feat}: ${feat} plugs the field socket for ${s.kind} with ${list(plug.types ?? [])}, and its models accept ${list(s.types)}: a plug names its socket's types (architecture.md, "Custom fields")`)
     }
     const others = [...new Set(powers.filter((p) => p.power === s.power && p.owner !== feat).map((p) => p.owner))]
     if (others.length && !powers.some((p) => p.power === s.power && p.owner === feat)) {

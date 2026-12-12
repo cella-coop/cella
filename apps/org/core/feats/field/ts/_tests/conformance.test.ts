@@ -38,13 +38,13 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
-// States near one each lets stand: a define naming a circle, a type of
-// core's, and the field the write made; a fill on a record of a kind
+// States near one each lets stand: a define naming a circle, a kind a
+// field socket plugs, a type of core's, and the field the write made; a fill on a record of a kind
 // that plugs the field socket.
 const near = {
   'field:field:define': {
-    fitting: { circle: 'web', type: 'number', made: 'fd-0001' } satisfies Defining,
-    others: { type: ['percent', 'date'], made: [null] },
+    fitting: { circle: 'web', socket: 'tasks', type: 'number', made: 'fd-0001' } satisfies Defining,
+    others: { socket: [null], type: ['percent', 'date'], made: [null] },
     absent: { circle: null },
   },
   'field:value:fill': {

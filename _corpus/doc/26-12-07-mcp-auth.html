@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How an agent authenticates to cella's MCP shell</title>
+<style>
+  :root { --ink:#1d1b18; --mute:#6b655c; --line:#d8d2c7; --bg:#fbf9f5; --card:#fff; --a:#2f6f4f; --b:#2f5a8f; --c:#a0412d; --hi:#f3eee4; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#ece7de; --mute:#a59e92; --line:#3a362f; --bg:#171512; --card:#1f1c18; --hi:#2a2620; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:40px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  .lead { background:var(--hi); border-left:4px solid var(--a); padding:12px 16px; border-radius:4px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--hi); font-weight:600; }
+  code { font:13px ui-monospace, monospace; background:var(--hi); padding:0 3px; border-radius:3px; }
+  pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:4px; }
+  .add { color:var(--a); } .del { color:var(--c); }
+  svg { display:block; width:100%; height:auto; margin:10px 0; }
+  svg text { font:13px ui-sans-serif, system-ui, sans-serif; fill:var(--ink); }
+  svg .m { fill:var(--mute); font-size:12px; }
+  svg .box { fill:var(--card); stroke:var(--ink); stroke-width:1.3; }
+  svg .ln { stroke:var(--ink); stroke-width:1.3; fill:none; }
+  svg .dash { stroke-dasharray:5 4; }
+  svg .bad { stroke:var(--c); } svg .badt { fill:var(--c); }
+  svg .good { stroke:var(--a); } svg .goodt { fill:var(--a); }
+  .yes { color:var(--a); font-weight:600; } .no { color:var(--c); font-weight:600; }
+  .opt { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:10px 14px; margin:8px 0; }
+  .opt b { display:block; }
+  a { color:var(--b); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>How an agent authenticates to cella's MCP shell</h1>
+<p class="sub">Research memo for the dash decision on the agent's key · 12 December 2026 · its doc: <code>cella/_corpus/doc/26-12-07-mcp-auth.md</code></p>
+
+<p class="lead"><b>Yes, there is a standard</b>: MCP authorization is OAuth 2.1, for HTTP only; a stdio server takes its credentials from its environment. But every token it defines says <b>who calls</b>, never <b>what was asked</b>. Cella's log holds an entry only where the actor's key signed the request. So OAuth can carry an agent's calls and never replace its signature.<br><b>Pick: A now (the agent's key beside it), B later (OAuth in front of the same key), never C (keys on the server).</b></p>
+
+<svg viewBox="0 0 880 150" role="img" aria-label="A token says who calls; a signature says what was asked">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect class="box" x="10" y="20" width="190" height="50" rx="6"/><text x="105" y="42" text-anchor="middle">access token</text><text class="m" x="105" y="60" text-anchor="middle">bearer or DPoP</text>
+  <path class="ln" d="M200,45 H260" marker-end="url(#ar)"/>
+  <rect class="box" x="260" y="20" width="170" height="50" rx="6"/><text x="345" y="42" text-anchor="middle">who calls, for which</text><text x="345" y="60" text-anchor="middle">server, until when</text>
+  <rect class="box" x="450" y="80" width="190" height="50" rx="6"/><text x="545" y="102" text-anchor="middle">Ed25519 signature</text><text class="m" x="545" y="120" text-anchor="middle">of the actor's device</text>
+  <path class="ln" d="M640,105 H700" marker-end="url(#ar)"/>
+  <rect class="box" x="700" y="80" width="170" height="50" rx="6"/><text x="785" y="102" text-anchor="middle">what was asked: op,</text><text x="785" y="120" text-anchor="middle">actor, request digest</text>
+  <path class="ln dash bad" d="M430,55 C560,55 600,40 740,78"/><text class="badt" x="590" y="40" text-anchor="middle">never</text>
+  <text class="m" x="10" y="100">What the standards give</text><text class="m" x="10" y="118">↑</text>
+  <text class="m" x="700" y="148">What the notary needs ↑</text>
+</svg>
+
+<h2>1 · What the standards say</h2>
+<svg viewBox="0 0 880 170" role="img" aria-label="MCP's OAuth roles">
+  <rect class="box" x="20" y="60" width="170" height="50" rx="6"/><text x="105" y="82" text-anchor="middle">MCP client</text><text class="m" x="105" y="100" text-anchor="middle">OAuth client</text>
+  <rect class="box" x="355" y="10" width="170" height="50" rx="6"/><text x="440" y="32" text-anchor="middle">authorization server</text><text class="m" x="440" y="50" text-anchor="middle">may sit with the server</text>
+  <rect class="box" x="690" y="60" width="170" height="50" rx="6"/><text x="775" y="82" text-anchor="middle">MCP server</text><text class="m" x="775" y="100" text-anchor="middle">resource server</text>
+  <path class="ln" d="M190,75 L355,40" marker-end="url(#ar)"/><text class="m" x="200" y="45">PKCE + resource (RFC 8707)</text>
+  <path class="ln" d="M190,95 H690" marker-end="url(#ar)"/><text class="m" x="440" y="88" text-anchor="middle">Authorization: Bearer … on every request</text>
+  <path class="ln dash" d="M690,70 L525,45" marker-end="url(#ar)"/><text class="m" x="600" y="35">PRM (RFC 9728)</text>
+  <text class="m" x="20" y="150">stdio server: no OAuth, "retrieve credentials from the environment" · DCR deprecated for Client ID Metadata Documents in 2026-07-28</text>
+</svg>
+<table>
+<tr><th>Claim, MCP 2026-07-28</th><th>Source</th></tr>
+<tr><td>Auth optional; HTTP SHOULD follow it; stdio SHOULD NOT, uses the environment</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">authorization</a></td></tr>
+<tr><td>MCP server = OAuth 2.1 resource server; MUST publish PRM; clients MUST send <code>resource</code>; servers MUST check audience</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">authorization</a></td></tr>
+<tr><td>Client ID Metadata Documents SHOULD; DCR deprecated; <code>iss</code> validated (RFC 9207)</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">changelog</a></td></tr>
+<tr><td>No token passthrough; scopes challenged per operation and stepped up</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations">security</a></td></tr>
+<tr><td>Stateless: no sessions or handshake; servers ask for more by <code>input_required</code> (MRTR)</td><td><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">changelog</a></td></tr>
+</table>
+<table>
+<tr><th>Extension or standard</th><th>State</th><th>What it gives cella</th></tr>
+<tr><td>OAuth client credentials, <code>private_key_jwt</code></td><td>MCP stable</td><td>an agent as its own OAuth client, by its key</td></tr>
+<tr><td>Enterprise-managed authorization</td><td>MCP stable</td><td>none: no outside IdP</td></tr>
+<tr><td>DPoP, RFC 9449</td><td>MCP experimental</td><td>a token bound to the agent's key; "not … the request body"</td></tr>
+<tr><td>Workload identity federation</td><td>MCP experimental</td><td>an inside agent's runner, later</td></tr>
+<tr><td>Token exchange <code>act</code>/<code>may_act</code>, RFC 8693</td><td>RFC</td><td>inspiration: who acted for whom</td></tr>
+<tr><td>HTTP message signatures, RFC 9421</td><td>RFC</td><td>closest to cella's action signature</td></tr>
+<tr><td>EdDSA in JOSE, RFC 8037</td><td>RFC</td><td>DPoP proofs by the agent's Ed25519 key</td></tr>
+</table>
+
+<h2>2 · Model A: the agent's key, beside it <span class="yes">(my pick, now)</span></h2>
+<svg viewBox="0 0 880 250" role="img" aria-label="Model A sequence">
+  <g text-anchor="middle">
+    <text x="90" y="20">model + MCP client</text><text x="330" y="20">cella mcp (stdio)</text><text x="590" y="20">coop server</text><text x="800" y="20">notary</text>
+    <text class="m goodt" x="330" y="36">holds the agent's key</text>
+  </g>
+  <path class="ln dash" d="M90,40 V240 M330,40 V240 M590,40 V240 M800,40 V240" stroke-opacity=".35"/>
+  <path class="ln" d="M90,60 H330" marker-end="url(#ar)"/><text class="m" x="100" y="55">tools/call expense_submit</text>
+  <path class="ln" d="M330,85 H590" marker-end="url(#ar)"/><text class="m" x="340" y="80">POST /api/expense/submit</text>
+  <path class="ln" d="M590,110 H330" marker-end="url(#ar)"/><text class="m" x="440" y="105">what to sign</text>
+  <path class="ln good" d="M330,125 h30 v15 h-30" marker-end="url(#ar)"/><text class="m goodt" x="368" y="137">signs</text>
+  <path class="ln" d="M330,160 H590" marker-end="url(#ar)"/><text class="m" x="440" y="155">proof</text>
+  <path class="ln" d="M590,180 H800" marker-end="url(#ar)"/><text class="m" x="600" y="175">signature · operator · mandates · human-only</text>
+  <path class="ln" d="M800,205 H90" marker-end="url(#ar)"/><text class="m" x="450" y="200">Settled or Refused, its reason and fix</text>
+</svg>
+<table>
+<tr><th>Threat</th><th>Model A</th></tr>
+<tr><td>Server taken</td><td class="yes">signs nothing as the agent</td></tr>
+<tr><td>Agent's machine taken</td><td>signs as that agent, within operator and mandates, until revoked</td></tr>
+<tr><td>Revocation</td><td>operator or motion revokes the key; ordered, so the next write is refused</td></tr>
+<tr><td>Time limit</td><td>none today; proposed: an end date on the key</td></tr>
+<tr><td>Human-only commands</td><td>refused by the notary whatever the key</td></tr>
+<tr><td>Cost</td><td>runs where the agent runs; a hosted client cannot write</td></tr>
+</table>
+
+<h2>3 · Model B: remote endpoint, the agent's key still signs <span class="yes">(later)</span></h2>
+<svg viewBox="0 0 880 210" role="img" aria-label="Model B sequence">
+  <g text-anchor="middle">
+    <text x="90" y="20">agent</text><text class="m goodt" x="90" y="36">holds its key</text><text x="330" y="20">coop's auth server</text><text x="590" y="20">coop's /mcp</text><text x="800" y="20">notary</text>
+  </g>
+  <path class="ln dash" d="M90,40 V200 M330,40 V200 M590,40 V200 M800,40 V200" stroke-opacity=".35"/>
+  <path class="ln" d="M90,60 H330" marker-end="url(#ar)"/><text class="m" x="100" y="55">private_key_jwt + DPoP</text>
+  <path class="ln" d="M330,85 H90" marker-end="url(#ar)"/><text class="m" x="110" y="80">short token, aud = coop, key-bound</text>
+  <path class="ln good" d="M90,115 H590" marker-end="url(#ar)"/><text class="m" x="100" y="110">tools/call + DPoP proof + cella signature of the request</text>
+  <path class="ln" d="M590,140 H800" marker-end="url(#ar)"/><text class="m" x="600" y="135">submit with the signature</text>
+  <path class="ln" d="M800,165 H90" marker-end="url(#ar)"/><text class="m" x="450" y="160">Settled or Refused</text>
+  <text class="m" x="90" y="195">no signing client → input_required with a link where the operator signs; the entry is then the operator's</text>
+</svg>
+<table>
+<tr><th>Threat</th><th>Model B</th></tr>
+<tr><td>Server taken</td><td class="yes">mints tokens, signs no command as the agent</td></tr>
+<tr><td>Agent's machine taken</td><td>as A, plus its live token, bound to the same key</td></tr>
+<tr><td>Revocation</td><td>key revoked as in A; tokens die with it</td></tr>
+<tr><td>Time limit</td><td>the key's end date; a token's expiry only caches it</td></tr>
+<tr><td>Human-only commands</td><td>refused by the notary</td></tr>
+<tr><td>Cost</td><td>an authorization server and DPoP in core; no off-the-shelf client signs</td></tr>
+</table>
+
+<h2>4 · Model C: the server holds each agent's key <span class="no">(no)</span></h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="Model C">
+  <rect class="box" x="20" y="40" width="170" height="50" rx="6"/><text x="105" y="70" text-anchor="middle">any MCP client</text>
+  <rect class="box" x="350" y="40" width="200" height="50" rx="6"/><text x="450" y="62" text-anchor="middle">coop server</text><text class="m badt" x="450" y="80" text-anchor="middle">holds every agent's key</text>
+  <rect class="box" x="710" y="40" width="150" height="50" rx="6"/><text x="785" y="70" text-anchor="middle">notary</text>
+  <path class="ln" d="M190,65 H350" marker-end="url(#ar)"/><text class="m" x="200" y="58">bearer token</text>
+  <path class="ln" d="M550,65 H710" marker-end="url(#ar)"/><text class="m" x="560" y="58">signs as the agent</text>
+  <text class="badt" x="450" y="128" text-anchor="middle">attacker on the server</text>
+  <path class="ln dash bad" d="M530,122 C640,122 700,110 760,92" marker-end="url(#ar)"/><text class="m badt" x="660" y="138">signs as every agent</text>
+</svg>
+<table>
+<tr><th>Threat</th><th>Model C</th></tr>
+<tr><td>Server taken</td><td class="no">signs as every agent; the log cannot tell</td></tr>
+<tr><td>Agent's machine taken</td><td>its token, until expiry or revocation</td></tr>
+<tr><td>Revocation</td><td>introspection or short tokens; a taken server ignores both</td></tr>
+<tr><td>Time limit</td><td>the token's expiry</td></tr>
+<tr><td>Human-only commands</td><td>still refused to every agent: they bound a breach</td></tr>
+<tr><td>Cost</td><td>rewrites trust.md's "the server holds no member's key"</td></tr>
+</table>
+<p>A variant: each agent entry cites a grant its operator signed on their own device (agent, scope, end date), so a taken server signs only within grants in force. It is B's guarantee bought back with C's key on the server.</p>
+
+<h2>5 · Side by side</h2>
+<table>
+<tr><th></th><th>A · key beside the agent</th><th>B · remote, key the agent's</th><th>C · key on the server</th></tr>
+<tr><td>trust.md</td><td class="yes">unchanged</td><td class="yes">unchanged</td><td class="no">amended</td></tr>
+<tr><td>Taken server signs as an agent</td><td class="yes">no</td><td class="yes">no</td><td class="no">every agent</td></tr>
+<tr><td>Hosted MCP client writes</td><td class="no">no</td><td>by the operator's link</td><td class="yes">yes</td></tr>
+<tr><td>New in core</td><td>end date on agent keys</td><td>A + auth server + DPoP</td><td>end date + key vault + auth server</td></tr>
+<tr><td>Built on</td><td>today's <code>/api</code> signing</td><td>MCP auth + extensions</td><td>MCP auth</td></tr>
+</table>
+
+<h2>6 · Who acted for whom</h2>
+<svg viewBox="0 0 880 170" role="img" aria-label="What an entry names">
+  <rect class="box" x="20" y="10" width="220" height="44" rx="6"/><text x="130" y="37" text-anchor="middle">agent's key → actor, device</text>
+  <rect class="box" x="330" y="10" width="220" height="44" rx="6"/><text x="440" y="30" text-anchor="middle">circle_person.operator</text><text class="m" x="440" y="46" text-anchor="middle">read on the verdict date</text>
+  <rect class="box" x="640" y="10" width="220" height="44" rx="6"/><text x="750" y="30" text-anchor="middle">mandate in force</text><text class="m" x="750" y="46" text-anchor="middle">read on the verdict date</text>
+  <path class="ln" d="M130,54 L400,108 M440,54 V108 M750,54 L480,108" marker-end="url(#ar)"/>
+  <rect class="box" x="290" y="110" width="300" height="50" rx="6"/><text x="440" y="132" text-anchor="middle">entry: actor = agent, operator in</text><text x="440" y="150" text-anchor="middle">payload, op and power</text>
+</svg>
+<p>The key names the agent alone. Operator and mandate are never carried in a key or token: an OAuth scope frozen in a token is authority cached off the log and outlives a mandate revoked by motion. RFC 8693's <code>act</code> is the same idea from the other side: there the subject is the person and <code>act</code> the agent.</p>
+
+<h2>7 · The three related dash items</h2>
+<table>
+<tr><th>Item</th><th>Where it stands</th><th>Decide with this?</th></tr>
+<tr><td><code>cella-agent-operator</code></td><td>answered by v94's approval; built on the agents stream (#2, #4), awaiting its landing</td><td class="no">no: clear as settled</td></tr>
+<tr><td><code>cella-human-only-commands</code></td><td>ruled 7 Dec: "a userland question, all set by coop policy"; built (#3), awaiting its landing</td><td class="no">no: clear as settled</td></tr>
+<tr><td><code>cella-support-mandate</code></td><td>open; support people sign as people, in the browser, so A covers how they sign</td><td>no: decide after; reuses the end date</td></tr>
+</table>
+
+<h2>8 · The docs diff, proposed (not applied)</h2>
+<pre>--- trust.md, Keys and addresses
+<span class="del">-  cookie. The server holds no member's key.</span>
+<span class="add">+  cookie. The server holds no member's key, and no agent's.
++- An agent signs as a person does, with its own device key, held
++  where the agent runs (cella mcp), never by the server. Its operator
++  enrols the key with an end date; past it the key signs nothing,
++  and its operator or a motion revokes it sooner.</span>
+
+--- architecture.md, Every agent has an operator
+<span class="add">+ Its key is enrolled by its operator with an end date, no later than
++ the coop's rule allows, and revoked by its operator or a motion; a
++ revocation is seen by the next write.</span>
+
+--- architecture.md, Shells, MCP
+<span class="add">+| Transport | stdio: cella mcp runs beside the agent and holds its key.
++  Remote, later: an OAuth 2.1 resource server whose token names only the
++  agent and the coop, bound to its key; every write still signed by it. |</span>
+<span class="del">-└── tokens.ts    each agent's token, scoped to its mandates</span>
+<span class="add">+└── sessions.ts  each agent's session, opened by its key; mandates read at each verdict</span>
+
+--- architecture.md, Shells, REST
+<span class="del">-| Tokens | Each token is scoped by a circle mandate. |</span>
+<span class="add">+| Tokens | A token names its holder and the coop; what it may do is the
++  holder's mandates on the verdict date, every write signed by its key. |</span></pre>
+
+<h2>9 · The decide item</h2>
+<p><b>How does an agent authenticate to cella's MCP shell, and who holds its key?</b> Replaces <code>cella-mcp-agent-key</code>.</p>
+<div class="opt"><b>The agent's own key, beside it; a remote endpoint later (my pick)</b>Keeps trust.md whole: a taken server signs nothing as an agent. Agent keys get an end date. Needs cella mcp where the agent runs; a hosted MCP client cannot write until the remote endpoint is built.</div>
+<div class="opt"><b>Remote endpoint now, the agent's key still signs</b>MCP's standard OAuth from the start, trust.md whole. An authorization server and DPoP in core before any client signs; hosted clients write only through the operator's link.</div>
+<div class="opt"><b>The server holds each agent's key behind OAuth</b>Any MCP client works. A taken server signs as every agent and the log cannot tell; trust.md is amended. Human-only rules still refuse every agent.</div>
+
+<p class="sub" style="margin-top:32px">Sources: MCP specification revision 2026-07-28 (versioning, authorization, security considerations, changelog), read 12 Dec 2026; github.com/modelcontextprotocol/ext-auth; RFC 7523, 8037, 8693, 9396, 9421, 9449; cella trust.md, signatures.md, architecture.md#agents.</p>
+</main>
+</body>
+</html>

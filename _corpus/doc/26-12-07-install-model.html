@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a coop's installed feats are declared, built and bootstrapped</title>
+<style>
+  :root { --ink:#1d1b18; --mute:#6b655c; --line:#d8d2c7; --bg:#fbf9f5; --card:#fff; --a:#2f6f4f; --b:#2f5a8f; --c:#a0412d; --hi:#f3eee4; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#ece7de; --mute:#a59e92; --line:#3a362f; --bg:#171512; --card:#1f1c18; --hi:#2a2620; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:40px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  .lead { background:var(--hi); border-left:4px solid var(--a); padding:12px 16px; border-radius:4px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--hi); font-weight:600; }
+  code { font:13px ui-monospace, monospace; background:var(--hi); padding:0 3px; border-radius:3px; }
+  pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:4px; }
+  .add { color:var(--a); } .del { color:var(--c); }
+  svg { display:block; width:100%; height:auto; margin:10px 0; color:var(--ink); }
+  svg text { font:13px ui-sans-serif, system-ui, sans-serif; fill:var(--ink); }
+  svg .m { fill:var(--mute); font-size:12px; }
+  svg .box { fill:var(--card); stroke:var(--ink); stroke-width:1.3; }
+  svg .ln { stroke:var(--ink); stroke-width:1.3; fill:none; }
+  svg .dash { stroke-dasharray:5 4; }
+  svg .bad { stroke:var(--c); } svg .badt { fill:var(--c); }
+  svg .good { stroke:var(--a); } svg .goodt { fill:var(--a); }
+  svg .zone { fill:var(--hi); stroke:var(--line); }
+  .yes { color:var(--a); font-weight:600; } .no { color:var(--c); font-weight:600; }
+  .opt { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:10px 14px; margin:8px 0; }
+  .opt b { display:block; }
+  .pick { border-color:var(--a); border-width:2px; }
+  a { color:var(--b); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>How a coop's installed feats are declared, built and bootstrapped</h1>
+<p class="sub">Research memo for the dash decisions on <code>app.toml</code> and the per-coop build · 13 December 2026 · its doc: <code>cella/_corpus/doc/26-12-07-install-model.md</code></p>
+
+<p class="lead"><b>No, <code>app.toml</code> should not stay as the coop's file.</b> It mixes what a <b>build carries</b> (the catalogue, the release's) with what a <b>coop installed</b> (already in its log). Lanterne's names all 20 feats and all 42 grafts: exactly the tree, plus a name and a jurisdiction.<br><b>Pick: A now (one build per release, installing at run time), C later (shared builds per installed set), never B (each server builds itself).</b> The v94 pipeline stays, for releases.</p>
+
+<svg viewBox="0 0 880 190" role="img" aria-label="app.toml duplicates the catalogue and should be the log's installed set">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect class="zone" x="10" y="10" width="400" height="80" rx="8"/><text class="m" x="22" y="28">the release's: what a build carries</text>
+  <rect class="box" x="30" y="38" width="150" height="40" rx="6"/><text x="105" y="63" text-anchor="middle">the tree</text>
+  <path class="ln" d="M180,58 H230" marker-end="url(#ar)"/>
+  <rect class="box" x="230" y="38" width="160" height="40" rx="6"/><text x="310" y="63" text-anchor="middle">circle.catalogue</text>
+  <rect class="zone" x="470" y="10" width="400" height="80" rx="8"/><text class="m" x="482" y="28">the coop's: what it installed</text>
+  <rect class="box" x="490" y="38" width="160" height="40" rx="6"/><text x="570" y="63" text-anchor="middle">install motion</text>
+  <path class="ln" d="M650,58 H700" marker-end="url(#ar)"/>
+  <rect class="box" x="700" y="38" width="160" height="40" rx="6"/><text x="780" y="63" text-anchor="middle">installed_feat</text>
+  <rect class="box" x="330" y="130" width="220" height="44" rx="6"/><text x="440" y="150" text-anchor="middle">app.toml today</text><text class="m" x="440" y="166" text-anchor="middle">= the tree + name + jurisdiction</text>
+  <path class="ln dash bad" d="M370,130 C340,110 320,100 310,80"/><text class="badt" x="300" y="115" text-anchor="end">duplicates</text>
+  <path class="ln dash good" d="M510,130 C560,110 700,100 770,80"/><text class="goodt" x="640" y="118">should be</text>
+</svg>
+
+<h2>1 · What exists today</h2>
+<svg viewBox="0 0 880 160" role="img" aria-label="The database side is the whole catalogue; only the shell varies">
+  <rect class="box" x="20" y="20" width="150" height="44" rx="6"/><text x="95" y="47" text-anchor="middle">app.toml</text>
+  <path class="ln" d="M170,42 H230" marker-end="url(#ar)"/>
+  <rect class="box" x="230" y="20" width="170" height="44" rx="6"/><text x="315" y="40" text-anchor="middle">cella registry</text><text class="m" x="315" y="56" text-anchor="middle">registries, barrels, built.json</text>
+  <path class="ln" d="M400,42 H460" marker-end="url(#ar)"/>
+  <rect class="box" x="460" y="20" width="170" height="44" rx="6"/><text x="545" y="47" text-anchor="middle">web shell (TS)</text>
+  <text class="badt" x="660" y="47">varies by app.toml</text>
+  <rect class="box" x="20" y="96" width="150" height="44" rx="6"/><text x="95" y="123" text-anchor="middle">the tree</text>
+  <path class="ln" d="M170,118 H230" marker-end="url(#ar)"/>
+  <rect class="box" x="230" y="96" width="170" height="44" rx="6"/><text x="315" y="116" text-anchor="middle">cella migrate</text><text class="m" x="315" y="132" text-anchor="middle">every feat, every fold</text>
+  <path class="ln" d="M400,118 H460" marker-end="url(#ar)"/>
+  <rect class="box" x="460" y="96" width="170" height="44" rx="6"/><text x="545" y="116" text-anchor="middle">database</text><text class="m" x="545" y="132" text-anchor="middle">catalogue, guards live</text>
+  <text class="goodt" x="660" y="123">already the whole catalogue</text>
+</svg>
+<table>
+<tr><th>Piece</th><th>What it does</th></tr>
+<tr><td><code>app.toml</code></td><td>the feats and grafts Lanterne's shell mounts, its name, its jurisdiction</td></tr>
+<tr><td><code>cella check registry</code></td><td>refuses what the tree lacks, a <code>builtin</code> left out, a graft without its feats or left out; a stale registry</td></tr>
+<tr><td><code>cella migrate</code></td><td>migrates <b>every</b> feat, writes the catalogue, refuses installs <code>built.json</code> lacks</td></tr>
+<tr><td><code>circle:circle:install</code></td><td>a passed motion installs a feat or category, ordered, folded</td></tr>
+<tr><td>enabling guard</td><td>refuses a write in a circle not enabling the feature; an available feat is enabled nowhere</td></tr>
+<tr><td><code>cella-org</code> + module</td><td>one derivation; every scope of a host runs from its one <code>package</code></td></tr>
+<tr><td>releases</td><td>lock moves by commit, staging, smoke, promote, revert to roll back; "a feat a scope has not installed … is in the release and not in front of anyone"</td></tr>
+</table>
+<p>operations.md already states A's exposure rule; IV states "building is installing". The docs disagree: that is the question.</p>
+
+<h2>2 · The bootstrap</h2>
+<svg viewBox="0 0 880 170" role="img" aria-label="Bootstrap: migrate, founding installs, then the build window">
+  <rect class="box" x="10" y="30" width="190" height="50" rx="6"/><text x="105" y="52" text-anchor="middle">cella migrate</text><text class="m" x="105" y="70" text-anchor="middle">core, every feat, catalogue</text>
+  <path class="ln" d="M200,55 H240" marker-end="url(#ar)"/>
+  <rect class="box" x="240" y="30" width="190" height="50" rx="6"/><text x="335" y="52" text-anchor="middle">core + builtin</text><text class="m" x="335" y="70" text-anchor="middle">motion, membership, file, import</text>
+  <path class="ln" d="M430,55 H470" marker-end="url(#ar)"/>
+  <rect class="box" x="470" y="30" width="190" height="50" rx="6"/><text x="565" y="52" text-anchor="middle">founding motion</text><text class="m" x="565" y="70" text-anchor="middle">installs its categories</text>
+  <path class="ln good" d="M660,45 H700" marker-end="url(#ar)"/><text class="goodt" x="710" y="49">A: served at once</text>
+  <path class="ln bad" d="M660,68 C690,68 690,120 720,120" marker-end="url(#ar)"/>
+  <rect class="box" x="560" y="105" width="310" height="50" rx="6"/><text x="715" y="126" text-anchor="middle" class="badt">B, C: the build window</text><text class="m" x="715" y="144" text-anchor="middle">installed in the log, missing from the build</text>
+</svg>
+<table>
+<tr><th>Window</th><th>A</th><th>B</th><th>C</th></tr>
+<tr><td>install entry before the build</td><td>no window</td><td>old build refused by <code>cella migrate</code>: the coop is down until the switch</td><td>the same, shorter</td></tr>
+<tr><td>way out</td><td>none needed</td><td>a pending install the pipeline carries out, or the old build hides what it lacks (= A's gating)</td><td>the same as B</td></tr>
+<tr><td>failed build</td><td>cannot happen per install</td><td>motion passed, nothing installed</td><td>the same, rarer</td></tr>
+</table>
+<p><b>A is a part of every model:</b> B and C need its run-time gating for the window.</p>
+
+<h2>3 · Replay and retirement</h2>
+<svg viewBox="0 0 880 120" role="img" aria-label="A feat moves available, installed, retired, never erased; the catalogue only expands">
+  <rect class="box" x="20" y="30" width="160" height="44" rx="6"/><text x="100" y="57" text-anchor="middle">available</text>
+  <path class="ln" d="M180,52 H260" marker-end="url(#ar)"/><text class="m" x="220" y="44" text-anchor="middle">motion</text>
+  <rect class="box" x="260" y="30" width="160" height="44" rx="6"/><text x="340" y="57" text-anchor="middle">installed</text>
+  <path class="ln" d="M420,52 H500" marker-end="url(#ar)"/><text class="m" x="460" y="44" text-anchor="middle">motion</text>
+  <rect class="box" x="500" y="30" width="160" height="44" rx="6"/><text x="580" y="50" text-anchor="middle">retired</text><text class="m" x="580" y="66" text-anchor="middle">evolve, upcasters kept</text>
+  <path class="ln dash bad" d="M660,52 H740"/><text class="badt" x="750" y="57">erased: never</text>
+  <text class="m" x="20" y="105">Every state stays in the catalogue, so every build replays every log.</text>
+</svg>
+<table>
+<tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+<tr><td>a build replays a log when</td><td>the catalogue never drops a feat</td><td>it carries installed ∪ retired</td><td>the same, keyed by the set</td></tr>
+<tr><td>V's proposed rule becomes</td><td>"the catalogue only expands", one rule</td><td>a per-coop check per build</td><td>a per-set check</td></tr>
+</table>
+
+<h2>4 · The three models</h2>
+<h3>A · One build per release, installing at run time</h3>
+<svg viewBox="0 0 880 110" role="img" aria-label="Model A">
+  <rect class="box" x="10" y="10" width="180" height="40" rx="6"/><text x="100" y="35" text-anchor="middle">release: whole catalogue</text>
+  <path class="ln" d="M190,30 H250" marker-end="url(#ar)"/>
+  <rect class="box" x="250" y="10" width="150" height="40" rx="6"/><text x="325" y="35" text-anchor="middle">coop server</text>
+  <rect class="box" x="10" y="62" width="180" height="40" rx="6"/><text x="100" y="87" text-anchor="middle">install motion → entry</text>
+  <path class="ln" d="M190,82 H470" marker-end="url(#ar)"/><path class="ln" d="M400,30 H440 V70 H470" marker-end="url(#ar)"/>
+  <rect class="box good" x="470" y="45" width="300" height="50" rx="6"/><text x="620" y="66" text-anchor="middle">shell mounts what</text><text x="620" y="84" text-anchor="middle">circle.installed() reads</text>
+</svg>
+<h3>B · Each coop's server builds its installed set</h3>
+<svg viewBox="0 0 880 110" role="img" aria-label="Model B pipeline">
+  <g><rect class="box" x="10" y="20" width="110" height="40" rx="6"/><text x="65" y="45" text-anchor="middle">plan: set</text></g>
+  <path class="ln" d="M120,40 H140" marker-end="url(#ar)"/>
+  <rect class="box" x="140" y="20" width="100" height="40" rx="6"/><text x="190" y="45" text-anchor="middle">check</text>
+  <path class="ln" d="M240,40 H260" marker-end="url(#ar)"/>
+  <rect class="box bad" x="260" y="20" width="130" height="40" rx="6"/><text x="325" y="38" text-anchor="middle">nix build</text><text class="m" x="325" y="54" text-anchor="middle">on its server</text>
+  <path class="ln" d="M390,40 H410" marker-end="url(#ar)"/>
+  <rect class="box" x="410" y="20" width="110" height="40" rx="6"/><text x="465" y="45" text-anchor="middle">rehearse</text>
+  <path class="ln" d="M520,40 H540" marker-end="url(#ar)"/>
+  <rect class="box" x="540" y="20" width="100" height="40" rx="6"/><text x="590" y="45" text-anchor="middle">switch</text>
+  <path class="ln" d="M640,40 H660" marker-end="url(#ar)"/>
+  <rect class="box" x="660" y="20" width="100" height="40" rx="6"/><text x="710" y="45" text-anchor="middle">verify</text>
+  <path class="ln bad" d="M710,60 V90 H590 V64" marker-end="url(#ar)"/><text class="badt" x="770" y="94">fails: roll back</text>
+</svg>
+<h3>C · Shared builds per installed set</h3>
+<svg viewBox="0 0 880 120" role="img" aria-label="Model C">
+  <rect class="box" x="10" y="35" width="150" height="44" rx="6"/><text x="85" y="55" text-anchor="middle">set hash</text><text class="m" x="85" y="71" text-anchor="middle">installed ∪ retired</text>
+  <path class="ln" d="M160,57 H200" marker-end="url(#ar)"/>
+  <rect class="box" x="200" y="35" width="150" height="44" rx="6"/><text x="275" y="62" text-anchor="middle">in signed cache?</text>
+  <path class="ln good" d="M350,45 H620" marker-end="url(#ar)"/><text class="goodt" x="480" y="38" text-anchor="middle">yes: substitute</text>
+  <path class="ln" d="M350,70 C380,95 400,100 420,100" marker-end="url(#ar)"/>
+  <rect class="box" x="420" y="80" width="170" height="36" rx="6"/><text x="505" y="103" text-anchor="middle">civitas builder, signs</text>
+  <path class="ln" d="M590,98 C610,98 620,80 630,72" marker-end="url(#ar)"/>
+  <rect class="box" x="630" y="35" width="230" height="44" rx="6"/><text x="745" y="62" text-anchor="middle">switch on the coop's server</text>
+</svg>
+
+<h2>5 · Costs, leaks and refusals</h2>
+<table>
+<tr><th></th><th>A <span class="yes">(pick)</span></th><th>B</th><th>C</th></tr>
+<tr><td><b>Cost now</b></td><td>smallest: drop the lists, registry from the tree, gate mounting, jurisdiction into the founding, base currency at run time</td><td>largest: pipeline per install, nix on every server, pending installs, plus A's gating</td><td>B minus on-server build, plus builder, signing key, cache, A's gating</td></tr>
+<tr><td><b>Cost later</b></td><td>build grows with the catalogue; third-party modules can't all be compiled in</td><td>minutes and CPU per install per coop</td><td>one build per distinct set</td></tr>
+<tr><td><b>Install time</b></td><td class="yes">a motion's close</td><td class="no">minutes</td><td>seconds (hit) / minutes (miss)</td></tr>
+<tr><td><b>Shared hosts</b></td><td class="yes">fit: one package</td><td class="no">break</td><td>break unless sets match</td></tr>
+<tr><td><b>Code reachable</b></td><td>every feat's, gated; available tables empty</td><td>installed set only</td><td>set only</td></tr>
+<tr><td><b>What leaks</b></td><td>which feats exist (public)</td><td>nothing</td><td>the coop's set, to civitas</td></tr>
+<tr><td><b>Trust added</b></td><td>none</td><td>server builds its own code</td><td>the builder's key</td></tr>
+<tr><td><b>What refuses</b></td><td>notary (enabling, install_flaw), migrate vs catalogue</td><td>pipeline: check, rehearse, verify</td><td>as B, at the builder</td></tr>
+<tr><td><b>Failure</b></td><td>gating bug shows empty pages</td><td>failed build after a passed motion</td><td>as B, rarer</td></tr>
+</table>
+<p class="sub">Prior art, inspiration only: a binary distribution enabling services at run time (A); a source distribution compiling each machine's selection (B); nix's binary caches (C).</p>
+
+<h2>6 · One server per scope, and nix</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="Store paths per model">
+  <text x="20" y="22">A</text>
+  <rect class="box good" x="60" y="8" width="160" height="30" rx="6"/><text x="140" y="28" text-anchor="middle">1 store path</text>
+  <path class="ln" d="M220,23 H260"/><text class="m" x="270" y="27">→ coop 1, coop 2, … coop N</text>
+  <text x="20" y="72">B</text>
+  <rect class="box bad" x="60" y="58" width="160" height="30" rx="6"/><text x="140" y="78" text-anchor="middle">N store paths</text>
+  <text class="m" x="270" y="77">each built where it runs</text>
+  <text x="20" y="122">C</text>
+  <rect class="box" x="60" y="108" width="160" height="30" rx="6"/><text x="140" y="128" text-anchor="middle">≤ N store paths</text>
+  <text class="m" x="270" y="127">one per distinct set, substituted</text>
+</svg>
+<p>Single-tenancy is about <b>data</b>, never code: every model keeps each coop's data on its own server. A shares code freely, which single-tenancy permits.</p>
+
+<h2>7 · The checks, under A</h2>
+<table>
+<tr><th>Today</th><th>Under A</th></tr>
+<tr><td><code>cella check registry</code> from app.toml</td><td>from the tree; still refuses a stale registry or barrel</td></tr>
+<tr><td><code>cella migrate</code> vs <code>built.json</code></td><td>vs the catalogue it writes: refuses installs this release lacks (downgrade, dropped feat); <code>built.json</code> retires</td></tr>
+<tr><td>none</td><td>shell mounts only installed slices; an available feat's api answers "not installed"; e2e: install by motion, pages appear without restart</td></tr>
+<tr><td>V proposed: entries forbid leaving out</td><td>the catalogue only expands</td></tr>
+<tr><td><code>cella check pruned</code></td><td>unchanged</td></tr>
+<tr><td><code>[jurisdiction]</code> in app.toml</td><td>the founding carries it; every jurisdiction's data built in, the record picks</td></tr>
+</table>
+
+<h2>8 · Recommendation</h2>
+<svg viewBox="0 0 880 100" role="img" aria-label="A now, C later, never B">
+  <rect class="box good" x="20" y="25" width="220" height="50" rx="6"/><text x="130" y="47" text-anchor="middle">A now</text><text class="m" x="130" y="65" text-anchor="middle">install = a motion</text>
+  <path class="ln" d="M240,50 H320" marker-end="url(#ar)"/><text class="m" x="280" y="42" text-anchor="middle">modules</text>
+  <rect class="box" x="320" y="25" width="220" height="50" rx="6"/><text x="430" y="47" text-anchor="middle">C later</text><text class="m" x="430" y="65" text-anchor="middle">sets built once, cached</text>
+  <rect class="box bad" x="620" y="25" width="220" height="50" rx="6"/><text x="730" y="47" text-anchor="middle" class="badt">never B</text><text class="m" x="730" y="65" text-anchor="middle">each server builds itself</text>
+</svg>
+<ul>
+<li>A is what the system already is: every schema migrated, every guard live, exposure gated, as operations.md says.</li>
+<li>The v94 pipeline stays, for <b>releases</b> under the upgrade policy (#4). The box's deploys (22–23 Nov) showed its costs: a proof before the new generation's keys existed, a config the rolled-back build refused. Per-install builds multiply those.</li>
+<li>Install stream: #3 becomes the release pipeline; #4 unchanged; a new change gates mounting and retires app.toml, built.json and the jurisdiction's build input.</li>
+<li><b>Operator's ruling:</b> IV's "Building is installing" is v94's, approved; A replaces it.</li>
+</ul>
+
+<h2>9 · The docs diff, proposed (not applied)</h2>
+<pre><b>architecture.md, IV. Composition</b>
+<span class="del">-**Only shells compose. Building is installing.**</span>
+<span class="add">+**Only shells compose. Installing is a motion; building is a release.**</span>
+<span class="del">-- enforced: each coop's shell is built from its `app.toml` … every install costs the coop a build</span>
+<span class="add">+- enforced: a release's shell is built from its tree: every feat, every graft whose feats it holds; every coop on a release runs the same build.</span>
+<span class="add">+- accepted: the shell mounts what the coop installed: a slice served only where circle.installed() holds its feats; an install shows at the motion's close, with no build.</span>
+<span class="del">-- enforced: a database is served only by a build that carries every feat it installed … built.json …</span>
+<span class="add">+- enforced: a database is served only by a release whose catalogue holds every feat it installed.</span>
+
+<b>architecture.md, V. Evolution</b>
+<span class="del">-- proposed: a feat with entries in the log cannot be left out of the build, only retired.</span>
+<span class="add">+- proposed: the catalogue only expands, so every build replays every log.</span>
+
+<b>architecture.md, On disk</b>
+<span class="del">-  app.toml   the feats this coop installs, and its jurisdiction</span>
+
+<b>circle/index.md, Installing</b>
+<span class="del">-The build carries the feats its `app.toml` names, which `cella registry` writes into `built.json` …</span>
+<span class="add">+Every release carries its whole catalogue; the shell mounts a feat once it is installed.</span>
+
+<b>glossary.md</b>
+<span class="del">-installed: a feat in this coop's build … available: in the catalogue and not built</span>
+<span class="add">+installed: a feat the coop installed by motion … available: in the catalogue, built, served to no one</span>
+<span class="del">-jurisdiction record: … written from its app.toml at build</span>
+<span class="add">+jurisdiction record: … written by its founding</span>
+
+<b>operations.md, Upgrades</b>
+<span class="add">+A release moves under the upgrade policy through one pipeline: plan, check, build, rehearse,</span>
+<span class="add">+switch, verify, roll back on failure. An install never runs it.</span></pre>
+
+<h2>10 · The decide item</h2>
+<p>Replaces <code>cella-install-app-toml</code> and <code>cella-install-per-coop-build</code>. <b>Question:</b> Once a coop installs feats by motion, does <code>app.toml</code> stay, and who builds what a coop installed?</p>
+<div class="opt pick"><b>One build per release, installing at run time (my pick)</b>An install is a motion and nothing else. app.toml and built.json retire; the jurisdiction moves into the founding. Every server carries every feat's code, gated. Replaces IV's "Building is installing". The pipeline still runs, for releases.</div>
+<div class="opt"><b>Shared builds per installed set, from a signed cache</b>Each server runs only what it installed. Costs a builder, a signing key and the full pipeline per install now; the set leaves the server; still needs A's gating.</div>
+<div class="opt"><b>Each coop's server builds its own set</b>Nothing leaves the server. Minutes per install, nix on every server, failed builds after passed motions, shared hosts break; still needs A's gating.</div>
+
+</main>
+</body>
+</html>

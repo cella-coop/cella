@@ -1,17 +1,66 @@
-// seed, governance: what each motion decides, its actions, in the order
-// proposed, before any stance is given on it; and each invitation taken up
+// seed, governance: what each motion decides, its options and actions, in
+// the order proposed, before any stance is given on it, and the ballots
+// that give a stance; and each invitation taken up
 // (membership's), with the first device it enrolled, whose TEST-ONLY key is
 // derived from the invitee's address and the device's label, as every
 // fixture device's is, so the tests can sign as the invitee.
 
 import { fixture } from '../../apps/org/core/libs/sign/ts/src/index.ts'
 
-// A motion's actions, from motion.toml's `[[motion.action]]`.
+// A motion's options, from motion.toml's `[[motion.option]]`, numbered in
+// file order, each its one line in its proposer's words; the document an
+// option links is pinned once the documents are in (`linked`).
+export async function options(db, d) {
+  for (const [i, o] of (d.option ?? []).entries()) {
+    await db.query('INSERT INTO motion.option (motion, n, proposer, text) VALUES ($1, $2, $3, $4)', [d.id, i + 1, d.proposer, o.text])
+  }
+  return (d.option ?? []).length
+}
+
+// A motion's actions, from motion.toml's `[[motion.action]]`, each of the
+// option whose `actions` names its number, or the motion's own.
 export async function actions(db, d) {
+  const of = new Map((d.option ?? []).flatMap((o, i) => (o.actions ?? []).map((n) => [n, i + 1])))
   for (const [i, m] of (d.action ?? []).entries()) {
-    await db.query('INSERT INTO motion.action (motion, n, kind, args) VALUES ($1, $2, $3, $4)', [d.id, i + 1, m.kind, m.args ?? {}])
+    await db.query('INSERT INTO motion.action (motion, n, kind, args, option) VALUES ($1, $2, $3, $4, $5)', [d.id, i + 1, m.kind, m.args ?? {}, of.get(i + 1) ?? null])
   }
   return (d.action ?? []).length
+}
+
+// Each option linking a document, by the version it names
+// (`four-day-week@2`): its Ref, that version and the hash the database
+// gave it, as the proposal's entry carries them, so the members weighed
+// that content. Run once the documents' versions are in. Returns how
+// many.
+export async function linked(db, motions) {
+  let n = 0
+  for (const d of motions) {
+    for (const [i, o] of (d.option ?? []).entries()) {
+      if (!o.document) {
+        continue
+      }
+      const { rowCount } = await db.query(
+        `UPDATE motion.option o SET link = 'documents/' || v.document, version = v.id, hash = encode(v.hash, 'hex')
+           FROM document.version v WHERE v.id = $3 AND o.motion = $1 AND o.n = $2`,
+        [d.id, i + 1, o.document],
+      )
+      if (!rowCount) {
+        throw new Error(`option ${i + 1} of ${d.id} links ${o.document}, which is no version of a document`)
+      }
+      n++
+    }
+  }
+  return n
+}
+
+// A member's ranked ballot, from a stance's `ballot`, cast under its
+// receipt just before the stance it gives, its ranks as an open motion's
+// entry keeps them.
+export async function ballot(db, d, v, receipt, day) {
+  await db.query(
+    `INSERT INTO motion.ballot (receipt, motion, member, ranks, at) VALUES (${receipt}, $1, $2, $3::jsonb::text, $4)`,
+    [d.id, v.member, JSON.stringify(v.ballot), day(v.at)],
+  )
 }
 
 // The policies a closed motion adopted, from its actions of kind `policy`:
@@ -24,13 +73,16 @@ export async function actions(db, d) {
 // its right, as the motion feat's
 // `adopt` does, and a rule of the capital's or the work share's terms
 // into them, as account-motion and motion-returns carry them, and a
-// choice policy into the choices, as motion-proposal copies it. Returns
-// how many.
+// choice policy into the choices, as motion-proposal copies it; of a
+// motion of options, only the chosen option's and the motion's own, as
+// its close carries out. Returns how many.
 export async function adopted(db, d) {
   const closed = new Date(d.closed).toISOString().slice(0, 10)
+  const of = new Map((d.option ?? []).flatMap((o, i) => (o.actions ?? []).map((n) => [n, i + 1])))
+  const chosen = of.size ? (await db.query('SELECT motion.chosen($1) AS c', [d.id])).rows[0].c : null
   let n = 0
   for (const [i, m] of (d.action ?? []).entries()) {
-    if (m.kind !== 'policy') {
+    if (m.kind !== 'policy' || (of.has(i + 1) && of.get(i + 1) !== chosen)) {
       continue
     }
     const a = m.args

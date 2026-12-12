@@ -122,6 +122,8 @@ export const listing = (read) => {
       relations: {
         stances: (d) => (d.vote ?? []).length > 0,
         'an action': (d) => (d.action ?? []).length > 0,
+        'two or more options': (d) => (d.option ?? []).length > 1,
+        'an option linking a document': (d) => (d.option ?? []).some((o) => !!o.document),
         'a meeting that tabled it': holds(ids('graft.meeting-motion', 'tabled', 'motion')),
       },
     },
@@ -222,15 +224,13 @@ export const listing = (read) => {
       lanes: { stage: (p) => p.state },
       empty: {
         stage: {
-          considering: 'every motion the fixture weighs a proposal by is closed, so none waits on its members\' stances; the proposals scenario puts one',
+          considering: 'nothing puts a motion to weigh a proposal: a motion carries its own options',
+          adopted: 'nothing puts a motion to adopt a proposal: a motion carries its own options',
         },
       },
       relations: {
-        'more than one revision': (p) => (p.revision ?? []).length > 1,
         'more than one author': (p) => (p.author ?? []).length > 1,
         'a circle that authors it jointly': (p) => !!p.joint,
-        'a motion that adopted it': (p) => !!p.motion,
-        'a choice that weighed it among others': holds(ids('graft.motion-proposal', 'consideration', 'proposal')),
       },
     },
     payslips: {

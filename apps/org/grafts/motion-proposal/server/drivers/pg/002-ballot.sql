@@ -392,12 +392,10 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion-proposal:ballot:cast', 'motion_proposal.casts(jsonb)', 'motion-proposal'),
   ('motion:motion:vote', 'motion_proposal.stands(jsonb)', 'motion-proposal');
 
--- What a motion may decide among proposals: a choice, naming no method,
--- the New form showing the chosen circle's from what this graft adds to
--- it (`methods`), read only, carried out by the adoption of the one its
--- count chooses; a ballot's power, a stance's; and its stance, which
--- follows.
-SELECT motion.register_carries('choice', 'Choose among proposals', '[{"name": "method", "label": "Voting method", "type": "text", "options": "methods", "readonly": true, "help": "Several proposals are decided by the circle''s voting method, which its choice policy sets; one proposal alone is decided by the motion''s procedure, as any motion is."}]', 'proposal:proposal:adopt', 'motion-proposal');
+-- A ballot's power, a stance's; and its stance, which follows. Nothing
+-- puts a motion to choose among proposals now: this graft registers no
+-- `choice` kind (index.md), so no motion carries one, and its casts fold
+-- until the graft goes.
 SELECT motion.register_stance('motion-proposal:ballot:cast', 'motion-proposal');
 SELECT cella.lets_follow('motion-proposal:ballot:cast', 'motion:motion:vote', 'motion-proposal');
 

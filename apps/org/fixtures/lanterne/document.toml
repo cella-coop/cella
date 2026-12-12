@@ -395,6 +395,51 @@ type = "embed"
 embed = "departures"
 ref = "scop-sarl-fr"
 
+# The assembly's texts its motions' options link, each at the version
+# weighed: the four-day week, as Léa and Thomas first wrote it and as the
+# six-month trial m-2026-003 passed, and Chloé's tool library, an option
+# of the year's surplus.
+[[document]]
+id = "four-day-week"
+title = "A four-day week"
+
+[[document.version]]
+id = "four-day-week@1"
+saved = 2026-02-03
+
+[[document.version.block]]
+text = "From 1 March, the studio works four days a week, Monday to Thursday, at the same pay."
+
+[[document.version.block]]
+type = "bullet"
+text = "Friday is closed to clients; urgent work is covered by a rota."
+
+[[document.version]]
+id = "four-day-week@2"
+saved = 2026-04-06
+
+[[document.version.block]]
+text = "From 1 May, the studio tries a four-day week for six months, Monday to Thursday, at the same pay."
+
+[[document.version.block]]
+type = "bullet"
+text = "Friday is closed to clients; urgent work is covered by a rota."
+
+[[document.version.block]]
+type = "bullet"
+text = "In October the assembly reviews the hours billed, the deadlines kept and how everyone feels, and decides whether to keep it."
+
+[[document]]
+id = "tool-library"
+title = "A tool library"
+
+[[document.version]]
+id = "tool-library@1"
+saved = 2026-09-28
+
+[[document.version.block]]
+text = "The year's surplus buys tools the members lend each other: a second camera kit, a large-format cutter and a sewing machine for the print room."
+
 # Each working circle keeps its own working texts.
 [[document]]
 id = "accessibility-checklist"

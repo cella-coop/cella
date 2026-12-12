@@ -230,7 +230,10 @@ terms they are decided by; the New form offers only the procedures it
 reads in force.
 
 Lanterne's six procedures are policies of the assembly, adopted by its
-founding motion, `m-2021-001`, which the seed carries in.
+founding motion, `m-2021-001`, which the seed carries in, each counting
+a motion of options by Ranked Pairs; a seventh, the runoff assembly's,
+`runoff`, which `m-2026-029` adopted, counts them by instant runoff, so
+the fixture shows both counts.
 
 `_tests/procedure.test.ts` (`cella test slice motion`): a procedure
 marking `{ranked: instant-runoff}` is copied so, one marking none counts
@@ -457,7 +460,7 @@ its procedure, no veto stands and its count carries an option
 (`motion.passes`); `motion.chosen` is the option carried, whose actions
 alone its close carries out.
 
-Lanterne's surplus vote, counted both ways: nine ballots over a tool
+Lanterne's surplus vote, `m-2026-030`, counted both ways: nine ballots over a tool
 library (1), a training fund (2) and a solidarity fund (3), each ranking
 none of these last; four rank the tool library, then the training fund,
 then the solidarity fund; three the solidarity fund, then the training
@@ -472,7 +475,10 @@ counts the tool library 4, the solidarity fund 3, the training fund 2
 and none of these 0 in its first round, eliminating none of these; the
 same in its second, eliminating the training fund, whose two ballots go
 to the tool library; and the tool library 6 to the solidarity fund's 3
-in its third, more than half, so it chooses the tool library.
+in its third, more than half, so it chooses the tool library. Lanterne
+put it to consent, which counts by Ranked Pairs, so on 19 October it
+carried the training fund; its options carry no action, and what the
+fund pays for is a later motion's.
 
 `_tests/count.test.ts` (`cella test slice motion`): the surplus vote
 counted both ways, the training fund by Ranked Pairs with its table and
@@ -481,8 +487,12 @@ Ranked Pairs resolves at its weakest pair; pairs of equal margin whose
 order turns the winner, ending tied; none of these chosen, carrying
 nothing; an option short of two thirds, not carried; and a secret
 motion's count sealed until its close. The e2e scenario
-(`_e2e/ranked.test.ts`, `cella test e2e ranked`): a motion of three
-options closed under each method, its table or its rounds drawn light
+(`_e2e/ranked.test.ts`, `cella test e2e ranked`): Lanterne's surplus
+vote, seeded, counted by Ranked Pairs and carrying the training fund,
+its options read by a reader of the assembly's motions and by no one who
+reads none; a motion of three options closed under each method, the
+fixture's runoff assembly's counting it round by round, under consent
+its stances given by its ballots, its table or its rounds drawn light
 and dark, only the carried option's action carried out, and its log
 folding row for row.
 

@@ -315,36 +315,27 @@ and so their ids, `org:proposal/001-proposal.sql` and on.
 
 ## Lanterne
 
-Nine proposals (`fixtures/lanterne/proposal.toml`): two competing on the
-pay scale, Hugo's one rate for everyone, `p-1`, adopted by `m-2026-001`,
-and Julien and Sofia's rates by seniority, `p-2`, which stays open; the
-four-day week, `p-3`, by Léa and Thomas, refused at `p-3@1` by
-`m-2026-002` with Yusuf and Malik objecting, revised into a six-month
-trial and adopted at `p-3@2` by `m-2026-003`; Web's stand-up on
-Tuesdays, `p-4`, which Web authors jointly; Chloé's draft of a shared
-tool library, `p-5`; Malik's second studio, `p-6`, withdrawn; and three
-for the year's surplus, `p-7`, `p-8` and `p-9`, among which the
-assembly's choice `m-2026-030` adopted `p-7`. The founding motion grants
-the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
-`/84`).
+Four proposals (`fixtures/lanterne/proposal.toml`): Julien and Sofia's
+rates by seniority, `p-2`, open; Web's stand-up on Tuesdays, `p-4`,
+which Web authors jointly, open; Chloé's draft of a shared tool library,
+`p-5`; and Malik's second studio, `p-6`, withdrawn. No motion weighs
+one: the pay scale, the four-day week and the year's surplus are
+motions of options ([Lanterne](../../fixtures/lanterne/index.md)). The
+founding motion still grants the assembly and coordination
+`adopt-proposal` (`m-2021-001/83` and `/84`), which no motion uses
+while this feat declares its adoption.
 
 ## Tests
 
 - In Chromium, Firefox and WebKit (`ts/_e2e/proposals.test.ts`): Léa
   drafts a proposal and writes it; Thomas's save is refused until she
   adds him, and he revises it; it is refused publishing before its first
-  revision. Amina drafts a competing one. The assembly's motion adopting
-  two proposals, or a draft, is refused at its proposal; one adopting
-  Léa's is refused weighing Amina's beside it, a simple motion weighing
-  one proposal, and nothing is added once a stance is given. The motion
-  passes, its close adopts Léa's at the revision weighed as an effect,
-  and Amina's stays open, not adopted; she revises it, a motion naming
-  its old revision is refused for its latest, and one naming its latest
-  adopts it. An adopted proposal takes no revision. A choice weighing two
-  proposals is left open, and Julien may not withdraw his while it is
-  weighed. Then the board, a proposal's page and its revisions, and a
-  motion's considered proposals and its Proposals tab, light and dark.
-  Its log folds row for row.
+  revision, and published after it; a revision holding the text the last
+  holds is refused. Amina drafts another, revises it and publishes it,
+  and Julien withdraws the fixture's rates by seniority. No motion
+  weighs a proposal: the New form offers neither Adopt a proposal nor
+  Choose among proposals. Then the board and a proposal's page and its
+  revisions, light and dark. Its log folds row for row.
 - `_tests/moves.test.ts` (`cella test slice proposal`):
   publishing, withdrawing and adopting, through their handlers, from
   each state, settle and are refused alike with `proposal.moves`

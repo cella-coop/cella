@@ -7,6 +7,15 @@ Motions weighing proposals: which proposals a motion weighs, at which
 revision, which one it adopts, and what came of each; and the adoption a
 passing motion carries out. Declared by the `proposal` feat.
 
+Nothing puts a motion to adopt a proposal or to choose among proposals
+now: a motion carries its own options, counted by its procedure's ranked
+method ([options](../../feats/motion/index.md#options)). This graft
+registers neither of its kinds, `proposal` and `choice`, in
+`motion.carries`, so the New form offers neither, Adopt a proposal nor
+Choose among proposals, and no motion carries either; what this page
+says of them is what its writes still fold, which the motion-proposal
+graft and the proposal feat keep until they go from the tree whole.
+
 A motion weighs none, one, or several competing proposals. With none or
 one, it is a simple motion, decided as any motion is, by its
 procedure's stances, For, Against or Abstain, or consent's: it adopts
@@ -473,11 +482,8 @@ that queries it.
 
 ## Lanterne
 
-`m-2026-001` adopts `p-1@1`, a simple motion; `m-2026-002` adopts
-`p-3@1` and is rejected; `m-2026-003` adopts `p-3@2` and passes
-(`fixtures/lanterne/motion.toml`). The assembly, which decides by
-consent, configures its one method by `m-2026-029`, a rule counting its
-choices by instant-runoff; `m-2026-030`, put to consent, weighs `p-7@1`,
-`p-8@1` and `p-9@1` (`fixtures/lanterne/graft.motion-proposal.toml`),
-the nine ballots above ranking them, each giving Consent, and adopts
-`p-7` by the count.
+No motion of Lanterne's weighs a proposal, and it adopts no choice
+policy (`fixtures/lanterne/graft.motion-proposal.toml` holds nothing):
+its pay scale, its four-day week and its surplus vote are motions of
+options, `m-2026-001` to `m-2026-003` and `m-2026-030`, the surplus
+counted by Ranked Pairs ([Lanterne](../../fixtures/lanterne/index.md)).

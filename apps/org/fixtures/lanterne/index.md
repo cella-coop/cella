@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-21
+updated = 2026-12-23
 +++
 
 # Lanterne
@@ -257,7 +257,13 @@ work for their circle, unbooked, never a project member), and what the coop char
   once a quarter of the associates take part, and the extraordinary,
   which amends the statutes, two thirds of the votes cast once half take
   part (`motion.toml`; Act No. 78-763, as the CG Scop's model statutes
-  put it, not checked on Légifrance).
+  put it, not checked on Légifrance). Beside them, the runoff
+  assembly's, `runoff`, which m-2026-029 adopted by consent on 21
+  September 2026, a majority of the votes cast with no quorum, counts a
+  motion's options by instant runoff, `{ranked: instant-runoff}`; every
+  other counts them by the default, Ranked Pairs, so a motion of options
+  put to it is counted round by round, and one put to any other head to
+  head ([the count](../../feats/motion/index.md#the-count)).
 - **Mandates.** Each mandate is a policy, the assembly's, adopted with
   the statutes by m-2021-001, but the four of the bills' chain, below,
   which three later motions adopted, the assembly's, coordination's and
@@ -288,7 +294,7 @@ work for their circle, unbooked, never a project member), and what the coop char
   worked a year, which the assembly must rule on`, and in the
   collective mandates' place, `m-2021-001/50`, `Every {right: person}
   holds {power: erase-own-data}, to erase their own personal data once
-  they have left`, and the founding's last, `m-2021-001/91`, `Every
+  they have left`, and `m-2021-001/91`, `Every
   {right: person} holds {power: keep-agents}, to grant, renew and
   revoke the mandates of the agents they answer for`: every person keeps
   their profile and devices, keeps the mandates of the agents they answer for,
@@ -357,13 +363,14 @@ work for their circle, unbooked, never a project member), and what the coop char
   founding into `circle.electorate`, so the rule binds their figures, and
   Inès's and Paul's, who had no vote on it, keep each floor until they
   opt in
-  ([open books](../../core/feats/circle/index.md#open-books)); and its last
+  ([open books](../../core/feats/circle/index.md#open-books)); and its next
   two, `/83` and `/84`, the assembly's and coordination's collective
-  `adopt-proposal`, Lanterne's own, by which a motion of either adopts
-  a proposal. After `/85`, the assembly's `install-feats`, its last
+  `adopt-proposal`, Lanterne's own, which no motion uses now, since
+  nothing puts a motion to adopt a proposal, and which go with the
+  proposal feat. After `/85`, the assembly's `install-feats`, its next
   five, `/86` to `/90`, are Lanterne's human-only rules, naming its
   votes, approvals, payments, employment and membership by their
-  commands, `{human_only: motion:motion:vote, motion-proposal:ballot:cast}`
+  commands, `{human_only: motion:motion:vote, motion:ballot:cast}`
   and the like, which core copies into `circle.human_only` and the
   notary holds against an agent
   ([human-only commands](../../../../_corpus/doc/architecture.md#human-only-commands)).
@@ -404,32 +411,46 @@ work for their circle, unbooked, never a project member), and what the coop char
   June 2026, with the internal rules' five rules m-2026-007 adopted and
   coordination's `approve-bill` m-2026-008 granted that day.
   No one edits them; the next adoption by the assembly generates the next.
-- **Proposals (confluent, then ordered).** Nine ideas put to the coop
-  apart from the motions that decide them (`proposal.toml`): two
-  competing on the pay scale, Hugo's one rate for everyone, `p-1`,
-  which `m-2026-001` adopted on 13 February, and Julien and
-  Sofia's rates by seniority, `p-2`, which stays open; the
-  four-day week, `p-3`, by Léa and Thomas, refused at `p-3@1` by
-  `m-2026-002` on 2 March, Yusuf and Malik objecting, revised into a
-  six-month trial and adopted at `p-3@2` by `m-2026-003` on 27 April;
-  Web's stand-up on Tuesdays, `p-4`, which Web authors jointly, open;
-  Chloé's draft of a shared tool library, `p-5`; Malik's second
-  studio, `p-6`, withdrawn; and three for the year's surplus, Chloé's
-  tool library, `p-7`, Camille's training fund, `p-8`, and Yusuf's
-  solidarity fund, `p-9`, among which `m-2026-030` chose on 19 October,
-  put to consent and counted by ranked choice, the one method the
-  assembly configured for its choices by `m-2026-029` on 21 September
-  (`graft.motion-proposal.toml` holds its nine ballots): it adopted
-  `p-7`, and the other two stay open. The first three motions are the
-  assembly's,
-  numbered before the summer's, all closed
-  ([proposal](../../feats/proposal/index.md)).
+- **Motions of options (ordered).** What the assembly weighed is in its
+  motions, each saying what it decides in its own text and its options,
+  each option one line ([options](../../feats/motion/index.md#options)).
+  `m-2026-001`, on the pay scale, offers one rate for everyone, Hugo's,
+  and passed by a majority on 13 February, Julien and Sofia standing
+  against it for rates by seniority, which a later motion may put. The
+  four-day week, the assembly's text `four-day-week`, Léa and Thomas's:
+  `m-2026-002` offered it at once, linking `four-day-week@1`, refused
+  by consent on 2 March, Yusuf and Malik objecting that the print
+  deadlines would slip; revised into a six-month trial, reviewed in
+  October, `m-2026-003` offered the trial, linking `four-day-week@2`,
+  the version weighed, and passed on 27 April. The year's surplus,
+  `m-2026-030`, offered three options, a tool library, Chloé's, linking
+  the assembly's text `tool-library@1`, a training fund, Camille's, and
+  a solidarity fund, Yusuf's; put to consent and so counted by Ranked
+  Pairs, nine members ranked them on 12 October as the count works them
+  ([the count](../../feats/motion/index.md#the-count)), four the tool
+  library first, three the solidarity fund and two the training fund,
+  each none of these last, and on 19 October it carried the training
+  fund, which beats each other head to head; counted by the runoff
+  assembly's instant runoff, the same ballots would have carried the
+  tool library. Its options carry no action: what the fund pays for is
+  the assembly's next motion. The four motions are closed; the first
+  three are numbered before the summer's.
+- **Proposals (confluent).** Four ideas put to the coop apart from any
+  motion (`proposal.toml`): Julien and Sofia's rates by seniority,
+  `p-2`, open; Web's stand-up on Tuesdays, `p-4`, which Web authors
+  jointly, open; Chloé's draft of a shared tool library, `p-5`; and
+  Malik's second studio, `p-6`, withdrawn. Nothing puts a motion to
+  adopt a proposal or to choose among proposals now: a motion's options
+  weigh what they did
+  ([motion-proposal](../../grafts/motion-proposal/index.md)).
 - **Working texts (confluent).** Each working circle keeps one of its
   own: Web's accessibility checklist, which embeds its motion on
   accessibility, Brand's print specifications, Marketing's newsletter
   style guide and Operations' month-end close; and Clients' client
   handover, Hiring's onboarding guide, Care's charter and Tools' studio
-  stack.
+  stack. The assembly keeps two its motions' options link, each at the
+  version weighed: the four-day week, as first written and as the
+  six-month trial, and the tool library.
 - **Invoices (bounded).** Eighteen invoices in the series F-2026, 0041 to
   0058; the next is 0059, each the circle's whose project it bills, Web's,
   Brand's or Marketing's, but the last three, Operations' own: consulting

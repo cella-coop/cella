@@ -181,12 +181,11 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('proposal:proposal:adopt', 'motion_proposal.adopts(jsonb)', 'motion-proposal'),
   ('proposal:proposal:withdraw', 'motion_proposal.withdraws(jsonb)', 'motion-proposal');
 
--- What a motion may decide of proposals, registered with the motion feat
--- so its New form offers it: adopting one, at a revision picked from the
--- revisions this graft adds to the form (`options`); and the adoption,
--- which cites the motion, with the power a collective mandate of its
--- circle grants it, followed by the close that carries it.
-SELECT motion.register_carries('proposal', 'Adopt a proposal', '[{"name": "revision", "label": "Proposal", "type": "text", "options": "proposals"}]', 'proposal:proposal:adopt', 'motion-proposal');
+-- The adoption, which cites the motion, with the power a collective
+-- mandate of its circle grants it, followed by the close that carries
+-- it. Nothing puts a motion to adopt a proposal now: this graft registers
+-- no kind a motion carries (index.md), so the New form offers none, and
+-- its writes fold until the graft goes.
 SELECT motion.register_cite('proposal:proposal:adopt', 'adopt-proposal', 'motion-proposal');
 SELECT cella.lets_follow('motion:motion:close', 'proposal:proposal:adopt', 'motion-proposal');
 

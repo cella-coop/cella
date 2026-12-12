@@ -4,8 +4,9 @@
 // root: the scope's address, its circles and roles, which every record
 // names one of, people, their memberships, employments and candidacies,
 // their devices, seats, motions with their
-// stances, a choice's ballots each before its stance, and what they
-// decide, the policies the closed ones adopted, the
+// stances, a motion of options' ballots each before its stance, and what they
+// decide, their options and actions, the documents an option links pinned
+// once the documents are in, the policies the closed ones adopted, the
 // founding motion's among them (the scope's `founding` names it), the
 // mandates among them copied into the
 // circles' mandates, invitations' first devices, documents with their
@@ -37,7 +38,7 @@ import { single } from '../../apps/org/core/libs/db/ts/src/index.ts'
 import { foundScope } from '../../apps/org/grafts/membership-motion/server/api/writes.ts'
 import { snapshot, work } from './work.mjs'
 import { finance } from './finance.mjs'
-import { invitations, actions, adopted } from './governance.mjs'
+import { invitations, options, actions, linked, ballot, adopted } from './governance.mjs'
 import { meetings } from './meeting.mjs'
 import { history } from '../fixture/history.mjs'
 import { files } from './file.mjs'
@@ -253,11 +254,11 @@ export async function seed(db, read0, { from, dir }) {
 
     // The motions, the founding's adopting the coop's particulars last.
     const motions = particulars(scope, read('motion').motion ?? [])
-    const ballots = read('graft.motion-proposal').ballot ?? []
     let votes = 0
     let moved = 0
     let policies = 0
     let messages = 0
+    let offered = 0
     for (const d of motions) {
       const taken = await db.query(
         `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline, body)
@@ -268,16 +269,13 @@ export async function seed(db, read0, { from, dir }) {
         throw new Error(`${d.id} is taken by ${d.procedure}, which is no procedure`)
       }
       await db.query('SELECT motion.fix($1)', [d.id])
+      offered += await options(db, d)
       moved += await actions(db, d)
       for (const v of d.vote ?? []) {
-        // A choice's ballot, motion-proposal's, under its receipt just
-        // before the stance it gives.
-        const b = ballots.find((x) => x.motion === d.id && x.member === v.member)
-        if (b) {
-          await db.query(
-            `INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at) VALUES ($1, ${receipt}, $2, $3, $4, $5)`,
-            [d.circle, d.id, b.member, JSON.stringify(b.marks), day(b.at)],
-          )
+        // A motion of options' ballot, under its receipt just before the
+        // stance it gives.
+        if (v.ballot) {
+          await ballot(db, d, v, receipt, day)
         }
         await db.query(
           `INSERT INTO motion.vote (receipt, motion, member, stance, at) VALUES (${receipt}, $1, $2, $3, $4)`,
@@ -416,6 +414,10 @@ export async function seed(db, read0, { from, dir }) {
       )
     }
 
+    // The documents the motions' options link, each at the version its
+    // option names, once each version is in.
+    const pinned = await linked(db, motions)
+
     // Who read which binding version of the texts, once each version is in.
     const readings = read('graft.document-membership').reading ?? []
     for (const r of readings) {
@@ -519,7 +521,7 @@ export async function seed(db, read0, { from, dir }) {
     const proposed = await proposals(db, read, day)
     said =
       `${people.length} people, ${members.length} members, ${workers.length} workers, ${candidacies.length} candidacies, ${devices.length} devices, ${seats.length} seats, ` +
-      `${motions.length} motions, ${votes} stances, ${messages} messages, ` +
+      `${motions.length} motions, ${offered} options, ${pinned} linked, ${votes} stances, ${messages} messages, ` +
       `${moved} actions, ${policies} policies, ${invited} invitations, ${versions} versions, ${adoptions.length} adoptions, ${readings.length} readings, ${contacts.length} contacts, ${entries.length} entries, ${invoices.length} invoices, ` +
       `${postings.length} postings, ${worked}, ${financed}, ${met}, ${filed}, ${proposed}`
     return {

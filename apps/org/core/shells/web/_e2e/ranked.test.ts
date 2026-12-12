@@ -1,12 +1,14 @@
 // A motion of two or more options counted by its procedure's ranked
 // method (motion's index.md, "The count"), end to end on a seeded
-// Lanterne, through the handlers: the surplus vote, a motion of the
-// assembly offering a tool library, a training fund and a solidarity
-// fund, each with its own action, nine of its ten members casting the
-// ballots its doc works, is closed and counted by Ranked Pairs, the
-// training fund carried and only its action carried out; the assembly
-// adopts a procedure counting by instant runoff, and the same vote put
-// under it is counted round by round, the tool library carried. Each
+// Lanterne, through the handlers: the seeded surplus vote, m-2026-030,
+// is counted by Ranked Pairs and carries the training fund, its options
+// read by a reader of the assembly's motions and by no one who reads
+// none; the same vote put again, each option with its own action, nine
+// of the assembly's ten members casting the ballots its doc works, is
+// closed under consent, each stance its ballot's, counted by Ranked
+// Pairs, the training fund carried and only its action carried out; and
+// put under the fixture's runoff assembly, which counts by instant
+// runoff, it is counted round by round, the tool library carried. Each
 // page's Vote panel draws its count, the head-to-head table or the
 // rounds, and the outcome, in every browser, light and dark. Its log
 // folds row for row. `SHOTS` names where its screenshots go. Run by
@@ -41,7 +43,6 @@ register(`data:text/javascript,${encodeURIComponent(stub)}`)
 const { reacting } = await import('../src/lib/server/slices.ts')
 const { closed } = await import('./closed.ts')
 
-const vote = single(motionApi.vote)
 const castBallot = single(motionApi.castBallot)
 
 const shots = process.env.SHOTS ?? '.data/shots/ranked'
@@ -50,9 +51,9 @@ let app: pg.Client
 
 const at = (name: string) => `${name}@lanterne.example`
 const camille = at('camille')
+// Paul left in 2025: no seat, so he reads none of the assembly's motions.
+const outsider = at('paul')
 const assembly = ['camille', 'yusuf', 'hugo', 'malik', 'julien', 'amina', 'thomas', 'lea', 'chloe', 'sofia'].map(at)
-const runoff =
-  "By the {label: runoff assembly}'s procedure, {procedure: runoff}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: none}, its options counted by {ranked: instant-runoff}"
 
 async function on(date: string) {
   await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} SET cella.clock = '${date}'`)
@@ -90,7 +91,7 @@ const surplus = [
 ] as Record<string, number>[]
 const funds = ['A tool library', 'A training fund', 'A solidarity fund']
 
-const motions = { pairs: '', adopt: '', runoff: '' }
+const motions = { pairs: '', runoff: '' }
 
 async function cast(motion: string) {
   for (const [i, ranks] of surplus.entries()) {
@@ -108,26 +109,41 @@ test.after(async () => {
   await su.end()
 })
 
-test('the surplus vote, counted by Ranked Pairs, carries the training fund, and only its action is carried out', async () => {
+test('the seeded surplus vote is counted by Ranked Pairs and carries the training fund; its options read by a reader of the assembly\'s motions and no one else', async () => {
+  assert.deepEqual(await one('SELECT method, chosen, outcome FROM motion.option_count($1)', ['m-2026-030']), { method: 'ranked-pairs', chosen: '2', outcome: 'carried' })
+  assert.equal((await one<{ p: boolean }>('SELECT motion.passes($1) AS p', ['m-2026-030'])).p, true)
+  assert.deepEqual(
+    (await all<{ stance: string }>('SELECT DISTINCT stance FROM motion.vote WHERE motion = $1', ['m-2026-030'])).map((v) => v.stance),
+    ['consent'],
+    'under consent, each ballot ranking an option above none of these gives Consent',
+  )
+  const seeded = (await motionApi.motion(reader(app, camille), ['m-2026-030']))[0]
+  assert.deepEqual(
+    seeded?.options.map((o) => [o.n, o.text, o.link ?? null, o.version ?? null]),
+    [
+      [1, 'A tool library members borrow from', 'documents/tool-library', 'tool-library@1'],
+      [2, 'A training fund for courses and conferences', null, null],
+      [3, 'A solidarity fund for members in hardship', null, null],
+    ],
+  )
+  assert.deepEqual(await motionApi.motion(reader(app, outsider), ['m-2026-030']), [], 'one who reads none of the assembly\'s motions reads it and its options not at all')
+  assert.equal((await one<{ ranked: string }>(`SELECT ranked FROM motion.procedure WHERE id = 'runoff'`)).ranked, 'instant-runoff', 'the fixture\'s runoff assembly counts by instant runoff')
+})
+
+test('the surplus vote put again under consent, each stance its ballot\'s, carries the training fund, and only its action is carried out', async () => {
   const options: Offer[] = funds.map((text, i) => ({ text, actions: [i + 1] }))
   motions.pairs = settled(
     await propose({ circle: 'ag', title: 'Where the surplus goes', deadline: '2026-11-21', body: '', options, actions: [rule(10), rule(20), rule(30)] }, as(camille)),
   ).motion
   assert.equal((await one<{ ranked: string }>('SELECT p.ranked FROM motion.motion d JOIN motion.procedure p ON p.id = d.procedure WHERE d.id = $1', [motions.pairs])).ranked, 'ranked-pairs')
   await cast(motions.pairs)
-  // The procedure counting by instant runoff, adopted by consent.
-  motions.adopt = settled(
-    await propose(
-      { circle: 'ag', title: 'The runoff assembly', procedure: 'consent', deadline: '2026-11-21', body: '', actions: [{ kind: 'policy', args: { kind: 'procedure', wording: runoff } }] },
-      as(camille),
-    ),
-  ).motion
-  for (const member of assembly) {
-    settled(await vote({ motion: motions.adopt, member, stance: 'consent' }, as(member)))
-  }
+  assert.deepEqual(
+    (await all<{ stance: string }>('SELECT DISTINCT stance FROM motion.vote WHERE motion = $1', [motions.pairs])).map((v) => v.stance),
+    ['consent'],
+    'each ballot gives its member\'s stance, Consent under consent',
+  )
   await on('2026-11-21')
   const ofPairs = await closed(motions.pairs, as(camille))
-  const ofAdopt = await closed(motions.adopt, as(camille))
   const count = await one<{ method: string; chosen: string; outcome: string }>('SELECT method, chosen, outcome FROM motion.option_count($1)', [motions.pairs])
   assert.deepEqual(count, { method: 'ranked-pairs', chosen: '2', outcome: 'carried' })
   assert.equal((await one<{ c: number }>('SELECT motion.chosen($1) AS c', [motions.pairs])).c, 2)
@@ -137,11 +153,9 @@ test('the surplus vote, counted by Ranked Pairs, carries the training fund, and 
     [`${motions.pairs}/2`],
     'only the training fund\'s rule is adopted',
   )
-  assert.deepEqual(ofAdopt.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
-  assert.equal((await one<{ ranked: string }>(`SELECT ranked FROM motion.procedure WHERE id = 'runoff'`)).ranked, 'instant-runoff')
 })
 
-test('the same vote under the runoff procedure is counted round by round, and carries the tool library', async () => {
+test('the same vote under the fixture\'s runoff assembly is counted round by round, and carries the tool library', async () => {
   // The host stages the assembly's procedure, as only a superuser may: no
   // write sets one yet. A motion of options alone acts under no mandate,
   // so its circle's procedure decides it.

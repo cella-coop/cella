@@ -1,24 +1,23 @@
 import type { Db } from '@cella/org-db'
-import type { Line } from '../../shared/models/run.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
-// A run to keep, counted, as its importer made it.
-export interface Counted {
-  kind: string
-  name: string
-  actor: string
-  dry: boolean
-  settled: number
-  refused: number
-  lines: Line[]
+// What a run needs before evolve makes it: its number, reserved, its
+// circle, the root's, and the write's verdict date.
+export interface Claim {
+  run: string
+  circle: string
+  today: string
 }
 
 // What import's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/runs.ts`, implements it.
 export interface Runs {
-  // Records a run, on the verdict date, and returns its id and the
-  // owning circle it was recorded in.
-  record(run: Counted): Promise<{ id: string; circle: string }>
+  // Reserves a run's number and names its circle, with the verdict date.
+  claim(): Promise<Claim>
+  // Inserts the run evolve made, in the circle claimed. False where it
+  // changed no row.
+  append(next: Evolved, circle: string): Promise<boolean>
   // Locks a run's row and returns the hash of its saved body, empty for
   // none.
   lock(run: string): Promise<string>

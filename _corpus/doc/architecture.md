@@ -489,7 +489,7 @@ glossary's](glossary.md#state); the checks that hold them are in
 [Evolution](#v-evolution), each labelled. Today's code calls a command
 an action and runs each one's evolve in SQL, as its fold:
 [actions](#actions) and [folds](#folds) say how the notary holds it now.
-Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's and file's live writes run their evolve in TypeScript: their
+Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's, file's and import's live writes run their evolve in TypeScript: their
 handlers load, decide, evolve and append ([handlers](#handlers)), and
 their folds stay the replay's engine, held equal to each evolve ([replay
 equality](#replay-equality)).
@@ -539,7 +539,7 @@ The same evolve serves every place that needs the next state:
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
 
-Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's and file's evolves serve the browser and the live write. The
+Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's, file's and import's evolves serve the browser and the live write. The
 log's replay still runs their SQL folds, which replay equality holds
 equal to them, until `cella fold` calls a slice's evolve, a later change; no
 offline client is built.
@@ -629,7 +629,7 @@ whether the save merged the body the record held is concurrency.
 
 A guard judges the record as the write leaves it, so a slice's rules
 read that, with the payload and the actor. A slice whose handlers
-evolve before the append, expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's and file's, decides its rules over
+evolve before the append, expense's, task's, project's, timesheet's, bill's, invoice's, payslip's, account's, file's and import's, decides its rules over
 the state evolve leaves, before it writes, and the guard judges the same again
 as the notary settles the write.
 
@@ -1050,6 +1050,11 @@ first by blob's own write; evolve makes the file from none, its rules
 judge it and the append inserts it, and a graft's store through file's
 published write, `storing`, is evolved the same way
 ([file's handlers](../../apps/org/feats/file/index.md#handlers)).
+
+Import's record is built the same way: it loads no run, the load
+reserving its number and naming its circle, the root's; evolve makes
+the run and its lines from none, its rules judge it and the append
+inserts it ([import's handlers](../../apps/org/feats/import/index.md#handlers)).
 Every other slice's
 handlers still write their rows by SQL, its evolve run only by replay
 equality's checks and the browser (L4).
@@ -2276,9 +2281,9 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
-equality](#replay-equality)); task's, project's, timesheet's, bill's, invoice's, payslip's, account's and file's evolves make their live writes too,
+equality](#replay-equality)); task's, project's, timesheet's, bill's, invoice's, payslip's, account's, file's and import's evolves make their live writes too,
 their handlers loading, evolving and appending as expense's do; membership's,
-proposal's, contact's, document's, employment's, motion's, returns', transaction's, import's and report's evolve are held so in every
+proposal's, contact's, document's, employment's, motion's, returns', transaction's and report's evolve are held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle declares moves, their handlers still writing by SQL.
 L4 is done once `cella fold` calls a slice's evolve, a later change;
 until then the folds stay the replay's engine. L5 and L6 are not begun for it:
@@ -2394,7 +2399,7 @@ create, move, completion and change, and project's its creation,
 milestones, completions, budget, archive and icon, and timesheet's its
 log, correction, submission and approval, and account's its periods,
 terms, freezes and the accounts a graft opens, and file's its upload
-and a graft's store. Every other slice's handlers and
+and a graft's store, and import's its record of a run. Every other slice's handlers and
 folds still write by SQL alone, its evolve held equal to them.
 
 ### Today to target

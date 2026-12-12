@@ -1,17 +1,46 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
+import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { rules, type Judged } from '../../shared/models/rules.ts'
 import type { Recorded, Recording } from '../../shared/models/run.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'import:run:record' satisfies keyof typeof actions
 
+// A record is a load, a decide, an evolve and an append (architecture.md,
+// "Handlers"); the guard still judges the write as the notary settles it,
+// the authority.
+
+// What import's rules judge of a run as evolve leaves it: the payload
+// names the run as it came out, recorded by the actor on the verdict
+// date.
+const judged = (r: Evolved, actor: string, today: string): Judged => ({
+  id: r.id,
+  actor: r.actor,
+  day: day(r.day),
+  kind: r.kind,
+  dry: r.dry,
+  settled: r.settled,
+  refused: r.refused,
+  namedKind: r.kind,
+  namedDry: r.dry,
+  namedSettled: r.settled,
+  namedRefused: r.refused,
+  writer: actor,
+  today: day(today),
+})
+
 // Records what an import, or a dry run of one, came to, as the importer
 // on the verdict date: a line settled or pending counts as settled, and
-// any other as refused. It reaches the database only through the Runs
-// port, which `open` opens on the write's transaction; the api hands it
-// the pg driver. The payload names the run's circle, as its insert
-// wrote it, which the guards read.
+// any other as refused. Load: its number reserved and its circle the
+// root's. Decide: the record read as the event its entry will be, the run
+// evolved from none and judged by import's rules, so a write they refuse
+// is refused before the run is written. Append: the run inserted. It
+// reaches the database only through the Runs port, which `open` opens on
+// the write's transaction; the api hands it the pg driver. The payload
+// names the run's circle, as its insert wrote it, which the guards read.
 export async function record(input: Recording, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Recorded>> {
   const settled = input.lines.filter((l) => l.state === 'settled' || l.state === 'pending').length
   const refused = input.lines.length - settled
@@ -19,8 +48,19 @@ export async function record(input: Recording, deps: Deps, open: Open): Promise<
     op,
     request: { kind: input.kind, name: input.name, dry: input.dry, lines: input.lines.length },
     state: async (tx) => {
-      const { id: run, circle } = await open(tx).record({ kind: input.kind, name: input.name, actor: deps.actor, dry: input.dry, settled, refused, lines: input.lines })
-      return { run, kind: input.kind, dry: input.dry, settled, refused, circle }
+      const port = open(tx)
+      const { run, circle, today } = await port.claim()
+      const recorded: Recorded = { run, kind: input.kind, dry: input.dry, settled, refused, circle }
+      const e = event({ n: 0, op, actor: deps.actor, date: today, payload: { ...recorded, name: input.name, lines: input.lines } })!
+      const next = evolve(null, e)
+      const no = decide(rules, op, judged(next, deps.actor, today))
+      if (no) {
+        throw refusal(`${no.refuse.reason}. ${no.refuse.fix}`)
+      }
+      if (!(await port.append(next, circle))) {
+        throw refusal(`${run} was not recorded`)
+      }
+      return recorded
     },
     // The file's name and each line, which name records by id, address or
     // title and never a person's name, so its entry folds to the run.

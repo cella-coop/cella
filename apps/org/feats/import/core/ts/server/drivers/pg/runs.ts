@@ -1,15 +1,23 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Runs } from '../../ports/index.ts'
+import type { Claim, Open, Runs } from '../../ports/index.ts'
 
 // The Runs port over `import.run`, on a write's transaction.
 export const postgres: Open = (tx: Db): Runs => ({
-  async record(run) {
-    const { rows } = await tx.query<{ id: string; circle: string }>(
-      `INSERT INTO import.run (kind, name, actor, day, dry, settled, refused, lines)
-       VALUES ($1, $2, $3, cella.verdict_date(), $4, $5, $6, $7) RETURNING id, circle`,
-      [run.kind, run.name, run.actor, run.dry, run.settled, run.refused, JSON.stringify(run.lines)],
+  async claim() {
+    const { rows } = await tx.query<Claim>(
+      `SELECT 'im-' || to_char(nextval('import.number'), 'FM9999999999999990000') AS run,
+         circle.assembly() AS circle, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
     )
     return rows[0]
+  },
+
+  async append(next, circle) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO import.run (circle, id, kind, name, actor, day, dry, settled, refused, lines)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [circle, next.id, next.kind, next.name, next.actor, next.day, next.dry, next.settled, next.refused, JSON.stringify(next.lines)],
+    )
+    return rowCount === 1
   },
 
   async lock(run) {

@@ -2,11 +2,20 @@
 // feat: a project's id is a slug, it is owned by a circle that exists,
 // the root where it names none, its milestones number in order and are
 // in its circle, an archived project is frozen, and `project.budgets`
-// checks the write set the budget it names. Run by `cella test slice project`.
+// checks the write set the budget it names; and its handlers write what
+// evolve leaves, refusing a write over a project or a milestone not
+// there and over an archived project before the append, and an append
+// over a project archived since its load. Run by `cella test slice project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { base, type Db, type Deps } from '@cella/org-db'
+import { fixture, signer } from '@cella/org-sign'
+import { replay, type Archived, type Created, type Entry } from '../shared/models/index.ts'
+import { add, archive, budget, complete, create, icon } from '../server/handlers/project.ts'
+import { postgres } from '../server/drivers/pg/projects.ts'
+import type { OpenProjects } from '../server/ports/index.ts'
 
 const db = new pg.Client()
 
@@ -97,4 +106,118 @@ test('an archived project is frozen: no budget, no milestone, no completion', as
     [],
     /ondine-shop was archived on 2026-09-01: its milestones change no more/,
   )
+})
+
+// The handlers, each a write signed by a member who holds manage-project
+// and set-budget in the root: a creation, a milestone, a completion, a
+// budget, an icon and an archive write the project evolve leaves, which
+// its entries replay to, row for row; a write over a project or a
+// milestone not there, or over an archived project, is refused before the
+// append, and an append over a project another write archived since its
+// load is refused.
+const scope = 'handlers.example'
+const editor = 'editor@handlers.example'
+const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
+
+// The pg driver, each append it makes counted, and `after` run after each
+// load, as another write landing between the two.
+const counted = (after?: (tx: Db) => Promise<unknown>) => {
+  const seen = { appends: 0 }
+  const open: OpenProjects = (tx) => {
+    const port = postgres(tx)
+    return {
+      ...port,
+      load: async (id) => {
+        const loaded = await port.load(id)
+        await after?.(tx)
+        return loaded
+      },
+      append: async (...args) => {
+        seen.appends++
+        return port.append(...args)
+      },
+    }
+  }
+  return { open, seen }
+}
+
+const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
+  assert.equal(out.state, 'settled', reason(out))
+  return out.value as T
+}
+
+// The log's settled entries, in order, as a fold reads them.
+const logged = async (): Promise<Entry[]> =>
+  (
+    await db.query<Entry>(
+      `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+       FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
+       WHERE l.settled ORDER BY l.n, i.at`,
+    )
+  ).rows
+
+// A project and its milestones as evolve holds them, read from its rows.
+const row = async (id: string) => {
+  const { rows } = await db.query(
+    `SELECT p.id, p.title, p.circle, p.summary, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
+       p.currency, cella.minor(p.budget)::float8 AS budget, to_char(p.archived, 'YYYY-MM-DD') AS archived, p.icon,
+       coalesce((SELECT json_agg(json_build_object('circle', m.circle, 'project', m.project, 'n', m.n, 'title', m.title,
+         'due', to_char(m.due, 'YYYY-MM-DD'), 'completed', to_char(m.completed, 'YYYY-MM-DD')) ORDER BY m.n)
+       FROM project.milestone m WHERE m.project = p.id), '[]') AS milestones
+     FROM project.project p WHERE p.id = $1`,
+    [id],
+  )
+  return rows[0]
+}
+
+test('the handlers sign in as a member holding manage-project and set-budget in the root, which enables project', async () => {
+  await db.query(`SET cella.clock = '2026-10-24'`)
+  await db.query(`SET cella.scope = '${scope}'`)
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Editor')`, [editor])
+  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(editor, 'laptop')).key, editor])
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('handlers-staff', $1, 'Staff')`, [root])
+  for (const power of ['manage-project', 'set-budget']) {
+    await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('handlers-staff', $1, $2, $3, '2025-01-01')`, [root, power, `m-test/${power}`])
+  }
+  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'handlers-staff')`, [root, editor])
+  await db.query(`INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, 'project')`, [root])
+})
+
+test('each handler writes the project evolve leaves, which its entries replay to, row for row', async () => {
+  const { open } = counted()
+  const made = settledOf<Created>(await create({ title: 'Proof the catalogue', due: '2026-11-02' }, as(editor), open))
+  assert.deepEqual(made, { project: 'proof-the-catalogue', circle: 'ag', started: '2026-10-24' })
+  settledOf(await add({ project: made.project, title: 'First proofs' }, as(editor), open))
+  assert.deepEqual(settledOf(await add({ project: made.project, title: 'Press check', due: '2026-11-01' }, as(editor), open)), {
+    project: made.project,
+    circle: 'ag',
+    n: 2,
+  })
+  settledOf(await complete({ project: made.project, n: 1 }, as(editor), open))
+  settledOf(await budget({ project: made.project, amount: 250000 }, as(editor), open))
+  settledOf(await icon({ project: made.project, icon: 'book' }, as(editor), open))
+  const done = settledOf<Archived>(await archive({ project: made.project }, as(editor), open))
+  assert.deepEqual(done, { project: made.project, circle: 'ag', archived: '2026-10-24' })
+  assert.deepEqual(replay(await logged(), base).get(made.project), await row(made.project))
+})
+
+test('a write over a project or a milestone not there, or over an archived project, is refused before the append', async () => {
+  const { open, seen } = counted()
+  const live = settledOf<Created>(await create({ title: 'Order paper' }, as(editor), open))
+  seen.appends = 0
+  assert.equal(reason(await complete({ project: live.project, n: 9 }, as(editor), open)), 'order-paper has no milestone 9')
+  assert.equal(reason(await budget({ project: 'nowhere', amount: 1 }, as(editor), open)), 'no project nowhere')
+  assert.equal(reason(await add({ project: 'proof-the-catalogue', title: 'More' }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24: its milestones change no more')
+  assert.equal(reason(await budget({ project: 'proof-the-catalogue', amount: 1 }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24')
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  assert.equal(settledOf<Archived>(await archive({ project: 'proof-the-catalogue' }, as(editor), open)).archived, '2026-10-24', 'archiving again keeps the first day')
+})
+
+test('an append over a project another write archived since its load is refused', async () => {
+  const made = settledOf<Created>(await create({ title: 'Collect the proofs' }, as(editor), postgres))
+  const { open } = counted((tx) => tx.query(`UPDATE project.project SET archived = '2026-10-20' WHERE id = $1`, [made.project]))
+  assert.equal(reason(await budget({ project: made.project, amount: 5000 }, as(editor), open)), `${made.project} moved on since it was read`)
+  assert.equal((await row(made.project)).archived, null, 'the refusal rolled the other write back with it')
 })

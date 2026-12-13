@@ -485,8 +485,14 @@ it('a copy past its storage takes no write and says why, and past twice it ends,
   assert.match(out.text, /Reset now for a fresh one/)
   assert.match(await page('c', '/sign-in'), /Camille Martin/, 'a full copy no longer reads')
   await fill(c, 4)
-  await until(`${c} ends`, 120_000, async () => !(await copies()).includes(c))
-  assert.ok((await copies()).includes(a2) && !(await roles()).includes(c))
+  // The front drops a copy's role after its database, so both are waited
+  // for; a2, idle since the scenarios before, is kept busy meanwhile, or
+  // under the box's load its idle span ends it before c does.
+  await until(`${c} ends, its database and its role`, 120_000, async () => {
+    await get('a', '/sign-in')
+    return !(await copies()).includes(c) && !(await roles()).includes(c)
+  })
+  assert.ok((await copies()).includes(a2), `${a2} ended while ${c} was waited for`)
 })
 
 it('an IPv6 address is counted by its /64', async () => {

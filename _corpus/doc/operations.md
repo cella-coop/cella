@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-11
+updated = 2026-12-13
 +++
 
 # Operations
@@ -648,7 +648,9 @@ copy's role reaches its own database alone, and is no superuser; an address past
 refused, and its refusals cost it nothing; Reset now drops a copy for a
 fresh one with the template's log; at the cap the idlest ends; a body
 past 2 MB is refused, and one of no stated length; a copy past its storage
-refuses a write, saying why, and past twice it ends; parallel
+refuses a write, saying why, and past twice it ends, its database and
+then its role, both waited for, while the other copy, kept busy past its
+idle span however long the box's load stretches the wait, stays; parallel
 uploads pass its quota by one upload at most; an IPv6 address
 counts by its /64; an idle copy ends leaving no database, role, server
 or socket; a copy kept busy ends at its lifetime; and a front killed

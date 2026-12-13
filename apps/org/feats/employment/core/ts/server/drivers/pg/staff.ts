@@ -1,19 +1,37 @@
 import type { Db } from '@cella/org-db'
-import type { Open, Staff } from '../../ports/index.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { By, Open, Staff } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+type Row = Omit<Evolved, 'name'> & { name: boolean }
 
 // The Staff port over `employment.*`, on a write's transaction.
 export const postgres: Open = (tx: Db): Staff => ({
-  async taken(address) {
-    const taken = await tx.query('SELECT FROM employment.worker WHERE address = $1', [address])
-    return !!taken.rowCount
+  async load(address) {
+    const { rows } = await tx.query<{ w: Row | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (
+         SELECT w.address, w.name IS NOT NULL AS name, w.job, w.contract, to_char(w.start, 'YYYY-MM-DD') AS start,
+           to_char(w.until, 'YYYY-MM-DD') AS until, w.minutes, to_char(w.hired, 'YYYY-MM-DD') AS hired
+         FROM employment.worker w WHERE w.address = $1) r) AS w, ${by}`,
+      [address],
+    )
+    const { w, actor, today } = rows[0]
+    // A name the column keeps, as evolve holds one the log has not
+    // committed to yet.
+    const worker = w && { ...w, name: w.name ? { commitment: null, n: 0 } : null }
+    return { worker, by: { actor, today } }
   },
 
-  async hire(input) {
-    const { rows } = await tx.query<{ hired: string }>(
+  async append(next, name) {
+    const { rowCount } = await tx.query(
       `INSERT INTO employment.worker (address, name, job, contract, start, until, minutes, hired)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, cella.verdict_date()) RETURNING to_char(hired, 'YYYY-MM-DD') AS hired`,
-      [input.worker, input.name, input.job, input.contract, input.start, input.until ?? null, input.minutes],
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (address) DO NOTHING`,
+      [next.address, name, next.job, next.contract, next.start, next.until, next.minutes, next.hired],
     )
-    return rows[0].hired
+    return rowCount === 1
   },
 })

@@ -93,50 +93,77 @@ export function event(entry: Entry): Event | null {
   }
 }
 
-// A worker as `employment.worker`'s checks hold them: a job named, a
+// What `employment.worker`'s checks hold of a worker: a job named, a
 // contract it knows, one not running backward, a fixed-term one or an
 // apprenticeship naming its last day, and the minutes of a week, more
-// than none and at most 48 hours; refused otherwise, as they refuse it.
-function held(s: Evolved, n: number): Evolved {
-  if (s.job === '') {
-    throw new Error(`employment: entry ${n} hires ${s.address} to no job`)
-  }
-  if (!(contracts as readonly string[]).includes(s.contract)) {
-    throw new Error(`employment: entry ${n} hires ${s.address} on a contract, ${s.contract}, which no worker holds`)
-  }
-  if (s.until !== null && s.until < s.start) {
-    throw new Error(`employment: entry ${n} hires ${s.address} on a contract ending ${s.until}, before it starts on ${s.start}`)
-  }
-  if (s.contract !== 'permanent' && s.until === null) {
-    throw new Error(`employment: entry ${n} hires ${s.address} on a contract, ${s.contract}, naming no last day`)
-  }
-  if (!Number.isInteger(s.minutes) || s.minutes <= 0 || s.minutes > 48 * 60) {
-    throw new Error(`employment: entry ${n} hires ${s.address} for ${s.minutes} minutes a week, not more than none and at most 48 hours`)
-  }
-  return s
+// than none and at most 48 hours. Each says how a fold refuses an entry
+// breaking it and how a hire refuses a write that would.
+const holds: { broken: (s: Evolved) => boolean; folded: (s: Evolved, n: number) => string; refused: (s: Evolved) => string }[] = [
+  {
+    broken: (s) => s.job === '',
+    folded: (s, n) => `employment: entry ${n} hires ${s.address} to no job`,
+    refused: () => 'the worker is hired to no job: name the job they are hired to',
+  },
+  {
+    broken: (s) => !(contracts as readonly string[]).includes(s.contract),
+    folded: (s, n) => `employment: entry ${n} hires ${s.address} on a contract, ${s.contract}, which no worker holds`,
+    refused: (s) => `“${s.contract}” is no contract: ${contracts.join(', ')}`,
+  },
+  {
+    broken: (s) => s.until !== null && s.until < s.start,
+    folded: (s, n) => `employment: entry ${n} hires ${s.address} on a contract ending ${s.until}, before it starts on ${s.start}`,
+    refused: (s) => `the contract ends on ${s.until}, before it starts on ${s.start}: end it on its first day or later`,
+  },
+  {
+    broken: (s) => s.contract !== 'permanent' && s.until === null,
+    folded: (s, n) => `employment: entry ${n} hires ${s.address} on a contract, ${s.contract}, naming no last day`,
+    refused: (s) => `the contract, ${s.contract}, names no last day: name the day it ends`,
+  },
+  {
+    broken: (s) => !Number.isInteger(s.minutes) || s.minutes <= 0 || s.minutes > 48 * 60,
+    folded: (s, n) => `employment: entry ${n} hires ${s.address} for ${s.minutes} minutes a week, not more than none and at most 48 hours`,
+    refused: (s) => `the worker is hired for ${s.minutes} minutes a week: hire them for more than none and at most 48 hours`,
+  },
+]
+
+// Why a write leaving a worker so would be refused, or null where they
+// hold: what the hire refuses before it writes.
+export function breaks(s: Evolved): string | null {
+  return holds.find((h) => h.broken(s))?.refused(s) ?? null
 }
 
 // The worker after an event, from the one before: a hire from none, as
 // its entry names them, hired on its day; an erasure, of a worker there,
-// taking their name's commitment, the column still `redacted`.
+// taking their name's commitment, the column still `redacted`. A hire
+// leaving the worker breaking what `employment.worker` holds is refused,
+// as the fold refuses it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
+  const next = step(s, e)
+  const broken = e.type === 'hired' ? holds.find((h) => h.broken(next)) : undefined
+  if (broken) {
+    throw new Error(broken.folded(next, e.n))
+  }
+  return next
+}
+
+// The worker after an event, as `evolve` makes them but unjudged by what
+// `employment.worker` holds, which the hire judges (`breaks`) before it
+// writes.
+export function step(s: Evolved | null, e: Event): Evolved {
   if (e.type === 'hired') {
     if (s) {
       throw new Error(`employment: entry ${e.n} hires ${e.worker}, who is already a worker`)
     }
-    return held(
-      {
-        address: e.worker,
-        name: committed(e.name, e.n, e.worker),
-        job: e.job,
-        contract: e.contract as Contract,
-        start: e.start,
-        until: e.until,
-        minutes: e.minutes,
-        hired: e.date,
-      },
-      e.n,
-    )
+    return {
+      address: e.worker,
+      name: committed(e.name, e.n, e.worker),
+      job: e.job,
+      contract: e.contract as Contract,
+      start: e.start,
+      until: e.until,
+      minutes: e.minutes,
+      hired: e.date,
+    }
   }
   if (!s) {
     throw new Error(`employment: entry ${e.n} has ${e.worker} erased, who is not a worker`)

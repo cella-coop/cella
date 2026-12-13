@@ -1098,6 +1098,16 @@ evolve changed, and each personal value the write gives as it gives it.
 An add claims the id the command names, refused where it is taken, and
 the append inserts the contact evolve makes from none
 ([contact's handlers](../../apps/org/feats/contact/index.md#handlers)).
+
+Employment's hire is built the same way. It loads the worker the
+command names, and a hire's version is that there is none; it evolves
+the hire from none by employment's evolve, the worker's name the
+commitment the notary makes, refuses before the append what evolve
+leaves breaking what `employment.worker` holds, in words that say how
+to fix it, and judges the rest by employment's rules. The append
+inserts the worker only where no worker holds the address still, so a
+hire racing another of the same worker is refused
+([employment's handlers](../../apps/org/feats/employment/index.md#handlers)).
 Every other slice's handlers still write their rows by SQL, its evolve
 run only by replay equality's checks and the browser (L4).
 
@@ -2325,9 +2335,9 @@ write: its handlers load, decide, evolve and append
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
-motion's and contact's evolves make their live writes too, their
-handlers loading, evolving and appending as expense's do; membership's,
-proposal's, document's, employment's, returns' and report's evolve are
+motion's, contact's and employment's evolves make their live writes
+too, their handlers loading, evolving and appending as expense's do;
+membership's, proposal's, document's, returns' and report's evolve are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until

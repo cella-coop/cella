@@ -177,7 +177,7 @@ function sqlFiles(repo, dir, out = []) {
       if (!['node_modules', '_tests', '_e2e', 'rs', 'build', 'ts', 'src'].includes(e.name)) {
         sqlFiles(repo, p, out)
       }
-    } else if (e.name.endsWith('.sql') && /\/sql\//.test(`/${p}`)) {
+    } else if (e.name.endsWith('.sql') && /\/(sql|server\/drivers\/pg)\//.test(`/${p}`)) {
       out.push(p)
     }
   }

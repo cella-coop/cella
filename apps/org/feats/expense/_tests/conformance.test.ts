@@ -18,7 +18,7 @@ import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unl
 import { rules, status, statuses, type Written } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
-const dir = new URL('../../sql/', import.meta.url)
+const dir = new URL('../server/drivers/pg/', import.meta.url)
 const sql = readdirSync(dir)
   .filter((f) => f.endsWith('.sql'))
   .sort()

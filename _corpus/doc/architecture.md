@@ -136,7 +136,7 @@ landing its row:
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) but expense's, at `apps/org/feats/expense/{shared,server,client}/` already, its `package.json` beside its `feat.toml` and `index.md`, its `_tests/` beside them and its migrations in `server/drivers/pg/`, their names and order unchanged | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/ts/{shared,server,client}/` and `sql/`, every graft's package laid out ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2738,7 +2738,13 @@ A node is a directory with a `feat.toml`. It holds:
   circles adopt by motion, [policies](#policies)) and `analytics` (the
   port reports are read through). Core feats that use one another are
   joined by **core grafts**, in `core/grafts/` ([core
-  grafts](#core-grafts)). A leaf feat's core is all of it.
+  grafts](#core-grafts)). A leaf feat's core is all of it, so its
+  folders are its layers: a laid-out feat, expense the first, holds its
+  package at its own folder, its `package.json` beside its `feat.toml`,
+  its code in `shared/`, `server/` and `client/`, its `_tests/` beside
+  them and its SQL in its pg driver, `server/drivers/pg/`, with no
+  `core/` ([laid out](#laid-out)). Every other feat holds its package in
+  `core/ts/` and its SQL in `core/sql/` until its turn moves it.
 - `feats/` — on an app, its feats, flat, each a node of the same shape
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
@@ -2753,9 +2759,10 @@ A node is a directory with a `feat.toml`. It holds:
   `core/shells/web` is the web shell.
 
 Every package is an ordinary package in its ecosystem: a crate in `rs/`, an
-npm package in `ts/`, one to a directory, and a shell a crate or an npm
-package at its own directory. The workspaces find them by glob
-(`apps/**/ts`, `apps/**/rs`, `apps/*/core/shells/*` for the shells,
+npm package in `ts/`, one to a directory, and a shell or a laid-out feat a
+crate or an npm package at its own directory. The workspaces find them by
+glob (`apps/**/ts`, `apps/**/rs`, `apps/**/feats/*` for a laid-out feat,
+`apps/*/core/shells/*` for the shells,
 `packages/*` for the brand and `apps/site` for the site), so cargo, pnpm
 and editors work unchanged.
 
@@ -3695,7 +3702,8 @@ TypeScript types are generated from the schema; seedling's Drizzle, where
 TypeScript owns the schema, is dropped. The generator is not chosen.
 
 `tools/migrate.mjs` (`cella migrate`) walks the tree in that order and applies
-each `sql/` directory's `NNN-*.sql` files, one transaction each, recording
+each `sql/` directory's `NNN-*.sql` files, and a laid-out feat's in its
+pg driver, `server/drivers/pg/` ([laid out](#laid-out)), one transaction each, recording
 every file by its id and its hash in `migration.applied`. A migration
 changes the schema and its registries, a superuser's act and no write,
 so it runs with `cella.unbound` set and the notary's trigger lets its
@@ -3703,7 +3711,8 @@ rows through; every table it makes is registered as a state table as it
 is made. A migration's id is stable: its app, the feat or graft whose
 SQL it is, and its file name, `org:membership/003-seats.sql`, or
 `org:core/notary/001-cella.sql` for a core, so a feat that moves in the
-tree keeps its ids. Renaming a feat changes its ids and `cella migrate`
+tree keeps its ids, and so does one whose SQL moves from `core/sql/` to
+its pg driver. Renaming a feat changes its ids and `cella migrate`
 maps no old id to a new one, so a rename rebuilds every database, and
 from launch a feat a scope has applied is not renamed.
 
@@ -4183,6 +4192,18 @@ is empty. `expense-invoice-project-timesheet`, retired, holds only its
 SQL and no package. A plugin and the registry's barrels keep `src/`, as
 [Barrels only](#plugins) gives a plugin its own, and the checks read
 either shape by the folder each path names.
+
+A leaf feat's core is all of it, so a laid-out feat's folders are its
+layers. Expense is the first so: its package sits at its own folder,
+`apps/org/feats/expense/`, its `package.json` beside its `feat.toml` and
+`index.md`, its `shared/`, `server/` and `client/` there, its `_tests/`
+beside them, and its SQL in its pg driver, `server/drivers/pg/`, beside
+the TypeScript that queries it, its migrations' names and order
+unchanged. Every other feat's package is still in `core/ts/`, its SQL
+in `core/sql/`, and every tool reads a slice in either shape from one
+place, `tools/slices.mjs` (`packageOf`, `sqlOf`): the feat check, the
+SQL check, writes, the UI check, guards, the registry, the scaffold,
+`cella migrate` and `cella test`, until each slice's turn.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|

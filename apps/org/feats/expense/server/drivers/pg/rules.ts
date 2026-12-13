@@ -3,8 +3,8 @@ import { bodyGuards } from '@cella/org-body/api'
 import type { Written } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in expense's guards
-// (`core/sql/001-expense.sql`): the expense as `e`, the payload as `x`,
-// and the notary's actor and verdict date. A column never null once the
+// (`001-expense.sql`, beside this file): the expense as `e`, the payload
+// as `x`, and the notary's actor and verdict date. A column never null once the
 // expense exists, which the first rule holds, compares with `=`.
 export const columns: Columns<Written> = {
   id: { sql: 'e.id' },

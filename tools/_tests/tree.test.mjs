@@ -304,7 +304,7 @@ test('every feat and graft is laid out, holding no src/, but a graft still pendi
       'apps/org/feats/party/core/ts/vite.config.ts': 'export default {}\n',
     },
   })
-  assert.match(errors, /apps\/org\/feats\/motion\/core\/ts\/src: every feat is laid out, its code in client, server, shared, each file in its layer, and no src\/; lay it out as apps\/org\/feats\/expense\/core\/ts is/)
+  assert.match(errors, /apps\/org\/feats\/motion\/core\/ts\/src: every feat is laid out, its code in client, server, shared, each file in its layer, and no src\/; lay it out as apps\/org\/feats\/expense is/)
   assert.match(errors, /apps\/org\/grafts\/membership-motion\/ts\/src: every graft is laid out/)
   assert.match(errors, /apps\/org\/feats\/party\/core\/ts\/vite\.config\.ts: sits in no layer/)
   assert.doesNotMatch(errors, /employment-membership|party\/core\/ts\/_tests/)
@@ -432,6 +432,37 @@ test('a laid-out package\'s layers import only the layers inside them, and each 
   assert.match(errors, /client\/components\/Motion\.svelte: imports \.\.\/api\/views\/index\.ts, in app, a layer outside its own components/)
   assert.match(errors, /server\/util\.ts: sits in no layer; a laid-out package's file sits in its layer's folder/)
   assert.match(errors, /motion\/core\/ts\/src: every feat is laid out, its code in client, server, shared, each file in its layer, and no src\//)
+})
+
+// A feat at its folder: its package.json beside its feat.toml, its layers
+// its folders, beside feats still at core/ts/.
+const folder = 'apps/org/feats/ledger'
+const ledger = (dependencies = {}) => ({
+  [`${folder}/feat.toml`]: 'name = "ledger"\ncategory = "finance"\nrequires = []\ngrafts = []\n',
+  [`${folder}/package.json`]: JSON.stringify({ name: '@t/ledger', dependencies }),
+})
+
+test('a feat at its own folder is on the tree, its folders its layers, and imports only core', () => {
+  const ok = tree({
+    files: {
+      ...ledger({ '@t/kin': 'workspace:*' }),
+      [`${folder}/shared/models/ledger.ts`]: "export const status = ['open']\n",
+      [`${folder}/server/handlers/post.ts`]: "import { status } from '../../shared/models/ledger.ts'\n",
+      [`${folder}/server/drivers/pg/001-ledger.sql`]: 'CREATE SCHEMA ledger;\n',
+    },
+  })
+  assert.doesNotMatch(ok, /ledger/)
+  const errors = tree({
+    files: {
+      ...ledger({ '@t/motion': 'workspace:*' }),
+      [`${folder}/shared/models/ledger.ts`]: "import { post } from '../../server/handlers/post.ts'\n",
+      [`${folder}/server/handlers/post.ts`]: 'export const post = 1\n',
+      [`${folder}/server/util.ts`]: 'export const x = 1\n',
+    },
+  })
+  assert.match(errors, /apps\/org\/feats\/ledger: depends on apps\/org\/feats\/motion\/core\/ts, of the feat motion; a feat imports only core/)
+  assert.match(errors, /ledger\/shared\/models\/ledger\.ts: imports \.\.\/\.\.\/server\/handlers\/post\.ts, in handlers, a layer outside its own models/)
+  assert.match(errors, /ledger\/server\/util\.ts: sits in no layer/)
 })
 
 test('a laid-out package\'s handlers reach the database only through its ports', () => {

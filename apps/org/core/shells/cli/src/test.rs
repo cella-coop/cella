@@ -1185,12 +1185,13 @@ fn classify(rel: &Path) -> Option<Kind> {
 }
 
 /// Every slice that publishes an analytical contract, by name: a feat's
-/// `core/sql/analytics.sql`, a graft's `sql/analytics.sql`, or a core
-/// library's but the analytics port's, `core/<lib>/sql/analytics.sql`.
+/// `core/sql/analytics.sql`, or a laid-out one's in its pg driver,
+/// `server/drivers/pg/analytics.sql`; a graft's `sql/analytics.sql`; or a
+/// core library's but the analytics port's, `core/<lib>/sql/analytics.sql`.
 fn contracts(repo: &Repo) -> Vec<String> {
     let mut files = Vec::new();
     walk(&repo.root.join("apps"), &mut files, &|p| {
-        p.ends_with("sql/analytics.sql")
+        p.ends_with("sql/analytics.sql") || p.ends_with("server/drivers/pg/analytics.sql")
     });
     let mut out: Vec<String> = files
         .iter()
@@ -1210,7 +1211,16 @@ fn contract(rel: &Path) -> Option<String> {
         })
         .collect();
     match parts.as_slice() {
-        [.., "feats", feat, "core", "sql", "analytics.sql"] => Some((*feat).to_owned()),
+        [.., "feats", feat, "core", "sql", "analytics.sql"]
+        | [
+            ..,
+            "feats",
+            feat,
+            "server",
+            "drivers",
+            "pg",
+            "analytics.sql",
+        ] => Some((*feat).to_owned()),
         [.., "grafts", graft, "sql", "analytics.sql"] => Some((*graft).to_owned()),
         ["apps", _, "core", "feats", lib, "sql", "analytics.sql"] if *lib != "analytics" => {
             Some((*lib).to_owned())
@@ -1335,6 +1345,10 @@ mod tests {
             Some("slice circle")
         );
         assert_eq!(
+            kind("apps/org/feats/expense/_tests/conformance.test.ts").as_deref(),
+            Some("slice expense")
+        );
+        assert_eq!(
             kind("apps/org/feats/a/feats/b/core/ts/_tests/x.test.ts").as_deref(),
             Some("slice b")
         );
@@ -1363,6 +1377,13 @@ mod tests {
         assert_eq!(
             contract(Path::new("apps/org/feats/account/core/sql/analytics.sql")).as_deref(),
             Some("account")
+        );
+        assert_eq!(
+            contract(Path::new(
+                "apps/org/feats/expense/server/drivers/pg/analytics.sql"
+            ))
+            .as_deref(),
+            Some("expense")
         );
         assert_eq!(
             contract(Path::new(

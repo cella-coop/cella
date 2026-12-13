@@ -11,6 +11,7 @@ test("a migration's id is its app, its owner and its file", () => {
   assert.equal(idOf('apps/org/core/sql/001-roles.sql'), 'org:core/001-roles.sql')
   assert.equal(idOf('apps/org/core/notary/sql/001-cella.sql'), 'org:core/notary/001-cella.sql')
   assert.equal(idOf('apps/org/feats/account/core/sql/001-account.sql'), 'org:account/001-account.sql')
+  assert.equal(idOf('apps/org/feats/expense/server/drivers/pg/001-expense.sql'), 'org:expense/001-expense.sql')
   assert.equal(idOf('apps/org/feats/account/core/books/sql/001-books.sql'), 'org:account/books/001-books.sql')
   assert.equal(idOf('apps/org/grafts/account-transaction/sql/002-reach.sql'), 'org:account-transaction/002-reach.sql')
   assert.equal(idOf('apps/org/feats/party/grafts/employment-membership/sql/001-x.sql'), 'org:employment-membership/001-x.sql')
@@ -20,6 +21,7 @@ test("a migration's id is its app, its owner and its file", () => {
 
 test('a feat that moves in the tree keeps its ids', () => {
   assert.equal(idOf('apps/org/feats/membership/core/sql/003-seats.sql'), idOf('apps/org/feats/person/feats/membership/core/sql/003-seats.sql'))
+  assert.equal(idOf('apps/org/feats/expense/core/sql/001-expense.sql'), idOf('apps/org/feats/expense/server/drivers/pg/001-expense.sql'))
 })
 
 test('a database that applied a file since edited is refused, with the words to reset it', () => {

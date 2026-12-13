@@ -56,7 +56,7 @@ before(async () => {
   await admin.query(`CREATE DATABASE ${DB}`)
   await admin.end()
   mkdirSync(join(tree, 'tools'))
-  for (const tool of ['migrate.mjs', 'migrations.mjs']) {
+  for (const tool of ['migrate.mjs', 'migrations.mjs', 'slices.mjs']) {
     copyFileSync(join(repo, 'tools', tool), join(tree, 'tools', tool))
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))
@@ -122,4 +122,17 @@ test('a core feat publishes its contract from core/feats/<feat>/sql/, as the ana
   const run = migrate()
   assert.equal(run.status, 0, run.stderr)
   assert.deepEqual(await query('SELECT n FROM pulse.head', 'cella_analytics'), [{ n: 7 }])
+})
+
+test('a laid-out feat migrates and publishes its contract from its pg driver, beside a feat still in core/sql/', async () => {
+  const feat = join(tree, 'apps/org/feats/tally')
+  write(join(feat, 'feat.toml'), 'name = "tally"\n')
+  write(join(feat, 'package.json'), '{}\n')
+  write(join(feat, 'server/drivers/pg/001-tally.sql'), 'CREATE SCHEMA tally;\nCREATE TABLE tally.mark (n int);\nINSERT INTO tally.mark VALUES (4), (5);\n')
+  write(join(feat, 'server/drivers/pg/analytics.sql'), 'CREATE VIEW tally.total AS SELECT sum(m.n)::int AS n FROM tally.mark m;\n')
+  const run = migrate()
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(await query("SELECT id FROM migration.applied WHERE id LIKE 'org:tally/%'"), [{ id: 'org:tally/001-tally.sql' }])
+  assert.deepEqual(await query('SELECT n FROM tally.total', 'cella_analytics'), [{ n: 9 }])
+  assert.deepEqual(await query('SELECT amount FROM ledger.total', 'cella_analytics'), [{ amount: '151' }])
 })

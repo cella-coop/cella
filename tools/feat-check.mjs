@@ -151,6 +151,11 @@ const feat = (p) => Boolean(p.node) && ancestors(p.node).length > 0 && (p.kind =
 // Where a package sits on the tree, from the directory holding its manifest.
 const place = (dir) => {
   const up = dirname(dir)
+  // A laid-out feat, its package at its own folder: a leaf feat's core is
+  // all of it.
+  if (isNode(dir) && parentOf(dir)) {
+    return { kind: 'core', node: dir }
+  }
   // A shell, `core/shells/<shell>`: the node's root.
   if (basename(up) === 'shells' && basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
     return { kind: 'root', node: dirname(dirname(up)), shell: basename(dir) }
@@ -275,15 +280,15 @@ const seen = (() => {
     return null
   }
 })()
-// Every package directory: rs/ or ts/ under apps/, and each shell in a
-// core's shells/.
+// Every package directory: rs/ or ts/ under apps/, a laid-out feat's own
+// folder, and each shell in a core's shells/.
 const walk = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
     if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || (seen && !seen.has(path)) || !statSync(join(repo, path)).isDirectory()) {
       continue
     }
-    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core')) {
+    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core') || (isNode(path) && parentOf(path) && existsSync(join(repo, path, 'package.json')))) {
       out.push(path)
     }
     walk(path, out)
@@ -595,7 +600,7 @@ for (const dir of byName.values()) {
         ? `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`
         : p.kind === 'core' && (p.feat || p.graft)
           ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
-          : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense/core/ts is (architecture.md, "Laid out")`,
+          : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense is (architecture.md, "Laid out")`,
     )
   }
   for (const file of sources(dir)) {

@@ -376,7 +376,7 @@ test('a slice\'s SQL file that does not parse is refused, and read no further', 
   assert.match(errors[0], /apps\/org\/feats\/invoice\/core\/sql\/001.sql: does not parse: syntax error at or near "TABEL"/)
 })
 
-test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ directory, and nowhere else on the tree', async () => {
+test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ directory, or a laid-out slice\'s pg driver, and nowhere else on the tree', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-placed-'))
   const put = (path, text = 'SELECT 1;') => {
     mkdirSync(join(repo, path, '..'), { recursive: true })
@@ -390,15 +390,22 @@ test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ direc
     put('apps/org/core/notary/cella.control', '')
     put('apps/org/core/notary/sql/cella--1.0.sql')
     put('apps/org/feats/invoice/node_modules/pkg/seed.sql')
+    put('apps/org/feats/expense/feat.toml', 'name = "expense"\n')
+    put('apps/org/feats/expense/package.json', '{}')
+    put('apps/org/feats/expense/server/drivers/pg/001.sql')
     assert.deepEqual(placed(repo, ['apps/org']), [])
 
     put('apps/org/feats/invoice/core/ts/src/models/schema.sql')
     put('apps/org/feats/invoice/core/sql/old/001.sql')
     put('apps/org/feats/invoice/sql/001.sql')
+    put('apps/org/feats/invoice/server/drivers/pg/001.sql')
+    put('apps/org/feats/expense/server/drivers/001.sql')
     assert.deepEqual(placed(repo, ['apps/org']).sort(), [
-      'apps/org/feats/invoice/core/sql/old/001.sql: SQL sits in a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/core/ts/src/models/schema.sql: SQL sits in a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/sql: SQL sits in a node\'s core/sql/, a core feat\'s core/feats/<feat>/sql/, a feat\'s core/sql/ or a graft\'s sql/',
+      'apps/org/feats/expense/server/drivers/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
+      'apps/org/feats/invoice/core/sql/old/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
+      'apps/org/feats/invoice/core/ts/src/models/schema.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
+      'apps/org/feats/invoice/server/drivers/pg/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
+      'apps/org/feats/invoice/sql: SQL sits in a node\'s core/sql/, a core feat\'s core/feats/<feat>/sql/, a feat\'s core/sql/, a graft\'s sql/ or a laid-out slice\'s server/drivers/pg/',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })

@@ -120,8 +120,9 @@ Every write is a command; only migrations and erasure bypass the
 notary.**
 
 - *enforced* (`sql-check`): **Each feat and each graft owns a Postgres
-  schema**, its SQL in a `sql/` directory beside its core package. It
-  creates, alters, indexes, drops and grants only in its own.
+  schema**, its SQL in a `sql/` directory beside its core package, or a
+  laid-out slice's in its pg driver, `server/drivers/pg/`, as expense's
+  is. It creates, alters, indexes, drops and grants only in its own.
 - *enforced* (`writes`, `sql-check`): **Writes stay home.** A feat's
   rows change only through its own code. A graft writes only its own
   schema: it changes a feat by calling that feat's published write from

@@ -2,8 +2,8 @@ import { rule, type Day } from '@cella/org-models'
 import type { Status } from './expense.ts'
 
 // Expense's rules, declared once as data (architecture.md, "Rules,
-// enforced twice"). Its guards in `core/sql/001-expense.sql` are the
-// authority, run by the notary; the pg driver compiles each rule to the
+// enforced twice"). Its guards in `server/drivers/pg/001-expense.sql` are
+// the authority, run by the notary; the pg driver compiles each rule to the
 // `WHEN` its guard refuses under, and expense's tests hold the two equal,
 // token for token, and refusing and allowing alike.
 //

@@ -1,5 +1,6 @@
 packages:
   - "apps/**/ts"
+  - "apps/**/feats/*"
   - "apps/*/core/shells/web"
   - "apps/site"
   - "packages/*"

@@ -44,7 +44,7 @@ import { dirname, join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { parse as parseToml } from 'smol-toml'
-import { slices } from './slices.mjs'
+import { packageOf, slices } from './slices.mjs'
 
 export const CLIENT = 'apps/org/core/shells/web/src/lib/feats/registry.ts'
 export const SERVER = 'apps/org/core/shells/web/src/lib/server/feats/registry.ts'
@@ -185,7 +185,7 @@ export function read(repo) {
     const toml = join(root, 'feats', name, 'feat.toml')
     if (existsSync(toml)) {
       const builtin = /^builtin\s*=\s*true\s*$/m.test(readFileSync(toml, 'utf8'))
-      feats.set(name, { builtin, pkg: pkg(join(root, 'feats', name, 'core/ts')) ?? pkg(join(root, 'feats', name, 'ts')) })
+      feats.set(name, { builtin, pkg: pkg(join(root, packageOf(join('feats', name), root) ?? join('feats', name, 'core/ts'))) })
     }
   }
   const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name, 'ts')) }]))
@@ -480,7 +480,7 @@ export function judged(j, shown, held) {
 
 // The models folder of an installed slice's package, where it has one.
 function modelsOf(repo, name) {
-  for (const dir of [`apps/org/feats/${name}/core/ts`, `apps/org/feats/${name}/ts`, `apps/org/grafts/${name}/ts`]) {
+  for (const dir of [`apps/org/feats/${name}`, `apps/org/feats/${name}/core/ts`, `apps/org/feats/${name}/ts`, `apps/org/grafts/${name}/ts`]) {
     const file = join(repo, dir, 'package.json')
     const models = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).exports?.['./models'] : null
     if (typeof models === 'string') {

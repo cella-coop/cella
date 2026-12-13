@@ -1,4 +1,4 @@
-// The expense feat's folds (`sql/005-folds.sql`), on a database holding
+// The expense feat's folds (`server/drivers/pg/005-folds.sql`), on a database holding
 // the app's core and this feat, in a transaction rolled back after: a
 // claim folds under the id its entry names, its label and receipt as
 // their commitments, and refuses figures that do not make its total; then

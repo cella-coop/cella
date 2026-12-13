@@ -6,11 +6,12 @@
 // applied a file since edited is refused, with the words to reset it.
 
 // The id of a migration by its path from the repository's root,
-// `apps/<app>/…/sql/<file>`.
+// `apps/<app>/…/sql/<file>`, or a laid-out slice's
+// `apps/<app>/…/server/drivers/pg/<file>`.
 export const idOf = (path) => {
   const [, app, ...rest] = path.split('/')
   const file = rest.pop()
-  const dirs = rest.at(-1) === 'sql' ? rest.slice(0, -1) : rest
+  const dirs = rest.at(-1) === 'sql' ? rest.slice(0, -1) : rest.slice(-3).join('/') === 'server/drivers/pg' ? rest.slice(0, -3) : rest
   // A core feat keeps the id it had beside core's libraries,
   // `org:core/circle/…`, now that core holds it in its feats/.
   const own = dirs[0] === 'core' && dirs[1] === 'feats' ? ['core', ...dirs.slice(2)] : dirs

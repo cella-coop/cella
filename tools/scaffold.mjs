@@ -25,6 +25,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { home, laidOut } from './layers.mjs'
+import { inFolder, packageOf, PG, sqlOf } from './slices.mjs'
 
 export class Refused extends Error {}
 
@@ -77,8 +78,8 @@ function read(repo, feat) {
     refuse(`${feat} is no feat's name: a feat's name is unhyphenated lowercase`)
   }
   const dir = locate(repo, feat)
-  const sqlDir = join(dir, 'core', 'sql')
-  const ts = join(dir, 'core', 'ts')
+  const sqlDir = sqlOf(dir) ?? (inFolder(dir) ? join(dir, PG) : join(dir, 'core', 'sql'))
+  const ts = packageOf(dir) ?? join(dir, 'core', 'ts')
   for (const f of [at(ts, 'models', 'actions.ts'), at(ts, 'models', 'index.ts'), at(ts, 'api', 'index.ts'), at(ts, 'app', 'index.ts'), 'package.json']) {
     if (!existsSync(join(ts, f))) {
       refuse(`${relative(repo, join(ts, f))} is missing: the scaffold mounts what it writes there`)

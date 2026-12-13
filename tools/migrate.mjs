@@ -1,5 +1,5 @@
 // migrate: applies each node's SQL down the feat tree — a node's core
-// (core/sql/, the notary's, then its core feats' by name, core/feats/, which read no
+// (core/sql/, or a laid-out feat's server/drivers/pg/, the notary's, then its core feats' by name, core/feats/, which read no
 // other and so take no order among themselves, then its core grafts',
 // lowest order first), then its feats, recursively, then its grafts,
 // lowest order first — each directory's NNN-*.sql files in order.
@@ -49,6 +49,7 @@ import { basename, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { edited, idOf } from './migrations.mjs'
+import { PG } from './slices.mjs'
 
 // A slice's analytical contract, beside its migrations, and the role that
 // reads the views it publishes.
@@ -58,10 +59,12 @@ const ROLE = 'cella_analytics'
 // notary's own types.
 const PLAIN = new Set(['bigint', 'integer', 'smallint', 'numeric', 'text', 'boolean', 'date', 'timestamp with time zone', 'jsonb', 'text[]'])
 // A contract's schema: its feat's name, its graft's with underscores, or
-// the analytics port's own, `analytics`.
+// the analytics port's own, `analytics`; a laid-out feat's from its pg
+// driver, `<feat>/server/drivers/pg/`.
 const schemaOf = (file) => {
   const parts = relative(repo, file).split('/')
-  return parts.at(-3) === 'core' ? parts.at(-4) : parts.at(-3).replaceAll('-', '_')
+  const dir = parts.slice(-4, -1).join('/') === PG ? [...parts.slice(0, -4), 'sql', parts.at(-1)] : parts
+  return dir.at(-3) === 'core' ? dir.at(-4) : dir.at(-3).replaceAll('-', '_')
 }
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -77,10 +80,12 @@ const byOrder = (grafts) => grafts.sort((a, b) => order(a) - order(b) || a.local
 // A core feat's SQL calls the notary's and reads no other core feat's, so
 // core's feats follow the notary by name, in no order of their own; core's
 // grafts, which join its feats, run after every one, lowest order first.
+// A laid-out feat's core is all of it, its SQL in its pg driver.
 const core = (node) => {
   const feats = sorted(join(node, 'core', 'feats')).filter((f) => isDir(join(node, 'core', 'feats', f, 'sql')))
   return [
     join(node, 'core', 'sql'),
+    join(node, PG),
     join(node, 'core', 'notary', 'sql'),
     ...feats.map((f) => join(node, 'core', 'feats', f, 'sql')),
     ...byOrder(sorted(join(node, 'core', 'grafts'))).map((g) => join(node, 'core', 'grafts', g, 'sql')),
@@ -146,11 +151,11 @@ const files = dirs
   .filter(isDir)
   .flatMap((dir) => sorted(dir).filter((f) => /^\d{3}-.+\.sql$/.test(f)).map((f) => join(dir, f)))
 const hashOf = (sql) => createHash('sha256').update(sql).digest('hex')
-// A slice publishes one, in a feat's core/sql/ or a graft's sql/, and so
-// do core's feats, in core/feats/<feat>/sql/: the analytics port, for the
-// log's head, and core's circles and people.
+// A slice publishes one, in a feat's core/sql/ or pg driver or a graft's
+// sql/, and so do core's feats, in core/feats/<feat>/sql/: the analytics
+// port, for the log's head, and core's circles and people.
 const contracts = dirs
-  .filter((dir) => /\/(feats\/[^/]+\/core|grafts\/[^/]+|apps\/[^/]+\/core\/feats\/[^/]+)\/sql$/.test(dir) && existsSync(join(dir, CONTRACT)))
+  .filter((dir) => /\/(feats\/[^/]+\/core|grafts\/[^/]+|apps\/[^/]+\/core\/feats\/[^/]+)\/sql$|\/feats\/[^/]+\/server\/drivers\/pg$/.test(dir) && existsSync(join(dir, CONTRACT)))
   .map((dir) => join(dir, CONTRACT))
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL })

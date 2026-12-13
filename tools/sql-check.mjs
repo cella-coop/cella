@@ -136,6 +136,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { home } from './layers.mjs'
+import { besideSql, inFolder, PG, sqlOf } from './slices.mjs'
 
 const catalog = new Set(['pg_catalog', 'pg_temp', 'information_schema'])
 const clock = new Set([
@@ -165,6 +166,10 @@ export function owners(repo, apps) {
     const owner = feat ? { kind: 'feat', node: dirname(dirname(node)), name: feat, lineage, cored } : { kind: 'core', node }
     if (existsSync(join(repo, core, 'sql'))) {
       out.push({ dir: join(core, 'sql'), ...owner })
+    }
+    // A laid-out feat's SQL is its pg driver's, `server/drivers/pg/`.
+    if (feat && inFolder(node, repo) && sqlOf(node, repo)) {
+      out.push({ dir: sqlOf(node, repo), ...owner })
     }
     // Its libraries' SQL, the notary's, then its feats', `core/feats/<feat>/sql`.
     for (const lib of existsSync(join(repo, core)) ? readdirSync(join(repo, core)) : []) {
@@ -1656,12 +1661,13 @@ function registers(b, o, s, fail, found) {
 
 // The views a slice declares as published queries, each `view:
 // '<schema>.<view>', published: true` in a source of its server slice,
-// `ts/src/api/` or a laid-out package's `ts/server/api/`, beside its sql/
-// directory: its analytical contract is its SQL queries (architecture.md,
+// `ts/src/api/` or a laid-out package's `server/api/`, in or beside its
+// SQL's directory: its analytical contract is its SQL queries (architecture.md,
 // "Analytical contracts").
 const DECLARED = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)',\s*published: true\b/g
 function published(repo, o) {
-  const api = join(repo, dirname(o.dir), 'ts', home(join(repo, dirname(o.dir), 'ts'), 'api'))
+  const pkg = join(repo, besideSql(o.dir))
+  const api = join(pkg, home(pkg, 'api'))
   const views = new Set()
   for (const f of existsSync(api) ? readdirSync(api).filter((f) => f.endsWith('.ts')) : []) {
     for (const m of readFileSync(join(api, f), 'utf8').matchAll(DECLARED)) {
@@ -2245,11 +2251,12 @@ function foreignIn(lib, tree, bytes, file, path, o, s, foreign) {
   }
 }
 
-// Every sql/ directory sits beside a core package or in a graft, but an
+// Every sql/ directory sits beside a core package or in a graft, and a
+// laid-out slice's SQL in its pg driver, `server/drivers/pg/`, but an
 // extension's: beside its control file, its install and upgrade scripts,
 // `<extension>--<version>.sql` and `<extension>--<from>--<to>.sql`, which
 // Postgres runs and no migration does. A .sql file sits directly in a
-// sql/ directory: anywhere else no check reads it, and it is refused.
+// sql/ directory or a laid-out slice's pg driver: anywhere else no check reads it, and it is refused.
 const extension = (repo, dir) =>
   readdirSync(join(repo, dirname(dir))).some((f) => f.endsWith('.control')) &&
   readdirSync(join(repo, dir)).every((f) => /^[a-z_]+--[0-9a-z.-]+\.sql$/.test(f))
@@ -2267,8 +2274,8 @@ export function placed(repo, apps) {
   const visit = (dir) => {
     for (const name of readdirSync(join(repo, dir), { withFileTypes: true })) {
       const path = join(dir, name.name)
-      if (name.isFile() && name.name.endsWith('.sql') && basename(dir) !== 'sql') {
-        errors.push(inPlugin(path) ? noSql(path) : `${path}: SQL sits in a sql/ directory, where the SQL check reads it`)
+      if (name.isFile() && name.name.endsWith('.sql') && basename(dir) !== 'sql' && !dirs.has(dir)) {
+        errors.push(inPlugin(path) ? noSql(path) : `${path}: SQL sits in a laid-out slice's ${PG}/ or a sql/ directory, where the SQL check reads it`)
       }
       if (!name.isDirectory() || ['node_modules', 'target'].includes(name.name)) {
         continue
@@ -2276,7 +2283,7 @@ export function placed(repo, apps) {
       if (name.name === 'sql' && inPlugin(`${path}/`)) {
         errors.push(noSql(path))
       } else if (name.name === 'sql' && !dirs.has(path) && !extension(repo, path)) {
-        errors.push(`${path}: SQL sits in a node's core/sql/, a core feat's core/feats/<feat>/sql/, a feat's core/sql/ or a graft's sql/`)
+        errors.push(`${path}: SQL sits in a node's core/sql/, a core feat's core/feats/<feat>/sql/, a feat's core/sql/, a graft's sql/ or a laid-out slice's ${PG}/`)
       }
       visit(path)
     }

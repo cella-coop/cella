@@ -1,0 +1,53 @@
+import { refusal } from '@cella/org-db'
+import { decide, type Declared } from '@cella/org-models'
+import { event, evolve, type Commitment, type Event, type Evolved, type MotionRow } from '../../shared/models/evolve.ts'
+import type { By } from '../ports/index.ts'
+
+// Each of motion's handlers is a load, a decide, an evolve and an append
+// (architecture.md, "Handlers"); the guards and the triggers still judge
+// the write as the notary settles it, the authority, and judge alone what
+// reads several records or authority.
+
+// A personal value as the notary commits to it as it settles; evolve
+// reads only that it is there.
+export const pending: Commitment = { $commit: '' }
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date.
+export const happened = (op: string, payload: Record<string, unknown>, by: By): Event =>
+  event({ n: 0, op, actor: by.actor, date: by.today, payload }) as Event
+
+// The state evolve leaves of the event on what was loaded, its refusal a
+// write's, in evolve's words.
+export const evolved = (s: Evolved, e: Event): Evolved => {
+  try {
+    return evolve(s, e)
+  } catch (err) {
+    throw refusal((err as Error).message.replace(/^motion: entry 0 /, ''))
+  }
+}
+
+// Judges what evolve left by one guard's rules, so a write they refuse is
+// refused before anything is written, in the rule's words.
+export const decided = (rules: readonly Declared[], op: string, state: Parameters<typeof decide>[2]): void => {
+  const refused = decide(rules, op, state)
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+}
+
+// The motion a command names, open, as the load found it: none or one
+// closed refused in the words of the trigger that would refuse it.
+export const opened = (s: Evolved, motion: string): MotionRow => {
+  const m = s.motions.get(motion)
+  if (!m) {
+    throw refusal(`no motion ${motion}`)
+  }
+  if (m.closed !== null) {
+    throw refusal(`${motion} is closed`)
+  }
+  return m
+}
+
+// An append over a motion another write closed since it was loaded.
+export const moved = (motion: string): Error => refusal(`${motion} moved on since it was read`)

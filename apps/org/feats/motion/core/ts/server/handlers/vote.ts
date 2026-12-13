@@ -1,33 +1,53 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Cast, Vote } from '../../shared/models/motion.ts'
+import { ownStance, seals } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
+import { decided, evolved, happened, moved, opened, pending } from './evolved.ts'
 
 const op = 'motion:motion:vote'
 
 // A member's stance, received now; their stance with the highest receipt
 // counts. Logged as a single-entry batch until batching arrives; on a
 // secret ballot the stance is personal, so the log keeps its commitment
-// and the vault the stance. A stance on a closed motion is refused by
-// the feat's trigger; one for another member by `motion.own_stance`, and
-// one off the roll by the membership-motion graft's guard, each as
-// Refused. It reaches the database only through the Motions port, which
-// `open` opens on the write's transaction.
-export async function vote(input: Vote, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Cast>> {
+// and the vault the stance. The motion loaded, evolve gives the stance by
+// the write's receipt, `own_stance`'s and `seals`' rules judge it, and the
+// append writes it only where the motion is still open, its version. A
+// stance on no motion, on a closed one or for another member is refused
+// before it is written, and one off the roll by the membership-motion
+// graft's guard, each as Refused. It reaches the database only through
+// the Motions port, which `open` opens on the write's transaction.
+export function voting(input: Vote, open: Open): Write<Cast> {
   let secret = false
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
-      const cast = await open(tx).vote(input.motion, input.member, input.stance)
-      secret = cast.secret
-      return { receipt: Number(cast.receipt) }
+      const motions = open(tx)
+      const { state, receipt, by } = await motions.load(input.motion)
+      const m = opened(state, input.motion)
+      secret = m.ballot === 'secret'
+      if (input.member !== by.actor) {
+        throw refusal('the actor may not vote for another member: a stance is the voter\'s own')
+      }
+      decided(ownStance, op, { member: input.member, actor: by.actor })
+      const e = happened(op, { motion: m.id, member: input.member, stance: secret ? pending : input.stance, receipt }, by)
+      const next = evolved(state, e).votes.get(receipt)!
+      decided(seals, op, { secret, committed: next.stance.commitment !== null })
+      if (!(await motions.vote(next, input.stance))) {
+        throw moved(m.id)
+      }
+      return { receipt }
     },
     payload: (cast) => ({
       ...input,
       stance: secret ? personal('motion.vote.stance', input.member, input.stance) : input.stance,
       receipt: cast.receipt,
     }),
-  })
+  }
+}
+
+export async function vote(input: Vote, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Cast>> {
+  return write(deps, voting(input, open))
 }

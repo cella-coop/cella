@@ -1,6 +1,18 @@
 import type { Db } from '@cella/org-db'
-import type { Proposed } from '../../../shared/models/motion.ts'
-import type { Adoptable, Decision, Motions, Open } from '../../ports/index.ts'
+import { acted, empty, type ActionRow, type MessageRow, type MotionRow, type Said } from '../../../shared/models/evolve.ts'
+import type { Ballot } from '../../../shared/models/motion.ts'
+import type { By, Decision, Motions, Open } from '../../ports/index.ts'
+
+// Who writes, the person the write's transaction reads for (`write` sets
+// it), and the verdict date.
+const by = `coalesce(cella.reader(), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// A personal value the load leaves uncommitted, as evolve reads only that
+// it is there.
+const unread = (subject: string): Said => ({ value: null, commitment: null, n: 0, subject })
+
+type Row = Omit<MotionRow, 'title' | 'body'>
+type Reply = Omit<MessageRow, 'motion' | 'body'>
 
 // The Motions port over `motion.*`, on a write's transaction, or on the
 // reader's connection for `decide`.
@@ -9,73 +21,110 @@ export const postgres: Open = (tx: Db): Motions => ({
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext('motion.motion'))`)
   },
 
-  async propose(motion) {
-    const { rows } = await tx.query<Proposed & { proposer: string }>(
-      `INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body)
-       SELECT 'm-' || y || '-' || lpad(x.next::text, greatest(3, length(x.next::text)), '0'),
-              $1, $7, cella.reader(), $2, p.method, p.id, coalesce($6, p.ballot), cella.verdict_date(), $4, $5
+  // The year's next number, by the greatest the year holds, as the
+  // numbering's lock leaves it.
+  async number(procedure) {
+    const { rows } = await tx.query<{ motion: string; procedure: { method: string; ballot: Ballot } | null } & By>(
+      `SELECT 'm-' || v.y || '-' || lpad(x.next::text, greatest(3, length(x.next::text)), '0') AS motion,
+              (SELECT json_build_object('method', p.method, 'ballot', p.ballot) FROM motion.procedure p WHERE p.id = $1) AS procedure,
+              ${by}
        FROM (SELECT to_char(cella.verdict_date(), 'YYYY') AS y) v
-       JOIN motion.procedure p ON p.id = $3
        CROSS JOIN LATERAL (
          SELECT coalesce(max(split_part(d.id, '-', 3)::int), 0) + 1 AS next
          FROM motion.motion d WHERE d.id LIKE 'm-' || v.y || '-%'
-       ) x
-       RETURNING id AS motion, to_char(proposed, 'YYYY-MM-DD') AS proposed, ballot, author, proposer`,
-      [motion.circle, motion.title, motion.procedure, motion.deadline, motion.body, motion.ballot, motion.author],
+       ) x`,
+      [procedure],
     )
-    return rows[0] ?? null
+    const { actor, today, ...numbered } = rows[0]
+    return { ...numbered, by: { actor, today } }
   },
 
-  async act(motion, n, action) {
-    await tx.query('INSERT INTO motion.action (motion, n, kind, args) VALUES ($1, $2, $3, $4)', [motion, n, action.kind, action.args])
+  async load(motion, reply = null) {
+    const { rows } = await tx.query<{
+      motion: Row | null
+      actions: Omit<ActionRow, 'motion'>[]
+      reply: Reply | null
+      procedures: Record<string, string>
+      receipt: string
+    } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (
+                 SELECT d.id, d.circle, d.author, d.proposer, d.method, d.procedure, d.ballot,
+                        to_char(d.proposed, 'YYYY-MM-DD') AS proposed, to_char(d.deadline, 'YYYY-MM-DD') AS deadline,
+                        to_char(d.closed, 'YYYY-MM-DD') AS closed, d.cutoff
+                 FROM motion.motion d WHERE d.id = $1) r) AS motion,
+              coalesce((SELECT json_agg(json_build_object('n', a.n, 'kind', a.kind, 'args', a.args, 'circle', a.circle) ORDER BY a.n)
+                        FROM motion.action a WHERE a.motion = $1), '[]') AS actions,
+              (SELECT row_to_json(g) FROM (
+                 SELECT m.receipt, m.member, m.reply, to_char(m.at, 'YYYY-MM-DD') AS at, m.circle
+                 FROM motion.message m WHERE m.motion = $1 AND m.receipt = $2) g) AS reply,
+              (SELECT json_object_agg(p.id, p.method) FROM motion.procedure p) AS procedures,
+              cella.receipt() AS receipt, ${by}`,
+      [motion, reply],
+    )
+    const { motion: m, actions, reply: g, procedures, receipt, actor, today } = rows[0]
+    const state = empty()
+    state.procedures = new Map(Object.entries(procedures ?? {}))
+    if (m) {
+      state.motions.set(m.id, { ...m, cutoff: m.cutoff === null ? null : Number(m.cutoff), title: unread(m.proposer), body: unread(m.proposer) })
+      for (const a of actions) {
+        state.actions.set(acted({ motion: m.id, n: a.n }), { ...a, motion: m.id })
+      }
+      if (g) {
+        const message = { ...g, receipt: Number(g.receipt), reply: g.reply === null ? null : Number(g.reply) }
+        state.messages.set(message.receipt, { ...message, motion: m.id, body: unread(g.member) })
+      }
+    }
+    return { state, receipt: Number(receipt), by: { actor, today } }
+  },
+
+  async propose(next, words) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (id) DO NOTHING`,
+      [next.id, next.circle, next.author, next.proposer, words.title, next.method, next.procedure, next.ballot, next.proposed, next.deadline, words.body],
+    )
+    return rowCount === 1
+  },
+
+  async act(motion, n, kind, args) {
+    await tx.query('INSERT INTO motion.action (motion, n, kind, args) VALUES ($1, $2, $3, $4)', [motion, n, kind, args])
   },
 
   async fix(motion) {
     await tx.query('SELECT motion.fix($1)', [motion])
   },
 
-  async vote(motion, member, stance) {
-    const { rows } = await tx.query<{ receipt: string; secret: boolean }>(
+  async vote(next, stance) {
+    const { rowCount } = await tx.query(
       `INSERT INTO motion.vote (receipt, motion, member, stance, at)
-       VALUES (cella.receipt(), $1, $2, $3, cella.verdict_date())
-       RETURNING receipt, motion.secret(motion) AS secret`,
-      [motion, member, stance],
+       SELECT $1, d.id, $3, $4, $5 FROM motion.motion d WHERE d.id = $2 AND d.closed IS NULL`,
+      [next.receipt, next.motion, next.member, stance, next.at],
     )
-    return rows[0]
+    return rowCount === 1
   },
 
-  async close(motion) {
-    const { rows } = await tx.query<{ closed: string; cutoff: string }>(
-      `UPDATE motion.motion SET closed = cella.verdict_date(), cutoff = cella.receipt()
-       WHERE id = $1
-       RETURNING to_char(closed, 'YYYY-MM-DD') AS closed, cutoff`,
-      [motion],
+  async post(next, body) {
+    const { rows } = await tx.query<{ mentions: string[]; links: string[] }>(
+      `INSERT INTO motion.message (receipt, motion, member, reply, body, at)
+       SELECT $1, d.id, $3, $4, $5, $6 FROM motion.motion d WHERE d.id = $2 AND d.closed IS NULL
+       RETURNING mentions, links`,
+      [next.receipt, next.motion, next.member, next.reply, body, next.at],
     )
     return rows[0] ?? null
+  },
+
+  async close(next) {
+    const { rowCount } = await tx.query('UPDATE motion.motion SET closed = $2, cutoff = $3 WHERE id = $1 AND closed IS NULL', [
+      next.id,
+      next.closed,
+      next.cutoff,
+    ])
+    return rowCount === 1
   },
 
   async count(motion) {
     await tx.query('SELECT motion.count($1)', [motion])
-  },
-
-  async post(motion, member, reply, body) {
-    const { rows } = await tx.query<{ message: string; mentions: string[]; links: string[] }>(
-      `INSERT INTO motion.message (receipt, motion, member, reply, body, at)
-       VALUES (cella.receipt(), $1, $2, $3, $4, cella.verdict_date())
-       RETURNING receipt AS message, mentions, links`,
-      [motion, member, reply, body],
-    )
-    return rows[0]
-  },
-
-  async carried(motion, n) {
-    const { rows } = await tx.query<Adoptable>(
-      `SELECT d.circle, m.args, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today
-       FROM motion.action m JOIN motion.motion d ON d.id = m.motion
-       WHERE m.motion = $1 AND m.n = $2 AND m.kind = 'policy'`,
-      [motion, n],
-    )
-    return rows[0] ?? null
   },
 
   async replacing(circle, kind, replaces, applies, by) {
@@ -96,14 +145,6 @@ export const postgres: Open = (tx: Db): Motions => ({
   async hash(policy) {
     const { rows } = await tx.query<{ hash: string }>(`SELECT encode(hash, 'hex') AS hash FROM policy.policy WHERE id = $1`, [policy])
     return rows[0].hash
-  },
-
-  async ended(motion, n) {
-    const { rows } = await tx.query<{ policy: string }>(
-      `SELECT m.args ->> 'policy' AS policy FROM motion.action m WHERE m.motion = $1 AND m.n = $2 AND m.kind = 'end'`,
-      [motion, n],
-    )
-    return rows[0]?.policy ?? null
   },
 
   async decide(asked) {

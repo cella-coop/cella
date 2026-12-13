@@ -1,20 +1,108 @@
-import { personal, plus, type Db } from '@cella/org-db'
+import { personal, plus, refusal, type Db } from '@cella/org-db'
+import { decide } from '@cella/org-models'
+import type { actions } from '../../shared/models/actions.ts'
+import { evolve, following, type Event, type Evolved, type Journal } from '../../shared/models/evolve.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
+import { rules } from '../../shared/models/rules.ts'
 import type { Entry, Posted } from '../../shared/models/transaction.ts'
 import type { OpenEntries } from '../ports/index.ts'
 
-// Writes an entry and its lines inside a write's transaction, numbered from
-// the journal's sequence and ordered by a receipt. Whether it balances is the
-// feat's deferred trigger's; whether its accounts and period take it, the
-// account-transaction graft's. The writes that post, this feat's own and the
-// grafts', share it. Its currency is the one the entry names, the coop's
-// base where it names none, which it returns. It reaches the database only
-// through the Entries port, opened on the write's transaction.
-export async function record(tx: Db, entry: Entry, corrects: string | undefined, open: OpenEntries): Promise<Posted> {
+type Action = keyof typeof actions
+
+// A posting is a load, a decide, an evolve and an append (architecture.md,
+// "Handlers"); the journal's triggers, the guards and the account-
+// transaction graft's checks still judge the write as the notary settles
+// it, the authority.
+
+// What the journal's triggers refuse, in their own words, before evolve,
+// whose words are its own: a currency other than the base, lines with no
+// amount and lines that do not balance, over two or more, every figure
+// counted, a person's among them.
+const triggered = (id: string, entry: Entry, base: string): void => {
+  const currency = entry.currency ?? base
+  if (currency !== base) {
+    throw refusal(`an entry in ${currency} is refused: the journal is kept in the coop's base, ${base}, until foreign exchange is built: record it in ${base}`)
+  }
+  const withheld = entry.lines.filter((l) => l.cents === null || l.cents === undefined).length
+  if (withheld > 0) {
+    throw refusal(`${id} posts ${withheld} lines with no amount: only a fold leaves a person's line without its figure`)
+  }
+  const sum = (side: string) => entry.lines.reduce((t, l) => t + (l.side === side ? l.cents : 0), 0)
+  if (entry.lines.length < 2 || sum('debit') !== sum('credit')) {
+    throw refusal(`${id} does not balance: ${entry.lines.length} lines debit ${sum('debit')} and credit ${sum('credit')} cents`)
+  }
+}
+
+// The entry as the domain event its write's entry in the log will be:
+// posted under the journal's next id, a person's figure as the commitment
+// the notary makes as it settles, which evolve reads only as there.
+const happened = (id: string, entry: Entry, corrects: string | null, base: string): Event => ({
+  type: 'posted',
+  n: 0,
+  entry: id,
+  posting: {
+    date: entry.date,
+    label: entry.label,
+    currency: entry.currency ?? base,
+    lines: entry.lines.map((l) => (l.person ? { ...l, cents: { $commit: '' } } : { ...l })),
+  },
+  corrects,
+})
+
+// The entry evolve makes of the event on the journal loaded, its refusal
+// a write's, in evolve's words.
+const evolved = (journal: Journal, id: string, e: Event, base: string): Evolved => {
+  try {
+    return evolve(journal, e, base).entries.get(id) as Evolved
+  } catch (err) {
+    throw refusal((err as Error).message.replace(/^transaction: /, ''))
+  }
+}
+
+// Judges what evolve left by transaction's rules, a payment's and a
+// correction's; a graft's posting, under its own op, none of them.
+const decided = (op: Action | undefined, next: Evolved, entry: Entry, named: string | null): void => {
+  if (!op) {
+    return
+  }
+  const amount = plus(...entry.lines.filter((l) => l.side === 'debit').map((l) => l.cents))
+  const refused = decide(rules, op, { id: next.id, amount, corrects: next.corrects, named })
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+}
+
+// An append over a journal another posting moved since its load, refused
+// as Postgres refuses a serialization failure, so `write` rolls the write
+// back and runs it again, whole, on the moved journal.
+const moved = (id: string): Error =>
+  Object.assign(new Error(`the journal moved on since it was read: ${id} is no longer its next entry`), { code: '40001' })
+
+// Posts an entry and its lines inside a write's transaction: the journal
+// loaded, the entry evolved on it under the journal's next id, judged, and
+// appended only where the journal's counter is still as loaded, its
+// version. Whether its accounts and period take it is the
+// account-transaction graft's. The writes that post, this feat's own and
+// the grafts', share it, a graft's through transaction's published write;
+// `op` names this feat's own, whose rules judge it. Its currency is the
+// one the entry names, the coop's base where it names none, which it
+// returns. It reaches the database only through the Entries port, opened
+// on the write's transaction.
+export async function record(tx: Db, entry: Entry, corrects: string | undefined, open: OpenEntries, op?: Action): Promise<Posted> {
   const entries = open(tx)
-  const { id, receipt, currency } = await entries.enter(entry, corrects ?? null)
-  await entries.lines(id, entry.lines)
-  return { entry: id, receipt: Number(receipt), currency }
+  const { journal, base } = await entries.load(corrects ?? null)
+  if (corrects && !journal.entries.has(corrects)) {
+    throw refusal(`no entry ${corrects}`)
+  }
+  const id = following(journal.last)
+  triggered(id, entry, base)
+  const next = evolved(journal, id, happened(id, entry, corrects ?? null, base), base)
+  decided(op, next, entry, corrects ?? null)
+  const appended = await entries.append(next, journal.last, entry.lines.map((l) => l.cents))
+  if (!appended) {
+    throw moved(id)
+  }
+  return { entry: next.id, receipt: Number(appended.receipt), currency: next.currency }
 }
 
 // What the log keeps of an entry so its fold posts it again

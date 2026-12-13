@@ -29,7 +29,7 @@ export const paying = (input: Pay, open: OpenEntries): Write<Posted> => {
     request: input,
     state: async (tx) => {
       posting = await entry(tx, input, open)
-      return record(tx, posting, undefined, open)
+      return record(tx, posting, undefined, open, op)
     },
     payload: (posted) => committed(posted, posting as Entry),
   }

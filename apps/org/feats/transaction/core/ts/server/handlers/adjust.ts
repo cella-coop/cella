@@ -10,7 +10,7 @@ const op = 'transaction:transaction:adjust' satisfies keyof typeof actions
 export const adjusting = (input: Adjust, open: OpenEntries): Write<Posted> => ({
   op,
   request: input,
-  state: (tx) => record(tx, input.entry, input.corrects, open),
+  state: (tx) => record(tx, input.entry, input.corrects, open, op),
   payload: (posted) => ({ ...committed(posted, input.entry), corrects: input.corrects, base: input.base }),
 })
 

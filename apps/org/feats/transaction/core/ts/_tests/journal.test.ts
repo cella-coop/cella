@@ -4,7 +4,9 @@
 // latest entry first by its number; each write's payload folds into the
 // journal it wrote (`sql/009-folds.sql`); and a person's line is logged as
 // its commitment and folds with no amount, which no write but a fold
-// leaves it. Run by `cella test slice transaction`.
+// leaves it; and its postings append the entry evolve made, refusing a
+// correction of nothing at its load and an append over a moved journal.
+// Run by `cella test slice transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -82,11 +84,11 @@ test('a refused entry returns its number: the journal\'s ids have no gap', async
   assert.equal(rows[0].last, 2)
 })
 
-test('an entry that names an id other than the next is refused', async () => {
+test('an entry that names an id other than the next is refused as a serialization failure, which a write runs again', async () => {
   await db.query('BEGIN')
   await assert.rejects(
     db.query(`INSERT INTO transaction.entry (id, date, label) VALUES ('je-0009', '2026-10-24', 'skips')`),
-    /je-0009 is not the journal's next entry, je-0003/,
+    (e: Error & { code?: string }) => e.code === '40001' && /je-0009 is not the journal's next entry, je-0003/.test(e.message),
   )
   await db.query('ROLLBACK')
 })
@@ -382,4 +384,59 @@ test('the amount an entry commits to, which a mandate caps, is its debits added 
   })
   assert.equal(committed(posted, entry([big, 1])).amount, Number.MAX_SAFE_INTEGER)
   assert.throws(() => committed(posted, entry([big, 2])), /past what a number holds/)
+})
+
+// A write's state, run in a transaction rolled back after, as `folds`
+// runs it: what it returned, or how it was refused, by its code and words.
+async function stated<T>(w: Write<T>): Promise<{ value?: T; code?: string; refused?: string }> {
+  await db.query('BEGIN')
+  try {
+    return { value: await w.state(db, {} as never) }
+  } catch (e) {
+    return { code: (e as { code?: string }).code, refused: (e as Error).message }
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('a posting appends the entry evolve made, under the journal\'s next id, and refuses what the journal\'s triggers refuse in their words', async () => {
+  const { rows } = await db.query<{ last: number }>('SELECT last FROM transaction.journal')
+  const next = `je-${String(rows[0].last + 1).padStart(4, '0')}`
+  const posted = await stated(posting({ date: '2026-10-24', label: 'Rent', lines: rent }))
+  assert.deepEqual(posted.value && { entry: posted.value.entry, currency: posted.value.currency }, { entry: next, currency: 'EUR' })
+  assert.match((await stated(posting({ date: '2026-10-24', label: 'Half', lines: [rent[0]] }))).refused ?? '', new RegExp(`${next} does not balance: 1 lines debit 120000 and credit 0 cents`))
+  assert.equal(
+    (await stated(posting({ date: '2026-10-24', label: 'krónur', currency: 'ISK', lines: rent }))).refused,
+    'an entry in ISK is refused: the journal is kept in the coop\'s base, EUR, until foreign exchange is built: record it in EUR',
+  )
+})
+
+test('a correction of an entry the journal does not hold is refused at its load', async () => {
+  const refused = await stated(adjusting({ corrects: 'je-9990', base: null, entry: { date: '2026-10-24', label: 'Nothing', lines: rent } }))
+  assert.deepEqual(refused, { code: '09000', refused: 'no entry je-9990' })
+})
+
+test('an append over a journal another posting moved since its load is refused as a serialization failure, which write runs again, and rolls back with it', async () => {
+  const { record } = await import('../server/handlers/record.ts')
+  const { postgres } = await import('../server/drivers/pg/entries.ts')
+  const before = (await db.query<{ last: number }>('SELECT last FROM transaction.journal')).rows[0].last
+  // The pg driver, another entry posted between its load and its append.
+  const open: typeof postgres = (tx) => {
+    const port = postgres(tx)
+    return {
+      ...port,
+      load: async (corrects) => {
+        const loaded = await port.load(corrects)
+        const { rows } = await tx.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ('2026-10-24', 'between') RETURNING id`)
+        for (const [i, l] of rent.entries()) {
+          await tx.query('INSERT INTO transaction.line (entry, n, account, side, amount) VALUES ($1, $2, $3, $4, cella.amount($5))', [rows[0].id, i + 1, l.account, l.side, l.cents])
+        }
+        return loaded
+      },
+    }
+  }
+  const stale = await stated({ op: 'transaction:transaction:post', request: {}, state: (tx) => record(tx, { date: '2026-10-24', label: 'Late', lines: rent }, undefined, open), payload: (v) => ({ ...v }) })
+  assert.equal(stale.code, '40001', stale.refused)
+  assert.match(stale.refused ?? '', new RegExp(`je-${String(before + 1).padStart(4, '0')} is no longer its next entry`))
+  assert.equal((await db.query<{ last: number }>('SELECT last FROM transaction.journal')).rows[0].last, before, 'the refusal rolled the other posting back with it')
 })

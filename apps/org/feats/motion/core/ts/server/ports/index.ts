@@ -1,24 +1,31 @@
 import type { Db } from '@cella/org-db'
-import type { Ballot, Carried, Proposed, Stance } from '../../shared/models/motion.ts'
+import type { Ballot, Stance } from '../../shared/models/motion.ts'
+import type { Evolved, MessageRow, MotionRow, VoteRow } from '../../shared/models/evolve.ts'
 
-// A motion to make, as its proposal names it, with the procedure it is
-// decided by.
-export interface Made {
-  circle: string
-  title: string
-  procedure: string
-  deadline: string
-  body: string
-  ballot: Ballot | null
-  author: string | null
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
 }
 
-// The policy action a motion carries, as its circle adopts it, and the
-// verdict date.
-export interface Adoptable {
-  circle: string
-  args: Record<string, string>
-  today: string
+// What a proposal needs before evolve makes it: the year's next number,
+// read under the lock on the numbering, the procedure it names with its
+// method and ballot, null where the coop has no such procedure, and who
+// writes when, its proposer.
+export interface Numbered {
+  motion: string
+  procedure: { method: string; ballot: Ballot } | null
+  by: By
+}
+
+// What a stance, a message, a close, an adoption and an end decide on:
+// the motion they name with its actions, the message `reply` names, if
+// any, and the procedures by their methods, as evolve holds them, each
+// personal value uncommitted; the write's receipt; and who writes when.
+export interface Loaded {
+  state: Evolved
+  receipt: number
+  by: By
 }
 
 // What a proposal about a circle is judged by before anything is
@@ -59,29 +66,36 @@ export interface Motions {
   // Takes the lock on the numbering of motions, so two proposals at once
   // take two numbers.
   lock(): Promise<void>
-  // Proposes a motion on the verdict date, numbered the year's next, as
-  // the reader, by its procedure's method and ballot, or the one it names;
-  // null where the coop has no such procedure.
-  propose(motion: Made): Promise<(Proposed & { proposer: string }) | null>
+  // Reads the year's next number on the verdict date and the procedure
+  // named, with who writes when, the proposer as the reader.
+  number(procedure: string): Promise<Numbered>
+  // Reads the motion named as evolve holds it, with its actions, the
+  // message `reply` names on it, the procedures, the write's receipt and
+  // who writes when; the motions hold none where there is no such motion.
+  load(motion: string, reply?: number | null): Promise<Loaded>
+  // Appends a proposed motion as evolve made it, with its proposer's
+  // words, and its actions; false where its number was taken since it
+  // was read.
+  propose(next: MotionRow, words: { title: string; body: string }): Promise<boolean>
   // Records a motion's action `n`.
-  act(motion: string, n: number, action: Carried): Promise<void>
+  act(motion: string, n: number, kind: string, args: Record<string, unknown>): Promise<void>
   // Fixes a motion's roll, those its procedure calls (`motion.fix`).
   fix(motion: string): Promise<void>
-  // Records a member's stance, received now, and returns its receipt and
-  // whether the motion's ballot is secret.
-  vote(motion: string, member: string, stance: Stance): Promise<{ receipt: string; secret: boolean }>
-  // Closes a motion on the verdict date at the receipt now, and returns the
-  // day and the cutoff, or null where there is no such motion.
-  close(motion: string): Promise<{ closed: string; cutoff: string } | null>
+  // Appends a stance as evolve gave it, the member's stance itself, only
+  // where its motion is still open; false where another write closed it
+  // since it was loaded.
+  vote(next: VoteRow, stance: Stance): Promise<boolean>
+  // Appends a message as evolve posted it, its text itself, only where
+  // its motion is still open, and returns the handles and documents its
+  // text names; null where another write closed it since it was loaded.
+  post(next: MessageRow, body: string): Promise<{ mentions: string[]; links: string[] } | null>
+  // Appends a close as evolve made it, its closed day and cutoff, only
+  // where the motion is still open; false where another write closed it
+  // since it was loaded.
+  close(next: MotionRow): Promise<boolean>
   // Counts a motion's roll, the people of it whose seat counts that day
   // (`motion.count`).
   count(motion: string): Promise<void>
-  // Posts a message on a motion, received now, on the verdict date, and
-  // returns its receipt and the handles and documents its text names.
-  post(motion: string, member: string, reply: number | null, body: string): Promise<{ message: string; mentions: string[]; links: string[] }>
-  // The policy action `n` of a motion carries, its circle and the verdict
-  // date, or null where it carries none.
-  carried(motion: string, n: number): Promise<Adoptable | null>
   // What keeps a policy from replacing the one it names on the day it
   // applies, `motion.replacement_flaw`'s reason, or null.
   replacing(circle: string, kind: string, replaces: string | null, applies: string, by: string): Promise<string | null>
@@ -90,9 +104,6 @@ export interface Motions {
   procedure(policy: string): Promise<void>
   // The hash, in hex, of a policy's wordings.
   hash(policy: string): Promise<string>
-  // The policy the end action `n` of a motion ends, or null where it
-  // carries none.
-  ended(motion: string, n: number): Promise<string | null>
   // The circle that decides a proposal about a circle, and what is wrong
   // with it (`motion.decider`, `motion.grant_flaw`,
   // `motion.withhold_flaw`); null where there is no such circle.

@@ -1,17 +1,24 @@
 import type { Outcome } from '@cella/org-actions'
 import { erasure, personal, refusal, write, type Deps } from '@cella/org-db'
+import { decide } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
-import type { Column, Contacts, Open } from '../ports/index.ts'
+import { breaks, event, step, type Evolved, type Personal } from '../../shared/models/evolve.ts'
+import { rules } from '../../shared/models/rules.ts'
+import type { By, Contacts, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
+type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Each handler reaches the database only through the Contacts port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
+// Each add, update, archive and erase is a load, a decide, an evolve and
+// an append (architecture.md, "Handlers"); the guards and the triggers
+// still judge the write as the notary settles it, the authority.
 
 // The columns a write may set, in a fixed order; nothing else reaches SQL.
-const columns = ['kind', 'name', 'form', 'email', 'phone', 'address', 'parent', 'tags', 'client', 'archived'] as const satisfies readonly Column[]
+const columns = ['kind', 'name', 'form', 'email', 'phone', 'address', 'parent', 'tags', 'client', 'archived'] as const
 
 // Those registered as personal data in `cella.personal`: the log commits
 // to their values under fresh salts, and the vault keeps them.
@@ -22,25 +29,67 @@ const core = ['name', 'email', 'phone'] as const
 
 const given = (fields: Fields) => columns.filter((c) => fields[c] !== undefined)
 
-const value = (fields: Fields, c: (typeof columns)[number]) =>
-  c === 'address' && fields.address ? JSON.stringify(fields.address) : fields[c]
+// The personal values a write gives, as the command gives them, which
+// the append writes and the vault keeps.
+const own = (fields: Fields): Partial<Record<Personal, unknown>> =>
+  Object.fromEntries(given(fields).filter((c) => personals.has(c)).map((c) => [c, fields[c] ?? null]))
 
-// Sets the given fields. At rung 1 the server applies writes in receipt
-// order, so the last write to a field wins it, field by field. It names
-// the contact's circle, read from it, which the guards read; a write
-// over no contact is refused in the words of its guards.
-async function set(contacts: Contacts, id: string, fields: Fields): Promise<Changed> {
-  const names = given(fields)
-  if (names.length) {
-    if (!(await contacts.set(id, names.map((c) => [c, value(fields, c)])))) {
-      throw refusal(`no contact ${id}`)
-    }
+// A personal value stands as a commitment the notary makes as it settles;
+// evolve reads only that it is there.
+const pending = (v: unknown) => (v === null || v === undefined ? null : { $commit: '' })
+
+// The command read as the domain event its entry will be, by the actor on
+// the verdict date: the fields it changes and their values, each personal
+// one its commitment.
+const happened = (op: Action, contact: string, names: string[], fields: Fields & { person?: string }, by: By) =>
+  event({
+    n: 0,
+    op,
+    actor: by.actor,
+    date: by.today,
+    payload: {
+      contact,
+      fields: names,
+      values: Object.fromEntries(names.map((c) => {
+        const v = fields[c as keyof typeof fields]
+        return [c, personals.has(c) ? pending(v) : (v ?? null)]
+      })),
+    },
+  })!
+
+// Judges what evolve leaves, before anything is written: a contact
+// breaking what its triggers hold is refused in their words, and an
+// erasure by contact's rules, in the rule's.
+const decided = (op: Action, s: Evolved): Evolved => {
+  const broken = breaks(s)
+  if (broken) {
+    throw refusal(broken)
   }
-  const circle = await contacts.circle(id)
-  if (!circle) {
+  const refused = decide(rules, op, { id: s.id, kind: s.kind, person: s.person, subject: s.id, details: s.person })
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+  return s
+}
+
+// Loads the contact the command names, evolves it by the command's event,
+// judges it and appends what evolve left only where the contact is still
+// at the version it was loaded at. At rung 1 the server applies writes in
+// receipt order, so the last write to a field wins it, field by field. It
+// returns what evolve left, the fields the write names and the contact's
+// owning circle, read from it, which the guards read; a write over no
+// contact is refused in the words of its guards.
+async function evolving(port: Contacts, op: Action, id: string, fields: Fields) {
+  const { loaded, by } = await port.load(id)
+  if (!loaded) {
     throw refusal(`no contact ${id}`)
   }
-  return { contact: id, fields: names, circle }
+  const names = given(fields)
+  const next = decided(op, step(loaded.contact, happened(op, id, names, fields, by)))
+  if (!(await port.append(next, loaded, own(fields)))) {
+    throw refusal(`${id} moved on since it was read`)
+  }
+  return { next, circle: loaded.circle, names }
 }
 
 // What the log commits to: the fields changed and their values, each
@@ -57,10 +106,12 @@ const changed = (fields: Fields) => (v: Changed) => ({
 // the address `person` names: one the coop knows already keeps their
 // name, email and phone, and one new to it is brought in with those the
 // write gives, in its transaction, its payload committing to them as
-// core's. `contact.person_is_core` refuses a person naming no address.
-export async function add(input: Add, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['contact:contact:add'], Changed>> {
-  const { id, person, ...given } = input
-  const fields: Fields = person ? Object.fromEntries(Object.entries(given).filter(([c]) => !(core as readonly string[]).includes(c))) : given
+// core's. Evolved from none and judged, it is refused naming an id the
+// coop holds already, and a person naming no address in
+// `contact.person_is_core`'s words.
+export async function add(input: Add, deps: Deps, open: Open): Out<'contact:contact:add', Changed> {
+  const { id, person, ...rest } = input
+  const fields: Fields = person ? Object.fromEntries(Object.entries(rest).filter(([c]) => !(core as readonly string[]).includes(c))) : rest
   // Whether the contact brought a new person in, so its payload commits
   // to what it gave them.
   let fresh = false
@@ -68,13 +119,23 @@ export async function add(input: Add, deps: Deps, open: Open): Promise<Outcome<(
     op: 'contact:contact:add' satisfies Action,
     request: input,
     state: async (tx) => {
-      const contacts = open(tx)
+      const op = 'contact:contact:add'
+      const port = open(tx)
+      const { loaded, by } = await port.load(id)
+      if (loaded) {
+        throw refusal(`a contact ${id} exists already: give it another id`)
+      }
+      const names = [...given(fields), ...(person ? ['person'] : [])]
+      const next = decided(op, step(null, happened(op, id, names, { ...fields, ...(person ? { person } : {}) }, by)))
       if (person) {
         fresh = (await entering(tx, { address: person, name: input.name, email: input.email, phone: input.phone })).new
       }
-      await contacts.add(id, input.kind ?? 'company', person ?? null, person ? null : input.name)
-      const out = await set(contacts, id, fields)
-      return person ? { ...out, fields: [...out.fields, 'person'] } : out
+      await port.append(next, null, own(fields))
+      const circle = await port.circle(id)
+      if (!circle) {
+        throw refusal(`no contact ${id}`)
+      }
+      return { contact: id, fields: names, circle }
     },
     payload: (v) => {
       const logged = changed(fields)(v)
@@ -92,23 +153,29 @@ export async function add(input: Add, deps: Deps, open: Open): Promise<Outcome<(
   })
 }
 
-export async function update(input: Update, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['contact:contact:update'], Changed>> {
+export async function update(input: Update, deps: Deps, open: Open): Out<'contact:contact:update', Changed> {
   return write(deps, {
     op: 'contact:contact:update' satisfies Action,
     request: input,
-    state: (tx) => set(open(tx), input.id, input.fields),
+    state: async (tx) => {
+      const { circle, names } = await evolving(open(tx), 'contact:contact:update', input.id, input.fields)
+      return { contact: input.id, fields: names, circle }
+    },
     payload: changed(input.fields),
   })
 }
 
 // Hides the contact from lists; it stays for the books, and the invoices
 // that name it are untouched.
-export async function archive(input: Archive, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['contact:contact:archive'], Changed>> {
+export async function archive(input: Archive, deps: Deps, open: Open): Out<'contact:contact:archive', Changed> {
   const fields: Fields = { archived: true }
   return write(deps, {
     op: 'contact:contact:archive' satisfies Action,
     request: input,
-    state: (tx) => set(open(tx), input.id, fields),
+    state: async (tx) => {
+      const { circle, names } = await evolving(open(tx), 'contact:contact:archive', input.id, fields)
+      return { contact: input.id, fields: names, circle }
+    },
     payload: changed(fields),
   })
 }
@@ -116,16 +183,16 @@ export async function archive(input: Archive, deps: Deps, open: Open): Promise<O
 // Erases a person's contact data and archives them: the contact's own,
 // and their core person's contact details with it. The notary deletes it
 // from the vault and redacts it as the write settles, and refuses any
-// later value for them. `contact.erases` refuses a company. The payload
-// names the contact's circle, read from it, which the guards read.
-export async function erase(input: Erase, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['contact:contact:erase'], Erased>> {
+// later value for them. A company is refused by contact's rules before it
+// is written, and `contact.erases` judges it again. The payload names the
+// contact's circle, read from it, which the guards read.
+export async function erase(input: Erase, deps: Deps, open: Open): Out<'contact:contact:erase', Erased> {
   return write(deps, {
     op: 'contact:contact:erase' satisfies Action,
     request: input,
     state: async (tx) => {
-      const contacts = open(tx)
-      const { circle } = await set(contacts, input.id, { archived: true })
-      return { contact: input.id, person: await contacts.person(input.id), circle }
+      const { next, circle } = await evolving(open(tx), 'contact:contact:erase', input.id, {})
+      return { contact: input.id, person: next.person, circle }
     },
     payload: (v) => ({
       contact: v.contact,

@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -187,8 +187,11 @@ beside the one its column holds, as the fold keeps them, and an erasure
 of the contact's `contact` data taking them. It refuses what
 `contact.person_is_core` refuses, a person keeping a name, email or
 phone of their own or a company with no name, and an add of a contact
-there or an event on one not there. Its body, which a body's save folds
-apart, and its circle, the assembly's, it leaves out. It replays a log
+there or an event on one not there. `step` makes the same contact
+unjudged, and `breaks` says why one it leaves would be refused, in the
+triggers' words, which a handler judges before it appends. Its body,
+which a body's save folds apart, and its circle, the assembly's, it
+leaves out. It replays a log
 from the contacts its founding carried, and every e2e scenario folded
 holds it equal to `contact.contact`, row for row, each commitment as the
 fold applied it
@@ -218,16 +221,39 @@ their values and salts deleted from the vault, their fields redacted,
 any later value for them refused. Their name, of class `profile`, is
 core person's to erase.
 
+Each handler (`core/ts/server/handlers/contact.ts`) loads, decides,
+evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+The load reads the contact the command names and the write's verdict
+date, and a write over a contact not there is refused there, an add
+over an id the coop holds too. Decide reads the command as the domain
+event its entry will be, each personal value the commitment the notary
+makes as it settles, evolves the contact by contact's own evolve
+(`core/ts/shared/models/evolve.ts`), and judges what it leaves: a
+contact breaking what `contact.person_is_core` and its CHECK hold is
+refused in their words, a person given a name, email or phone, a
+person naming no person, a company with no name or naming a person, a
+contact its own parent; and an erasure by contact's rules
+(`core/ts/shared/models/rules.ts`), a company's in the rule's words.
+The append writes what evolve left, each field but a personal one where
+evolve changed it, and each personal value the write gives as it gives
+it, the vault keeping it; a contact's version is its every column but
+its body, as it was loaded, so an append over a contact another write
+moved since changes no row and is refused. An add inserts the contact
+evolve makes from none. The triggers and the guards still judge the
+write as the notary settles it, the authority. A body's save
+(`core/ts/server/handlers/body.ts`) stays the body's.
+
 The handlers reach the database only through one port, `Contacts`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to add a contact, set its fields,
-read the address of its core person, and lock and save its body. Its pg
-driver, `core/ts/server/drivers/pg/contacts.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/server/api/writes.ts`), so the shell,
-the importer, the `contact-invoice` graft's test and every write a test
-calls take no port. `add` runs core person's `entering` on the
-transaction, as core person's published write.
+opened on the write's transaction: to load a contact as evolve holds
+it with its version, append what evolve left, read its circle, and lock
+and save its body. Its pg driver, `core/ts/server/drivers/pg/contacts.ts`,
+holds their SQL; the api binds each handler to it
+(`core/ts/server/api/writes.ts`), so the shell, the importer, the
+`contact-invoice` graft's test and every write a test calls take no
+port. `add` runs core person's `entering` on the transaction, as core
+person's published write.
 
 ## Shell
 

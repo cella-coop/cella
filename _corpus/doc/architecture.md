@@ -1086,6 +1086,18 @@ A title, a text, a message and a secret stance stay commitments; the
 roll, those counted and each procedure's terms stay read from core's
 seats, the counts and the policy register
 ([motion's handlers](../../apps/org/feats/motion/index.md#handlers)).
+
+Contact's handlers are built the same way. An add, an update, an
+archive and an erase load the contact the command names and evolve it
+by the command's event, each personal value the commitment the notary
+makes; what evolve leaves breaking what contact's triggers hold is
+refused before the append in their words, and an erasure is judged by
+contact's rules. A contact has no status, so its version is its every
+column but its body as it was loaded; the append sets each field
+evolve changed, and each personal value the write gives as it gives it.
+An add claims the id the command names, refused where it is taken, and
+the append inserts the contact evolve makes from none
+([contact's handlers](../../apps/org/feats/contact/index.md#handlers)).
 Every other slice's handlers still write their rows by SQL, its evolve
 run only by replay equality's checks and the browser (L4).
 
@@ -2312,10 +2324,10 @@ write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
-invoice's, payslip's, account's, file's, import's, transaction's and
-motion's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do; membership's, proposal's,
-contact's, document's, employment's, returns' and report's evolve are
+invoice's, payslip's, account's, file's, import's, transaction's,
+motion's and contact's evolves make their live writes too, their
+handlers loading, evolving and appending as expense's do; membership's,
+proposal's, document's, employment's, returns' and report's evolve are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until

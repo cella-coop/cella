@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -97,13 +97,13 @@ beside it, as expense's takes a claim's label. A body's save stays a
 write of its own.
 
 The handlers reach the database only through one port, `Timesheets`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to claim a new entry's id and load
 its month, load an entry and its month, load a month with its entries
 with time in them, append what evolve left, and lock and save its body. Its pg
-driver, `core/ts/server/drivers/pg/timesheets.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/server/api/writes.ts`), so `logging`,
+driver, `server/drivers/pg/timesheets.ts`, holds their SQL; the api
+binds each handler to it (`server/api/writes.ts`), so `logging`,
 as `project-timesheet` calls it, and every write a graft or a test
 calls take no port.
 
@@ -160,16 +160,16 @@ correction; time missed is an entry of its own. Once the month is
 approved its entries stand, and correcting one then is not built.
 
 Each guard's conditions are timesheet's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): an
 entry is its worker's own, on a day that has come; a month is
 submitted by its member, the write submitting it, with time in it; it
 is approved, by the write's actor on the verdict date, by someone other
 than its member, once it is over; and an entry is corrected by its
 worker. The guards stay hand-written SQL, the authority, and say the
-refusal's words; the driver, `core/ts/server/drivers/pg/rules.ts`, lists
+refusal's words; the driver, `server/drivers/pg/rules.ts`, lists
 each guard timesheet registers, its four with the columns their rules
-read and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+read and its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance timesheet`) holds each guard's `WHEN`s equal
 to its rules compiled, and refusing and allowing as `decide` does over
 generated states. The triggers, that an entry has time, lowers it alone
@@ -178,7 +178,7 @@ SQL's: they are no guard.
 
 ## Schema
 
-`timesheet` (`core/sql/`): `timesheet.entry`, `timesheet.period` and
+`timesheet` (`server/drivers/pg/`): `timesheet.entry`, `timesheet.period` and
 `timesheet.sheet`, each month's hours, billable hours, entries and state,
 summed over the entries of its circle, member and month.
 The app role may select and insert entries, draw an entry's id from
@@ -201,7 +201,7 @@ refusal naming the circle
 
 ## Folds
 
-Each action folds by `sql/007-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/007-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 an entry under the id the entry names, its note as written and its minutes as their
 commitment, the feat's trigger making the member's month as it did. An
 entry is logged with its time, so its minutes fold as one, the least an
@@ -210,7 +210,7 @@ keeps the commitment to the minutes it brought the entry to; a month
 folds submitted, keeping its first day, and approved by the entry's
 actor, on their entries' days.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes an entry from its
+Its evolve (`shared/models/evolve.ts`) makes an entry from its
 log, under the id the entry names, its note as written, its minutes as
 the fold writes them, one, and each commitment to them the log keeps
 by its member, its log's and each correction's; the log makes its
@@ -232,7 +232,7 @@ Its handlers run it to make each log, correction, submission and
 approval they append, and the browser runs it to predict what a form's
 write leaves (see [Shell](#shell)); the folds stay the replay's engine.
 
-`core/ts/_tests/evolve.test.ts` (`cella test slice timesheet`) folds a
+`_tests/evolve.test.ts` (`cella test slice timesheet`) folds a
 fixture log by timesheet's folds and replays it by its evolve, and
 finds the same entries and months, row for row, each commitment to an
 entry's minutes as the fold applies it; evolve refuses an entry into an
@@ -240,12 +240,12 @@ approved month and an approval of a month not submitted, as the
 triggers do, an entry logged twice and a correction of one not there;
 replay starts from the rows the founding carried, and an erasure of a
 member's `payroll` data takes their minutes and commitments.
-`core/ts/_tests/against.test.ts` holds the replay comparison to name an
+`_tests/against.test.ts` holds the replay comparison to name an
 entry the replay misses, one it holds and the fold does not, a changed
 column, a changed month and a changed commitment, and none where the
 two agree.
 
-`core/ts/_tests/timesheet.test.ts` (`cella test slice timesheet`) holds
+`_tests/timesheet.test.ts` (`cella test slice timesheet`) holds
 that each handler writes the entries and months evolve leaves, which its
 entries replay to, row for row, a correction lowering alone; that a
 write over an entry or a month not there, over an approved month, or
@@ -253,7 +253,7 @@ that the rules refuse is refused before the append; and that an append
 over a month another write approved since its load is refused, rolling
 that write back with it.
 
-`core/ts/_tests/intended.test.ts` (`cella test slice timesheet`):
+`_tests/intended.test.ts` (`cella test slice timesheet`):
 submitting and approving move the month an entry's page shows, and the
 entry's standing with it, as their events evolve it, dated by the day
 given and approved by its actor, its hours and entries untouched; a
@@ -264,7 +264,7 @@ of one approved.
 
 ## Reads
 
-Who reads time is a row-level policy (`sql/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own entries, months and sheets; whoever holds `approve-time`, `prepare-payroll` or `distribute-surplus` reads those of the circles their mandate covers, so Web's lead reads Web's time and the Treasurer everyone's; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. `timesheet.sheet` reads as its reader. A write's transaction reads every row.
+Who reads time is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own entries, months and sheets; whoever holds `approve-time`, `prepare-payroll` or `distribute-surplus` reads those of the circles their mandate covers, so Web's lead reads Web's time and the Treasurer everyone's; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. `timesheet.sheet` reads as its reader. A write's transaction reads every row.
 
 ## Shell
 
@@ -313,21 +313,24 @@ never a literal in a block's markup.
 ## Code
 
 Timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the entry, the period and the sheet, its actions, its body's save, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Timesheets`, what its handlers need of storage |
 | `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, the specs `logging`, `correcting` and `submitting`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
 | `server/api/` | api | its slice, its extension of core's people with a person's months, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Log`, `Period`, `Sheet` and `HoursFor` |
 | `client/api/` | bindings | `HoursFor`, the plug a person's months fill; `./bindings` |
 | `client/api/views/` | app | the `timesheets` collection the shell mounts, and its extension of core's people, declared so a person's page reads their months as timesheet's own part, which employment's `panels` hands `HoursFor`; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:timesheet/001-timesheet.sql` and on.
 
 ## Lanterne
 
@@ -350,12 +353,12 @@ a lead's `approve-time` holds on their own circle alone.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `timesheet.months` to the analytics shell: each month's time in minutes, summed over every entry. An entry is its member's, so no row is one member's time. It is shared by `month`. Each month is counted: `timesheet.months_contributions` holds each person's minutes in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 
-An entry keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `timesheet:body:save` (`sql/008-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`timesheet.legible`), and `based` refuses one that did not merge the body it replaces.
+An entry keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `timesheet:body:save` (`server/drivers/pg/008-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`timesheet.legible`), and `based` refuses one that did not merge the body it replaces.
 
 `timesheet.lowers` leaves the body free: an update that changes no other column, keys included, passes once the record is fixed and when repeated, and one that changes another column beside it is refused as that column alone is.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.

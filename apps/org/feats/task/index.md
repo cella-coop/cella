@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -126,14 +126,14 @@ so it only expands (`cella check public`): `task:task:create`.
 
 A task takes custom fields through its field socket, `fields('tasks',
 ['text', 'number', 'money', 'date'], 'edit-task')`
-(`core/ts/shared/models/fields.ts`), core field's
+(`shared/models/fields.ts`), core field's
 ([field](../../core/feats/field/index.md)): whoever holds
 `arrange-features` over a circle defines one on its tasks, core's admin
 power, and field's own command, `field:value:fill`, sets its value on a
 task, allowed to whoever holds `edit-task` in the task's circle. Its
 SQL plugs the socket, `field.lets_fields('tasks', ARRAY['text',
 'number', 'money', 'date'], 'edit-task', 'task.holding(text)', 'task')`
-(`core/sql/008-fields.sql`), its holder giving a task's circle, so a
+(`server/drivers/pg/008-fields.sql`), its holder giving a task's circle, so a
 field of another type, `ref`, is never defined on a task; task writes no fill command, guard or fold of
 its own. A task's page reads its fields, by `field.fields`, only once it has read
 the task as the viewer, so one who cannot read the task reads none of
@@ -156,11 +156,11 @@ active member, `membership-task`'s.
 
 ## Schema
 
-`task` (`core/sql/`): `task.task` and `task.number`, the sequence its ids
+`task` (`server/drivers/pg/`): `task.task` and `task.number`, the sequence its ids
 take. The app role may select, insert and update; the guards role may
 select. A task's `body` is a Loro snapshot with a canonical form, which
 its column checks by `cella.document_canonical`, so bytes with none are
-refused. A save's guard, `task.contributed` (`core/sql/006-body.sql`),
+refused. A save's guard, `task.contributed` (`server/drivers/pg/006-body.sql`),
 asks circle-person's `may` whether each contributor its entry names
 holds `discuss` in the circle the entry names, which its handler read
 from the task, and says who does not.
@@ -169,7 +169,7 @@ from the task, and says who does not.
 circle, copied as it is made; `task.mention` each person a comment's
 text names, `(comment, n, person)`, `n` its place in the text. The app
 role may select and insert both, and update a comment's `resolved`.
-`core/sql/007-comment.sql` holds their guards: `task.posts` refuses a
+`server/drivers/pg/007-comment.sql` holds their guards: `task.posts` refuses a
 post that is not the actor's own or names otherwise than its row, and
 a reply to a reply, naming the root to reply to, and a reply's parent
 is a comment of the same task by its key; `task.resolves` refuses
@@ -178,7 +178,7 @@ root. Who may post or resolve is the `discuss` power's, in the circle
 the payload names, which the handler read from the task.
 
 Each comment guard's conditions are task's rules, declared once as data
-in `core/ts/shared/models/rules.ts` ([guards from
+in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order each guard tries them; `task.reacts` refuses a reaction that
 is none of core body's six, one where the comment's circle has
@@ -186,10 +186,10 @@ is none of core body's six, one where the comment's circle has
 comment's mentions, in order, are those its payload names compares two
 `text[]`, which the builder has no term for, so it is a `sqlOnly` rule
 at its place, its own `WHEN` with the same refusal. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard task registers,
+driver, `server/drivers/pg/rules.ts`, lists each guard task registers,
 its comments' three with the columns their rules read and its body's
 two, `task.contributed` and `task.based`, `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance task`)
+`_tests/conformance.test.ts` (`cella test conformance task`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
@@ -200,13 +200,13 @@ assembly's, unless the write that makes it names another.
 
 A task's title may name a person, so it is personal data of class
 `profile`, erased when asked, its subject the task, since no column
-names whose it is (`core/sql/004-personal.sql`): a write commits to it
+names whose it is (`server/drivers/pg/004-personal.sql`): a write commits to it
 in the log, the vault keeps it, and the analytical contract shows it
 commented personal.
 
 ## Folds
 
-Each action folds by `core/sql/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a task created under the id its entry names, its title as its
 commitment, its priority, due day and status as its entry carries them,
 on the entry's day; a move to the status its entry names, reopening a
@@ -218,7 +218,7 @@ day, with the mentions it names, a reply reopening its root;
 and a resolve, setting the root resolved on the entry's day or reopening it.
 A custom field's fill is core field's, and folds by its fold.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes a task from its
+Its evolve (`shared/models/evolve.ts`) makes a task from its
 create, in the status its entry names, on the entry's day, its title as
 the commitment the log keeps; a move sets the status short of done and
 clears the completion day, a completion sets it done on the entry's
@@ -272,20 +272,23 @@ it has no tab of its own.
 ## Code
 
 Task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the task, its comments, its actions, its lifecycle, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Tasks` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `move`, `complete`, `change`, the spec `creating`, the body's save, and a comment's `post`, `resolve` and `react`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
 | `client/components/` | components | `Comments`, `Complete` and `Create` |
 | `client/api/views/` | app | the `tasks` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:task/001-task.sql` and on.
 
 ## Lanterne
 
@@ -309,7 +312,7 @@ Yusuf's Inbox until he answers.
 
 ## Tests
 
-- Slice tests (`core/ts/_tests/`): the tasks' registers and the folds,
+- Slice tests (`_tests/`): the tasks' registers and the folds,
   a body's save setting the column to its entry's snapshot, a body with
   no canonical form refused, and a save naming a contributor with no
   `discuss` in the task's circle refused, naming them; a comment's post
@@ -317,25 +320,25 @@ Yusuf's Inbox until he answers.
   resolving a reply, and a post naming otherwise than its row refused,
   naming the root; and a mention reading its person's name, and erased
   once their name is.
-- `core/ts/_tests/task.test.ts` (`cella test slice task`): each
+- `_tests/task.test.ts` (`cella test slice task`): each
   handler writes the task evolve leaves, which its entries replay to,
   row for row; a change of the due day leaves the priority a write
   between its load and its append set; a move to done and a write over
   a task not there are refused before the append; and an append over a
   task another write moved since its load is refused, rolling that
   write back with it.
-- `core/ts/_tests/evolve.test.ts` (`cella test slice task`): a log
+- `_tests/evolve.test.ts` (`cella test slice task`): a log
   folded by task's folds and replayed by its evolve gives the same
   tasks, row for row, each title's commitment as the fold applies it;
   evolve refuses a move to done, as the CHECK does, a create of a task
   there and an event on one not; replay starts from the tasks the
   founding carried, and an erasure of a task's profile data takes its
   title's commitment.
-- `core/ts/_tests/against.test.ts` (`cella test slice task`): the
+- `_tests/against.test.ts` (`cella test slice task`): the
   replay comparison names a task the replay misses, one it holds and
   the fold does not, a changed column and a changed title's
   commitment, and none where the two agree.
-- `core/ts/_tests/intended.test.ts` (`cella test slice task`):
+- `_tests/intended.test.ts` (`cella test slice task`):
   completing it shows the task a page shows done on the day, its title,
   body and threads untouched; one done already keeps its first day, as
   evolve keeps it; a move, a change, a body's save and a comment are
@@ -374,4 +377,4 @@ Yusuf's Inbox until he answers.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

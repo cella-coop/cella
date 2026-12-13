@@ -24,7 +24,7 @@ test('core field lists its five types', () => {
 })
 
 test('task\'s socket, naming four of core\'s types and edit-task, its own power, which its SQL plugs, passes', () => {
-  const text = readFileSync(new URL('../../apps/org/feats/task/core/ts/shared/models/fields.ts', import.meta.url), 'utf8')
+  const text = readFileSync(new URL('../../apps/org/feats/task/shared/models/fields.ts', import.meta.url), 'utf8')
   const { sockets, problems } = socketed('task/fields.ts', text, types)
   assert.deepEqual(problems, [])
   assert.deepEqual(sockets.map(({ kind, power }) => [kind, power]), [['tasks', 'edit-task']])

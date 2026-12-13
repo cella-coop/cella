@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-12
+updated = 2026-12-14
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -103,7 +103,7 @@ waits on a contact feat.
 
 ## Schema
 
-`bill` (`core/sql/`):
+`bill` (`server/drivers/pg/`):
 
 - `bill.bill`, numbered from `bill.number`, which a refused write may
   leave a gap in, since a bill's number is the coop's handle on it and
@@ -135,11 +135,11 @@ makes its bill names it itself.
 
 ## Body
 
-A bill keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `bill:body:save` (`sql/006-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`bill.legible`), and `based` refuses one that did not merge the body it replaces.
+A bill keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `bill:body:save` (`server/drivers/pg/006-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`bill.legible`), and `based` refuses one that did not merge the body it replaces.
 
-`bill.moves` leaves the body free: it fires on an update of a bill that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes, so a save of the body alone passes once the record is fixed and when repeated, one that sets another column beside it is refused as that column alone is, and approving or paying a bill again, which sets the status it holds, is refused as already done. `core/ts/_tests/body.test.ts` holds that every column but the body fires it.
+`bill.moves` leaves the body free: it fires on an update of a bill that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes, so a save of the body alone passes once the record is fixed and when repeated, one that sets another column beside it is refused as that column alone is, and approving or paying a bill again, which sets the status it holds, is refused as already done. `_tests/body.test.ts` holds that every column but the body fires it.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it.
 
 ## Guards
 
@@ -155,13 +155,13 @@ An approval or a payment of a bill not there is refused by its handler
 before its payload is built, in its guard's words: `no bill <id>`.
 
 Each guard's conditions are bill's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; a merge into a bill recorded before is a
 recording's rule's other way to hold, so its guard has no `WHEN` that
-lets the write stand. The driver, `core/ts/server/drivers/pg/rules.ts`, lists
+lets the write stand. The driver, `server/drivers/pg/rules.ts`, lists
 each guard bill registers, its three with the columns their rules read
-and its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+and its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance bill`) holds each guard's `WHEN`s equal to its
 rules compiled, and refusing and allowing as `decide` does over
 generated states.
@@ -171,7 +171,7 @@ graft's guard on the same ops.
 
 ## Folds
 
-Each action folds by `core/sql/005-folds.sql`
+Each action folds by `server/drivers/pg/005-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)): a record
 makes the bill under the id its entry names, in its circle, recorded on
 the entry's day by its actor, with its supplier, reference, days, label,
@@ -245,25 +245,28 @@ take no port.
 ## Code
 
 Bill is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the bill, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Bills`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `approve`, `pay`, the specs and the body's save, each handed the port |
-| `server/drivers/pg/` | drivers | the `Bills` port over `bill.*`, its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Bills` port over `bill.*`, its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/hooks/` | hooks | `RecordState`, a new bill's lines while they are typed |
 | `client/components/` | components | `Lines`, `Record` and `Status` |
 | `client/api/views/` | app | the `bills` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:bill/001-bill.sql` and on.
 
 ## Tests
 
-`core/ts/_tests/bill.test.ts` (`cella test slice bill`): a bill is
+`_tests/bill.test.ts` (`cella test slice bill`): a bill is
 numbered and adds up line by line with its VAT by rate, merges by its
 supplier's reference, moves only along its lifecycle, keeps its figures
 and lines, and the guards refuse a write that did not do what it says,
@@ -274,12 +277,12 @@ merges, writing nothing new; a move its lifecycle does not make and a
 write its rules refuse are refused before the append; and an append
 over a bill another write moved since its load is refused.
 
-`core/ts/_tests/folds.test.ts` (`cella test slice bill`): a recorded
+`_tests/folds.test.ts` (`cella test slice bill`): a recorded
 bill folds under its id with its lines and amounts as its entry keeps
 them, a merged one adding nothing; an approval and a payment move it on
 their entries' days, and a move repeated or out of order is refused.
 
-`core/ts/_tests/evolve.test.ts` (`cella test slice bill`): a log folded
+`_tests/evolve.test.ts` (`cella test slice bill`): a log folded
 by bill's folds and replayed by its evolve gives the same bills, row for
 row; evolve moves a bill by its lifecycle's step, refusing a move from a
 status not its as the trigger refuses it, and refuses a record whose
@@ -287,7 +290,7 @@ figures do not make its total and an event on a bill not there; replay
 starts from the bills the founding carried, refusing one carried in an
 earlier shape.
 
-`core/ts/_tests/intended.test.ts` (`cella test slice bill`): approving
+`_tests/intended.test.ts` (`cella test slice bill`): approving
 and paying move the bill a page shows as their events evolve it, its
 lines untouched and its currency its own, a bill read overdue staying
 so until paid, whatever the day; a record, a body's save and
@@ -325,4 +328,4 @@ rent for October, 900 € and 180 €.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

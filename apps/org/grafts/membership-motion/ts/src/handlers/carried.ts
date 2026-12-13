@@ -1,7 +1,7 @@
 import { done, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
 import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
-import { add, amending, arranging, create, enabling, hiding, install, make, remaking, remove, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
+import { add, amending, arranging, create, enabling, hiding, install, make, remaking, remove, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { circles } from '@cella/org-motion/api'
 
 type Args = Record<string, string | number | null | undefined>
@@ -103,6 +103,11 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   'install-feat': {
     op: 'circle:circle:install',
     run: (a, motion, deps) => install({ names: String(a.feats ?? ''), motion }, deps),
+  },
+  // Feats and categories the coop retires, as the motion names them.
+  'retire-feat': {
+    op: 'circle:circle:retire',
+    run: (a, motion, deps) => retire({ names: String(a.feats ?? ''), motion }, deps),
   },
   role: {
     op: 'circle:role:make',

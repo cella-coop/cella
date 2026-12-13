@@ -381,7 +381,8 @@ its public models and its api.**
 - *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
   installs a feat, or a whole category, by motion**, core's
   `circle:circle:install`, its entry in the log; core and a feat its
-  `feat.toml` marks `builtin` are always installed, and none is retired
+  `feat.toml` marks `builtin` are always installed, and neither is retired;
+  a coop retires a feat by motion too, `circle:circle:retire`
   ([installing](apps/org/core/feats/circle/index.md#installing)).
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,
@@ -414,9 +415,14 @@ its public models and its api.**
 **A module is retired, never erased; the log keeps replaying its
 entries.**
 
+- *enforced* (`circle.enabling` at run time; `cella test e2e
+  retired`): a retired module's commands are refused, a graft's that
+  retired with it too, saying that a motion reinstating it would allow
+  them; its queries and pages stay readable, drawn with no create or
+  action form
+  ([features](apps/org/core/feats/circle/index.md#features)).
 - *accepted*: retiring is refused while a hard requirement depends on
-  it; folds are versioned per release; a retired module's queries stay
-  readable and its commands are refused; it may be reinstated by motion.
+  it; folds are versioned per release.
 
 ### Beyond the axioms
 

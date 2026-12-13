@@ -45,6 +45,9 @@ export const actions = {
   // ordered, since an install changes what every later write of the
   // layout judges installed
   'circle:circle:install': ordered({ power: 'install-feats' }),
+  // feats, or whole categories, the coop retires, and the grafts that
+  // retire with them, by the motion it cites; ordered, as an install is
+  'circle:circle:retire': ordered({ power: 'install-feats' }),
   // a new role in a circle, or a `*` role every working circle has, by the
   // motion it cites; ordered, since the same motion's later actions seat
   // people in it

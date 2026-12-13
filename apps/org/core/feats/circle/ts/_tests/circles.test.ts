@@ -61,6 +61,7 @@ test('circles never nest, and one circle only is the assembly', async () => {
     { op: 'circle:circle:hide-item', fn: 'circle.hid(jsonb)' },
     { op: 'circle:circle:icon', fn: 'circle_person.empowered(jsonb)' },
     { op: 'circle:circle:install', fn: 'circle.installs(jsonb)' },
+    { op: 'circle:circle:retire', fn: 'circle.retires(jsonb)' },
     { op: 'circle:circle:show', fn: 'circle.showed(jsonb)' },
   ])
 })
@@ -513,6 +514,52 @@ test('an install names feats and categories of the catalogue, and folds the feat
     await fold({ names: 'work', feats: ['project'], was: ['task'] })
     assert.deepEqual(await set('SELECT f FROM circle.available() f'), [])
     assert.ok((await set('SELECT f FROM circle.installed() f')).includes('project'))
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a retire never names core, a builtin feat, one not installed or one an installed feat requires, and folds keeping the feats it retired', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO circle.catalogue (feat, category, requires, builtin) VALUES
+      ('project', 'work', '{}', false), ('task', 'work', '{project}', false), ('report', 'office', '{}', false), ('motion', 'governance', '{}', true)`)
+    const set = async (sql: string, args: unknown[] = []) => (await db.query<{ f: string }>(sql, args)).rows.map((r) => r.f)
+    const flaw = async (names: string, installed: string[]) =>
+      (await db.query<{ f: string | null }>('SELECT circle.retire_flaw($1, $2) AS f', [names, installed])).rows[0].f
+    const all = ['project', 'report', 'task']
+    assert.equal(await flaw('report', all), null)
+    assert.equal(await flaw('work', all), null, 'a category retires each of its feats installed')
+    assert.equal(await flaw('task, project', all), null, 'a feat goes with the one requiring it')
+    assert.equal(await flaw('project', ['project']), null, 'a feat no installed feat requires')
+    assert.equal(await flaw('motion', all), 'motion is always installed and never retired: retire one of project, report, task, or a category, office, work')
+    assert.equal(await flaw('circle', all), 'circle is always installed and never retired: retire one of project, report, task, or a category, office, work')
+    assert.equal(await flaw('garden', all), 'garden is no feat or category the build holds: retire one of project, report, task, or a category, office, work')
+    assert.equal(await flaw(' ', all), 'name a feat or a category to retire: retire one of project, report, task, or a category, office, work')
+    assert.equal(await flaw('report', ['project']), 'report is not installed: retire one of project, or a category, work')
+    assert.equal(await flaw('report', []), 'report is not installed: the coop has installed no feat it can retire')
+    assert.equal(await flaw('project', all), 'task requires project: name task in the retire too, or retire it first')
+
+    // The grafts joining a feat, by the owners the notary's registries name.
+    await db.query(`INSERT INTO cella.guard (op, fn, owner) VALUES ('project:task:link', 'circle.installs(jsonb)'::regprocedure, 'project-task')`)
+    assert.deepEqual(await set('SELECT f FROM circle.joints($1) f', [['task']]), ['project-task'])
+    assert.deepEqual(await set('SELECT f FROM circle.joints($1) f', [['report']]), [])
+
+    const fold = (op: string, n: number, payload: object) =>
+      db.query(`SELECT circle.fold_${op}($1)`, [{ n, date: '2026-12-13', payload: { motion: 'm-1', ...payload } }])
+    await fold('install', 7, { names: 'work, report', feats: all, was: [] })
+    await fold('retire', 8, { names: 'work', feats: ['project', 'task'], grafts: ['project-task'], was: all })
+    assert.deepEqual(await set('SELECT f FROM circle.live() f'), ['report'])
+    assert.deepEqual(await set('SELECT f FROM circle.retired() f'), ['project', 'task'])
+    assert.deepEqual(await set(`SELECT retired::text AS f FROM circle.installed_feat WHERE feat = 'task'`), ['2026-12-13'], 'kept with the day it retired')
+    assert.deepEqual(await set('SELECT f FROM circle.available() f'), [], 'a retired feat is not available')
+    assert.ok((await set('SELECT f FROM circle.installed() f')).includes('task'), 'a retired feat stays a feature')
+    await db.query('SAVEPOINT stale')
+    await assert.rejects(fold('retire', 9, { names: 'report', feats: ['report'], grafts: [], was: all }), /entry 9 says the coop had \["project", "report", "task"\] installed before it, where the fold has \{report\}/)
+    await db.query('ROLLBACK TO SAVEPOINT stale')
+    await fold('install', 9, { names: 'project', feats: ['project'], was: ['report'] })
+    assert.deepEqual(await set('SELECT f FROM circle.live() f'), ['project', 'report'], 'an install reinstates a retired feat')
+    assert.deepEqual(await set('SELECT f FROM circle.retired() f'), ['task'])
   } finally {
     await db.query('ROLLBACK')
   }

@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -39,7 +39,7 @@ so no action of it is declared.
 | enabled_feature | `circle`, `feat` | a feature a circle enables, apart from what its sidebar shows: a feat's write in the circle is refused until it does |
 | rootward | `op`, `owner` | a registry, the ops whose record is the root's by design, as a file's upload, each registered by the feat whose op it is: the guard of enabling lets such a write naming no circle, and refuses any other ([features](#features)) |
 | catalogue | `feat`, `category`, `requires`, `builtin` | a registry, the feats the build holds, which `cella migrate` writes from each feat's `feat.toml`: its `category`, the feats it `requires` and `builtin` ([installing](#installing)) |
-| installed_feat | `feat` | a feat of the catalogue the coop installed by motion |
+| installed_feat | `feat`, `retired?` | a feat of the catalogue the coop installed by motion, kept once it retires it, with the day it did ([installing](#installing)) |
 | message | `id`, `circle`, `thread?`, `author`, `at`, `text` | the circle's channel; planned, not built, so it has no table yet |
 
 A **power** is the id of something a write needs, such as `issue-invoice`
@@ -569,32 +569,43 @@ words ([the circles in the shell](../../../feats/motion/index.md#the-circles-in-
 
 ## Installing
 
-A coop installs a feat, or a whole category, by motion. A feat is
-**available** where the build holds it and the coop has not installed
-it, and **installed** once it has; core is always installed, and so is
-a feat its `feat.toml` marks `builtin`, the coop's register and its
-motions, its files and its imports, so neither is installed by motion
-and none is retired. What the build holds is the **catalogue**,
+A coop installs a feat, or a whole category, by motion, and retires
+one the same way. A feat is **available** where the build holds it and
+the coop has not installed it, **installed** once it has, and
+**retired** once the coop retires it; core is always installed, and so
+is a feat its `feat.toml` marks `builtin`, the coop's register and its
+motions, its files and its imports, so neither is installed or retired
+by motion. What the build holds is the **catalogue**,
 `circle.catalogue`, a registry `cella migrate` writes whole from the
 `feat.toml` of each feat it migrates: the feat, its **category**, the
 feats it **requires**, which it is installed with, and whether it is
 `builtin` ([feat flags](../../../../../_corpus/doc/architecture.md#feat-flags)). What the coop installed is
-`circle.installed_feat`, a row a feat. `circle.installed()` reads both:
-core's three, and every feat of the catalogue `builtin` or installed;
-`circle.available()` the feats of the catalogue not installed, and
+`circle.installed_feat`, a row a feat, which keeps a retired feat with
+the day it retired, `retired`. `circle.installed()` reads both: core's
+three, and every feat of the catalogue `builtin`, installed or retired,
+since a retired feat stays a feature, its rows and its place in the
+layout kept; `circle.live()` reads the feats the coop installed and has
+not retired, `circle.retired()` those it retired, `circle.available()`
+the feats of the catalogue it has neither installed nor retired, and
 `circle.categories()` the categories of the catalogue's feats not
 `builtin`, each in the order of its name. The build carries the feats
 its `app.toml` names, which `cella registry` writes into `built.json`
 beside this doc; `cella migrate` refuses a database that installed a
 feat the list lacks, naming each, so a coop is served only by a build
-carrying every feat it installed ([IV.
+carrying every feat it installed, retired or not ([IV.
 Composition](../../../../../_corpus/doc/architecture.md#iv-composition)).
+It refuses too a database whose log holds an entry of an op of a feat
+the list lacks, a graft's counting for each feat it joins, naming each
+feat and how many entries name it: a feat with entries in the log is
+never left out of the build, only retired, so its log still replays
+([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)).
 
 An install names feats and categories, separated by commas,
 `circle.named(names)` reading them into feats: a name is a feat of the
 catalogue first, else a category, every feat of it not `builtin`. It
-installs those of them not installed. `circle.install_flaw(names,
-installed)` judges it against the feats installed: something named,
+installs those of them not installed, and reinstates a retired one, its
+rows as the coop left them. `circle.install_flaw(names, installed)`
+judges it against the feats installed and not retired: something named,
 each name a feat or a category of the catalogue, none a feat always
 installed, a feat among them available, and every feat each of them
 requires installed, always installed or named with it; refused, it
@@ -621,6 +632,40 @@ in force, and marks no scope, `own` on the assembly, or the
 assembly, so a circle whose `install-feats` covers another circle
 installs nothing ([membership-motion](../../../grafts/membership-motion/index.md#circles)).
 
+A retire names feats and categories as an install does, and retires
+those of them installed. It never retires core's feats or a `builtin`
+one, nor a feat an installed one requires, which stays installed until
+the feats requiring it go, before it or with it.
+`circle.retire_flaw(names, installed)` judges it against the feats
+installed and not retired: something named, each name a feat or a
+category of the catalogue, none a feat always installed, a feat among
+them installed, and no feat installed and not named with it requiring
+one of them; refused, it names what would fix it, `motion is always
+installed and never retired: retire one of report, returns, or a
+category, finance, office`, `report is not installed: retire one of …`,
+or `returns requires transaction: name returns in the retire too, or
+retire it first`. It is decided by motion alone, as an install is: a
+`retire-feat` action of a motion of a circle holding `install-feats`
+over the root, carried out at its close by `circle:circle:retire`,
+ordered. Its entry carries the names, the feats it retired, `feats`,
+those installed and not retired before it, `was`, and the **grafts that
+retire with them**, `grafts`: each graft joining a feat it retires, by
+the owners the notary's registries name (`circle.joints`), since a graft
+exists only while all its feats are installed. `circle.retires` judges
+it as written, `retire_flaw` against `was`, its `feats` those the names
+name that `was` holds, its `grafts` those joining them, and the coop's
+installed now `was` without `feats`; it folds by `circle.fold_retire`,
+which keeps each feat's row with the entry's day, so a log holding a
+retire folds to the installs its live write left, which `cella test e2e
+founding` holds on a fresh scope. A retired feat is built read-only,
+its commands refused and its pages still answering
+([features](#features)), and is reinstated by an install naming it,
+which clears its day.
+Membership-motion registers the action and judges it as it judges an
+install, at the proposal and again as it is written
+(`membership_motion.retire_asks`, `membership_motion.retires`), which
+`cella test e2e install` holds.
+
 A feat installed since the layout was last arranged waits in the
 layout's default group until the arranger places it, as every feature
 the layout does not know does; and a circle enables it as any other
@@ -635,7 +680,7 @@ uses of that layout. A **feature** is a feat the coop has installed,
 named by its schema, or one of core's own collections, which are no
 feat: `circle`, its circles and mandates, `person`, its people, and
 `policy`, its register. Which are installed `circle.installed()` reads:
-core's three, and every feat of the catalogue the coop installed or
+core's three, and every feat of the catalogue the coop installed, retired or not, or
 its `feat.toml` marks `builtin` ([installing](#installing)); a graft is
 never one. So
 there are two things a circle says of a feature, apart: what its
@@ -844,6 +889,26 @@ with project disabled in Web, a project of Web's is refused as
 `project is not enabled in web, which enables contact, document,
 expense, file, invoice, meeting, proposal, task, timesheet: enabling
 project in web (enable-feature, arrange-features) would allow it`.
+
+A **retired** feat is built read-only ([installing](#installing)): the
+same guard refuses every op of a feat it concerns that the coop retired
+(`circle.retired()`), before it judges what the circle enables, in
+every circle and whether or not the write names one, so a graft that
+retired with the feat is refused too, naming it. Refused, it names the
+feat and, as what would fix it, a motion reinstating it: with task
+retired, a task's move, or its assignment, membership-task's, is
+refused as `task is retired: a motion reinstating task (install-feat,
+install-feats) would allow it`. A reaction of a retired slice is
+refused the same way, so it is forgone as any refused effect is, and
+its cause stands unless it requires it. Its evolve and its folds stay,
+so the log replays its entries, and its rows read as before: its
+collections, its pages and its queries still answer. The shell's
+collection and item reads name the feats retired (`retired`, circle's
+api), and the pages draw no form of a slice joining one: a retired
+feat's collection offers no New and moves no card, its record's page
+draws no action, its threads still read, and a graft retired with it
+adds none to a live feat's page. Core's own writes and the motion feat's are
+never refused by it, as none of them can be retired.
 
 The layout is the coop's, read by everyone in it; a circle's rows are
 the structure's, read by whoever reads it ([who reads

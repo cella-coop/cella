@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { Outcome } from '@cella/org-actions'
 import { write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
-import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
+import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Retire, Retired, Saving, Show, Shown, Terms } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
@@ -198,8 +198,8 @@ export async function install(input: Install, deps: Deps): Out<'circle:circle:in
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ was: string[]; feats: string[] }>(
-        `SELECT ARRAY(SELECT i.feat FROM circle.installed_feat i ORDER BY i.feat) AS was,
-                ARRAY(SELECT f FROM circle.named($1) f WHERE f NOT IN (SELECT i.feat FROM circle.installed_feat i) ORDER BY f) AS feats`,
+        `SELECT ARRAY(SELECT circle.live()) AS was,
+                ARRAY(SELECT f FROM circle.named($1) f WHERE f NOT IN (SELECT circle.live()) ORDER BY f) AS feats`,
         [input.names],
       )
       const { was, feats } = rows[0]
@@ -207,6 +207,31 @@ export async function install(input: Install, deps: Deps): Out<'circle:circle:in
       return { ...input, feats, was }
     },
     payload: (v) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion }),
+  })
+}
+
+// Retires feats, or whole categories, in the coop, by the motion it
+// cites: those the names name installed and not retired, read with those
+// installed before it and the grafts joining them in the write's
+// transaction, which its entry carries, each kept with the write's day;
+// ordered, as an install is. Its guards judge the names
+// (`circle.retires`) and that the motion carries them.
+export async function retire(input: Retire, deps: Deps): Out<'circle:circle:retire', Retired> {
+  return write(deps, {
+    op: 'circle:circle:retire' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const { rows } = await tx.query<{ was: string[]; feats: string[]; grafts: string[] }>(
+        `SELECT w.was, w.feats, ARRAY(SELECT circle.joints(w.feats)) AS grafts
+         FROM (SELECT ARRAY(SELECT circle.live()) AS was,
+                      ARRAY(SELECT f FROM circle.named($1) f WHERE f IN (SELECT circle.live()) ORDER BY f) AS feats) w`,
+        [input.names],
+      )
+      const { was, feats, grafts } = rows[0]
+      await tx.query(`SELECT circle.retire($1, cella.verdict_date())`, [feats])
+      return { ...input, feats, grafts, was }
+    },
+    payload: (v) => ({ names: v.names, feats: v.feats, grafts: v.grafts, was: v.was, motion: v.motion }),
   })
 }
 

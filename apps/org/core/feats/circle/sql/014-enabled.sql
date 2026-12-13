@@ -24,7 +24,10 @@
 -- own feat. A write naming a circle there is not is not refused by it:
 -- what else is wrong with it is the other guards'. Disabling a feature
 -- keeps its rows, read as before; only a new write in that circle is
--- refused.
+-- refused. A feat the coop retired is refused by it the same way in
+-- every circle, and every graft joining it, since a retired feat is
+-- built read-only: its rows read, its writes refused until a motion
+-- reinstates it.
 
 -- A feature a circle enables, by its schema: one the guard of enabling
 -- judges (`circle.judged`).
@@ -100,11 +103,14 @@ END;
 
 REVOKE EXECUTE ON FUNCTION circle.register_rootward(text, text) FROM PUBLIC;
 
--- Every op a feat or a graft registers a power for: its payload names a
--- circle, its record's, unless its feat registers it the root's by design
--- (`circle.rootward`), and each feature it concerns (`circle.concerns`)
--- is enabled in that circle. Refused for naming none, it names the op
--- and says its handler names its record's circle; refused for a feature,
+-- Every op a feat or a graft registers a power for: no feature it
+-- concerns (`circle.concerns`) is retired, since a retired feat, and a
+-- graft that retired with it, is built read-only; its payload names
+-- a circle, its record's, unless its feat registers it the root's by
+-- design (`circle.rootward`), and each feature it concerns is enabled in
+-- that circle. Refused for a feat retired, it names the feat and that a
+-- motion reinstating it would allow it; for naming no circle, it names
+-- the op and says its handler names its record's circle; for a feature,
 -- it names the feature and the circle, what the circle enables and that
 -- enabling the feature there would allow it, by `arrange-features` over
 -- the circle at once or by its motion. It names no person.
@@ -112,6 +118,11 @@ CREATE FUNCTION circle.enabling(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(
+    (SELECT f.feat || ' is retired: a motion reinstating ' || f.feat || ' (install-feat, install-feats) would allow it'
+     FROM circle.concerns(cella.action()) WITH ORDINALITY f(feat, i)
+     WHERE f.feat IN (SELECT circle.retired())
+     ORDER BY f.i
+     LIMIT 1),
     (SELECT cella.action() || ' names no circle: its handler names the circle of the record it writes, read from the record, '
         || 'or its feat registers it the root''s by design (circle.register_rootward)'
      WHERE payload ->> 'circle' IS NULL

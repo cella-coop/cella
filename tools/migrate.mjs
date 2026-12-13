@@ -348,6 +348,30 @@ if ((await db.query(`SELECT to_regclass('circle.installed_feat') AS t`)).rows[0]
     await fail(`this database installed ${named}, which the build does not carry: build it from an app.toml naming ${lacking.length > 1 ? 'them' : 'it'}, \`cella registry\``)
   }
 }
+// The feats the log holds entries of: each op names its slice first, a
+// graft's every feat it joins, and each but core's is one the build
+// carries, installed, builtin or retired alike, so a feat with entries
+// in the log is never left out of the build, only retired, and its log
+// still replays; a database whose log holds one the build lacks is
+// refused, naming each and how many entries name it.
+if ((await db.query(`SELECT to_regclass('cella.log') AS t`)).rows[0].t) {
+  const app = apps.find((a) => existsSync(join(a, BUILT)))
+  if (!app) {
+    await fail(`no ${BUILT}: run \`cella registry\` to make it from app.toml`)
+  }
+  const built = JSON.parse(readFileSync(join(app, BUILT), 'utf8'))
+  const cores = sorted(join(app, 'core/feats')).filter((f) => isDir(join(app, 'core/feats', f)))
+  const lacking = (await db.query(`
+    SELECT f.feat, count(*)::int AS n
+    FROM cella.log l CROSS JOIN LATERAL string_to_table(split_part(l.op, ':', 1), '-') f(feat)
+    WHERE f.feat <> ALL ($1) AND f.feat <> ALL ($2)
+    GROUP BY f.feat ORDER BY f.feat`, [built, cores])).rows
+  if (lacking.length) {
+    const each = lacking.map((r) => `${r.feat} (${r.n} ${r.n > 1 ? 'entries' : 'entry'})`)
+    const named = each.length > 1 ? `${each.slice(0, -1).join(', ')} and ${each.at(-1)}` : each[0]
+    await fail(`this database's log holds entries of ${named}, which the build does not carry: a feat with entries in the log is only retired, never left out; build it from an app.toml naming ${lacking.length > 1 ? 'them' : 'it'}, \`cella registry\``)
+  }
+}
 if (republish) {
   try {
     await publish()

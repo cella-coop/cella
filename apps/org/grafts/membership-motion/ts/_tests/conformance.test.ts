@@ -128,6 +128,7 @@ const near: Record<string, Near<object>> = {
   'circle:circle:hide-item': carrying,
   'circle:circle:enable': carrying,
   'circle:circle:install': carrying,
+  'circle:circle:retire': carrying,
   'circle:role:make': roleMaking,
   'circle:role:amend': roleMaking,
   'membership:member:admit': closing,

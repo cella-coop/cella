@@ -4,7 +4,7 @@
   import { page } from '$app/state'
   import { Collection, Failed, Skeleton, useRow, useWrites } from '@cella/org-ui'
   import { collection as read, offers } from '#lib/remote/collection.remote.ts'
-  import { collection, columns, extensions, shifts } from '#lib/slices.ts'
+  import { collection, columns, extensions, owner, readOnly, shifts } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
 
   const name = $derived(page.params.collection ?? '')
@@ -25,20 +25,22 @@
   // the address, which runs ahead of the data while the next one reads:
   // its view, its columns, its links and its New forms, the owner's or
   // those of the extensions that offer their own, the owner's replaced,
-  // each under its title.
-  function shown(name: string) {
+  // each under its title; none of a slice built read-only, joining a feat
+  // the coop retired (`retired`), so a retired feat's collection offers
+  // no New.
+  function shown(name: string, retired: string[]) {
     const mounted = collection(name)
     const added = extensions(name)
     const linked = mounted?.page && mounted.view.linked !== false
     const href = (row: { id: string }) => `/${name}/${encodeURIComponent(row.id)}`
-    const own = added.flatMap((e) => (e.extension.create ? [{ title: e.extension.title, form: e.extension.create }] : []))
+    const own = added.flatMap((e) => (e.extension.create && !readOnly(e.slice, retired) ? [{ title: e.extension.title, form: e.extension.create }] : []))
     return {
       mounted,
       added,
       columns: columns(name),
       linked,
       href,
-      creates: own.length ? own : mounted?.view.create ? [{ form: mounted.view.create }] : [],
+      creates: readOnly(owner(name), retired) ? [] : own.length ? own : mounted?.view.create ? [{ form: mounted.view.create }] : [],
     }
   }
 </script>
@@ -55,7 +57,7 @@
     <Failed {error} />
   {/snippet}
   {const data = $derived(await rows)}
-  {const c = $derived(shown(data.name))}
+  {const c = $derived(shown(data.name, data.retired))}
   {#if c.mounted}
     {const mounted = $derived(c.mounted)}
     <!-- Another collection is another view: its filter and keyboard row start afresh. -->
@@ -81,7 +83,7 @@
         errors={data.errors}
         today={data.today}
         look={data.look}
-        shifts={shifts(data.name)}
+        shifts={shifts(data.name, data.retired)}
         values={data.values}
         offers={() => offers({ name: data.name, search: page.url.search })}
         groups={data.groups}

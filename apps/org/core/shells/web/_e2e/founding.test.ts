@@ -8,7 +8,8 @@
 // and every default of the form taken; a founder's next write passes the
 // guards its policies set; a second founding is refused; and the
 // assembly, which installed nothing at its founding, installs the finance
-// category by motion. The log, an install among its entries, folds into a
+// category by motion, then retires returns by motion. The log, an install
+// and a retire among its entries, folds into a
 // fresh database holding the installs the live write left. Run by
 // `cella test e2e founding`.
 
@@ -209,7 +210,28 @@ test('the assembly, which installed nothing at its founding, installs the financ
   assert.deepEqual([entry.p.names, entry.p.feats, entry.p.was], ['finance', ['account', 'bill', 'returns', 'transaction'], []])
 })
 
-test('the founding, the profile and the install after it fold into a fresh database that matches it, every table of every slice', async () => {
+test('the assembly retires returns by motion, kept with the day it retired', async () => {
+  const proposed = await propose(
+    { circle: 'ag', title: 'Retire the returns', deadline: '2026-10-30', body: '', actions: [{ kind: 'retire-feat', args: { feats: 'returns' } }] },
+    reading(),
+  )
+  assert.equal(proposed.state, 'settled', (proposed as { reason?: string }).reason)
+  const { motion } = (proposed as { value: { motion: string } }).value
+  for (const f of founders) {
+    const voted = await vote({ motion, member: f.address, stance: 'consent' }, reading(f))
+    assert.equal(voted.state, 'settled', (voted as { reason?: string }).reason)
+  }
+  await on('2026-10-30')
+  const closed = await close({ motion }, reacting(reading()))
+  assert.equal(closed.state, 'settled', (closed as { reason?: string }).reason)
+  assert.deepEqual(done('motion:motion:close', closed).then.map((d) => `${d.op} ${d.state}`), ['circle:circle:retire settled'])
+  assert.deepEqual(
+    (await su.query<{ feat: string; retired: string }>(`SELECT feat, retired::text FROM circle.installed_feat WHERE retired IS NOT NULL`)).rows,
+    [{ feat: 'returns', retired: '2026-10-30' }],
+  )
+})
+
+test('the founding, the profile, the install and the retire after it fold into a fresh database that matches it, every table of every slice', async () => {
   try {
     assert.match(folded(name), /matches .* row for row/)
     const [source, fold] = [await tables(name), await tables(`${name}_fold`)]

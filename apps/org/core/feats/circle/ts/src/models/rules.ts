@@ -7,8 +7,9 @@ import { rule } from '@cella/org-models'
 // and refusing and allowing alike. A guard judges a write as it leaves
 // the circle, so a rule reads that and the payload. What a motion's
 // proposal judges too, by a flaw function the guard calls (`row_flaw`,
-// `item_flaw`, `enable_flaw`, `install_flaw`), reads the circle and the
-// coop's layout or catalogue, several records: those rules are SQL's
+// `item_flaw`, `enable_flaw`, `install_flaw`, `retire_flaw`), reads the
+// circle and the coop's layout or catalogue, several records: those rules
+// are SQL's
 // alone, at their place, so the proposal and the write are judged by one
 // SQL.
 
@@ -60,11 +61,20 @@ export interface Installing {
   wasType: string | null
 }
 
+// What `circle.retires` judges: the JSON types of the payload's `feats`,
+// `grafts` and `was`.
+export interface Retiring {
+  featsType: string | null
+  graftsType: string | null
+  wasType: string | null
+}
+
 const show = ['circle:group:show', 'circle:circle:show']
 const hide = ['circle:item:hide', 'circle:circle:hide-item']
 const enable = ['circle:feature:enable', 'circle:circle:enable']
 const save = 'circle:view:save'
 const install = 'circle:circle:install'
+const retire = 'circle:circle:retire'
 
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
@@ -187,5 +197,33 @@ export const rules = [
     on: install,
     sqlOnly: 'several records: the feats the coop has installed',
     refuse: { reason: 'the coop does not have installed what its entry says', fix: 'Install from what the coop has installed.' },
+  }),
+  rule<Retiring>({
+    on: retire,
+    when: (s) => s.featsType.eq('array').and(s.graftsType.eq('array')).and(s.wasType.eq('array')),
+    refuse: {
+      reason: 'a retire says the feats it retires, the grafts that retire with them and those installed before it',
+      fix: 'Give feats, grafts and was, each a list.',
+    },
+  }),
+  rule({
+    on: retire,
+    sqlOnly: 'several records: the names against the coop\'s catalogue, the feats installed before and those requiring them, by circle.retire_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the names are no sound retire', fix: 'Retire feats the coop installed that no installed feat requires.' },
+  }),
+  rule({
+    on: retire,
+    sqlOnly: 'several records: the feats the names name, from the coop\'s catalogue',
+    refuse: { reason: 'the retire\'s feats are not those its names name', fix: 'Retire what the names name of what was installed.' },
+  }),
+  rule({
+    on: retire,
+    sqlOnly: 'several records: the grafts the notary\'s registries name joining the feats, by circle.joints',
+    refuse: { reason: 'the retire\'s grafts are not those joining its feats', fix: 'Retire the grafts joining its feats with them.' },
+  }),
+  rule({
+    on: retire,
+    sqlOnly: 'several records: the feats the coop has installed and not retired',
+    refuse: { reason: 'the coop does not have installed what its entry says', fix: 'Retire from what the coop has installed.' },
   }),
 ]

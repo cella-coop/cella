@@ -16,6 +16,15 @@ export const plugs = plugging(plugins)
 
 export const collection = (name: string): Owned | undefined => apps.find((a) => a.collections?.[name])?.collections?.[name]
 
+// The name of the slice that owns a collection.
+export const owner = (name: string): string | undefined => apps.find((a) => a.collections?.[name])?.name
+
+// Whether a slice is built read-only: it joins a feat the coop retired, a
+// feat by its name, a graft by each feat its name joins, a part by its
+// slice's.
+export const readOnly = (slice: string | undefined, retired: string[]): boolean =>
+  !!slice && slice.split('/')[0].split('-').some((f) => retired.includes(f))
+
 // What each slice adds to a collection, by the slice's name.
 export const extensions = (name: string): { slice: string; extension: Added }[] =>
   apps.flatMap((a) => (a.extends?.[name] ? [{ slice: a.name, extension: a.extends[name] }] : []))
@@ -55,10 +64,11 @@ export const look = (name: string): Look => {
   return { ...Object.assign({}, ...looks), hide: [...new Set(hide)] }
 }
 
-// The board moves a collection's slices make writes.
-export const shifts = (name: string): Shift[] => [
-  ...(collection(name)?.view.shifts ?? []),
-  ...extensions(name).flatMap((e) => e.extension.shifts ?? []),
+// The board moves a collection's slices make writes, but those of a
+// slice built read-only, joining a feat in `retired`.
+export const shifts = (name: string, retired: string[] = []): Shift[] => [
+  ...(readOnly(owner(name), retired) ? [] : (collection(name)?.view.shifts ?? [])),
+  ...extensions(name).flatMap((e) => (readOnly(e.slice, retired) ? [] : (e.extension.shifts ?? []))),
 ]
 
 // The views a collection offers as tabs: its declared presets and All.

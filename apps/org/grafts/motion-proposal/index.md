@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -323,7 +323,7 @@ graft's slice's `public`, each request fingerprinted in
   may be withdrawn once that motion closes.
 
 Each guard's conditions are motion-proposal's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 motion is there and open, a choice where a ballot is cast on it; the
 consideration, ballot or copied choices are as the payload names them;
@@ -337,7 +337,7 @@ motion's actions, its considerations, `weigh_flaw`, the options a choice
 weighs, the roll, a ballot's marks compared as `jsonb` and
 `ballot_flaw`. `asks`, `chooses`, `withdraws`, `stands` and `spends` are
 `sqlOnly` whole, each over several records, the first two on every
-command that puts a motion. The driver, `ts/src/drivers/rules.ts`, lists
+command that puts a motion. The driver, `ts/server/drivers/pg/rules.ts`, lists
 each guard the graft registers, its four with the columns their rules
 read, and `ts/_tests/conformance.test.ts` (`cella test conformance
 motion-proposal`) holds each guard's `WHEN`s equal to its rules
@@ -350,7 +350,7 @@ On `motion:motion:close`, in the close's transaction: where the motion
 passed, the proposal its `proposal` action names is adopted at the
 revision it names by the proposal feat's `adopt`, an effect citing the
 close and the motion, its actor whoever closed it, judged by its guards
-(`handlers/consider.ts`). Where a passing choice closes, the proposal
+(`ts/server/handlers/consider.ts`). Where a passing choice closes, the proposal
 its count chose is adopted the same way, where it carries against
 keeping things as they are; a tie, or keeping things as they are
 chosen, makes no write. A motion that did not pass makes no write: the
@@ -358,9 +358,9 @@ proposals it weighed stay open, not adopted.
 
 On `motion-proposal:ballot:cast`, in the cast's transaction: the
 member's stance, For or Against, as the ballot gives it, by the motion
-feat's `vote` (`handlers/ballot.ts`). On `motion:policy:adopt`: a rule
+feat's `vote` (`ts/server/handlers/ballot.ts`). On `motion:policy:adopt`: a rule
 marking a `choice_…` value is copied into the choices
-(`handlers/choices.ts`).
+(`ts/server/handlers/choices.ts`).
 
 ## Folds
 
@@ -370,6 +370,29 @@ marks as the entry gives them, from the vault on a secret choice; the
 choices by `sql/004-choices.sql`. What a motion adopts is its action,
 which the motion feat's fold writes, and the adoption is the proposal
 feat's write, which its own fold applies.
+
+## Code
+
+Motion-proposal is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a ballot, a consideration, its labels and its rules |
+| `server/ports/` | interfaces | `Weighing`, what its writes and reactions need of storage |
+| `server/handlers/` | handlers | `cast`, `choose` and `consider`, and the reactions `stanced`, `adopted` and `carried`, each handed the port |
+| `server/drivers/pg/` | drivers | the `Weighing` port (`weighing.ts`); its reads of choices and considerations; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes and reactions bound to the pg driver (`writes.ts`); `./api` |
+| `client/hooks/` | hooks | the ballot's state, `BallotState` and `useBallot` |
+| `client/components/` | components | `Ballot`, `Compare`, `Motions` and `Weighed` |
+| `client/api/views/` | app | its extension of the motions and proposals collections, which the shell mounts; `./app` |
+
+Its handlers reach the database only through the `Weighing` port,
+opened on the write's transaction or, for a reaction's read deciding
+what to write, on the connection it is handed
+([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

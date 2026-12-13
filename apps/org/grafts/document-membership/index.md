@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -40,11 +40,11 @@ assembly's, unless the write that makes it names another.
   anything is written, in the guard's words: `no version <id>`.
 
 The guard's conditions are document-membership's rules, declared once
-as data in `ts/src/models/rules.ts` ([guards from
+as data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; a member reads a version once, so the guard
 reads the version and the member's reading of it as one row each. The
-driver, `ts/src/drivers/rules.ts`, lists the guard with the columns its
+driver, `ts/server/drivers/pg/rules.ts`, lists the guard with the columns its
 rules read, and `ts/_tests/conformance.test.ts` (`cella test
 conformance document-membership`) holds its `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
@@ -62,6 +62,27 @@ its handler keeps it.
 `ts/_tests/reading.test.ts` (`cella test slice document-membership`): the
 texts each member is to read, a new adoption asking a new reading, and
 the guard outside a write.
+
+## Code
+
+Document-membership is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a reading, its labels and its rules |
+| `server/ports/` | interfaces | `Reading`, what its write needs of storage |
+| `server/handlers/` | handlers | `read`, handed the port |
+| `server/drivers/pg/` | drivers | the `Reading` port (`reading.ts`), a version's circle and a reading kept; its reads of a member's texts; and its rules compiled to its guard's SQL |
+| `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
+| `client/components/` | components | `Texts` |
+| `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
+
+Its write reaches the database only through the `Reading` port,
+opened on the write's transaction
+([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

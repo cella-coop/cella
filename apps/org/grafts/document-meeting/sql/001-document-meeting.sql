@@ -25,7 +25,7 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON document_meeting.minutes
   FOR EACH ROW EXECUTE FUNCTION document_meeting.resolves();
 
--- Its guard's WHENs are document-meeting's rules, ts/src/models/rules.ts,
+-- Its guard's WHENs are document-meeting's rules, ts/shared/models/rules.ts,
 -- compiled by its driver; ts/_tests/conformance.test.ts holds them
 -- equal.
 

@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -51,6 +51,27 @@ trigger that refuses a motion they do not read; no fold can hold
 `named` against the motion's title, a personal value a fold keeps only
 as its commitment.
 
+## Code
+
+Meeting-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a tabled motion and its request |
+| `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
+| `server/handlers/` | handlers | `table`, handed the port |
+| `server/drivers/pg/` | drivers | the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tie of an item to its motion; and its reads of tabled motions |
+| `server/api/` | api | its slice, its analytical contract, and its write bound to the pg driver (`writes.ts`); `./api` |
+| `client/components/` | components | `Tabled` |
+| `client/api/views/` | app | its extension of the meetings and motions collections, which the shell mounts; `./app` |
+
+Its write reaches the database only through the `Tabling` port,
+opened on the write's transaction
+([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Under a meeting's agenda, the motions it tables, each by its item and
@@ -75,4 +96,4 @@ a write and outside one; the row its meeting's circle's.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -44,7 +44,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON meeting_membership.attendance
   FOR EACH ROW EXECUTE FUNCTION meeting_membership.resolves();
 
 -- Each guard's WHENs are meeting-membership's rules,
--- ts/src/models/rules.ts, compiled by its driver, but those it marks
+-- ts/shared/models/rules.ts, compiled by its driver, but those it marks
 -- sqlOnly; ts/_tests/conformance.test.ts holds them equal.
 
 -- meeting-membership:attendance:mark — a member marks their own attendance,

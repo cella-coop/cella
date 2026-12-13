@@ -14,7 +14,7 @@ CREATE TABLE document_motion.adoption (
 );
 
 -- Each guard's WHENs, in this file and those after it, are
--- document-motion's rules, ts/src/models/rules.ts, compiled by its
+-- document-motion's rules, ts/shared/models/rules.ts, compiled by its
 -- driver, but those it marks sqlOnly; ts/_tests/conformance.test.ts
 -- holds them equal.
 

@@ -137,7 +137,7 @@ landing its row:
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
-| `apps/org/grafts/<graft>/ts/src/<layer>/` and `sql/`; the account grafts' packages, `account-membership`, `account-membership-payslip-transaction`, `account-membership-returns`, `account-membership-returns-transaction`, `account-membership-transaction`, `account-motion`, `account-returns` and `account-transaction`, the posting and record grafts', `bill-transaction`, `contact-invoice`, `contact-project`, `expense-file`, `expense-membership`, `expense-project`, `expense-transaction`, `invoice-project`, `invoice-transaction`, `payslip-transaction` and `returns-transaction`, the work grafts', `employment-membership`, `employment-membership-motion`, `employment-payslip`, `employment-project-timesheet`, `employment-timesheet`, `membership-payslip`, `membership-project`, `membership-task`, `membership-timesheet`, `payslip-returns`, `payslip-timesheet`, `project-task`, `project-timesheet` and `returns-timesheet`, and `membership-motion`'s and `motion-returns`', laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
+| `apps/org/grafts/<graft>/ts/src/<layer>/` and `sql/`; the account grafts' packages, `account-membership`, `account-membership-payslip-transaction`, `account-membership-returns`, `account-membership-returns-transaction`, `account-membership-transaction`, `account-motion`, `account-returns` and `account-transaction`, the posting and record grafts', `bill-transaction`, `contact-invoice`, `contact-project`, `expense-file`, `expense-membership`, `expense-project`, `expense-transaction`, `invoice-project`, `invoice-transaction`, `payslip-transaction` and `returns-transaction`, the work grafts', `employment-membership`, `employment-membership-motion`, `employment-payslip`, `employment-project-timesheet`, `employment-timesheet`, `membership-payslip`, `membership-project`, `membership-task`, `membership-timesheet`, `payslip-returns`, `payslip-timesheet`, `project-task`, `project-timesheet` and `returns-timesheet`, and the governance grafts', `membership-motion`, `motion-returns`, `motion-proposal`, `meeting-motion`, `meeting-membership`, `document-meeting`, `document-membership` and `document-motion`, laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 ## Why
@@ -4169,8 +4169,11 @@ third: `employment-membership`, `employment-membership-motion`,
 `employment-timesheet`, `membership-payslip`, `membership-project`,
 `membership-task`, `membership-timesheet`, `payslip-returns`,
 `payslip-timesheet`, `project-task`, `project-timesheet` and
-`returns-timesheet`; and `membership-motion`, the largest, and
-`motion-returns` the fourth.
+`returns-timesheet`; and the governance grafts the fourth:
+`membership-motion`, the largest, `motion-returns`, `motion-proposal`,
+the meeting grafts, `meeting-motion` and `meeting-membership`, and the
+document grafts, `document-meeting`, `document-membership` and
+`document-motion`.
 `expense-invoice-project-timesheet`, retired, holds only its SQL and no
 package. Every other package keeps `src/<layer>/` until its own turn,
 and the checks read either by the folder each path names.
@@ -4232,18 +4235,20 @@ circle-policy's reach it through its `Mandates` port, and the motion
 feat calls `granting` and `revoking` so bound. Policy holds no handlers
 and analytics none: their statements sit in their pg drivers, called
 through their `./api`. Of the grafts, the account grafts' handlers,
-the posting and record grafts' and `membership-motion`'s and
-`motion-returns`' reach it through their ports, each graft's port
-opened on the write's transaction or, for a reaction or a read
-deciding whether or what to write, on the connection it is handed; a
-posting graft's port gives the lines its SQL posts and links the entry
-the transaction feat's `record` made, which its handler calls on the
-same transaction. Of the work grafts, employment-membership's,
-membership-project's, membership-task's, payslip-timesheet's,
-project-task's and project-timesheet's handlers are handed their ports,
-`Candidacies`, `Crews`, `Assignments`, `Hours`, `Filings` and
-`Bookings`. Every other package's handlers keep their SQL until
-its turn.
+the posting and record grafts' and the governance grafts',
+`membership-motion`, `motion-returns`, `motion-proposal`,
+`meeting-motion`, `meeting-membership`, `document-meeting`,
+`document-membership` and `document-motion`, reach it through their
+ports, each graft's port opened on the write's transaction or, for a
+reaction or a read deciding whether or what to write, on the
+connection it is handed; a posting graft's port gives the lines its
+SQL posts and links the entry the transaction feat's `record` made,
+which its handler calls on the same transaction. Of the work grafts,
+employment-membership's, membership-project's, membership-task's,
+payslip-timesheet's, project-task's and project-timesheet's handlers
+are handed their ports, `Candidacies`, `Crews`, `Assignments`, `Hours`,
+`Filings` and `Bookings`. Every other package's handlers keep their SQL
+until its turn.
 
 ### Client state
 

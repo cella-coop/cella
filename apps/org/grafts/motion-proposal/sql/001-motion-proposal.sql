@@ -64,7 +64,7 @@ BEGIN ATOMIC
   LEFT JOIN motion.motion o ON o.id = w.motion;
 END;
 
--- Each guard's WHENs are motion-proposal's rules, ts/src/models/rules.ts,
+-- Each guard's WHENs are motion-proposal's rules, ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
 -- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal.
 

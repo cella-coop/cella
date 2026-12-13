@@ -10,7 +10,7 @@ const op = 'transaction:transaction:post' satisfies keyof typeof actions
 export const posting = (input: Entry, open: OpenEntries): Write<Posted> => ({
   op,
   request: input,
-  state: (tx) => record(tx, input, undefined, open),
+  state: (tx) => record(tx, input, undefined, open, op),
   payload: (posted) => committed(posted, input),
 })
 

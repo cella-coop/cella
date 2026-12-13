@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -279,7 +279,7 @@ among them, and the counter at another number.
 
 ## Handlers
 
-- `record(tx, entry)`: writes an entry and its lines inside a write's
+- `record(tx, entry)`: posts an entry and its lines inside a write's
   transaction. Grafts that post, such as `invoice-transaction`, use it.
 - `post` (confluent): records a balanced entry. At rung 1 it is still
   refused when it does not balance or is dated in a closed period, so it
@@ -289,24 +289,49 @@ among them, and the counter at another number.
 - `adjust` (ordered, `base: 'corrected'`): records a correcting entry,
   naming the entry it corrects and the base it read.
 
-The handlers, `record`, `codes` and a body's save among them, reach the
-database only through one port, `Entries` (`core/ts/server/ports/`,
-[ports and
+Each posting loads, decides, evolves and appends
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`record` (`core/ts/server/handlers/record.ts`), which post, pay and
+adjust share and a graft's posting calls through transaction's published
+write. The load reads the journal's counter, the coop's base currency
+and the verdict date, and for a correction the entry it corrects with
+its lines, refused where there is none. Decide reads the entry as the
+domain event its write's entry in the log will be, posted under the
+journal's next id, a person's figure as the commitment the notary
+makes, and evolves the journal by it with transaction's evolve
+(`core/ts/shared/models/evolve.ts`), which refuses an entry that does
+not balance; what the journal's triggers refuse, lines with no amount,
+lines that do not balance and a currency other than the base, is
+refused before evolve in the triggers' own words. Transaction's rules
+judge what evolve leaves, a payment's and a correction's. The append
+writes the entry evolve made, under its id, and its lines, a person's
+line with the figure the command names, which the log keeps only as its
+commitment. An entry's version is the journal's counter as loaded: an
+append over a journal another posting moved since is refused as a
+serialization failure, and `write` runs the whole write again on the
+moved journal. Only transaction writes journal lines. A body's save
+(`core/ts/server/handlers/body.ts`) stays the body's: it locks the
+entry's body and saves it.
+
+The handlers, `codes` and a body's save among them, reach the database
+only through one port, `Entries` (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction, and `codes`' on whatever connection
-its caller hands it: to write an entry and then its lines, read the
-codes roles stand for, and lock an entry's body and save it. Its pg
-driver, `core/ts/server/drivers/pg/entries.ts`, holds their SQL; the api binds
-the handlers to it (`core/ts/server/api/writes.ts`), so the shell, a graft
-that posts through `record(tx, entry)` and `codes(tx, roles)`, and every
-write a test calls take no port.
+its caller hands it: to load the journal, append an entry evolve made,
+read the codes roles stand for, and lock an entry's body and save it.
+Its pg driver, `core/ts/server/drivers/pg/entries.ts`, holds their SQL;
+the api binds the handlers to it (`core/ts/server/api/writes.ts`), so
+the shell, a graft that posts through `record(tx, entry)` and `codes(tx,
+roles)`, and every write a test calls take no port.
 
 Entry ids are gapless, as the FEC export at rung 3 requires a continuous
 journal. A trigger numbers each entry from `transaction.journal`, a counter
 row the write locks until it commits, as `submit` locks the log's head; a
 refused write rolls the counter back with everything else, so it leaves no
-gap. An entry that names its own id, as the seed's carried-over entries
-do, must name the next number.
+gap. An entry that names its own id, as every posting names the one
+evolve gave it and the seed's carried-over entries name theirs, must name
+the next number; one that does not was decided on a journal another
+posting has moved since, and is refused as a serialization failure.
 
 ## Tests
 
@@ -318,7 +343,12 @@ nothing else, `transaction.corrects` refuses a second correction from the same b
 the journal numbers on past four digits, `je-10000` after `je-9999`,
 and lists `je-10000` before `je-9999`, the latest first; and a person's
 line is logged as its commitment, folds with no amount, and is refused
-with none outside a fold.
+with none outside a fold. Its handlers post what evolve leaves: an entry
+posted through `record` is the one evolve made, under the id it gave,
+its lines as written; a correction of an entry not there is refused at
+its load; and an append over a journal another posting moved since its
+load is refused as a serialization failure, rolling back with it, which
+`write` runs again.
 
 ## Reads
 

@@ -10,9 +10,12 @@ CREATE TABLE transaction.journal (
 
 INSERT INTO transaction.journal VALUES (true, 0);
 
--- Numbers every entry. An entry that names its id, as one carried over
--- from before the log does, must name the next number; any other is
--- refused. The counter is this trigger's alone to write.
+-- Numbers every entry. An entry that names its id, as every posting names
+-- the one evolve gave it and one carried over from before the log does,
+-- must name the next number; any other was decided on a journal another
+-- posting moved since, and is refused as a serialization failure, which
+-- the db library runs again, whole. The counter is this trigger's alone to
+-- write.
 CREATE FUNCTION transaction.numbers() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -23,7 +26,7 @@ BEGIN
   next := 'je-' || lpad(n::text, greatest(4, length(n::text)), '0');
   IF NEW.id IS NOT NULL AND NEW.id <> next THEN
     RAISE EXCEPTION '% is not the journal''s next entry, %', NEW.id, next
-      USING ERRCODE = 'triggered_action_exception';
+      USING ERRCODE = 'serialization_failure';
   END IF;
   NEW.id := next;
   RETURN NEW;

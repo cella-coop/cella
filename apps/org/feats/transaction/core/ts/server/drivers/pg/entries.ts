@@ -1,27 +1,61 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
+import type { Evolved, EvolvedLine, Side } from '../../../shared/models/index.ts'
 import type { Entries, OpenEntries } from '../../ports/index.ts'
 
-// The Entries port over `transaction.entry` and `transaction.line`, on a
-// write's transaction.
+// An entry as the load reads it, its lines' amounts in minor units as
+// text, null for a person's.
+type Read = Omit<Evolved, 'lines'> & { lines: { n: number; account: string; side: Side; amount: string | null; person: string | null }[] }
+
+// The Entries port over `transaction.entry`, `transaction.line` and
+// `transaction.journal`, on a write's transaction.
 export const postgres: OpenEntries = (tx: Db): Entries => ({
-  async enter(entry, corrects) {
-    const { rows } = await tx.query<{ id: string; receipt: string; currency: string }>(
-      `INSERT INTO transaction.entry (date, label, corrects, receipt, currency)
-     VALUES ($1, $2, $3, cella.receipt(), coalesce($4, cella.base()))
-     RETURNING id, receipt, currency`,
-      [entry.date, entry.label, corrects, entry.currency ?? null],
+  // A person's figure the load leaves uncommitted, as evolve reads only
+  // that it is there.
+  async load(corrects) {
+    const { rows } = await tx.query<{ last: number; base: string; today: string; corrected: Read | null }>(
+      `SELECT j.last, cella.base() AS base, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today,
+         (SELECT row_to_json(r) FROM (
+            SELECT e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, e.corrects, e.currency,
+              coalesce((SELECT json_agg(json_build_object('n', l.n, 'account', l.account, 'side', l.side,
+                  'amount', CASE WHEN l.person IS NULL THEN cella.minor(l.amount)::text END, 'person', l.person) ORDER BY l.n)
+                FROM transaction.line l WHERE l.entry = e.id), '[]') AS lines
+            FROM transaction.entry e WHERE e.id = $1) r) AS corrected
+       FROM transaction.journal j`,
+      [corrects],
     )
-    return rows[0]
+    const { last, base, today, corrected } = rows[0]
+    const entries = new Map<string, Evolved>()
+    if (corrected) {
+      const lines = corrected.lines.map(
+        (l): EvolvedLine => ({ ...l, amount: l.person === null ? whole(l.amount) : { commitment: null, n: 0 } }),
+      )
+      entries.set(corrected.id, { ...corrected, lines })
+    }
+    return { journal: { entries, last, commitments: [] }, base, today }
   },
 
-  async lines(entry, lines) {
+  // The insert reads the counter as the statement starts, and the
+  // journal's trigger numbers the entry under its lock, so an append over
+  // a journal moved since writes nothing, or is refused by the trigger.
+  async append(next, last, figures) {
+    const { rows } = await tx.query<{ receipt: string }>(
+      `INSERT INTO transaction.entry (id, date, label, corrects, receipt, currency)
+       SELECT $1, $2, $3, $4, cella.receipt(), $5 FROM transaction.journal WHERE last = $6
+       RETURNING receipt`,
+      [next.id, next.date, next.label, next.corrects, next.currency, last],
+    )
+    if (!rows[0]) {
+      return null
+    }
+    const lines = next.lines.map((l, i) => ({ account: l.account, side: l.side, cents: typeof l.amount === 'number' ? l.amount : figures[i], person: l.person }))
     await tx.query(
       `INSERT INTO transaction.line (entry, n, account, side, amount, person)
      SELECT $1, x.n, x.account, x.side, cella.amount(x.cents), x.person
      FROM ROWS FROM (jsonb_to_recordset($2::jsonb) AS (account text, side text, cents bigint, person text))
        WITH ORDINALITY AS x (account, side, cents, person, n)`,
-      [entry, JSON.stringify(lines)],
+      [next.id, JSON.stringify(lines)],
     )
+    return rows[0]
   },
 
   async codes(roles) {

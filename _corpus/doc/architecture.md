@@ -1058,6 +1058,18 @@ Import's record is built the same way: it loads no run, the load
 reserving its number and naming its circle, the root's; evolve makes the
 run and its lines from none, its rules judge it and the append inserts
 it ([import's handlers](../../apps/org/feats/import/index.md#handlers)).
+
+Transaction's postings are built the same way, in `record`, which its
+post, pay and adjust share and a graft's posting calls through
+transaction's published write: the load reads the journal's counter and
+the verdict date, a correction's the entry it corrects; evolve posts the
+entry under the journal's next id, a person's figure as its commitment,
+and refuses one that does not balance; its rules judge a payment and a
+correction; and the append writes the entry and its lines. An entry's
+version is the journal's counter as loaded, so an append over a journal
+another posting moved since is refused as a serialization failure, which
+`write` retries whole on the moved journal
+([transaction's handlers](../../apps/org/feats/transaction/index.md#handlers)).
 Every other slice's handlers still write their rows by SQL, its evolve
 run only by replay equality's checks and the browser (L4).
 
@@ -2284,10 +2296,10 @@ write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
-invoice's, payslip's, account's, file's and import's evolves make their
-live writes too, their handlers loading, evolving and appending as
-expense's do; membership's, proposal's, contact's, document's,
-employment's, motion's, returns', transaction's and report's evolve are
+invoice's, payslip's, account's, file's, import's and transaction's
+evolves make their live writes too, their handlers loading, evolving and
+appending as expense's do; membership's, proposal's, contact's,
+document's, employment's, motion's, returns' and report's evolve are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until
@@ -2404,7 +2416,8 @@ completion and change, and project's its creation, milestones,
 completions, budget, archive and icon, and timesheet's its log,
 correction, submission and approval, and account's its periods, terms,
 freezes and the accounts a graft opens, and file's its upload and a
-graft's store, and import's its record of a run. Every other slice's
+graft's store, and import's its record of a run, and transaction's its
+post, payment, correction and every graft's posting. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

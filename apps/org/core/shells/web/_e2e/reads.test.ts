@@ -7,8 +7,10 @@
 // read of the whole log finds; and the built shell paging
 // fifty thousand time entries, sorted and grouped, its text filter, its
 // counts and the viewer's own views' tallies, outside dev mode. Run by
-// `cella test e2e reads`.
-// covers: all
+// `cella test e2e reads`. Under `cella test e2e --since` it reads only the
+// collections of the slices the diff reaches, and leaves out the core's
+// composer over rows of its own and `cella.made` (`walk.ts`).
+// walks: collections
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,6 +23,7 @@ import { slices, source } from '#lib/server/slices.ts'
 import type { Reader } from '#lib/server/calls.ts'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+import * as walk from './walk.ts'
 
 // The client sides' columns, with their components stubbed: what the
 // columns show is plain code, which runs here as in the browser.
@@ -79,6 +82,12 @@ after(async () => {
   await su.end()
 })
 
+// What a walk of the diff's slices leaves out (`walk.ts`): the core's,
+// which only a whole walk reads, and a test reading only collections the
+// walk does not take.
+const core = { skip: !walk.whole && "the core's, read on a whole walk alone" }
+const takes = (...names: string[]) => ({ skip: !names.some((n) => walk.collection(n)) && `the walk takes none of ${names.join(', ')}` })
+
 // Three invoices of their own, and a client for two of them.
 const invoices: Source = {
   rows: [
@@ -91,7 +100,7 @@ const invoices: Source = {
   fields: [`SELECT * FROM (VALUES ('a', 'Nuvola Énergie'), ('c', 'Les Halles')) v(id, client)`],
 }
 
-test('the composer reads the rows it keeps in the order they list in, a page of them, with each extension\'s fields', async () => {
+test('the composer reads the rows it keeps in the order they list in, a page of them, with each extension\'s fields', core, async () => {
   const db = await as(hugo)
   assert.deepEqual(
     (await page(db, invoices, { where: [] })).map((r) => r.id),
@@ -103,7 +112,7 @@ test('the composer reads the rows it keeps in the order they list in, a page of 
   assert.deepEqual(await page(db, invoices, { where: [], q: { text: 'nuvo', keys: ['state'] } }), [], 'only in the keys it names')
 })
 
-test('a sort orders the rows a keep keeps by any field either way, a number as a number, a row with none last, before a page is cut', async () => {
+test('a sort orders the rows a keep keeps by any field either way, a number as a number, a row with none last, before a page is cut', core, async () => {
   const db = await as(hugo)
   const ids = async (sort: Sort, limit?: number, offset = 0, where: { field: string; is: string[] }[] = []) =>
     (await page(db, invoices, { where, sort }, limit, offset)).map((r) => r.id)
@@ -120,7 +129,7 @@ test('a sort orders the rows a keep keeps by any field either way, a number as a
   assert.deepEqual(await ids({ field: 'nothing', dir: 'asc' }), ['c', 'b', 'a'], 'a field no row holds leaves the collection\'s order')
 })
 
-test('a group orders the rows by its field\'s value, the given values first, a row with none last, before the sort and the page, and counts each group whole', async () => {
+test('a group orders the rows by its field\'s value, the given values first, a row with none last, before the sort and the page, and counts each group whole', core, async () => {
   const db = await as(hugo)
   const ids = async (keep: Keep, limit?: number, offset = 0) => (await page(db, invoices, keep, limit, offset)).map((r) => r.id)
   assert.deepEqual(await ids({ where: [], group: { field: 'state', values: ['overdue', 'unpaid'] } }), ['b', 'a', 'c'], 'the given values in their order, any other after them')
@@ -150,7 +159,7 @@ const tasks: Source = {
   fields: [],
 }
 
-test('a board reads its rows lane by lane, the first of each in the read\'s order, as many more of a lane as asked, and counts each lane whole', async () => {
+test('a board reads its rows lane by lane, the first of each in the read\'s order, as many more of a lane as asked, and counts each lane whole', core, async () => {
   const db = await as(hugo)
   const lanes = (by: string[], more = {}, keep: Keep = { where: [] }) => read(db, tasks, { keep, lanes: { by, limit: 2, more } })
   const ids = (r: { rows: { id: string }[] }) => r.rows.map((x) => x.id)
@@ -167,7 +176,7 @@ test('a board reads its rows lane by lane, the first of each in the read\'s orde
   assert.deepEqual(ids(await lanes(['owner', 'state'], { ana: { todo: 3 } })), ['t1', 't2', 't3', 't4', 't5', 't6', 't7'], 'more of one swimlane\'s lane alone')
 })
 
-test('the composer counts and gives each enumeration\'s values, the month the scope\'s', async () => {
+test('the composer counts and gives each enumeration\'s values, the month the scope\'s', core, async () => {
   const db = await as(hugo)
   assert.equal(await today(db), '2026-10-24', 'today is the verdict date')
   assert.deepEqual(
@@ -183,7 +192,7 @@ test('the composer counts and gives each enumeration\'s values, the month the sc
   )
 })
 
-test('under a lens the composer keeps the lensed circle\'s rows, and a select that names no circle reads whole', async () => {
+test('under a lens the composer keeps the lensed circle\'s rows, and a select that names no circle reads whole', core, async () => {
   const db = await as(hugo)
   const owned: Source = {
     rows: [
@@ -201,7 +210,7 @@ test('under a lens the composer keeps the lensed circle\'s rows, and a select th
   assert.equal((await read(db, owned, { counts: [{ where: [] }] })).whole, false, 'with no lens there is nothing to leave whole')
 })
 
-const collections = slices.flatMap((s) => Object.keys(s.collections ?? {}))
+const collections = slices.flatMap((s) => Object.keys(s.collections ?? {})).filter((c) => walk.collection(c))
 
 test('every collection reads in one statement, as a worker and as finance', async () => {
   for (const actor of [camille, julien]) {
@@ -267,13 +276,13 @@ test('a page joining the extensions it only shows to the rows it draws reads eve
       split++
     }
   }
-  assert.ok(split > 50, `${split} reads joining an extension to the drawn rows alone compared with the full join`)
+  assert.ok(!walk.whole || split > 50, `${split} reads joining an extension to the drawn rows alone compared with the full join`)
 })
 
 // read-pushdown: a group's own field is `named()`'s and `needing()`'s
 // exactly as a sort's, so a list's or a table's rows, grouped group by
 // group, must read exactly what the full join does too.
-test('a page grouped by a field reads a production list\'s or table\'s rows, and their groups\' counts, exactly as the full join', async () => {
+test('a page grouped by a field reads a production list\'s or table\'s rows, and their groups\' counts, exactly as the full join', takes('timesheets', 'accounts', 'payslips'), async () => {
   const db = await as(julien)
   let split = 0
   for (const name of ['timesheets', 'accounts', 'payslips']) {
@@ -297,7 +306,7 @@ test('a page grouped by a field reads a production list\'s or table\'s rows, and
 // read-pushdown: `lanes.by` needs exactly the extensions `needing()`
 // finds for it, as a sort's or a group's field does, so a board's lanes
 // must read exactly what the full join does too, lane by lane.
-test('a board reads its lanes, and their cells\' counts, exactly as the full join', async () => {
+test('a board reads its lanes, and their cells\' counts, exactly as the full join', takes('tasks', 'projects'), async () => {
   const db = await as(julien)
   let split = 0
   for (const [name, by] of [['tasks', ['status']], ['projects', ['circle', 'state']]] as [string, string[]][]) {
@@ -317,7 +326,7 @@ test('a board reads its lanes, and their cells\' counts, exactly as the full joi
 // read-pushdown: the pushed-down join reads exactly what the full join
 // does for any reader, a lens narrowing both the same way, and a reader
 // with narrower circles than finance's own.
-test('a lensed reader\'s and a narrower reader\'s pushed-down read still match the full join', async () => {
+test('a lensed reader\'s and a narrower reader\'s pushed-down read still match the full join', takes('timesheets', 'invoices', 'tasks'), async () => {
   const circle = (await su.query<{ id: string }>('SELECT id FROM circle.circle ORDER BY id LIMIT 1')).rows[0]?.id ?? null
   let split = 0
   for (const [actor, lens, names] of [
@@ -343,7 +352,7 @@ test('a lensed reader\'s and a narrower reader\'s pushed-down read still match t
   assert.ok(split > 0, `${split} reads compared for a lensed and a narrower reader`)
 })
 
-test('a tally or offers\' fast path still joins the one extension a where or a scope names; dropping it, which it never does, would break what the scope keeps', async () => {
+test('a tally or offers\' fast path still joins the one extension a where or a scope names; dropping it, which it never does, would break what the scope keeps', takes('timesheets'), async () => {
   const db = await as(julien)
   const name = 'timesheets'
   const need = (keys: string[]): Set<string> => {
@@ -372,7 +381,7 @@ test('a tally or offers\' fast path still joins the one extension a where or a s
   assert.deepEqual(await counts(db, sources.lean, [{ where: [] }]), await counts(db, sources.full, [{ where: [] }]), 'and so do its counts')
 })
 
-test('Related\'s jumps, the actual caller: a project\'s Timesheets jump, through project_id, matches the full, unpruned tally, lensed', async () => {
+test('Related\'s jumps, the actual caller: a project\'s Timesheets jump, through project_id, matches the full, unpruned tally, lensed', takes('projects', 'timesheets'), async () => {
   const db = await as(julien)
   const booked = (await su.query<{ project: string; circle: string }>('SELECT b.project, e.circle FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry LIMIT 1')).rows[0]
   assert.ok(booked?.project, 'Lanterne books at least one time entry to a project')
@@ -389,7 +398,7 @@ test('Related\'s jumps, the actual caller: a project\'s Timesheets jump, through
   assert.equal(jump?.count, full, 'jumps(), the real caller, counts exactly what the full, unpruned tally does')
 })
 
-test('offers, the actual caller: a scope on an extension field, including an empty value, matches the full, unpruned join', async () => {
+test('offers, the actual caller: a scope on an extension field, including an empty value, matches the full, unpruned join', takes('timesheets', 'projects'), async () => {
   const db = await as(julien)
   const booked = (await su.query<{ project: string; circle: string }>('SELECT b.project, e.circle FROM project_timesheet.booking b JOIN timesheet.entry e ON e.id = b.entry LIMIT 1')).rows[0]
   assert.ok(booked?.project, 'Lanterne books at least one time entry to a project')
@@ -410,7 +419,7 @@ test('offers, the actual caller: a scope on an extension field, including an emp
   assert.deepEqual(got, oracle.values, 'offers(), the real caller, reads exactly the values the full, unpruned join does, even for an empty-value scope')
 })
 
-test('needing() fails closed: a field the registry cannot place needs every extension, never none', async () => {
+test('needing() fails closed: a field the registry cannot place needs every extension, never none', core, async () => {
   const name = 'timesheets'
   const all = new Set(extending(name))
   assert.ok(all.size > 0, 'timesheets has at least one extension')
@@ -434,7 +443,7 @@ test('each badge, status and date column\'s key holds what the column shows, as 
       }
     }
   }
-  assert.ok(checked > 1000, `${checked} values checked`)
+  assert.ok(!walk.whole || checked > 1000, `${checked} values checked`)
 })
 
 test('every collection orders by each of its fields either way in SQL, money and numbers by their amount, dates by their day, a row with none last', async () => {
@@ -460,10 +469,10 @@ test('every collection orders by each of its fields either way in SQL, money and
       }
     }
   }
-  assert.ok(checked > 1000, `${checked} pairs checked`)
+  assert.ok(!walk.whole || checked > 1000, `${checked} pairs checked`)
 })
 
-test('every row carries when and by whom it was created and last updated, from the log, and a reader hidden a row is shown none of it', async () => {
+test('every row carries when and by whom it was created and last updated, from the log, and a reader hidden a row is shown none of it', takes('contacts'), async () => {
   // Camille adds a contact on the 24th and Julien updates it on the 25th.
   const on = async (date: string) => {
     await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} SET cella.clock = '${date}'`)
@@ -539,7 +548,7 @@ const wholeLog = `
   ) w
   ORDER BY a.id`
 
-test('cella.made gives each id the rows one read of the whole log gives it, for ids no entry, one entry and many entries name', async () => {
+test('cella.made gives each id the rows one read of the whole log gives it, for ids no entry, one entry and many entries name', core, async () => {
   const made = async (ids: (string | null)[]) => (await su.query('SELECT * FROM cella.made($1::text[]) ORDER BY id', [ids])).rows
   const whole = async (ids: (string | null)[]) => (await su.query(wholeLog, [ids])).rows
   // Every id a settled entry names, by how many entries name it.
@@ -578,7 +587,7 @@ test('cella.made gives each id the rows one read of the whole log gives it, for 
   assert.deepEqual(await made([]), [], 'no id, no row')
 })
 
-test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn, more in the address, the filter and the counts on the server', async () => {
+test('a page of fifty thousand time entries is read in SQL: a hundred rows drawn, more in the address, the filter and the counts on the server', takes('timesheets'), async () => {
   // Fifty thousand entries of Camille's in October, a day's quarter hours.
   await su.query(
     `INSERT INTO timesheet.entry (member, day, minutes, billable, note)

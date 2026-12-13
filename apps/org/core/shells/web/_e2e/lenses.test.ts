@@ -6,7 +6,9 @@
 // its own, and each collection whose rows spread over the circles shows
 // rows under more than one lens. Read as Camille, the manager, whose
 // mandates on the whole coop read every circle's records. Run by
-// `cella test e2e lenses`.
+// `cella test e2e lenses`. Under `cella test e2e --since` it reads only the
+// collections of the slices the diff reaches (`walk.ts`).
+// walks: collections
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,6 +18,7 @@ import pg from 'pg'
 import { parse } from 'smol-toml'
 import { page, values, type Source } from '@cella/org-db'
 import { slices, source } from '#lib/server/slices.ts'
+import * as walk from './walk.ts'
 
 // The client sides' views, with their components stubbed: what a view
 // declares is plain code, which runs here as in the browser.
@@ -41,7 +44,7 @@ const read = (file: string) => {
 }
 const listed = listing(read) as Record<string, { none?: string; every?: boolean; spread?: boolean; empty?: Record<string, Record<string, string>> }>
 const circles = ((read('circle').circle ?? []) as { id: string }[]).map((c) => c.id)
-const collections = slices.flatMap((s) => Object.keys(s.collections ?? {}))
+const collections = slices.flatMap((s) => Object.keys(s.collections ?? {})).filter((c) => walk.collection(c))
 
 const app = new pg.Client({ user: 'cella_app' })
 

@@ -12,8 +12,10 @@
 // Fields lists the cards' fields. On meetings, a calendar,
 // rows name its Date, Show (a month or a week) and Colour by, never Group by. Light and dark, `SHOTS` names where its
 // screenshots go. Nothing is written. Run by `cella test e2e view`;
-// Columns is driven by its keyboard too.
-// covers: all
+// Columns is driven by its keyboard too. Under `cella test e2e --since` it
+// checks only the collections of the slices the diff reaches, and tasks,
+// meetings and timesheets where it reaches them (`walk.ts`).
+// walks: collections
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,6 +23,7 @@ import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
+import * as walk from './walk.ts'
 
 const shots = process.env.SHOTS ?? '.data/shots/view'
 const rows = ['Group by', 'Order by', 'Fields']
@@ -81,7 +84,7 @@ eachBrowser((name, launch) => {
             hrefs.push(...(await nav.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))))
           }
           let seen = 0
-          for (const path of [...new Set(hrefs)].filter((h) => h !== '/')) {
+          for (const path of [...new Set(hrefs)].filter((h) => h !== '/' && walk.page(h))) {
             await visit(path)
             const view = panel(page)
             if (!(await view.count())) {
@@ -96,80 +99,86 @@ eachBrowser((name, launch) => {
             assert.deepEqual(await view.locator('.rows > .label, .fields > .label').allTextContents(), want, `${at}: ${path}'s View panel has the one shape`)
             assert.equal(await view.getByRole('group', { name: 'Layout' }).count(), 1, `${at}: ${path}'s layout is on top`)
           }
-          assert.ok(seen > 10, `${at}: the panel is checked on most collections, ${seen}`)
+          assert.ok(!walk.whole || seen > 10, `${at}: the panel is checked on most collections, ${seen}, walking ${walk.said}`)
         }
 
-        await visit('/tasks')
-        const view = panel(page)
-        // Columns, above Grouping: tasks open as a board by status in a
-        // swimlane for each project (project-task's look, 20 Nov).
-        assert.equal(await chosen(view.getByLabel('Columns')), 'status', `${at}: a board's columns are its enumeration`)
-        assert.equal(await chosen(view.getByLabel('Grouping')), 'project', `${at}: tasks open in a swimlane for each project`)
-        await page.screenshot({ path: `${shots}/tasks-${name}-${scheme}.png` })
-        // Order by names a field alone, never "Default", its direction
-        // before it, so every control ends on the panel's one right edge;
-        // pinning, renaming and deleting are a view chip's menu, never the
-        // panel's (`menu`). Filtering and Save are the filter bar's.
-        assert.doesNotMatch((await view.textContent()) ?? '', /Default/, `${at}: the panel never says Default`)
-        const edge = async (control: string) => {
-          const box = await view.getByRole('combobox', { name: control }).boundingBox()
-          return box ? box.x + box.width : NaN
+        if (walk.collection('tasks')) {
+          await visit('/tasks')
+          const view = panel(page)
+          // Columns, above Grouping: tasks open as a board by status in a
+          // swimlane for each project (project-task's look, 20 Nov).
+          assert.equal(await chosen(view.getByLabel('Columns')), 'status', `${at}: a board's columns are its enumeration`)
+          assert.equal(await chosen(view.getByLabel('Grouping')), 'project', `${at}: tasks open in a swimlane for each project`)
+          await page.screenshot({ path: `${shots}/tasks-${name}-${scheme}.png` })
+          // Order by names a field alone, never "Default", its direction
+          // before it, so every control ends on the panel's one right edge;
+          // pinning, renaming and deleting are a view chip's menu, never the
+          // panel's (`menu`). Filtering and Save are the filter bar's.
+          assert.doesNotMatch((await view.textContent()) ?? '', /Default/, `${at}: the panel never says Default`)
+          const edge = async (control: string) => {
+            const box = await view.getByRole('combobox', { name: control }).boundingBox()
+            return box ? box.x + box.width : NaN
+          }
+          const direction = await view.locator('.order .direction').boundingBox()
+          const ordering = await view.getByRole('combobox', { name: 'Order by' }).boundingBox()
+          assert.ok(direction && ordering && direction.x + direction.width <= ordering.x + 1, `${at}: the direction sits before Order by`)
+          assert.ok(direction && ordering && Math.abs(direction.y - ordering.y) < 8, `${at}: the direction and Order by share a row`)
+          for (const control of ['Grouping', 'Order by']) {
+            assert.ok(Math.abs((await edge(control)) - (await edge('Columns'))) < 1.5, `${at}: ${control} ends on Columns's right edge`)
+          }
+          assert.equal(await view.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${at}: no Save in the View panel, which the filter bar carries instead`)
+          assert.equal(await view.getByRole('button', { name: /pin|delete/i }).count(), 0, `${at}: no Pin and no Delete in the View panel, which a view's chip menu carries instead`)
+          assert.equal(await view.getByRole('textbox', { name: 'View name' }).count(), 0, `${at}: no name to edit in the View panel, which a chip renames in place`)
+          assert.equal(await view.getByRole('button', { name: 'Filter', exact: true }).count(), 0, `${at}: the View panel offers no Filter`)
+          assert.equal(await view.getByPlaceholder('Search').count(), 0, `${at}: the View panel has no search box`)
+          // Columns answers the keyboard: an arrow opens its list, past six
+          // lanes a search box over it, which takes the focus, else the
+          // option chosen does; either way that option wears its check.
+          // Escape closes it, choosing nothing, the focus staying on it.
+          const by = view.getByRole('combobox', { name: 'Columns' })
+          const list = page.locator(`[id="${await by.getAttribute('aria-controls')}"]`)
+          await by.focus()
+          await page.keyboard.press('ArrowDown')
+          await list.waitFor()
+          assert.equal(await expanded(page, by, 'true'), 'true', `${at}: an arrow opens Columns`)
+          const search = list.locator('input.search')
+          if (await search.count()) {
+            assert.ok(await search.evaluate((el) => el === document.activeElement), `${at}: with a search box, it takes the focus`)
+          } else {
+            const active = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.value ?? null)
+            assert.equal(await active(), 'status', `${at}: on the option chosen`)
+          }
+          assert.equal(await list.locator('[role=option][aria-selected=true]').filter({ has: page.locator('svg') }).count(), 1, `${at}: the chosen option wears its check`)
+
+          await page.screenshot({ path: `${shots}/tasks-group-by-${name}-${scheme}.png` })
+          await page.keyboard.press('Escape')
+          await list.waitFor({ state: 'hidden' })
+          assert.equal(await expanded(page, by, 'false'), 'false', `${at}: Escape closes it`)
+          assert.ok(await by.evaluate((el) => el === document.activeElement), `${at}: the focus stays on Group by`)
+          assert.equal(await chosen(by), 'status', `${at}: Escape chooses nothing`)
+
+          assert.ok((await view.getByRole('button', { name: /^Hide / }).count()) > 0, `${at}: Fields shows the cards' fields as chips`)
+          await view.getByRole('button', { name: 'Add', exact: true }).click()
+          const display = page.getByRole('dialog', { name: 'Add a field' })
+          await display.waitFor()
+          assert.ok((await display.getByRole('checkbox').count()) > 0, `${at}: its + lists the fields the cards leave out`)
+          await page.screenshot({ path: `${shots}/tasks-display-${name}-${scheme}.png` })
+          await page.keyboard.press('Escape')
         }
-        const direction = await view.locator('.order .direction').boundingBox()
-        const ordering = await view.getByRole('combobox', { name: 'Order by' }).boundingBox()
-        assert.ok(direction && ordering && direction.x + direction.width <= ordering.x + 1, `${at}: the direction sits before Order by`)
-        assert.ok(direction && ordering && Math.abs(direction.y - ordering.y) < 8, `${at}: the direction and Order by share a row`)
-        for (const control of ['Grouping', 'Order by']) {
-          assert.ok(Math.abs((await edge(control)) - (await edge('Columns'))) < 1.5, `${at}: ${control} ends on Columns's right edge`)
+
+        if (walk.collection('meetings')) {
+          await visit('/meetings')
+          assert.ok(await panel(page).getByLabel('Show').isVisible(), `${at}: a calendar names its date, its span and its colour`)
+          assert.equal(await panel(page).getByText('Group by').count(), 0, `${at}: a calendar groups nothing`)
+          await page.screenshot({ path: `${shots}/meetings-${name}-${scheme}.png` })
         }
-        assert.equal(await view.getByRole('button', { name: 'Save', exact: true }).count(), 0, `${at}: no Save in the View panel, which the filter bar carries instead`)
-        assert.equal(await view.getByRole('button', { name: /pin|delete/i }).count(), 0, `${at}: no Pin and no Delete in the View panel, which a view's chip menu carries instead`)
-        assert.equal(await view.getByRole('textbox', { name: 'View name' }).count(), 0, `${at}: no name to edit in the View panel, which a chip renames in place`)
-        assert.equal(await view.getByRole('button', { name: 'Filter', exact: true }).count(), 0, `${at}: the View panel offers no Filter`)
-        assert.equal(await view.getByPlaceholder('Search').count(), 0, `${at}: the View panel has no search box`)
-        // Columns answers the keyboard: an arrow opens its list, past six
-        // lanes a search box over it, which takes the focus, else the
-        // option chosen does; either way that option wears its check.
-        // Escape closes it, choosing nothing, the focus staying on it.
-        const by = view.getByRole('combobox', { name: 'Columns' })
-        const list = page.locator(`[id="${await by.getAttribute('aria-controls')}"]`)
-        await by.focus()
-        await page.keyboard.press('ArrowDown')
-        await list.waitFor()
-        assert.equal(await expanded(page, by, 'true'), 'true', `${at}: an arrow opens Columns`)
-        const search = list.locator('input.search')
-        if (await search.count()) {
-          assert.ok(await search.evaluate((el) => el === document.activeElement), `${at}: with a search box, it takes the focus`)
-        } else {
-          const active = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.value ?? null)
-          assert.equal(await active(), 'status', `${at}: on the option chosen`)
+
+        if (walk.collection('timesheets')) {
+          await visit('/timesheets')
+          await panel(page).getByRole('button', { name: 'Add', exact: true }).click()
+          await page.getByRole('dialog', { name: 'Add a field' }).waitFor()
+          await page.screenshot({ path: `${shots}/timesheets-display-${name}-${scheme}.png` })
         }
-        assert.equal(await list.locator('[role=option][aria-selected=true]').filter({ has: page.locator('svg') }).count(), 1, `${at}: the chosen option wears its check`)
-
-        await page.screenshot({ path: `${shots}/tasks-group-by-${name}-${scheme}.png` })
-        await page.keyboard.press('Escape')
-        await list.waitFor({ state: 'hidden' })
-        assert.equal(await expanded(page, by, 'false'), 'false', `${at}: Escape closes it`)
-        assert.ok(await by.evaluate((el) => el === document.activeElement), `${at}: the focus stays on Group by`)
-        assert.equal(await chosen(by), 'status', `${at}: Escape chooses nothing`)
-
-        assert.ok((await view.getByRole('button', { name: /^Hide / }).count()) > 0, `${at}: Fields shows the cards' fields as chips`)
-        await view.getByRole('button', { name: 'Add', exact: true }).click()
-        const display = page.getByRole('dialog', { name: 'Add a field' })
-        await display.waitFor()
-        assert.ok((await display.getByRole('checkbox').count()) > 0, `${at}: its + lists the fields the cards leave out`)
-        await page.screenshot({ path: `${shots}/tasks-display-${name}-${scheme}.png` })
-        await page.keyboard.press('Escape')
-
-        await visit('/meetings')
-        assert.ok(await panel(page).getByLabel('Show').isVisible(), `${at}: a calendar names its date, its span and its colour`)
-        assert.equal(await panel(page).getByText('Group by').count(), 0, `${at}: a calendar groups nothing`)
-        await page.screenshot({ path: `${shots}/meetings-${name}-${scheme}.png` })
-
-        await visit('/timesheets')
-        await panel(page).getByRole('button', { name: 'Add', exact: true }).click()
-        await page.getByRole('dialog', { name: 'Add a field' }).waitFor()
-        await page.screenshot({ path: `${shots}/timesheets-display-${name}-${scheme}.png` })
 
         assert.deepEqual(errors, [], `${at}: no page error`)
         await context.close()
@@ -182,7 +191,7 @@ eachBrowser((name, launch) => {
 })
 
 eachBrowser((name, launch) => {
-  test(`${name}: a view saved as a dashboard opens in its collection's own layout, its widgets dropped`, async () => {
+  test(`${name}: a view saved as a dashboard opens in its collection's own layout, its widgets dropped`, { skip: !walk.collection('timesheets') && 'the walk takes no timesheets' }, async () => {
     const { base, stop } = await serve()
     const browser = await launch()
     try {

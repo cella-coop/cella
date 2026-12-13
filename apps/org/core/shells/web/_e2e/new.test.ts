@@ -9,8 +9,10 @@
 // from it: the dialog closes and the task is among the rows. Sofia, who
 // holds no mandate to record a bill, is refused: the dialog stays open,
 // the guard's reason inside it and what she typed still there. Run by
-// `cella test e2e new`.
-// covers: all
+// `cella test e2e new`. Under `cella test e2e --since` it opens New only on
+// the collections of the slices the diff reaches, and creates and is
+// refused only where it reaches tasks or bills (`walk.ts`).
+// walks: collections
 
 import { after, before, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,6 +20,7 @@ import pg from 'pg'
 import type { Browser, BrowserContext, Locator, Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
+import * as walk from './walk.ts'
 
 const su = new pg.Client()
 const shell = new Shell(su)
@@ -81,7 +84,7 @@ async function collections(ctx: BrowserContext, base: string): Promise<string[]>
   await visit(page, base, '/settings/account')
   hrefs.push(...(await links()))
   await page.close()
-  return [...new Set(hrefs)].filter((h) => h !== '/' && !h.includes('?'))
+  return [...new Set(hrefs)].filter((h) => h !== '/' && !h.includes('?') && walk.page(h))
 }
 
 // New's dialog, open, and the forms it holds.
@@ -154,11 +157,12 @@ eachBrowser((name, launch) => {
         await browser.close()
         await dev.stop()
       }
-      t.diagnostic(`opened New on ${seen} collections`)
-      assert.ok(seen > 10, 'New is opened on most collections')
+      t.diagnostic(`opened New on ${seen} collections, walking ${walk.said}`)
+      assert.ok(!walk.whole || seen > 10, 'New is opened on most collections')
     })
 
-    it(`a create from New settles and closes it, the row among the rows; a refusal stays inside it with its reason and what was typed, in ${scheme}`, async () => {
+    const creates = walk.collection('tasks') || walk.collection('bills')
+    it(`a create from New settles and closes it, the row among the rows; a refusal stays inside it with its reason and what was typed, in ${scheme}`, { skip: !creates && 'the walk takes neither tasks nor bills' }, async () => {
       const browser = await launch()
       const dev = await serve()
       try {

@@ -3636,14 +3636,51 @@ file anywhere else fails `cella test`:
   seeded with Lanterne, through the handlers. A scenario reaches the
   slices whose packages it imports, itself or through the helpers beside
   it in `_e2e/`, and those a line `// covers: <slice> …` in its file
-  names; `// covers: all` reaches every slice, as `denial` reads every
-  slice's tables, and so does an import of the shell's source, whose
-  registry holds them all, while `// covers: core` names the core's
-  alone. A scenario that drives the shell, by a browser or through its
+  names; `// covers: all` reaches every slice, as `analytics` reconciles
+  the books across them, while `// covers: core` names the core's alone. An
+  import of the shell's source reaches what the scenario calls there:
+  the registry's `reacting`, the slices the scenario reaches and every
+  slice whose `on` hooks a command of theirs, or of those hooks' own
+  feats, as the installed slices declare them; `source`, `linking`,
+  `queried` and the import feat's `imported`, the slice owning the
+  collection, the slice, or the slice reading the kind its call names by
+  a literal; a type, none. A scenario that takes the registry's whole
+  list of slices, names one by a value no literal spells, or calls
+  anything else of the shell's source still reaches every slice, and
+  `cella test e2e --since` says which line made it so. A scenario that
+  walks the slices one at a time says so in a line `// walks: <what>`:
+  `collections`, each collection the slices own and each settings page
+  they serve, as `a11y` scans each page the sidebar mounts, or `slices`,
+  each slice, as `denial` reads each one's schema. It reaches each slice
+  its walk takes, the owners of the collections and the settings pages
+  or every slice of the tree, rather than all of them at once; taking
+  the registry's whole list of slices to walk them, a collection's reads
+  by its name (its columns, look and views, the extensions providing its
+  fields, its item's and its offers' calls), or naming a collection by a
+  value no literal spells where it walks the collections, or a slice or
+  a kind where it walks the slices, is its walk. Under `--since` it takes, of its walk, only the slices the diff
+  reaches, those sharing a feat with a slice it touches, their
+  collections and their settings pages, which the run hands it as
+  `CELLA_E2E_WALK` and `_e2e/walk.ts` reads; what belongs to no slice,
+  the core's pages and what a scenario reads of the tree as one whole, it
+  leaves out, since a diff touching the core reaches every slice. Its own
+  file, a helper it imports, or any file outside a slice's package that
+  the diff touches walks it whole, as a run without `--since` does, and
+  a scenario walked whole runs with no `CELLA_E2E_WALK` at all, the run
+  removing one the caller's shell exported, so no walk leaks in from
+  outside the run; the CLI's tests hand a scenario's command, under a
+  walk the caller exported, no walk, an empty walk and one naming a
+  slice, and hold that the first runs with none and each other with what
+  it was handed and no more. A
+  scenario that reads the tree as one whole, where no item belongs to
+  one slice, as `sidebar` reads the layout's order and `analytics`
+  reconciles the books across the slices, walks nothing and still
+  reaches every slice, and `reach.rs`'s test says why of each. A scenario that drives the shell, by a browser or through its
   server, names in its `covers` line the slices whose pages and calls it
-  drives, since its imports do not say; the feat check refuses a `covers`
-  line naming a slice the tree lacks, and a scenario driving the shell
-  with none. `cella test e2e --since <rev>` runs the scenarios the diff
+  drives, since its imports do not say, or walks them; the feat check
+  refuses a `covers` line naming a slice the tree lacks, a `walks` line
+  naming neither `collections` nor `slices`, and a scenario driving the
+  shell with neither. `cella test e2e --since <rev>` runs the scenarios the diff
   from where `<rev>` and the commit part reaches: one reaching a slice
   that shares a feat with a slice the diff touches, as a graft shares
   the feats it joins and a nested feat its parent, since a graft reacts

@@ -13,8 +13,12 @@
 // circles Julien's assigned tasks spread over, fewer than his whole, the
 // person's page's Tasks jump counts only that circle's, the same reads
 // permission a single count: never one the lens leaves him unable to
-// see. Nothing is written. Run by `cella test e2e related`.
+// see. Nothing is written. Under `cella test e2e --since` it opens only the
+// record pages of the collections of the slices the diff reaches, and
+// drives the browsers only where it reaches a slice it covers
+// (`walk.ts`). Run by `cella test e2e related`.
 // covers: core membership membership-task employment project project-task project-timesheet
+// walks: collections
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,6 +28,7 @@ import { page as read, type Condition, type Source } from '@cella/org-db'
 import { slices, source } from '#lib/server/slices.ts'
 import { eachBrowser, serve, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
+import * as walk from './walk.ts'
 
 const julien = 'julien@lanterne.example'
 const su = new pg.Client()
@@ -61,26 +66,35 @@ async function records() {
 
 test('every record page of Lanterne draws four tabs or fewer', async () => {
   await shell.start('2026-10-24')
-  const owned = slices.flatMap((s) => Object.entries(s.collections ?? {}).filter(([, c]) => c.item).map(([name]) => name))
-  const drawn = new Map<string, number>()
-  for (const name of owned) {
-    const first = (await rows(name))[0]
-    if (!first) {
-      continue
+  try {
+    const owned = slices.flatMap((s) => Object.entries(s.collections ?? {}).filter(([, c]) => c.item).map(([name]) => name)).filter((n) => walk.collection(n))
+    const drawn = new Map<string, number>()
+    for (const name of owned) {
+      const first = (await rows(name))[0]
+      if (!first) {
+        continue
+      }
+      const { status, text } = await shell.page(`/${name}/${encodeURIComponent(first.id)}`, julien)
+      assert.equal(status, 200, `${name}/${first.id} opens`)
+      const nav = text.match(/<nav class="tabs[^"]*"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? ''
+      const tabs = [...nav.matchAll(/<a\b/g)].length
+      assert.ok(tabs <= 4, `${name}/${first.id} draws ${tabs} tabs`)
+      drawn.set(name, tabs)
     }
-    const { status, text } = await shell.page(`/${name}/${encodeURIComponent(first.id)}`, julien)
-    assert.equal(status, 200, `${name}/${first.id} opens`)
-    const nav = text.match(/<nav class="tabs[^"]*"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? ''
-    const tabs = [...nav.matchAll(/<a\b/g)].length
-    assert.ok(tabs <= 4, `${name}/${first.id} draws ${tabs} tabs`)
-    drawn.set(name, tabs)
+    // People are the core's, walked whole alone.
+    if (walk.whole) {
+      assert.equal(drawn.get('people'), 4, 'a person\'s page draws its four')
+    }
+  } finally {
+    await shell.stop()
   }
-  assert.equal(drawn.get('people'), 4, 'a person\'s page draws its four')
-  await shell.stop()
 })
 
+// The slices the browsers drive, as the covers line names them.
+const driven = ['membership', 'membership-task', 'employment', 'project', 'project-task', 'project-timesheet'].some((s) => walk.slice(s))
+
 eachBrowser((browserName, launch) => {
-  test(`${browserName}: a person's four tabs open, and Related's jumps from a person, a circle and a project land filtered, light and dark`, async () => {
+  test(`${browserName}: a person's four tabs open, and Related's jumps from a person, a circle and a project land filtered, light and dark`, { skip: !driven && 'the walk takes no slice it covers' }, async () => {
     const { person, circle, project, most, own } = await records()
     const { base, stop } = await serve()
     const browser = await launch()

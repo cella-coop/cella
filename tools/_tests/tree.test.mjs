@@ -757,7 +757,7 @@ test('a plugin holds no commands, handlers or state', () => {
   assert.match(errors, new RegExp(`${at}/index\\.ts: keeps module-level mutable state`))
 })
 
-test('an e2e scenario covers slices the tree holds, and one driving the shell names them', () => {
+test('an e2e scenario covers slices the tree holds, and one driving the shell names them or walks them', () => {
   const e2e = 'apps/org/core/shells/web/_e2e'
   const errors = tree({
     grafts: { 'membership-motion': { at: org, by: 'membership', deps: ['motion', 'membership'] } },
@@ -771,12 +771,15 @@ test('an e2e scenario covers slices the tree holds, and one driving the shell na
       [`${e2e}/bad.test.ts`]: "// covers: motion payroll\n\nimport { a } from '@t/motion'\n",
       [`${e2e}/bare.test.ts`]: "import { open } from './browser.ts'\n",
       [`${e2e}/through.test.ts`]: "import { walk } from './walk.ts'\n",
+      [`${e2e}/walking.test.ts`]: "// walks: collections\n\nimport { open } from './browser.ts'\n",
+      [`${e2e}/strays.test.ts`]: "// walks: pages\n\nimport { open } from './browser.ts'\n",
     },
   })
   assert.deepEqual(errors.trim().split('\n').sort(), [
     `feat check: ${e2e}/bad.test.ts: covers payroll, a slice apps/org lacks`,
-    `feat check: ${e2e}/bare.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives`,
-    `feat check: ${e2e}/through.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives`,
+    `feat check: ${e2e}/bare.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives, nor a \`// walks:\` line`,
+    `feat check: ${e2e}/strays.test.ts: walks pages, neither \`collections\` nor \`slices\``,
+    `feat check: ${e2e}/through.test.ts: drives the shell and has no \`// covers: <slice> …\` line naming the slices whose pages it drives, nor a \`// walks:\` line`,
   ])
 })
 

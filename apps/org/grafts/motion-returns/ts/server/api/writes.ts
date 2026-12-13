@@ -1,0 +1,8 @@
+import type { Deps } from '@cella/org-db'
+import * as terms from '../handlers/terms.ts'
+import { postgres } from '../drivers/pg/terms.ts'
+
+// The graft's reaction, its handler bound to the Terms port's pg driver,
+// so the shell and a test call it by name and never see the port
+// (architecture.md, "Ports and drivers").
+export const adopted = (request: unknown, deps: Deps) => terms.adopted(request, deps, postgres)

@@ -29,7 +29,7 @@ FROM membership_motion.action a
 JOIN motion.motion d ON d.id = a.motion
 WHERE a.kind = 'admit';
 
--- Each guard's WHENs are membership-motion's rules, ts/src/models/rules.ts,
+-- Each guard's WHENs are membership-motion's rules, ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
 -- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal. A
 -- write citing a motion that has not carried is the motion feat's to

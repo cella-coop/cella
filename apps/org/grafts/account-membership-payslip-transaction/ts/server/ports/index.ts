@@ -1,0 +1,29 @@
+import type { Db } from '@cella/org-db'
+
+// What a subscription a member spreads owes, as the plan reads it: each
+// instalment in minor units, as Postgres returns it, null where nothing
+// is owed; the subscription's currency, the coop's base where there is
+// none; and the circle of the capital account it pays into, null where
+// the member has no subscription.
+export interface Owed {
+  each: string | null
+  currency: string
+  circle: string | null
+}
+
+// What account-membership-payslip-transaction's handler needs of storage,
+// said by what the graft does and never by how a system does it
+// (architecture.md, "Ports and drivers"). Its pg driver,
+// `drivers/pg/plans.ts`, implements it.
+export interface Plans {
+  // What the member owes on their subscription, divided by the
+  // instalments and rounded up to the cent.
+  owed(member: string, instalments: number): Promise<Owed>
+  // Makes or replaces the member's plan from the verdict date on,
+  // counting the instalments their pay withheld before it.
+  spread(member: string, instalments: number, each: number, currency: string): Promise<void>
+}
+
+// Opens the port on the transaction a write hands its state, so its
+// statements run inside the notary's transaction.
+export type Open = (tx: Db) => Plans

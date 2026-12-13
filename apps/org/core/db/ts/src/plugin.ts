@@ -67,12 +67,14 @@ export const DEEPEST = 3
 
 // Wires the plugins the shell lists beside its slices, refusing, as the
 // shell loads, a plugin not named by two feats the slices mount, two of
-// one name, and an effect hooking an op its host does not declare public.
+// one name, an effect hooking an op its host does not declare public, and
+// a cycle among the plugins' subscriptions.
 export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
   const feats = new Set(slices.map((s) => s.name.split('/')[0]))
   const published = (feat: string) => new Set(slices.filter((s) => s.name.split('/')[0] === feat).flatMap((s) => s.public ?? []))
   const hooks = new Map<Permission, Hook[]>()
   const owners = new Map<Hook, { owner: string; writes: ReadonlySet<Action> }>()
+  const names = new Map<Hook, string>()
   const named = new Set<string>()
   for (const p of plugins) {
     const [owner, host, ...rest] = p.name.split('-')
@@ -92,15 +94,59 @@ export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
     const writes = publishedBy(slices, owner)
     for (const h of p.effects) {
       owners.set(h, { owner, writes })
+      names.set(h, p.name)
       if (!open.has(h.event)) {
         throw new Error(`${p.name} hooks ${h.event}, which ${host} does not declare public; a plugin hooks only its host's public domain events`)
       }
       hooks.set(h.event, [...(hooks.get(h.event) ?? []), h])
     }
   }
+  refuseCycles(hooks, owners, names)
   return {
     hooks: (op) => hooks.get(op) ?? [],
     writes: (hook) => owners.get(hook) ?? { owner: '', writes: new Set() },
+  }
+}
+
+// Refuses a cycle among the plugins' subscriptions: an effect calls only
+// its owner's published writes, so it leads to the effects hooking the
+// ops of those writes, and a path of them back to where it began is
+// refused, naming each plugin, the event it hooks and the write it calls.
+// The depth of three causes still holds what no plugin declares, the
+// effects a write settles in its own transaction.
+function refuseCycles(
+  hooks: ReadonlyMap<Permission, Hook[]>,
+  owners: ReadonlyMap<Hook, { writes: ReadonlySet<Action> }>,
+  names: ReadonlyMap<Hook, string>,
+): void {
+  const clear = new Set<Hook>()
+  const path: { hook: Hook; calls: Permission }[] = []
+  const visit = (hook: Hook): void => {
+    const at = path.findIndex((p) => p.hook === hook)
+    if (at >= 0) {
+      const ring = path.slice(at)
+      const [first, ...rest] = ring
+      const said = [
+        `${names.get(first.hook)} hooks ${first.hook.event} and calls ${first.calls}`,
+        ...rest.map((p) => `which ${names.get(p.hook)} hooks and calls ${p.calls}`),
+        `which ${names.get(first.hook)} hooks`,
+      ]
+      throw new Error(`the plugins' subscriptions form a cycle: ${said.join(', ')}; no plugin's effects may lead back to it`)
+    }
+    if (clear.has(hook)) {
+      return
+    }
+    for (const write of owners.get(hook)?.writes ?? []) {
+      for (const next of hooks.get(write.op) ?? []) {
+        path.push({ hook, calls: write.op })
+        visit(next)
+        path.pop()
+      }
+    }
+    clear.add(hook)
+  }
+  for (const hook of owners.keys()) {
+    visit(hook)
   }
 }
 

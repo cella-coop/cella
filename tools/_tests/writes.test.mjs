@@ -11,13 +11,13 @@ import { join } from 'node:path'
 import { checkSql } from '../sql-check.mjs'
 import { refuse, scanTs } from '../writes.mjs'
 
-// A throwaway tree with three feats and the SQL files given for each
-// owner, a graft by its hyphenated name; each file is `NNN.sql`. Answers
-// the check's errors and what it found.
-async function check(sql) {
+// A throwaway tree with three feats, or those given, and the SQL files
+// given for each owner, a graft by its hyphenated name; each file is
+// `NNN.sql`. Answers the check's errors and what it found.
+async function check(sql, feats = ['motion', 'invoice', 'member']) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-'))
   try {
-    for (const feat of ['motion', 'invoice', 'member']) {
+    for (const feat of feats) {
       mkdirSync(join(repo, 'apps/org/feats', feat, 'core/sql'), { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
     }
@@ -28,7 +28,8 @@ async function check(sql) {
       files.forEach((text, i) => writeFileSync(join(repo, dir, `00${i + 1}.sql`), text))
     }
     const found = { powers: [], guards: [], cites: [], personal: [], impersonal: [], columns: [], foreign: [] }
-    const known = new Set(['cella', 'motion', 'invoice', 'member', 'invoice_member', 'member_motion'])
+    const grafts = Object.keys(sql).filter((owner) => owner.includes('-')).map((owner) => owner.replaceAll('-', '_'))
+    const known = new Set(['cella', ...feats, 'invoice_member', 'member_motion', ...grafts])
     const errors = await checkSql(repo, ['apps/org'], known, found)
     return { errors, found }
   } finally {
@@ -249,6 +250,57 @@ INSERT INTO invoice.line (invoice, cents) VALUES (NULL, 100);`],
     'apps/org/grafts/invoice-member/sql/001.sql: invoice-member 001.sql writes invoice.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
   ])
   assert.deepEqual(refuse([]), [])
+})
+
+// Only transaction writes journal lines: writes stay home refuses another
+// slice's write of its tables with no rule of its own, and a graft that
+// posts calls transaction's published write instead.
+const journal = `CREATE TABLE transaction.entry (id uuid PRIMARY KEY);
+CREATE TABLE transaction.line (entry uuid, account text, cents bigint);
+CREATE TABLE transaction.journal (n bigint);
+CREATE TABLE transaction.line_check (fn regprocedure, owner text);
+CREATE FUNCTION transaction.register_line_check(fn regprocedure, owner text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO transaction.line_check (fn, owner) VALUES (register_line_check.fn, register_line_check.owner);
+$$;
+INSERT INTO transaction.journal (n) VALUES (0);`
+
+test('only transaction writes journal lines: a graft\'s SQL writing or triggering on its tables is refused, a registered line check not', async () => {
+  const { errors, found } = await check({
+    transaction: [journal],
+    'account-transaction': [`SELECT transaction.register_line_check('account_transaction.posts(transaction.line)', 'account-transaction');`],
+    'invoice-transaction': [`CREATE TABLE invoice_transaction.posting (entry uuid, invoice uuid);
+INSERT INTO transaction.line (entry, account, cents) VALUES (NULL, '411', 100);
+CREATE FUNCTION invoice_transaction.corrects(id uuid) RETURNS void LANGUAGE sql AS $$
+  UPDATE transaction.entry SET id = corrects.id WHERE id = corrects.id;
+$$;
+CREATE TRIGGER counts AFTER INSERT ON transaction.journal FOR EACH ROW EXECUTE FUNCTION invoice_transaction.counts();`],
+  }, ['transaction', 'account', 'invoice'])
+  assert.deepEqual(errors, [])
+  const owns = 'a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write'
+  assert.deepEqual(refuse(found.foreign), [
+    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction 001.sql writes transaction.line, ${owns}`,
+    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction invoice_transaction.corrects() writes transaction.entry, ${owns}`,
+    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction trigger counts on transaction.journal, ${owns}`,
+  ])
+})
+
+test('only transaction writes journal lines: a graft\'s TypeScript inserting a line is refused, its call of record not', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
+  try {
+    const dir = 'apps/org/grafts/bill-transaction/ts'
+    mkdirSync(join(repo, dir, 'src/handlers'), { recursive: true })
+    writeFileSync(join(repo, dir, 'src/handlers/post.ts'), [
+      "import { record } from '@cella/org-transaction/api'",
+      'const { entry } = await record(tx, posting)',
+      'await tx.query(`INSERT INTO bill_transaction.posting (entry, bill) VALUES ($1, $2)`, [entry, bill])',
+      'await tx.query(`INSERT INTO transaction.line (entry, account, cents) VALUES ($1, $2, $3)`, [entry, account, cents])',
+    ].join('\n'))
+    assert.deepEqual(refuse(await scanTs(repo, dir, 'bill-transaction', 'bill_transaction')), [
+      'apps/org/grafts/bill-transaction/ts/src/handlers/post.ts: bill-transaction src/handlers/post.ts writes transaction.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
+    ])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })
 
 test('a graft registers with the motion feat through its register functions, and an insert into the register is a foreign write', async () => {

@@ -1,9 +1,10 @@
 // The plugins' server sides: wired as the shell loads, refused where one
-// ties a feat no slice mounts, is named twice, or hooks an event its host
-// does not declare public; and run once the write they hook has committed,
-// each call a write of its own, signed by the acting person with its
-// request naming the entry it follows, three causes deep at most. Run by
-// `cella test slice db`.
+// ties a feat no slice mounts, is named twice, hooks an event its host
+// does not declare public, or closes a cycle among the plugins'
+// subscriptions; and run once the write they hook has committed, each
+// call a write of its own, signed by the acting person with its request
+// naming the entry it follows, three causes deep at most. Run by `cella
+// test slice db`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -41,6 +42,29 @@ test('a plugin tying a feat no slice mounts, misnamed, named twice, or hooking a
     () => wire(slices, [{ name: 'meeting-task', effects: [on(agreed, async () => {})] }]),
     /meeting-task hooks meeting:item:agree, which task does not declare public/,
   )
+})
+
+test("a cycle among plugins' subscriptions is refused as the shell loads, naming each plugin, the event it hooks and the write it calls", () => {
+  const issued: Permission = 'invoice:invoice:issue'
+  const issue = action(issued, () => ({}), (request, d) => write(d, { op: issued, request, state: async () => null, payload: () => ({}) }))
+  const three: Slice[] = [...slices, { name: 'invoice', public: [issued], collections: { invoice: { actions: { issue } } } }]
+  // task's effect on an agreement calls task's create, which meeting's effect hooks and answers with an agreement.
+  assert.throws(
+    () => wire(three, [{ name: 'task-meeting', effects: [on(agreed, async () => {})] }, { name: 'meeting-task', effects: [on(created, async () => {})] }]),
+    /the plugins' subscriptions form a cycle: task-meeting hooks meeting:item:agree and calls task:task:create, which meeting-task hooks and calls meeting:item:agree, which task-meeting hooks; no plugin's effects may lead back to it/,
+  )
+  const ring = [
+    { name: 'task-meeting', effects: [on(agreed, async () => {})] },
+    { name: 'invoice-task', effects: [on(created, async () => {})] },
+    { name: 'meeting-invoice', effects: [on(issued, async () => {})] },
+  ]
+  assert.throws(
+    () => wire(three, ring),
+    /task-meeting hooks meeting:item:agree and calls task:task:create, which invoice-task hooks and calls invoice:invoice:issue, which meeting-invoice hooks and calls meeting:item:agree, which task-meeting hooks/,
+  )
+  // The same plugins short of the one closing the ring are a chain, and wired.
+  const chain = wire(three, ring.slice(0, 2))
+  assert.equal(chain.hooks(created).length, 1)
 })
 
 // A connection that settles every write as the next entry, from 10, and

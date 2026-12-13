@@ -95,7 +95,9 @@ Only a slice's own commands write its data, each through the notary.**
   test, but those `tools/guards.mjs` lists pending, a list that only
   shrinks; a rule or guard marked `sqlOnly` or `tsOnly` is listed
   ([conformance](_corpus/doc/architecture.md#conformance)).
-- *proposed* (`writes`): only `transaction` writes journal lines.
+- *enforced* (`writes`, `sql-check`): **only `transaction` writes
+  journal lines.** Writes stay home refuses any other slice's write of
+  its tables; a slice posts by calling transaction's published write.
 - *proposed* (the registry; the notary): every agent has an operator, a
   person, a role or a circle; a human-only command refuses an agent,
   with a reason; a support mandate is time-limited and revocable
@@ -250,6 +252,11 @@ feats.**
   of its owner's published writes, a write of its own naming the entry
   it follows ([how a plugin
   acts](_corpus/doc/architecture.md#how-a-plugin-acts)).
+- *enforced* (the shell's registry as it loads): **No cycle among
+  plugins' subscriptions.** Effects whose owners' published writes
+  other plugins hook, and so on back to the first, are refused, naming
+  each plugin, event and write on the cycle ([when a plugin
+  acts](_corpus/doc/architecture.md#when-a-plugin-acts)).
 - *enforced* (`feat-check`): **No graft only links a record to a
   file.** A record's files are its attachments, core's blob's, attached
   by blob's own command ([attachments](_corpus/doc/architecture.md#attachments)).

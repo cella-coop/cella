@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 # Architecture
@@ -237,7 +237,14 @@ Only a slice's own commands write its data, each through the notary.**
   Linked from too ([references](#references)).
 - *proposed* (the notary): a support mandate is time-limited and
   revocable.
-- *proposed* (`writes`): only `transaction` writes journal lines.
+- *enforced* (`writes`, `sql-check`): only `transaction` writes journal
+  lines. Writes stay home refuses every other slice's insert, update,
+  delete or trigger on `transaction.entry`, `transaction.line` or
+  `transaction.journal`, in its SQL and in its TypeScript; a slice that
+  posts to the books calls transaction's published write, `record`, as
+  `bill-transaction` and `invoice-transaction` do, and registers a line
+  check by `transaction.register_line_check`
+  ([writes stay home](#writes-stay-home), [posting](#posting)).
 - *convention*: something enters core only if every feat needs it, it
   is infrastructure rather than a domain, or it is a generic socket
   every record gets. Anything else stays a feat.
@@ -286,8 +293,11 @@ feats.**
 - *enforced* (`feat-check`, the shell's registry): plugins are named
   owner-host, two distinct feats, sharing no graft's name; grafts are
   named by their feats in alphabetical order.
-- *proposed* (the registry): the registry refuses a cycle among
-  plugins' subscriptions.
+- *enforced* (the shell's registry as it loads, `plugin.test.ts`): the
+  registry refuses a cycle among plugins' subscriptions, effects whose
+  owners' published writes other plugins hook, and so on back to the
+  first, naming each plugin, the event it hooks and the write it calls
+  ([when a plugin acts](#when-a-plugin-acts)).
 - *enforced* (the shell's registry, `plugin.test.ts`): an effect's call
   more than three causes from the person's write fails, saying so, and
   writes nothing.
@@ -1253,7 +1263,7 @@ in its slice's `public`; only those can be hooked.
 | As whom | The acting person, with their powers. A plugin gains no authority of its own. An effect's calls take turns, however it makes them, since the person's device signs one write at a time. |
 | Refused or failed | What the effects did is the host's outcome's `after`, which the outcome a page shows lists beneath it, each with its reason; an effect that throws is a failed outcome under its hook's event. Neither is retried. |
 | Replay | Effects never run again. The effect's write is its own log entry, and folds like any other. |
-| Loops | What an effect's own write settles is hooked in turn, its effects' among them where the write was then refused, three causes deep at most: a call past that fails, saying so, and writes nothing. Refusing a cycle among plugins' subscriptions at build is *proposed*. |
+| Loops | What an effect's own write settles is hooked in turn, its effects' among them where the write was then refused, three causes deep at most: a call past that fails, saying so, and writes nothing. A cycle among plugins' subscriptions is refused as the shell loads: an effect calls only its owner's published writes, so each effect leads to those hooking the ops of its owner's writes, and a path of them back to where it began is refused, naming each plugin, the event it hooks and the write it calls. The depth of three causes stays for what no plugin declares, the effects a write settles in its own transaction. |
 
 Effects are eventually consistent. A pair that needs both writes in one
 transaction is a graft.

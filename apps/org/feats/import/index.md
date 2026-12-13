@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -94,18 +94,18 @@ authority. A body's save stays the body's: it locks and saves, and
 evolves nothing.
 
 The handlers, `record` and the body's save, reach the database only
-through one port, `Runs` (`core/ts/server/ports/`, [ports and
+through one port, `Runs` (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `claim` reserves a run's number and
 names its circle, with the verdict date, `append` inserts the run
 evolve made, and `lock` and `save` a run's body. Its pg driver,
-`core/ts/server/drivers/pg/runs.ts`, holds their SQL; the api binds
-the handlers to it (`core/ts/server/api/writes.ts`), so the shell, the
+`server/drivers/pg/runs.ts`, holds their SQL; the api binds
+the handlers to it (`server/api/writes.ts`), so the shell, the
 root's import and every write a test calls take no port.
 
 ## Body
 
-An import run keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `import:body:save` (`sql/003-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`import.legible`), and `based` refuses one that did not merge the body it replaces.
+An import run keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `import:body:save` (`server/drivers/pg/003-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`import.legible`), and `based` refuses one that did not merge the body it replaces.
 
 ## Guards
 
@@ -114,20 +114,20 @@ An import run keeps a body, its free-form discussion, a Loro snapshot of core bo
 - The table checks that the counts add up to the lines.
 
 The conditions of `import.records` are import's rules, declared once as
-data in `core/ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the run is there, the write recorded it, by its actor on its
 day, and it is the run the write names. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard import registers,
+`server/drivers/pg/rules.ts`, lists each guard import registers,
 `import.records` with the columns its rules read and its body's three
-`sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+`sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance import`) holds the guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
 
 ## Schema
 
-`import` (`core/sql/`): `import.run`, numbered from `import.number`. The
+`import` (`server/drivers/pg/`): `import.run`, numbered from `import.number`. The
 app role may select and insert; the guards role may select.
 
 Every record names its owning circle, `circle`, a foreign key into
@@ -137,13 +137,13 @@ assembly's, unless the write that makes it names another.
 
 ## Folds
 
-A record folds by `core/sql/002-folds.sql`
+A record folds by `server/drivers/pg/002-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1:
 the run under the id its entry names, of its kind and its file's name,
 by the entry's actor on its day, with its counts and each of its lines
 as the entry keeps them; the table checks the counts add up, as it did.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the runs from
+Its evolve (`shared/models/evolve.ts`) makes the runs from
 their domain events as this fold does: a run recorded under the id its
 entry names, of its kind and its file's name, by the entry's actor on
 its day, with its counts and its lines as the entry keeps them. A run
@@ -159,14 +159,14 @@ carried, their lines carried as their text, and every e2e scenario
 folded holds it equal to `import.run`, row for row, its lines at every
 depth ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice import`) folds a
+`_tests/evolve.test.ts` (`cella test slice import`) folds a
 fixture log by this fold and replays it by evolve, and finds the same
-rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+rows; `_tests/against.test.ts` holds that the comparison names
 a row the replay misses, one it holds alone and a changed column.
 
 ## Tests
 
-`core/ts/_tests/run.test.ts` (`cella test slice import`): a run recorded
+`_tests/run.test.ts` (`cella test slice import`): a run recorded
 as its importer on the day, its lines counted, and the run evolve makes
 from its entry, from none; the counts must add up, and
 the guard refuses a run the write does not name. `folds.test.ts`: a run
@@ -194,20 +194,20 @@ whether any line was; never a literal in a block's markup.
 ## Code
 
 Import is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the run, its lines and their tones, the kinds of file, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Runs`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, by load, decide, evolve and append, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |
 | `client/api/views/` | app | the `imports` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -216,4 +216,4 @@ file of each kind.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `import.runs` to the analytics shell: each run, its kind and day, and how many of its records settled and were refused. It is scoped by `circle`, the circle that owns the run. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

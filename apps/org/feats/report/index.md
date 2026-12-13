@@ -147,7 +147,7 @@ report is saved, and saved again under its id by its owner.
 
 ## Body
 
-A report keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `report:body:save-body` (`sql/003-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`report.legible`), and `based` refuses one that did not merge the body it replaces.
+A report keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `report:body:save-body` (`server/drivers/pg/003-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`report.legible`), and `based` refuses one that did not merge the body it replaces.
 
 ## Guards
 
@@ -157,29 +157,29 @@ definition reading at least one view; a built-in report or another
 member's is never saved over.
 
 Its conditions are report's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the report is none the feat draws, it is there, it is the
 actor's, the write saved it, and its definition reads a view: from an
 object, and no empty one. That last compares JSON as `jsonb`, which
 the builder has no term for, one JSON having many texts: it is
 `sqlOnly`, its `WHEN` SQL's. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard report
+driver, `server/drivers/pg/rules.ts`, lists each guard report
 registers, `report.saves` with the columns its rules read and its
-body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella
+body's three `sqlOnly`, and `_tests/conformance.test.ts` (`cella
 test conformance report`) holds the guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
 
 ## Folds
 
-A save folds by `report.fold_save` (`sql/002-folds.sql`,
+A save folds by `report.fold_save` (`server/drivers/pg/002-folds.sql`,
 [folds](../../../../_corpus/doc/architecture.md#folds)): the actor's report as its entry
 keeps it, its title, caption and definition, saved on the entry's day,
 or saved again over their own; another's keeps its row, as it did when
 the guard refused the write.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the members' own
+Its evolve (`shared/models/evolve.ts`) makes the members' own
 reports from their domain events as this fold does: a report saved under
 the id its entry names, its title, caption and definition as the entry
 keeps them, by the entry's actor on its day; saved again over their own,
@@ -199,9 +199,9 @@ and every e2e scenario folded holds it equal to `report.report`, row for
 row, a definition compared as JSON whose keys' order is jsonb's, which
 the fold keeps it in ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice report`) folds a
+`_tests/evolve.test.ts` (`cella test slice report`) folds a
 fixture log by this fold and replays it by evolve, and finds the same
-rows; `core/ts/_tests/against.test.ts` holds that the comparison names a
+rows; `_tests/against.test.ts` holds that the comparison names a
 row the replay misses, one it holds alone and a changed column.
 
 ## Handlers
@@ -210,7 +210,7 @@ row the replay misses, one it holds alone and a changed column.
 catalog first, so a report the port would refuse is refused with its
 reasons and never saved, then saves the actor's report.
 
-The save (`core/ts/server/handlers/save.ts`) loads, decides, evolves and
+The save (`server/handlers/save.ts`) loads, decides, evolves and
 appends, as expense's claim does
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
 reads the report the command names, whether the feat draws one under
@@ -218,12 +218,12 @@ that id, who writes and the write's verdict date. A report has no
 status, so its version is its every column but its body as it was
 loaded, or that there is none. Decide reads the command as the domain
 event its entry will be, by the actor on the verdict date, evolves the
-report it names by report's evolve (`core/ts/shared/models/evolve.ts`):
+report it names by report's evolve (`shared/models/evolve.ts`):
 a save from none, or saved again over the actor's own, another's left as
 it was. It judges what evolve leaves: a report under an id that is not
 lower-case letters, digits and hyphens, or with an empty title, breaks
 what `report.report` holds and is refused in words that say how to fix
-it; then report's rules (`core/ts/shared/models/rules.ts`), so a report
+it; then report's rules (`shared/models/rules.ts`), so a report
 the feat draws itself or another member's is refused before anything is
 written, in the rule's reason and fix. Its last rule, that what a
 definition reads from is no empty object, is SQL's alone, and the guard
@@ -234,22 +234,22 @@ and day, only where it is still at the version it was loaded at, so a
 save racing another changes no row and is refused. Its circle is the
 row's as the append leaves it, the assembly's for a report made new.
 The guard still judges the write as the notary settles it, the
-authority. A body's save (`core/ts/server/handlers/body.ts`) stays the
+authority. A body's save (`server/handlers/body.ts`) stays the
 body's.
 
 The handlers reach the database only through one port, `Reports`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load a report as evolve holds it,
 with its version, its circle, who writes and the verdict date, to append
-the report evolve left, and to lock and save its body. Its pg driver, `core/ts/server/drivers/pg/reports.ts`, holds
+the report evolve left, and to lock and save its body. Its pg driver, `server/drivers/pg/reports.ts`, holds
 their SQL; the api binds each handler to it
-(`core/ts/server/api/writes.ts`), `save` handed the analytics port as
+(`server/api/writes.ts`), `save` handed the analytics port as
 before, so the shell and every write a test calls take no port.
 
 ## Schema
 
-`report` (`sql/`):
+`report` (`server/drivers/pg/`):
 
 - `report.drawn`: the four reports the feat draws itself, a registry its
   migration fills.
@@ -270,7 +270,7 @@ and names none; `report.listed` lists them with the members' own.
 
 ## Tests
 
-`core/ts/_tests/report.test.ts` (`cella test slice report`): the built-in
+`_tests/report.test.ts` (`cella test slice report`): the built-in
 reports are there; a custom report saves under the actor, and saves again
 over their own; another's, a built-in one and one reading no view are
 refused. The save's handler writes the report evolve makes, which its
@@ -306,29 +306,29 @@ Notes, its body. The New form saves a custom report from its title and its defin
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
-Its tones are its own: `kindTone` in `core/ts/shared/models/report.ts`, a custom
+Its tones are its own: `kindTone` in `shared/models/report.ts`, a custom
 report's; `watchTone`, `marginTone` and `watchedTone` in
-`core/ts/shared/models/margin.ts`, a project's watch; never a literal in a block's
+`shared/models/margin.ts`, a project's watch; never a literal in a block's
 markup.
 
 ## Code
 
 Report is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its domain events and their evolve, its body's save, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Reports`, what its handlers need of storage |
 | `server/handlers/` | handlers | `save` and `saving`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/drivers/analytics/` | drivers | what it draws through the analytics port: its statements, margins, federation figures and custom reports |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Save`, its New form, and `Statement`, `Margins`, `Federation` and `Custom`, its panels |
 | `client/api/views/` | app | the `reports` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -342,5 +342,5 @@ invoiced less 172 hours at 23,64 €.
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts),
-`core/sql/analytics.sql`, publishes the thresholds as `report.thresholds`,
-which the margins read. It is scoped by `circle`, the circle that owns the threshold. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+`server/drivers/pg/analytics.sql`, publishes the thresholds as `report.thresholds`,
+which the margins read. It is scoped by `circle`, the circle that owns the threshold. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

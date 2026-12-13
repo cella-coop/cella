@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -76,16 +76,16 @@ started on the verdict date. A body's save and a comment stay writes of
 their own.
 
 The handlers reach the database only through two ports
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 each opened on the write's transaction: `Projects`, to claim a new
 project's id, load a project as evolve holds it, append what evolve
 left, and lock and save its body; and `Threads`, to post a comment with its
 mentions, resolve or reopen a root, read a comment's project and
 circle, and turn a reaction on or off. Their pg driver,
-`core/ts/server/drivers/pg/projects.ts` and
-`core/ts/server/drivers/pg/threads.ts`, holds their SQL; the api binds
-each handler to it (`core/ts/server/api/writes.ts`), so the shell, the
+`server/drivers/pg/projects.ts` and
+`server/drivers/pg/threads.ts`, holds their SQL; the api binds
+each handler to it (`server/api/writes.ts`), so the shell, the
 importer and every write a test calls take no port.
 
 ## Public
@@ -120,16 +120,16 @@ so it only expands (`cella check public`): `project:project:budget`.
   body is frozen with the rest.
 
 Each guard's conditions are project's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order its guards try them; that a mention names someone the coop
 knows, that a comment's mentions are those its payload names, that its
 circle has reactions on and that a reaction is on or off as its payload
 names read several records and are `sqlOnly`. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard project
+`server/drivers/pg/rules.ts`, lists each guard project
 registers, its four with the columns their rules read and its body's
 two `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance project`)
+`_tests/conformance.test.ts` (`cella test conformance project`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
@@ -143,7 +143,7 @@ watched, the `report` feat's project margins. Quotes and invoicing by milestone 
 
 ## Schema
 
-`project` (`core/sql/`): `project.project`, `project.milestone` and
+`project` (`server/drivers/pg/`): `project.project`, `project.milestone` and
 `project.progress`, each project's milestones, how many are complete and
 the next open one. The app role may select, insert and update; the guards
 role may select. It reads as its reader.
@@ -163,7 +163,7 @@ projects alone ([who may act](../../core/grafts/circle-person/index.md#who-may-a
 
 ## Folds
 
-Each action folds by `core/sql/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a project under the id its entry names, in its circle, with the title,
 summary and due day it was started with and the day it started, which
 its entry carries; a milestone under the number its entry names, with
@@ -172,12 +172,12 @@ circle as it did; a completion on the day its entry names, keeping the
 first; a budget set to the amount its entry names; and an archive on
 the day its entry names, archiving twice changing nothing. A body's
 save, a comment, its resolving and a reaction fold by
-`core/sql/005-body.sql` and `core/sql/006-comments.sql`: the body set to
+`server/drivers/pg/005-body.sql` and `server/drivers/pg/006-comments.sql`: the body set to
 the snapshot its entry carries; the comment under its receipt, with its
 mentions, a reply reopening its root; the root resolved on its day or
 reopened; the reaction on or off.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes a project and its
+Its evolve (`shared/models/evolve.ts`) makes a project and its
 milestones from its domain events as its folds do: started under the id
 its entry names, in its circle, with its title, summary, start and due
 day, in the coop's base currency with no budget; a milestone added
@@ -197,11 +197,11 @@ for row, the budget in its currency's minor units
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 Its handlers run it to make each creation, milestone, completion,
 budget, archive and icon they append; the folds stay the replay's
-engine. `core/ts/_tests/evolve.test.ts` (`cella test slice project`) folds a
+engine. `_tests/evolve.test.ts` (`cella test slice project`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
-projects and milestones; `core/ts/_tests/against.test.ts` holds that the
+projects and milestones; `_tests/against.test.ts` holds that the
 comparison names a project the replay misses, one it holds alone and a
-changed column. `core/ts/_tests/project.test.ts` (`cella test slice
+changed column. `_tests/project.test.ts` (`cella test slice
 project`) holds that each handler writes the project evolve leaves,
 which its entries replay to, row for row; that a write over a project
 or a milestone not there, or over an archived project, is refused
@@ -241,7 +241,7 @@ names done on the day the page read, keeping the first day of one done
 already, its milestones done of all, its next milestone and its state
 following, and a milestone the project lacks predicts nothing. Add
 milestone shows its result once it settles, its number the server's.
-`core/ts/_tests/intended.test.ts` (`cella test slice
+`_tests/intended.test.ts` (`cella test slice
 project`) holds that archiving shows the project archived on the day,
 all else as read, one archived already keeping its first day; that a
 budget shows its amount and a bad amount predicts none; that a
@@ -273,20 +273,20 @@ line a `project:project:create` as the importing member
 ## Code
 
 Project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the project, its milestones, its body, its comments, its actions, its domain events and their evolve, and its rules; `./models` |
 | `server/ports/` | interfaces | `Projects` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `add`, `complete`, `budget`, `archive`, `icon`, the body's save, and a comment's post, resolve and react, each handed its port |
-| `server/drivers/pg/` | drivers | the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |
 | `client/api/views/` | app | the `projects` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -309,4 +309,4 @@ commissioned, and three of the circles' own, for no client:
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project.projects` and `project.milestones` to the analytics shell: each project with its circle, days and budget, and its milestones. Both are scoped by `circle`, the circle that owns the project or the milestone. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

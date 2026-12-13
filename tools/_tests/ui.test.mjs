@@ -455,6 +455,9 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
   assert.deepEqual(pageSaves([app, page]), [], "a declared create form's own confirming button may be named Save")
   const fetched = { ...app, text: "const Save = lazy(() => import('./blocks/Save.svelte'))\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
   assert.deepEqual(pageSaves([fetched, page]), [], 'one it fetches through lazy is declared as one it imports')
+  const folded = { path: 'apps/org/feats/report/client/components/Save.svelte', text: page.text }
+  const folder = { path: 'apps/org/feats/report/client/api/views/index.ts', text: "import Save from '../../components/Save.svelte'\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
+  assert.deepEqual(pageSaves([folder, folded]), [], 'a slice whose folders are its layers declares one in its client/api/views/')
 
   // A submit not starting with Save passes.
   const other = { path: 'apps/org/feats/project/core/ts/src/app/blocks/Budget.svelte', text: component('', '<Form action="budget" submit="Set budget" inline />') }

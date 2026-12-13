@@ -136,7 +136,7 @@ landing its row:
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) but expense's, bill's, task's, invoice's, proposal's, timesheet's and payslip's, at `apps/org/feats/<feat>/{shared,server,client}/` already, each its `package.json` beside its `feat.toml` and `index.md`, its `_tests/` beside them and its migrations in `server/drivers/pg/`, their names and order unchanged | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) but expense's, bill's, task's, invoice's, proposal's, timesheet's, payslip's, project's, account's, file's, import's, contact's, employment's and report's, at `apps/org/feats/<feat>/{shared,server,client}/` already, each its `package.json` beside its `feat.toml` and `index.md`, its `_tests/` beside them and its migrations in `server/drivers/pg/`, their names and order unchanged | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/ts/{shared,server,client}/` and `sql/`, every graft's package laid out ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -4195,7 +4195,8 @@ either shape by the folder each path names.
 
 A leaf feat's core is all of it, so a laid-out feat's folders are its
 layers. Expense is the first so, then bill, task, invoice, proposal,
-timesheet and payslip: each one's package sits at its own folder,
+timesheet and payslip, then project, account, file, import, contact,
+employment and report: each one's package sits at its own folder,
 `apps/org/feats/<feat>/`, its `package.json` beside its `feat.toml` and
 `index.md`, its `shared/`, `server/` and `client/` there, its `_tests/`
 beside them, and its SQL in its pg driver, `server/drivers/pg/`, beside

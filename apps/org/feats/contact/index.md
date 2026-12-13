@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -125,7 +125,7 @@ same company, are merged by hand.
 
 ## Schema
 
-`contact` (`core/sql/`): `contact.contact`, with the fields above, the
+`contact` (`server/drivers/pg/`): `contact.contact`, with the fields above, the
 address as JSON and `client` the role's stage or NULL; `person` a
 foreign key into `person.person`, checked at the end of the transaction,
 since a fold applies the contact's own state before core person enters
@@ -145,16 +145,16 @@ the write erased their contact data, and their core person's contact
 details, and nothing else.
 
 Its conditions are contact's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the contact is there, it is a person, and the erasure is of
 its contact data and of its core person's contact details, each its
 subject and then what it erased. What it erased is JSON the guard
 compares as `jsonb`, which the builder has no term for, one JSON having
 many texts: those two rules are `sqlOnly`, their `WHEN`s SQL's. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard contact registers, this
+`server/drivers/pg/rules.ts`, lists each guard contact registers, this
 one with the columns its rules read and its body's three `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance contact`)
+`_tests/conformance.test.ts` (`cella test conformance contact`)
 holds the guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
@@ -165,7 +165,7 @@ assembly's, unless the write that makes it names another.
 
 ## Folds
 
-Each action folds by `core/sql/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 an add, the contact under the id its entry names, a person contact by
 the address its `values` name, whom core person's fold enters after it
 by the commitments its `entered` carries (`person.fold_contact`), an
@@ -177,7 +177,7 @@ keeps, folded after it (`cella.fold_erasures`), drop the commitments to
 their contact data and their core person's contact details and redact
 them, as the notary did.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes a contact from its
+Its evolve (`shared/models/evolve.ts`) makes a contact from its
 domain events as its folds do: added under its id, of the kind, person
 and name its entry keeps, `company` where it names no kind, with the
 fields it names; updated and archived, the fields its entry names set
@@ -196,9 +196,9 @@ from the contacts its founding carried, and every e2e scenario folded
 holds it equal to `contact.contact`, row for row, each commitment as the
 fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice contact`) folds a
+`_tests/evolve.test.ts` (`cella test slice contact`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
-contacts; `core/ts/_tests/against.test.ts` holds that the comparison
+contacts; `_tests/against.test.ts` holds that the comparison
 names a contact the replay misses, one it holds alone and a changed
 column.
 
@@ -221,19 +221,19 @@ their values and salts deleted from the vault, their fields redacted,
 any later value for them refused. Their name, of class `profile`, is
 core person's to erase.
 
-Each handler (`core/ts/server/handlers/contact.ts`) loads, decides,
+Each handler (`server/handlers/contact.ts`) loads, decides,
 evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 The load reads the contact the command names and the write's verdict
 date, and a write over a contact not there is refused there, an add
 over an id the coop holds too. Decide reads the command as the domain
 event its entry will be, each personal value the commitment the notary
 makes as it settles, evolves the contact by contact's own evolve
-(`core/ts/shared/models/evolve.ts`), and judges what it leaves: a
+(`shared/models/evolve.ts`), and judges what it leaves: a
 contact breaking what `contact.person_is_core` and its CHECK hold is
 refused in their words, a person given a name, email or phone, a
 person naming no person, a company with no name or naming a person, a
 contact its own parent; and an erasure by contact's rules
-(`core/ts/shared/models/rules.ts`), a company's in the rule's words.
+(`shared/models/rules.ts`), a company's in the rule's words.
 The append writes what evolve left, each field but a personal one where
 evolve changed it, and each personal value the write gives as it gives
 it, the vault keeping it; a contact's version is its every column but
@@ -241,16 +241,16 @@ its body, as it was loaded, so an append over a contact another write
 moved since changes no row and is refused. An add inserts the contact
 evolve makes from none. The triggers and the guards still judge the
 write as the notary settles it, the authority. A body's save
-(`core/ts/server/handlers/body.ts`) stays the body's.
+(`server/handlers/body.ts`) stays the body's.
 
 The handlers reach the database only through one port, `Contacts`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load a contact as evolve holds
 it with its version, append what evolve left, read its circle, and lock
-and save its body. Its pg driver, `core/ts/server/drivers/pg/contacts.ts`,
+and save its body. Its pg driver, `server/drivers/pg/contacts.ts`,
 holds their SQL; the api binds each handler to it
-(`core/ts/server/api/writes.ts`), so the shell, the importer, the
+(`server/api/writes.ts`), so the shell, the importer, the
 `contact-invoice` graft's test and every write a test calls take no
 port. `add` runs core person's `entering` on the transaction, as core
 person's published write.
@@ -289,20 +289,20 @@ no email is refused; it is labelled by their line, never their name
 ## Code
 
 Contact is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the contact, its kinds and the client role's stages, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Contacts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `add`, `update`, `archive` and `erase`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Client`, a contact's client role |
 | `client/api/views/` | app | the `contacts` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -332,8 +332,8 @@ contact's form matters to the rate card.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 ## Body
 
-A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`sql/006-body.sql`). It is personal, registered in `cella.personal` beside the column, so its save hands the snapshot to `cella.body_logged` and its fold sets it by `cella.body_folded`: the entry keeps its commitment alone, and a fold leaves the body null under it ([personal bodies](../../core/libs/body/index.md#personal-bodies)); once a person contact is erased, their notes read as erased and a later save of them is refused. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.
+A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`server/drivers/pg/006-body.sql`). It is personal, registered in `cella.personal` beside the column, so its save hands the snapshot to `cella.body_logged` and its fold sets it by `cella.body_folded`: the entry keeps its commitment alone, and a fold leaves the body null under it ([personal bodies](../../core/libs/body/index.md#personal-bodies)); once a person contact is erased, their notes read as erased and a later save of them is refused. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.

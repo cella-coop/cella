@@ -1,10 +1,14 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { write, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Duties, Make, Remade, Remake } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+
+// A write named for its verb in -ing, as `amending`, is the write itself,
+// which a graft may extend in its transaction, as membership-motion keeps
+// what a change its motion carried out replaced; the verb writes it.
 
 // Makes a role in a circle, or a `*` role every working circle has,
 // citing the motion that makes it: its id, which the motion's proposal
@@ -37,11 +41,11 @@ const duties = ['name', 'duty', 'holders'] as const
 // its cap from the verdict date, a cap given as none lifting it; its id,
 // its circle, its tenures and its mandates stay. Its entry carries each
 // term it changed, a cap of none too, and what it was.
-export async function remake(input: Remake, deps: Deps): Out<'circle:role:amend', Remade> {
+export function remaking(input: Remake): Write<Remade> {
   const given: Duties = Object.fromEntries(
     duties.filter((t) => input[t] !== undefined && (input[t] !== null || t === 'holders')).map((t) => [t, input[t]]),
   )
-  return write(deps, {
+  return {
     op: 'circle:role:amend' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -54,5 +58,9 @@ export async function remake(input: Remake, deps: Deps): Out<'circle:role:amend'
       return { role: input.role, was }
     },
     payload: (v) => ({ role: v.role, ...given, was: v.was, motion: input.motion }),
-  })
+  }
+}
+
+export async function remake(input: Remake, deps: Deps): Out<'circle:role:amend', Remade> {
+  return write(deps, remaking(input))
 }

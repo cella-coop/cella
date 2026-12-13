@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-09
+updated = 2026-12-11
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`; a coop installs a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -684,15 +684,14 @@ decision's, since a write's entries are consecutive, in the order
 logged, each by its kind's label where `motion.carries` registers its
 op and by its action's words where none does (`Generate document`, `@cella/org-actions`), settled or forgone, and the entry it
 follows, the close or an earlier effect. A forgone one is marked so,
-with the reason its entry keeps, which `cella.disclosed` opens to its
-reader as it opens any entry: the closer, whom every effect acts as,
-reads it; so does the person every commitment of the close's receipt,
-which an effect's commitments are, is about, and so every reader of a
-close that commits to no one's personal data; and so does a holder of
-its action's power. To anyone else the page says the reason is not
-disclosed to them. No kind a motion carries, and nothing that follows
-one, commits to anyone's personal data, so every member reads every
-forgone effect's reason, which names no one. So an admission forgone with the subscription
+with the reason its entry keeps, which `motion.forgone` gives whoever
+reads the motion, by the motion's own reading rule, as `motion.tally`
+gives its counts, never through `cella.disclosed`: a forgone entry is
+the notary's record that an effect was refused, its form that reason
+alone, which no slice's handler makes and so no slice keeps in its
+rows, and the log's form is its owner's, so the function reads it as
+its owner, an audience it declares. A guard's reason names no one, so
+every reader of the motion reads every forgone effect's reason. So an admission forgone with the subscription
 it requires shows forgone, its reason naming the refusal it follows,
 over the subscription, forgone with its own reason, the statutes'
 minimum and the shares asked. The outcome the close's post returns

@@ -76,7 +76,7 @@ export async function motion(db: Db, id: string): Promise<Detail | null> {
     leaves: await leftBy(db, id),
     seated: seated.rows[0]?.seated ?? false,
     tally: tally.rows[0] ?? { passes: null, counted: null, given: null, quorate: null },
-    ...(await effects(db, found.rows[0].cutoff)),
+    ...(await effects(db, id, found.rows[0].cutoff)),
   }
 }
 
@@ -135,9 +135,9 @@ export async function kinds(db: Db): Promise<Kind[]> {
 // it and before the next decision's, since a write's entries are
 // consecutive and each effect follows the decision or an earlier effect.
 // An effect is named by the label of the kind whose op it is, where
-// `motion.carries` registers one. A forgone one's reason is in its logged
-// payload, which `cella.disclosed` opens to the reader who may read it.
-export async function effects(db: Db, cutoff: number | null): Promise<{ close: number | null; effects: Effect[] }> {
+// `motion.carries` registers one. A forgone one's reason is the one its
+// entry keeps, which `motion.forgone` gives whoever reads the motion.
+export async function effects(db: Db, motion: string, cutoff: number | null): Promise<{ close: number | null; effects: Effect[] }> {
   if (cutoff === null) {
     return { close: null, effects: [] }
   }
@@ -150,11 +150,11 @@ export async function effects(db: Db, cutoff: number | null): Promise<{ close: n
     `WITH next AS (SELECT min(d.n) AS n FROM cella.log d WHERE d.n > $1 AND d.receipt IS NOT NULL)
      SELECT l.n::text AS id, l.n::int AS entry, l.op, l.cause::int AS follows, l.settled,
             (SELECT k.label FROM motion.carries k WHERE k.op = l.op ORDER BY k.kind LIMIT 1) AS label,
-            CASE WHEN l.settled THEN NULL ELSE cella.disclosed(l.n) ->> 'reason' END AS reason
-     FROM cella.log l, next
+            f.reason
+     FROM cella.log l CROSS JOIN next LEFT JOIN motion.forgone($2) f ON f.entry = l.n
      WHERE l.n > $1 AND (next.n IS NULL OR l.n < next.n)
      ORDER BY l.n`,
-    [n],
+    [n, motion],
   )
   return { close: n, effects: rows }
 }

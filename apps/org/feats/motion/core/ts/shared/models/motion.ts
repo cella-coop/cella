@@ -105,8 +105,8 @@ export interface Given {
 // An effect its close carried, as its log entry says: its op, by its
 // kind's label where `motion.carries` registers the op, whether it
 // settled or was forgone, the entry it follows, the close's or an
-// earlier effect's, and a forgone one's reason, null where it is not
-// disclosed to the reader.
+// earlier effect's, and a forgone one's reason, which every reader of
+// the motion reads (`motion.forgone`), null for a settled one.
 export interface Effect {
   id: string
   entry: number

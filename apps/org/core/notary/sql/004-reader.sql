@@ -18,8 +18,11 @@ RETURN coalesce(current_setting('cella.writing', true), '') = 'on';
 -- The registries of who reads what, registered as literal rows: the
 -- functions that say whether a member holds a power on a day, `(actor,
 -- power, cents, about, day) → boolean`, over a record of the circle
--- `about` or, null, of none, and which owning circles their mandates for
--- a power cover on a day, `(actor, power, day) → text[]`, a feat's; the powers that read a feat's
+-- `about` or, null, of none, which owning circles their mandates for
+-- a power cover on a day, `(actor, power, day) → text[]`, and, where it
+-- gives one, the owning circle of the record an op's payload concerns,
+-- `(op, payload) → text`, as the power's guard resolves it, a core
+-- graft's; the powers that read a feat's
 -- rows, `key` narrowing one to the rows the feat passes it, such as a
 -- file's class; and the functions a graft registers to open a feat's rows
 -- it joins to more readers, `(key, reader) → boolean`, each with, where
@@ -32,6 +35,7 @@ CREATE TABLE cella.authority (
   one boolean PRIMARY KEY DEFAULT true CHECK (one),
   fn regprocedure NOT NULL,
   covered regprocedure NOT NULL,
+  owning regprocedure,
   owner text NOT NULL
 );
 
@@ -79,17 +83,18 @@ GRANT SELECT ON cella.authority, cella.reading, cella.reach TO PUBLIC;
 -- hash it, on every read every policy asks it of.
 
 -- Whether the reader holds a power on the verdict date, as the authority
--- says; no one does where none is registered. It runs as its owner, so
--- the authority reads the seats and the members past the row-level
--- policies that ask it, as `covered` does.
-CREATE FUNCTION cella.may(power text) RETURNS boolean
+-- says, by a mandate whose scope covers the circle `about`, or by any
+-- mandate where it names none; no one does where none is registered. It
+-- runs as its owner, so the authority reads the seats and the members
+-- past the row-level policies that ask it, as `covered` does.
+CREATE FUNCTION cella.may(power text, about text DEFAULT NULL) RETURNS boolean
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
   ok boolean;
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, NULL::%s, $3::%s)', p.nspname, p.proname,
+  SELECT format('SELECT %I.%I($1::%s, $2::%s, NULL::%s, $3::%s, $4::%s)', p.nspname, p.proname,
            p.proargtypes[0]::regtype, p.proargtypes[1]::regtype, p.proargtypes[2]::regtype, p.proargtypes[3]::regtype, p.proargtypes[4]::regtype)
   INTO call
   FROM cella.authority a
@@ -97,7 +102,7 @@ BEGIN
   IF call IS NULL OR power IS NULL OR cella.reader() IS NULL THEN
     RETURN false;
   END IF;
-  EXECUTE call INTO ok USING cella.reader(), may.power, cella.verdict_date();
+  EXECUTE call INTO ok USING cella.reader(), may.power, may.about, cella.verdict_date();
   RETURN coalesce(ok, false);
 END
 $$;
@@ -223,10 +228,40 @@ $$;
 REVOKE SELECT ON cella.log FROM PUBLIC;
 GRANT SELECT (n, op, actor, date, payload, receipt, guards, prev, hash, sig, cause, cause_hash, settled) ON cella.log TO PUBLIC;
 
+-- The owning circle of the record an op's item concerns, as the power's
+-- guard resolved it when the write was made, by the authority's
+-- `owning`: read from the record where the op's slice registered how,
+-- otherwise the circle the item names, and the root's where it names
+-- none; null where the record is not there to read. Where no authority
+-- gives `owning`, the circle the item names, and null where it names none.
+CREATE FUNCTION cella.owning(op text, item jsonb) RETURNS text
+LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  call text;
+  got text;
+BEGIN
+  SELECT format('SELECT %I.%I($1::%s, $2::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
+  INTO call
+  FROM cella.authority a
+  CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = a.owning OFFSET 0) p;
+  IF call IS NULL THEN
+    RETURN item ->> 'circle';
+  END IF;
+  EXECUTE call INTO got USING owning.op, owning.item;
+  RETURN got;
+END
+$$;
+
 -- An entry's payload, its commitments opened, for the reader who may read
--- it: who wrote it, the person every commitment in it is about, or a holder
--- of the power its op needs; null for anyone else. The app's only way to
--- the vault.
+-- it: who wrote it, the person every commitment in it is about where it
+-- makes one, or a holder of the power its op needs over the owning circle
+-- of the record each of its applied items concerns, resolved before the
+-- power is asked (`owning`); null for anyone else, so an entry that
+-- commits to no one opens to its writer and its power's holders alone, a
+-- mandate scoped to one circle opens that circle's entries and no
+-- other's, and an entry an item of which concerns a record whose circle
+-- cannot be resolved opens to no holder. The app's only way to the vault.
 CREATE FUNCTION cella.disclosed(n bigint) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp AS $$
@@ -235,15 +270,19 @@ DECLARE
 BEGIN
   -- An effect has no receipt: its commitments are its decision's, the
   -- last entry before it with one, since a write's entries are consecutive.
-  SELECT l.op, l.actor,
+  SELECT l.op, l.actor, l.form,
          coalesce(l.receipt, (SELECT d.receipt FROM cella.log d WHERE d.n < l.n AND d.receipt IS NOT NULL ORDER BY d.n DESC LIMIT 1)) AS receipt
   INTO e FROM cella.log l WHERE l.n = disclosed.n;
   IF NOT FOUND OR cella.reader() IS NULL THEN
     RETURN NULL;
   END IF;
   IF e.actor = cella.reader()
-    OR NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader())
-    OR cella.may((SELECT p.power FROM cella.power p WHERE p.op = e.op)) THEN
+    OR (EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt)
+        AND NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader()))
+    OR coalesce((SELECT bool_and(CASE WHEN o.circle IS NULL THEN false ELSE cella.may(p.power, o.circle) END)
+                 FROM cella.power p, cella.items(e.form) i(item)
+                 CROSS JOIN LATERAL (SELECT cella.owning(e.op, i.item) AS circle) o
+                 WHERE p.op = e.op), false) THEN
     RETURN cella.opened(disclosed.n);
   END IF;
   RETURN NULL;

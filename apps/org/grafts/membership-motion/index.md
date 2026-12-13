@@ -98,6 +98,13 @@ proposal's fold does. An admission a
 carried motion makes names the circle and the seat its entry carries,
 which core's circles fold.
 
+A settled `circle:circle:amend`, `:arrange`, `:show`, `:hide-item`,
+`:enable` or `circle:role:amend` naming the motion that carried it
+keeps what it replaced in `membership_motion.replaced`
+(`membership_motion.fold_replaced`, `sql/019-replaced.sql`), after core's
+circles fold the change, by the same `membership_motion.keep_replaced`
+the close's `carried` calls in each change's own state.
+
 ## Handlers
 
 None of its own: a close that admits, and the suspensions, reinstatements and exclusions a
@@ -192,6 +199,20 @@ as entry 1.
   admission's, in the motion's circle as `member`, and those the
   `seat` and `unseat` actions name, kinds this graft registers by
   `motion.register_carries` (`circle`, `member`, `role`, none for a plain seat), carried out by `circle:seat:add` and `:remove`, which it registers by `motion.register_cite` with their power, `seat-member`. The `seat-role` and `unseat-role` actions, which it registers too (`circle`, `role`), seat a role in another circle, so whoever holds it sits there, and end that seat, carried out by core's `circle:role:seat` and `:unseat` with the same power; they are no row of `seating`, which is people's seats. The `circle` action, which this graft registers too (`id`, `name`, `purpose`), creates a circle, carried out by core's `circle:circle:create` with its power, `create-circle`; a later `seat` of the same motion may name it. The `amend-circle` action, which it registers too (`circle`, and any of `name`, `purpose` and `procedure`), changes a circle, carried out by core's `circle:circle:amend` with its power, `amend-circle`, its guard judging it at the proposal and again as it is written ([circle](../../core/feats/circle/index.md#powers)); one giving a `procedure` whose policy carries an `until` is refused, naming the day it lapses, since a circle's procedure never lapses ([motion](../../feats/motion/index.md#guards-of-the-circles)); one giving `features` is refused, naming `arrange-features`. The `arrange-features` action, which it registers too (`circle`, the root, and `features`, a listing of the coop's layout, every menu item, `feature.collection`, under a group), arranges the coop's layout, carried out by core's `circle:circle:arrange` with its power, `arrange-features`; the `show-group` action (`circle`, `group`, by its id, and `shown`, `yes` or `no`) shows a group of the layout in a circle or stops, carried out by core's `circle:circle:show`, and the `hide-item` action (`circle`, `item`, a menu item, and `hidden`, `yes` or `no`) hides a menu item in a circle or stops, display alone, carried out by core's `circle:circle:hide-item`, and the `enable-feature` action (`circle`, `feature`, and `enabled`, `yes` or `no`) enables a feature in a circle or stops, its own setting apart from what it shows, carried out by core's `circle:circle:enable`, each with the same power, one row an action. `membership_motion.arrange_asks` judges all four at the proposal: that the motion's circle holds the power over the circle (`circle.arranges`), itself among them, naming the circle that does (`circle.arranger`) where it does not; that the layout is sound (`circle.listing_flaw`) or the row is (`circle.row_flaw`, `circle.item_flaw`, `circle.enable_flaw`), `yes` or `no`, and changes what the circle shows or enables. A motion carries each once: one arranging the coop's features twice, or setting one row twice, is refused, since its second action could only be forgone. Its close holds every circle its actions name (core's `hold`) before its submit takes the log's head, as a write of one of them at once holds it, so the two never deadlock; a row that is so by the close is forgone, the motion passing. `membership_motion.arranges`, `.shows`, `.hides` and `.enables` judge each again as it is written, that the cited motion carries it so and its circle holds the power still, and core's `circle.arranged`, `circle.showed`, `circle.hid` and `circle.enabled_as` that it is sound and stands as its entry says ([features](../../core/feats/circle/index.md#features)). The `install-feat` action, which it registers too (`feats`, feats and categories separated by commas), installs them in the coop, carried out by core's `circle:circle:install` with its power, `install-feats`, over the root; `membership_motion.install_asks` judges it at the proposal, that the motion's circle holds the power over the root and the names are sound and install a feat available (`circle.install_flaw`), once a motion, and `membership_motion.installs` again as it is written, that the cited motion carries those names and its circle holds the power over the root still (`membership_motion.install_root_flaw`; [installing](../../core/feats/circle/index.md#installing)). The `role` and `amend-role` actions, which it registers too (`circle`, `id`, `name`, `duty`, `holders`; and `role` with any of `name`, `duty` and `holders`), make and change a role, carried out by core's `circle:role:make` and `:amend` with the same power, an `amend-role` giving `holders` as none lifting the role's cap and one leaving it out keeping it; a later `seat` of the same motion may name a role an earlier `role` action makes.
+- `membership_motion.replaced` (`sql/019-replaced.sql`): what each
+  change a closed motion carried out replaced: one row for the first
+  settled entry of core's `circle:circle:amend`, `:arrange`, `:show`,
+  `:hide-item`, `:enable` or `circle:role:amend` that names the motion,
+  by its `op`, the circle or role it changed (`subject`) and the group,
+  item or feature it set or none (`what`), with the value it replaced
+  as its entry says (`was`) and the motion's own `circle`, so a row
+  reads under the owning circle's policy wherever the motion and its
+  roll read. `carried` writes each change by core's write builder
+  (`amending`, `arranging`, `showing`, `hiding`, `enabling`,
+  `remaking`), extended to keep its row inside the change's own state
+  from the payload its entry logs (`membership_motion.keep_replaced`),
+  and its fold keeps the same from the entry ([folds](#folds)); a
+  change refused and forgone rolls its row back with it.
 
 A roll fixed at the proposal is closer to a ballot list than one read at
 the close, and a member seated or admitted later does not vote on it.
@@ -369,7 +390,9 @@ those dropped struck through; a `show-group`, a `hide-item` or an
 `enable-feature` as the row it sets, from `yes` or `no` to the other; an `amend-circle` or an `amend-role`
 as each term it changes, from the value it replaces to the new. While
 the motion is open it compares with the values in force; once closed,
-with what its effect's entry says it replaced (`was`), and where no
+with what its effect replaced (`was`), as this graft kept it as the
+effect was written (`membership_motion.replaced`), read under that row's
+policy, never through the log; and where no
 effect of it stands, as a forgone one, it shows the new value alone.
 
 In the acting person's inbox, each open motion whose roll they are on,

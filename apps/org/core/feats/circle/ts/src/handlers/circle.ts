@@ -1,11 +1,15 @@
 import { randomBytes } from 'node:crypto'
 import type { Outcome } from '@cella/org-actions'
-import { write, type Db, type Deps } from '@cella/org-db'
+import { write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../models/actions.ts'
 import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Saving, Show, Shown, Terms } from '../models/circle.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+
+// A write named for its verb in -ing, as `amending`, is the write itself,
+// which a graft may extend in its transaction, as membership-motion keeps
+// what a change its motion carried out replaced; the verb writes it.
 
 // Creates a circle, citing the motion that creates it: beside every other
 // and inside none, deciding by consent until a motion changes it. It
@@ -34,9 +38,9 @@ const terms = ['name', 'purpose', 'procedure'] as const
 // Amends a circle, citing the motion that changes it: its name, its
 // purpose or its procedure from the verdict date, its id never. Its
 // entry carries each term it changed and what it was.
-export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend', Amended> {
+export function amending(input: Amend): Write<Amended> {
   const given: Terms = Object.fromEntries(terms.filter((t) => input[t] !== undefined && input[t] !== null).map((t) => [t, input[t]]))
-  return write(deps, {
+  return {
     op: 'circle:circle:amend' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -52,7 +56,11 @@ export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend'
       return { circle: input.circle, was }
     },
     payload: (v) => ({ circle: v.circle, ...given, was: v.was, motion: input.motion }),
-  })
+  }
+}
+
+export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend', Amended> {
+  return write(deps, amending(input))
 }
 
 // Arranges the coop's layout of features at its root, replaced by the
@@ -69,8 +77,8 @@ export async function amend(input: Amend, deps: Deps): Out<'circle:circle:amend'
 // arranged, which the layout then knows, so none waits in the default
 // group, and those that waited there before it; so a motion's and a
 // holder's fold alike.
-export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:arrange' | 'circle:feature:arrange', Arranged> {
-  return write(deps, {
+export function arranging(input: Arrange): Write<Arranged> {
+  return {
     op: (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Action,
     request: input,
     state: async (tx) => {
@@ -95,7 +103,11 @@ export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:ar
       return { circle: input.circle, groups, was, installed, waiting }
     },
     payload: (v) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, waiting: v.waiting, ...(input.motion ? { motion: input.motion } : {}) }),
-  })
+  }
+}
+
+export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:arrange' | 'circle:feature:arrange', Arranged> {
+  return write(deps, arranging(input))
 }
 
 // Shows a group of the layout in a circle, or stops: citing the motion
@@ -105,8 +117,8 @@ export async function arrange(input: Arrange, deps: Deps): Out<'circle:circle:ar
 // write does (`hold`), reads whether the circle showed the group,
 // `was`, and sets it, so its entry carries the row and what it was, and
 // two writes of one row are ordered.
-export async function show(input: Show, deps: Deps): Out<'circle:circle:show' | 'circle:group:show', Shown> {
-  return write(deps, {
+export function showing(input: Show): Write<Shown> {
+  return {
     op: (input.motion ? 'circle:circle:show' : 'circle:group:show') satisfies Action,
     request: input,
     state: async (tx) => {
@@ -119,15 +131,19 @@ export async function show(input: Show, deps: Deps): Out<'circle:circle:show' | 
       return { ...input, was: rows[0]?.was ?? false }
     },
     payload: (v) => ({ circle: v.circle, group: v.group, shown: v.shown, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
-  })
+  }
+}
+
+export async function show(input: Show, deps: Deps): Out<'circle:circle:show' | 'circle:group:show', Shown> {
+  return write(deps, showing(input))
 }
 
 // Hides a menu item of the layout in a circle, or stops, display alone:
 // citing the motion that does, `circle:circle:hide-item`, or, citing
 // none, at once, `circle:item:hide`, its row and what it was ordered as
 // a group's is.
-export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide-item' | 'circle:item:hide', Hidden> {
-  return write(deps, {
+export function hiding(input: Hide): Write<Hidden> {
+  return {
     op: (input.motion ? 'circle:circle:hide-item' : 'circle:item:hide') satisfies Action,
     request: input,
     state: async (tx) => {
@@ -140,7 +156,11 @@ export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide-ite
       return { ...input, was: rows[0]?.was ?? false }
     },
     payload: (v) => ({ circle: v.circle, item: v.item, hidden: v.hidden, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
-  })
+  }
+}
+
+export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide-item' | 'circle:item:hide', Hidden> {
+  return write(deps, hiding(input))
 }
 
 // Enables a feature in a circle, or stops: its own setting, apart from
@@ -148,8 +168,8 @@ export async function hide(input: Hide, deps: Deps): Out<'circle:circle:hide-ite
 // that does, `circle:circle:enable`, or, citing none, at once,
 // `circle:feature:enable`, its row and what it was ordered as a group's
 // is.
-export async function enable(input: Enable, deps: Deps): Out<'circle:circle:enable' | 'circle:feature:enable', Enabled> {
-  return write(deps, {
+export function enabling(input: Enable): Write<Enabled> {
+  return {
     op: (input.motion ? 'circle:circle:enable' : 'circle:feature:enable') satisfies Action,
     request: input,
     state: async (tx) => {
@@ -159,7 +179,11 @@ export async function enable(input: Enable, deps: Deps): Out<'circle:circle:enab
       return { ...input, was: rows[0]?.was ?? false }
     },
     payload: (v) => ({ circle: v.circle, feature: v.feature, enabled: v.enabled, was: v.was, ...(v.motion ? { motion: v.motion } : {}) }),
-  })
+  }
+}
+
+export async function enable(input: Enable, deps: Deps): Out<'circle:circle:enable' | 'circle:feature:enable', Enabled> {
+  return write(deps, enabling(input))
 }
 
 // Installs feats, or whole categories, in the coop, by the motion it

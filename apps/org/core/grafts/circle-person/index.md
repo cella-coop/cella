@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -105,7 +105,7 @@ and removing one changes no other slice's authorization.
   records the actor's mandates for the power cover on the day, by the
   same seats and mandates as `may`: every circle for one marking no
   scope, the seat's circle for `own`, the circle it names for any
-  other. With `may` it is the authority every read asks
+  other. With `may` and `owning_of` it is the authority every read asks
   (`cella.authority`, which this graft registers): on the verdict date
   it says in which circles the reader holds `read`, or a power a feat
   names as reading its rows in `cella.reading`
@@ -163,7 +163,12 @@ and removing one changes no other slice's authorization.
   payload's `circle` is never read; a write that reads no record there
   is refused, saying so. Otherwise the payload names it, `circle`, as
   its handler reads it from the record or writes it there, and one
-  naming none concerns the root's, the assembly's. Refused, it
+  naming none concerns the root's, the assembly's, as
+  `circle_person.owning_of(op, payload)` resolves it for any op: the
+  authority's `owning`, which the notary asks before it opens an
+  entry to a holder of its power, so a mandate opens the entries of the
+  writes it covers and no others ([reads](../../notary/index.md#reads)).
+  Refused, it
   names the mandate missing or exceeded and what would fix it, read by
   `circle_person.why_not(actor, power, cents, about, day)`, with the
   values it read: where the actor holds the power by a mandate on a seat

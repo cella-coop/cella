@@ -1,0 +1,55 @@
+-- What each change a closed motion carried out replaced, kept in this
+-- graft's own rows so a reader of the motion reads it under their
+-- row-level policies, never through the log: one row for the first
+-- settled entry of core's circles that names the motion and carries a
+-- `was`, by its op, the circle or role it changed (`subject`) and the
+-- group, item or feature it set, or none (`what`), with the value it
+-- replaced as the entry says. `circle` is the motion's, so the row reads
+-- where the motion and its roll read. A forgone entry keeps none.
+CREATE TABLE membership_motion.replaced (
+  motion text NOT NULL,
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  op text NOT NULL,
+  subject text NOT NULL,
+  what text NOT NULL,
+  was jsonb,
+  PRIMARY KEY (motion, op, subject, what)
+);
+GRANT SELECT, INSERT ON membership_motion.replaced TO cella_app;
+GRANT SELECT ON membership_motion.replaced TO cella_guards;
+
+-- Keeps what a change of `op` replaced, from its payload, where it names
+-- the motion that carried it; nothing where it names none, or where an
+-- earlier change of the motion's already kept that row. The graft's
+-- `carried` calls it in each change's own state, before its entry, and
+-- its fold from the logged payload, so the two rows are one.
+CREATE FUNCTION membership_motion.keep_replaced(op text, payload jsonb) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO membership_motion.replaced (motion, circle, op, subject, what, was)
+  SELECT d.id, d.circle, keep_replaced.op,
+         coalesce(payload ->> 'role', payload ->> 'circle'),
+         coalesce(payload ->> 'group', payload ->> 'item', payload ->> 'feature', ''),
+         payload -> 'was'
+  FROM motion.motion d
+  WHERE d.id = payload ->> 'motion' AND payload ? 'was'
+  ON CONFLICT DO NOTHING;
+END;
+
+-- circle:circle:amend, circle:circle:arrange, circle:circle:show,
+-- circle:circle:hide-item, circle:circle:enable and circle:role:amend,
+-- once core's fold has the change: what it replaced, where it names the
+-- motion that carried it.
+CREATE FUNCTION membership_motion.fold_replaced(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM membership_motion.keep_replaced(entry ->> 'op', entry -> 'payload');
+END
+$$;
+
+SELECT cella.lets_fold('circle:circle:amend', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');
+SELECT cella.lets_fold('circle:circle:arrange', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');
+SELECT cella.lets_fold('circle:circle:show', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');
+SELECT cella.lets_fold('circle:circle:hide-item', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');
+SELECT cella.lets_fold('circle:circle:enable', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');
+SELECT cella.lets_fold('circle:role:amend', 1, 'membership_motion.fold_replaced(jsonb)', 'membership-motion');

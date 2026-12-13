@@ -6,7 +6,12 @@
 // whole. No slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
-// denies nothing, and is named unproven. Run by `cella test e2e denial`.
+// denies nothing, and is named unproven. An entry that commits to no one
+// opens to its writer and its power's holders alone, never to a person
+// signed in who reads none of its records, and a holder reads it only
+// where their mandate covers the owning circle of the record its write
+// concerns, even where the write names no circle. Run by `cella test e2e
+// denial`.
 // covers: all
 
 import { after, before, test } from 'node:test'
@@ -15,6 +20,10 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
+import { schedule } from '@cella/org-meeting/api'
+import { post } from '@cella/org-task/api'
+import { table } from '@cella/org-graft-meeting-motion/api'
+import { reader as lanterne, sign } from './lanterne.ts'
 
 const root = join(import.meta.dirname, '../../../..')
 
@@ -216,4 +225,155 @@ test('a member of the scope reads every row of the structure', async () => {
     }
   }
   assert.deepEqual(short, [], `${member}, a member of the scope, reads short of the structure`)
+})
+
+const camille = 'camille@lanterne.example'
+
+// Entry `n` opened through `cella.disclosed`, as `actor` reads it.
+async function disclosed(n: number, actor: string) {
+  await reader.query('BEGIN')
+  try {
+    await reader.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await reader.query('SELECT cella.disclosed($1) AS o', [n])).rows[0].o
+  } finally {
+    await reader.query('ROLLBACK')
+  }
+}
+
+// A holder of the power `op` needs over `circle`, other than Camille, who
+// writes the entries below, and the first of them that `also` lets.
+async function holder(op: string, circle: string, also: (person: string) => Promise<boolean> = async () => true): Promise<string> {
+  const people: string[] = (await su.query(`SELECT DISTINCT holder FROM circle.tenure WHERE until IS NULL AND holder <> $1 ORDER BY holder`, [camille])).rows.map((r) => r.holder)
+  for (const person of people) {
+    await reader.query('BEGIN')
+    let may: boolean
+    try {
+      await reader.query(`SELECT set_config('cella.actor', $1, true)`, [person])
+      may = (await reader.query('SELECT cella.may((SELECT p.power FROM cella.power p WHERE p.op = $1), $2) AS may', [op, circle])).rows[0].may
+    } finally {
+      await reader.query('ROLLBACK')
+    }
+    if (may && (await also(person))) return person
+  }
+  throw new Error(`no one but ${camille} holds the power ${op} needs over ${circle}`)
+}
+
+// Camille's writes, through the app's role, as the shell makes them.
+const acting = (app: pg.Client) => (actor: string) => ({ db: lanterne(app, actor), actor, sign: sign(actor) })
+async function writing<T>(run: (as: ReturnType<typeof acting>) => Promise<T>): Promise<T> {
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  try {
+    return await run(acting(app))
+  } finally {
+    await app.end()
+  }
+}
+
+const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
+  assert.equal(out.state, 'settled', out.state === 'refused' ? out.reason : '')
+  return out.value as T
+}
+const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.log')).rows[0].n)
+
+// An entry's payload opens through `cella.disclosed` to its writer, to a
+// holder of the power its action needs, and to the person every
+// commitment in it is about where it makes one. An entry that commits to
+// no one opens to no one else: a person signed in who reads no motion
+// reads neither a meeting's scheduling, which commits to no one, nor the
+// title a tabling took from its motion as `named`, while Camille, who
+// wrote both, and a holder of the tabling's power read them.
+test('an entry that commits to no one opens to its writer and its power\'s holders, never to a person signed in with no mandate', async () => {
+  const { scheduled, tabled, motion } = await writing(async (as) => {
+    const { meeting } = settled(await schedule({ circle: 'coordination', title: 'Coordination, closed', day: '2027-01-15', time: '10:00', place: 'Studio' }, as(camille)))
+    const scheduled = await head()
+    const motion: { id: string; title: string } = (await su.query(`SELECT id, title FROM motion.motion WHERE circle = 'coordination' ORDER BY id LIMIT 1`)).rows[0]
+    settled(await table({ meeting, motion: motion.id, title: '', presenter: 'Camille', minutes: 10 }, as(camille)))
+    return { scheduled, tabled: await head(), motion }
+  })
+  const receipt = async (n: number) => (await su.query('SELECT receipt FROM cella.log WHERE n = $1', [n])).rows[0].receipt
+  assert.equal((await su.query('SELECT count(*)::int AS n FROM vault.secret WHERE receipt = $1', [await receipt(scheduled)])).rows[0].n, 0, 'the scheduling commits to no one')
+
+  assert.equal(await disclosed(scheduled, nobody), null, `${nobody} reads nothing of the scheduling`)
+  assert.equal(await disclosed(tabled, nobody), null, `${nobody} reads nothing of the tabling, its motion's title among it`)
+  assert.equal((await disclosed(scheduled, camille))?.title, 'Coordination, closed', 'Camille reads her scheduling back')
+  assert.equal((await disclosed(tabled, camille))?.named, motion.title, 'Camille reads the title her tabling took')
+  const adder = await holder('meeting:item:add', 'coordination')
+  assert.equal((await disclosed(tabled, adder))?.named, motion.title, `${adder}, who holds adding an item's power over coordination, reads the title it took`)
+})
+
+// A holder of an entry's power reads it only where their mandate covers
+// the circle its write names: Web's lead, whose scheduling mandate is
+// scoped to their own circle, reads a meeting Camille schedules in Web
+// and nothing of one she schedules in coordination, as their mandate
+// opens Web's meetings and never coordination's.
+test('a holder of an entry\'s power reads it only where their mandate covers the circle its write names', async () => {
+  const [coordination, web] = await writing(async (as) => {
+    settled(await schedule({ circle: 'coordination', title: 'Coordination, scoped', day: '2027-01-22', time: '10:00', place: 'Studio' }, as(camille)))
+    const coordination = await head()
+    settled(await schedule({ circle: 'web', title: 'Web, scoped', day: '2027-01-22', time: '14:00', place: 'Studio' }, as(camille)))
+    return [coordination, await head()]
+  })
+  const covers = async (person: string, circle: string) => {
+    await reader.query('BEGIN')
+    try {
+      await reader.query(`SELECT set_config('cella.actor', $1, true)`, [person])
+      return (await reader.query(`SELECT cella.may('schedule-meeting', $1) AS may`, [circle])).rows[0].may as boolean
+    } finally {
+      await reader.query('ROLLBACK')
+    }
+  }
+  const lead = await holder('meeting:meeting:schedule', 'web', async (person) => !(await covers(person, 'coordination')))
+  assert.equal((await disclosed(web, lead))?.title, 'Web, scoped', `${lead}, who holds scheduling's power over Web, reads Web's scheduling`)
+  assert.equal(await disclosed(coordination, lead), null, `${lead}, whose scheduling mandate covers Web alone, reads nothing of coordination's scheduling`)
+  assert.equal((await disclosed(coordination, camille))?.title, 'Coordination, scoped', 'Camille reads her scheduling back')
+})
+
+// A holder of an entry's power reads it only where their mandate covers
+// the owning circle of the record its write concerns, resolved before
+// the power is asked as the power's guard resolved it, even where the
+// write names no circle the reading could trust: a comment's is its
+// task's, read from the task (`task.owning_comment`). With discussing's
+// mandate scoped to Brand, a person who holds it reads a comment Camille
+// posts on a Brand task and nothing of one she posts on a coordination
+// task; and once the Brand comment is gone, its circle resolves to none,
+// and its entry opens to no holder, only to Camille. Both changes are
+// made past the triggers, in one transaction rolled back, so the log
+// still folds to the state.
+test('a holder of an entry\'s power reads it only where their mandate covers the circle of the record its write concerns, even where the write names no circle', async () => {
+  const task = async (circle: string): Promise<string> => (await su.query(`SELECT id FROM task.task WHERE circle = $1 ORDER BY id LIMIT 1`, [circle])).rows[0].id
+  const [brand, coordination] = await writing(async (as) => {
+    const posted = async (circle: string) => {
+      const { comment } = settled(await post({ task: await task(circle), parent: null, text: `A note on ${circle}'s task` }, as(camille)))
+      return { n: await head(), comment }
+    }
+    return [await posted('brand'), await posted('coordination')]
+  })
+  await su.query('BEGIN')
+  try {
+    const as = async (actor: string, sql: string, args: unknown[]) => {
+      await su.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+      return (await su.query(sql, args)).rows[0]
+    }
+    const opened = async (n: number, actor: string) => (await as(actor, 'SELECT cella.disclosed($1) AS o', [n])).o
+    await su.query('SET LOCAL session_replication_role = replica')
+    await su.query(`UPDATE circle.mandate SET scope = 'brand' WHERE power = 'discuss' AND scope IS NULL`)
+    const people: string[] = (await su.query(`SELECT DISTINCT holder FROM circle.tenure WHERE until IS NULL AND holder <> $1 ORDER BY holder`, [camille])).rows.map((r) => r.holder)
+    let member = ''
+    for (const person of people) {
+      const { here, there } = await as(person, `SELECT cella.may('discuss', 'brand') AS here, cella.may('discuss', 'coordination') AS there`, [])
+      if (here && !there) {
+        member = person
+        break
+      }
+    }
+    assert.ok(member, 'someone but Camille holds discussing over Brand and not over coordination')
+    assert.equal((await opened(brand.n, member))?.text, "A note on brand's task", `${member}, who holds discussing over Brand, reads the comment on Brand's task`)
+    assert.equal(await opened(coordination.n, member), null, `${member}, whose discussing covers Brand alone, reads nothing of the comment on coordination's task`)
+    await su.query('DELETE FROM task.comment WHERE id = $1', [brand.comment])
+    assert.equal(await opened(brand.n, member), null, `${member} reads nothing of a comment whose task's circle cannot be resolved`)
+    assert.equal((await opened(brand.n, camille))?.text, "A note on brand's task", 'Camille reads her comment back')
+  } finally {
+    await su.query('ROLLBACK')
+  }
 })

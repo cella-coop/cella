@@ -1,6 +1,6 @@
 import { createContext } from 'svelte'
 import { useWrites } from '@cella/org-ui'
-import type { Item } from '../models/meeting.ts'
+import type { Item } from '../../shared/models/meeting.ts'
 import { AgendaState } from './AgendaState.svelte.ts'
 
 const [get, set, has] = createContext<AgendaState>()

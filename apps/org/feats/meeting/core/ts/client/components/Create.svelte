@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import type { Meeting, Offered } from '../../models/meeting.ts'
+  import type { Meeting, Offered } from '../../shared/models/meeting.ts'
 
   // A new meeting of a circle, at a day and time, in a place, online or
   // both. Its agenda is drawn up on its page.

@@ -1,5 +1,5 @@
 import { date, icons, type App } from '@cella/org-ui'
-import type { Held, Met, OnCircle, Setting } from '../models/circles.ts'
+import type { Held, Met, OnCircle, Setting } from '../../../shared/models/circles.ts'
 
 const quorum = (s: Setting) => (s.quorum === 50 ? 'half the seats' : `${s.quorum} % of the seats`)
 const minutes = (s: Setting) => (s.adopts ? 'once adopted' : 'as written')

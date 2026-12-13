@@ -1,5 +1,5 @@
 import type { Form } from '@cella/org-db'
-import type { Add, Move, Remove, Schedule } from '../models/meeting.ts'
+import type { Add, Move, Remove, Schedule } from '../../shared/models/meeting.ts'
 
 // What the shell's forms send, read into the handlers' inputs.
 

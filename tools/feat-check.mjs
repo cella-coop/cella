@@ -83,6 +83,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { checkSql, placed, schemaName, undeclared, unowned, unpriced, unread, definers, executes, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
@@ -562,18 +563,39 @@ const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels,
 // against its SQL's plugs once it is read.
 const sockets = new Map()
 const fieldSockets = new Map()
-// A core feat's or a core graft's package is laid out whatever it holds:
-// a `src/` in it is refused, and each of its files but its `_tests/` sits
-// in a layer.
+// Every feat's and graft's package, core's and an app's, is laid out
+// whatever it holds: a `src/` in it is refused, and each of its files but
+// its `_tests/` sits in a layer; but a graft `pending` lists (layers.mjs)
+// and not yet laid out, read by the shape it holds. The list is the
+// checked tree's own, empty where it holds no tools/layers.mjs; a name in
+// it whose graft is laid out, holds no `src/` or has no package is
+// refused, so the list only shrinks.
+const layersFile = join(repo, 'tools/layers.mjs')
+const pending = existsSync(layersFile) ? (await import(pathToFileURL(resolve(layersFile)).href)).pending : new Set()
+const sliced = (p) =>
+  p?.kind === 'core' ? Boolean(p.feat || p.graft) || (!p.lib && basename(dirname(p.node)) === 'feats') : p?.kind === 'graft'
+const pended = new Map([...byName.values()].map((dir) => [place(dir), dir]).filter(([p]) => p?.kind === 'graft' && pending.has(p.name)).map(([p, dir]) => [p.name, dir]))
+for (const name of pending) {
+  const dir = pended.get(name)
+  if (!dir) {
+    fail(`tools/layers.mjs: ${name} is pending and names no graft's package; take it out of pending, a list that only shrinks`)
+  } else if (laidOut(join(repo, dir))) {
+    fail(`tools/layers.mjs: ${name} is laid out and still pending; take it out of pending, a list that only shrinks`)
+  } else if (!existsSync(join(repo, dir, 'src'))) {
+    fail(`tools/layers.mjs: ${name} is pending and holds no src/; take it out of pending, a list that only shrinks`)
+  }
+}
 for (const dir of byName.values()) {
   const p = place(dir)
-  const held = p?.kind === 'core' && Boolean(p.feat || p.graft)
+  const held = sliced(p) && !(p.kind === 'graft' && pending.has(p.name) && !laidOut(join(repo, dir)))
   const laid = held || laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
     fail(
-      held
-        ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
-        : `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`,
+      !held
+        ? `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`
+        : p.kind === 'core' && (p.feat || p.graft)
+          ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
+          : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense/core/ts is (architecture.md, "Laid out")`,
     )
   }
   for (const file of sources(dir)) {

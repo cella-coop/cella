@@ -1,5 +1,5 @@
 import type { Db, Read } from '@cella/org-db'
-import type { Detail, Item, Meeting, Offered } from '../models/meeting.ts'
+import type { Detail, Item, Meeting, Offered } from '../../../shared/models/meeting.ts'
 
 const columns = `m.id, m.circle, m.title, to_char(m.at, 'YYYY-MM-DD"T"HH24:MI') AS at, m.place, m.link, m.status,
   to_char(m.settled, 'YYYY-MM-DD') AS settled, to_char(m.minuted, 'YYYY-MM-DD') AS minuted,

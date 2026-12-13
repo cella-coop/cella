@@ -136,8 +136,8 @@ landing its row:
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
-| `apps/org/grafts/<graft>/ts/src/<layer>/` and `sql/`; the account grafts' packages, `account-membership`, `account-membership-payslip-transaction`, `account-membership-returns`, `account-membership-returns-transaction`, `account-membership-transaction`, `account-motion`, `account-returns` and `account-transaction`, the posting and record grafts', `bill-transaction`, `contact-invoice`, `contact-project`, `expense-file`, `expense-membership`, `expense-project`, `expense-transaction`, `invoice-project`, `invoice-transaction`, `payslip-transaction` and `returns-transaction`, the work grafts', `employment-membership`, `employment-membership-motion`, `employment-payslip`, `employment-project-timesheet`, `employment-timesheet`, `membership-payslip`, `membership-project`, `membership-task`, `membership-timesheet`, `payslip-returns`, `payslip-timesheet`, `project-task`, `project-timesheet` and `returns-timesheet`, and the governance grafts', `membership-motion`, `motion-returns`, `motion-proposal`, `meeting-motion`, `meeting-membership`, `document-meeting`, `document-membership` and `document-motion`, laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
+| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
+| `apps/org/grafts/<graft>/ts/{shared,server,client}/` and `sql/`, every graft's package laid out ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 ## Why
@@ -369,7 +369,10 @@ its public models and its api.**
   `client/`, `server/` and `shared/` in its layer's folder, and no
   `src/` beside them ([laid out](#laid-out)); its handlers reach the
   database only through its ports, and call no query of their own
-  ([ports and drivers, laid out](#ports-and-drivers-laid-out)).
+  ([ports and drivers, laid out](#ports-and-drivers-laid-out)). Every
+  feat's and graft's package is laid out, a `src/` in one refused by
+  its path, but a graft `tools/layers.mjs` lists pending, a list that
+  only shrinks.
 - *proposed* (`feat-check`): other slices reach a feat only through its
   public models, sockets, plugs and view handles.
 - *proposed* (`feat-check`): the shell mounts a feat's views by core's
@@ -2490,9 +2493,9 @@ drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
-import, file, project, motion, report, returns and transaction too, each
-held the same way. Every other feat still keeps its code under
-`core/ts/src/` and `core/sql/`.
+import, file, project, motion, report, returns, transaction and meeting
+too, each held the same way: every feat's code sits in its layers under
+`core/ts/`, its SQL in `core/sql/`.
 
 #### Replay equality
 
@@ -4150,7 +4153,8 @@ timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth and transaction the nineteenth. Every core feat
+returns the eighteenth, transaction the nineteenth and meeting the
+twentieth, the last: every feat is laid out. Every core feat
 and core graft is laid out, each in its package's `ts/`: blob,
 circle, field, person, policy and analytics, circle-person and
 circle-policy. Of the grafts, the account grafts are the first laid
@@ -4173,10 +4177,12 @@ third: `employment-membership`, `employment-membership-motion`,
 `membership-motion`, the largest, `motion-returns`, `motion-proposal`,
 the meeting grafts, `meeting-motion` and `meeting-membership`, and the
 document grafts, `document-meeting`, `document-membership` and
-`document-motion`.
-`expense-invoice-project-timesheet`, retired, holds only its SQL and no
-package. Every other package keeps `src/<layer>/` until its own turn,
-and the checks read either by the folder each path names.
+`document-motion`. Every graft is laid out, and `tools/layers.mjs`'s
+`pending`, the grafts still holding `src/`, a list that only shrinks,
+is empty. `expense-invoice-project-timesheet`, retired, holds only its
+SQL and no package. A plugin and the registry's barrels keep `src/`, as
+[Barrels only](#plugins) gives a plugin its own, and the checks read
+either shape by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -4193,11 +4199,16 @@ and the checks read either by the folder each path names.
 `cella check feats` refuses a laid-out package's file under `client/`,
 `server/` or `shared/` that sits in no layer's folder, a `src/` beside
 them, an import against the layers' direction, and an export whose
-target sits outside its key's folder (`tree.test.mjs`). A core feat's or
-a core graft's package is held laid out whatever it holds: its `src/`,
-and any file of it outside a layer's folder but its `_tests/`, is
-refused. Its schemas, migrations, package name and `_tests/` stay where
-they are; its SQL stays in `sql/`.
+target sits outside its key's folder (`tree.test.mjs`). Every feat's
+and graft's package, core's and an app's, is held laid out whatever it
+holds: its `src/`, and any file of it outside a layer's folder but its
+`_tests/`, is refused, by its path, saying to lay it out as expense's
+is; a graft `pending` names is read by its shape until it is laid out,
+and a name still listed is refused once its graft is laid out, holds no
+`src/` or has no package, saying to take it out, so the list only
+shrinks. The list is the checked tree's own `tools/layers.mjs`. Its
+schemas, migrations, package name
+and `_tests/` stay where they are; its SQL stays in `sql/`.
 
 ### Ports and drivers, laid out
 
@@ -4226,7 +4237,10 @@ timesheet the sixth, membership the seventh, payslip the eighth,
 contact the ninth, account the tenth, document the eleventh,
 employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth and transaction the nineteenth; of core's feats,
+returns the eighteenth, transaction the nineteenth and meeting the
+twentieth, its `Meetings` port opened on the write's transaction, and
+`adding` and `minuting`, the writes a graft runs in its own, bound to
+its pg driver as a write is; of core's feats,
 blob's handlers reach it through its `Blobs` port, circle's through its
 `Circles`, field's through its `Fields` and person's
 through its `People`, and a graft calls `seating`, `hold`, `entering`
@@ -4247,8 +4261,8 @@ which its handler calls on the same transaction. Of the work grafts,
 employment-membership's, membership-project's, membership-task's,
 payslip-timesheet's, project-task's and project-timesheet's handlers
 are handed their ports, `Candidacies`, `Crews`, `Assignments`, `Hours`,
-`Filings` and `Bookings`. Every other package's handlers keep their SQL
-until its turn.
+`Filings` and `Bookings`. No feat's or graft's handler calls a query of
+its own.
 
 ### Client state
 

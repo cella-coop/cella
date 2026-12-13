@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Held, Met, OnCircle, Setting } from '../models/circles.ts'
+import type { Held, Met, OnCircle, Setting } from '../../../shared/models/circles.ts'
 
 const defaults: Setting = { quorum: 50, adopts: false }
 

@@ -99,7 +99,7 @@ $$;
 CREATE TRIGGER open_agenda BEFORE INSERT OR UPDATE OR DELETE ON meeting.item
   FOR EACH ROW EXECUTE FUNCTION meeting.open_agenda();
 
--- Each guard's WHENs are meeting's rules, core/ts/src/models/rules.ts,
+-- Each guard's WHENs are meeting's rules, core/ts/shared/models/rules.ts,
 -- compiled by its driver; core/ts/_tests/conformance.test.ts holds them
 -- equal.
 

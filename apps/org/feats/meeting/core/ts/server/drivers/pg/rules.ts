@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import type { Settling } from '../models/rules.ts'
+import type { Settling } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in meeting's guards
 // (`core/sql/001-meeting.sql`): the meeting as `m`, and the notary's

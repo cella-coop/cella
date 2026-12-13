@@ -1,5 +1,5 @@
 import type { WriteState } from '@cella/org-ui'
-import type { Item } from '../models/meeting.ts'
+import type { Item } from '../../shared/models/meeting.ts'
 
 // A meeting's agenda while it is looked at: its items in their order, a
 // drop shown at once, before the move it sends settles. Moves and

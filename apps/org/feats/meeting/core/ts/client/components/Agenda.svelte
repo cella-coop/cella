@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Field, Form, Ordered, Section, type Column } from '@cella/org-ui'
-  import type { Detail, Item } from '../../models/meeting.ts'
-  import { useAgenda } from '../../hooks/useAgenda.ts'
+  import type { Detail, Item } from '../../shared/models/meeting.ts'
+  import { useAgenda } from '../hooks/useAgenda.ts'
 
   // The agenda, in order: each item's title, who presents it and for how
   // long. While the meeting is scheduled its members drag items into

@@ -1,12 +1,12 @@
 import { lazy, date, icons, type App } from '@cella/org-ui'
-import type { Detail, Meeting } from '../models/meeting.ts'
-import { status } from '../models/status.ts'
+import type { Detail, Meeting } from '../../../shared/models/meeting.ts'
+import { status } from '../../../shared/models/status.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
-const Agenda = lazy(() => import('./blocks/Agenda.svelte'))
-const Create = lazy(() => import('./blocks/Create.svelte'))
-const Settle = lazy(() => import('./blocks/Settle.svelte'))
+const Agenda = lazy(() => import('../../components/Agenda.svelte'))
+const Create = lazy(() => import('../../components/Create.svelte'))
+const Settle = lazy(() => import('../../components/Settle.svelte'))
 
 // A meeting's day and time, as people say it.
 export const when = (m: Meeting) => `${date(m.at)}, ${m.at.slice(11, 16)}`

@@ -389,7 +389,8 @@ export async function seed(db, read0, { from, dir }) {
       }
       // Its draft's embeds kept on its row, as a write restating them
       // keeps them, so the founding states them as its Refs.
-      await embedding(documentStore(db), d.id, canonical(loro))
+      const [{ to }] = embedding(await documentStore(db).kinds(), d.id, canonical(loro))
+      await db.query('UPDATE document.document SET embeds = $2 WHERE id = $1', [d.id, to])
     }
     // A comment anchors where its version holds its quote, as the comment
     // write does.

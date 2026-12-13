@@ -1,26 +1,42 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Adopt, Adopted } from '../../shared/models/document.ts'
+import { evolved, found, generated, judged } from './documents.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'document:document:adopt' satisfies keyof typeof actions
 
-// Makes a version binding, on the verdict date; the log commits to the
-// version's hash, the content adopted, and carries the adoption's
-// number, which orders two of one write. The guards on this op decide:
-// `document.adopts`, that the version is the document's and its base is
-// still the adopted version; the grafts', that the cited motion asks
-// for this content, closed and passed.
+// Makes a version binding, on the verdict date: the document loaded with
+// its binding version and the version named, an adoption of a document
+// not there refused; judged by `document.handmade`'s and
+// `document.adopts`' rules, so a generated document, or a version it
+// does not hold, is refused before anything is written; the adoption's
+// number reserved, the adoption evolved as its event, and appended only
+// where the binding version is still the one loaded, its version. The log
+// commits to the version's hash, the content adopted, and carries the
+// adoption's number, which orders two of one write. The guards still
+// decide: `document.adopts`, that its base is still the binding version;
+// the grafts', that the cited motion asks for this content, closed and
+// passed.
 export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
   let adoption = 0
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const r = await open(tx).adopt(input.document, input.version, input.base)
-      adoption = Number(r.n)
-      return { document: input.document, version: input.version, hash: r.hash ?? '', adopted: r.adopted, receipt: Number(r.receipt) }
+      const documents = open(tx)
+      const loaded = await documents.load({ document: input.document, version: input.version })
+      found(loaded, input.document)
+      const { by } = loaded
+      const held = loaded.state.versions.get(input.version)?.document === input.document
+      judged(op, { generated: generated(loaded.state, input.document), receipt: by.receipt, version: held ? input.version : null })
+      adoption = await documents.number('adoption')
+      const next = evolved(loaded.state, op, deps.actor, by, { document: input.document, version: input.version, base: input.base, adoption, receipt: by.receipt })
+      if (!(await documents.append(next, loaded))) {
+        throw refusal(`${input.document} moved on since it was read`)
+      }
+      return { document: input.document, version: input.version, hash: loaded.hash ?? '', adopted: by.today, receipt: by.receipt }
     },
     payload: (v) => ({ ...v, base: input.base, motion: input.motion, adoption }),
   })

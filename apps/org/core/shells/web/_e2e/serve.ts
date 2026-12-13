@@ -23,6 +23,8 @@ const fetch: typeof globalThis.fetch = (input, init = {}) =>
 const entry = new URL('../build/index.js', import.meta.url).pathname
 // The TEST-ONLY crash point a scenario may load into the server.
 const crash = new URL('./crash.ts', import.meta.url).href
+// The TEST-ONLY clock a scenario may load into the server.
+const clock = new URL('./clock.ts', import.meta.url).href
 
 export interface Done {
   op: string
@@ -76,7 +78,8 @@ export class Shell {
   // connection picks up; `env` adds to its environment, such as a
   // `DATABASE_URL` logging in as another role; `crashing`, an op, loads
   // the crash point, which kills the server once the notary answers that
-  // op's entry. Sessions end with the server.
+  // op's entry; `CELLA_E2E_CLOCK` in `env` loads the clock, which stands
+  // still until `later` moves it. Sessions end with the server.
   async start(date: string, env: NodeJS.ProcessEnv = {}, crashing?: string) {
     await this.stop()
     await this.su.query(`ALTER ROLE cella_app IN DATABASE ${this.su.escapeIdentifier(this.su.database ?? '')} SET cella.clock = '${date}'`)
@@ -87,7 +90,8 @@ export class Shell {
     delete run.CELLA_DEV
     delete run.CELLA_SESSION_KEY_FILE
     delete run.CELLA_E2E_CRASH
-    const args = crashing ? ['--import', crash, entry] : [entry]
+    delete run.CELLA_E2E_CLOCK
+    const args = [...(env.CELLA_E2E_CLOCK ? ['--import', clock] : []), ...(crashing ? ['--import', crash] : []), entry]
     this.#server = spawn(process.execPath, args, { env: { ...run, ...env, ...(crashing ? { CELLA_E2E_CRASH: crashing } : {}) }, stdio: ['ignore', 'pipe', 'inherit'] })
     for (let i = 0; i < 100; i++) {
       try {
@@ -98,6 +102,14 @@ export class Shell {
       }
     }
     throw new Error('the shell did not start')
+  }
+
+  // Moves the clock of a server started with `CELLA_E2E_CLOCK` on by
+  // `seconds`, answered once it has moved, so every request after it
+  // finds that much time passed and none before it does.
+  async later(seconds: number) {
+    const moved = await globalThis.fetch(`${this.#base}/_e2e/clock?by=${seconds}`, { method: 'POST' })
+    assert.equal(moved.status, 204, 'the server runs the TEST-ONLY clock')
   }
 
   // Reaches a server another process runs, as a host's unit does, at

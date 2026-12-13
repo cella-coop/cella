@@ -136,7 +136,6 @@ landing its row:
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) but expense's, bill's, task's, invoice's, proposal's, timesheet's, payslip's, project's, account's, file's, import's, contact's, employment's and report's, at `apps/org/feats/<feat>/{shared,server,client}/` already, each its `package.json` beside its `feat.toml` and `index.md`, its `_tests/` beside them and its migrations in `server/drivers/pg/`, their names and order unchanged | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
 | `apps/org/grafts/<graft>/ts/{shared,server,client}/` and `sql/`, every graft's package laid out ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
@@ -2494,8 +2493,8 @@ as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
-too, each held the same way: every feat's code sits in its layers under
-`core/ts/`, its SQL in `core/sql/`.
+too, each held the same way: every feat's code sits in its layers at its
+own folder, its SQL in its pg driver.
 
 #### Replay equality
 
@@ -2703,8 +2702,8 @@ disk](#on-disk) maps each path the axioms move.
 ```mermaid
 flowchart BT
   core["apps/org/core: actions, circle, person, crypto, log, keystore, …"]
-  membership["feats/membership/core"]
-  motion["feats/motion/core"]
+  membership["feats/membership"]
+  motion["feats/motion"]
   graft["grafts/membership-motion"]
   root["apps/org/core/shells/web: the shell"]
   membership --> core
@@ -2739,12 +2738,11 @@ A node is a directory with a `feat.toml`. It holds:
   port reports are read through). Core feats that use one another are
   joined by **core grafts**, in `core/grafts/` ([core
   grafts](#core-grafts)). A leaf feat's core is all of it, so its
-  folders are its layers: a laid-out feat, expense the first, holds its
-  package at its own folder, its `package.json` beside its `feat.toml`,
-  its code in `shared/`, `server/` and `client/`, its `_tests/` beside
-  them and its SQL in its pg driver, `server/drivers/pg/`, with no
-  `core/` ([laid out](#laid-out)). Every other feat holds its package in
-  `core/ts/` and its SQL in `core/sql/` until its turn moves it.
+  folders are its layers: every feat holds its package at its own
+  folder, its `package.json` beside its `feat.toml`, its code in
+  `shared/`, `server/` and `client/`, its `_tests/` beside them and its
+  SQL in its pg driver, `server/drivers/pg/`, with no `core/` ([laid
+  out](#laid-out)).
 - `feats/` — on an app, its feats, flat, each a node of the same shape
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
@@ -3475,10 +3473,11 @@ holds those.
 Each feat and each graft owns a Postgres schema and the SQL in it: tables,
 row-level policies, triggers and composed guards, which are plain
 `LANGUAGE sql` functions over the `cella.*` primitives. The SQL sits in a
-`sql/` directory beside the core package: `feats/<feat>/core/sql/`,
-`grafts/<graft>/sql/`. `feat-check` refuses a `sql/` directory anywhere
-else, but an extension's beside its control file, and a `.sql` file
-outside one, which no check would read. A schema takes its owner's name;
+feat's pg driver, `feats/<feat>/server/drivers/pg/`, and a graft's
+`sql/` directory beside its package, `grafts/<graft>/sql/`. `feat-check`
+refuses a `sql/` directory anywhere else, but an extension's beside its
+control file, and a `.sql` file outside one or a pg driver, which no
+check would read. A schema takes its owner's name;
 a graft's hyphens become underscores, so `contact-invoice` owns the schema
 `contact_invoice`.
 
@@ -4194,18 +4193,17 @@ SQL and no package. A plugin and the registry's barrels keep `src/`, as
 either shape by the folder each path names.
 
 A leaf feat's core is all of it, so a laid-out feat's folders are its
-layers. Expense is the first so, then bill, task, invoice, proposal,
-timesheet and payslip, then project, account, file, import, contact,
-employment and report: each one's package sits at its own folder,
-`apps/org/feats/<feat>/`, its `package.json` beside its `feat.toml` and
-`index.md`, its `shared/`, `server/` and `client/` there, its `_tests/`
-beside them, and its SQL in its pg driver, `server/drivers/pg/`, beside
-the TypeScript that queries it, its migrations' names and order
-unchanged. Every other feat's package is still in `core/ts/`, its SQL
-in `core/sql/`, and every tool reads a slice in either shape from one
-place, `tools/slices.mjs` (`packageOf`, `sqlOf`): the feat check, the
-SQL check, writes, the UI check, guards, the registry, the scaffold,
-`cella migrate` and `cella test`, until each slice's turn.
+layers, and every feat is so: each one's package sits at its own
+folder, `apps/org/feats/<feat>/`, its `package.json` beside its
+`feat.toml` and `index.md`, its `shared/`, `server/` and `client/`
+there, its `_tests/` beside them, and its SQL in its pg driver,
+`server/drivers/pg/`, beside the TypeScript that queries it, its
+migrations' names and order unchanged. A graft and core's feats and
+grafts still hold their package in `ts/` and their SQL in `sql/`, and
+every tool reads a slice in either shape from one place,
+`tools/slices.mjs` (`packageOf`, `sqlOf`): the feat check, the SQL
+check, writes, the UI check, guards, the registry, the scaffold, `cella
+migrate` and `cella test`, until each slice's turn.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|

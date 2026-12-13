@@ -55,7 +55,7 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
 
 ## Schema
 
-`membership` (`core/sql/`):
+`membership` (`server/drivers/pg/`):
 
 - `membership.member`, one row per address, with status (`invited`,
   `active`, `suspended`, `exited`), `since` (admitted) and shares, and the
@@ -135,8 +135,8 @@ the papers their admission asked for, are attachments on the member,
 core's ([blob](../../core/feats/blob/index.md#attachments-socket)).
 Membership declares a member's attachments socket in its models,
 `attachments('members', 'file-record', 'profile')`
-(`core/ts/shared/models/member.ts`), and plugs it from
-`core/sql/018-attach.sql` by `blob.lets_attach`, finding a member's
+(`shared/models/member.ts`), and plugs it from
+`server/drivers/pg/018-attach.sql` by `blob.lets_attach`, finding a member's
 circle and the person their record concerns, themselves, by
 `membership.holding`, which finds no record of one who has left.
 `file-record` is every person's right, and a right reaches only a record
@@ -177,16 +177,16 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
 Each guard's conditions are membership's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; `membership.invites` and `membership.carries`,
 both on invite, each name their own rules, those of the invitation's
 link `carries`'. `membership.ends` judges three commands, so each of its rules holds on the other two by the command's
 verb, and the acceptance and the link a write names are read by a join
 on their keys, so no guard holds an `EXISTS`. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard membership registers
+`server/drivers/pg/rules.ts`, lists each guard membership registers
 with the columns its rules read, none `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 membership`) holds each guard's `WHEN`s equal to its rules compiled,
 and refusing and allowing as `decide` does over generated states.
 
@@ -195,7 +195,7 @@ Whether the cited motion of an admission, a suspension, a reinstatement or an ex
 ## Folds
 
 Each action of the feat says how its entry applies to the state before
-it (`sql/017-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), at version 1, by the
+it (`server/drivers/pg/017-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), at version 1, by the
 SQL its handler runs with the day and the values its entry carries, so
 the triggers its writes fire fire again: an invitation inserts the
 invited member and the link it carries; an application, the applicant
@@ -379,7 +379,7 @@ under Authority, their seats and every power they hold and by what
 
 ## Tests
 
-`core/ts/_tests/invitation.test.ts` (`cella test slice membership`): an
+`_tests/invitation.test.ts` (`cella test slice membership`): an
 invitation carries the digest of its link, never the secret; taking it up
 with another secret, for someone else, or signed by a key it does not
 enrol is refused, and the right one enrols the device by no device, once;
@@ -433,21 +433,21 @@ the rights it registers, never the invitation's.
 ## Code
 
 Membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the member, its status, its evolve, its powers, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Members`, what its handlers need of storage |
 | `server/handlers/` | handlers | `invite`, `link`, `accept`, `admit`, `suspend`, `reinstate`, `exclude`, `withdraw` and `erase`, the writes the grafts run, `inviting`, `applying`, `admitting` and `crediting`, each handed the port |
-| `server/drivers/pg/` | drivers | the `Members` port over `membership.*`, its reads of members, seats and the inbox, its replay, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Members` port over `membership.*`, its reads of members, seats and the inbox, its replay, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its seats' slice, its importer, its writes bound to the pg driver and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `LinkState`, an invitation's link while it is made, reached through `useLink` |
 | `client/components/` | components | `Invite`, `Device`, `Joining`, `Standing`, `Rights`, `Withdraw`, `Erase`, and the seats' `Circles`, `Decides`, `Members`, `Powers` and `Seats` |
 | `client/api/views/` | app | its extension of the people collection and its seats', which the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Shell
 
@@ -551,4 +551,4 @@ Camille's subscription form is on her member record, filed by herself.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership.members` to the analytics shell: each member's standing, shares and days, by address. It is scoped by `circle`, the circle that owns the member's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

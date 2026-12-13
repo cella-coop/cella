@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -26,7 +26,7 @@ what happened, the grafts record why.
 A line that posts a person's own figure, such as a member's draw, a
 payment in of their capital, its withdrawal or the shares their work
 share buys, names them as its `person`: its amount is personal data of
-theirs, of class `books` (`sql/010-personal.sql`), which the journal
+theirs, of class `books` (`server/drivers/pg/010-personal.sql`), which the journal
 shows as it shows every line, and a write's payload commits to. Erasing
 them redacts it once their clock runs out, the one change a line takes.
 
@@ -35,7 +35,7 @@ them redacts it once their clock runs out, the one change a line takes.
 What an entry posts to is named by an account role, never by a code
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
 this feat, and every graft that posts through it, names the role, and
-`transaction.code(role)` (`sql/002-roles.sql`) gives its code in the
+`transaction.code(role)` (`server/drivers/pg/002-roles.sql`) gives its code in the
 jurisdiction's chart, from the feat's jurisdiction data, refusing a role
 the data does not map. A handler reads the codes it posts to the same
 way, by `codes` in its api. The feat declares the roles and the data's
@@ -157,7 +157,7 @@ journal at rung 3.
 
 ## Schema
 
-`transaction` (`core/sql/`):
+`transaction` (`server/drivers/pg/`):
 
 - `transaction.entry`: id (`je-0041`, gapless, its number four digits or
   more, so `je-10000` follows `je-9999`, in every list too, which orders
@@ -203,11 +203,11 @@ whatever the root enables.
 
 ## Body
 
-A journal entry keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `transaction:body:save` (`sql/011-body.sql`), through its own update policy, `changes`, on the terms of `reads`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`transaction.legible`), and `based` refuses one that did not merge the body it replaces.
+A journal entry keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `transaction:body:save` (`server/drivers/pg/011-body.sql`), through its own update policy, `changes`, on the terms of `reads`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`transaction.legible`), and `based` refuses one that did not merge the body it replaces.
 
 `transaction.permanent` leaves the body free: an update that changes no other column, keys included, passes once the record is fixed and when repeated, and one that changes another column beside it is refused as that column alone is.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
 
 ## Guards
 
@@ -220,15 +220,15 @@ A journal entry keeps a body, its free-form discussion, a Loro snapshot of core 
   so the mandate's limit caps what left the bank.
 
 Each guard's conditions are transaction's rules, declared once as data
-in `core/ts/shared/models/rules.ts` ([guards from
+in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 entry is there, a payment names its amount, and a correction corrects
 the entry the payload names. That a payment's lines are exactly the two
 reads several records, and that a correction's base is the latest is
 concurrency: those rules are marked `sqlOnly`, their `WHEN`s SQL's
-alone. The driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard
+alone. The driver, `server/drivers/pg/rules.ts`, lists each guard
 transaction registers, its two with the columns their rules read and
-its body's three `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance transaction`) holds each guard's `WHEN`s equal
 to its rules compiled, and refusing and allowing as `decide` does over
 generated states.
@@ -236,7 +236,7 @@ generated states.
 ## Folds
 
 A post, a payment to a supplier and a correction fold by
-`transaction.fold_post` (`sql/009-folds.sql`,
+`transaction.fold_post` (`server/drivers/pg/009-folds.sql`,
 [folds](../../../../_corpus/doc/architecture.md#folds)): the entry the payload names, posted
 as the log keeps it. Every write that posts, this feat's or a graft's,
 carries its entry in its payload as `logged` gives it, its date, its
@@ -250,7 +250,7 @@ commitment applied, since a folded scope opens none, and such lines
 balance among themselves, each figure posted on both sides. A graft's
 fold calls it as its handler calls `record`.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the journal from
+Its evolve (`shared/models/evolve.ts`) makes the journal from
 its domain events as its folds do: each entry posted under the id its
 payload names, with its date, label, currency, the coop's base where it
 names none, and lines, a correction naming the entry it corrects, and
@@ -270,10 +270,10 @@ carried, and every e2e scenario folded holds it equal to
 `transaction.entry`, `transaction.line` and `transaction.journal`, row
 for row, each commitment to a person's figure as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice transaction`) folds a
+`_tests/evolve.test.ts` (`cella test slice transaction`) folds a
 fixture log by these folds and `transaction.fold_record`, a graft's
 posting among it, and replays it by evolve, and finds the same journal;
-`core/ts/_tests/against.test.ts` holds that the comparison names an
+`_tests/against.test.ts` holds that the comparison names an
 entry the replay misses, one it holds alone, a changed column, a line's
 among them, and the counter at another number.
 
@@ -291,7 +291,7 @@ among them, and the counter at another number.
 
 Each posting loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
-`record` (`core/ts/server/handlers/record.ts`), which post, pay and
+`record` (`server/handlers/record.ts`), which post, pay and
 adjust share and a graft's posting calls through transaction's published
 write. The load reads the journal's counter, the coop's base currency
 and the verdict date, and for a correction the entry it corrects with
@@ -299,7 +299,7 @@ its lines, refused where there is none. Decide reads the entry as the
 domain event its write's entry in the log will be, posted under the
 journal's next id, a person's figure as the commitment the notary
 makes, and evolves the journal by it with transaction's evolve
-(`core/ts/shared/models/evolve.ts`), which refuses an entry that does
+(`shared/models/evolve.ts`), which refuses an entry that does
 not balance; what the journal's triggers refuse, lines with no amount,
 lines that do not balance and a currency other than the base, is
 refused before evolve in the triggers' own words. Transaction's rules
@@ -310,17 +310,17 @@ commitment. An entry's version is the journal's counter as loaded: an
 append over a journal another posting moved since is refused as a
 serialization failure, and `write` runs the whole write again on the
 moved journal. Only transaction writes journal lines. A body's save
-(`core/ts/server/handlers/body.ts`) stays the body's: it locks the
+(`server/handlers/body.ts`) stays the body's: it locks the
 entry's body and saves it.
 
 The handlers, `codes` and a body's save among them, reach the database
-only through one port, `Entries` (`core/ts/server/ports/`, [ports and
+only through one port, `Entries` (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction, and `codes`' on whatever connection
 its caller hands it: to load the journal, append an entry evolve made,
 read the codes roles stand for, and lock an entry's body and save it.
-Its pg driver, `core/ts/server/drivers/pg/entries.ts`, holds their SQL;
-the api binds the handlers to it (`core/ts/server/api/writes.ts`), so
+Its pg driver, `server/drivers/pg/entries.ts`, holds their SQL;
+the api binds the handlers to it (`server/api/writes.ts`), so
 the shell, a graft that posts through `record(tx, entry)` and `codes(tx,
 roles)`, and every write a test calls take no port.
 
@@ -335,7 +335,7 @@ posting has moved since, and is refused as a serialization failure.
 
 ## Tests
 
-`core/ts/_tests/journal.test.ts`, the feat's slice test (`cella test
+`_tests/journal.test.ts`, the feat's slice test (`cella test
 slice transaction`), runs on the app's core and this feat alone: an entry
 balances or is refused, ids are gapless and a refused entry returns its
 number, nothing posted changes, `transaction.pays` takes a payment and
@@ -352,7 +352,7 @@ load is refused as a serialization failure, rolling back with it, which
 
 ## Reads
 
-Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`sql/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
+Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`server/drivers/pg/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
 
 ## Shell
 
@@ -384,21 +384,21 @@ bills and expenses, through their grafts.
 ## Code
 
 Transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, and its rules; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
 | `client/api/views/` | app | the `transactions` collection, which the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
-
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums over every line: each month's entries and what they moved. It is shared by `month`. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums over every line: each month's entries and what they moved. It is shared by `month`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

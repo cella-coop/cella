@@ -12,10 +12,10 @@ authors = ["Matan Bendix Shenhav <matan@shenhav.fyi>"]
 repository = "https://github.com/cella-coop/cella"
 
 [workspace.dependencies]
-cella-crypto = { path = "apps/org/core/crypto/rs" }
-cella-log = { path = "apps/org/core/log/rs" }
-cella-keystore = { path = "apps/org/core/keystore/rs" }
-cella-guards = { path = "apps/org/core/guards/rs" }
+cella-crypto = { path = "apps/org/core/libs/crypto/rs" }
+cella-log = { path = "apps/org/core/libs/log/rs" }
+cella-keystore = { path = "apps/org/core/libs/keystore/rs" }
+cella-guards = { path = "apps/org/core/libs/guards/rs" }
 
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "rand_core", "zeroize", "serde"] }
 blake3 = { version = "1", default-features = false, features = ["std", "serde"] }

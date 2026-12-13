@@ -190,6 +190,21 @@ importers:
         specifier: workspace:*
         version: link:../../sign/ts
 
+  apps/org/core/libs/log/ts:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../actions/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../db/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
   apps/org/core/libs/models/ts: {}
 
   apps/org/core/libs/pdf/ts: {}
@@ -225,21 +240,6 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../db/ts
-
-  apps/org/core/log/ts:
-    dependencies:
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../libs/actions/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../libs/db/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
 
   apps/org/core/registry/ts:
     dependencies:
@@ -425,7 +425,7 @@ importers:
         version: link:../../../feats/invoice/core/ts
       '@cella/org-log':
         specifier: workspace:*
-        version: link:../../log/ts
+        version: link:../../libs/log/ts
       '@cella/org-meeting':
         specifier: workspace:*
         version: link:../../../feats/meeting/core/ts

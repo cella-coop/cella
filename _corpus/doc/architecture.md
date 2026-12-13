@@ -134,7 +134,6 @@ landing its row:
 | Today | On disk |
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
-| `apps/org/core/libs/<lib>/ts` for `actions`, `body`, `db`, `models`, `pdf`, `sign`, `ui` and `vat`; `apps/org/core/<lib>/{ts,rs}` for `crypto`, `guards`, `keystore` and `log` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
@@ -194,6 +193,11 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`feat-check`): a core feat, in `core/feats/`, uses only
   core's libs and the notary, never another core feat nor a core graft
   ([core grafts](#core-grafts)); a lib imports no feat.
+- *enforced* (`feat-check`): core's libraries sit in `core/libs/`. A
+  node's `core/` holds its `feats/`, `grafts/`, `libs/`, `notary/`,
+  `registry/` and `shells/`, and a package anywhere else under it, as
+  one at `core/<lib>/ts` or `core/<lib>/rs`, is refused, naming it and
+  saying to move it into `core/libs/` ([the tree](#the-tree)).
 - *enforced* (`feat-check`): a core feat has a feat's anatomy and
   layers: its package, and a core graft's, is laid out, each file but
   its `_tests/` in its layer's folder and no `src/` ([laid
@@ -2257,7 +2261,7 @@ Currency belongs to the document, and an amount alone has no unit.
 | Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
 | Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the coop's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
 | Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
-| Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/guards`, ties to the earlier part. |
+| Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/libs/guards`, ties to the earlier part. |
 
 - *accepted* (no tool yet): every document row and payload carries one
   currency.
@@ -2796,9 +2800,10 @@ in any order, then its grafts, lowest order first
 
 `cella check feats` holds a core to it, the core feats' packages, SQL and
 slices alike. A core feat is a package in its core's `feats/`, its SQL
-beside it, and a core library one in `core/libs/<lib>/` (or, until they
-move, `core/<lib>/`), the notary, in `core/notary/`, among
-them with its SQL. `tools/feat-check.mjs` refuses a core feat's package
+beside it, and a core library one in `core/libs/<lib>/`, the notary, in
+`core/notary/`, among them with its SQL. `tools/feat-check.mjs` refuses
+a package under a node's `core/` outside its `feats/`, `grafts/`,
+`libs/`, `notary/`, `registry/` and `shells/`, a core feat's package
 or a core library's depending on a core feat's or a core graft's, a core
 library's depending on a feat of its app, a core graft's depending on
 a core feat it does not join, and a core feat's or a core graft's

@@ -900,10 +900,14 @@ fn checked(rel: &str) -> bool {
 }
 
 /// Whether a file is in the core directory `dir` of an app,
-/// `apps/<app>/core/<dir>/`.
+/// `apps/<app>/core/<dir>/`, `dir` one folder or more, `libs/guards`.
 fn in_core(rel: &str, dir: &str) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
-    parts.len() > 4 && parts[0] == "apps" && parts[2] == "core" && parts[3] == dir
+    let dir: Vec<&str> = dir.split('/').collect();
+    parts.len() > 3 + dir.len()
+        && parts[0] == "apps"
+        && parts[2] == "core"
+        && parts[3..3 + dir.len()] == dir[..]
 }
 
 /// A suite of `cella test` a diff reaches by its files, the slice tests
@@ -954,7 +958,7 @@ pub fn parts(rel: &str) -> BTreeSet<Part> {
         return [Part::Tools].into();
     }
     let built_on = ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&rel)
-        || in_core(rel, "guards");
+        || in_core(rel, "libs/guards");
     if built_on {
         return Part::ALL.into();
     }
@@ -1349,7 +1353,7 @@ mod tests {
             assert_eq!(reached(f), [Tools], "{f}");
         }
         for f in [
-            "apps/org/core/guards/rs/src/lib.rs",
+            "apps/org/core/libs/guards/rs/src/lib.rs",
             "Cargo.toml",
             "Cargo.lock",
             "flake.nix",

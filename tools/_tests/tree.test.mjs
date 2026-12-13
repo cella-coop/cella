@@ -43,7 +43,7 @@ function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, re
   const declared = (f) => Object.entries(grafts).filter(([g, x]) => x.by === f).map(([g]) => g)
   mkdirSync(join(repo, 'apps/org'), { recursive: true })
   writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
-  pkg('apps/org/core/kin/ts', 'kin', deps.kin)
+  pkg('apps/org/core/libs/kin/ts', 'kin', deps.kin)
   for (const f of ['motion', 'party', 'membership', 'employment']) {
     feat(`apps/org/feats/${f}`, f, declared(f))
   }
@@ -176,6 +176,16 @@ test('a library in a core\'s libs/ is that core\'s: a feat builds on it, and it 
   assert.match(tree({ files: lib(['membership']) }), /core apps\/org \(apps\/org\/core\/libs\/money\/ts\) may not depend on core apps\/org\/feats\/membership/)
 })
 
+test('a core library sits in core/libs/: one at core/<lib>/ts or core/<lib>/rs is refused, naming where it goes', () => {
+  const ts = { 'apps/org/core/money/ts/package.json': JSON.stringify({ name: '@t/money' }) }
+  assert.match(tree({ files: ts }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/ts/)
+  const rs = { 'apps/org/core/money/rs/Cargo.toml': '[package]\nname = "money"\n' }
+  assert.match(tree({ files: rs }), /apps\/org\/core\/money\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/money\/rs/)
+  const nested = { 'apps/org/feats/motion/core/tally/ts/package.json': JSON.stringify({ name: '@t/tally' }) }
+  assert.match(tree({ files: nested }), /apps\/org\/feats\/motion\/core\/tally\/ts: a core library sits in core\/libs\/; move it to apps\/org\/feats\/motion\/core\/libs\/tally\/ts/)
+  assert.equal(tree({ files: { 'apps/org/core/libs/money/rs/Cargo.toml': '[package]\nname = "money"\n' } }), '')
+})
+
 test('a core feat never builds on another core feat, its package depending on it', () => {
   const errors = core({ circle: ['policy'] })
   assert.match(errors, /apps\/org\/core\/feats\/circle\/ts: depends on apps\/org\/core\/feats\/policy\/ts, the core feat policy; a core feat uses only core's libraries and the notary: a core graft joins core feats/)
@@ -193,7 +203,7 @@ test('a core library imports no feat: no core feat, no core graft and no feat of
   assert.match(errors, /core apps\/org \(apps\/org\/core\/libs\/db\/ts\) may not depend on core apps\/org\/feats\/motion \(apps\/org\/feats\/motion\/core\/ts\)/)
 })
 
-test('core holds its feats in feats/, so a package of core/<lib>/ with SQL is a library and no feat', () => {
+test('core holds its feats in feats/, so the notary, a package of core/notary/ with SQL, is a library and no feat', () => {
   const errors = core({ circle: ['notary'] })
   assert.doesNotMatch(errors, /the core feat notary/)
 })
@@ -905,7 +915,7 @@ test('the barrels export each plugin\'s two and re-export the contracts of the f
   const refused = tree({ files: stray })
   assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/models; the barrels export only \.\/<owner>-<host>\/client and \/server/)
   assert.match(refused, /core\/registry\/ts\/package\.json: exports \.\/motion-membership\/client; the barrels export only/)
-  assert.match(tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
+  assert.match(tree({ deps: { kin: ['motion'] }, files: { 'apps/org/core/libs/kin/ts/src/index.ts': "export * from '@t/motion/models'\n" } }), /re-exports @t\/motion\/models/)
 })
 
 test('a plugin holds no commands, handlers or state', () => {

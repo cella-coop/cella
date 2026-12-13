@@ -1153,8 +1153,8 @@ fn tests(repo: &Repo) -> Result<Vec<(Kind, PathBuf)>> {
 
 /// A file under `<app>/feats/<feat>/…/_tests/` or `<app>/grafts/<graft>/…/_tests/`
 /// tests that slice, the innermost one for a nested feat; one under
-/// `<app>/core/libs/<lib>/ts/_tests/` or `<app>/core/<lib>/ts/_tests/` tests that library of the app's core on
-/// the core alone, as `circle`'s do; one under `<app>/core/shells/web/_e2e/` is an e2e
+/// `<app>/core/libs/<lib>/ts/_tests/` tests that library of the app's core
+/// on the core alone, as `circle`'s do; one under `<app>/core/shells/web/_e2e/` is an e2e
 /// scenario.
 fn classify(rel: &Path) -> Option<Kind> {
     let parts: Vec<&str> = rel
@@ -1172,9 +1172,6 @@ fn classify(rel: &Path) -> Option<Kind> {
         .next_back();
     match (*dir, slice) {
         ("_tests", Some(s)) => Some(Kind::Slice(s.to_owned())),
-        ("_tests", None) if parts.len() == 7 && parts[2] == "core" && parts[4] == "ts" => {
-            Some(Kind::Slice(parts[3].to_owned()))
-        }
         ("_tests", None)
             if parts.len() == 8 && parts[2..4] == ["core", "libs"] && parts[5] == "ts" =>
         {

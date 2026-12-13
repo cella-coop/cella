@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 # Trust
@@ -82,7 +82,7 @@ action and alone appends to the log, and a record holds because the coop
 agreed to it, never because the notary signed it. It lives inside Postgres
 as the `cella` extension, built with pgrx
 on the pure Rust guards crate (`apps/org/core/notary/rs` over
-`apps/org/core/guards/rs`). The pgrx
+`apps/org/core/libs/guards/rs`). The pgrx
 spike (`research/pgrx/`) showed it builds on NixOS against Postgres 18,
 holds one transaction from Node, and keeps a gapless signed log the app's
 role cannot write. Installing it needs a superuser, so a scope runs on a
@@ -496,7 +496,7 @@ makes no claim that the host cannot forge a vote.
   signer, the key in office at its entry, by its id in `cella.signer`,
   which keeps every key the notary has signed with: the log verifies from
   what it stores after its key file is rotated or lost, and a retired
-  key never signs again ([operations](operations.md#keys)). Org's `core/crypto`
+  key never signs again ([operations](operations.md#keys)). Org's `core/libs/crypto`
   holds ML-DSA-44 behind the same signing seam, and hybrid X25519 +
   ML-KEM-768 encryption; no rung adopts post-quantum signing yet.
 - Every signed artifact names its binding (parent, sequence, audience or

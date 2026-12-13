@@ -3,13 +3,22 @@
 // only by lowering its time, an approved month takes no entry nor
 // correction and stays approved, another circle's month stays open, only a
 // submitted month is approved, and the guards refuse what is not the
-// actor's own. Run by `cella test slice timesheet`.
+// actor's own; and its handlers write what evolve leaves, refusing a
+// write over an entry or a month not there, over an approved month or
+// that its rules refuse before the append, and an append over a month
+// approved since its load. Run by `cella test slice timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db } from '@cella/org-db'
+import type { Db, Deps } from '@cella/org-db'
+import { fixture, signer } from '@cella/org-sign'
+import { replay, type Settled } from '../shared/models/evolve.ts'
+import type { Approved, Logged, Submitted } from '../shared/models/timesheet.ts'
+import { approve, correct, log as logged, submit } from '../server/handlers/timesheet.ts'
+import { postgres } from '../server/drivers/pg/timesheets.ts'
 import { months } from '../server/drivers/pg/timesheet.ts'
+import type { Open } from '../server/ports/index.ts'
 
 const db = new pg.Client()
 const lea = 'lea@lanterne.example'
@@ -42,8 +51,13 @@ const refused = async (run: () => Promise<unknown>, says: RegExp) => {
 const guard = async (fn: string, payload: object) =>
   (await db.query<{ r: string | null }>(`SELECT timesheet.${fn}($1) AS r`, [payload])).rows[0].r
 
+// Core's authority, which the reading test stands a stub in for and the
+// handlers' tests put back.
+let authority: { fn: string; covered: string; owner: string } | undefined
+
 before(async () => {
   await db.connect()
+  authority = (await db.query('SELECT fn, covered, owner FROM cella.authority')).rows[0]
 })
 
 after(async () => {
@@ -177,4 +191,147 @@ test('as the app role, a member reads their own entries, months and sheets; whoe
     assert.deepEqual((await members('hugo@lanterne.example', sql)).sort(), [camille, lea], sql)
     assert.deepEqual(await members(null, sql), [], sql)
   }
+})
+
+// The handlers, each a write signed by a worker who holds log-time and an
+// approver who holds approve-time in the root: a log, a correction, a
+// submission and an approval write the entries and months evolve leaves,
+// which their entries replay to, row for row; a write over an entry or a
+// month not there, or over an approved month, is refused before the
+// append, as is one the rules refuse, and an append over a month another
+// write approved since its load is refused.
+const scope = 'handlers.example'
+const worker = 'worker@handlers.example'
+const approver = 'approver@handlers.example'
+const as = (actor: string): Deps => ({ db: db as unknown as Db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
+
+// The pg driver, each append it makes counted, and `after` run after each
+// load, as another write landing between the two.
+const counted = (after?: (tx: Db) => Promise<unknown>) => {
+  const seen = { appends: 0 }
+  const open: Open = (tx) => {
+    const port = postgres(tx)
+    const then = async <T>(loaded: T) => {
+      await after?.(tx)
+      return loaded
+    }
+    return {
+      ...port,
+      claim: async (input) => then(await port.claim(input)),
+      load: async (id) => then(await port.load(id)),
+      month: async (period) => then(await port.month(period)),
+      append: async (...args) => {
+        seen.appends++
+        return port.append(...args)
+      },
+    }
+  }
+  return { open, seen }
+}
+
+const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
+  assert.equal(out.state, 'settled', reason(out))
+  return out.value as T
+}
+
+// The log's settled entries, in order, as a fold reads them.
+const settled = async (): Promise<Settled[]> =>
+  (
+    await db.query<Settled>(
+      `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+       FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
+       WHERE l.settled ORDER BY l.n, i.at`,
+    )
+  ).rows
+
+// The worker's entries and months as evolve holds them, but an entry's
+// minutes and their commitments, read from their rows.
+const rows = async () => ({
+  entries: (
+    await db.query(
+      `SELECT circle, id::text AS id, member, to_char(day, 'YYYY-MM-DD') AS day, billable, note FROM timesheet.entry WHERE member = $1 ORDER BY id`,
+      [worker],
+    )
+  ).rows,
+  months: (
+    await db.query(
+      `SELECT circle, member, month, to_char(submitted, 'YYYY-MM-DD') AS submitted, to_char(approved, 'YYYY-MM-DD') AS approved, approver
+       FROM timesheet.period WHERE member = $1 ORDER BY month, circle`,
+      [worker],
+    )
+  ).rows,
+})
+
+let root = ''
+
+test('the handlers sign in as a worker holding log-time and an approver holding approve-time in the root, which enables timesheet', async () => {
+  await db.query('UPDATE cella.authority SET fn = $1, covered = $2, owner = $3', [authority!.fn, authority!.covered, authority!.owner])
+  await db.query(`SET cella.clock = '2026-11-03'`)
+  await db.query(`SET cella.scope = '${scope}'`)
+  root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  for (const [who, power] of [[worker, 'log-time'], [approver, 'approve-time']] as const) {
+    await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $1)`, [who])
+    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ($1, $2, $1)`, [`handlers-${power}`, root])
+    await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ($1, $2, $3, $4, '2025-01-01')`, [`handlers-${power}`, root, power, `m-test/${power}`])
+    await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, $3)`, [root, who, `handlers-${power}`])
+  }
+  await db.query(`INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, 'timesheet')`, [root])
+})
+
+test('each handler writes the entries and months evolve leaves, which its entries replay to, row for row', async () => {
+  const { open } = counted()
+  const first = settledOf<Logged>(await logged({ member: worker, day: '2026-10-29', minutes: 240, billable: true, note: 'Proofs' }, as(worker), open))
+  assert.deepEqual({ ...first, entry: '' }, { entry: '', circle: root, member: worker, day: '2026-10-29', minutes: 240, billable: true })
+  const second = settledOf<Logged>(await logged({ member: worker, day: '2026-10-30', minutes: 180, billable: false }, as(worker), open))
+  settledOf(await correct({ entry: second.entry, minutes: 120 }, as(worker), open))
+  settledOf(await correct({ entry: second.entry, minutes: 150 }, as(worker), open))
+  const period = { member: worker, month: '2026-10', circle: root }
+  assert.equal(settledOf<Submitted>(await submit(period, as(worker), open)).submitted, '2026-11-03')
+  assert.equal(settledOf<Approved>(await approve(period, as(approver), open)).approved, '2026-11-03')
+  const minutes = await db.query(`SELECT minutes FROM timesheet.entry WHERE member = $1 ORDER BY id`, [worker])
+  assert.deepEqual(minutes.rows.map((r) => r.minutes), [240, 120], 'a correction lowers alone, and the minutes go to the append as given')
+  const evolved = replay(await settled())
+  assert.deepEqual(
+    {
+      entries: [...evolved.entries.values()].map(({ minutes: _, committed: __, ...t }) => t),
+      months: [...evolved.months.values()],
+    },
+    await rows(),
+  )
+  assert.equal(evolved.entries.get(second.entry)?.committed.length, 3, 'its log and both corrections commit to its minutes')
+})
+
+test('a write over an entry or a month not there, over an approved month, or that the rules refuse, is refused before the append', async () => {
+  const { open, seen } = counted()
+  const [entry] = (await db.query<{ id: string }>(`SELECT id::text AS id FROM timesheet.entry WHERE member = $1 ORDER BY id LIMIT 1`, [worker])).rows
+  const october = { member: worker, month: '2026-10', circle: root }
+  assert.equal(reason(await logged({ member: worker, day: '2026-10-31', minutes: 60, billable: true }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: it takes no new entries`)
+  assert.equal(reason(await correct({ entry: entry.id, minutes: 0 }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: its entries stand`)
+  assert.equal(reason(await correct({ entry: '999999', minutes: 0 }, as(worker), open)), 'no entry 999999')
+  assert.equal(reason(await submit(october, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
+  assert.equal(reason(await approve(october, as(approver), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
+  assert.equal(reason(await approve({ ...october, month: '2026-09' }, as(approver), open)), `the member has no timesheet for 2026-09 in ${root}`)
+  assert.equal(reason(await submit({ ...october, month: '2026-09' }, as(worker), open)), `the member's 2026-09 in ${root}: a month is submitted with time in it. Log time in it first.`)
+  assert.equal(reason(await logged({ member: approver, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open)), 'the entry on 2026-11-02: an entry is its worker\'s own time. Sign in as the worker who worked it.')
+  assert.equal(reason(await logged({ member: worker, day: '2026-11-04', minutes: 60, billable: true }, as(worker), open)), 'the entry on 2026-11-04: an entry is on a day that has come. Log it today or earlier.')
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  settledOf(await logged({ member: worker, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open))
+  const november = { ...october, month: '2026-11' }
+  assert.equal(reason(await approve(november, as(approver), open)), `the member's 2026-11 in ${root} is not submitted`)
+  assert.equal(reason(await submit(november, as(approver), open)), `the member's 2026-11 in ${root}: a month is submitted by its member alone. Sign in as the member whose month it is.`)
+  settledOf(await submit(november, as(worker), open))
+  assert.equal(reason(await approve(november, as(approver), open)), `the member's 2026-11 in ${root}: a month is approved once it is over. Approve it from the first day after it.`)
+  assert.equal(seen.appends, 2, 'only the log and the submission reached the append')
+})
+
+test('an append over a month another write approved since its load is refused', async () => {
+  const [entry] = (await db.query<{ id: string }>(`SELECT id::text AS id FROM timesheet.entry WHERE member = $1 AND day = '2026-11-02'`, [worker])).rows
+  const { open } = counted((tx) =>
+    tx.query(`UPDATE timesheet.period SET approved = '2026-11-03', approver = $2 WHERE member = $1 AND month = '2026-11'`, [worker, approver]),
+  )
+  assert.equal(reason(await correct({ entry: entry.id, minutes: 30 }, as(worker), open)), `entry ${entry.id} moved on since it was read`)
+  const { rows: left } = await db.query(`SELECT e.minutes, p.approved FROM timesheet.entry e, timesheet.period p WHERE e.id = $1 AND p.member = e.member AND p.month = '2026-11'`, [entry.id])
+  assert.deepEqual(left, [{ minutes: 60, approved: null }], 'the refusal rolled the other write back with it')
 })

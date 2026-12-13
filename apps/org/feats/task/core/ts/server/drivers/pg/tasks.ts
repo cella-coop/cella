@@ -1,43 +1,58 @@
 import type { Db } from '@cella/org-db'
-import type { OpenTasks, Tasks } from '../../ports/index.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { By, OpenTasks, Tasks } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// A task's columns as evolve holds them, but its title.
+const columns = `t.id, t.status, t.priority, to_char(t.due, 'YYYY-MM-DD') AS due,
+  to_char(t.created, 'YYYY-MM-DD') AS created, to_char(t.completed, 'YYYY-MM-DD') AS completed`
 
 // The Tasks port over `task.task`, on a write's transaction.
 export const postgres: OpenTasks = (tx: Db): Tasks => ({
-  async create(input) {
-    const { rows } = await tx.query<{ id: string; circle: string; created: string }>(
-      `INSERT INTO task.task (title, priority, due, status, created)
-       VALUES ($1, $2, $3, $4, cella.verdict_date())
-       RETURNING id, circle, to_char(created, 'YYYY-MM-DD') AS created`,
-      [input.title, input.priority ?? 'normal', input.due || null, input.status ?? 'next'],
+  // The number as the id column's DEFAULT makes it, in the circle its
+  // DEFAULT names.
+  async claim() {
+    const { rows } = await tx.query<{ task: string; circle: string } & By>(
+      `SELECT 't-' || nextval('task.number') AS task, circle.assembly() AS circle, ${by}`,
     )
-    return { task: rows[0].id, circle: rows[0].circle, created: rows[0].created }
+    const { actor, today, ...claim } = rows[0]
+    return { ...claim, by: { actor, today } }
   },
 
-  async move(input) {
-    const { rows } = await tx.query<{ circle: string }>(
-      'UPDATE task.task SET status = $2, completed = NULL WHERE id = $1 RETURNING circle',
-      [input.task, input.status],
-    )
-    return rows[0]?.circle ?? null
-  },
-
-  async change(input) {
-    const { rows } = await tx.query<{ circle: string }>(
-      `UPDATE task.task
-       SET priority = coalesce($2::text, priority), due = CASE WHEN $3::boolean THEN $4::date ELSE due END
-       WHERE id = $1 RETURNING circle`,
-      [input.task, input.priority ?? null, input.due !== undefined, input.due ?? null],
-    )
-    return rows[0]?.circle ?? null
-  },
-
-  async complete(task) {
-    const { rows } = await tx.query<{ completed: string; circle: string }>(
-      `UPDATE task.task SET status = 'done', completed = coalesce(completed, cella.verdict_date())
-       WHERE id = $1 RETURNING to_char(completed, 'YYYY-MM-DD') AS completed, circle`,
+  async load(task) {
+    const { rows } = await tx.query<{ t: (Omit<Evolved, 'title'> & { circle: string }) | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, ${columns} FROM task.task t WHERE t.id = $1) r) AS t, ${by}`,
       [task],
     )
-    return rows[0] ?? null
+    const { t, actor, today } = rows[0]
+    if (!t) {
+      return { task: null, circle: null, by: { actor, today } }
+    }
+    const { circle, ...rest } = t
+    return { task: { ...rest, title: { commitment: null, n: 0 } }, circle, by: { actor, today } }
+  },
+
+  async append(next, from, made) {
+    if (from === null) {
+      const { rowCount } = await tx.query(
+        `INSERT INTO task.task (circle, id, title, status, priority, due, created) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [made?.circle, next.id, made?.title, next.status, next.priority, next.due, next.created],
+      )
+      return rowCount === 1
+    }
+    const { rowCount } = await tx.query(
+      `UPDATE task.task
+       SET status = $2, completed = $3,
+         priority = CASE WHEN $4::boolean THEN $5::text ELSE priority END,
+         due = CASE WHEN $6::boolean THEN $7::date ELSE due END
+       WHERE id = $1 AND status = $8`,
+      [next.id, next.status, next.completed, next.priority !== from.priority, next.priority, next.due !== from.due, next.due, from.status],
+    )
+    return rowCount === 1
   },
 
   async lock(task) {

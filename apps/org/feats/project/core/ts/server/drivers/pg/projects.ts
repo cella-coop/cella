@@ -1,70 +1,81 @@
-import type { Db } from '@cella/org-db'
-import type { OpenProjects, Projects } from '../../ports/index.ts'
+import { whole, type Db } from '@cella/org-db'
+import type { Evolved, EvolvedMilestone } from '../../../shared/models/evolve.ts'
+import type { By, OpenProjects, Projects } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), the verdict
+// date and the coop's base currency.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today, cella.base() AS base`
+
+// A project's columns as evolve holds them, but its milestones, its
+// budget in minor units as text.
+const columns = `p.id, p.title, p.circle, p.summary, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
+  p.currency, cella.minor(p.budget)::text AS budget, to_char(p.archived, 'YYYY-MM-DD') AS archived, p.icon`
+
+type Loaded = Omit<Evolved, 'budget' | 'milestones'> & { budget: string | null }
 
 // The Projects port over `project.project` and `project.milestone`, on a
 // write's transaction.
 export const postgres: OpenProjects = (tx: Db): Projects => ({
-  async taken(project) {
-    const taken = await tx.query('SELECT FROM project.project WHERE id = $1', [project])
-    return Boolean(taken.rowCount)
-  },
-
-  async create(project, input) {
-    const { rows } = await tx.query<{ started: string; circle: string }>(
-      `INSERT INTO project.project (id, title, circle, summary, started, due)
-       VALUES ($1, $2, $3, $4, cella.verdict_date(), $5)
-       RETURNING to_char(started, 'YYYY-MM-DD') AS started, circle`,
-      [project, input.title, input.circle || null, input.summary ?? '', input.due || null],
+  async claim(project, circle) {
+    const { rows } = await tx.query<{ taken: boolean; circle: string; base: string } & By>(
+      `SELECT EXISTS (SELECT FROM project.project WHERE id = $1) AS taken, coalesce($2, circle.assembly()) AS circle, ${by}`,
+      [project, circle],
     )
-    return rows[0]
+    const { actor, today, ...claim } = rows[0]
+    return { ...claim, by: { actor, today } }
   },
 
-  async hold(project) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1 FOR UPDATE', [project])
-    return rows[0]?.circle ?? null
-  },
-
-  // Numbered under the lock `hold` took, so two added at once take two
-  // numbers.
-  async add(project, title, due) {
-    const { rows } = await tx.query<{ n: number }>(
-      `INSERT INTO project.milestone (project, n, title, due)
-       SELECT $1, coalesce(max(n), 0) + 1, $2, $3 FROM project.milestone WHERE project = $1
-       RETURNING n`,
-      [project, title, due],
-    )
-    return rows[0].n
-  },
-
-  async complete(project, n) {
-    const { rows } = await tx.query<{ completed: string; circle: string }>(
-      `UPDATE project.milestone SET completed = coalesce(completed, cella.verdict_date())
-       WHERE project = $1 AND n = $2 RETURNING to_char(completed, 'YYYY-MM-DD') AS completed, circle`,
-      [project, n],
-    )
-    return rows[0] ?? null
-  },
-
-  async budget(project, amount) {
-    const { rows } = await tx.query<{ circle: string; currency: string }>(
-      'UPDATE project.project SET budget = cella.amount($2) WHERE id = $1 RETURNING circle, currency',
-      [project, amount],
-    )
-    return rows[0] ?? null
-  },
-
-  async archive(project) {
-    await tx.query('UPDATE project.project SET archived = cella.verdict_date() WHERE id = $1 AND archived IS NULL', [project])
-    const { rows } = await tx.query<{ archived: string | null; circle: string }>(
-      `SELECT to_char(archived, 'YYYY-MM-DD') AS archived, circle FROM project.project WHERE id = $1`,
+  // The project's row locked first, so the milestones read after it,
+  // in a statement of their own, are those the last write holding it
+  // left: two milestones added at once take two numbers.
+  async load(project) {
+    const { rows: held } = await tx.query<Loaded>(`SELECT ${columns} FROM project.project p WHERE p.id = $1 FOR UPDATE`, [project])
+    const { rows } = await tx.query<{ milestones: EvolvedMilestone[]; base: string } & By>(
+      `SELECT coalesce((SELECT json_agg(json_build_object('circle', m.circle, 'project', m.project, 'n', m.n, 'title', m.title,
+           'due', to_char(m.due, 'YYYY-MM-DD'), 'completed', to_char(m.completed, 'YYYY-MM-DD')) ORDER BY m.n)
+         FROM project.milestone m WHERE m.project = $1), '[]') AS milestones, ${by}`,
       [project],
     )
-    return rows[0] ?? null
+    const { milestones, base, actor, today } = rows[0]
+    const p = held[0]
+    return { project: p ? { ...p, budget: whole(p.budget, true), milestones } : null, base, by: { actor, today } }
   },
 
-  async icon(project, icon) {
-    const { rows } = await tx.query<{ circle: string }>('UPDATE project.project SET icon = $2 WHERE id = $1 RETURNING circle', [project, icon])
-    return rows[0]?.circle ?? null
+  async append(next, from) {
+    if (from === null) {
+      const { rowCount } = await tx.query(
+        `INSERT INTO project.project (id, title, circle, summary, started, due, currency) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [next.id, next.title, next.circle, next.summary, next.started, next.due, next.currency],
+      )
+      return rowCount === 1
+    }
+    const version = await tx.query('SELECT FROM project.project WHERE id = $1 AND archived IS NOT DISTINCT FROM $2::date', [from.id, from.archived])
+    if (version.rowCount !== 1) {
+      return false
+    }
+    const budget = next.budget !== from.budget
+    const icon = next.icon !== from.icon
+    const archived = next.archived !== from.archived
+    if (budget || icon || archived) {
+      await tx.query(
+        `UPDATE project.project
+         SET budget = CASE WHEN $2::boolean THEN cella.amount($3) ELSE budget END,
+           icon = CASE WHEN $4::boolean THEN $5::text ELSE icon END,
+           archived = CASE WHEN $6::boolean THEN $7::date ELSE archived END
+         WHERE id = $1`,
+        [next.id, budget, next.budget, icon, next.icon, archived, next.archived],
+      )
+    }
+    for (const m of next.milestones) {
+      const was = from.milestones.find((x) => x.n === m.n)
+      if (!was) {
+        await tx.query('INSERT INTO project.milestone (project, n, title, due, completed) VALUES ($1, $2, $3, $4, $5)', [m.project, m.n, m.title, m.due, m.completed])
+      } else if (was.completed !== m.completed) {
+        await tx.query('UPDATE project.milestone SET completed = $3 WHERE project = $1 AND n = $2', [m.project, m.n, m.completed])
+      }
+    }
+    return true
   },
 
   async lock(project) {

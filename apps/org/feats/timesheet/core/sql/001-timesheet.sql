@@ -152,6 +152,9 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 GRANT USAGE ON SCHEMA timesheet TO cella_app, cella_guards;
 GRANT SELECT, INSERT ON timesheet.entry TO cella_app;
+-- A log reserves its entry's id before it inserts it, so evolve makes the
+-- entry under the id its append writes.
+GRANT USAGE ON SEQUENCE timesheet.entry_id_seq TO cella_app;
 GRANT SELECT, INSERT, UPDATE ON timesheet.period TO cella_app;
 GRANT SELECT ON timesheet.sheet TO cella_app;
 GRANT SELECT ON timesheet.entry, timesheet.period, timesheet.sheet TO cella_guards;

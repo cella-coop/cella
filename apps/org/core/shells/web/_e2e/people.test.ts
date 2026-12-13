@@ -110,7 +110,7 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   const early = await log({ member: ines, day: '2025-08-29', minutes: 420, billable: false }, as(ines))
   assert.match(reason(early), /the member is not employed on 2025-08-29/)
   const forHer = await log({ member: ines, day: '2026-10-24', minutes: 60, billable: false }, as(thomas))
-  assert.match(reason(forHer), /the actor may not log time for another member: only their own/)
+  assert.match(reason(forHer), /an entry is its worker's own time\. Sign in as the worker who worked it\./)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))
   assert.match(reason(assembly), /the member may not sit in ag: its seats are its active members'/)
   // Her Work tab draws her months, timesheet's, by the timesheet-employment

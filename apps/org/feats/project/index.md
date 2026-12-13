@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -50,13 +50,37 @@ by its handler before its payload is built, in its guard's words:
 membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
 
+Each of a project's handlers loads, decides, evolves and appends, as
+expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+A milestone's add and completion, a budget, an archive and an icon load
+the project the command names, with its milestones, and the write's
+verdict date, read the command as the domain event its entry will be,
+on that date and by the actor, and evolve the project by project's own
+evolve. A write over an archived project, but an archive, is refused
+before evolve in its trigger's words, `<id> was archived on <day>`, a
+milestone's adding `: its milestones change no more`. A budget is
+judged by project's rules over what evolve leaves, before anything is
+written, in the rule's words; the guards still judge every write as the
+notary settles it. The load locks the project's row, so a milestone
+added takes the number after the last the load read, and two added at
+once take two. The append writes the budget, the icon and the archive
+day only where evolve changed them, inserts the milestone evolve added
+and sets the completion day evolve gave; it applies only where the
+project is still as archived as it was loaded, its version, so an
+append over a project another write archived since changes nothing and
+is refused, `<id> moved on since it was read`. A creation has no
+project to load: its claim reads whether the id is taken, names the
+circle the command names or the assembly's and the coop's base
+currency, and the append inserts the project evolve makes from none,
+started on the verdict date. A body's save and a comment stay writes of
+their own.
+
 The handlers reach the database only through two ports
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-each opened on the write's transaction: `Projects`, to start a project
-under an id not taken, hold it while a milestone is numbered, add and
-complete a milestone, set its budget, archive it, set its icon, and
-lock and save its body; and `Threads`, to post a comment with its
+each opened on the write's transaction: `Projects`, to claim a new
+project's id, load a project as evolve holds it, append what evolve
+left, and lock and save its body; and `Threads`, to post a comment with its
 mentions, resolve or reopen a root, read a comment's project and
 circle, and turn a reaction on or off. Their pg driver,
 `core/ts/server/drivers/pg/projects.ts` and
@@ -171,11 +195,18 @@ projects and milestones its founding carried, and every e2e scenario
 folded holds it equal to `project.project` and `project.milestone`, row
 for row, the budget in its currency's minor units
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice project`) folds a
+Its handlers run it to make each creation, milestone, completion,
+budget, archive and icon they append; the folds stay the replay's
+engine. `core/ts/_tests/evolve.test.ts` (`cella test slice project`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 projects and milestones; `core/ts/_tests/against.test.ts` holds that the
 comparison names a project the replay misses, one it holds alone and a
-changed column.
+changed column. `core/ts/_tests/project.test.ts` (`cella test slice
+project`) holds that each handler writes the project evolve leaves,
+which its entries replay to, row for row; that a write over a project
+or a milestone not there, or over an archived project, is refused
+before the append; and that an append over a project another write
+archived since its load is refused, rolling that write back with it.
 
 ## Shell
 

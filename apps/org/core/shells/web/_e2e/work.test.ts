@@ -251,15 +251,15 @@ test('Thomas logs his week from the form, each row naming the circle its time is
 test('Thomas submits October; Yusuf cannot approve it before the month ends', async () => {
   const ahead = await shell.act('/timesheets', 'log', { day: '2026-10-26', hours: '7', billable: 'billable' }, thomas)
   assert.equal(ahead.state, 'refused')
-  assert.match(ahead.reason ?? '', /an entry for 2026-10-26 is in the future/)
+  assert.match(ahead.reason ?? '', /an entry is on a day that has come\. Log it today or earlier\./)
   const submitted = await shell.act(`/people/${thomas}`, 'submit', { month: '2026-10/web' }, thomas)
   assert.equal(submitted.state, 'settled', submitted.reason)
   const forOther = await shell.act(`/people/${yusuf}`, 'submit', { month: '2026-10/web' }, thomas)
   assert.equal(forOther.state, 'refused')
-  assert.match(forOther.reason ?? '', /the actor may not submit another member's time: only their own/)
+  assert.match(forOther.reason ?? '', /a month is submitted by its member alone\. Sign in as the member whose month it is\./)
   const early = await shell.act(`/people/${thomas}`, 'approve', { month: '2026-10/web' }, yusuf)
   assert.equal(early.state, 'refused')
-  assert.match(early.reason ?? '', /2026-10 runs until 2026-10-31/)
+  assert.match(early.reason ?? '', /a month is approved once it is over\. Approve it from the first day after it\./)
 })
 
 test('in November Yusuf, Web\'s lead, approves Thomas\'s October for Web, all of his time, with no root month left open beside it; his own he may not approve', async () => {
@@ -289,7 +289,7 @@ test('in November Yusuf, Web\'s lead, approves Thomas\'s October for Web, all of
   assert.equal(own.state, 'settled', own.reason)
   const self = await shell.act(`/people/${yusuf}`, 'approve', { month: '2026-10/web' }, yusuf)
   assert.equal(self.state, 'refused')
-  assert.match(self.reason ?? '', /the member may not approve their own time: another approves it/)
+  assert.match(self.reason ?? '', /a member may not approve their own time\. Ask another approver\./)
   const { text } = await shell.page(`/people/${thomas}?tab=work`, thomas)
   assert.ok(text.includes('Yusuf Demir'), 'his page names who approved his month')
 })

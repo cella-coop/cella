@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -85,12 +85,31 @@ Nothing a task write changes is read by an ordered write's guard, so none
 waits. `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
 
+Each of a task's handlers loads, decides, evolves and appends, as
+expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+A move, a completion and a change load the task the command names and
+the write's verdict date, read the command as the domain event its
+entry will be, on that date and by the actor, and evolve the task by
+task's own evolve; a move to done is refused before evolve, a
+completion's to make. Task's rules judge only its comments, so what
+evolve leaves goes to the append as it is, and the guards still judge
+the write as the notary settles it. The append writes the status and
+completion day evolve left, and the priority and due day only where
+evolve changed them, so a change of one register leaves another a
+concurrent write set; it applies only where the task is still in the
+status it was loaded in, its version, so an append over a task another
+write moved since changes no row and is refused, `<id> moved on since
+it was read`. A creation has no task to load: the load reserves its
+number and names the assembly's circle, and the append inserts the task
+evolve makes from none, created on the verdict date, its title the
+command's own. A body's save and a comment stay writes of their own.
+
 The handlers reach the database only through two ports (`server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-each opened on the write's transaction: `Tasks`, to create a task,
-move it, change its priority or due day, complete it, and lock and save
-its body; and `Threads`, to post a comment with its mentions, resolve
+each opened on the write's transaction: `Tasks`, to reserve a task's
+number, load a task as evolve holds it, append what evolve left, and
+lock and save its body; and `Threads`, to post a comment with its mentions, resolve
 or reopen a root, read a comment's task and circle, and turn a
 reaction on or off. Their pg driver, `server/drivers/pg/tasks.ts` and
 `server/drivers/pg/threads.ts`, holds their SQL; the api binds each
@@ -215,7 +234,8 @@ their own, it leaves out. It replays a log from the tasks its founding
 carried, and every e2e scenario folded holds it equal to `task.task`,
 row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-The folds stay the authority: no write runs it.
+Its handlers run it to make each create, move, completion and change
+they append; the folds stay the replay's engine.
 
 ## Shell
 
@@ -297,6 +317,13 @@ Yusuf's Inbox until he answers.
   resolving a reply, and a post naming otherwise than its row refused,
   naming the root; and a mention reading its person's name, and erased
   once their name is.
+- `core/ts/_tests/task.test.ts` (`cella test slice task`): each
+  handler writes the task evolve leaves, which its entries replay to,
+  row for row; a change of the due day leaves the priority a write
+  between its load and its append set; a move to done and a write over
+  a task not there are refused before the append; and an append over a
+  task another write moved since its load is refused, rolling that
+  write back with it.
 - `core/ts/_tests/evolve.test.ts` (`cella test slice task`): a log
   folded by task's folds and replayed by its evolve gives the same
   tasks, row for row, each title's commitment as the fold applies it;

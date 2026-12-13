@@ -1,37 +1,33 @@
 import type { Db } from '@cella/org-db'
 import type { CommentPost } from '../../shared/models/comment.ts'
-import type { Create } from '../../shared/models/project.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What project's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/projects.ts` and `drivers/pg/threads.ts`,
 // implements them.
 
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
 export interface Projects {
-  // Whether a project already holds this id.
-  taken(project: string): Promise<boolean>
-  // Starts a project under this id on the verdict date, in the circle it
-  // names or the assembly; returns the day it started and its owning
-  // circle.
-  create(project: string, input: Create): Promise<{ started: string; circle: string }>
-  // Locks a project's row and returns its owning circle, or null where
-  // there is no such project.
-  hold(project: string): Promise<string | null>
-  // Appends a milestone, numbered after the last, and returns its number.
-  add(project: string, title: string, due: string | null): Promise<number>
-  // Completes a milestone on the verdict date, keeping its first day, and
-  // returns that day and its circle; null where there is no such
-  // milestone.
-  complete(project: string, n: number): Promise<{ completed: string; circle: string } | null>
-  // Sets a project's budget and returns its circle and currency, or null
-  // where there is no such project.
-  budget(project: string, amount: number): Promise<{ circle: string; currency: string } | null>
-  // Archives a project on the verdict date, keeping its first day, and
-  // returns that day and its circle; null where there is no such project.
-  archive(project: string): Promise<{ archived: string | null; circle: string } | null>
-  // Sets or clears a project's own icon and returns its circle, or null
-  // where there is no such project.
-  icon(project: string, icon: string | null): Promise<string | null>
+  // Whether a project already holds this id, the circle a new one is made
+  // in, the one named or the assembly, and the coop's base currency, with
+  // who writes and the verdict date.
+  claim(project: string, circle: string | null): Promise<{ taken: boolean; circle: string; base: string; by: By }>
+  // Locks a project's row and reads it as evolve holds it, with its
+  // milestones, and the coop's base currency, with who writes and the
+  // verdict date; the project null where there is none.
+  load(project: string): Promise<{ project: Evolved | null; base: string; by: By }>
+  // Writes the project evolve left: a creation, `from` null, inserted; any
+  // other only where the project is still as archived as `from` was
+  // loaded, its version, its budget, icon and archive day where `next`
+  // changed them from `from`, the milestone `next` added inserted, and the
+  // completion day `next` gave set. False where its version moved.
+  append(next: Evolved, from: Evolved | null): Promise<boolean>
   // Locks a project's row and returns the hash of its saved body, empty
   // for none.
   lock(project: string): Promise<string>

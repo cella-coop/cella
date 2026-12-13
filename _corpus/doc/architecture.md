@@ -465,9 +465,9 @@ glossary's](glossary.md#state); the checks that hold them are in
 [Evolution](#v-evolution), each labelled. Today's code calls a command
 an action and runs each one's evolve in SQL, as its fold:
 [actions](#actions) and [folds](#folds) say how the notary holds it now.
-Expense's live write runs its evolve in TypeScript: its handlers load,
-decide, evolve and append ([handlers](#handlers)), and its folds stay
-the replay's engine, held equal to that evolve ([replay
+Expense's, task's, project's and timesheet's live writes run their evolve in TypeScript: their
+handlers load, decide, evolve and append ([handlers](#handlers)), and
+their folds stay the replay's engine, held equal to that evolve ([replay
 equality](#replay-equality)).
 
 ### The pattern
@@ -515,9 +515,9 @@ The same evolve serves every place that needs the next state:
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
 
-Expense's evolve serves the browser and the live write. The log's
-replay still runs its SQL folds, which replay equality holds equal to
-it, until `cella fold` calls a slice's evolve, a later change; no
+Expense's, task's, project's and timesheet's evolves serve the browser and the live write. The
+log's replay still runs their SQL folds, which replay equality holds
+equal to them, until `cella fold` calls a slice's evolve, a later change; no
 offline client is built.
 
 ### Rules, enforced twice
@@ -605,8 +605,8 @@ whether the save merged the body the record held is concurrency.
 
 A guard judges the record as the write leaves it, so a slice's rules
 read that, with the payload and the actor. A slice whose handlers
-evolve before the append, expense's, decides its rules over the state
-evolve leaves, before it writes, and the guard judges the same again
+evolve before the append, expense's, task's, project's and timesheet's, decides its rules over
+the state evolve leaves, before it writes, and the guard judges the same again
 as the notary settles the write.
 
 #### Conformance
@@ -946,9 +946,51 @@ changes no row and is refused. A claim has no state to load: the load
 reserves its number and names its circle and currency, the root's and
 the coop's base where the claim names none, and the append inserts the
 expense evolve makes from none. The guards still judge the write as the
-notary settles it, the authority. Every other slice's handlers still
-write their rows by SQL, its evolve run only by replay equality's
-checks and the browser (L4).
+notary settles it, the authority.
+
+Task's handlers are built the same way. A move, a completion and a
+change load the task the command names and evolve it by the command's
+event; a move to done is refused before evolve, a completion's to
+make, and task's rules judge only its comments, so what evolve leaves
+goes to the append as it is. A task's version is the status it was
+loaded in; the append writes the status and completion day evolve
+left, and the priority and due day only where evolve changed them, so
+a change of one register leaves another a concurrent write set. A
+creation reserves its number and names the assembly's circle, and the
+append inserts the task evolve makes from none.
+
+Project's handlers are built the same way. A milestone's add and
+completion, a budget, an archive and an icon load the project the
+command names with its milestones, locking its row so a milestone
+added takes the number after the last, and evolve it by the command's
+event; a write over an archived project, but an archive, is refused
+before evolve in its trigger's words, and a budget is judged by
+project's rules over what evolve leaves. A project's version is its
+archive day as it was loaded, live or archived, its one status; the
+append writes the budget, icon and archive day only where evolve
+changed them, inserts the milestone evolve added and sets the
+completion day it gave. A creation claims the id the command names,
+refused where it is taken, with its circle and the coop's base
+currency, and the append inserts the project evolve makes from none.
+
+Timesheet's handlers are built the same way. A log reserves its entry's
+id and loads its member's month of its day in its circle, a correction
+the entry and its month, and a submission and an approval the month,
+a submission with its entries with time in them; each evolves them by
+the command's event. What evolve would refuse, a write over an approved
+month, a correction of no entry and an approval of a month not there
+or not submitted, is refused before evolve in its trigger's or its
+guard's words, and timesheet's rules judge what evolve leaves. A
+month's version is its approval day as it was loaded, approval being
+the one ordered write, so a log, a correction and a submission stay
+confluent with one another; the append inserts the entry evolve added,
+brings the one it corrected down to the minutes given, makes or keeps
+the first day of a month evolve submitted and approves one it
+approved. An entry's minutes are personal: evolve holds only their
+commitment, and the append takes them beside it.
+Every other slice's
+handlers still write their rows by SQL, its evolve run only by replay
+equality's checks and the browser (L4).
 
 ### Drivers
 
@@ -2172,8 +2214,9 @@ laid out](#ports-and-drivers-laid-out)), and its guards written as rules
 write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
-equality](#replay-equality)); bill's, membership's,
-proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's and report's evolve are held so in every
+equality](#replay-equality)); task's, project's and timesheet's evolves make their live writes too,
+their handlers loading, evolving and appending as expense's do; bill's, membership's,
+proposal's, invoice's, payslip's, contact's, document's, employment's, motion's, account's, returns', transaction's, file's, import's and report's evolve are held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle declares moves, their handlers still writing by SQL.
 L4 is done once `cella fold` calls a slice's evolve, a later change;
 until then the folds stay the replay's engine. L5 and L6 are not begun for it:
@@ -2284,8 +2327,11 @@ holds the two equal over every scenario's log, the log its live writes
 made, so a write evolve made folds back to the state it wrote. In the
 browser the same evolve predicts what an expense's form will leave
 ([immediate intent](#immediate-intent)), which the server's settled
-entry replaces. Every other slice's handlers and folds still write by
-SQL alone, its evolve held equal to them.
+entry replaces. Task's evolve makes its live write the same way, its
+create, move, completion and change, and project's its creation,
+milestones, completions, budget, archive and icon, and timesheet's its
+log, correction, submission and approval. Every other slice's handlers and
+folds still write by SQL alone, its evolve held equal to them.
 
 ### Today to target
 

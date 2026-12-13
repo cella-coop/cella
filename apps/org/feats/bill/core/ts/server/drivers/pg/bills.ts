@@ -1,72 +1,100 @@
 import { whole, type Db } from '@cella/org-db'
 import { priced } from '@cella/org-vat'
-import type { Bills, Open, Priced } from '../../ports/index.ts'
+import type { Recorded } from '../../../shared/models/bill.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { By, Bills, Claim, Open } from '../../ports/index.ts'
 
-// What each move sets besides its status: the day it is taken, and an
-// approval's approver, `$2`.
-const sets = {
-  approved: `status = 'approved', approved = cella.verdict_date(), approver = $2`,
-  paid: `status = 'paid', paid = cella.verdict_date()`,
-} as const
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// A bill's columns as evolve holds them, its amounts' minor units as
+// text, read whole.
+const columns = `b.circle, b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued,
+  to_char(b.due, 'YYYY-MM-DD') AS due, b.label, b.category, b.currency,
+  cella.minor(b.net)::text AS net, cella.minor(b.vat)::text AS vat, cella.minor(b.total)::text AS total, b.status,
+  to_char(b.recorded, 'YYYY-MM-DD') AS recorded, b.recorder, to_char(b.approved, 'YYYY-MM-DD') AS approved,
+  b.approver, to_char(b.paid, 'YYYY-MM-DD') AS paid`
+
+type Figures<T> = Omit<T, 'net' | 'vat' | 'total'> & { net: string; vat: string | null; total: string }
+const figures = <T extends { net: number; vat: number | null; total: number }>(r: Figures<T>): T =>
+  ({ ...r, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total) }) as T
 
 // The Bills port over `bill.bill` and `bill.line`, on a write's
 // transaction.
 export const postgres: Open = (tx: Db): Bills => ({
-  // The bill and its lines in one statement, its amounts computed in SQL
-  // from its lines by the VAT core library's `priced`, as an invoice's
-  // are. The same supplier's reference recorded again inserts nothing,
-  // and is read as recorded before.
-  async record(input, recorder) {
-    const { rows } = await tx.query<{ id: string; circle: string; currency: string; net: string; vat: string | null; total: string; issued: string; due: string; priced: Priced[] }>(
-      `WITH lines AS (${priced('$7')}),
-       sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines),
-       made AS (
-         INSERT INTO bill.bill (supplier, reference, issued, due, label, category, net, vat, total, recorded, recorder, circle)
-         SELECT $1, $2, $3::date, coalesce($4::date, $3::date + 30), $5, $6,
-                cella.amount(sums.net), CASE WHEN sums.vat > 0 THEN cella.amount(sums.vat) END,
-                cella.amount(sums.net + sums.vat), cella.verdict_date(), $8, coalesce($9, circle.assembly())
-         FROM sums
-         ON CONFLICT (supplier, reference) DO NOTHING
-         RETURNING id, circle, currency, issued, due, net, vat, total
-       ),
-       lined AS (
-         INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
-         SELECT made.id, made.circle, lines.n, lines.description, lines.quantity, cella.amount(lines.unit_price),
-                cella.amount(lines.amount), lines.vat_rate
-         FROM made, lines
-         RETURNING n, description, quantity, unit_price, amount, vat_rate
-       )
-       SELECT id, circle, currency, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total,
-              to_char(issued, 'YYYY-MM-DD') AS issued, to_char(due, 'YYYY-MM-DD') AS due,
-              (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description, 'quantity', l.quantity::text,
-                 'unit_price', cella.minor(l.unit_price), 'amount', cella.minor(l.amount), 'vat_rate', l.vat_rate::text) ORDER BY l.n)
-               FROM lined l) AS priced
-       FROM made`,
-      [input.supplier, input.reference, input.issued, input.due ?? null, input.label, input.category, JSON.stringify(input.lines), recorder, input.circle ?? null],
+  // The bill a supplier's reference was recorded under, or the claim:
+  // its lines priced by the VAT core library's `priced`, as an invoice's
+  // are, each quantity and VAT rate as its column holds it, and its
+  // number as the id column's DEFAULT makes it.
+  async claim(input) {
+    const found = await tx.query<Figures<Omit<Recorded, 'merged'>> & By>(
+      `SELECT b.id AS bill, b.circle, b.currency, cella.minor(b.net)::text AS net, cella.minor(b.vat)::text AS vat,
+              cella.minor(b.total)::text AS total, ${by}
+       FROM bill.bill b WHERE b.supplier = $1 AND b.reference = $2`,
+      [input.supplier, input.reference],
     )
-    const fresh = rows.length > 0
-    const r = fresh
-      ? rows[0]
-      : (
-          await tx.query<{ id: string; circle: string; currency: string; net: string; vat: string | null; total: string }>(
-            `SELECT id, circle, currency, cella.minor(net) AS net, cella.minor(vat) AS vat, cella.minor(total) AS total
-             FROM bill.bill WHERE supplier = $1 AND reference = $2`,
-            [input.supplier, input.reference],
-          )
-        ).rows[0]
-    return {
-      recorded: { bill: r.id, circle: r.circle, currency: r.currency, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total), merged: !fresh },
-      made: fresh ? { issued: rows[0].issued, due: rows[0].due, priced: rows[0].priced } : null,
+    if (found.rows[0]) {
+      const { actor, today, ...r } = found.rows[0]
+      return { merged: { ...figures<Omit<Recorded, 'merged'>>(r), merged: true }, by: { actor, today } }
     }
+    const { rows } = await tx.query<Figures<Claim> & By>(
+      `WITH lines AS (${priced('$1')}),
+       sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines)
+       SELECT 'bi-' || to_char(nextval('bill.number'), 'FM9999999999999990000') AS bill,
+              coalesce($2, circle.assembly()) AS circle, cella.base() AS currency,
+              to_char($3::date, 'YYYY-MM-DD') AS issued, to_char(coalesce($4::date, $3::date + 30), 'YYYY-MM-DD') AS due,
+              sums.net::text AS net, (CASE WHEN sums.vat > 0 THEN sums.vat END)::text AS vat, (sums.net + sums.vat)::text AS total,
+              (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description,
+                 'quantity', l.quantity::numeric(12, 3)::text, 'unit_price', l.unit_price, 'amount', l.amount,
+                 'vat_rate', l.vat_rate::numeric(5, 2)::text) ORDER BY l.n) FROM lines l) AS priced,
+              ${by}
+       FROM sums`,
+      [JSON.stringify(input.lines), input.circle ?? null, input.issued, input.due ?? null],
+    )
+    const { actor, today, ...claim } = rows[0]
+    return { merged: null, claim: figures<Claim>(claim), by: { actor, today } }
   },
 
-  async move(bill, to, approver) {
-    const { rows } = await tx.query<{ circle: string; currency: string; total: string; day: string }>(
-      `UPDATE bill.bill SET ${sets[to]} WHERE id = $1
-       RETURNING circle, currency, cella.minor(total) AS total, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day`,
-      to === 'approved' ? [bill, approver] : [bill],
+  async load(bill) {
+    const { rows } = await tx.query<{ b: Figures<Evolved> | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM bill.bill b WHERE b.id = $1) r) AS b, ${by}`,
+      [bill],
     )
-    return rows[0] ? { bill, circle: rows[0].circle, currency: rows[0].currency, amount: whole(rows[0].total), day: rows[0].day } : null
+    const { b, actor, today } = rows[0]
+    return { bill: b && figures<Evolved>(b), by: { actor, today } }
+  },
+
+  // A record's bill and lines in one statement; the same supplier's
+  // reference recorded since inserts neither.
+  async append(next, from, lines) {
+    if (from === null) {
+      const { rows } = await tx.query(
+        `WITH made AS (
+           INSERT INTO bill.bill (circle, id, supplier, reference, issued, due, label, category, currency, net, vat, total, recorded, recorder)
+           VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9, cella.amount($10::bigint), cella.amount($11::bigint),
+                   cella.amount($12::bigint), $13::date, $14)
+           ON CONFLICT (supplier, reference) DO NOTHING
+           RETURNING id, circle
+         ),
+         lined AS (
+           INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
+           SELECT made.id, made.circle, l.n, l.description, l.quantity::numeric, cella.amount(l.unit_price), cella.amount(l.amount), l.vat_rate::numeric
+           FROM made, jsonb_to_recordset($15::jsonb) AS l (n integer, description text, quantity text, unit_price bigint, amount bigint, vat_rate text)
+         )
+         SELECT id FROM made`,
+        [next.circle, next.id, next.supplier, next.reference, next.issued, next.due, next.label, next.category, next.currency,
+          next.net, next.vat, next.total, next.recorded, next.recorder, JSON.stringify(lines ?? [])],
+      )
+      return rows.length === 1
+    }
+    const { rowCount } = await tx.query(
+      `UPDATE bill.bill SET status = $2, approved = $3::date, approver = $4, paid = $5::date
+       WHERE id = $1 AND status = $6`,
+      [next.id, next.status, next.approved, next.approver, next.paid, from],
+    )
+    return rowCount === 1
   },
 
   async lock(bill) {

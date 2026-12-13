@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-07
+updated = 2026-12-12
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -194,13 +194,50 @@ a supplier may be a person, a sole trader, but nothing of a bill says
 whose, so neither is registered personal, and the entries a bill posts
 name only its id (`Bill bi-0007`), so the log held neither before.
 
+Each writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
+expense's do, inside the notary's transaction `write` opens:
+
+- **Load** reads the bill the command names as evolve holds it, and the
+  write's verdict date; an approval or a payment of a bill not there is
+  refused here, before its payload is built, in its guard's words: `no
+  bill <id>`. A record has no state to load: the load prices its lines
+  by the VAT core library's `priced`, as an invoice's are, sums its
+  amounts, fills in its due day thirty days after the day it bears
+  where the supplier named none, reserves its number from `bill.number`
+  and names its circle, the root's where it names none, and its
+  currency, the coop's base. The same supplier's reference recorded
+  again loads the bill it merges into instead, and the record writes
+  nothing new.
+- **Decide** reads the command as the event its entry will be (`event`),
+  on the verdict date and by the actor, evolves the bill by it, and
+  judges what evolve leaves by bill's rules (`decide`), so a write its
+  rules refuse, an approval by its recorder among them, is refused
+  before anything is written, in the rule's words. A move the lifecycle
+  does not make from the status loaded is refused before evolve's step,
+  in `bill.moves`'s words: `<id> is <status>, and cannot become
+  <status>`, or `<id> is <status> already`.
+- **Evolve** gives the next bill, a record's from none, by bill's own
+  evolve (`shared/models/evolve.ts`).
+- **Append** writes it: a record inserted with its lines as priced; a
+  move updated only where the bill is still in the status it was loaded
+  in, its version, so an append over a bill another write moved since
+  changes no row and is refused, `<id> moved on since it was read`. A
+  record whose reference another write recorded since its load merges
+  into that bill, as a record does, and nothing waits. It returns what
+  the entry carries.
+
+The guards and `bill.moves` still judge each write as the notary
+settles it, the authority. A body's save stays the body's, as
+expense's does.
+
 They reach the database only through the `Bills` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `record` a bill with its lines,
-merging into one recorded under the same supplier's reference, `move` a
-bill to the next status of its lifecycle, by the actor where an approval
-names its approver, and `lock` and `save` its body. Its pg driver,
+opened on the write's transaction: `claim` prices a record and reserves
+its number, circle and currency, or finds the bill it merges into,
+`load` reads a bill and the verdict date, `append` writes the next
+state, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/bills.ts`, holds their SQL; the api binds each
 handler to it, so `approving` and `paying`, as the graft calls them,
 take no port.
@@ -230,7 +267,12 @@ Its SQL stays in `core/sql/`.
 numbered and adds up line by line with its VAT by rate, merges by its
 supplier's reference, moves only along its lifecycle, keeps its figures
 and lines, and the guards refuse a write that did not do what it says,
-an approval by its recorder among them.
+an approval by its recorder among them. Its handlers, each signed by a
+member holding its power in the root, write the bill evolve leaves,
+which its entries replay to, row for row; a reference recorded again
+merges, writing nothing new; a move its lifecycle does not make and a
+write its rules refuse are refused before the append; and an append
+over a bill another write moved since its load is refused.
 
 `core/ts/_tests/folds.test.ts` (`cella test slice bill`): a recorded
 bill folds under its id with its lines and amounts as its entry keeps

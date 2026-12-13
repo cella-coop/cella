@@ -122,7 +122,7 @@ test('the manager approves it, which charges it to the books and lowers the year
   const before = await result()
   // Who recorded it does not approve it too; a lead holds no approve-bill.
   const julienTries = await approve({ bill }, as(julien))
-  assert.match(reason(julienTries), new RegExp(`the recorder of ${bill} may not approve it too: someone else approves it`))
+  assert.match(reason(julienTries), /^who recorded a bill may not approve it too\. Ask another approver\.$/)
   const hugoTries = await approve({ bill }, as(hugo))
   assert.match(reason(hugoTries), /the actor holds no mandate for approve-bill/)
 

@@ -1,38 +1,98 @@
 import type { Outcome } from '@cella/org-actions'
 import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { day, decide, type Moves } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
-import type { Made, Open } from '../ports/index.ts'
+import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { rules, type Judged } from '../../shared/models/rules.ts'
+import { status } from '../../shared/models/status.ts'
+import type { By, Open, Priced } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Moving = Exclude<Action, 'bill:bill:record' | 'bill:body:save'>
 
 // Each handler reaches the database only through the Bills port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
+// Each record and move is a load, a decide, an evolve and an append
+// (architecture.md, "Handlers"), as expense's are; the guards still judge
+// the write as the notary settles it, the authority.
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date. Its currency is the bill's own, never the base.
+const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+  event({ n: 0, op, actor: by.actor, date: by.today, payload }, '')
+
+// What bill's rules judge of a bill as evolve leaves it: a move's payload
+// names its whole amount, as each handler's does, and a record merges
+// into none.
+const judged = (op: Action, s: Evolved, by: By): Judged => {
+  const when = (d: string | null) => (d === null ? null : day(d))
+  return {
+    id: s.id,
+    status: s.status,
+    recorded: day(s.recorded),
+    recorder: s.recorder,
+    approved: when(s.approved),
+    approver: s.approver,
+    paid: when(s.paid),
+    total: s.total,
+    merged: false,
+    amount: op === 'bill:bill:record' ? null : s.total,
+    actor: by.actor,
+    today: day(by.today),
+  }
+}
+
+// Decides by bill's rules over the state evolve leaves, so a write they
+// refuse is refused before anything is written, in the rule's words.
+const decided = (op: Action, s: Evolved, by: By): Evolved => {
+  const refused = decide(rules, op, judged(op, s, by))
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+  return s
+}
 
 // What the log keeps of a bill recorded beyond its id and amounts, so its
 // fold records it again (`bill.fold_record`): the supplier, its reference,
 // the days it bears, its label and category, and its lines as written,
 // `priced`, apart from the request's lines it was priced from, each
 // quantity and VAT rate as their text, since a payload holds no float.
-type Kept = Made & { supplier: string; reference: string; label: string; category: string }
+type Kept = { supplier: string; reference: string; issued: string; due: string; label: string; category: string; priced: Priced[] }
 
-// Records a supplier's bill and its lines in one statement, as the actor
-// on the verdict date, its amounts computed in SQL from its lines by the
-// VAT core library's `priced`, as an invoice's are, in the circle it
-// names, or the root's. The same supplier's
-// reference recorded again merges into the bill already recorded.
-export const recording = (input: Incoming, actor: string, open: Open): Write<Recorded> => {
+// Records a supplier's bill and its lines, as the actor on the verdict
+// date: priced and numbered by the load, in the circle it names, or the
+// root's, evolved from none, judged by the rules, then inserted. The same
+// supplier's reference recorded again, before its load or since, merges
+// into the bill already recorded, and writes nothing new.
+export const recording = (input: Incoming, open: Open): Write<Recorded> => {
   let kept: Kept | null = null
   return {
     op: 'bill:bill:record' satisfies Action,
     request: input,
     state: async (tx) => {
-      const { recorded, made } = await open(tx).record(input, actor)
-      kept = made
-        ? { supplier: input.supplier, reference: input.reference, issued: made.issued, due: made.due, label: input.label, category: input.category, priced: made.priced }
-        : null
-      return recorded
+      const op = 'bill:bill:record'
+      const port = open(tx)
+      const loaded = await port.claim(input)
+      if (loaded.merged) {
+        kept = null
+        return loaded.merged
+      }
+      const { claim: c, by } = loaded
+      const recorded: Recorded = { bill: c.bill, circle: c.circle, currency: c.currency, net: c.net, vat: c.vat, total: c.total, merged: false }
+      const made: Kept = { supplier: input.supplier, reference: input.reference, issued: c.issued, due: c.due, label: input.label, category: input.category, priced: c.priced }
+      const next = decided(op, evolve(null, happened(op, { ...recorded, ...made }, by)!), by)
+      if (await port.append(next, null, c.priced)) {
+        kept = made
+        return recorded
+      }
+      const since = await port.claim(input)
+      if (!since.merged) {
+        throw refusal(`${input.supplier}'s ${input.reference} was not recorded`)
+      }
+      kept = null
+      return since.merged
     },
     // The bill's id and amounts, and for a bill not merged what its fold
     // records again. The supplier and the label are the books' mentions
@@ -44,39 +104,54 @@ export const recording = (input: Incoming, actor: string, open: Open): Write<Rec
 
 // Confluent: two records of one bill merge, and nothing waits.
 export async function record(input: Incoming, deps: Deps, open: Open): Out<'bill:bill:record', Recorded> {
-  return write(deps, recording(input, deps.actor, open))
+  return write(deps, recording(input, open))
 }
 
-// A bill moved, its owning circle named in the payload, which the guards
-// read; a move of no bill is refused in the words of its guards.
-const moved = (acted: Acted | null, input: Act): Acted => {
-  if (!acted) {
-    throw refusal(`no bill ${input.bill}`)
+// A move the lifecycle does not make from the status loaded, refused in
+// `bill.moves`'s words before evolve's step would throw.
+const movable = (op: Moving, s: Evolved): void => {
+  const { from, to } = (status.moves as Moves)[op]
+  if (!from.includes(s.status)) {
+    throw refusal(s.status === to ? `${s.id} is ${s.status} already` : `${s.id} is ${s.status}, and cannot become ${to}`)
   }
-  return acted
 }
 
-// Approves a recorded bill as the actor. The bill-transaction graft wraps
-// it with the entry charging it; `bill.approves` refuses its recorder.
-export const approving = (input: Act, actor: string, open: Open): Write<Acted> => ({
-  op: 'bill:bill:approve' satisfies Action,
+// Moves a bill along its lifecycle: loaded, evolved by the command's
+// event, judged by the rules, and appended only where it is still in the
+// status it was loaded in, its version. It returns the bill's owning
+// circle, which the guards read, its currency, its whole total and the
+// day; a move of no bill is refused in the words of its guards.
+const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
+  op,
   request: input,
-  state: async (tx) => moved(await open(tx).move(input.bill, 'approved', actor), input),
+  state: async (tx) => {
+    const port = open(tx)
+    const { bill: s, by } = await port.load(input.bill)
+    if (!s) {
+      throw refusal(`no bill ${input.bill}`)
+    }
+    movable(op, s)
+    const next = decided(op, evolve(s, happened(op, { bill: s.id }, by)!), by)
+    if (!(await port.append(next, s.status))) {
+      throw refusal(`${s.id} moved on since it was read`)
+    }
+    return { bill: s.id, circle: s.circle, currency: s.currency, amount: s.total, day: by.today }
+  },
   payload: (v) => ({ ...v }),
 })
 
+// Approves a recorded bill as the actor. The bill-transaction graft wraps
+// it with the entry charging it; bill's rules and `bill.approves` refuse
+// its recorder.
+export const approving = (input: Act, open: Open): Write<Acted> => moving('bill:bill:approve', input, open)
+
 export async function approve(input: Act, deps: Deps, open: Open): Out<'bill:bill:approve', Acted> {
-  return write(deps, approving(input, deps.actor, open))
+  return write(deps, approving(input, open))
 }
 
 // Pays an approved bill. The bill-transaction graft wraps it with the
 // payment from the bank.
-export const paying = (input: Act, open: Open): Write<Acted> => ({
-  op: 'bill:bill:pay' satisfies Action,
-  request: input,
-  state: async (tx) => moved(await open(tx).move(input.bill, 'paid'), input),
-  payload: (v) => ({ ...v }),
-})
+export const paying = (input: Act, open: Open): Write<Acted> => moving('bill:bill:pay', input, open)
 
 export async function pay(input: Act, deps: Deps, open: Open): Out<'bill:bill:pay', Acted> {
   return write(deps, paying(input, open))

@@ -1,5 +1,17 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { Entry, Evolved } from '../../../shared/models/evolve.ts'
+
+// The log's settled entries, in order, each applied item of a call
+// (`cella.items`) in the call's order, as `cella.fold_log` hands it to a
+// fold; a forgone entry and a refused item, which no fold reads, left out.
+export async function logged(db: Db): Promise<Entry[]> {
+  const { rows } = await db.query<Entry>(
+    `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+     FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
+     WHERE l.settled ORDER BY l.n, i.at`,
+  )
+  return rows
+}
 
 // Replay equality (architecture.md, "Replay equality"): each way the
 // bills `db`, a folded scope, holds differ from `state`, evolved from its

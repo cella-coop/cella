@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -252,32 +252,79 @@ none.
 Each handler is also a write spec (`issuing`, `paying`, `voiding`) that a
 graft composes with its own state into one write.
 
-- `issue` (bounded): spends the number and writes the invoice and its
-  lines in one statement, amounts and VAT computed in SQL from the lines
-  by the [VAT core library](../../core/vat/index.md)'s `priced`, as a
-  bill's are; each line's VAT rate comes in hundredths of a percent (550
-  for 5,5 %), since a signed request holds integers only; the payload
-  holds the number, the amounts and what the fold issues again, the name
-  and address billed as their commitments.
-- `send` (confluent): sets `sent` once; a voided invoice is left unsent.
+- `issue` (bounded): issues the invoice and its lines on the series'
+  next number, amounts and VAT computed in SQL from the lines by the
+  [VAT core library](../../core/vat/index.md)'s `priced`, as a bill's
+  are; each line's VAT rate comes in hundredths of a percent (550 for
+  5,5 %), since a signed request holds integers only; the payload holds
+  the number, the amounts and what the fold issues again, the name and
+  address billed as their commitments.
+- `send` (confluent): dates it sent once; a voided invoice is left
+  unsent, and its send returns no day.
 - `payment` (confluent): records the payment with a receipt; a reference
   already recorded for the invoice merges and returns `merged`.
-- `annul`, the void write (ordered; `void` is a keyword): sets `voided`
-  and the reason; the payload holds the reason as its commitment.
+- `annul`, the void write (ordered; `void` is a keyword): dates it
+  voided with its reason; the payload holds the reason as its
+  commitment.
 
 Issue and payment can still be refused at rung 1, by a gap or by a closed
 period, so their handlers return `Refused` beside `Settled` although their
 labels never wait.
 
+Each writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
+expense's do, inside the notary's transaction `write` opens:
+
+- **Load** reads the invoice the command names as evolve holds it, its
+  circle, and the write's verdict date; a send, payment or void of an
+  invoice not there is refused here, before its payload is built, in its
+  guards' words: `no invoice <id>`. An issue has no state to load: the
+  load spends the series' next number (`invoice.spend`), prices its
+  lines, sums its amounts, fills in its due day thirty days after issue
+  where the request named none, and names the seller as the coop's
+  particulars name it then (`invoice.seller`), its circle, the root's,
+  and its currency, the coop's base.
+- **Decide** reads the command as the event its entry will be (`event`),
+  on the verdict date and by the actor, evolves the invoice by it, and
+  judges what evolve leaves by invoice's rules (`decide`), so a write its
+  rules refuse is refused before anything is written, in the rule's
+  words. A void of an invoice voided already is refused before evolve's
+  step, in its trigger's words: `<id> was voided on <day>`.
+- **Evolve** gives the next invoice, an issue's from none, by invoice's
+  own evolve (`shared/models/evolve.ts`). A payment, a row of its own,
+  leaves the invoice as it is.
+- **Append** writes it: an issue inserted with its lines as priced; a
+  send or a void updated only where the invoice is still sent and voided
+  on the days it was loaded with, its version, since an invoice has no
+  status, so an append over an invoice another write sent or voided
+  since changes no row and is refused, `<id> moved on since it was
+  read`. A send that changes nothing, of one sent or voided already,
+  appends nothing. A payment inserts the payment, with a receipt. It
+  returns what the entry carries.
+
+The guards and the triggers still judge each write as the notary
+settles it, the authority. A body's save stays the body's, as
+expense's does.
+
 They reach the database only through the `Invoices` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `issue` an invoice with its lines on
-the series' next number, `send` it, `receive` a payment, merging into
-one recorded under the same bank reference, `void` it, and `lock` and
-`save` its body. Its pg driver, `server/drivers/pg/invoices.ts`, holds
-their SQL; the api binds each handler to it, so `issuing`, `paying` and
-`voiding`, as the graft calls them, take no port.
+opened on the write's transaction: `claim` spends an issue's number,
+prices its lines and names its seller, circle and currency, `load` reads
+an invoice and the verdict date, `append` writes the next state,
+`receive` a payment, merging into one recorded under the same bank
+reference, and `lock` and `save` its body. Its pg driver,
+`server/drivers/pg/invoices.ts`, holds their SQL; the api binds each
+handler to it, so `issuing`, `paying` and `voiding`, as the graft calls
+them, take no port.
+
+`core/ts/_tests/handlers.test.ts` (`cella test slice invoice`): each
+handler, signed by a member holding its power in the root, writes the
+invoice evolve leaves, which its entries replay to, row for row; a send
+of one sent keeps its first day, and of one voided appends nothing; a
+write of no invoice and a second void are refused before the append;
+and an append over an invoice another write sent since its load is
+refused, rolling that write back with it.
 
 ## Code
 

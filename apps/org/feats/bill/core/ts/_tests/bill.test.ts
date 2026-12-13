@@ -2,13 +2,21 @@
 // feat: a bill is numbered and adds up line by line, as the VAT core
 // library counts it; it merges by its supplier's reference, moves only
 // along its lifecycle and keeps its figures and lines; and the guards
-// refuse a write that did not do what it says. Run by `cella test slice
-// bill`.
+// refuse a write that did not do what it says; and its handlers write
+// what evolve leaves, refusing before the append what its lifecycle or
+// its rules refuse. Run by `cella test slice bill`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { base, type Db, type Deps } from '@cella/org-db'
+import { fixture, signer } from '@cella/org-sign'
 import { priced } from '@cella/org-vat'
+import { replay, type Acted, type Incoming, type Recorded } from '../shared/models/index.ts'
+import { approve, pay, record as recordBill } from '../server/handlers/bill.ts'
+import { postgres } from '../server/drivers/pg/bills.ts'
+import { logged } from '../server/drivers/pg/replay.ts'
+import type { Open } from '../server/ports/index.ts'
 
 const db = new pg.Client()
 const julien = 'julien@lanterne.example'
@@ -156,4 +164,138 @@ test('the bill\'s lines and totals are drawn in its currency', async () => {
   for (const t of tables) {
     assert.match(t, /currency=\{data\.currency\}/, t)
   }
+})
+
+// The handlers, each a write signed by a member who holds its power in
+// the root: a record and each move write the bill evolve leaves, which
+// its entries replay to, row for row; a reference recorded again merges,
+// before the load or since it; a move its lifecycle does not make and a
+// write its rules refuse are refused before the append, and an append
+// over a bill another write moved since its load is refused.
+const scope = 'handlers.example'
+const recorder = 'recorder@handlers.example'
+const approver = 'approver@handlers.example'
+const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
+const incoming = (reference: string): Incoming => ({
+  supplier: 'Papeterie Handlers', reference, issued: '2026-10-20', label: 'Envelopes', category: '606',
+  lines: [{ description: 'Envelopes, a box', quantity: '2.5', unit_price: 1200, vat_rate: 2000 }],
+})
+
+// The pg driver, each append it makes counted, and `after` run after each
+// load or claim, as another write landing between the two.
+const counted = (after?: (tx: Db) => Promise<unknown>) => {
+  const seen = { appends: 0 }
+  const open: Open = (tx) => {
+    const port = postgres(tx)
+    return {
+      ...port,
+      claim: async (input) => {
+        const claimed = await port.claim(input)
+        await after?.(tx)
+        return claimed
+      },
+      load: async (id) => {
+        const loaded = await port.load(id)
+        await after?.(tx)
+        return loaded
+      },
+      append: async (...args) => {
+        seen.appends++
+        return port.append(...args)
+      },
+    }
+  }
+  return { open, seen }
+}
+
+const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
+  assert.equal(out.state, 'settled', reason(out))
+  return out.value as T
+}
+
+test('the handlers sign in as members holding their powers in the root, which enables bill', async () => {
+  await db.query(`SET cella.scope = '${scope}'`)
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Recorder'), ($2, 'Approver')`, [recorder, approver])
+  for (const who of [recorder, approver]) {
+    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+  }
+  const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('handlers-staff', $1, 'Staff')`, [root])
+  for (const power of ['record-bill', 'approve-bill', 'pay-supplier']) {
+    await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('handlers-staff', $1, $2, $3, '2025-01-01')`, [root, power, `m-test/${power}`])
+  }
+  await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'handlers-staff'), ($1, $3, 'handlers-staff')`, [root, recorder, approver])
+  await db.query(`INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, 'bill')`, [root])
+})
+
+test('each handler writes the bill evolve leaves, which its entries replay to, row for row', async () => {
+  const { open } = counted()
+  const made = settledOf<Recorded>(await recordBill(incoming('HD-1'), as(recorder), open))
+  // 2.5 × 12 €, and 20 % VAT on it.
+  assert.deepEqual({ ...made, bill: '' }, { bill: '', circle: 'ag', currency: 'EUR', net: 3000, vat: 600, total: 3600, merged: false })
+  const again = settledOf<Recorded>(await recordBill(incoming('HD-1'), as(recorder), open))
+  assert.deepEqual(again, { ...made, merged: true }, 'the same reference merges into the bill recorded')
+  const approved = settledOf<Acted>(await approve({ bill: made.bill }, as(approver), open))
+  assert.deepEqual(approved, { bill: made.bill, circle: made.circle, currency: made.currency, amount: 3600, day: '2026-10-24' })
+  settledOf(await pay({ bill: made.bill }, as(approver), open))
+  const evolved = replay(await logged(db), base).get(made.bill)
+  const { rows } = await db.query(
+    `SELECT b.circle, b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued, to_char(b.due, 'YYYY-MM-DD') AS due,
+       b.label, b.category, b.currency, cella.minor(b.net)::float8 AS net, cella.minor(b.vat)::float8 AS vat,
+       cella.minor(b.total)::float8 AS total, b.status, to_char(b.recorded, 'YYYY-MM-DD') AS recorded, b.recorder,
+       to_char(b.approved, 'YYYY-MM-DD') AS approved, b.approver, to_char(b.paid, 'YYYY-MM-DD') AS paid
+     FROM bill.bill b WHERE b.id = $1`,
+    [made.bill],
+  )
+  assert.deepEqual(evolved, rows[0])
+  assert.equal(rows[0].due, '2026-11-19', 'due thirty days after the day it bears')
+  const lines = await db.query(`SELECT n, quantity::text AS quantity, cella.minor(amount)::float8 AS amount FROM bill.line WHERE bill = $1`, [made.bill])
+  assert.deepEqual(lines.rows, [{ n: 1, quantity: '2.500', amount: 3000 }])
+})
+
+test('a reference another write recorded since the load merges into that bill', async () => {
+  // The other write lands once, after the first claim, so the claim the
+  // handler makes again finds it.
+  let landed = false
+  const { open, seen } = counted(async (tx) => {
+    if (landed) {
+      return
+    }
+    landed = true
+    await tx.query(
+      `WITH made AS (
+         INSERT INTO bill.bill (supplier, reference, issued, due, label, category, net, vat, total, recorded, recorder)
+         VALUES ('Papeterie Handlers', 'HD-RACE', '2026-10-20', '2026-11-19', 'Envelopes', '606', cella.amount(3000), cella.amount(600), cella.amount(3600), '2026-10-24', $1)
+         RETURNING id
+       )
+       INSERT INTO bill.line (bill, n, description, quantity, unit_price, amount, vat_rate)
+       SELECT id, 1, 'Envelopes, a box', 2.5, cella.amount(1200), cella.amount(3000), 20 FROM made`,
+      [julien],
+    )
+  })
+  const merged = settledOf<Recorded>(await recordBill(incoming('HD-RACE'), as(recorder), open))
+  assert.equal(merged.merged, true)
+  assert.equal(seen.appends, 1, 'its append inserted nothing')
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM bill.bill WHERE reference = $1', ['HD-RACE'])).rows[0].n, 1)
+})
+
+test('a move its lifecycle does not make, and a write its rules refuse, are refused before the append', async () => {
+  const { open, seen } = counted()
+  const made = settledOf<Recorded>(await recordBill(incoming('HD-2'), as(recorder), open))
+  seen.appends = 0
+  assert.equal(reason(await pay({ bill: made.bill }, as(approver), open)), `${made.bill} is recorded, and cannot become paid`)
+  assert.match(reason(await approve({ bill: made.bill }, as(recorder), open)), /^who recorded a bill may not approve it too\. Ask another approver\.$/)
+  assert.equal(reason(await approve({ bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999')
+  settledOf(await approve({ bill: made.bill }, as(approver), open))
+  seen.appends = 0
+  assert.equal(reason(await approve({ bill: made.bill }, as(approver), open)), `${made.bill} is approved already`)
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+})
+
+test('an append over a bill another write moved since its load is refused', async () => {
+  const made = settledOf<Recorded>(await recordBill(incoming('HD-3'), as(recorder), postgres))
+  const { open } = counted((tx) => tx.query(`UPDATE bill.bill SET status = 'approved', approved = cella.verdict_date(), approver = $2 WHERE id = $1`, [made.bill, approver]))
+  assert.equal(reason(await approve({ bill: made.bill }, as(approver), open)), `${made.bill} moved on since it was read`)
+  assert.equal((await db.query<{ status: string }>('SELECT status FROM bill.bill WHERE id = $1', [made.bill])).rows[0].status, 'recorded', 'the refusal rolled the other write back with it')
 })

@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -57,11 +57,11 @@ nothing: the cap on the interest on capital is
 terms that hold its rate.
 
 Each guard's conditions are returns-transaction's rules, declared once
-as data in `ts/src/models/rules.ts` ([guards from
+as data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 distribution posted an entry, dated the day it was distributed; whether
 that entry posts the split's lines and no other reads several records
-and is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists each
+and is `sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists each
 guard the graft registers: `posted` with the columns its rules read;
 `reserves` `sqlOnly`, its one condition over the legal share, the
 reserve in the journal and the highest capital; and `interest`
@@ -100,6 +100,26 @@ split, and is refused when it misses a line or posts any beside it; the
 legal reserve's 15 % is owed while it is under the highest capital, and
 no longer once it reaches it.
 
+## Code
+
+Returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | where a distribution stands in the books, and its rules |
+| `server/ports/` | interfaces | `Books`, what its handlers need of storage |
+| `server/handlers/` | handlers | `distribute` and its reaction `distributed`, handed the port |
+| `server/drivers/pg/` | drivers | the `Books` port, a distribution's lines and the link to its entry; its reads of where a distribution stands; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its write and reaction bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/components/` | components | `Distribute` |
+| `client/api/views/` | app | its extension of the distributions collection, which the shell mounts; `./app` |
+
+`distribute` and `distributed` reach the database only through the `Books` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds to a distribution's page, among its related links once it is
@@ -116,4 +136,4 @@ the development fund and 448,22 € to `457`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

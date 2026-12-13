@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -42,12 +42,12 @@ assembly's, unless the write that makes it names another.
   the event, dated on it, whose lines are exactly the event's.
 
 Each guard's conditions are expense-transaction's rules, declared once
-as data in `ts/src/models/rules.ts` ([guards from
+as data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the expense is there, the event posted an entry, dated on
 the event's day; that its lines are exactly the event's reads several
 records, `expense_transaction.posts`, so that rule is `sqlOnly`, its
-`WHEN` written by hand. The driver, `ts/src/drivers/rules.ts`, lists
+`WHEN` written by hand. The driver, `ts/server/drivers/pg/rules.ts`, lists
 both guards with the columns their rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 expense-transaction`) holds each guard's `WHEN`s equal to its rules
@@ -75,6 +75,26 @@ posted, for its fold.
 charge and a payment fold the entries their payloads keep, each linked
 as its event, and one that keeps none is refused.
 
+## Code
+
+Expense-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a posting as an expense's page shows it, and its rules |
+| `server/ports/` | interfaces | `Books`, what its handlers need of storage |
+| `server/handlers/` | handlers | `approve` and `reimburse`, handed the port |
+| `server/drivers/pg/` | drivers | the `Books` port, an event's lines, the expense's currency and the posting that links its entry; its reads of an expense's postings; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/components/` | components | `Books` |
+| `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
+
+`approve` and `reimburse` reach the database only through the `Books` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Replaces the expense feat's approve and reimburse with these, and adds an
@@ -85,4 +105,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `expense_transaction.postings` to the analytics shell: which entry posted which expense, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `expense_transaction.postings` to the analytics shell: which entry posted which expense, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

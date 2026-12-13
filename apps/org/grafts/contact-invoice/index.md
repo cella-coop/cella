@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-03
+updated = 2026-12-14
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -62,6 +62,25 @@ the invoice linked to the contact its entry names, or moved to it.
 `002-powers.sql` registers it in `cella.power`, and the membership
 feat checks it.
 
+## Code
+
+Contact-invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its actions, whom an invoice bills and the invoices a contact is billed by |
+| `server/ports/` | interfaces | `Billings`, what its handler needs of storage |
+| `server/handlers/` | handlers | `link`, handed the port |
+| `server/drivers/pg/` | drivers | the `Billings` port, the link and the invoice's circle; and its reads of whom an invoice bills and what a contact is billed |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/api/views/` | app | its extension of the invoices and contacts collections, which the shell mounts; `./app` |
+
+`link` reaches the database only through the `Billings` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds to the invoices the client each bills, a column a table shows
@@ -76,4 +95,4 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

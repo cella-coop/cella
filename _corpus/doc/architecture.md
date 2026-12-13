@@ -138,7 +138,7 @@ landing its row:
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
-| `apps/org/grafts/<graft>/ts/src/<layer>/` and `sql/`; the account grafts' packages, `account-membership`, `account-membership-payslip-transaction`, `account-membership-returns`, `account-membership-returns-transaction`, `account-membership-transaction`, `account-motion`, `account-returns` and `account-transaction`, laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/grafts/<graft>/`, as a feat's |
+| `apps/org/grafts/<graft>/ts/src/<layer>/` and `sql/`; the account grafts' packages, `account-membership`, `account-membership-payslip-transaction`, `account-membership-returns`, `account-membership-returns-transaction`, `account-membership-transaction`, `account-motion`, `account-returns` and `account-transaction`, and the posting and record grafts', `bill-transaction`, `contact-invoice`, `contact-project`, `expense-file`, `expense-membership`, `expense-project`, `expense-transaction`, `invoice-project`, `invoice-transaction`, `payslip-transaction` and `returns-transaction`, laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 ## Why
@@ -4078,8 +4078,14 @@ out, each its `ts/` as a feat's `core/ts/`: `account-membership`,
 `account-membership-returns-transaction`,
 `account-membership-transaction`, `account-motion`, `account-returns`
 and `account-transaction`, an app's `blocks/` its
-`client/components/`. Every other package keeps `src/<layer>/` until
-its own turn, and the checks read either by the folder each path names.
+`client/components/`; the posting and record grafts the second:
+`bill-transaction`, `contact-invoice`, `contact-project`,
+`expense-file`, `expense-membership`, `expense-project`,
+`expense-transaction`, `invoice-project`, `invoice-transaction`,
+`payslip-transaction` and `returns-transaction`.
+`expense-invoice-project-timesheet`, retired, holds only its SQL and no
+package. Every other package keeps `src/<layer>/` until its own turn,
+and the checks read either by the folder each path names.
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -4138,10 +4144,13 @@ circle-policy's reach it through its `Mandates` port, and the motion
 feat calls `granting` and `revoking` so bound. Policy holds no handlers
 and analytics none: their statements sit in their pg drivers, called
 through their `./api`. Of the grafts, the account grafts' handlers
-reach it through their ports, each graft's port opened on the write's
-transaction or, for a reaction deciding whether to write at all, on the
-connection it is handed. Every other package's handlers keep their SQL
-until its turn.
+and the posting and record grafts' reach it through their ports, each
+graft's port opened on the write's transaction or, for a reaction
+deciding whether to write at all, on the connection it is handed; a
+posting graft's port gives the lines its SQL posts and links the entry
+the transaction feat's `record` made, which its handler calls on the
+same transaction. Every other package's handlers keep their SQL until
+its turn.
 
 ### Client state
 

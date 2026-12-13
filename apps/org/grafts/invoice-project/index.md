@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-03
+updated = 2026-12-14
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -48,6 +48,26 @@ the invoice charged to the project its entry names, or moved to it.
 That the project is for the contact the invoice bills joins three feats and
 is not checked in SQL; the fixture check holds Lanterne to it.
 
+## Code
+
+Invoice-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its actions, which project an invoice bills and a project's invoices |
+| `server/ports/` | interfaces | `Charges`, what its handler needs of storage |
+| `server/handlers/` | handlers | `link`, handed the port |
+| `server/drivers/pg/` | drivers | the `Charges` port, the link and the invoice's circle; and its reads of which project an invoice bills and a project's invoices |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/components/` | components | `Invoices` and `Project` |
+| `client/api/views/` | app | its extension of the invoices and projects collections, which the shell mounts; `./app` |
+
+`link` reaches the database only through the `Charges` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds to the invoices the project each charges, a column a table shows
@@ -64,4 +84,4 @@ Solidaire's voided invoice and its reissue at the solidarity rate.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` is scoped by `circle`, the circle that owns each row, and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` is scoped by `circle`, the circle that owns each row, and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

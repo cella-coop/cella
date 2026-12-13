@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -33,9 +33,9 @@ under a project, replacing any it was under; the last filing wins.
   anything is written, in the guard's words: `no expense <id>`.
 
 The guard's conditions are expense-project's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order. The driver, `ts/src/drivers/rules.ts`, lists
+list above in that order. The driver, `ts/server/drivers/pg/rules.ts`, lists
 the guard with the columns its rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 expense-project`) holds its `WHEN`s equal to its rules compiled, and
@@ -53,6 +53,26 @@ payload, the expense and the project, keeps them.
 `ts/_tests/folds.test.ts` (`cella test slice expense-project`): an
 expense folds filed under its entry's project, the last filing winning.
 
+## Code
+
+Expense-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its actions, the project an expense is filed under and a project's spending, and its rules |
+| `server/ports/` | interfaces | `Rebills`, what its handler needs of storage |
+| `server/handlers/` | handlers | `rebill`, handed the port |
+| `server/drivers/pg/` | drivers | the `Rebills` port, the expense's circle and its filing; its reads of an expense's project and a project's spending; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/components/` | components | `Project` and `Spent` |
+| `client/api/views/` | app | its extension of the expenses and projects collections, which the shell mounts; `./app` |
+
+`rebill` reaches the database only through the `Rebills` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds an expense's project to the list, the coop where it is under none,
@@ -66,4 +86,4 @@ Thomas's train to Clairval's site, Chloé's coffee to Nuvola's retainer.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; and `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents. `expense_project.rebills` is scoped by `circle`, the circle that owns each row, and `expense_project.totals` is shared by `project`. `expense_project.totals` is counted: `expense_project.totals_contributions` holds what each person filed on each project, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; and `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents. `expense_project.rebills` is scoped by `circle`, the circle that owns each row, and `expense_project.totals` is shared by `project`. `expense_project.totals` is counted: `expense_project.totals_contributions` holds what each person filed on each project, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

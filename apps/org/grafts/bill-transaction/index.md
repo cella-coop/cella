@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -46,12 +46,12 @@ assembly's, unless the write that makes it names another.
   whose lines are exactly the event's.
 
 Each guard's conditions are bill-transaction's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the bill is there, the event posted an entry, dated on the
 event's day; that its lines are exactly the event's reads several
 records, `bill_transaction.posts`, so that rule is `sqlOnly`, its `WHEN`
-written by hand. The driver, `ts/src/drivers/rules.ts`, lists both
+written by hand. The driver, `ts/server/drivers/pg/rules.ts`, lists both
 guards with the columns their rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 bill-transaction`) holds each guard's `WHEN`s equal to its rules
@@ -85,6 +85,26 @@ then `cella.submit` once, the payload carrying the entry as the
 journal shows it (`logged`). A refusal by any guard or trigger rolls
 all of it back.
 
+## Code
+
+Bill-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a posting as a bill's page shows it, and its rules |
+| `server/ports/` | interfaces | `Books`, what its handlers need of storage |
+| `server/handlers/` | handlers | `approve` and `pay`, handed the port |
+| `server/drivers/pg/` | drivers | the `Books` port, an event's lines and the posting that links its entry; its reads of a bill's postings; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/components/` | components | `Books` |
+| `client/api/views/` | app | its extension of the bills collection, which the shell mounts; `./app` |
+
+`approve` and `pay` reach the database only through the `Books` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Replaces the bill feat's approve and pay with these, and adds a bill's
@@ -95,4 +115,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

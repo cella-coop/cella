@@ -2,16 +2,20 @@ import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
 import * as register from '@cella/org-policy'
 import type { actions } from '../../shared/models/actions.ts'
+import { acted } from '../../shared/models/evolve.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/motion.ts'
 import type { Open } from '../ports/index.ts'
+import { evolved, happened } from './evolved.ts'
 
 // The adoption of the policy a passed motion carries, as a write a graft
 // may extend in its transaction, as the motion feat does with the mandate a
-// mandate policy grants: the register keeps it in the motion's circle with
-// its wordings and its values, from the day the action names, or the
+// mandate policy grants: the action read from the motion loaded, the
+// register keeps it in the motion's circle with its wordings and its
+// values, by its published write, from the day the action names, or the
 // verdict date, whichever is later, and its entry commits to the hash of
 // its wordings, protected by the procedure it names, if any, taking the
-// default it names, if any; a procedure policy makes its procedure.
+// default it names, if any; evolve then adopts it on the motion loaded,
+// and a procedure policy's values are copied into the procedure it makes.
 // `motion.adopts` holds it to what the motion carries; that the motion
 // passed is the guard of the graft that counts its roll. It reaches the
 // database only through the Motions port, which `open` opens on the
@@ -22,21 +26,23 @@ export function adopting(input: Adopt, open: Open): Write<Adopted> {
     request: input,
     state: async (tx) => {
       const motions = open(tx)
-      const found = await motions.carried(input.motion, input.n)
-      if (!found) {
+      const { state, by } = await motions.load(input.motion)
+      const action = state.actions.get(acted(input))
+      if (!action || action.kind !== 'policy') {
         return { policy: '', motion: input.motion, n: input.n, applies: '', hash: '' }
       }
-      const { args, today } = found
+      const args = action.args as Record<string, string>
+      const today = by.today
       const applies = args.from && args.from > today ? args.from : today
       // A policy another motion replaced while this one was open is not
       // the register's to replace again: the write adopts nothing, and
       // `motion.adopts` refuses it with the same SQL's reason.
-      const flaw = await motions.replacing(found.circle, args.kind, args.replaces || null, applies, `${input.motion}/${input.n}`)
+      const flaw = await motions.replacing(action.circle, args.kind, args.replaces || null, applies, `${input.motion}/${input.n}`)
       if (flaw) {
         return { policy: '', motion: input.motion, n: input.n, applies, hash: '' }
       }
       const policy = await register.adopting(tx, {
-        circle: found.circle,
+        circle: action.circle,
         kind: args.kind as register.Kind,
         legal: args.wording,
         friendly: args.friendly ?? null,
@@ -48,8 +54,10 @@ export function adopting(input: Adopt, open: Open): Write<Adopted> {
         protected: args.protected ?? null,
         takes: args.takes || null,
       })
-      // A procedure policy's values are the procedure a motion is counted
-      // by: copied into the feat's own row in this verdict.
+      // Evolve adopts it on the motion loaded, which makes the procedure a
+      // procedure policy marks; its values, the procedure a motion is
+      // counted by, are copied into the feat's own row in this verdict.
+      evolved(state, happened('motion:policy:adopt', { policy, motion: input.motion, n: input.n }, by))
       await motions.procedure(policy)
       const hash = await motions.hash(policy)
       return { policy, motion: input.motion, n: input.n, applies, hash }
@@ -64,15 +72,18 @@ export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outco
 
 // The end of the policy a passed motion's action `n` names, as a write a
 // graft may extend, as the motion feat does with the mandate an ended
-// mandate policy revokes: the register ends it on the verdict date, by
-// that action. `motion.ends` holds it to what the motion carries.
+// mandate policy revokes: the action read from the motion loaded, the
+// register ends it on the verdict date, by that action, through its
+// published write. `motion.ends` holds it to what the motion carries.
 export function ending(input: End, open: Open): Write<Ended> {
   return {
     op: 'motion:policy:end',
     request: input,
     state: async (tx) => {
-      const policy = await open(tx).ended(input.motion, input.n)
-      if (!policy) {
+      const { state } = await open(tx).load(input.motion)
+      const action = state.actions.get(acted(input))
+      const policy = action?.kind === 'end' ? action.args.policy : null
+      if (typeof policy !== 'string' || !policy) {
         return { policy: '', motion: input.motion, n: input.n, ends: '' }
       }
       const ends = await register.ending(tx, policy, input.motion, input.n)

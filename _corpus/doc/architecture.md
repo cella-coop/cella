@@ -1070,6 +1070,22 @@ version is the journal's counter as loaded, so an append over a journal
 another posting moved since is refused as a serialization failure, which
 `write` retries whole on the moved journal
 ([transaction's handlers](../../apps/org/feats/transaction/index.md#handlers)).
+
+Motion's are built the same way: a proposal loads the year's next number
+under the lock on the numbering and the procedure it names, evolve makes
+the motion and its actions from none, its rules judge it, and the append
+inserts it and fixes its roll; a stance, a message and a close load the
+motion they name, a message the one it answers, and the write's receipt,
+evolve gives the stance or the message, or closes the motion at that
+receipt, its rules judge it, and the append writes it only where the
+motion is still open as loaded, its version, a close then counting its
+roll. An adoption and an end read the action they carry out from the
+motion loaded and run through the register's published write, the
+procedure an adopted procedure policy makes evolved and copied after it.
+A title, a text, a message and a secret stance stay commitments; the
+roll, those counted and each procedure's terms stay read from core's
+seats, the counts and the policy register
+([motion's handlers](../../apps/org/feats/motion/index.md#handlers)).
 Every other slice's handlers still write their rows by SQL, its evolve
 run only by replay equality's checks and the browser (L4).
 
@@ -2296,10 +2312,10 @@ write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
-invoice's, payslip's, account's, file's, import's and transaction's
-evolves make their live writes too, their handlers loading, evolving and
-appending as expense's do; membership's, proposal's, contact's,
-document's, employment's, motion's, returns' and report's evolve are
+invoice's, payslip's, account's, file's, import's, transaction's and
+motion's evolves make their live writes too, their handlers loading,
+evolving and appending as expense's do; membership's, proposal's,
+contact's, document's, employment's, returns' and report's evolve are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until
@@ -2417,7 +2433,8 @@ completions, budget, archive and icon, and timesheet's its log,
 correction, submission and approval, and account's its periods, terms,
 freezes and the accounts a graft opens, and file's its upload and a
 graft's store, and import's its record of a run, and transaction's its
-post, payment, correction and every graft's posting. Every other slice's
+post, payment, correction and every graft's posting, and motion's its
+proposal, stance, message, close, adoption and end. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

@@ -365,28 +365,61 @@ predicted still, the guard deciding on the server.
 
 ## Handlers
 
-- `vote` (confluent): the member's own stance, with the write's receipt, `cella.receipt()`, which the notary signs; logged as a single-entry batch, the stance marked personal on a secret ballot. A stance for another member, off the roll or on a closed motion returns `Refused`, as the guards and the trigger judge it; the handler throws for none of them.
-- `propose` (confluent): inserts the motion as its author, the role the proposal names (`author`) or else its circle, by the procedure the write gives it, consent where it gives none, its method the procedure's and its ballot the one the proposal names or else the procedure's, numbered the year's next (`m-2026-013`, three digits or more, so `m-2026-1000` follows `m-2026-999`, in every list too, which orders ids by their number, never as text) under a lock on the numbering, the feat's own, since the notary's head lock is taken in `submit`, after the state that reads the number, so a second proposal at once waits on the first and takes the number after it (`_tests/race.test.ts`), proposed on the verdict date, and its actions; Its write, `proposing`, fixes the motion's roll in the same transaction (`motion.fix`, [the roll](#the-roll)); membership-motion's `propose` replaces it in the shell and gives it the procedure its requirements fix, by `proposing`. Submits `{ motion, circle, author, procedure, ballot, deadline, title, body, actions }`, the title and the text marked personal, the proposer's words, so the log keeps their commitments.
-- `post` (confluent): the acting member's message, with the write's receipt, perhaps answering another. It inserts the text, the row answers the handles it mentions and the documents it links, and it submits `{ motion, member, message, reply, body, mentions, links }`, those the row's, the text marked personal, so the log keeps its commitment. It signs the request's fields it reads, its motion, member, reply and text, so a request naming mentions or links of its own names nothing.
-- `close` (ordered), and `closing`, the same as a write a graft extends in its transaction: sets the closed date to `cella.verdict_date()` and the cutoff to the close's own receipt, then submits `{ motion, closed, cutoff }`. Its write, `closing`, counts the motion's roll in the same transaction (`motion.count`, [the roll](#the-roll)); `membership-motion` replaces it in the shell with a close that carries what the motion passed as its effects, in the same transaction.
-- `adopt` (ordered): adopts the policy a passed motion carries as its action `n`, through the register's `policy.adopt` (`adopting` in `@cella/org-policy`), in the motion's circle, from the day the action names or the verdict date, whichever is later, protected by the procedure the action names, if any, taking the default it names, if any, and copies a procedure policy's values into the procedure they make (`motion.procedure_from`). It first asks `motion.replacement_flaw`, the SQL `motion.adopts` judges by, whether the policy the action replaces is still its to replace; where another motion replaced it while this one was open, it writes nothing to the register, and the guard refuses the action with that reason. Submits `{ policy, motion, n, applies, hash }`, the hash of its wordings in hex. `membership-motion` runs it for each policy a passing motion carries, as it carries out the motion's other actions. `adopting`, the same as a write a graft extends in its transaction, is what this feat's circles' `adopt` extends with core's copy of a mandate.
-- `end` (ordered), and `ending`, the same as a write a graft extends: ends the policy a passed motion's action `n` names on the verdict date, through the register's `policy.end` (`ending` in `@cella/org-policy`). Submits `{ policy, motion, n, ends }`. `membership-motion` runs the circles' `end`, which extends it, for each policy a passing motion ends.
+Each of motion's handlers (`core/ts/server/handlers/`) is a load, a
+decide, an evolve and an append, as expense's are
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+the motion the command names with its actions, the message a reply
+answers, the procedures and their methods, the write's receipt, who
+writes and the verdict date; evolves the command as its domain event by
+motion's evolve (`core/ts/shared/models/evolve.ts`) on what it loaded;
+judges what that leaves by motion's rules (`core/ts/shared/models/rules.ts`),
+guard by guard; and appends it, a stance, a message and a close only
+where the motion is still open as it was loaded, its version, so an
+append over a motion another write closed since is refused, in the words
+`m-2026-012 moved on since it was read`. What the load finds missing,
+closed or not yet due, and a stance or a message given as another, is
+refused before anything is written, in the words of the guard or the
+trigger that would refuse it, and what evolve or the rules refuse in
+theirs; the guards and the triggers still judge every write as the
+notary settles it, the authority, and judge alone what reads several records or
+authority: a seat, the roll, a tenure, a mandate and the policies in
+force. A title, a text, a message and a secret stance are evolved as
+commitments the notary makes as it settles, the append writing the words
+themselves; the roll, those counted and each procedure's terms and
+parties stay read from core's seats, each kind of person's counts and the
+policy register (`motion.fix`, `motion.count`, `motion.procedure_from`),
+which no evolve holds.
+
+- `vote` (confluent): the member's own stance, with the write's receipt, `cella.receipt()`, which the notary signs; logged as a single-entry batch, the stance marked personal on a secret ballot. A stance on no motion (`no motion m-2026-099`), on a closed one (`m-2026-012 is closed`) or for another member (`the actor may not vote for another member`) is refused before it is written; one off the roll returns `Refused` as the guard judges it; the handler throws for none of them.
+- `propose` (confluent): takes the lock on the numbering, the feat's own, since the notary's head lock is taken in `submit`, after the state that reads the number, so a second proposal at once waits on the first and takes the number after it (`_tests/race.test.ts`); loads the year's next number (`m-2026-013`, three digits or more, so `m-2026-1000` follows `m-2026-999`, in every list too, which orders ids by their number, never as text) and the procedure the write gives it, consent where it gives none, with its method and ballot; evolves the motion from none, as its author, the role the proposal names (`author`) or else its circle, its ballot the one the proposal names or else the procedure's, proposed on the verdict date, and its actions; judges it by `proposes`' and `balloted`'s rules, a deadline on or before the day it is proposed refused in its rule's words; and inserts the motion and its actions. Its write, `proposing`, fixes the motion's roll in the same transaction (`motion.fix`, [the roll](#the-roll)); membership-motion's `propose` replaces it in the shell and gives it the procedure its requirements fix, by `proposing`. Submits `{ motion, circle, author, procedure, ballot, deadline, title, body, actions }`, the title and the text marked personal, the proposer's words, so the log keeps their commitments.
+- `post` (confluent): the acting member's message, with the write's receipt, perhaps answering another, which the load reads and evolve holds to an earlier message of the same motion. A message on no motion or a closed one, or as another member, is refused before it is written. It inserts the text, the row answers the handles it mentions and the documents it links, and it submits `{ motion, member, message, reply, body, mentions, links }`, those the row's, the text marked personal, so the log keeps its commitment. It signs the request's fields it reads, its motion, member, reply and text, so a request naming mentions or links of its own names nothing.
+- `close` (ordered), and `closing`, the same as a write a graft extends in its transaction: evolves the motion loaded closed on `cella.verdict_date()` at the close's own receipt, its cutoff; refuses a close of no motion, of a closed one, and before its deadline (`m-2026-012 is open until 2026-10-31`) before it is written; sets the closed date and the cutoff where the motion is still open, then submits `{ motion, closed, cutoff }`. Its write, `closing`, counts the motion's roll in the same transaction (`motion.count`, [the roll](#the-roll)); whether the closer sits in the motion's circle stays the guard's; `membership-motion` replaces it in the shell with a close that carries what the motion passed as its effects, in the same transaction.
+- `adopt` (ordered): adopts the policy a passed motion carries as its action `n`, read from the motion loaded, through the register's published write, `policy.adopt` (`adopting` in `@cella/org-policy`), in the motion's circle, from the day the action names or the verdict date, whichever is later, protected by the procedure the action names, if any, taking the default it names, if any; evolves the adoption on the motion loaded, which makes the procedure a procedure policy marks, and copies that policy's values into the procedure they make (`motion.procedure_from`). It first asks `motion.replacement_flaw`, the SQL `motion.adopts` judges by, whether the policy the action replaces is still its to replace; where another motion replaced it while this one was open, or the motion carries no policy as action `n`, it writes nothing to the register, and the guard refuses the action with its reason. Submits `{ policy, motion, n, applies, hash }`, the hash of its wordings in hex. `membership-motion` runs it for each policy a passing motion carries, as it carries out the motion's other actions. `adopting`, the same as a write a graft extends in its transaction, is what this feat's circles' `adopt` extends with core's copy of a mandate.
+- `end` (ordered), and `ending`, the same as a write a graft extends: ends the policy a passed motion's action `n` names, read from the motion loaded, on the verdict date, through the register's published write, `policy.end` (`ending` in `@cella/org-policy`). Submits `{ policy, motion, n, ends }`. `membership-motion` runs the circles' `end`, which extends it, for each policy a passing motion ends.
 
 The handlers, the circles' `adopt`, `end` and `putting` among them,
 reach the database only through one port, `Motions`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction, and `putting`'s on the reader's
-connection: to propose a motion under the lock on the numbering, record
-its actions and fix its roll, record a stance, close a motion and count
-its roll, post a message, read the policy a motion's action adopts or
-ends, ask `motion.replacement_flaw`, copy a procedure policy's values,
-read a policy's hash, and judge a proposal about a circle. Its pg
-driver, `core/ts/server/drivers/pg/motions.ts`, holds their SQL; the api binds
+connection: to take the lock on the numbering and load a proposal's
+number and procedure, load a motion as evolve holds it, insert a
+proposed motion and its actions and fix its roll, append a stance, a
+message or a close where the motion is still open, count its roll, ask
+`motion.replacement_flaw`, copy a procedure policy's values, read a
+policy's hash, and judge a proposal about a circle. Its pg driver,
+`core/ts/server/drivers/pg/motions.ts`, holds their SQL; the api binds
 the handlers to it (`core/ts/server/api/writes.ts`), so the shell, a graft
 and every write a test calls take no port. The register's and core's
 circles' writes, `adopting`, `ending`, `granting` and `revoking`, take
 the write's transaction as before.
+
+`core/ts/_tests/handlers.test.ts` (`cella test slice motion`): a
+proposal, a stance, a message and a close write the rows evolve leaves;
+a close before its deadline, a stance and a message on a closed motion
+and a stance for another member are refused before the append; and a
+stance, a message and a close over a motion another write closed since
+their load are refused, the other write rolled back with them.
 
 ## Circles
 
@@ -806,7 +839,7 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 |---|---|---|
 | `shared/models/` | models | the motion, its actions, stances, procedures and tones, its domain events and their evolve, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
-| `server/handlers/` | handlers | `propose`, `vote`, `close`, `post`, `adopt` and `end`, the writes a graft extends, the circles' `adopt` and `end`, and `putting`, each handed its port |
+| `server/handlers/` | handlers | `propose`, `vote`, `close`, `post`, `adopt` and `end`, the writes a graft extends, the circles' `adopt` and `end`, and `putting`, each handed its port, and what they share to load, decide, evolve and append (`evolved.ts`) |
 | `server/drivers/pg/` | drivers | the `Motions` port over `motion.*`, its reads of motions, its circles' reads, its rules compiled to its guards' SQL, and its folded motions compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |

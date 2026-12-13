@@ -1259,11 +1259,18 @@ adopted, a rule copied already refused there; evolve makes the terms
 adopted, its rules judge them, and the append copies the rule's values,
 which evolve leaves out, refused where another write copied the rule
 since the load or where it makes other terms than evolve's ([returns'
-handlers](../../apps/org/feats/returns/index.md#handlers)). With it,
-every slice but proposal loads, decides, evolves and appends, returns
-for its terms alone; proposal's handlers and returns' distributions'
-still write their rows by SQL, their evolve run only by replay
-equality's checks and the browser (L4).
+handlers](../../apps/org/feats/returns/index.md#handlers)). Its
+distributions are drafted, approved and distributed the same way, as
+payslip's run is: each loads the year's distribution, one approved or
+distributed refused there in its trigger's words; evolve drafts it with
+its shares, approves it or distributes it, its rules judge it, and the
+append writes it only where its dates, surplus and shares are as loaded,
+the basis of the terms governing its year set by SQL, which evolve
+leaves out, and an approval's parts made by each basis's registered
+division, which its payload keeps. With them, every slice but proposal
+loads, decides, evolves and appends; proposal's handlers still write
+its rows by SQL, its evolve run only by replay equality's checks and
+the browser (L4).
 
 ### Drivers
 
@@ -2504,19 +2511,20 @@ invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
 evolving and appending as expense's do, and returns' evolve makes its
-terms' adoption, its handler loading, evolving and appending as
-account's adoption does; proposal's evolve is held so in every scenario
-too, and returns' for its distributions, a lifecycle's step moving each
-record whose lifecycle declares moves, their handlers still writing by
-SQL. L4 is done once `cella fold` calls a slice's evolve, a later
-change; until then the folds stay the replay's engine. L5 is done for
-it: its commands and queries take and return arrays, each command
-declaring `atomic` ([plural calls](#plural-calls)), which `cella check
-feats` holds. L6 is begun for it: the web shell serves its commands and
-queries from its api through the routes every slice's are served by,
-with no route of its own, and its transports answer a plural call
-([plural calls](#plural-calls)); the cli shell's user commands are not
-built. L1 to L3 are done for bill too: its package is
+terms' adoption and its distributions' drafts, approvals and
+distributions, its handlers loading, evolving and appending as
+account's and payslip's do; proposal's evolve is held so in every
+scenario too, a lifecycle's step moving each record whose lifecycle
+declares moves, its handlers still writing by SQL. L4 is done once
+`cella fold` calls a slice's evolve, a later change; until then the
+folds stay the replay's engine. L5 is done for it: its commands and
+queries take and return arrays, each command declaring `atomic`
+([plural calls](#plural-calls)), which `cella check feats` holds. L6 is
+begun for it: the web shell serves its commands and queries from its
+api through the routes every slice's are served by, with no route of
+its own, and its transports answer a plural call ([plural
+calls](#plural-calls)); the cli shell's user commands are not built. L1
+to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,

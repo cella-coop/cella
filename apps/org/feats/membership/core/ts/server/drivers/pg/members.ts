@@ -1,44 +1,73 @@
 import type { Db } from '@cella/org-db'
-import type { Ending, Members, Open } from '../../ports/index.ts'
+import type { Evolved } from '../../../shared/models/evolve.ts'
+import type { By, Members, Open } from '../../ports/index.ts'
 
-// What each ending move leaves, keyed on the move: the status, which is
-// also the column dating it, how an exited member left, a suspension
-// leaving none, and whether it clears the day the last suspension was
-// lifted, so `suspended` and `reinstated` bound the latest.
-const endings: Record<Ending, { status: 'suspended' | 'exited'; exit: string | null; lifted: string }> = {
-  suspend: { status: 'suspended', exit: null, lifted: ', reinstated = NULL' },
-  exclude: { status: 'exited', exit: 'excluded', lifted: '' },
-  withdraw: { status: 'exited', exit: 'withdrew', lifted: '' },
+// Each column of `membership.member` evolve holds, but its address, with
+// the type its value is cast to, so a day compares as a date.
+const types: Record<Exclude<keyof Evolved, 'address'>, string> = {
+  status: 'text',
+  since: 'date',
+  shares: 'integer',
+  invited: 'date',
+  applied: 'date',
+  suspended: 'date',
+  reinstated: 'date',
+  exited: 'date',
+  exit: 'text',
 }
+const columns = Object.keys(types) as (keyof typeof types)[]
+
+// A membership's columns as evolve holds them, each day as its date.
+const evolved = `m.address, m.status, to_char(m.since, 'YYYY-MM-DD') AS since, m.shares,
+  to_char(m.invited, 'YYYY-MM-DD') AS invited, to_char(m.applied, 'YYYY-MM-DD') AS applied,
+  to_char(m.suspended, 'YYYY-MM-DD') AS suspended, to_char(m.reinstated, 'YYYY-MM-DD') AS reinstated,
+  to_char(m.exited, 'YYYY-MM-DD') AS exited, m.exit`
+
+// Who writes, as the write's transaction reads (`write` sets it; none
+// outside a write, as a test runs `admitting` alone), and
+// the verdict date.
+const by = `coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Members port over `membership.*`, on a write's transaction.
 export const postgres: Open = (tx: Db): Members => ({
-  async has(address) {
-    return Boolean((await tx.query('SELECT FROM membership.member WHERE address = $1', [address])).rowCount)
-  },
-
-  async invite(address) {
-    const { rows } = await tx.query<{ invited: string }>(
-      `INSERT INTO membership.member (address, status, invited) VALUES ($1, 'invited', cella.verdict_date())
-       RETURNING to_char(invited, 'YYYY-MM-DD') AS invited`,
+  async load(address) {
+    const { rows } = await tx.query<{ m: Evolved | null; active: boolean } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT ${evolved} FROM membership.member m WHERE m.address = $1) r) AS m,
+         membership.active($1, cella.verdict_date()) AS active, ${by}`,
       [address],
     )
-    return rows[0].invited
+    const { m, active, actor, today } = rows[0]
+    return { member: m, active, by: { actor, today } }
+  },
+
+  async append(next, from) {
+    if (from === null) {
+      const { rowCount } = await tx.query(
+        `INSERT INTO membership.member (address, ${columns.join(', ')})
+         VALUES ($1, ${columns.map((c, i) => `$${i + 2}::${types[c]}`).join(', ')})
+         ON CONFLICT (address) DO NOTHING`,
+        [next.address, ...columns.map((c) => next[c])],
+      )
+      return rowCount === 1
+    }
+    // Only the columns evolve changed are set, so the lifecycle's trigger
+    // fires only on a move, and each must still hold what was loaded.
+    const changed = columns.filter((c) => next[c] !== from[c])
+    if (!changed.length) {
+      return true
+    }
+    const values: unknown[] = [next.address, from.status]
+    const set = changed.map((c) => `${c} = $${values.push(next[c])}::${types[c]}`)
+    const held = changed.map((c) => `${c} IS NOT DISTINCT FROM $${values.push(from[c])}::${types[c]}`)
+    const { rowCount } = await tx.query(
+      `UPDATE membership.member SET ${set.join(', ')} WHERE address = $1 AND status = $2 AND ${held.join(' AND ')}`,
+      values,
+    )
+    return rowCount === 1
   },
 
   async link(member, digest) {
     await tx.query(`INSERT INTO membership.link (digest, member, made) VALUES (decode($1, 'hex'), $2, cella.verdict_date())`, [digest, member])
-  },
-
-  async apply(member) {
-    const { rows } = await tx.query<{ applied: string }>(
-      `INSERT INTO membership.member (address, status, invited, applied) VALUES ($1, 'invited', cella.verdict_date(), cella.verdict_date())
-       ON CONFLICT (address) DO UPDATE SET applied = cella.verdict_date()
-       WHERE membership.member.status = 'invited' AND membership.member.applied IS NULL
-       RETURNING to_char(applied, 'YYYY-MM-DD') AS applied`,
-      [member],
-    )
-    return rows[0]?.applied ?? null
   },
 
   async linked(secret, member) {
@@ -60,45 +89,5 @@ export const postgres: Open = (tx: Db): Members => ({
       [member, key, label],
     )
     return rows[0].accepted
-  },
-
-  async admit(member, shares) {
-    const { rows } = await tx.query<{ since: string }>(
-      `UPDATE membership.member SET status = 'active', since = cella.verdict_date(), shares = $2
-       WHERE address = $1 AND status IN ('invited', 'active')
-       RETURNING to_char(since, 'YYYY-MM-DD') AS since`,
-      [member, shares],
-    )
-    return rows[0]?.since ?? null
-  },
-
-  async credit(member, shares) {
-    const { rows } = await tx.query<{ shares: number }>(
-      `UPDATE membership.member SET shares = shares + $2
-       WHERE address = $1 AND membership.active(address, cella.verdict_date())
-       RETURNING shares`,
-      [member, shares],
-    )
-    return rows[0]?.shares ?? null
-  },
-
-  async end(member, move) {
-    const { status, exit, lifted } = endings[move]
-    const { rows } = await tx.query<{ on: string }>(
-      `UPDATE membership.member SET status = $2, ${status} = cella.verdict_date(), exit = $3${lifted}
-       WHERE address = $1
-       RETURNING to_char(${status}, 'YYYY-MM-DD') AS on`,
-      [member, status, exit],
-    )
-    return rows[0]?.on ?? null
-  },
-
-  async reinstate(member) {
-    const { rows } = await tx.query<{ on: string }>(
-      `UPDATE membership.member SET status = 'active', reinstated = cella.verdict_date() WHERE address = $1
-       RETURNING to_char(reinstated, 'YYYY-MM-DD') AS on`,
-      [member],
-    )
-    return rows[0]?.on ?? null
   },
 })

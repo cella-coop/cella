@@ -1,16 +1,25 @@
 import type { Db } from '@cella/org-db'
 import type { Open } from '../ports/index.ts'
+import { stale } from './member.ts'
 
 // Adds, inside another write's transaction, shares to what an active
-// member holds, and returns what they hold after; a member who is not
-// active on the verdict date is refused. It is no action of its own: the
-// write that runs it and its guards decide how many, as a credit of the
-// shares a part of the work share buys does. It reaches the database only
-// through the Members port, which the api hands it.
+// member holds, and returns what they hold after: loads the membership,
+// adds them and appends it only where its shares are still as loaded, so
+// two credits at once never lose one; a member who is not active on the
+// verdict date is refused. It is no action of its own, and no event of
+// membership's evolve: the write that runs it and its guards decide how
+// many, as a credit of the shares a part of the work share buys does, and
+// its graft's fold credits them. It reaches the database only through the
+// Members port, which the api hands it.
 export async function crediting(tx: Db, member: string, shares: number, open: Open): Promise<number> {
-  const held = await open(tx).credit(member, shares)
-  if (held === null) {
+  const port = open(tx)
+  const { member: s, active } = await port.load(member)
+  if (!s || !active) {
     throw new Error(`${member} is no active member to credit shares to`)
   }
-  return held
+  const next = { ...s, shares: s.shares + shares }
+  if (!(await port.append(next, s))) {
+    throw stale()
+  }
+  return next.shares
 }

@@ -1154,10 +1154,20 @@ confluent and check no version; an adoption's and a generation's version
 is the document's binding version as it was loaded, and an append over a
 document another adoption moved since is refused
 ([document's handlers](../../apps/org/feats/document/index.md#handlers)).
-With it, every slice but membership, proposal and returns loads,
-decides, evolves and appends; those slices' handlers still write their
-rows by SQL, their evolve run only by replay equality's checks and the
-browser (L4).
+
+Membership's handlers are built the same way: an invitation, an
+application, an admission and each move of the lifecycle load the
+membership the command names with the verdict date, evolve it by
+membership's evolve and append it; a move the lifecycle does not make
+from the status loaded is refused before evolve, in its trigger's
+words. A membership's version is the status it was loaded in and each
+value the append changes as loaded, so a credit of shares, which
+membership's published write `crediting` adds the same way, never
+loses another's ([membership's
+handlers](../../apps/org/feats/membership/index.md#handlers)).
+With it, every slice but proposal and returns loads, decides, evolves
+and appends; those slices' handlers still write their rows by SQL, their
+evolve run only by replay equality's checks and the browser (L4).
 
 ### Drivers
 
@@ -2386,9 +2396,10 @@ write: its handlers load, decide, evolve and append
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
-motion's, contact's, employment's, report's and document's evolves make
-their live writes too, their handlers loading, evolving and appending as
-expense's do; membership's, proposal's and returns' evolve are
+motion's, contact's, employment's, report's, document's and
+membership's evolves make their live writes too, their handlers loading,
+evolving and appending as expense's do; proposal's and returns' evolve
+are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until

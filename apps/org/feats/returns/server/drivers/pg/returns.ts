@@ -1,5 +1,9 @@
 import type { Db } from '@cella/org-db'
-import type { Bodied, Made, Open, Returns } from '../../ports/index.ts'
+import type { Copied } from '../../../shared/models/evolve.ts'
+import type { Bodied, By, Made, Open, Returns, Rule } from '../../ports/index.ts'
+
+// Who writes and the verdict date, as each load reads them.
+const by = `coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // Each bodied record's statements, keyed on the record: the lock that
 // reads the hash of its saved body, and the save that writes it.
@@ -17,11 +21,25 @@ const bodies: Record<Bodied, { lock: string; save: string }> = {
 // The Returns port over `returns.terms`, `returns.distribution`,
 // `returns.share` and `returns.part`, on a write's transaction.
 export const postgres: Open = (tx: Db): Returns => ({
-  async adopt(policy) {
-    const made = await tx.query<{ terms: string | null }>('SELECT returns.terms_from($1) AS terms', [policy])
-    const terms = made.rows[0]?.terms ?? ''
-    const { rows } = await tx.query<{ adopted: string }>(`SELECT to_char(adopted, 'YYYY-MM-DD') AS adopted FROM returns.terms WHERE id = $1`, [terms])
-    return { terms, adopted: rows[0]?.adopted ?? '' }
+  // What the rule would make its terms of, read as `returns.terms_from`
+  // reads it: a rule of the register that marks a value of this feat's.
+  async loadRule(policy) {
+    const { rows } = await tx.query<{ terms: Copied | null; rule: Rule | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (
+                 SELECT t.id, t.policy, to_char(t.adopted, 'YYYY-MM-DD') AS adopted FROM returns.terms t WHERE t.policy = $1) r) AS terms,
+              (SELECT row_to_json(r) FROM (
+                 SELECT to_char(p.adopted, 'YYYY-MM-DD') AS adopted FROM policy.policy p
+                 WHERE p.id = $1 AND p.kind = 'rule' AND returns.reads(returns.marked_by(p.id))) r) AS rule,
+              ${by}`,
+      [policy],
+    )
+    const { terms, rule, actor, today } = rows[0]
+    return { terms, rule, by: { actor, today } }
+  },
+
+  async appendTerms(policy) {
+    const { rows } = await tx.query<{ terms: string | null }>('SELECT returns.terms_from($1) AS terms', [policy])
+    return rows[0]?.terms ?? ''
   },
 
   // A year with no adopted terms takes `mix` as a placeholder, which

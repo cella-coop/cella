@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -328,8 +328,29 @@ The folds stay the authority.
 
 ## Handlers
 
-- `adopt` (ordered): copies the rule's values into terms by
-  `returns.terms_from`, adopted the day the rule was.
+Returns' adoption of terms loads, decides, evolves and appends, as
+expense's claim does
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens; its distributions' handlers
+still write their rows by SQL.
+
+- `adopt` (ordered): loads the terms copied from the rule the command
+  names, if any, the day the rule was adopted and the verdict date; a
+  rule copied already is refused at the load, `<rule> are copied into
+  terms already`, in `returns.terms_from`'s words. The command is read
+  as the domain event its entry will be, by the actor on the verdict
+  date, returns' evolve (`shared/models/evolve.ts`) makes the
+  terms adopted the day the rule was, and returns' rules
+  (`shared/models/rules.ts`) judge them, so terms not adopted on
+  the verdict date are refused before anything is written, in the rule's
+  words. Its version is the terms it loaded, none: the append copies the
+  rule's values into the terms by `returns.terms_from`, which evolve
+  leaves out, and is refused where another write copied the rule since
+  the load, in the same words, or where it makes other terms than
+  evolve's, `<rule> makes <terms>, where <id> were read`. The guards
+  still judge the write as the notary settles it, the authority, and the
+  rules marked `sqlOnly` are theirs alone. A body's save stays the
+  body's.
 - `approve` (ordered): sets the distribution's `approved` to the verdict
   date, and in the same write makes its parts by `returns.divide`, as
   each basis's registered division answers them.
@@ -341,7 +362,8 @@ The folds stay the authority.
 The handlers reach the database only through one port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `Returns`, to copy a rule into terms,
+opened on the write's transaction: `Returns`, to load the terms a rule
+makes with who writes and the verdict date, to copy a rule into terms,
 draft a year's distribution and split its surplus into its shares,
 approve it and make its parts, mark it distributed, and lock and save a
 terms' or a distribution's body. Its pg driver,
@@ -364,7 +386,10 @@ not name is refused; parts are made only in the write that approves and
 never change; a work share rule marks the four shares of the work
 share, its rate of interest optional, a rule marking none making terms
 of 0 %, and divides the whole of it; terms are copied from it, those that would govern an
-approved year are refused, and adopted terms never change.
+approved year are refused, and adopted terms never change; the
+adoption's handler copies a rule into the terms evolve makes, refuses a
+rule copied already at the load, and refuses an append over a rule
+another write copied since the load, rolling it back.
 `_tests/drafts.test.ts`: a split drafted under adopted
 terms whose shares make its surplus passes, a year with no terms,
 shares that miss 100 % and an approved split are refused.

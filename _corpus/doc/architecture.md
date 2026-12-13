@@ -1252,9 +1252,18 @@ value the append changes as loaded, so a credit of shares, which
 membership's published write `crediting` adds the same way, never
 loses another's ([membership's
 handlers](../../apps/org/feats/membership/index.md#handlers)).
-With it, every slice but proposal and returns loads, decides, evolves
-and appends; those slices' handlers still write their rows by SQL, their
-evolve run only by replay equality's checks and the browser (L4).
+
+Returns' adoption of terms is built the same way, as account's is: it
+loads the terms copied from the rule, if any, and the day the rule was
+adopted, a rule copied already refused there; evolve makes the terms
+adopted, its rules judge them, and the append copies the rule's values,
+which evolve leaves out, refused where another write copied the rule
+since the load or where it makes other terms than evolve's ([returns'
+handlers](../../apps/org/feats/returns/index.md#handlers)). With it,
+every slice but proposal loads, decides, evolves and appends, returns
+for its terms alone; proposal's handlers and returns' distributions'
+still write their rows by SQL, their evolve run only by replay
+equality's checks and the browser (L4).
 
 ### Drivers
 
@@ -2494,8 +2503,10 @@ equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do; proposal's and returns' evolve
-are held so in every scenario too, a lifecycle's step moving each
+evolving and appending as expense's do, and returns' evolve makes its
+terms' adoption, its handler loading, evolving and appending as
+account's adoption does; proposal's evolve is held so in every scenario
+too, and returns' for its distributions, a lifecycle's step moving each
 record whose lifecycle declares moves, their handlers still writing by
 SQL. L4 is done once `cella fold` calls a slice's evolve, a later
 change; until then the folds stay the replay's engine. L5 is done for

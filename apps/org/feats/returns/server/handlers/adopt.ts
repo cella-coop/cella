@@ -1,26 +1,53 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { refusal, write, type Deps } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
+import { empty, event, evolve } from '../../shared/models/evolve.ts'
+import { rules, type Adopting } from '../../shared/models/rules.ts'
 import type { Adopt, Adopted } from '../../shared/models/terms.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'returns:terms:adopt' satisfies keyof typeof actions
 
 // Copies the work share rule a passed motion adopted into the terms its
-// values make, on the verdict date, citing the motion: motion-returns
-// carries it once the adoption settles. The guards decide:
-// `returns.copies` that the terms are what the rule marks,
+// values make, citing the motion: motion-returns carries it once the
+// adoption settles. It loads, decides, evolves and appends
+// (architecture.md, "Handlers"): the terms copied from the rule and the
+// day it was adopted are loaded, a rule copied already refused there in
+// `returns.terms_from`'s words; the adoption, read as the domain event
+// its entry will be, evolves the terms adopted the day the rule was, and
+// returns' rules judge them adopted on the verdict date; the append
+// copies them by `returns.terms_from`, which reads the values evolve
+// leaves out, and is refused where another write copied the rule since
+// the load or where it makes other terms than evolve's. The guards still
+// decide: `returns.copies` that the terms are what the rule marks,
 // `returns.adopts` that they divide the whole work share and govern no
 // year already approved, motion-returns's that the motion adopted the
-// rule, and membership-motion's that it passed. Adopted terms
-// never change. It reaches the database only through the Returns port.
+// rule, and membership-motion's that it passed. Adopted terms never
+// change. It reaches the database only through the Returns port.
 export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
-      const { terms, adopted } = await open(tx).adopt(input.policy)
-      return { ...input, terms, adopted }
+      const port = open(tx)
+      const { terms: copied, rule, by } = await port.loadRule(input.policy)
+      if (copied) {
+        throw refusal(`${input.policy} are copied into terms already`)
+      }
+      const made = rule ? input.policy.replaceAll('/', '-') : ''
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' } }, '')
+      const t = evolve(empty(), e!).terms.get(made)
+      const state: Adopting = { id: t?.id ?? null, adopted: t ? day(t.adopted) : null, terms: made || null, today: day(by.today) }
+      const refused = decide(rules, op, state)
+      if (refused) {
+        throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+      }
+      const terms = await port.appendTerms(input.policy)
+      if (terms !== made) {
+        throw refusal(`${input.policy} makes ${terms || 'no terms'}, where ${made || 'none'} were read`)
+      }
+      return { ...input, terms, adopted: t?.adopted ?? '' }
     },
     payload: (v) => ({ ...v }),
   })

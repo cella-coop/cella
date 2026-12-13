@@ -135,7 +135,7 @@ and removing one changes no other slice's authorization.
   of the record the comment is on, so a body's save and a comment are
   judged over their record's own circle and never over one a handler
   put in their payload; a body's guard on its contributors reads the
-  same function ([body](../../body/index.md#the-live-session)).
+  same function ([body](../../libs/body/index.md#the-live-session)).
 - `circle_person.hosted`, on every socket's command (`sql/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:
   the actor holds the power the record's own feat names for it, as
@@ -210,7 +210,7 @@ and removing one changes no other slice's authorization.
   a collection's page asks it of the same writes over every circle its
   rows drawn name, in one read too, and each record's menu draws a write
   so refused unavailable, with the reason ([the UI
-  core](../../ui/index.md)).
+  core](../../libs/ui/index.md)).
 
 Its guards are who may act, the authority the notary reads, so they
 come from no rule: its package, `ts/` (`@cella/org-graft-circle-person`),

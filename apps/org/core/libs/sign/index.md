@@ -1,12 +1,12 @@
 +++
 title = "Sign"
-updated = 2026-11-01
+updated = 2026-12-14
 +++
 
 The client side of a write's signature (`@cella/org-sign`): what a
 member's device runs to sign each write it asks for, with WebCrypto alone,
 Ed25519 and SHA-256, so the same code signs in a browser and in Node. The
-message and its binding are in [signatures](../../../../_corpus/doc/signatures.md);
+message and its binding are in [signatures](../../../../../_corpus/doc/signatures.md);
 `cella.submit` checks it with `cella_guards::sign`.
 
 - `plain(request)`: the request as the notary reads it, bytes as hex,
@@ -22,7 +22,7 @@ message and its binding are in [signatures](../../../../_corpus/doc/signatures.m
   is `{ device, salt, nonce, sig }` in hex.
 - `opening`, `open(scope, actor, device, challenge)`: the text a device
   signs to open a session, and its signature in hex
-  ([signatures](../../../../_corpus/doc/signatures.md#a-sessions-opening));
+  ([signatures](../../../../../_corpus/doc/signatures.md#a-sessions-opening));
   `verify(key, text, sig)`, whether a signature in hex is the device's,
   which the server checks a sign-in with.
 - `random()`, `sha256(hex)`: 32 random bytes in hex, and the SHA-256 in

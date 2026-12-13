@@ -510,7 +510,7 @@ first, its New form opening the month after the latest, and a period's
 page closing it, its Close the month showing its result at once: the
 period closed on the day the page read it, its State closed and its
 Closed on that day, predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)), until the write's
+intent](../../core/libs/ui/index.md#immediate-intent)), until the write's
 answer reads the period again; refused, the period returns as read.
 A close predicts only what evolve decides from its event, the period's
 closed day: the entries and balances its panels sum, which no evolve

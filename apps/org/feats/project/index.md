@@ -9,7 +9,7 @@ the work is planned and counted in; its tasks, its time, its client and
 the shares of its budget are the grafts'. Its body is its free-form
 content, and its threads the comments on it, which `cella scaffold body
 project` and `cella scaffold comments project` wrote as the task's are
-([threads](../../core/body/index.md#threads)).
+([threads](../../core/libs/body/index.md#threads)).
 
 ## Entities
 
@@ -230,7 +230,7 @@ its invoices (`invoice-project`). Its tasks and its time are jumps in
 Related too, each collection filtered to it. Archive is the
 header's write (`archive`), whose result the page shows at once,
 archived on the day the page read it, predicted by its evolve
-(`intended`, [immediate intent](../../core/ui/index.md#immediate-intent))
+(`intended`, [immediate intent](../../core/libs/ui/index.md#immediate-intent))
 until the write's answer reads the project again; refused, the project
 returns as read. Set budget and Complete answer at once too, each
 predicted from its form's fields: Set budget shows the amount typed,

@@ -25,7 +25,7 @@ under it ([presence](../../../../_corpus/doc/architecture.md#presence)).
 ## Activity
 
 The shell lists the log as Activity, a list of who did what and when
-(the `list` layout of [the UI core](../ui/index.md#components)), its
+(the `list` layout of [the UI core](../libs/ui/index.md#components)), its
 person and date columns its default fields: each
 entry a line naming its actor, as their chip, then what they did, then
 its verdict date, newest first. What they did is said from the op, its

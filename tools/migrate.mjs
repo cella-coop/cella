@@ -106,7 +106,7 @@ const held = (node) => [...grafts(node).map((g) => ({ g, node })), ...feats(node
 // the slice nests in, then the slice's own SQL and what it reads. Null when
 // the app has no slice of that name.
 const part = (app, name) => {
-  if (!['feats', 'grafts', 'shells'].includes(name) && (isDir(join(app, 'core', name)) || isDir(join(app, 'core', 'feats', name)) || isDir(join(app, 'core', 'grafts', name)))) {
+  if (!['feats', 'grafts', 'libs', 'shells'].includes(name) && (isDir(join(app, 'core', name)) || isDir(join(app, 'core', 'libs', name)) || isDir(join(app, 'core', 'feats', name)) || isDir(join(app, 'core', 'grafts', name)))) {
     return core(app)
   }
   const feat = below(app).find((f) => basename(f) === name)

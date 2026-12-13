@@ -11,13 +11,13 @@ const repo = fileURLToPath(new URL('../../../../..', import.meta.url))
 // The curated record icons (`record-icons.ts`), each fetched as a record
 // first wears it, so never held with the icons every page loads.
 const curated = new Set(
-  [...readFileSync(new URL('../../ui/ts/src/record-icons.ts', import.meta.url), 'utf8').matchAll(/import\('phosphor-svelte\/lib\/(\w+)'\)/g)].map((m) => m[1]),
+  [...readFileSync(new URL('../../libs/ui/ts/src/record-icons.ts', import.meta.url), 'utf8').matchAll(/import\('phosphor-svelte\/lib\/(\w+)'\)/g)].map((m) => m[1]),
 )
 
 // The weights `Icon` draws (`weights.ts`), of the six each Phosphor icon
 // holds.
 const drawn = new Set(
-  [...(readFileSync(new URL('../../ui/ts/src/weights.ts', import.meta.url), 'utf8').match(/weights = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]),
+  [...(readFileSync(new URL('../../libs/ui/ts/src/weights.ts', import.meta.url), 'utf8').match(/weights = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]),
 )
 
 // A Phosphor icon's paths in one weight: from its `{#if weight === "bold"}`

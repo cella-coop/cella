@@ -4,7 +4,7 @@
 -- whoever holds it over the circle by a seat, replacing its collection's
 -- icon before its title, in its cells, its chips and its header, drawn in
 -- its own ink. A short slug of the curated set the picker offers
--- (`core/ui/ts/src/record-icons.ts`), or none, which draws the
+-- (`core/libs/ui/ts/src/record-icons.ts`), or none, which draws the
 -- collection's icon instead, as today.
 ALTER TABLE circle.circle ADD COLUMN icon text CHECK (icon IS NULL OR icon ~ '^[a-z0-9-]{1,40}$');
 

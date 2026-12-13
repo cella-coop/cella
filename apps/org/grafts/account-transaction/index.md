@@ -98,7 +98,7 @@ states.
 The FEC is read by this graft's importer, `fec`, one carry for each
 entry, by its journal and number ([import](../../feats/import/index.md)),
 each amount read by string into the base currency's minor units
-(`decimal`, [db](../../core/db/index.md)): an entry with an amount of
+(`decimal`, [db](../../core/libs/db/index.md)): an entry with an amount of
 more decimals than the currency has is refused, never rounded.
 
 ## Folds

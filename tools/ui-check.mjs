@@ -1,7 +1,7 @@
 // ui check: the client layers' rules, which the feat check runs over every
 // package's sources.
 //
-// - Only the UI core (`<app>/core/ui/ts`) holds CSS: no other `.svelte`
+// - Only the UI core (`<app>/core/libs/ui/ts`) holds CSS: no other `.svelte`
 //   file has a <style> block or a style attribute, so no page or block
 //   styles itself.
 // - State lives in hooks: `$state` appears only in a state class under
@@ -236,7 +236,7 @@ const inputs = [
   [/^file$/, 'a native file input', "the UI core's Field of type file", 'hidden'],
 ]
 
-// A slice: outside the kit (`ui`, `core/ui/ts`) and outside a shell's
+// A slice: outside the kit (`ui`, `core/libs/ui/ts`) and outside a shell's
 // own root, `apps/<app>/core/shells/<shell>/`, the node's root a
 // shell alone imports a slice's app from. A path `kitBound` lists is a
 // slice a stream has not yet moved to the kit; the rules below do not
@@ -651,7 +651,7 @@ export function pageSaves(sources) {
 // collection's `creates` outside its Dialog. `sources` are every file's
 // `{ path, text }`, paths relative to the repository; `ui` says whether a
 // path sits in the UI core.
-export function inlineCreates(sources, ui = (path) => /(^|\/)core\/ui\/ts\//.test(path)) {
+export function inlineCreates(sources, ui = (path) => /(^|\/)core\/libs\/ui\/ts\//.test(path)) {
   const out = []
   const forms = declared(sources)
   for (const { path, text } of sources) {
@@ -1031,9 +1031,9 @@ export function plugs(path, text) {
 // A phosphor-svelte icon a module import names, by its default export's
 // path, `phosphor-svelte/lib/<Name>`.
 const phosphorIcon = (spec) => spec.match(/^phosphor-svelte\/lib\/([A-Za-z]+)$/)?.[1]
-const recordIconsFile = /(^|\/)core\/ui\/ts\/src\/record-icons\.ts$/
+const recordIconsFile = /(^|\/)core\/libs\/ui\/ts\/src\/record-icons\.ts$/
 
-// The curated record icons (`core/ui/ts/src/record-icons.ts`) overlap no
+// The curated record icons (`core/libs/ui/ts/src/record-icons.ts`) overlap no
 // icon a feature or a collection already draws: every other source's
 // phosphor-svelte imports, by name, refuse any the curated file also
 // imports. `sources` are every file's `{ path, text }`, paths relative to
@@ -1080,13 +1080,13 @@ const walk = (repo, dir, out = []) => {
 
 // Every package's code, its `src/` or a laid-out package's `client/`,
 // `server/` and `shared/`; a package is in the UI core when it sits at
-// `<node>/core/ui/ts`.
+// `<node>/core/libs/ui/ts`.
 export function checkUi(repo, dirs) {
   const out = []
   const sources = []
   const core = new Set()
   for (const dir of dirs) {
-    const ui = dir.split(sep).slice(-3).join('/') === 'core/ui/ts'
+    const ui = dir.split(sep).slice(-4).join('/') === 'core/libs/ui/ts'
     for (const file of code(join(repo, dir)).flatMap((c) => (existsSync(join(repo, dir, c)) ? walk(repo, join(dir, c)) : []))) {
       const path = relative(repo, join(repo, file))
       const text = readFileSync(join(repo, file), 'utf8')

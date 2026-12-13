@@ -113,7 +113,7 @@ member, numbered in the coop's current series, the latest with numbers left, and
 Invoices issued before cella are in the old books and come in through the
 FEC as entries, so nothing is posted twice
 ([import](../../feats/import/index.md)). A unit price is read by string into
-the base currency's minor units (`minor`, [db](../../core/db/index.md)): an
+the base currency's minor units (`minor`, [db](../../core/libs/db/index.md)): an
 invoice with a line priced past the currency's decimals is refused, never
 rounded.
 

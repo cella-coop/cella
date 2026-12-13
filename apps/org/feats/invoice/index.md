@@ -254,7 +254,7 @@ graft composes with its own state into one write.
 
 - `issue` (bounded): issues the invoice and its lines on the series'
   next number, amounts and VAT computed in SQL from the lines by the
-  [VAT core library](../../core/vat/index.md)'s `priced`, as a bill's
+  [VAT core library](../../core/libs/vat/index.md)'s `priced`, as a bill's
   are; each line's VAT rate comes in hundredths of a percent (550 for
   5,5 %), since a signed request holds integers only; the payload holds
   the number, the amounts and what the fold issues again, the name and
@@ -356,7 +356,7 @@ page, its header's crumb its number, is titled by what it bills for,
 with whom it bills among its properties; it marks it sent (`send`),
 whose result the page shows at once, dated the day the page read it,
 predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the invoice again; refused, the invoice returns as read. It links
 its PDF. It is laid out as `panels`
 ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
@@ -378,7 +378,7 @@ Payments panel all call alike, never a literal in a block's markup.
 
 An issued invoice's bytes, `/invoices/<id>/content`, are its PDF, which
 the slice's `content` makes on the server from the invoice as issued
-(`printed`, then `pdf`, through [`@cella/org-pdf`](../../core/pdf/index.md))
+(`printed`, then `pdf`, through [`@cella/org-pdf`](../../core/libs/pdf/index.md))
 and whoever reads the invoice may open. It is in English, since the
 prototype is not bound to French law (the operator, 2026-10-25): its
 amounts read in the invoice's currency, `€1,500.00` in the euro and

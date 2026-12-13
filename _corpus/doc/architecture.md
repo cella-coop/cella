@@ -134,7 +134,7 @@ landing its row:
 | Today | On disk |
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
-| `apps/org/core/<lib>/{ts,rs}` | `apps/org/core/libs/<lib>/` |
+| `apps/org/core/libs/<lib>/ts` for `actions`, `body`, `db`, `models`, `pdf`, `sign`, `ui` and `vat`; `apps/org/core/<lib>/{ts,rs}` for `crypto`, `guards`, `keystore` and `log` | `apps/org/core/libs/<lib>/` |
 | `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
 | `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
 | `apps/org/feats/<feat>/core/ts/src/<layer>/` and `core/sql/`; expense's, bill's, task's, invoice's, proposal's, timesheet's, membership's, payslip's, contact's, account's, document's, employment's, import's, file's, project's, motion's, report's, returns' and transaction's packages laid out in `core/ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
@@ -1796,7 +1796,7 @@ expense/client/api/     the views and plugs it mounts
 
 #### Embeds
 
-Core's block editor ([the body](../../apps/org/core/body/index.md#embeds))
+Core's block editor ([the body](../../apps/org/core/libs/body/index.md#embeds))
 has **one embed socket, typed on a core Ref**: an `embed` block holds a
 Ref, its kind the collection's name and its id the record's, `motions`
 and `m-2026-011`, and nothing else, so nothing needs a plugin. A feat
@@ -2149,7 +2149,7 @@ pack folder holds a country.
 
 | | |
 |---|---|
-| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/vat`, which exists today, in euros). |
+| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`, which exists today, in euros). |
 | Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
@@ -2428,7 +2428,7 @@ as the fold does, a claim whose figures do not make its total; it
 refuses too an event on an expense that is not there, which the fold
 would pass over. `replay` evolves a log's entries in order from the
 rows its founding carried. An expense's body is the body's to fold
-([personal bodies](../../apps/org/core/body/index.md#personal-bodies)),
+([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)),
 and evolve leaves it out.
 
 Replay equality is the gate. `evolved` (`_e2e/fold.ts`) replays a
@@ -2637,12 +2637,12 @@ flowchart BT
 A node is a directory with a `feat.toml`. It holds:
 
 - `core/` — what the feat is, and the libraries its children and grafts
-  build on, one package each (`core/<lib>/rs`, `core/<lib>/ts`). The app's
+  build on, one package each (`core/libs/<lib>/ts`, `core/libs/<lib>/rs`). The app's
   core is its shared layer, of two kinds. Its **libraries** own no schema:
   `actions` (labels, permissions, outcomes), `crypto`, `log`, `keystore`,
   `guards` (the pure guard primitives), `body` (a record's free-form
   content as a Loro tree of blocks, and the block editor,
-  [body](../../apps/org/core/body/index.md)), `notary` (the `cella`
+  [body](../../apps/org/core/libs/body/index.md)), `notary` (the `cella`
   Postgres extension over them), `db` (an action's transaction), `sign` (a device's
   signature on an action), `vat` (a document's lines, their amounts and
   VAT, which invoices and bills share), `pdf`, `ui` (the shell's tokens
@@ -2796,7 +2796,8 @@ in any order, then its grafts, lowest order first
 
 `cella check feats` holds a core to it, the core feats' packages, SQL and
 slices alike. A core feat is a package in its core's `feats/`, its SQL
-beside it, and a core library one in `core/<lib>/`, the notary among
+beside it, and a core library one in `core/libs/<lib>/` (or, until they
+move, `core/<lib>/`), the notary, in `core/notary/`, among
 them with its SQL. `tools/feat-check.mjs` refuses a core feat's package
 or a core library's depending on a core feat's or a core graft's, a core
 library's depending on a feat of its app, a core graft's depending on
@@ -2908,7 +2909,7 @@ Every record's overview ends its panels with **Linked from**, the
 records whose Refs point at it, each by its collection's icon and
 title and, quiet, what it is to this one, its role's words; a list
 longer than seven shows its first five. A record nothing links to shows
-no Linked from ([panels](../../apps/org/core/ui/index.md#panels)).
+no Linked from ([panels](../../apps/org/core/libs/ui/index.md#panels)).
 
 ## What may depend on what
 
@@ -3599,7 +3600,7 @@ never cast to `float8` nor divided down to major units, and TypeScript
 reads each through `whole` (core db's `money.ts`), which takes the
 `bigint` or `numeric` `pg` gives as text and refuses a fraction or a
 value past 2^53, never `Number()`; typed money is read the other way by
-string, by `minor` ([db](../../apps/org/core/db/index.md)).
+string, by `minor` ([db](../../apps/org/core/libs/db/index.md)).
 
 ### Migrations
 
@@ -4486,7 +4487,7 @@ serves, with its writes and `theme`, which saves the theme as `/theme`
 does; `/theme` for the user menu; `/lens` for the coop selector's circles; `/journal`, the transactions' old address,
 which redirects to them; `/specimens/settings`, on the dev server alone, a
 settings form of no slice for the browser test to see
-([settings](../../apps/org/core/ui/index.md#settings)); and `/`, which lands a member in their Inbox until the coop has a
+([settings](../../apps/org/core/libs/ui/index.md#settings)); and `/`, which lands a member in their Inbox until the coop has a
 first page of its own. A collection's owner is a feat,
 or a core library, the log or the circles. A graft extends only a collection of a feat it
 joins, or of a feat one of them nests in, and a nested feat its parent's,
@@ -4523,7 +4524,7 @@ invoice in the same transaction, replaces the invoice feat's.
   a fifth tab, an extension's tab, and a block in a tab its owner does
   not name, each by the slice, the record and what would fix it; the
   type of an extension's page leaves `tabs` out too
-  ([record pages](../../apps/org/core/ui/index.md#components)).
+  ([record pages](../../apps/org/core/libs/ui/index.md#components)).
 
 The shell writes no SQL and re-implements no guard: `tools/writes.mjs`
 refuses a write of a table and a call of the notary in its TypeScript,
@@ -4612,7 +4613,7 @@ shows no Figures panel.
   overview, everything that is not the record's text is a panel.**
   Every block on the overview, its owner's or an extension's, a bare
   one or one naming the first tab, draws only `Panel`s at its top level
-  ([panels](../../apps/org/core/ui/index.md#panels)): one framed
+  ([panels](../../apps/org/core/libs/ui/index.md#panels)): one framed
   summary, a faint fill and a hairline, the one heading at its head,
   flush with the column's left edge, never centred in it and never
   full-bleed. A `panels` page shows at least one panel, its owner's or
@@ -4810,7 +4811,7 @@ or year and for every page, is `cella.verdict_date()`, the day in the
 scope's timezone ([the notary](../../apps/org/core/notary/index.md#settings)).
 
 The UI core, `@cella/org-ui`, holds the tokens and every component the
-slices compose ([its doc](../../apps/org/core/ui/index.md)); a slice's
+slices compose ([its doc](../../apps/org/core/libs/ui/index.md)); a slice's
 blocks style nothing themselves. **Never native components**: every
 control is the UI core's own, on-brand and accessible by keyboard and
 assistive technology in every browser alike, never the browser's select,
@@ -4820,7 +4821,7 @@ date picker or checkbox.
 ### The circle you are in
 
 A member is always in one of the coop's circles, which they choose from
-the coop selector ([the shell](../../apps/org/core/ui/index.md#components)):
+the coop selector ([the shell](../../apps/org/core/libs/ui/index.md#components)):
 the circles they read, the assembly first and the default. The
 assembly is the coop's root, and being in it is being in a circle as
 any other is: it reads its own records, those the assembly owns, and
@@ -4854,7 +4855,7 @@ that names none, as a report the feat draws itself, is kept. An item's
 page, the command menu and the Inbox, which is what waits on the
 member, read whatever circle the member is in. A view across circles is
 a viewer's own view (`across`,
-[views](../../apps/org/core/ui/index.md#components)) that only drops the
+[views](../../apps/org/core/libs/ui/index.md#components)) that only drops the
 circle's condition: it reads every circle's rows the reader may read,
 so the row-level policies and the coop's disclosure policies bound it
 as they bound every read, no feature holds a read of its own for it,
@@ -5262,7 +5263,7 @@ scope opens no commitment; a number a trigger takes no null in, as a
 time entry's minutes, as one, the least it holds. A personal body's
 snapshot is such a value, folded by `cella.body_folded`, which keeps its
 commitment and leaves the body null
-([personal bodies](../../apps/org/core/body/index.md#personal-bodies)). A fold writes only its
+([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)). A fold writes only its
 own slice's schema, as its handler does, and another slice's only by the
 fold that slice publishes of the write its handler called, as
 `transaction.fold_record` posts the entry `record` posted; it reads

@@ -490,7 +490,7 @@ each refusal names what to drop, and a malformed logo the parser's
 reason. The shell never inlines it: its `Logo` draws it as an
 image from a `data:` URL, where no script runs and nothing outside it
 loads, whatever the guard let through
-([components](../../ui/index.md#components)).
+([components](../../libs/ui/index.md#components)).
 
 `circle.particulars()` reads the particulars in force on the verdict
 date, none where no rule stands: it runs as its owner, so every reader
@@ -502,7 +502,7 @@ one issued before ([invoice](../../../feats/invoice/index.md#the-pdf)); and
 the shell calls the coop by its name and draws its logo (`named` in
 `@cella/org-log`), and shows the particulars on Settings' Organization page, where a
 value's edit proposes the assembly's motion replacing them
-([settings](../../ui/index.md#settings)).
+([settings](../../libs/ui/index.md#settings)).
 The scope's address and its timezone are no particulars: the notary
 signs by the one and dates by the other, so a host sets them
 ([the notary](../../notary/index.md#settings)). Circle-policy's
@@ -917,7 +917,7 @@ it](#who-reads-the-structure)).
 The sidebar shows what the circle the member is in shows, the
 assembly's where their cookie names none, in the layout's order and under its
 groups, and nothing else of the coop's collections but the Inbox and
-Activity ([the shell](../../ui/index.md#components)): what a circle does
+Activity ([the shell](../../libs/ui/index.md#components)): what a circle does
 not show is missing, never moved. Its api's `lenses` reads each circle
 the member reads with its features spelt as one listing, and the
 shell's read spells each as the menu items it shows, a feature listed
@@ -943,7 +943,7 @@ none, never as an empty one: the handler saves no row for it, since the
 table holds only objects, so the member reads the guard's refusal, not
 the table's check. A circle's views are a tab of
 the collection after its presets for every member in that circle
-([views](../../ui/index.md#components)). One the circle publishes, a
+([views](../../libs/ui/index.md#components)). One the circle publishes, a
 dashboard or a report, is the coop's too: in the assembly it is a tab of
 its collection for every member, who may pin it to the sidebar, and its
 address opens it from any circle. A view is a read's shape and never its
@@ -1680,12 +1680,12 @@ them. A grantee's name links to its circle, its issuer to
 its own, and the motion to its page; a link of the chain and a mandate
 under it opens its own page.
 
-A circle's page has a Settings tab, a `Settings` form ([settings](../../ui/index.md#settings)) of its name, its purpose and its procedure, from those in force, and below them its roles, each its name, duty and cap, and Add a role…. None saves directly: an edit, as it commits, opens the dialog proposing an `amend-circle` or `amend-role` motion of the circle that decides about it, the assembly unless another holding `amend-circle` may (`motion.decider`), its reason the guard's, why no write of the reader's changes it. A role's cap emptied proposes lifting it, the `amend-role` motion giving its cap as none. Add a role… opens a dialog composing a new role whole, its name, duty and cap, its id taken from the name as it is proposed, proposed as one `role` motion of that circle.
+A circle's page has a Settings tab, a `Settings` form ([settings](../../libs/ui/index.md#settings)) of its name, its purpose and its procedure, from those in force, and below them its roles, each its name, duty and cap, and Add a role…. None saves directly: an edit, as it commits, opens the dialog proposing an `amend-circle` or `amend-role` motion of the circle that decides about it, the assembly unless another holding `amend-circle` may (`motion.decider`), its reason the guard's, why no write of the reader's changes it. A role's cap emptied proposes lifting it, the `amend-role` motion giving its cap as none. Add a role… opens a dialog composing a new role whole, its name, duty and cap, its id taken from the name as it is proposed, proposed as one `role` motion of that circle.
 
 Each circle has a features page in Settings, `/settings/features/<id>`,
 which its Settings tab links to under its terms: a `Settings` form of
 one setting, the circle's features ([features](#features)), drawn as an
-arrangement ([settings](../../ui/index.md#settings)): the tree of the
+arrangement ([settings](../../libs/ui/index.md#settings)): the tree of the
 features the circle shows, in its order, each at the top level or in an
 accordion, and under it every other feature the coop installed
 (`circle.installed`), not shown. Where a feature sits is all there is

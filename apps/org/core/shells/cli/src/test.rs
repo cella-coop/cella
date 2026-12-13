@@ -1153,7 +1153,7 @@ fn tests(repo: &Repo) -> Result<Vec<(Kind, PathBuf)>> {
 
 /// A file under `<app>/feats/<feat>/…/_tests/` or `<app>/grafts/<graft>/…/_tests/`
 /// tests that slice, the innermost one for a nested feat; one under
-/// `<app>/core/<lib>/ts/_tests/` tests that library of the app's core on
+/// `<app>/core/libs/<lib>/ts/_tests/` or `<app>/core/<lib>/ts/_tests/` tests that library of the app's core on
 /// the core alone, as `circle`'s do; one under `<app>/core/shells/web/_e2e/` is an e2e
 /// scenario.
 fn classify(rel: &Path) -> Option<Kind> {
@@ -1174,6 +1174,11 @@ fn classify(rel: &Path) -> Option<Kind> {
         ("_tests", Some(s)) => Some(Kind::Slice(s.to_owned())),
         ("_tests", None) if parts.len() == 7 && parts[2] == "core" && parts[4] == "ts" => {
             Some(Kind::Slice(parts[3].to_owned()))
+        }
+        ("_tests", None)
+            if parts.len() == 8 && parts[2..4] == ["core", "libs"] && parts[5] == "ts" =>
+        {
+            Some(Kind::Slice(parts[4].to_owned()))
         }
         ("_e2e", None) if parts.len() == 7 && parts[2..5] == ["core", "shells", "web"] => {
             Some(Kind::E2e)
@@ -1337,6 +1342,10 @@ mod tests {
             Some("slice b")
         );
         assert_eq!(
+            kind("apps/org/core/libs/db/ts/_tests/money.test.ts").as_deref(),
+            Some("slice db")
+        );
+        assert_eq!(
             kind("apps/org/core/shells/web/_e2e/admission.test.ts").as_deref(),
             Some("e2e")
         );
@@ -1400,7 +1409,7 @@ mod tests {
             kind("apps/org/feats/transaction/core/ts/_e2e/x.test.ts"),
             None
         );
-        assert_eq!(kind("apps/org/core/db/_tests/x.test.ts"), None);
+        assert_eq!(kind("apps/org/core/libs/db/_tests/x.test.ts"), None);
         assert_eq!(
             kind("apps/org/feats/transaction/core/ts/src/x.test.ts"),
             None

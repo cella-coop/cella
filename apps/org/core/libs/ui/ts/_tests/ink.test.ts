@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { HUES, TURN, inkOf, inked, nth, pairs } from '../src/models/ink.ts'
 
-const tokens = readFileSync(new URL('../../../../../../packages/brand/tokens.css', import.meta.url), 'utf8')
+const tokens = readFileSync(new URL('../../../../../../../packages/brand/tokens.css', import.meta.url), 'utf8')
 
 test('the hues and the surfaces are the brand tokens', () => {
   HUES.forEach((h, i) => assert.match(tokens, new RegExp(`--p${i}: oklch\\([\\d.]+ [\\d.]+ ${h}\\);`), `--p${i} is at ${h}`))

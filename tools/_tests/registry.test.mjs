@@ -166,7 +166,7 @@ test('the libraries\' base currency is its jurisdiction\'s, --check failing on a
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n' + FR)
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)
-  assert.match(stale.stderr, /apps\/org\/core\/db\/ts\/src\/jurisdiction\.ts is not what apps\/org\/app\.toml makes/)
+  assert.match(stale.stderr, /apps\/org\/core\/libs\/db\/ts\/src\/jurisdiction\.ts is not what apps\/org\/app\.toml makes/)
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
   const none = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
   assert.equal(none.status, 1)

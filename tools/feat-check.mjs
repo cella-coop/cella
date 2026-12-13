@@ -150,6 +150,10 @@ const place = (dir) => {
   if (basename(dirname(up)) === 'feats' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
     return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up), feat: true }
   }
+  // A core library, `core/libs/<lib>/<lang>`.
+  if (basename(dirname(up)) === 'libs' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
+    return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up) }
+  }
   if (basename(up) === 'core' && isNode(dirname(up))) {
     return { kind: 'core', node: dirname(up) }
   }
@@ -295,7 +299,7 @@ if (existsSync(join(repo, 'Cargo.toml'))) {
 
 for (const dir of dirs) {
   if (!place(dir)) {
-    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft, a plugin or a node's root`)
+    fail(`${dir}: not on the tree; a package sits in a node's core/, core/libs/<lib>/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft, a plugin or a node's root`)
   }
 }
 for (const [a, b] of edges) {

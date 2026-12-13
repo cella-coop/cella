@@ -40,4 +40,4 @@ wherever the coop installs timesheet and employment.
 The `people` scenario reads Inès's Work tab as the server draws it: a
 row of its table for each of her circles' months, its month, circle and
 standing, and her Submit, so an empty table fails it. The plugs' wiring
-is core ui's (`core/ui/ts/_tests/plugin.test.ts`).
+is core ui's (`core/libs/ui/ts/_tests/plugin.test.ts`).

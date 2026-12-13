@@ -52,7 +52,7 @@ export const BARRELS = 'apps/org/core/registry/ts'
 // The base currency each library reads, generated from `app.toml`'s
 // `[jurisdiction]` as the notary's `cella.base()` reads it from the record
 // `cella migrate` writes from the same table.
-export const BASES = ['apps/org/core/db/ts/src/jurisdiction.ts', 'apps/org/core/ui/ts/src/models/jurisdiction.ts']
+export const BASES = ['apps/org/core/libs/db/ts/src/jurisdiction.ts', 'apps/org/core/libs/ui/ts/src/models/jurisdiction.ts']
 // The record itself, which `cella migrate` writes into `cella.jurisdiction`,
 // so a database holds the jurisdiction of the build its registry made.
 export const RECORD = 'apps/org/core/notary/jurisdiction.json'

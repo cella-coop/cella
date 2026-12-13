@@ -22,7 +22,7 @@ test('a block that styles itself is refused; the UI core may', () => {
   for (const markup of ['<p>x</p>\n<style>\n  p { color: red; }\n</style>', '<p style="color: red">x</p>', '<p style:color="red">x</p>']) {
     assert.match(problems(block, component('', markup), false)[0], /styles itself; only the UI core holds CSS/)
   }
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Card.svelte', component('', '<style>p {}</style>'), true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Card.svelte', component('', '<style>p {}</style>'), true), [])
 })
 
 test('state outside a hook\'s state class is refused', () => {
@@ -70,13 +70,13 @@ test('a client layer importing a server layer, a plugin\'s server barrel among t
 test('an effect outside a hook\'s state class is refused', () => {
   const effect = '  $effect(() => {\n    node?.scrollIntoView()\n  })'
   assert.match(problems(block, component(effect), false)[0], /runs an \$effect; an effect lives in a hook's state class/)
-  assert.match(problems('apps/org/core/ui/ts/src/components/Collection.svelte', component(effect), true)[0], /runs an \$effect/)
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Collection.svelte', component(effect), true)[0], /runs an \$effect/)
   assert.match(problems(block, component('  $effect.pre(() => {})'), false)[0], /runs an \$effect/)
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/hooks/ScrollState.svelte.ts', 'export class S {\n  constructor() {\n    $effect(() => {})\n  }\n}\n', true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/hooks/ScrollState.svelte.ts', 'export class S {\n  constructor() {\n    $effect(() => {})\n  }\n}\n', true), [])
 })
 
 test('an effect that writes a $state field of its class is refused; a $derived holds it', () => {
-  const hook = 'apps/org/core/ui/ts/src/hooks/ViewsState.svelte.ts'
+  const hook = 'apps/org/core/libs/ui/ts/src/hooks/ViewsState.svelte.ts'
   const state = (effect) => `export class S {\n  list: string[] = $state([])\n  #seen = $state.raw(null)\n  count = $state(0)\n  plain = 0\n  constructor() {\n${effect}\n  }\n}\n`
   const refused = [
     ['    $effect(() => {\n      this.list = read()\n    })', 'list'],
@@ -163,8 +163,8 @@ test('an item page renders the Detail and its slices\' blocks alone', () => {
 
 test('browser storage is reached only from a hook\'s state class', () => {
   assert.match(problems(block, component("  const v = localStorage.getItem('cella-views')"), false)[0], /reaches browser storage/)
-  assert.match(problems('apps/org/core/ui/ts/src/components/Collection.svelte', component('  sessionStorage.clear()'), true)[0], /reaches browser storage/)
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read() {\n    try {\n      return localStorage.getItem('k')\n    } catch {\n      return null\n    }\n  }\n}\n", true), [])
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Collection.svelte', component('  sessionStorage.clear()'), true)[0], /reaches browser storage/)
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read() {\n    try {\n      return localStorage.getItem('k')\n    } catch {\n      return null\n    }\n  }\n}\n", true), [])
 })
 
 test('reorder buttons with up and down arrows are refused; dragging reorders', () => {
@@ -172,37 +172,37 @@ test('reorder buttons with up and down arrows are refused; dragging reorders', (
     "  import ArrowUp from 'phosphor-svelte/lib/ArrowUp'\n  import ArrowDown from 'phosphor-svelte/lib/ArrowDown'",
     '<li>{w.title}<button title="Move up" onclick={() => move(i, -1)}><Icon icon={ArrowUp} /></button><button onclick={() => move(i, 1)}><Icon icon={ArrowDown} /></button></li>',
   )
-  const found = problems('apps/org/core/ui/ts/src/components/Widgets.svelte', arrows, true)
+  const found = problems('apps/org/core/libs/ui/ts/src/components/Widgets.svelte', arrows, true)
   assert.equal(found.length, 2, `${found}`)
   assert.match(found[0], /reorders with ArrowUp buttons; items reorder by dragging/)
   const carets = component(
     "  import CaretUp from 'phosphor-svelte/lib/CaretUp'",
     '<li>{name}<button aria-label="Move {name} up" onclick={() => set(moved(items, at, -1))}><Icon icon={CaretUp} /></button></li>',
   )
-  assert.match(problems('apps/org/core/ui/ts/src/components/Arrange.svelte', carets, true)[0], /reorders with CaretUp buttons/, 'a caret moving a choice is an arrow too')
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Arrange.svelte', carets, true)[0], /reorders with CaretUp buttons/, 'a caret moving a choice is an arrow too')
   const disclosure = component("  import CaretDown from 'phosphor-svelte/lib/CaretDown'", '<summary>Menu <Icon icon={CaretDown} /></summary>')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Shell.svelte', disclosure, true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Shell.svelte', disclosure, true), [])
   const sorted = component("  import { sortable } from '../attachments/sortable.ts'", '<ol {@attach sortable(drag, { list: "w", label, onmove })}><li data-drag-item="w" data-drag-index={0}><DragHandle label="Owed" /></li></ol>')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Widgets.svelte', sorted, true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Widgets.svelte', sorted, true), [])
 })
 
 test('a menu floated by hand is refused; the Popover opens it in the top layer', () => {
   const floated = component('', '<details><summary>Me</summary><div class="menu">…</div></details>\n<style>\n  .menu {\n    position: absolute;\n    z-index: 40;\n  }\n</style>')
-  assert.match(problems('apps/org/core/ui/ts/src/components/Shell.svelte', floated, true)[0], /floats its own layer/)
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Shell.svelte', floated, true)[0], /floats its own layer/)
   const stretched = component('', '<a class="s">x</a>\n<style>\n  .s::after {\n    position: absolute;\n    inset: 0;\n  }\n</style>')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Table.svelte', stretched, true), [], 'a stretched link is no layer')
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Table.svelte', stretched, true), [], 'a stretched link is no layer')
   const under = component('', '<button class="b">x</button>\n<style>\n  .b::before {\n    position: absolute;\n    inset: 0;\n    z-index: -1;\n  }\n</style>')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Button.svelte', under, true), [], 'a cell drawn under its own words floats over nothing')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Popover.svelte', floated, true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Button.svelte', under, true), [], 'a cell drawn under its own words floats over nothing')
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Popover.svelte', floated, true), [])
 })
 
 test('a rule that sets outline: none without the focus ring is refused, in a stylesheet or a <style> block', () => {
-  const sheet = 'apps/org/core/ui/ts/src/styles/base.css'
+  const sheet = 'apps/org/core/libs/ui/ts/src/styles/base.css'
   const found = problems(sheet, 'input:focus,\nselect:focus {\n  outline: none;\n  border-color: var(--accent-border);\n}\n', true)
   assert.equal(found.length, 1, `${found}`)
   assert.match(found[0], /input:focus, select:focus sets outline: none and draws no ring/)
   assert.match(problems(sheet, '@media (hover: hover) {\n  .x { outline: 0 }\n}\n', true)[0], /\.x sets outline: none/)
-  assert.match(problems('apps/org/core/ui/ts/src/components/Grid.svelte', component('', '<input />\n<style>\n  input:focus {\n    outline: none;\n  }\n</style>'), true)[0], /input:focus sets outline: none/)
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Grid.svelte', component('', '<input />\n<style>\n  input:focus {\n    outline: none;\n  }\n</style>'), true)[0], /input:focus sets outline: none/)
   assert.deepEqual(problems(sheet, ':focus-visible {\n  outline: none;\n  box-shadow: var(--focus);\n}\n.drop {\n  outline: 2px dashed transparent;\n}\n/* outline: none */\n', true), [], 'the ring, or an outline drawn, passes')
 })
 
@@ -240,7 +240,7 @@ test('never native components: a native select, date or time input, checkbox, ra
     assert.match(found[0], what)
   }
   // The UI core is held to it as any slice.
-  assert.match(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<select {id}></select>'), true)[0], /draws a native <select>/)
+  assert.match(problems('apps/org/core/libs/ui/ts/src/components/Field.svelte', component('', '<select {id}></select>'), true)[0], /draws a native <select>/)
   const composed = component(
     "  import { Select, Checkbox, Field, Hidden } from '@cella/org-ui'",
     '<Select label="Kind" options={kinds} bind:value />\n<Checkbox label="Done" bind:checked />\n<Field label="Due" name="due" type="date" />\n<Hidden name="a" value="x" />\n<!-- <select> in a comment -->',
@@ -248,7 +248,7 @@ test('never native components: a native select, date or time input, checkbox, ra
   assert.deepEqual(problems(block, composed, false), [])
   // The file picker's own input, kept hidden for the form to post, passes.
   const picker = component('', '<input\n  bind:this={input}\n  type="file"\n  hidden\n  {name}\n  onchange={(e) => (e.currentTarget.value = "")}\n/>\n<Field label="Time" name="time" type="time" />')
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/FilePicker.svelte', picker, true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/FilePicker.svelte', picker, true), [])
   // A select in a script's string, or outside the org app, is not drawn here.
   assert.deepEqual(problems(block, component("  const html = '<select>'"), false), [])
   assert.deepEqual(problems('apps/site/src/components/Form.svelte', component('', '<select></select>'), false).filter((p) => /native/.test(p)), [])
@@ -263,15 +263,15 @@ test("a slice draws only the kit's components: a raw element and a class= are re
   // composed of the kit's own components, with no class=, passes
   assert.deepEqual(problems(block, component('', '<Section title="Lines">\n  <Table />\n</Section>'), false), [])
   // the kit itself, the UI core, draws its own elements and classes
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Card.svelte', component('', '<div class="card" />'), true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Card.svelte', component('', '<div class="card" />'), true), [])
   // a shell's own root composes a slice's app; it is no slice itself
   assert.deepEqual(problems('apps/org/core/shells/web/src/routes/specimens/blocks/+page.svelte', component('', '<div class="block" />'), false), [])
   // core body's own editing chrome and a mention's card draw only the
   // kit's components now: the same markup there is refused like any
   // other slice's
-  assert.deepEqual(problems('apps/org/core/body/ts/src/components/Block.svelte', component('', '<div class="block" />'), false), [
-    "apps/org/core/body/ts/src/components/Block.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
-    "apps/org/core/body/ts/src/components/Block.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
+  assert.deepEqual(problems('apps/org/core/libs/body/ts/src/components/Block.svelte', component('', '<div class="block" />'), false), [
+    "apps/org/core/libs/body/ts/src/components/Block.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
+    "apps/org/core/libs/body/ts/src/components/Block.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
   assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [
     "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
@@ -349,14 +349,14 @@ test('a plain text or number <input>, and a bare <option>, are refused too, by f
 })
 
 test("a native datalist is refused anywhere in the tree, by file and line, the kit's own Field among it, since its combobox replaced it", () => {
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Other.svelte', component('', '<datalist id="x"></datalist>'), true), [
-    "apps/org/core/ui/ts/src/components/Other.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Other.svelte', component('', '<datalist id="x"></datalist>'), true), [
+    "apps/org/core/libs/ui/ts/src/components/Other.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
   ])
   assert.deepEqual(problems(block, component('', '<datalist id="x"></datalist>'), false), [
     `${block}:5: draws a native <datalist>; never native components: compose the kit's combobox`,
   ])
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Field.svelte', component('', '<datalist id="x"></datalist>'), true), [
-    "apps/org/core/ui/ts/src/components/Field.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Field.svelte', component('', '<datalist id="x"></datalist>'), true), [
+    "apps/org/core/libs/ui/ts/src/components/Field.svelte:5: draws a native <datalist>; never native components: compose the kit's combobox",
   ])
 })
 
@@ -413,9 +413,9 @@ test('phosphor-svelte and Intl are the kit\'s; an import or a use outside it is 
   assert.deepEqual(problems(block, "import Plus from 'phosphor-svelte/lib/Plus'\n", false), [
     `${block}:1: imports phosphor-svelte/lib/Plus; icons are the kit's: compose @cella/org-ui's Icon`,
   ])
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/components/Icon.svelte', "import Plus from 'phosphor-svelte/lib/Plus'\n", true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/components/Icon.svelte', "import Plus from 'phosphor-svelte/lib/Plus'\n", true), [])
   assert.deepEqual(problems(block, "const f = new Intl.NumberFormat('en')\n", false), [`${block}:1: uses Intl; formats are the kit's: read its models/format.ts instead`])
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/models/format.ts', "const f = new Intl.NumberFormat('en')\n", true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/models/format.ts', "const f = new Intl.NumberFormat('en')\n", true), [])
 })
 
 test('a create form drawn inline on a page is refused by name; New opens it in the Dialog', () => {
@@ -430,7 +430,7 @@ test('a create form drawn inline on a page is refused by name; New opens it in t
   ])
   assert.deepEqual(inlineCreates([app, create]), [], 'a create form only its app declares passes')
 
-  const collection = 'apps/org/core/ui/ts/src/components/Collection.svelte'
+  const collection = 'apps/org/core/libs/ui/ts/src/components/Collection.svelte'
   const drawn = (markup) => [{ path: collection, text: component("  import Dialog from './Dialog.svelte'", markup) }]
   const each = '{#each creates as c (c)}<c.form />{/each}'
   assert.deepEqual(inlineCreates(drawn(`<Card title="New">${each}</Card>`)), [
@@ -446,7 +446,7 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
   const dialog = { path: 'apps/org/feats/document/core/ts/src/app/blocks/Save.svelte', text: component('', '<Dialog title="New version">\n  <Form action="version" submit="Save version" />\n</Dialog>') }
   assert.deepEqual(pageSaves([dialog]), [], "the shared Dialog's own Form may end in Save")
 
-  const propose = { path: 'apps/org/core/ui/ts/src/components/Settings.svelte', text: component('', '<ProposeInstead>\n  <Form action="propose" submit="Save settings" />\n</ProposeInstead>') }
+  const propose = { path: 'apps/org/core/libs/ui/ts/src/components/Settings.svelte', text: component('', '<ProposeInstead>\n  <Form action="propose" submit="Save settings" />\n</ProposeInstead>') }
   assert.deepEqual(pageSaves([propose]), [], 'ProposeInstead holds one too')
 
   // A create form a collection declares is exempt throughout its file:
@@ -462,16 +462,16 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
 })
 
 test('a curated record icon overlapping a feature\'s or a collection\'s icon is refused', () => {
-  const curated = { path: 'apps/org/core/ui/ts/src/record-icons.ts', text: "import Rocket from 'phosphor-svelte/lib/Rocket'\nimport Briefcase from 'phosphor-svelte/lib/Briefcase'\nexport const recordIcons = [{ slug: 'rocket', name: 'Rocket', icon: Rocket }, { slug: 'briefcase', name: 'Briefcase', icon: Briefcase }]\n" }
+  const curated = { path: 'apps/org/core/libs/ui/ts/src/record-icons.ts', text: "import Rocket from 'phosphor-svelte/lib/Rocket'\nimport Briefcase from 'phosphor-svelte/lib/Briefcase'\nexport const recordIcons = [{ slug: 'rocket', name: 'Rocket', icon: Rocket }, { slug: 'briefcase', name: 'Briefcase', icon: Briefcase }]\n" }
   // icons.ts, the single list features and collections draw their icon
   // from, imports Briefcase for project's: the overlap the curated set
   // may never repeat.
-  const icons = { path: 'apps/org/core/ui/ts/src/icons.ts', text: "export { default as Briefcase } from 'phosphor-svelte/lib/Briefcase'\n" }
+  const icons = { path: 'apps/org/core/libs/ui/ts/src/icons.ts', text: "export { default as Briefcase } from 'phosphor-svelte/lib/Briefcase'\n" }
   assert.deepEqual(recordIconOverlap([curated, icons]), [
     `${curated.path}: curates Briefcase, which a feature's or a collection's icon already draws; pick another`,
   ])
 
-  const none = { path: 'apps/org/core/ui/ts/src/icons.ts', text: "export { default as X } from 'phosphor-svelte/lib/X'\n" }
+  const none = { path: 'apps/org/core/libs/ui/ts/src/icons.ts', text: "export { default as X } from 'phosphor-svelte/lib/X'\n" }
   assert.deepEqual(recordIconOverlap([curated, none]), [], 'no overlap, no complaint')
   assert.deepEqual(recordIconOverlap([icons]), [], 'no curated file in the sources, nothing to check')
 })
@@ -601,7 +601,7 @@ test('a block the layout check cannot read on the overview is refused', () => {
 })
 
 test('a write that blocks the UI is refused: a form or page held by its waiting state, or aria-busy set the moment it leaves', () => {
-  const kit = 'apps/org/core/ui/ts/src/components/Send.svelte'
+  const kit = 'apps/org/core/libs/ui/ts/src/components/Send.svelte'
   const held = problems(kit, component('', '<fieldset disabled={form.pending}><button aria-busy={state.saving}>Send</button></fieldset>\n<main inert={busy}></main>'), true)
   assert.equal(held.length, 3, held.join('\n'))
   assert.match(held[0], /Send\.svelte:5: holds the UI by disabled=\{form\.pending\} while a write waits; nothing blocks/)
@@ -622,8 +622,8 @@ test("a slice's request outside the kit's write path is refused; the kit and cor
     assert.match(found[0], /IssueState\.svelte\.ts:3: requests by (fetch|sendBeacon|XMLHttpRequest) outside the kit; a slice reads through its queries and writes through the kit's write path/)
   }
   assert.match(problems('apps/org/plugins/task-meeting/ts/src/app/Tab.svelte', component("  const go = () => fetch('/x')"), false)[0], /requests by fetch outside the kit/)
-  assert.deepEqual(problems('apps/org/core/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read = () => fetch('/x')\n}\n", true), [])
-  assert.deepEqual(problems('apps/org/core/body/ts/src/hooks/LiveState.svelte.ts', "export const save = () => fetch('/x', { method: 'POST' })\n", false), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/hooks/ViewsState.svelte.ts', "export class V {\n  read = () => fetch('/x')\n}\n", true), [])
+  assert.deepEqual(problems('apps/org/core/libs/body/ts/src/hooks/LiveState.svelte.ts', "export const save = () => fetch('/x', { method: 'POST' })\n", false), [])
 })
 
 test('an amount shown with no currency named is refused; one naming its record\'s, its document\'s or the base passes; the UI core is exempt', () => {
@@ -652,5 +652,5 @@ test('an amount shown with no currency named is refused; one naming its record\'
   for (const [path, text] of named) {
     assert.deepEqual(moneyless(path, text, false), [], text)
   }
-  assert.deepEqual(moneyless('apps/org/core/ui/ts/src/components/Sheet.svelte', '<Cell value={a} kind="money" />', true), [])
+  assert.deepEqual(moneyless('apps/org/core/libs/ui/ts/src/components/Sheet.svelte', '<Cell value={a} kind="money" />', true), [])
 })

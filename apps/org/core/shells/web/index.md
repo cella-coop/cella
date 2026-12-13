@@ -100,7 +100,7 @@ A route loads the script of what it draws (cause 4): each slice's
 client side names its components through `lazy`, so a record's blocks,
 a collection's create form, its actions and a settings page are fetched
 as a page first draws them, and the curated record icons as a record
-first wears one ([loading](../../ui/index.md#loading)); the kit and the
+first wears one ([loading](../../libs/ui/index.md#loading)); the kit and the
 body declare no side effects but their stylesheets, so a page loads only
 the exports it uses. What every page loads, the kit, the icons the app
 draws but the curated ones and each slice's declarations, is held in a
@@ -113,7 +113,7 @@ rendering of the body, and fetches its live editor and Loro once it is
 mounted and the page has painted after it hydrated, so its one read
 before ready is the record's readers', and Loro and its WebAssembly no
 longer share the browser's time with its hydration
-([body](../../body/index.md)).
+([body](../../libs/body/index.md)).
 
 On 2 Dec 2026, on the box, the built shell on the dev cluster at a load
 average of 11 to 19, the median of five loads, measured one after the
@@ -138,7 +138,7 @@ holding six weights of which the app draws three, and 400 KB the kit.
 
 A page carries only the icon weights it draws: each Phosphor icon holds
 its paths in six weights, and the build keeps the three `Icon` draws
-(`weights.ts` in [the kit](../../ui/index.md#loading)), each kept
+(`weights.ts` in [the kit](../../libs/ui/index.md#loading)), each kept
 weight's paths Phosphor's own, so every icon is drawn as before. On
 3 Dec 2026, on the box, measured as above at a load average of about
 20, before (4d6ee10bb) and after:

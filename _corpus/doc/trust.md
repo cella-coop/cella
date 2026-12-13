@@ -372,7 +372,7 @@ sequenceDiagram
   superuser's login reads no further. What a collection's rows add from
   the log, each row's Created, Updated, Created by and Updated by, the
   dates and actors of its first and latest entries
-  ([db](../../apps/org/core/db/index.md)), is read for the rows the
+  ([db](../../apps/org/core/libs/db/index.md)), is read for the rows the
   reader's row-level policies already let them read, and is what the
   log's dates, actors and `cella.records(n)` show every reader already,
   so it opens nothing a policy hides. The log's `form` is the owner's alone, and an
@@ -597,7 +597,7 @@ erased until their legal clock runs out.
   is the exception, since what is written there is about them: its
   slice declares it personal, and its save seals the snapshot in the
   vault under whom the record is about and logs its commitment alone
-  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)).
+  ([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)).
   What cella controls is the structured
   reference: a mention names a core person by their address, the
   pseudonym every entry names them by, never by their name, which the
@@ -690,7 +690,7 @@ erased until their legal clock runs out.
   the record's body is redacted to none and reads as erased, and the
   entry of each save stays, its commitment opening to nothing, so the log
   still verifies and folds to the same erased body
-  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)). A tombstone
+  ([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)). A tombstone
   refuses any later value of an erased class (EDPB guidelines 02/2025 on
   processing personal data through blockchain technologies: erasure
   must remain possible, so the ledger holds no personal data, only what

@@ -11,7 +11,7 @@ the grafts'.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| task | `id`, `title`, `status`, `priority`, `due?`, `created`, `completed?`, `body?` | `id` is `t-<n>`, numbered by the server; `body` is its free-form content, a Loro snapshot ([body](../../core/body/index.md)) |
+| task | `id`, `title`, `status`, `priority`, `due?`, `created`, `completed?`, `body?` | `id` is `t-<n>`, numbered by the server; `body` is its free-form content, a Loro snapshot ([body](../../core/libs/body/index.md)) |
 | comment | `id`, `task`, `author`, `parent?`, `text`, `mentions[]`, `posted`, `resolved?` | `task` a foreign key into `task.task`, `author` into `person.person`; `parent` a root comment, never a reply, so replies are flat, one level; `resolved` only on a root |
 | reaction | `comment`, `person`, `emoji` | one row per comment, person and emoji of core body's fixed set; toggled |
 
@@ -26,7 +26,7 @@ the grafts'.
 The statuses are the task's lifecycle, `status` in its models
 (`shared/models/status.ts`), which `cella check feats` holds equal to
 `task.task`'s CHECK, and the UI kit draws as the `status` kind
-([statuses](../../core/ui/index.md#statuses)): each its category's
+([statuses](../../core/libs/ui/index.md#statuses)): each its category's
 glyph and tone, review's circle fuller than active's. They run in that
 order, which the board's columns and the list's groups follow. Every
 status but done is open: a project's tasks open count backlog, next,
@@ -67,7 +67,7 @@ browser merged, and the guard `task.based` refuses a save whose base is
 not the hash of the body the task held, which the handler reads under
 the row's lock as `replaced`, so a stale snapshot never erases another
 editor's save ([the live
-session](../../core/body/index.md#the-live-session)).
+session](../../core/libs/body/index.md#the-live-session)).
 
 A comment is a root or a reply to one: a reply to a reply is refused,
 naming the root to reply to. Only a root is resolved, which folds its
@@ -248,7 +248,7 @@ was. The board also groups by priority, assignee or project. A task's
 page, its header's crumb its id, completes it in its header (`complete`),
 whose result the page shows at once, done on the day the page read it,
 predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the task again; refused, the task returns as read. Its status,
 priority and due day each changed in the popover of its property (a status
 of done is the completion), and each custom field defined on its

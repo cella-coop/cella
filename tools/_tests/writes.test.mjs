@@ -476,7 +476,7 @@ test('a handler that calls cella.begin, cella.submit or cella.follow itself is r
   const handler = await scanned('apps/org/feats/invoice/core/ts', 'invoice', 'invoice', lines)
   assert.deepEqual(handler.what, ['src/handler.ts calls cella.begin', 'src/handler.ts calls cella.submit', 'src/handler.ts calls cella.follow'])
   assert.match(handler.refused[1], /invoice src\/handler\.ts calls cella\.submit, which only write in @cella\/org-db calls: a handler writes through write/)
-  const db = await scanned('apps/org/core/db/ts', 'db', 'db', lines, { writer: true })
+  const db = await scanned('apps/org/core/libs/db/ts', 'db', 'db', lines, { writer: true })
   assert.deepEqual(db.what, [])
 })
 

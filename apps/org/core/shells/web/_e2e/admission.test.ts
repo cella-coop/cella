@@ -4,6 +4,19 @@
 // it; she edits documents from the phone
 // on which she took up her invitation, which enrolled it, and her laptop
 // came with her hire. Run by `cella test` on a fresh database.
+//
+// It waits only on the state it means: each step awaits its write's
+// verdict, settled or refused, on its worker's own database, and reads
+// what it wrote back once that verdict has committed; each date is set on
+// the app role before the connection that writes under it opens (`on`).
+// Nothing in it waits on a clock, a network or another worker, and it
+// drives no browser, so it runs the same in each of CD's three. Its fold
+// is the run's, after it: `cella test e2e` folds its log into the
+// worker's fold database, cloned from the run's template in the
+// cluster's turn, and compares every slice row for row, as `cella fold
+// --compare` does. It never runs `cella fold` itself, which would install
+// the workspace, migrate a database of its own in that turn the other
+// workers wait on, and drop it outside it.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +30,6 @@ import { add } from '@cella/org-circle/api'
 import { done, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
-import { folded, tables, unfold } from './fold.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
 const su = new pg.Client()
@@ -186,15 +198,4 @@ test('the log verifies, records its guards, and catches tampering', async () => 
   await su.query(`UPDATE cella.log SET actor = 'mallory@lanterne.example' WHERE n = 4`)
   assert.equal((await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v, false)
   await su.query('ROLLBACK')
-})
-
-test('the log folds into a fresh database that matches it, every table of every slice', async () => {
-  const db = process.env.PGDATABASE ?? 'cella'
-  try {
-    assert.match(folded(db), /^compare: account, .* folded, \S+ matches \S+ row for row, state [0-9a-f]+$/m)
-    const [source, fold] = [await tables(db), await tables(`${db}_fold`)]
-    assert.deepEqual(Object.keys(source).filter((t) => source[t] !== fold[t]).sort(), [])
-  } finally {
-    await unfold(db)
-  }
 })

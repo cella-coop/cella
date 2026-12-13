@@ -20,13 +20,25 @@
 // even to its own browser; and a session or a sign-in naming no browser is
 // refused, as ever. A scope's server, no room, answers a query without a
 // session 401, as ever.
+//
+// What it waits on, which holds in every browser and under any load: a
+// page's button or link is pressed only once the page has hydrated
+// (`hydrated`), since before that a link is followed by the browser
+// itself and a button does nothing, however fast the click came; and
+// what a press shows is waited for, never read at once. A room's lease
+// lapses by the server's own clock, the TEST-ONLY one (`clock.ts`),
+// which stands still until the scenario moves it past the room's idle
+// (`lapse`): no browser goes idle while the scenario reads what holds,
+// and none it means to be away is seen, since its page is taken offline
+// and every request it sent is answered before the clock moves. No
+// fixed wait and no wait on a quiet network is left.
 // covers: core
 
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { parse } from 'devalue'
-import { chromium } from 'playwright-core'
+import { chromium, type Request } from 'playwright-core'
 import { fixture, open as opening, random, sha256 } from '@cella/org-sign'
 import { hydrated, signIn } from './browser.ts'
 import { Shell } from './serve.ts'
@@ -124,6 +136,9 @@ it('a successful Copy invite leaves the page where it is and shows Copied, never
     await signIn(context, shell.base, camille)
     const page = await context.newPage()
     await page.goto(`${shell.base}/inbox`)
+    // Pressed before the page hydrates, the link is followed by the
+    // browser itself and nothing is copied.
+    await hydrated(page)
     const link = page.getByRole('link', { name: 'Copy invite' })
     await link.click()
     await page.getByRole('link', { name: 'Copied' }).waitFor()
@@ -161,8 +176,11 @@ it('dismissing the banner leaves its watermark with the timer, + brings it back,
     await signIn(context, shell.base, camille)
     const page = await context.newPage()
     await page.goto(`${shell.base}/inbox`)
+    // Pressed before the page hydrates, the button does nothing.
+    await hydrated(page)
     await page.getByRole('button', { name: 'Hide the demo banner' }).click()
-    assert.ok(await page.getByText('Prototype', { exact: true }).isVisible(), 'the watermark names the prototype')
+    // The watermark naming the prototype, once the press has drawn it.
+    await page.getByText('Prototype', { exact: true }).waitFor()
     await page.getByText(/\d:\d\d:\d\d/).waitFor()
     const show = page.getByRole('button', { name: 'Show the demo banner' })
     await show.waitFor()
@@ -178,10 +196,11 @@ it('dismissing the banner leaves its watermark with the timer, + brings it back,
 })
 
 // A room's lease, lapsed: each browser here is a header, as the front's
-// hash of its cookie is, and a browser is idle after a second.
+// hash of its cookie is, and a browser is idle after a second of the
+// server's clock, which moves only when `lapse` moves it past that.
 describe("a room's lease that lapsed while its browser was away", () => {
   const idle = 1
-  const lapse = () => new Promise((r) => setTimeout(r, idle * 1000 + 500))
+  const lapse = () => shell.later(idle + 1)
   const as = (browser: string | null, more: Record<string, string> = {}) => ({ 'x-forwarded-proto': 'http', ...(browser ? { 'x-cella-browser': browser } : {}), ...more })
   // Opens `actor`'s session on `browser`, as the sign-in page does: the
   // session's cookie, or the status the server refused it with.
@@ -205,7 +224,7 @@ describe("a room's lease that lapsed while its browser was away", () => {
   const signOut = (browser: string, cookie: string) => fetch(`${shell.base}/sign-out`, { method: 'POST', headers: as(browser, { cookie, origin: shell.base }), redirect: 'manual' })
 
   before(async () => {
-    await shell.start('2026-10-24', { CELLA_DEMO: '1', CELLA_DEMO_IDLE: '7200', CELLA_DEMO_BROWSER_IDLE: String(idle) })
+    await shell.start('2026-10-24', { CELLA_DEMO: '1', CELLA_DEMO_IDLE: '7200', CELLA_DEMO_BROWSER_IDLE: String(idle), CELLA_E2E_CLOCK: '1' })
   })
 
   it('is renewed on its next request where no one took the member, and the visitor carries on', async () => {
@@ -307,18 +326,36 @@ describe("a room's lease that lapsed while its browser was away", () => {
     const browser = await chromium.launch()
     try {
       const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http', 'x-cella-browser': 'e2e-lapse-page' } })
+      // Every request the browser sent, until it is answered or fails;
+      // an event stream, never answered whole, aside.
+      const flying = new Set<Request>()
+      const quiet: (() => void)[] = []
+      const landed = (r: Request) => {
+        flying.delete(r)
+        if (!flying.size) {
+          quiet.splice(0).forEach((done) => done())
+        }
+      }
+      context.on('request', (r) => r.resourceType() !== 'eventsource' && flying.add(r))
+      context.on('requestfinished', landed)
+      context.on('requestfailed', landed)
       await signIn(context, shell.base, camille)
       const page = await context.newPage()
-      // Not `networkidle` alone: no browser promises a quiet network
-      // within the window a test can wait. People's own link is what
-      // this visit needs next.
+      // People's own link is what this visit needs next.
       await page.goto(`${shell.base}/inbox`)
       const people = page.locator('nav a[href="/people"]').first()
       await people.waitFor()
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await hydrated(page)
+      // The browser goes away: offline, it sends nothing more, and what
+      // it sent before is answered before the clock moves, so the server
+      // last saw it before the lapse, never after.
+      await context.setOffline(true)
+      if (flying.size) {
+        await new Promise<void>((done) => quiet.push(done))
+      }
       await lapse()
       assert.equal(typeof (await open('e2e-lapse-page-taker', camille)), 'string', 'another browser takes camille, freed')
+      await context.setOffline(false)
       await people.click()
       await page.waitForURL((u) => u.pathname === '/sign-in')
       await page.getByText(notice).waitFor()

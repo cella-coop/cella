@@ -5,7 +5,11 @@
 // once all are in one, the freeze settles naming that circle; a payload
 // naming another circle is refused; a holder who holds no account is
 // refused before any payload is built, and one whose accounts are frozen
-// already, by the guard. Run by `cella test slice account`.
+// already, by the guard; an append over an account another write froze,
+// handed to another holder or moved to another circle since its load is
+// refused, and nothing is frozen, as the freeze's write and as the
+// `freezing` a graft composes. Run by `cella test
+// slice account`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -13,6 +17,9 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { freeze } from '../server/api/index.ts'
+import { freeze as freezing, freezing as composed } from '../server/handlers/freeze.ts'
+import { postgres } from '../server/drivers/pg/books.ts'
+import type { Open } from '../server/ports/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -22,6 +29,18 @@ const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop'
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const frozen = async () =>
   (await db.query<{ code: string }>('SELECT code FROM account.account WHERE holder = $1 AND frozen ORDER BY code', [ana])).rows.map((r) => r.code)
+// A port whose append runs another write first, on the same transaction,
+// between the load and the append.
+const racing = (sql: string): Open => (tx) => {
+  const port = postgres(tx)
+  return {
+    ...port,
+    async appendFrozen(holder, accounts) {
+      await tx.query(sql)
+      return port.appendFrozen(holder, accounts)
+    },
+  }
+}
 
 before(async () => {
   await db.connect()
@@ -76,4 +95,52 @@ test('a freeze naming another circle than its accounts\' is refused', async () =
 test('a holder who holds no account is refused before any payload; one whose accounts are frozen, by the guard', async () => {
   assert.equal(reason(await freeze({ holder: 'noa@test.example' }, as)), 'the holder holds no account to freeze')
   assert.equal(reason(await freeze({ holder: ana }, as)), "the freeze names other accounts than the holder's: name every account they hold")
+})
+
+test('an append over an account another write froze since its load is refused, and nothing is frozen', async () => {
+  const ivo = 'ivo@test.example'
+  await db.query(
+    `INSERT INTO account.account (circle, code, label, kind, parent, holder) VALUES
+       ('web', '901303', 'Capital — Ivo', 'equity', '9013', $1), ('web', '901304', 'Capital — Ivo, again', 'equity', '9013', $1)`,
+    [ivo],
+  )
+  assert.equal(reason(await freezing({ holder: ivo }, as, racing(`UPDATE account.account SET frozen = true WHERE code = '901303'`))), "the holder's accounts moved on since they were read")
+  const { rows } = await db.query<{ code: string }>('SELECT code FROM account.account WHERE holder = $1 AND frozen', [ivo])
+  assert.deepEqual(rows, [], 'the refusal rolled the other write back with it')
+})
+
+test('an append over an account handed to another holder or moved to another circle since its load is refused, and nothing is frozen', async () => {
+  const eva = 'eva@test.example'
+  await db.query(
+    `INSERT INTO account.account (circle, code, label, kind, parent, holder) VALUES
+       ('web', '901305', 'Capital — Eva', 'equity', '9013', $1), ('web', '901306', 'Capital — Eva, again', 'equity', '9013', $1)`,
+    [eva],
+  )
+  const handed = racing(`UPDATE account.account SET holder = 'noa@test.example' WHERE code = '901306'`)
+  assert.equal(reason(await freezing({ holder: eva }, as, handed)), "the holder's accounts moved on since they were read")
+  const moved = racing(`UPDATE account.account SET circle = 'brand' WHERE code = '901306'`)
+  assert.equal(reason(await freezing({ holder: eva }, as, moved)), "the holder's accounts moved on since they were read")
+  const { rows } = await db.query<{ code: string; holder: string; circle: string; frozen: boolean }>(
+    `SELECT code, holder, circle, frozen FROM account.account WHERE code IN ('901305', '901306') ORDER BY code`,
+  )
+  assert.deepEqual(
+    rows,
+    [
+      { code: '901305', holder: eva, circle: 'web', frozen: false },
+      { code: '901306', holder: eva, circle: 'web', frozen: false },
+    ],
+    'each refusal rolled the other write back with it',
+  )
+})
+
+test('the freezing a graft composes refuses an append over an account handed to another holder since its load', async () => {
+  const eva = 'eva@test.example'
+  await db.query('BEGIN')
+  await assert.rejects(
+    composed(db, eva, racing(`UPDATE account.account SET holder = 'noa@test.example' WHERE code = '901306'`)),
+    /the holder's accounts moved on since they were read/,
+  )
+  await db.query('ROLLBACK')
+  const { rows } = await db.query<{ code: string }>(`SELECT code FROM account.account WHERE holder = $1 AND NOT frozen ORDER BY code`, [eva])
+  assert.deepEqual(rows.map((r) => r.code), ['901305', '901306'], 'nothing was frozen, nor handed on')
 })

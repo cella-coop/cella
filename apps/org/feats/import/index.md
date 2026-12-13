@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-07
+updated = 2026-12-13
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -64,11 +64,41 @@ a person's name: a person among the contacts is `a person, line 4`.
 |---|---|---|
 | `POST /api/import/record` | confluent, `record-import` | the record of an import is a fact, the importer's own; every person's right |
 
+## Handlers
+
+`record` records a run by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens:
+
+- **Load** finds no run: a run is new. It reserves the run's number
+  from `import.number`, names its circle, the root's, and reads who
+  writes and the write's verdict date.
+- **Decide** counts the lines, one settled or pending as settled and
+  any other as refused, reads the command as the domain event its entry
+  will be (`event`), the run recorded by the actor on the verdict date
+  with its file's name and its lines, and evolves the run by it from
+  none. Import's rules judge it (`decide`, `shared/models/rules.ts`):
+  the run is there, recorded by its actor on its day, and the one the
+  write names; a write they refuse is refused before the run is
+  written, in the rule's words. Evolve refuses, as the table's checks
+  do, a kind not in lower-case letters, a file with no name and counts
+  that do not add up to the lines.
+- **Evolve** gives the run, made from none.
+- **Append** inserts it, under the number the load reserved and in the
+  circle it named.
+
+A dry run is recorded the same way, its lines' writes already undone,
+each in its own transaction, before it records. The guard,
+`import.records`, still judges the write as the notary settles it, the
+authority. A body's save stays the body's: it locks and saves, and
+evolves nothing.
+
 The handlers, `record` and the body's save, reach the database only
 through one port, `Runs` (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to record a run on the verdict date,
-and to lock and save a run's body. Its pg driver,
+opened on the write's transaction: `claim` reserves a run's number and
+names its circle, with the verdict date, `append` inserts the run
+evolve made, and `lock` and `save` a run's body. Its pg driver,
 `core/ts/server/drivers/pg/runs.ts`, holds their SQL; the api binds
 the handlers to it (`core/ts/server/api/writes.ts`), so the shell, the
 root's import and every write a test calls take no port.
@@ -137,7 +167,8 @@ a row the replay misses, one it holds alone and a changed column.
 ## Tests
 
 `core/ts/_tests/run.test.ts` (`cella test slice import`): a run recorded
-as its importer on the day, its lines counted; the counts must add up, and
+as its importer on the day, its lines counted, and the run evolve makes
+from its entry, from none; the counts must add up, and
 the guard refuses a run the write does not name. `folds.test.ts`: a run
 folds as its entry carries it, and one whose counts do not add up is
 refused. The e2e scenario `import`
@@ -170,7 +201,7 @@ its package, `core/ts`, holds its code in `client/`, `server/` and
 |---|---|---|
 | `shared/models/` | models | the run, its lines and their tones, the kinds of file, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Runs`, what its handlers need of storage |
-| `server/handlers/` | handlers | `record` and the body's save, each handed its port |
+| `server/handlers/` | handlers | `record`, by load, decide, evolve and append, and the body's save, each handed its port |
 | `server/drivers/pg/` | drivers | the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |

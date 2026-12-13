@@ -1,12 +1,14 @@
 // The periods alone, on a database holding only the app's core and this
 // feat: `account.opens` takes a month that keeps the books' months
 // following one another, after the latest or before the first, and
-// refuses one that leaves a gap or names no period. Run by `cella test
-// slice account`.
+// refuses one that leaves a gap or names no period; an append closing a
+// period another write closed since its load changes no row. Run by
+// `cella test slice account`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { postgres } from '../server/drivers/pg/books.ts'
 
 const db = new pg.Client()
 
@@ -43,4 +45,14 @@ test('a month that leaves a gap is refused, and one that names no period', async
   assert.equal(await opens('2027-03'), '2027-03 leaves a gap in the periods, which follow one another from 2026-11 to 2027-03')
   await db.query(`DELETE FROM account.period WHERE month = '2027-03'`)
   assert.equal(await opens('2027-04'), 'no period 2027-04')
+})
+
+test('an append closing a period another write closed since its load changes no row', async () => {
+  await open('2027-04')
+  const books = postgres(db)
+  await db.query(`UPDATE account.period SET closed = '2027-05-02' WHERE month = '2027-04'`)
+  assert.equal(await books.appendPeriod({ month: '2027-04', closed: '2027-05-03' }, { month: '2027-04', closed: null }), false)
+  const { rows } = await db.query<{ closed: string }>(`SELECT to_char(closed, 'YYYY-MM-DD') AS closed FROM account.period WHERE month = '2027-04'`)
+  assert.equal(rows[0].closed, '2027-05-02', 'the other close stands')
+  assert.equal(await books.appendPeriod({ month: '2027-04', closed: null }, null), false, 'opening a month the books hold inserts nothing')
 })

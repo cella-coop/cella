@@ -1,35 +1,57 @@
 import type { Db } from '@cella/org-db'
+import type { Charted, Copied, Kept } from '../../shared/models/evolve.ts'
 
 // The records of the books whose body an editor saves, each by its key: an
 // account by its code, a period by its month, terms by their id.
 export type Bodied = 'account' | 'period' | 'terms'
 
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// An account as the load reads it: as evolve holds it, a capital
+// account's label left uncommitted, and its owning circle.
+export type Held = Charted & { circle: string }
+
+// What of a capital rule its terms copy and evolve reads: the day it was
+// adopted, and the months after an exit its repayments span, null where
+// it marks too little to say.
+export interface Rule {
+  adopted: string
+  span: number | null
+}
+
 // What account's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
-// drivers"). Its pg driver, `drivers/pg/books.ts`, implements it.
+// drivers"). Its pg driver, `drivers/pg/books.ts`, implements it. Each
+// load reads with who writes and the verdict date; each append writes
+// what evolve left only where it is as the load read it.
 export interface Books {
-  // Opens a period of the books, a month, unless it is there already.
-  open(month: string): Promise<void>
-  // Closes a period on the verdict date and returns the day, empty where
-  // there is no such period.
-  close(month: string): Promise<string>
-  // Makes terms of the capital rule a policy marks, and returns their id
-  // and the day they were adopted, each empty where none were made.
-  adopt(policy: string): Promise<{ terms: string; adopted: string }>
-  // Freezes every account the holder holds that is not frozen yet, and
-  // returns the codes frozen.
-  freeze(holder: string): Promise<string[]>
-  // Returns the circles of every account the holder holds, each once, in
-  // order, frozen or not.
-  circles(holder: string): Promise<string[]>
-  // Opens an account the chart lacks, of its code's class's kind and
-  // under the longest code that begins its own, and returns its code;
-  // none where the chart holds it or its code is of no class.
-  chart(code: string, label: string): Promise<string[]>
-  // Opens a capital account for its holder, the next code under its
-  // parent, and returns its code, or null where the chart holds no such
-  // parent.
-  hold(parent: string, label: string, holder: string): Promise<string | null>
+  // Reads every period of the books.
+  loadPeriods(): Promise<{ periods: Kept[]; by: By }>
+  // Reads the chart, or the accounts a holder holds where one is named.
+  loadChart(holder?: string): Promise<{ accounts: Held[]; by: By }>
+  // Reads the terms copied from a policy, null where none are, and what
+  // of it terms would copy, null where it is no capital rule this feat
+  // reads.
+  loadRule(policy: string): Promise<{ terms: Copied | null; rule: Rule | null; by: By }>
+  // Writes a period evolve left: one opened, `from` null, inserted where
+  // the books lack it; one closed only where it is still as loaded.
+  // False where it changed no row.
+  appendPeriod(next: Kept, from: Kept | null): Promise<boolean>
+  // Inserts the accounts evolve opened, each only where the chart still
+  // lacks its code, and returns how many it inserted.
+  appendOpened(accounts: Charted[]): Promise<number>
+  // Freezes the accounts evolve froze, each only where it is still
+  // unfrozen, still the holder's and still in the circle it was loaded
+  // in, and returns how many it froze.
+  appendFrozen(holder: string, accounts: Held[]): Promise<number>
+  // Copies a rule's values into the terms evolve made, by
+  // `account.terms_from`, and returns their id, empty where none were
+  // made.
+  appendTerms(policy: string): Promise<string>
   // Locks a record's row and returns the hash of its saved body, empty for
   // none.
   lock(record: Bodied, key: string): Promise<string>

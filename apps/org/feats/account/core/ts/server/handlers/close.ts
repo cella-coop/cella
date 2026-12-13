@@ -3,25 +3,41 @@ import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
+import { evolved, judged, loaded, perioded } from './books.ts'
 
 const op = 'account:period:close' satisfies keyof typeof actions
 
-// Closes a period on the verdict date. The update takes the period's row,
-// so a post into it waits for the close or is refused after it; whether it
-// may close is `account.closes`'s. The payload names the period's circle,
-// read from it, which the guards read; a month the books do not hold is
-// refused before, in `account.closes`' words.
+// Closes a period on the verdict date: the books' periods loaded, the
+// month evolved closed and judged by `account.closes`' rules, over and
+// after every period before it, then updated only where it is still
+// open, its version. The update takes the period's row, so a post into
+// it waits for the close or is refused after it. The payload names the
+// period's circle, read from it, which the guards read; a month the
+// books do not hold is refused at the load, in `account.closes`' words,
+// and one closed already in the trigger's, before evolve would refuse it.
 export async function close(input: Close, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Closed>> {
   return write(deps, {
     op,
     request: input,
     state: async (tx) => {
       const books = open(tx)
+      const { periods, by } = await books.loadPeriods()
+      const s = loaded({ periods })
+      const was = s.periods.get(input.month)
       const circle = await books.circle('period', input.month)
-      if (!circle) {
+      if (!was || !circle) {
         throw refusal(`no period ${input.month}`)
       }
-      return { month: input.month, closed: await books.close(input.month), circle }
+      if (was.closed !== null) {
+        throw refusal(`${was.month} closed on ${was.closed}`)
+      }
+      const next = evolved(s, op, { month: input.month }, by)
+      judged(op, perioded(next, input.month, by))
+      const kept = next.periods.get(input.month)!
+      if (!(await books.appendPeriod(kept, was))) {
+        throw refusal(`${was.month} moved on since it was read`)
+      }
+      return { month: input.month, closed: kept.closed ?? '', circle }
     },
     payload: (v) => ({ ...v }),
   })

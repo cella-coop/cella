@@ -1,15 +1,16 @@
 // The record of imports alone, on a database holding only the app's core
 // and this feat: a run recorded as the importer on the verdict date, its
-// lines counted as settled or refused, and `import.records` refusing a
-// run that is not the one its write names. Run by `cella test slice
-// import`.
+// lines counted as settled or refused, and the run evolve makes from its
+// entry, from none; and `import.records` refusing a run that is not the
+// one its write names. Run by `cella test slice import`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { record, run, runs } from '../server/api/index.ts'
+import { against, record, run, runs } from '../server/api/index.ts'
+import { replay, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -48,6 +49,14 @@ test('a run is recorded as its importer on the day, its lines counted', async ()
   })
   assert.deepEqual(r?.lines.map((l) => l.state), ['settled', 'failed', 'refused'])
   assert.equal((await runs(db)).length, 1)
+})
+
+test('a record writes the run evolve makes from its entry, from none', async () => {
+  const { rows } = await db.query<Entry>(
+    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload FROM cella.log WHERE op = 'import:run:record' ORDER BY n`,
+  )
+  assert.deepEqual(await against(db, replay(rows)), [])
+  assert.deepEqual([...replay(rows).keys()], ['im-0001'])
 })
 
 test('the counts hold the lines, and the guard refuses a run the write does not name', async () => {

@@ -2,15 +2,36 @@ import type { Outcome } from '@cella/org-actions'
 import { refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Freeze, Frozen } from '../../shared/models/account.ts'
-import type { Open } from '../ports/index.ts'
+import type { Freezing } from '../../shared/models/rules.ts'
+import type { Held, Open } from '../ports/index.ts'
+import { evolved, judged, loaded } from './books.ts'
 
 type Op = 'account:account:freeze' | 'account:own:freeze'
 
 // Freezes, inside a write's transaction, every account the holder holds
 // that is not frozen yet; a frozen account never thaws
-// (`account.stays_frozen`). Returns the codes frozen.
+// (`account.stays_frozen`). The holder's accounts are loaded, evolved
+// frozen and judged by `account.freezes`' rules, none left unfrozen, then
+// frozen only where each is still unfrozen, still the holder's and still
+// in the circle it was loaded in, its version; an append over an account
+// another write froze, handed to another holder or moved since is
+// refused. Returns the codes frozen and the accounts loaded.
+async function freezes(tx: Db, op: Op, holder: string, open: Open): Promise<{ codes: string[]; held: Held[] }> {
+  const books = open(tx)
+  const { accounts: held, by } = await books.loadChart(holder)
+  const unfrozen = held.filter((a) => !a.frozen).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+  const codes = unfrozen.map((a) => a.code)
+  const next = evolved(loaded({ accounts: held }), op, { holder, accounts: codes }, by)
+  judged<Freezing>(op, { holder, unfrozen: [...next.accounts.values()].filter((a) => !a.frozen).length })
+  if ((await books.appendFrozen(holder, unfrozen)) !== codes.length) {
+    throw refusal('the holder\'s accounts moved on since they were read')
+  }
+  return { codes, held }
+}
+
+// The freeze a graft composes inside its own write, as an exclusion's.
 export async function freezing(tx: Db, holder: string, open: Open): Promise<string[]> {
-  return (await open(tx).freeze(holder)).sort()
+  return (await freezes(tx, 'account:account:freeze', holder, open)).codes
 }
 
 // The freeze as a write of its own. `account.freezes` checks it froze
@@ -27,12 +48,12 @@ function frozen<O extends Op>(op: O, input: Freeze, deps: Deps, open: Open): Pro
     op,
     request: input,
     state: async (tx: Db) => {
-      const accounts = await freezing(tx, input.holder, open)
-      const [circle] = await open(tx).circles(input.holder)
+      const { codes, held } = await freezes(tx, op, input.holder, open)
+      const [circle] = [...new Set(held.map((a) => a.circle))].sort()
       if (!circle) {
         throw refusal('the holder holds no account to freeze')
       }
-      return { holder: input.holder, accounts, circle }
+      return { holder: input.holder, accounts: codes, circle }
     },
     payload: (v) => ({ ...v, ...(input.motion ? { motion: input.motion } : {}) }),
   }

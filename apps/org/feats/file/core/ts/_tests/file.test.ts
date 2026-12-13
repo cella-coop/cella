@@ -1,6 +1,7 @@
 // The files alone, on a database holding only the app's core and this
 // feat: a file points at a blob named by the BLAKE3 of its bytes, which
-// the log commits to; a file never changes, and its class and subject
+// the log commits to, and is the file evolve makes from its entry; a
+// file never changes, and its class and subject
 // must agree; who may open it, by its own guard (`file.opens`); what
 // `file.stored` refuses; a personal file's name and hash are commitments
 // in the log, now the blob's own fields; and reads under row-level
@@ -15,7 +16,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { committed, content, file, upload } from '../server/api/index.ts'
+import { against, committed, content, file, upload } from '../server/api/index.ts'
+import { replay, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 
@@ -92,6 +94,14 @@ test('a file of the coop\'s own points at a blob named by the BLAKE3 of its byte
   const { rows } = await db.query<{ form: Record<string, unknown> }>(`SELECT form FROM cella.log WHERE op = 'file:file:upload'`)
   assert.equal(rows[0].form.hash, f?.hash)
   assert.equal(rows[0].form.name, 'statutes.txt')
+})
+
+test('an upload writes the file evolve makes from its entry, from none', async () => {
+  const { rows } = await db.query<Entry>(
+    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload FROM cella.log WHERE op = 'file:file:upload' ORDER BY n`,
+  )
+  assert.deepEqual(await against(db, replay(rows)), [])
+  assert.deepEqual([...replay(rows).keys()], ['fi-0001'])
 })
 
 test('a file never changes, and its class and subject must agree', async () => {

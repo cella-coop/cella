@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
@@ -28,12 +28,12 @@ The graft has no action of its own, no table and no view: logging,
 correcting, submitting and approving are the timesheet feat's.
 
 The guard's condition is employment-timesheet's rule, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 day falls between the worker's start and their last day, if any, read
 from the worker's one row; where no worker is named there is no start,
 the rule is unknown and refuses nothing. The driver,
-`ts/src/drivers/rules.ts`, lists the guard with the columns its rule
+`ts/server/drivers/pg/rules.ts`, lists the guard with the columns its rule
 reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
 employment-timesheet`) holds its `WHEN` equal to the rule compiled, and
 refusing and allowing as `decide` does over generated states.
@@ -44,6 +44,19 @@ refusing and allowing as `decide` does over generated states.
 worker's entries within their employment, one of no worker's left to the
 members, and the guard on the feat's log. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
+
+## Code
+
+Employment-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules; `./models` |
+| `server/drivers/pg/` | drivers | its rules compiled to its guard's SQL |
+
+It holds no slice, port or handler. Its SQL stays in `sql/`.
 
 ## Lanterne
 

@@ -9,7 +9,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { week, monday } from '../src/drivers/week.ts'
+import { week, monday } from '../server/drivers/pg/week.ts'
 
 const db = new pg.Client()
 const ines = 'ines@lanterne.example'

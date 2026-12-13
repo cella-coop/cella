@@ -1,6 +1,6 @@
 +++
 title = "employment-membership-motion"
-updated = 2026-12-02
+updated = 2026-12-14
 +++
 
 A candidate's admission, once their probation is over: the proposal to
@@ -42,6 +42,23 @@ moves to admit them, which one and until when; once their probation is
 over and none does, the proposal to admit them, its shares the ones they
 pledged, its deadline two weeks on and its reasons written from their
 hire and probation, posted to membership-motion's `propose`.
+
+## Code
+
+Employment-membership-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a candidate's admission |
+| `server/drivers/pg/` | drivers | its read of a candidate's admission |
+| `server/api/` | api | its slice on core's people; `./api` |
+| `client/components/` | components | `Admission`, where a candidate's admission stands |
+| `client/api/views/` | app | what it adds to a person's page; `./app` |
+
+It writes nothing, so it holds no port and no handler. Its SQL stays in
+`sql/`.
 
 ## Lanterne
 

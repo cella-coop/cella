@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 How a surplus's work share divides among the workers by pay and in equal
@@ -50,9 +50,9 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
 
 Its guard reads the year's salaries and the distribution's parts against
 its work share divided, several records, so it is `sqlOnly`, as
-payslip-returns' driver, `ts/src/drivers/rules.ts`, lists it ([guards
+payslip-returns' driver, `ts/server/drivers/pg/rules.ts`, lists it ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
-and no rule in `ts/src/models/rules.ts` judges its command;
+and no rule in `ts/shared/models/rules.ts` judges its command;
 `ts/_tests/conformance.test.ts` (`cella test conformance
 payslip-returns`) holds that it lists every guard the graft registers.
 
@@ -78,6 +78,23 @@ supported.
 Adds to a distribution's parts panel, on its overview, until it is
 approved, how its portion by pay and its equal parts would divide,
 member by member, and to its By basis tab the same against each portion.
+
+## Code
+
+Payslip-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules, none; `./models` |
+| `server/drivers/pg/` | drivers | its read of how a distribution's work share divides by pay, and its guard listed `sqlOnly` |
+| `server/api/` | api | its slice on distributions; `./api` |
+| `client/components/` | components | `Work`, the parts by pay |
+| `client/api/views/` | app | what it adds to a distribution's page; `./app` |
+
+Its parts are made by its trigger, so it holds no port and no handler.
+Its SQL stays in `sql/`.
 
 ## Lanterne
 

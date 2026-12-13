@@ -5,7 +5,7 @@ DROP TRIGGER worker ON timesheet.entry;
 DROP FUNCTION employment_timesheet.whose();
 
 -- Its guard's WHENs are employment-timesheet's rules,
--- ts/src/models/rules.ts, compiled by its driver;
+-- ts/shared/models/rules.ts, compiled by its driver;
 -- ts/_tests/conformance.test.ts holds them equal.
 
 -- timesheet:entry:log — whose time an entry is, where it is a worker's:

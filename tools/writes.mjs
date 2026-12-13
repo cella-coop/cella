@@ -40,9 +40,12 @@ function targets(tree) {
 
 // TypeScript syntax determines which text is a literal, so a SQL-looking
 // comment, regex or prose outside a literal is never read as a query.
-function literals(text, file) {
+// Each is its text and the line of the file it starts on.
+export function literals(text, file) {
   const out = []
-  const collect = (source) => {
+  const collect = (source, before = 0) => {
+    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+    const line = (node) => before + tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1
     const visit = (node) => {
       // Treat a + chain as a single SQL candidate. A variable in the
       // chain stands in as a parameter, just like a template span.
@@ -64,18 +67,21 @@ function literals(text, file) {
       }
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
         const sql = render(node)
-        if (literal) out.push(sql)
+        if (literal) out.push({ text: sql, line: line(node) })
         else ts.forEachChild(node, visit)
       } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
-        out.push(render(node))
+        out.push({ text: render(node), line: line(node) })
       } else {
         ts.forEachChild(node, visit)
       }
     }
-    visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS))
+    visit(tree)
   }
   if (file.endsWith('.svelte')) {
-    for (const match of text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) collect(match[1])
+    for (const match of text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+      const start = match.index + match[0].indexOf('>') + 1
+      collect(match[1], text.slice(0, start).split('\n').length - 1)
+    }
   } else {
     collect(text)
   }
@@ -200,7 +206,7 @@ export async function scanTs(repo, dir, owner, own, { notary = false, writer = f
   for (const file of code(join(repo, dir)).flatMap((c) => sources(join(repo, dir, c)))) {
     const at = relative(repo, file)
     const where = relative(join(repo, dir), file)
-    for (const sql of literals(readFileSync(file, 'utf8'), file)) {
+    for (const { text: sql } of literals(readFileSync(file, 'utf8'), file)) {
       let found
       let tree = null
       try {

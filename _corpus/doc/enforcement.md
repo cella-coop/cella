@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 # Enforcement
@@ -39,6 +39,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 |---|---|---|---|
 | A package depends only on what the tree allows | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, the tree's edges | `T/tree.test.mjs`: a graft reads no core of a feat it does not join, nor a graft joining a feat it does not |
 | Every feat sits flat in its app's `feats/`, and a feat imports only core | [feats](architecture.md#feats), [what may depend on what](architecture.md#what-may-depend-on-what) | fc, "sits flat" and "a feat imports only core" | `T/tree.test.mjs`: a feat imports only core, never another feat; a feat sits flat in its app's feats/, never in another feat's |
+| Only plugins and grafts name two feats: a feat's TypeScript, outside its `_tests/`, names no other feat of its app by its op or by its schema in a query it writes | [I. Sealing](architecture.md#i-sealing) | fc, through `tools/names.mjs`, by the file, the line and the feat; a name built at run time no tool sees | `T/tree.test.mjs`: a feat naming another feat's op, in TypeScript and in a Svelte script, and another feat's table or function in a query, each refused naming the graft that would join them; a feat naming its own op and core's schema, another feat in prose and in its `_tests/`, and a graft naming both of its feats, passing |
 | Each feat names its category; a requirement names another feat of its app and is never an import | [feat flags](architecture.md#feat-flags) | fc, "names no category", "requires", "a requirement is checked at install" | `T/tree.test.mjs`: each feat names its category, and requires only its app's other feats; a requirement is never an import; `_e2e/install.test.ts`: an install of returns, which requires transaction, is refused until it names transaction too (`circle.install_flaw`, at run time) |
 | A core feat uses only core's libraries and the notary, no other core feat nor a core graft, in code or in SQL; a core graft joins them | [core grafts](architecture.md#core-grafts) | fc, on core's packages, a core feat found in `core/feats/`; sc, on core's SQL | `T/tree.test.mjs`: a core feat never builds on another core feat; a core feat builds on no core graft, nor on a shell; a core library builds on no core feat; a core graft builds on no core feat it does not join; `T/core.test.mjs`: a core feat acting in another core feat; a core feat reads no other core feat's schema; a core graft reads no core feat it does not join |
 | A core library imports no feat: no core feat, no core graft and no feat of its app | [core grafts](architecture.md#core-grafts) | fc, on core's packages | `T/tree.test.mjs`: a core library imports no feat; core holds its feats in feats/, so a package of core/<lib>/ with SQL is a library and no feat |
@@ -165,7 +166,6 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 
 | Rule | Stated | Label | Will be refused by |
 |---|---|---|---|
-| Only plugins and grafts name two feats | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A refusal is its rule's reason and fix, the same words in the preview and from the notary | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | An amount reaches a currency: no `cella.amount` on a table that reaches none | [I. Sealing](architecture.md#i-sealing) | proposed | fc |
 | A support mandate is time-limited and revocable | [I. Sealing](architecture.md#i-sealing) | proposed | the notary |

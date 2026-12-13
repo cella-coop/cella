@@ -198,7 +198,20 @@ Only a slice's own commands write its data, each through the notary.**
   layers: its package, and a core graft's, is laid out, each file but
   its `_tests/` in its layer's folder and no `src/` ([laid
   out](#laid-out)).
-- *proposed* (`feat-check`): only plugins and grafts name two feats.
+- *enforced* (`feat-check`, `tools/names.mjs`): only plugins and grafts
+  name two feats. A feat's imports, its SQL files and its UI extensions
+  reach no other feat, refused by the tree's edges, `sql-check` and the
+  shell's registry; its TypeScript, outside its `_tests/`, names no
+  other feat of its app by a string either: no literal is another
+  feat's op, `<feat>:<noun>:<verb>` with or without `cella:`, and no
+  query it writes names another feat's schema, a table, view, function
+  or type of it, read by Postgres's own parser. `feat-check` names the
+  file, the line and the feat, and says to move what names both into
+  the plugin or graft joining them. A name built at run time no tool
+  sees, and a port report is no query: it names the views of the
+  slices' analytical contracts, which the port checks against its
+  catalog, joined in the analytics shell ([the analytics
+  shell](#the-analytics-shell)).
 - *enforced* (`feat-check`): sockets and plugs name only core's types
   and their own feat's. A socket a feat's models declare is named for
   the feat, `socket('<feat>', …)`, and the file declaring it, as each
@@ -1496,7 +1509,7 @@ transaction is a graft.
 |---|---|
 | Peer-agnostic | A feat's sockets and plugs name only core's types and its own: `feat-check` refuses a socket declared under another feat's name, and a file of a feat's models declaring a socket, or of its `./bindings`, that imports another feat's, a graft's or a plugin's package, naming the file and what would fix it. |
 | Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](#embeds)). |
-| Joints only | Only plugins and grafts name two feats. |
+| Joints only | Only plugins and grafts name two feats: `feat-check` refuses a feat's TypeScript naming another feat by its op or by its schema in a query, by the file, the line and the feat, saying to move it into the plugin or graft joining them ([I. Sealing](#i-sealing)). |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
 | Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`), and depends on no feat and no graft. `cella registry` writes them per build, from the coop's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
 | Owner's writes | It writes only through the owner's published writes, as the acting person. |

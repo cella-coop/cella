@@ -46,7 +46,7 @@ CREATE TRIGGER crewed BEFORE INSERT OR UPDATE ON membership_project.member
 GRANT SELECT, INSERT, UPDATE, DELETE ON membership_project.lead, membership_project.member TO cella_app;
 GRANT SELECT ON membership_project.lead, membership_project.member TO cella_guards;
 
--- Its WHENs are membership-project's rules, ts/src/models/rules.ts,
+-- Its WHENs are membership-project's rules, ts/shared/models/rules.ts,
 -- compiled by its driver; ts/_tests/conformance.test.ts holds them
 -- equal.
 

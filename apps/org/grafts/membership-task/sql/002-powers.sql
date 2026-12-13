@@ -3,7 +3,7 @@
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('membership-task:task:assign', 'edit-task', NULL, 'membership-task');
 
--- Its WHENs are membership-task's rules, ts/src/models/rules.ts,
+-- Its WHENs are membership-task's rules, ts/shared/models/rules.ts,
 -- compiled by its driver; ts/_tests/conformance.test.ts holds them
 -- equal.
 

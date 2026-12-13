@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -32,9 +32,9 @@ circle-person's guard checks over the task's circle, the one the write
 names.
 
 Its guard's condition is membership-task's rule, declared once as data
-in `ts/src/models/rules.ts` ([guards from
+in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the task is there. The driver, `ts/src/drivers/rules.ts`, lists the
+the task is there. The driver, `ts/server/drivers/pg/rules.ts`, lists the
 guard with the column its rule reads, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 membership-task`) holds its `WHEN` equal to the rule compiled, and
@@ -63,6 +63,23 @@ by which a person's page jumps in its Related to the tasks they do, the
 tasks collection filtered to them; and to a task's Details, the assignee
 and the form that gives it to someone.
 
+## Code
+
+Membership-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a task's assignee, its action and its rules; `./models` |
+| `server/ports/` | interfaces | `Assignments`, what its handler needs of storage |
+| `server/handlers/` | handlers | `assign`, handed its port |
+| `server/drivers/pg/` | drivers | the `Assignments` port over `membership_task.assignment`, its reads of each task's assignee, and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice on tasks, its write bound to the pg driver, and its analytical contract; `./api` |
+| `client/api/views/` | app | what it adds to tasks; `./app` |
+
+Its SQL stays in `sql/`.
+
 ## Lanterne
 
 Each task goes to a member of the circle that runs its project, Julien's
@@ -70,4 +87,4 @@ to the October close and the overdue Mauve invoice.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

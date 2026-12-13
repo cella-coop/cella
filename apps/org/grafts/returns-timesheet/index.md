@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -36,8 +36,8 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
 Its condition is no rule ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): it
 reads several records, the parts by hours against the division by the
-minutes approved. So `ts/src/models/rules.ts` declares none, the driver,
-`ts/src/drivers/rules.ts`, lists the guard `sqlOnly`, with why, and
+minutes approved. So `ts/shared/models/rules.ts` declares none, the driver,
+`ts/server/drivers/pg/rules.ts`, lists the guard `sqlOnly`, with why, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 returns-timesheet`) holds that every guard the graft registers is
 listed.
@@ -60,6 +60,23 @@ Adds to a distribution's parts panel, on its overview, until it is
 approved, how its portion by time worked would divide, member by member,
 each as its reader may read it, and to its By basis tab the same against
 its portion.
+
+## Code
+
+Returns-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules, none |
+| `server/drivers/pg/` | drivers | its read of how a distribution's work share divides by time, and its guard listed `sqlOnly` |
+| `server/api/` | api | its slice on distributions; `./api` |
+| `client/components/` | components | `Time`, the parts by time |
+| `client/api/views/` | app | what it adds to a distribution's page; `./app` |
+
+Its parts are made by its trigger, so it holds no port and no handler.
+Its SQL stays in `sql/`.
 
 ## Lanterne
 

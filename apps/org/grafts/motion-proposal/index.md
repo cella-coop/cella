@@ -208,7 +208,7 @@ proposals are decided by it.
 
 ## Schema
 
-`motion_proposal` (`sql/`):
+`motion_proposal` (`server/drivers/pg/`):
 
 - `motion_proposal.consideration`: a proposal a choice weighs among the
   others, the motion and the proposal by their ids, the revision
@@ -247,7 +247,7 @@ which runs as its owner too, so every reader of a choice reads the
 method its guards count it by. Each other reads as its reader, so a reader who may not read a
 proposal of another circle sees the motion weigh it by its id alone.
 
-It registers with the motion feat (`sql/001-motion-proposal.sql`): the
+It registers with the motion feat (`server/drivers/pg/001-motion-proposal.sql`): the
 `proposal` kind a motion carries, `Adopt a proposal`, its argument a
 revision the New form picks from those this graft adds to the motions'
 `about` (`proposals`); `proposal:proposal:adopt` in `motion.cites`, with
@@ -323,7 +323,7 @@ graft's slice's `public`, each request fingerprinted in
   may be withdrawn once that motion closes.
 
 Each guard's conditions are motion-proposal's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 motion is there and open, a choice where a ballot is cast on it; the
 consideration, ballot or copied choices are as the payload names them;
@@ -337,9 +337,9 @@ motion's actions, its considerations, `weigh_flaw`, the options a choice
 weighs, the roll, a ballot's marks compared as `jsonb` and
 `ballot_flaw`. `asks`, `chooses`, `withdraws`, `stands` and `spends` are
 `sqlOnly` whole, each over several records, the first two on every
-command that puts a motion. The driver, `ts/server/drivers/pg/rules.ts`, lists
+command that puts a motion. The driver, `server/drivers/pg/rules.ts`, lists
 each guard the graft registers, its four with the columns their rules
-read, and `ts/_tests/conformance.test.ts` (`cella test conformance
+read, and `_tests/conformance.test.ts` (`cella test conformance
 motion-proposal`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -350,7 +350,7 @@ On `motion:motion:close`, in the close's transaction: where the motion
 passed, the proposal its `proposal` action names is adopted at the
 revision it names by the proposal feat's `adopt`, an effect citing the
 close and the motion, its actor whoever closed it, judged by its guards
-(`ts/server/handlers/consider.ts`). Where a passing choice closes, the proposal
+(`server/handlers/consider.ts`). Where a passing choice closes, the proposal
 its count chose is adopted the same way, where it carries against
 keeping things as they are; a tie, or keeping things as they are
 chosen, makes no write. A motion that did not pass makes no write: the
@@ -358,23 +358,23 @@ proposals it weighed stay open, not adopted.
 
 On `motion-proposal:ballot:cast`, in the cast's transaction: the
 member's stance, For or Against, as the ballot gives it, by the motion
-feat's `vote` (`ts/server/handlers/ballot.ts`). On `motion:policy:adopt`: a rule
+feat's `vote` (`server/handlers/ballot.ts`). On `motion:policy:adopt`: a rule
 marking a `choice_…` value is copied into the choices
-(`ts/server/handlers/choices.ts`).
+(`server/handlers/choices.ts`).
 
 ## Folds
 
-A consideration folds by `sql/001-motion-proposal.sql`, inserting the
-row its entry names on its day; a ballot by `sql/002-ballot.sql`, its
+A consideration folds by `server/drivers/pg/001-motion-proposal.sql`, inserting the
+row its entry names on its day; a ballot by `server/drivers/pg/002-ballot.sql`, its
 marks as the entry gives them, from the vault on a secret choice; the
-choices by `sql/004-choices.sql`. What a motion adopts is its action,
+choices by `server/drivers/pg/004-choices.sql`. What a motion adopts is its action,
 which the motion feat's fold writes, and the adoption is the proposal
 feat's write, which its own fold applies.
 
 ## Code
 
 Motion-proposal is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -382,7 +382,7 @@ and no `src/`.
 | `shared/models/` | models | a ballot, a consideration, its labels and its rules |
 | `server/ports/` | interfaces | `Weighing`, what its writes and reactions need of storage |
 | `server/handlers/` | handlers | `cast`, `choose` and `consider`, and the reactions `stanced`, `adopted` and `carried`, each handed the port |
-| `server/drivers/pg/` | drivers | the `Weighing` port (`weighing.ts`); its reads of choices and considerations; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Weighing` port (`weighing.ts`); its reads of choices and considerations; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes and reactions bound to the pg driver (`writes.ts`); `./api` |
 | `client/hooks/` | hooks | the ballot's state, `BallotState` and `useBallot` |
 | `client/components/` | components | `Ballot`, `Compare`, `Motions` and `Weighed` |
@@ -392,7 +392,8 @@ Its handlers reach the database only through the `Weighing` port,
 opened on the write's transaction or, for a reaction's read deciding
 what to write, on the connection it is handed
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

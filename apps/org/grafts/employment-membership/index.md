@@ -19,7 +19,7 @@ the employer neither.
 
 ## Schema
 
-`employment_membership` (`sql/`):
+`employment_membership` (`server/drivers/pg/`):
 
 - `employment_membership.candidacy`: a worker, the probation's first and last
   day, both included, the shares they pledge, and the day it was opened;
@@ -62,12 +62,12 @@ their own candidacy by `opens`.
   day before, pledging shares.
 
 Each guard's conditions are employment-membership's rules, declared
-once as data in `ts/shared/models/rules.ts` ([guards from
+once as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order each guard tries them; a candidacy's span and shares compare
-field by field, as the rules do. The driver, `ts/server/drivers/pg/rules.ts`,
+field by field, as the rules do. The driver, `server/drivers/pg/rules.ts`,
 lists both guards with the columns their rules read, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 employment-membership`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -75,7 +75,7 @@ states.
 ## Folds
 
 `employment-membership:candidacy:open` (`employment_membership.fold_open`,
-`sql/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the
+`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the
 candidacy as its entry carries it, opened on the entry's day.
 
 ## Handlers
@@ -90,7 +90,7 @@ candidacy as its entry carries it, opened on the entry's day.
 
 ## Tests
 
-`ts/_tests/candidacy.test.ts` (`cella test slice employment-membership`): each
+`_tests/candidacy.test.ts` (`cella test slice employment-membership`): each
 person's stage, one candidacy to a worker, and an application refused
 before a year's employment or once the contract has ended. `opens`
 reads the actor, which only a write has, so the people scenario proves
@@ -107,7 +107,7 @@ applied. The application itself is offered by membership-motion.
 ## Code
 
 Employment-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -115,12 +115,13 @@ layer, and no `src/`.
 | `shared/models/` | models | the candidacy and each person's path, its action and its rules; `./models` |
 | `server/ports/` | interfaces | `Candidacies`, what its handler needs of storage |
 | `server/handlers/` | handlers | `open` and its reaction `opened`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Candidacies` port over `employment_membership.candidacy`, its reads of each person's stage and path, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Candidacies` port over `employment_membership.candidacy`, its reads of each person's stage and path, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on core's people, its write and reaction bound to the pg driver; `./api` |
 | `client/components/` | components | `Path`, a person's path to membership |
 | `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

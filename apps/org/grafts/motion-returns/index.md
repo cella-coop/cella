@@ -10,7 +10,7 @@ Declared by `returns`.
 
 ## Schema
 
-`motion_returns` (`sql/`):
+`motion_returns` (`server/drivers/pg/`):
 
 - `motion_returns.approval`: each distribution and the motions
   moving to approve it, a view of the actions of the `distribution` kind.
@@ -55,21 +55,21 @@ assembly's, unless the write that makes it names another.
   distribution and the credits of shares that follow an approval.
 
 Each guard's conditions are motion-returns' rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order: the cited motion is there, and the rule the
 terms copy is one its policy action adopted. Which of the motion's
 actions moves to approve a distribution, and what a proposal asks of the
 returns terms and the drafts, read several records, so that rule and
 `asks` and `asks_to_approve` whole are `sqlOnly`. The driver,
-`ts/server/drivers/pg/rules.ts`, lists each guard motion-returns registers,
-and `ts/_tests/conformance.test.ts` (`cella test conformance
+`server/drivers/pg/rules.ts`, lists each guard motion-returns registers,
+and `_tests/conformance.test.ts` (`cella test conformance
 motion-returns`) holds each guard's `WHEN`s equal to its rules compiled,
 and refusing and allowing as `decide` does over generated states.
 
 ## Folds
 
-A proposal folds by `sql/005-folds.sql`
+A proposal folds by `server/drivers/pg/005-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1. What a motion asks to approve
 is its action, which the motion feat's fold writes and `approval` reads,
 so this fold writes nothing: it checks each action to approve a
@@ -82,15 +82,15 @@ refuses otherwise, saying what it found.
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
 are named for the returns feat is copied into terms by the returns
 feat's `adopt`, an effect citing the adoption, its actor whoever signed it,
-and citing the motion (`ts/server/handlers/terms.ts`). Any other policy is copied
+and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made.
 
 ## Tests
 
-`ts/_tests/terms.test.ts` (`cella test slice motion-returns`): a
+`_tests/terms.test.ts` (`cella test slice motion-returns`): a
 proposal adopts a work share rule only as sound terms from the first of
 a year, replacing the latest, and ends none; copying terms cites the
-motion that adopted the rule, never another. `ts/_tests/approval.test.ts`:
+motion that adopted the rule, never another. `_tests/approval.test.ts`:
 approving cites the motion that moved to approve the distribution, never
 another; a draft moved again is approved by either
 motion moving to, and a proposal moving to approve no draft is refused;
@@ -100,7 +100,7 @@ follow an approval are judged by the motion it cites.
 ## Code
 
 Motion-returns is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -108,7 +108,7 @@ and no `src/`.
 | `shared/models/` | models | an approval, an adoption, and its rules |
 | `server/ports/` | interfaces | `Terms`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
-| `server/drivers/pg/` | drivers | the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals, drafts and adoptions; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals, drafts and adoptions; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Approve` |
 | `client/api/views/` | app | its extension of the distributions, bases and motions collections, which the shell mounts; `./app` |
@@ -116,7 +116,8 @@ and no `src/`.
 Its reaction reaches the database only through the `Terms` port, opened
 on the connection it is handed
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

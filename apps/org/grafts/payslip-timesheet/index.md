@@ -10,7 +10,7 @@ in every circle. Declared by `payslip`.
 
 ## Schema
 
-`payslip_timesheet` (`sql/`): `minutes(member, month)`, the minutes a
+`payslip_timesheet` (`server/drivers/pg/`): `minutes(member, month)`, the minutes a
 member logged in a month, summed across circles.
 
 ## Guards
@@ -26,18 +26,18 @@ the time a run reads never changes after.
 
 Its guard reads every payslip of the month against its member's months
 and their minutes, several records, so it is `sqlOnly`, as
-payslip-timesheet's driver, `ts/server/drivers/pg/rules.ts`, lists it
+payslip-timesheet's driver, `server/drivers/pg/rules.ts`, lists it
 ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), and
-no rule in `ts/shared/models/rules.ts` judges its command;
-`ts/_tests/conformance.test.ts` (`cella test conformance
+no rule in `shared/models/rules.ts` judges its command;
+`_tests/conformance.test.ts` (`cella test conformance
 payslip-timesheet`) holds that it lists every guard the graft
 registers.
 
 ## Folds
 
 A run's preparation folds by `payslip_timesheet.fold_generate`
-(`sql/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
+(`server/drivers/pg/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
 payslip feat's fold has prepared it: the minutes each payslip was
 worked, as the commitments its entry keeps, since a folded scope's time
 entries hold none of the minutes they commit to.
@@ -50,7 +50,7 @@ feat's `timing` sets, in one write.
 
 ## Tests
 
-`ts/_tests/timed.test.ts` (`cella test slice payslip-timesheet`): a run
+`_tests/timed.test.ts` (`cella test slice payslip-timesheet`): a run
 waits for every month, open or submitted, a member's month in a second
 circle among them, and takes each payslip's minutes, summed over both
 circles, once all are approved.
@@ -62,7 +62,7 @@ Replaces the payslip feat's generate with this one.
 ## Code
 
 Payslip-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -70,7 +70,8 @@ layer, and no `src/`.
 | `shared/models/` | models | its rules, none; `./models` |
 | `server/ports/` | interfaces | `Hours`, what its handler needs of storage |
 | `server/handlers/` | handlers | `generate`, handed its port |
-| `server/drivers/pg/` | drivers | the `Hours` port over each payslip's approved minutes, and its guard listed `sqlOnly` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Hours` port over each payslip's approved minutes, and its guard listed `sqlOnly` |
 | `server/api/` | api | its slice on payslips, its write bound to the pg driver; `./api` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.

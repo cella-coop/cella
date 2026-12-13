@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -20,7 +20,7 @@ as a query, which the web shell serves as a report of that one view
 through the port, for its reader
 ([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
 
-Its package, `ts/`, is laid out as every feat's is ([laid
+Its package sits at its own folder, beside this doc, and is laid out as every feat's is ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): the port's
 types and its check in `shared/models/`, its `.`; the reader's query in
 its pg driver, `server/drivers/pg/`; and the shell's implementation
@@ -183,7 +183,7 @@ alone. `fromEnv()` reads the shell as `cella` hands it to a server:
 
 ## The head
 
-The port's own SQL (`sql/`) makes the schema `analytics` and publishes in
+The port's own SQL (`server/drivers/pg/`) makes the schema `analytics` and publishes in
 it the one view no slice can, `analytics.head`: the log's head, its
 entry's number and its hash in hex, which a run reads first and is
 stamped with. It is the analytics role's only reach into the notary: the

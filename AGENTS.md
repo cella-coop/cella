@@ -75,7 +75,13 @@ Only a slice's own commands write its data, each through the notary.**
   node's `core/` holds its `feats/`, `grafts/`, `libs/`, `notary/`,
   `registry/` and `shells/`, and a package anywhere else under it is
   refused, naming it and saying to move it into `core/libs/`.
-- *proposed*: a leaf feat's folders are its layers.
+- *enforced* (`feat-check`, `sql-check`): **a slice's folders are its
+  layers.** Every feat, graft, core feat and core graft holds its package
+  at its own folder, its code in `shared/`, `server/` and `client/`, and
+  its SQL in its pg driver, `server/drivers/pg/`; a package left at a
+  feat's `core/ts/` or a slice's `ts/` is refused, naming the folder it
+  belongs at, and so is a slice's SQL anywhere but its pg driver
+  ([laid out](_corpus/doc/architecture.md#laid-out)).
 - *enforced* (`cella check pruned`): no core package depends on a
   non-core slice, checked by building, migrating and signing in with
   every optional slice pruned.
@@ -120,9 +126,9 @@ Every write is a command; only migrations and erasure bypass the
 notary.**
 
 - *enforced* (`sql-check`): **Each feat and each graft owns a Postgres
-  schema**, its SQL in a `sql/` directory beside its core package, or a
-  laid-out slice's in its pg driver, `server/drivers/pg/`, as expense's
-  is. It creates, alters, indexes, drops and grants only in its own.
+  schema**, its SQL in its pg driver, `server/drivers/pg/`, beside the
+  TypeScript that queries it. It creates, alters, indexes, drops and
+  grants only in its own.
 - *enforced* (`writes`, `sql-check`): **Writes stay home.** A feat's
   rows change only through its own code. A graft writes only its own
   schema: it changes a feat by calling that feat's published write from
@@ -371,9 +377,11 @@ its public models and its api.**
   query, which the analytics shell reads and the web shell serves through
   the port ([analytical
   contracts](_corpus/doc/architecture.md#analytical-contracts)).
+- *enforced* (`feat-check`, `sql-check`): a slice's folders are its
+  layers, its SQL following them, in its pg driver
+  ([laid out](_corpus/doc/architecture.md#laid-out)).
 - *proposed*: a slice declares sockets in its bindings, which a graft
-  or another module fills with a plug from its own app; a slice's
-  folders are its layers, its SQL following them.
+  or another module fills with a plug from its own app.
 - *enforced* (`feat-check`'s edges): the brand, the diagrams and the
   site sit outside the tree: the brand depends on no package of the
   repository, the diagrams on the brand alone, the site on the brand

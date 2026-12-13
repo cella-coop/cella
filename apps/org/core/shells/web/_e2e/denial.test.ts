@@ -31,19 +31,20 @@ import * as walk from './walk.ts'
 
 const root = join(import.meta.dirname, '../../../..')
 
-// Every slice that makes SQL, by its schema, with its SQL's directory: a
-// feat's `core/sql/`, or a laid-out one's pg driver, `server/drivers/pg/`,
-// and a graft's `sql/`, at every node of the tree, and a core graft's,
-// `core/grafts/<graft>/sql/`.
+// Every slice that makes SQL, by its schema, with its SQL's directory, its
+// pg driver, `server/drivers/pg/`, where it holds a `.sql` file: a feat's
+// and a graft's, at every node of the tree, and a core graft's,
+// `core/grafts/<graft>/server/drivers/pg/`.
 function slices(): Map<string, { name: string; sql: string }> {
   const out = new Map<string, { name: string; sql: string }>()
   const node = (dir: string) => {
-    for (const [kind, sql] of [['feats', 'core/sql'], ['feats', 'server/drivers/pg'], ['grafts', 'sql'], ['core/grafts', 'sql']]) {
+    for (const kind of ['feats', 'grafts', 'core/grafts']) {
       const under = join(dir, kind)
       if (!existsSync(under)) continue
       for (const name of readdirSync(under).sort()) {
-        if (existsSync(join(under, name, sql))) out.set(name.replaceAll('-', '_'), { name, sql: join(under, name, sql) })
-        if (kind === 'feats' && sql === 'core/sql') node(join(under, name))
+        const sql = join(under, name, 'server/drivers/pg')
+        if (existsSync(sql) && readdirSync(sql).some((f) => f.endsWith('.sql'))) out.set(name.replaceAll('-', '_'), { name, sql })
+        if (kind === 'feats') node(join(under, name))
       }
     }
   }

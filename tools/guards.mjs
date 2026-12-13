@@ -12,24 +12,22 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { besideSql, inFolder, sqlOf } from './slices.mjs'
+import { besideSql, PG, sqlOf } from './slices.mjs'
 
 // The slices whose guards are still hand-written SQL alone, by name, as
 // `cella test slice` names them. Each leaves as its guards become rules.
 export const pending = new Set([
 ])
 
-// A slice by its SQL, `<slice>/server/drivers/pg` for a laid-out slice,
-// `<slice>/core/sql` for a feat, `<slice>/sql` for a graft or a core feat:
-// its name, whether it registers a guard, itself or through motion's
-// register of what a motion asks, and whether its package, at its folder
-// or beside its SQL, holds a conformance test.
+// A slice by its SQL, its pg driver, `<slice>/server/drivers/pg`: its
+// name, whether it registers a guard, itself or through motion's register
+// of what a motion asks, and whether its package, at its folder, holds a
+// conformance test.
 export function slice(repo, sqlDir) {
   const dir = besideSql(sqlDir)
-  const home = sqlDir.endsWith('/core/sql') ? dirname(dirname(sqlDir)) : dir === join(dirname(sqlDir), 'ts') ? dirname(sqlDir) : dir
   const files = readdirSync(join(repo, sqlDir)).filter((f) => f.endsWith('.sql')).sort()
   const text = files.map((f) => readFileSync(join(repo, sqlDir, f), 'utf8')).join('\n')
-  return { name: basename(home), dir, guarded: /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/.test(text), conformance: existsSync(join(repo, dir, '_tests', 'conformance.test.ts')) }
+  return { name: basename(dir), dir, guarded: /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/.test(text), conformance: existsSync(join(repo, dir, '_tests', 'conformance.test.ts')) }
 }
 
 // Every slice's SQL directory under `root`, as the repository holds it.
@@ -43,8 +41,8 @@ export function sqlDirs(repo, root = 'apps/org') {
       const at = join(d, e.name)
       if (e.name === 'sql') {
         out.push(at)
-      } else if (e.name === 'server' && inFolder(d, repo)) {
-        out.push(...[sqlOf(d, repo)].filter(Boolean))
+      } else if (e.name === 'server' && sqlOf(d, repo)) {
+        out.push(join(d, PG))
       } else {
         find(at)
       }

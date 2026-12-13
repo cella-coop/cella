@@ -20,7 +20,7 @@ function tree(withBody = false, kind = 'notes') {
     mkdirSync(dirname(join(repo, p)), { recursive: true })
     writeFileSync(join(repo, p), text)
   }
-  const dir = 'apps/org/feats/note/core/ts'
+  const dir = 'apps/org/feats/note'
   at(
     `${dir}/src/api/index.ts`,
     `export const slice = {\n  name: 'note',\n  collections: {\n    ${kind}: {\n      item,\n${withBody ? '      body: bodyMount,\n' : ''}      actions: {},\n    },\n  },\n}\n`,
@@ -81,7 +81,7 @@ test('any other kind of document, motion or returns is refused as any feat\'s is
 test('a feat with no app/index.ts (a core collection, membership and employment, which only extend one) is skipped', () => {
   const repo = mkdtempSync(join(tmpdir(), 'embodied-'))
   try {
-    assert.deepEqual(embodied(repo, [{ name: 'circle', dir: 'apps/org/core/feats/circle/ts' }]), [])
+    assert.deepEqual(embodied(repo, [{ name: 'circle', dir: 'apps/org/core/feats/circle' }]), [])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

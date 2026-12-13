@@ -1,0 +1,48 @@
+import type { Columns, Guard } from '@cella/org-db'
+import type { Enrolling, Forgetting, Profiling, Revoking } from '../../../shared/models/rules.ts'
+
+// Where each field a rule reads sits in person's guards (`server/drivers/pg/`): the
+// payload as `p`, the person as `x`, the device as `d`, and the notary's
+// actor, device and verdict date. The actor is never null while the
+// notary runs a guard, and a column never null once its record is there,
+// which a rule before it holds, compares with `=`. The device that signed
+// a write is null for an effect, and a first device names none that
+// enrolled it.
+
+const profiled: Columns<Profiling> = {
+  person: { sql: 'x.address', notNull: true },
+  actor: { sql: 'cella.actor()', notNull: true },
+}
+
+const forgot: Columns<Forgetting> = {
+  subject: { sql: 'p.subject' },
+  actor: { sql: 'cella.actor()', notNull: true },
+}
+
+const enrolled: Columns<Enrolling> = {
+  address: { sql: 'p.address' },
+  key: { sql: 'd.key' },
+  holder: { sql: 'd.address', notNull: true },
+  enrolled: { sql: 'd.enrolled', notNull: true },
+  enrolledBy: { sql: 'd.enrolled_by' },
+  actor: { sql: 'cella.actor()', notNull: true },
+  device: { sql: 'cella.device()' },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+}
+
+const revoked: Columns<Revoking> = {
+  key: { sql: 'd.key' },
+  holder: { sql: 'd.address', notNull: true },
+  revoked: { sql: 'd.revoked' },
+  actor: { sql: 'cella.actor()', notNull: true },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+}
+
+// Every guard person registers, each from rules. Its keyring,
+// `person.verifies`, is no guard: the notary calls it for every write.
+export const guards = [
+  { fn: 'person.own_profile', on: ['person:person:profile'], columns: profiled } satisfies Guard<Profiling>,
+  { fn: 'person.forgets', on: ['person:person:forget'], columns: forgot } satisfies Guard<Forgetting>,
+  { fn: 'person.enrols', on: ['person:device:enrol'], columns: enrolled } satisfies Guard<Enrolling>,
+  { fn: 'person.revokes', on: ['person:device:revoke'], columns: revoked } satisfies Guard<Revoking>,
+]

@@ -29,7 +29,7 @@ event is `carried`.
 
 ## Schema
 
-`payslip_transaction` (`sql/`): `posting`, the entry, the run's month and
+`payslip_transaction` (`server/drivers/pg/`): `posting`, the entry, the run's month and
 the event; `lines(month, event)`; `payment_lines`, the register of what
 the grafts above add to a run's payment, filled by
 `register_payment_lines(lines, keeps, owner)`, this graft's published
@@ -53,21 +53,21 @@ assembly's, unless the write that makes it names another.
   exactly its own.
 
 Each guard's conditions are payslip-transaction's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
 the run is there, its event posted an entry, dated on its day. Whether
 the entry's lines are the event's reads the run's payslips and the
 entry's lines, several records, and is `sqlOnly`: its `WHEN` asks
 `payslip_transaction.unposted`, which tries the same three first. The
-driver, `ts/server/drivers/pg/rules.ts`, lists both guards with the columns
-their rules read, and `ts/_tests/conformance.test.ts` (`cella test
+driver, `server/drivers/pg/rules.ts`, lists both guards with the columns
+their rules read, and `_tests/conformance.test.ts` (`cella test
 conformance payslip-transaction`) holds each guard's `WHEN`s equal to
 its rules compiled, and refusing and allowing as `decide` does over
 generated states.
 
 ## Folds
 
-A run's approval and its payment fold by `sql/003-folds.sql`
+A run's approval and its payment fold by `server/drivers/pg/003-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), once the payslip feat's fold has
 moved the run: the entry each posted, as its payload keeps it, linked as
 the event it is. What a graft above kept of a payment's lines its own
@@ -97,7 +97,7 @@ them by name, and no graft above puts a trigger on `posting`.
 ## Code
 
 Payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -105,13 +105,14 @@ and no `src/`.
 | `shared/models/` | models | an entry a run posted, and its rules |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `approve` and `pay`, handed the port |
-| `server/drivers/pg/` | drivers | the `Books` port, an event's lines, those the grafts above added, the posting that links its entry and what they keep of it; its reads of a run's postings; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines, those the grafts above added, the posting that links its entry and what they keep of it; its reads of a run's postings; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/api/views/` | app | its extension of the payslips collection, which the shell mounts; `./app` |
 
 `approve` and `pay` reach the database only through the `Books` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -127,4 +128,4 @@ the 105,60 € reimbursement of `ex-0005` on 15 October.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `payslip_transaction.postings` to the analytics shell: which entry posted which month's payroll, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip_transaction.postings` to the analytics shell: which entry posted which month's payroll, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

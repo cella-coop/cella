@@ -38,12 +38,14 @@ CREATE VIEW claim.kinds AS SELECT c.kind, sum(c.amount)::bigint AS amount FROM c
 }
 
 // Every view a contract makes, declared by its slice as a published query
-// in its server slice, as `ts/src/api/contract.ts` declares it; `as`
+// in its server layer, as `server/api/contract.ts` declares it, a core
+// library's in its `src/api/`; `as`
 // writes the declaration otherwise, as `{ view, by, … }` or none.
 function declare(dir, contract, as = (v) => `  ${v.split('.')[1]}: { view: '${v}', published: true, by: [], columns: [], order: [] },`) {
   const views = [...contract.matchAll(/CREATE (?:OR REPLACE )?VIEW ([a-z_]+\.[a-z_]+)/g)].map((m) => m[1])
-  mkdirSync(join(dir, '..', 'ts/src/api'), { recursive: true })
-  writeFileSync(join(dir, '..', 'ts/src/api/contract.ts'), `export const contract = {\n${views.map(as).join('\n')}\n}\n`)
+  const api = dir.endsWith('server/drivers/pg') ? join(dir, '../../api') : join(dir, '..', 'src/api')
+  mkdirSync(api, { recursive: true })
+  writeFileSync(join(api, 'contract.ts'), `export const contract = {\n${views.map(as).join('\n')}\n}\n`)
 }
 
 // A view's audience, as its contract comments it.
@@ -53,7 +55,7 @@ async function check(contracts, extra = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-contract-'))
   try {
     for (const feat of ['person', 'ledger', 'claim']) {
-      const dir = join(repo, 'apps/org/feats', feat, 'core/sql')
+      const dir = join(repo, 'apps/org/feats', feat, 'server/drivers/pg')
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
       writeFileSync(join(dir, '001.sql'), extra[feat] ?? migrations[feat])
@@ -64,7 +66,7 @@ async function check(contracts, extra = {}) {
     }
     // Core's libraries, `vat`, sit in core/; its feats in core/feats/.
     for (const [lib, sql] of Object.entries(extra.core ?? {})) {
-      const dir = join(repo, 'apps/org/core', lib === 'vat' ? lib : join('feats', lib), 'sql')
+      const dir = join(repo, 'apps/org/core', lib === 'vat' ? join(lib, 'sql') : join('feats', lib, 'server/drivers/pg'))
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, '001.sql'), sql.migration)
       writeFileSync(join(dir, 'analytics.sql'), sql.contract)

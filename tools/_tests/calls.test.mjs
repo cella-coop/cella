@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fn, unatomic, unplural } from '../calls.mjs'
 
-const file = 'apps/org/feats/invoice/core/ts/shared/models/actions.ts'
+const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
 test('a command is called by its verb, and by its verb and entity where the entity is another', () => {
   assert.equal(fn('expense:expense:capture'), 'capture')

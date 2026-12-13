@@ -12,7 +12,7 @@ and the link changes nothing printed on it.
 
 ## Schema
 
-`contact_invoice` (`sql/`):
+`contact_invoice` (`server/drivers/pg/`):
 
 - `contact_invoice.billing`: an invoice and the contact it bills, by id, with
   no foreign key into either feat. A trigger refuses an invoice or a contact
@@ -45,7 +45,7 @@ assembly's, unless the write that makes it names another.
 
 ## Folds
 
-A link folds by `sql/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A link folds by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the invoice linked to the contact its entry names, or moved to it.
 
 ## Invariants
@@ -65,7 +65,7 @@ feat checks it.
 ## Code
 
 Contact-invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -73,13 +73,14 @@ and no `src/`.
 | `shared/models/` | models | its actions, whom an invoice bills and the invoices a contact is billed by |
 | `server/ports/` | interfaces | `Billings`, what its handler needs of storage |
 | `server/handlers/` | handlers | `link`, handed the port |
-| `server/drivers/pg/` | drivers | the `Billings` port, the link and the invoice's circle; and its reads of whom an invoice bills and what a contact is billed |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Billings` port, the link and the invoice's circle; and its reads of whom an invoice bills and what a contact is billed |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/api/views/` | app | its extension of the invoices and contacts collections, which the shell mounts; `./app` |
 
 `link` reaches the database only through the `Billings` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -95,4 +96,4 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -9,7 +9,7 @@ is not invalid; it still says what it bills in its label. Declared by
 
 ## Schema
 
-`invoice_project` (`sql/`):
+`invoice_project` (`server/drivers/pg/`):
 
 - `invoice_project.charge`: an invoice and its project, by id, with no
   foreign key into either feat. A trigger refuses an invoice or a project
@@ -38,7 +38,7 @@ the power in `cella.power`, and the membership feat checks it.
 
 ## Folds
 
-A link folds by `sql/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A link folds by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the invoice charged to the project its entry names, or moved to it.
 
 ## Invariants
@@ -51,7 +51,7 @@ is not checked in SQL; the fixture check holds Lanterne to it.
 ## Code
 
 Invoice-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -59,14 +59,15 @@ and no `src/`.
 | `shared/models/` | models | its actions, which project an invoice bills and a project's invoices |
 | `server/ports/` | interfaces | `Charges`, what its handler needs of storage |
 | `server/handlers/` | handlers | `link`, handed the port |
-| `server/drivers/pg/` | drivers | the `Charges` port, the link and the invoice's circle; and its reads of which project an invoice bills and a project's invoices |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Charges` port, the link and the invoice's circle; and its reads of which project an invoice bills and a project's invoices |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Invoices` and `Project` |
 | `client/api/views/` | app | its extension of the invoices and projects collections, which the shell mounts; `./app` |
 
 `link` reaches the database only through the `Charges` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -84,4 +85,4 @@ Solidaire's voided invoice and its reissue at the solidarity rate.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` is scoped by `circle`, the circle that owns each row, and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` is scoped by `circle`, the circle that owns each row, and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -17,7 +17,7 @@ draws nothing and serves no read.
 
 ## Schema
 
-`employment_timesheet` (`sql/`):
+`employment_timesheet` (`server/drivers/pg/`):
 
 - `employment_timesheet.whose`, a guard on `timesheet:entry:log`: a
   worker's entry falls on a day of their employment, never before their
@@ -28,19 +28,19 @@ The graft has no action of its own, no table and no view: logging,
 correcting, submitting and approving are the timesheet feat's.
 
 The guard's condition is employment-timesheet's rule, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 day falls between the worker's start and their last day, if any, read
 from the worker's one row; where no worker is named there is no start,
 the rule is unknown and refuses nothing. The driver,
-`ts/server/drivers/pg/rules.ts`, lists the guard with the columns its rule
-reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
+`server/drivers/pg/rules.ts`, lists the guard with the columns its rule
+reads, and `_tests/conformance.test.ts` (`cella test conformance
 employment-timesheet`) holds its `WHEN` equal to the rule compiled, and
 refusing and allowing as `decide` does over generated states.
 
 ## Tests
 
-`ts/_tests/works.test.ts` (`cella test slice employment-timesheet`): a
+`_tests/works.test.ts` (`cella test slice employment-timesheet`): a
 worker's entries within their employment, one of no worker's left to the
 members, and the guard on the feat's log. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
@@ -48,15 +48,16 @@ members, and the guard on the feat's log. Whose the actor is, the
 ## Code
 
 Employment-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | its rules; `./models` |
-| `server/drivers/pg/` | drivers | its rules compiled to its guard's SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its rules compiled to its guard's SQL |
 
-It holds no slice, port or handler. Its SQL stays in `sql/`.
+It holds no slice, port or handler. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

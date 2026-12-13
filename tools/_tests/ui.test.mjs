@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { figures, inlineCreates, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap } from '../ui-check.mjs'
 
-const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Lines.svelte'
+const block = 'apps/org/feats/invoice/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
 // kit's components, so a bare <p> would trip that check for every
 // test below that does not care what the markup is.
@@ -27,28 +27,28 @@ test('a block that styles itself is refused; the UI core may', () => {
 
 test('state outside a hook\'s state class is refused', () => {
   assert.match(problems(block, component('  let open = $state(false)'), false)[0], /holds \$state; state lives in a hook/)
-  assert.match(problems('apps/org/feats/invoice/core/ts/src/app/state.svelte.ts', 'export class S {\n  x = $state(0)\n}\n', false)[0], /holds \$state/)
-  assert.deepEqual(problems('apps/org/feats/invoice/core/ts/src/hooks/IssueState.svelte.ts', 'export class IssueState {\n  lines = $state.raw([])\n}\n', false), [])
+  assert.match(problems('apps/org/feats/invoice/src/app/state.svelte.ts', 'export class S {\n  x = $state(0)\n}\n', false)[0], /holds \$state/)
+  assert.deepEqual(problems('apps/org/feats/invoice/src/hooks/IssueState.svelte.ts', 'export class IssueState {\n  lines = $state.raw([])\n}\n', false), [])
 })
 
 test('module-level mutable state in client code is refused', () => {
-  assert.match(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', 'let shared = null\nexport function useIssue() {}\n', false)[0], /module-level mutable state/)
+  assert.match(problems('apps/org/feats/invoice/src/hooks/useIssue.ts', 'let shared = null\nexport function useIssue() {}\n', false)[0], /module-level mutable state/)
   assert.match(problems(block, `<script module lang="ts">\n  let count = 0\n</script>\n${component('')}`, false)[0], /module-level mutable state/)
-  assert.deepEqual(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', 'const [get, set, has] = createContext()\nexport function useIssue() {\n  let x = 1\n}\n', false), [])
+  assert.deepEqual(problems('apps/org/feats/invoice/src/hooks/useIssue.ts', 'const [get, set, has] = createContext()\nexport function useIssue() {\n  let x = 1\n}\n', false), [])
 })
 
 test('a const holding an empty, mutable container is refused too, wherever it sits and however deep it is indented', () => {
   for (const text of ['const seen = new Map()\n', 'const seen = new Set()\n', 'const cache: Record<string, string> = {}\n', 'const queued: string[] = []\n']) {
-    assert.match(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', text, false)[0], /module-level mutable state/)
+    assert.match(problems('apps/org/feats/invoice/src/hooks/useIssue.ts', text, false)[0], /module-level mutable state/)
   }
   assert.match(problems(block, `<script module lang="ts">\n      const seen = new Map()\n</script>\n${component('')}`, false)[0], /module-level mutable state/, 'however many spaces it is indented past the module block')
   // A static table, never mutated, and a container built inside a
   // function are no module-level state.
-  assert.deepEqual(problems('apps/org/feats/invoice/core/ts/src/hooks/useIssue.ts', 'const KINDS = { a: 1, b: 2 }\nexport function useIssue() {\n  const seen = new Map()\n  return seen\n}\n', false), [])
+  assert.deepEqual(problems('apps/org/feats/invoice/src/hooks/useIssue.ts', 'const KINDS = { a: 1, b: 2 }\nexport function useIssue() {\n  const seen = new Map()\n  return seen\n}\n', false), [])
 })
 
 test('a slice\'s own models, and the shell\'s lib past its server, are read for module-level mutable state too; the shell\'s server keeps a pool or a cache on purpose', () => {
-  assert.match(problems('apps/org/feats/invoice/core/ts/src/models/invoice.ts', 'let seen = null\n', false)[0], /module-level mutable state/)
+  assert.match(problems('apps/org/feats/invoice/src/models/invoice.ts', 'let seen = null\n', false)[0], /module-level mutable state/)
   assert.match(problems('apps/org/core/shells/web/src/lib/writes.ts', 'const seen = new Map()\n', false)[0], /module-level mutable state/)
   assert.deepEqual(problems('apps/org/core/shells/web/src/lib/server/db.ts', 'const pool = new Map()\n', false), [])
 })
@@ -60,10 +60,10 @@ test('a client layer importing a server layer, a plugin\'s server barrel among t
   assert.match(problems('apps/org/plugins/task-event/ts/src/bindings/plugs.ts', "import { owner } from '@cella/plugin/task-event/server'\n", false)[0], /a server layer, from a client layer/)
   // A laid-out client reaches its own api, its plugs and views, never
   // its server's.
-  const laid = 'apps/org/feats/invoice/core/ts/client/components/Lines.svelte'
+  const laid = 'apps/org/feats/invoice/client/components/Lines.svelte'
   assert.deepEqual(problems(laid, component("  import { plugs } from '../api/plugs/index.ts'"), false), [])
   assert.match(problems(laid, component("  import { x } from '../../server/api/index.ts'"), false)[0], /a server layer, from a client layer/)
-  const server = 'apps/org/feats/invoice/core/ts/src/api/slice.ts'
+  const server = 'apps/org/feats/invoice/src/api/slice.ts'
   assert.deepEqual(problems(server, `import { action } from '@cella/org-db'\nimport { issue } from '../handlers/index.ts'\n`, false), [])
 })
 
@@ -273,9 +273,9 @@ test("a slice draws only the kit's components: a raw element and a class= are re
     "apps/org/core/libs/body/ts/src/components/Block.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
     "apps/org/core/libs/body/ts/src/components/Block.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
-  assert.deepEqual(problems('apps/org/feats/motion/core/ts/src/components/Card.svelte', component('', '<div class="card" />'), false), [
-    "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
-    "apps/org/feats/motion/core/ts/src/components/Card.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
+  assert.deepEqual(problems('apps/org/feats/motion/src/components/Card.svelte', component('', '<div class="card" />'), false), [
+    "apps/org/feats/motion/src/components/Card.svelte:5: draws <div>, a raw element; a slice draws only the kit's components, composed from @cella/org-ui",
+    "apps/org/feats/motion/src/components/Card.svelte:5: draws a class=; a slice styles nothing, only the kit's own components do",
   ])
   // a select, a datalist and a slot are the native-component, the
   // datalist and the legacy-form checks' to name; this one never
@@ -420,13 +420,13 @@ test('phosphor-svelte and Intl are the kit\'s; an import or a use outside it is 
 
 test('a create form drawn inline on a page is refused by name; New opens it in the Dialog', () => {
   const app = {
-    path: 'apps/org/feats/task/core/ts/src/app/index.ts',
+    path: 'apps/org/feats/task/src/app/index.ts',
     text: "import Body from './blocks/Body.svelte'\nimport Create from './blocks/Create.svelte'\nexport const app = { collections: { tasks: { view: { create: Create }, page: { blocks: [Body] } } } }\n",
   }
-  const create = { path: 'apps/org/feats/task/core/ts/src/app/blocks/Create.svelte', text: component('', '<Form action="create" submit="Create task" />') }
-  const inline = { path: 'apps/org/feats/task/core/ts/src/app/blocks/Body.svelte', text: component("  import Create from './Create.svelte'", '<Create rows={[]} about={null} />') }
+  const create = { path: 'apps/org/feats/task/src/app/blocks/Create.svelte', text: component('', '<Form action="create" submit="Create task" />') }
+  const inline = { path: 'apps/org/feats/task/src/app/blocks/Body.svelte', text: component("  import Create from './Create.svelte'", '<Create rows={[]} about={null} />') }
   assert.deepEqual(inlineCreates([app, create, inline]), [
-    'apps/org/feats/task/core/ts/src/app/blocks/Body.svelte: draws Create.svelte, the create form apps/org/feats/task/core/ts/src/app/index.ts declares, inline; a create form opens only in the Dialog behind New',
+    'apps/org/feats/task/src/app/blocks/Body.svelte: draws Create.svelte, the create form apps/org/feats/task/src/app/index.ts declares, inline; a create form opens only in the Dialog behind New',
   ])
   assert.deepEqual(inlineCreates([app, create]), [], 'a create form only its app declares passes')
 
@@ -440,10 +440,10 @@ test('a create form drawn inline on a page is refused by name; New opens it in t
 })
 
 test('a Form with a Save submit drawn on a page is refused by name; a modal may end in Save', () => {
-  const page = { path: 'apps/org/feats/report/core/ts/src/app/blocks/Save.svelte', text: component('', '<Form action="save" submit="Save report">\n  <Field label="Title" name="title" />\n</Form>') }
+  const page = { path: 'apps/org/feats/report/src/app/blocks/Save.svelte', text: component('', '<Form action="save" submit="Save report">\n  <Field label="Title" name="title" />\n</Form>') }
   assert.deepEqual(pageSaves([page]), [`${page.path}: draws a Form submitting "Save report" on a page; a page holds no Save button, only a modal confirms`])
 
-  const dialog = { path: 'apps/org/feats/document/core/ts/src/app/blocks/Save.svelte', text: component('', '<Dialog title="New version">\n  <Form action="version" submit="Save version" />\n</Dialog>') }
+  const dialog = { path: 'apps/org/feats/document/src/app/blocks/Save.svelte', text: component('', '<Dialog title="New version">\n  <Form action="version" submit="Save version" />\n</Dialog>') }
   assert.deepEqual(pageSaves([dialog]), [], "the shared Dialog's own Form may end in Save")
 
   const propose = { path: 'apps/org/core/libs/ui/ts/src/components/Settings.svelte', text: component('', '<ProposeInstead>\n  <Form action="propose" submit="Save settings" />\n</ProposeInstead>') }
@@ -451,7 +451,7 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
 
   // A create form a collection declares is exempt throughout its file:
   // inlineCreates already refuses it drawn anywhere but in New's Dialog.
-  const app = { path: 'apps/org/feats/report/core/ts/src/app/index.ts', text: "import Save from './blocks/Save.svelte'\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
+  const app = { path: 'apps/org/feats/report/src/app/index.ts', text: "import Save from './blocks/Save.svelte'\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
   assert.deepEqual(pageSaves([app, page]), [], "a declared create form's own confirming button may be named Save")
   const fetched = { ...app, text: "const Save = lazy(() => import('./blocks/Save.svelte'))\nexport const app = { collections: { reports: { view: { create: Save } } } }\n" }
   assert.deepEqual(pageSaves([fetched, page]), [], 'one it fetches through lazy is declared as one it imports')
@@ -460,7 +460,7 @@ test('a Form with a Save submit drawn on a page is refused by name; a modal may 
   assert.deepEqual(pageSaves([folder, folded]), [], 'a slice whose folders are its layers declares one in its client/api/views/')
 
   // A submit not starting with Save passes.
-  const other = { path: 'apps/org/feats/project/core/ts/src/app/blocks/Budget.svelte', text: component('', '<Form action="budget" submit="Set budget" inline />') }
+  const other = { path: 'apps/org/feats/project/src/app/blocks/Budget.svelte', text: component('', '<Form action="budget" submit="Set budget" inline />') }
   assert.deepEqual(pageSaves([other]), [])
 })
 
@@ -483,7 +483,7 @@ test('a curated record icon overlapping a feature\'s or a collection\'s icon is 
 // and every block on it but the body is a panel, a Panel.
 const owner = (page, blocks = {}) => [
   {
-    path: 'apps/org/feats/invoice/core/ts/src/app/index.ts',
+    path: 'apps/org/feats/invoice/src/app/index.ts',
     text: `import type { App } from '@cella/org-ui'
 import Body from './blocks/Body.svelte'
 import Lines from './blocks/Lines.svelte'
@@ -499,19 +499,19 @@ export const app: App = {
 }
 `,
   },
-  { path: 'apps/org/feats/invoice/core/ts/src/app/blocks/Body.svelte', text: component('', '<div data-body></div>\n<Editor />') },
-  { path: 'apps/org/feats/invoice/core/ts/src/app/blocks/Lines.svelte', text: blocks.lines ?? component('', '<Panel title="Lines">\n  <Table />\n</Panel>') },
-  { path: 'apps/org/feats/invoice/core/ts/src/app/blocks/Postings.svelte', text: component('', '<Section title="Postings">\n  <Table />\n</Section>') },
+  { path: 'apps/org/feats/invoice/src/app/blocks/Body.svelte', text: component('', '<div data-body></div>\n<Editor />') },
+  { path: 'apps/org/feats/invoice/src/app/blocks/Lines.svelte', text: blocks.lines ?? component('', '<Panel title="Lines">\n  <Table />\n</Panel>') },
+  { path: 'apps/org/feats/invoice/src/app/blocks/Postings.svelte', text: component('', '<Section title="Postings">\n  <Table />\n</Section>') },
 ]
 const extension = (blocks, text) => [
   {
-    path: 'apps/org/grafts/invoice-project/ts/src/app/index.ts',
+    path: 'apps/org/grafts/invoice-project/src/app/index.ts',
     text: `import type { App } from '@cella/org-ui'
 import Project from './blocks/Project.svelte'
 export const app: App = { name: 'invoice-project', extends: { invoices: { page: { blocks: ${blocks} } } } }
 `,
   },
-  { path: 'apps/org/grafts/invoice-project/ts/src/app/blocks/Project.svelte', text },
+  { path: 'apps/org/grafts/invoice-project/src/app/blocks/Project.svelte', text },
 ]
 const tabs = "tabs: [{ id: 'overview', label: 'Overview' }, { id: 'postings', label: 'Postings' }]"
 
@@ -546,21 +546,21 @@ test('the retired Inlay, a quiet Note for an empty state and a Sheet of totals a
 })
 
 test("a sum or a count among a slice's properties is refused; its figures hold it", () => {
-  const app = 'apps/org/feats/project/core/ts/src/app/index.ts'
+  const app = 'apps/org/feats/project/src/app/index.ts'
   const page = (body) => `export const app = { collections: { projects: { page: { ${body} } } } }\n`
   assert.match(figures(app, page("properties: (p) => [{ label: 'Budget', value: p.budget, kind: 'money' }],"))[0], /lists a sum or a count among its properties/)
   assert.match(figures(app, page("properties: (t) => (t ? [{ label: 'Hours', value: t.hours, kind: 'number' }] : []),"))[0], /declare it in figures/)
   assert.match(figures(app, page("properties: (p) => [{ label: 'Milestones', value: p.done, group: 'Figures' }],"))[0], /lists a sum or a count/)
   assert.deepEqual(figures(app, page("properties: (p) => [{ label: 'Due', value: p.due, kind: 'date' }],\n        figures: (p) => [{ label: 'Budget', value: p.budget, kind: 'money' }],")), [])
-  assert.deepEqual(figures('apps/org/feats/project/core/ts/src/app/blocks/Budget.svelte', "properties: (p) => [{ kind: 'money' }]"), [], 'only an app module declares properties')
+  assert.deepEqual(figures('apps/org/feats/project/src/app/blocks/Budget.svelte', "properties: (p) => [{ kind: 'money' }]"), [], 'only an app module declares properties')
   assert.match(figures(app, page("properties: p => [{ label: 'Budget', value: p.budget, kind: 'money' }],"))[0], /lists a sum or a count among its properties/, 'an unparenthesised param is still caught')
 })
 
 test("an embed plug on a page an app extends is refused; a feat offers one on its own page", () => {
-  const graft = 'apps/org/grafts/document-motion/ts/src/app/index.ts'
+  const graft = 'apps/org/grafts/document-motion/src/app/index.ts'
   assert.match(plugs(graft, "export const app = { name: 'document-motion', extends: { documents: { page: { embed: { label: 'Motion', block: Card } } } } }\n")[0], /offers an embed plug on a page it extends/)
-  assert.deepEqual(plugs('apps/org/feats/motion/core/ts/src/app/index.ts', "export const app = { collections: { motions: { page: { embed: { label: 'Motion', block: Card } } } }, extends: { meetings: { page: { blocks: [Tabled] } } } }\n"), [])
-  assert.deepEqual(plugs("apps/org/feats/motion/core/ts/src/app/blocks/Card.svelte", "extends: { embed: 1 }"), [], "only an app module declares plugs")
+  assert.deepEqual(plugs('apps/org/feats/motion/src/app/index.ts', "export const app = { collections: { motions: { page: { embed: { label: 'Motion', block: Card } } } }, extends: { meetings: { page: { blocks: [Tabled] } } } }\n"), [])
+  assert.deepEqual(plugs("apps/org/feats/motion/src/app/blocks/Card.svelte", "extends: { embed: 1 }"), [], "only an app module declares plugs")
 })
 
 test('a panels page opens on its panels, its body a Notes panel, and each block on its overview is a Panel', () => {
@@ -578,7 +578,7 @@ test('a panels page opens on its panels, its body a Notes panel, and each block 
 test('a panels page without a panel is refused, and so is a body page without a body', () => {
   const none = layouts(owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, layout: 'panels', body: Body, blocks: [{ tab: 'postings', block: Postings }] }`))
   assert.deepEqual(none, [
-    "apps/org/feats/invoice/core/ts/src/app/index.ts: invoice's invoices page opens on its panels and has none, so its overview opens on its notes alone; give it a panel summarising the record, or lay it out as 'body' if it is a record of words",
+    "apps/org/feats/invoice/src/app/index.ts: invoice's invoices page opens on its panels and has none, so its overview opens on its notes alone; give it a panel summarising the record, or lay it out as 'body' if it is a record of words",
   ])
   const filled = layouts([...owner(`{ eyebrow: 'Invoice', title: (i) => i.label, ${tabs}, body: Body }`), ...extension('[Project]', component('', '<Panel title="Project" />'))])
   assert.deepEqual(filled, [], "an extension's panel is the page's panel too")
@@ -618,7 +618,7 @@ test('a write that blocks the UI is refused: a form or page held by its waiting 
 })
 
 test("a slice's request outside the kit's write path is refused; the kit and core's libraries may make one", () => {
-  const hook = 'apps/org/feats/invoice/core/ts/src/hooks/IssueState.svelte.ts'
+  const hook = 'apps/org/feats/invoice/src/hooks/IssueState.svelte.ts'
   for (const call of ["await fetch('/invoice/issue', { method: 'POST' })", 'navigator.sendBeacon(url, body)', 'new XMLHttpRequest()']) {
     const found = problems(hook, `export class IssueState {\n  issue = async () => {\n    ${call}\n  }\n}\n`, false)
     assert.equal(found.length, 1, found.join('\n'))
@@ -630,8 +630,8 @@ test("a slice's request outside the kit's write path is refused; the kit and cor
 })
 
 test('an amount shown with no currency named is refused; one naming its record\'s, its document\'s or the base passes; the UI core is exempt', () => {
-  const block = 'apps/org/feats/invoice/core/ts/src/app/blocks/Payments.svelte'
-  const app = 'apps/org/grafts/contact-invoice/ts/src/app/index.ts'
+  const block = 'apps/org/feats/invoice/src/app/blocks/Payments.svelte'
+  const app = 'apps/org/grafts/contact-invoice/src/app/index.ts'
   const refused = [
     [app, "columns: [{ key: 'owed', label: 'Owes', kind: 'money', value: (r) => r.owed }]"],
     [app, "figures: (b) => [{ label: 'Owes', value: b.owed, kind: 'money' as const }]"],

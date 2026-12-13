@@ -13,7 +13,7 @@ approval to its mandate's budget ([circles](#circles)). Declared by
 
 ## Schema
 
-`expense_membership` (`sql/`): `claim`, each expense with its claimant's
+`expense_membership` (`server/drivers/pg/`): `claim`, each expense with its claimant's
 and decider's names, read from core's person. The graft writes nothing of the expense feat's. It reads as its reader, so it shows the claims on the expenses its reader reads.
 
 ## Circles
@@ -43,10 +43,10 @@ expenses the member decided, so it lives here.
 verdict date (`circle_person.holds`), and every expense they approved over
 each one's period, authority and several records, and is no `SELECT
 CASE`, so its conditions are no rule's: its driver,
-`ts/server/drivers/pg/rules.ts`, lists it `sqlOnly` with why, and its rules,
-`ts/shared/models/rules.ts`, are none ([guards from
+`server/drivers/pg/rules.ts`, lists it `sqlOnly` with why, and its rules,
+`shared/models/rules.ts`, are none ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 expense-membership`) holds every guard it registers listed.
 
 A budget is spent per holder of the mandate: each lead has their own
@@ -69,7 +69,7 @@ Camille approves it within her 2 000 € limit as manager.
 
 ## Tests
 
-`ts/_tests/claim.test.ts` (`cella test slice expense-membership`): a
+`_tests/claim.test.ts` (`cella test slice expense-membership`): a
 claim is named for its claimant, an invited worker's as a member's, and
 for who decided it; no guard of this graft's is on the capture, and no
 trigger on the expenses; a budget sums only the approvals in the base,
@@ -81,17 +81,17 @@ it.
 ## Code
 
 Expense-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | who claimed an expense and who decided it, and its rules, none |
-| `server/drivers/pg/` | drivers | its reads of an expense's member and decider and of the expenses waiting on a member; and its guard, listed `sqlOnly` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its reads of an expense's member and decider and of the expenses waiting on a member; and its guard, listed `sqlOnly` |
 | `server/api/` | api | its slice; `./api` |
 | `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
 
-It has no handler, and so no port; its guard is in `sql/`.
+It has no handler, and so no port; its guard is in `server/drivers/pg/`.
 
 ## Shell
 

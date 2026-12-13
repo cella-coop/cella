@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -15,7 +15,7 @@ and writes the other, through the circles' writes.
 
 ## Schema
 
-`circle_policy` (`sql/`) holds no table, only what reads both:
+`circle_policy` (`server/drivers/pg/`) holds no table, only what reads both:
 
 - `001-circle-policy.sql`: a policy's values as the register types them,
   a mandate's or a right's cap with the currency it is written in
@@ -76,7 +76,7 @@ and returns the same.
   and every mandate it revoked, the one ended or replaced first, which
   the motion feat submits.
 
-Its package, `ts/` (`@cella/org-graft-circle-policy`), is laid out as
+Its package, `@cella/org-graft-circle-policy`, sits at its own folder, beside this doc, and is laid out as
 every feat's is ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): its
 handlers reach the database only through its `Mandates` port,

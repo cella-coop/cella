@@ -55,7 +55,7 @@ test('too few rows, and a relation no row has, fail', () => {
 test('a collection a slice mounts that the check lists nothing of fails, and only top-level keys are collections', () => {
   const at = mkdtempSync(join(tmpdir(), 'cella-rich-'))
   try {
-    const api = join(at, 'apps/org/feats/widget/core/ts/src/api')
+    const api = join(at, 'apps/org/feats/widget/server/api')
     mkdirSync(api, { recursive: true })
     writeFileSync(
       join(api, 'index.ts'),
@@ -63,7 +63,7 @@ test('a collection a slice mounts that the check lists nothing of fails, and onl
     )
     assert.deepEqual([...mounted(at).keys()], ['widgets'])
     const out = failures(lanterne(), at)
-    assert.ok(out.includes('collection widgets (apps/org/feats/widget/core/ts/src/api/index.ts): the fixture check reads none of its rows; say in tools/fixture/rich.mjs what of a fixture it lists'))
+    assert.ok(out.includes('collection widgets (apps/org/feats/widget/server/api/index.ts): the fixture check reads none of its rows; say in tools/fixture/rich.mjs what of a fixture it lists'))
     assert.ok(out.includes('collection tasks: tools/fixture/rich.mjs lists it, and no slice mounts it'))
   } finally {
     rmSync(at, { recursive: true, force: true })

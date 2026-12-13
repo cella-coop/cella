@@ -17,7 +17,7 @@ import pg from 'pg'
 const repo = fileURLToPath(new URL('../..', import.meta.url))
 const DB = 'cella_tools'
 const tree = mkdtempSync(join(tmpdir(), 'cella-migrate-'))
-const sql = join(tree, 'apps/org/feats/ledger/core/sql')
+const sql = join(tree, 'apps/org/feats/ledger/server/drivers/pg')
 
 const write = (file, text) => {
   mkdirSync(dirname(file), { recursive: true })
@@ -115,8 +115,8 @@ test('the run that mends it applies the migration and publishes the views again'
   assert.deepEqual(await query('SELECT amount FROM ledger.total', 'cella_analytics'), [{ amount: '151' }])
 })
 
-test('a core feat publishes its contract from core/feats/<feat>/sql/, as the analytics port does the log\'s head', async () => {
-  const core = join(tree, 'apps/org/core/feats/pulse/sql')
+test('a core feat publishes its contract from its pg driver, core/feats/<feat>/server/drivers/pg/, as the analytics port does the log\'s head', async () => {
+  const core = join(tree, 'apps/org/core/feats/pulse/server/drivers/pg')
   write(join(core, '001-pulse.sql'), "CREATE SCHEMA pulse;\nCREATE TABLE pulse.beat (n int);\nINSERT INTO pulse.beat VALUES (7);\n")
   write(join(core, 'analytics.sql'), 'CREATE VIEW pulse.head AS SELECT max(b.n) AS n FROM pulse.beat b;\n')
   const run = migrate()
@@ -124,15 +124,19 @@ test('a core feat publishes its contract from core/feats/<feat>/sql/, as the ana
   assert.deepEqual(await query('SELECT n FROM pulse.head', 'cella_analytics'), [{ n: 7 }])
 })
 
-test('a laid-out feat migrates and publishes its contract from its pg driver, beside a feat still in core/sql/', async () => {
+test('a feat and a graft each migrate and publish their contract from their pg driver, after the feats before them', async () => {
   const feat = join(tree, 'apps/org/feats/tally')
   write(join(feat, 'feat.toml'), 'name = "tally"\n')
   write(join(feat, 'package.json'), '{}\n')
   write(join(feat, 'server/drivers/pg/001-tally.sql'), 'CREATE SCHEMA tally;\nCREATE TABLE tally.mark (n int);\nINSERT INTO tally.mark VALUES (4), (5);\n')
   write(join(feat, 'server/drivers/pg/analytics.sql'), 'CREATE VIEW tally.total AS SELECT sum(m.n)::int AS n FROM tally.mark m;\n')
+  const graft = join(tree, 'apps/org/grafts/ledger-tally/server/drivers/pg')
+  write(join(graft, '001-ledger-tally.sql'), 'CREATE SCHEMA ledger_tally;\nCREATE TABLE ledger_tally.pair AS SELECT (SELECT count(*) FROM ledger.line)::int + (SELECT count(*) FROM tally.mark)::int AS n;\n')
+  write(join(graft, 'analytics.sql'), 'CREATE VIEW ledger_tally.rows AS SELECT p.n FROM ledger_tally.pair p;\n')
   const run = migrate()
   assert.equal(run.status, 0, run.stderr)
-  assert.deepEqual(await query("SELECT id FROM migration.applied WHERE id LIKE 'org:tally/%'"), [{ id: 'org:tally/001-tally.sql' }])
+  assert.deepEqual(await query("SELECT id FROM migration.applied WHERE id LIKE 'org:tally/%' OR id LIKE 'org:ledger-tally/%' ORDER BY id"), [{ id: 'org:ledger-tally/001-ledger-tally.sql' }, { id: 'org:tally/001-tally.sql' }])
+  assert.deepEqual(await query('SELECT n FROM ledger_tally.rows', 'cella_analytics'), [{ n: 5 }])
   assert.deepEqual(await query('SELECT n FROM tally.total', 'cella_analytics'), [{ n: 9 }])
   assert.deepEqual(await query('SELECT amount FROM ledger.total', 'cella_analytics'), [{ amount: '151' }])
 })

@@ -14,7 +14,7 @@ The parent of the members' capital accounts is named by its account role,
 
 ## Schema
 
-`account_membership_returns` (`sql/`):
+`account_membership_returns` (`server/drivers/pg/`):
 
 - `split`: each worker's part of a year's work share split as the year's
   terms say: an associate employed in the coop (an active member on the verdict date, as `membership.active` says, whose
@@ -32,30 +32,31 @@ The app role and the guards role may select.
 
 ## Tests
 
-`ts/_tests/split.test.ts` (`cella test slice account-membership-returns`):
+`_tests/split.test.ts` (`cella test slice account-membership-returns`):
 an associate's part buys whole shares, blocked until the first of June
 five years after the year, and the rest is paid; one whose capital is
 frozen, or who is no member, is paid it all.
 
 ## Reads
 
-`split` reads as its reader, each worker's row as their part does (`sql/002-reads.sql`).
+`split` reads as its reader, each worker's row as their part does (`server/drivers/pg/002-reads.sql`).
 
 ## Code
 
 Account-membership-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | a worker named on a statement's split, and the statutes' clause on shares |
-| `server/drivers/pg/` | drivers | its reads of a statement's split and of the statutes |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its reads of a statement's split and of the statutes |
 | `server/api/` | api | its slice; `./api` |
 | `client/components/` | components | `Shares` |
 | `client/api/views/` | app | its extension of the statements and people collections, which the shell mounts; `./app` |
 
-It has no handler and no port. Its SQL stays in `sql/`.
+It has no handler and no port. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

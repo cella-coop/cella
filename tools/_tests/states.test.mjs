@@ -10,9 +10,9 @@ import { join } from 'node:path'
 import { agreeStates, lifecycles } from '../states.mjs'
 import { checkSql } from '../sql-check.mjs'
 
-const file = 'apps/org/feats/task/core/ts/src/models/status.ts'
+const file = 'apps/org/feats/task/src/models/status.ts'
 const declared = (states, column = 'task.status') => ({ name: 'status', schema: 'task', file, line: 7, column, states })
-const check = (values) => ({ key: 'task.task.status', values, path: 'apps/org/feats/task/core/sql/001-task.sql', line: 15 })
+const check = (values) => ({ key: 'task.task.status', values, path: 'apps/org/feats/task/server/drivers/pg/001-task.sql', line: 15 })
 const task = [
   { value: 'backlog', category: 'backlog' },
   { value: 'next', category: 'unstarted' },
@@ -25,7 +25,7 @@ test('a lifecycle listing what its CHECK lists agrees, in any order', () => {
 
 test('a state the CHECK refuses, or one it allows and the lifecycle leaves out, is refused by file and line', () => {
   const [extra] = agreeStates([declared([...task, { value: 'gone', category: 'cancelled' }])], [check(['backlog', 'next', 'done'])])
-  assert.equal(extra, `${file}:7: status declares gone, which the CHECK on task.task.status at apps/org/feats/task/core/sql/001-task.sql:15 refuses; add it there or drop it here`)
+  assert.equal(extra, `${file}:7: status declares gone, which the CHECK on task.task.status at apps/org/feats/task/server/drivers/pg/001-task.sql:15 refuses; add it there or drop it here`)
   const [missing] = agreeStates([declared(task.slice(1))], [check(['backlog', 'next', 'done'])])
   assert.match(missing, /status\.ts:7: status leaves out backlog, which the CHECK on task\.task\.status at .*001-task\.sql:15 allows/)
 })
@@ -47,11 +47,11 @@ test('a state declared twice, a category the kit does not know, or a column decl
 test("sql-check collects each CHECK listing a column's values, on the column or the table, with its line", async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-states-'))
   try {
-    mkdirSync(join(repo, 'apps/org/feats/task/core/sql'), { recursive: true })
+    mkdirSync(join(repo, 'apps/org/feats/task/server/drivers/pg'), { recursive: true })
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     writeFileSync(join(repo, 'apps/org/feats/task/feat.toml'), 'name = "task"\n')
     writeFileSync(
-      join(repo, 'apps/org/feats/task/core/sql/001.sql'),
+      join(repo, 'apps/org/feats/task/server/drivers/pg/001.sql'),
       [
         'CREATE SCHEMA task;',
         'CREATE TABLE task.task (',
@@ -80,7 +80,7 @@ test("sql-check collects each CHECK listing a column's values, on the column or 
 test("lifecycles reads every lifecycle a slice's models/status.ts exports, with its line", async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-states-'))
   try {
-    const dir = 'apps/org/feats/task/core/ts'
+    const dir = 'apps/org/feats/task'
     mkdirSync(join(repo, dir, 'src/models'), { recursive: true })
     writeFileSync(
       join(repo, dir, 'src/models/status.ts'),

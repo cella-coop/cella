@@ -18,12 +18,12 @@ const pruner = new URL('../prune.mjs', import.meta.url).pathname
 const READ = [
   'apps/org/feats/motion/feat.toml',
   'apps/org/feats/meeting/feat.toml',
-  'apps/org/grafts/meeting-motion/ts/package.json',
+  'apps/org/grafts/meeting-motion/package.json',
   'apps/org/core/shells/web/_e2e/motion.test.ts',
   'apps/org/core/shells/web/src/lib/feats/index.ts',
   'apps/org/core/shells/web/src/lib/server/feats/index.ts',
   'apps/org/core/shells/web/package.json',
-  'apps/org/core/feats/circle/ts/src/index.ts',
+  'apps/org/core/feats/circle/src/index.ts',
   'apps/org/core/registry/ts/src/motion-meeting/server.ts',
 ]
 
@@ -41,12 +41,12 @@ function pruned(files = {}, keep = null) {
     write(join(dir, 'package.json'), JSON.stringify({ name, dependencies: Object.fromEntries(deps.map((d) => [d, 'workspace:*'])) }))
   write('package.json', '{}')
   write('apps/org/feat.toml', 'name = "org"\n')
-  pkg('apps/org/core/feats/circle/ts', '@t/circle')
-  write('apps/org/core/feats/circle/ts/src/index.ts', 'export const circle = 1\n')
+  pkg('apps/org/core/feats/circle', '@t/circle')
+  write('apps/org/core/feats/circle/src/index.ts', 'export const circle = 1\n')
   write('apps/org/feats/motion/feat.toml', 'name = "motion"\ngrafts = []\n')
-  pkg('apps/org/feats/motion/core/ts', '@t/motion', ['@t/circle'])
-  write('apps/org/feats/motion/core/ts/src/index.ts', "import { circle } from '@t/circle'\nexport const motion = circle\n")
-  pkg('apps/org/grafts/meeting-motion/ts', '@t/graft-meeting-motion', ['@t/motion'])
+  pkg('apps/org/feats/motion', '@t/motion', ['@t/circle'])
+  write('apps/org/feats/motion/src/index.ts', "import { circle } from '@t/circle'\nexport const motion = circle\n")
+  pkg('apps/org/grafts/meeting-motion', '@t/graft-meeting-motion', ['@t/motion'])
   pkg('apps/org/core/shells/web', '@t/org', ['@t/circle', '@t/motion', '@t/graft-meeting-motion'])
   write('apps/org/core/shells/web/src/lib/slices.ts', "import { circle } from '@t/circle'\nimport { feats } from './feats/index.ts'\nexport const apps = [circle, ...feats]\n")
   write('apps/org/core/shells/web/src/lib/feats/index.ts', "import { motion } from '@t/motion'\nexport const feats = [motion]\n")
@@ -70,12 +70,12 @@ test('core and the shell stand without the slices above core, which the copy lea
   assert.equal(errors, '')
   assert.equal(code, 0)
   assert.equal(read('apps/org/feats/motion/feat.toml'), null)
-  assert.equal(read('apps/org/grafts/meeting-motion/ts/package.json'), null)
+  assert.equal(read('apps/org/grafts/meeting-motion/package.json'), null)
   assert.equal(read('apps/org/core/shells/web/_e2e/motion.test.ts'), null)
   assert.match(read('apps/org/core/shells/web/src/lib/feats/index.ts'), /export const feats: App\[\] = \[\]/)
   assert.match(read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\]/)
   assert.deepEqual(JSON.parse(read('apps/org/core/shells/web/package.json')).dependencies, { '@t/circle': 'workspace:*' })
-  assert.ok(read('apps/org/core/feats/circle/ts/src/index.ts'))
+  assert.ok(read('apps/org/core/feats/circle/src/index.ts'))
 })
 
 test('the plugin barrels, which re-export the feats their plugins tie, are left out with the plugins', () => {
@@ -89,9 +89,9 @@ test('the plugin barrels, which re-export the feats their plugins tie, are left 
 })
 
 test('a core package importing a feat fails the pruned build', () => {
-  const { code, errors } = pruned({ 'apps/org/core/feats/circle/ts/src/index.ts': "export { motion } from '@t/motion/api'\n" })
+  const { code, errors } = pruned({ 'apps/org/core/feats/circle/src/index.ts': "export { motion } from '@t/motion/api'\n" })
   assert.equal(code, 1)
-  assert.match(errors, /apps\/org\/core\/feats\/circle\/ts\/src\/index\.ts imports @t\/motion, a slice above core: @t\/circle must stand without it/)
+  assert.match(errors, /apps\/org\/core\/feats\/circle\/src\/index\.ts imports @t\/motion, a slice above core: @t\/circle must stand without it/)
 })
 
 test('the shell importing a feat outside its composition root fails the pruned build', () => {
@@ -106,19 +106,19 @@ test('one feat kept stands on core alone, every other feat and every graft left 
   assert.equal(code, 0)
   assert.ok(read('apps/org/feats/motion/feat.toml'))
   assert.equal(read('apps/org/feats/meeting/feat.toml'), null)
-  assert.equal(read('apps/org/grafts/meeting-motion/ts/package.json'), null)
+  assert.equal(read('apps/org/grafts/meeting-motion/package.json'), null)
   assert.match(read('apps/org/core/shells/web/src/lib/feats/index.ts'), /export const feats: App\[\] = \[\]/)
 })
 
 test('a feat kept alone that imports another feat or a graft fails', () => {
   const { code, errors } = pruned({
     'apps/org/feats/meeting/feat.toml': 'name = "meeting"\n',
-    'apps/org/feats/meeting/core/ts/package.json': JSON.stringify({ name: '@t/meeting' }),
-    'apps/org/feats/motion/core/ts/src/index.ts': "import { meeting } from '@t/meeting/api'\nimport { both } from '@t/graft-meeting-motion/api'\n",
+    'apps/org/feats/meeting/package.json': JSON.stringify({ name: '@t/meeting' }),
+    'apps/org/feats/motion/src/index.ts': "import { meeting } from '@t/meeting/api'\nimport { both } from '@t/graft-meeting-motion/api'\n",
   }, 'motion')
   assert.equal(code, 1)
-  assert.match(errors, /apps\/org\/feats\/motion\/core\/ts\/src\/index\.ts imports @t\/meeting, a slice above core: @t\/motion must stand without it/)
-  assert.match(errors, /apps\/org\/feats\/motion\/core\/ts\/src\/index\.ts imports @t\/graft-meeting-motion, a slice above core/)
+  assert.match(errors, /apps\/org\/feats\/motion\/src\/index\.ts imports @t\/meeting, a slice above core: @t\/motion must stand without it/)
+  assert.match(errors, /apps\/org\/feats\/motion\/src\/index\.ts imports @t\/graft-meeting-motion, a slice above core/)
 })
 
 test('keeping a feat the app lacks is refused', () => {

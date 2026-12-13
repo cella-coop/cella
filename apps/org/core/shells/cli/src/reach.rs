@@ -1266,19 +1266,19 @@ mod tests {
     #[test]
     fn a_file_touches_the_slice_whose_package_holds_it() {
         assert_eq!(
-            touched("apps/org/feats/contact/core/sql/contact.sql"),
+            touched("apps/org/feats/contact/server/drivers/pg/contact.sql"),
             slices(&["contact"])
         );
         assert_eq!(
-            touched("apps/org/grafts/contact-invoice/ts/src/api/x.ts"),
+            touched("apps/org/grafts/contact-invoice/server/api/x.ts"),
             slices(&["contact-invoice"])
         );
         assert_eq!(
-            touched("apps/org/feats/party/feats/membership/core/ts/x.ts"),
+            touched("apps/org/feats/party/feats/membership/shared/x.ts"),
             slices(&["membership"])
         );
         assert_eq!(
-            touched("apps/org/feats/party/grafts/a-b/sql/x.sql"),
+            touched("apps/org/feats/party/grafts/a-b/server/drivers/pg/x.sql"),
             slices(&["a-b"])
         );
         assert_eq!(
@@ -1294,8 +1294,8 @@ mod tests {
     #[test]
     fn a_file_outside_a_slice_touches_every_one_and_a_doc_none() {
         for f in [
-            "apps/org/core/feats/circle/sql/circle.sql",
-            "apps/org/core/grafts/circle-policy/sql/x.sql",
+            "apps/org/core/feats/circle/server/drivers/pg/circle.sql",
+            "apps/org/core/grafts/circle-policy/server/drivers/pg/x.sql",
             "apps/org/core/shells/web/src/lib/server/slices.ts",
             "apps/org/core/shells/web/_e2e/lanterne.ts",
             "apps/org/fixtures/lanterne/motion.toml",
@@ -1334,8 +1334,8 @@ mod tests {
     fn a_file_reaches_the_suites_that_read_it() {
         use Part::{Cli, Guards, Notary, Pruned, Tools};
         for f in [
-            "apps/org/feats/contact/core/sql/contact.sql",
-            "apps/org/grafts/contact-invoice/ts/src/api/x.ts",
+            "apps/org/feats/contact/server/drivers/pg/contact.sql",
+            "apps/org/grafts/contact-invoice/server/api/x.ts",
             "apps/org/feats/contact/_tests/contact.test.ts",
             "_corpus/doc/architecture.md",
             "apps/org/core/notary/index.md",
@@ -1366,7 +1366,7 @@ mod tests {
         );
         for f in [
             "apps/org/core/shells/cli/src/test.rs",
-            "apps/org/core/feats/circle/sql/circle.sql",
+            "apps/org/core/feats/circle/server/drivers/pg/circle.sql",
             "apps/org/core/shells/web/src/routes/+page.svelte",
             "apps/org/fixtures/lanterne/motion.toml",
             "tools/seed.mjs",
@@ -1381,7 +1381,9 @@ mod tests {
     #[test]
     fn a_diff_reaches_the_slice_tests_sharing_a_feat_with_it() {
         let t = tree();
-        let feat = select(&files(&["apps/org/feats/contact/core/sql/contact.sql"]));
+        let feat = select(&files(&[
+            "apps/org/feats/contact/server/drivers/pg/contact.sql",
+        ]));
         assert!(feat.parts.is_empty(), "{:?}", feat.parts);
         let ran: Vec<&str> = t
             .keys()
@@ -1400,7 +1402,7 @@ mod tests {
             [Part::Tools]
         );
         let core = select(&files(&[
-            "apps/org/feats/contact/core/sql/contact.sql",
+            "apps/org/feats/contact/server/drivers/pg/contact.sql",
             "apps/org/core/libs/db/ts/src/index.ts",
         ]));
         assert!(matches!(core.slices, Reach::All(_)));
@@ -1486,11 +1488,11 @@ mod tests {
     fn a_diff_reaches_a_scenario_whose_slices_share_a_feat_with_it() {
         let t = tree();
         let on = |files: &[String], reach: Reach| reaches(files, X, &suite(reach, &[]), &t);
-        let motion = files(&["apps/org/feats/motion/core/sql/motion.sql"]);
+        let motion = files(&["apps/org/feats/motion/server/drivers/pg/motion.sql"]);
         assert!(on(&motion, slices(&["motion"])).is_ok());
         assert!(on(&motion, slices(&["membership-motion"])).is_ok());
         assert!(on(&motion, slices(&["contact-invoice"])).is_err());
-        let graft = files(&["apps/org/grafts/membership-motion/sql/x.sql"]);
+        let graft = files(&["apps/org/grafts/membership-motion/server/drivers/pg/x.sql"]);
         assert!(on(&graft, slices(&["membership"])).is_ok());
         assert!(on(&graft, slices(&["contact"])).is_err());
         assert!(on(&motion, slices(&[])).is_err());
@@ -1500,7 +1502,7 @@ mod tests {
         let doc = files(&["_corpus/doc/architecture.md"]);
         assert!(on(&doc, slices(&["motion"])).is_err());
         assert!(on(&doc, Reach::All("all".into())).is_err());
-        let gone = files(&["apps/org/grafts/contact-motion/sql/x.sql"]);
+        let gone = files(&["apps/org/grafts/contact-motion/server/drivers/pg/x.sql"]);
         assert!(on(&gone, slices(&["contact"])).is_ok());
     }
 
@@ -1517,7 +1519,7 @@ mod tests {
         let all = suite(Reach::All("all".into()), &[]);
         assert!(reaches(&theirs, X, &all, &t).is_err());
         // Its file with a slice's: it runs, and the slice's other readers.
-        let both = files(&[X, "apps/org/feats/contact/core/sql/contact.sql"]);
+        let both = files(&[X, "apps/org/feats/contact/server/drivers/pg/contact.sql"]);
         assert!(reaches(&both, X, &s, &t).is_ok());
         assert!(reaches(&both, "apps/org/core/shells/web/_e2e/y.test.ts", &s, &t).is_ok());
     }
@@ -1622,7 +1624,7 @@ mod tests {
                 })
                 .collect()
         };
-        let contact = ran("apps/org/feats/contact/core/sql/contact.sql");
+        let contact = ran("apps/org/feats/contact/server/drivers/pg/contact.sql");
         assert!(contact.contains(&"contacts".to_owned()), "{contact:?}");
         assert!(!contact.contains(&"editor".to_owned()), "{contact:?}");
         assert!(contact.len() < names.len());
@@ -1682,7 +1684,7 @@ mod tests {
             assert!(matches!(at(n), Reach::Slices(_)), "{n}: {:?}", at(n));
             let me = format!("apps/org/core/shells/web/_e2e/{n}.test.ts");
             assert!(s[&me].walks.is_some(), "{n} walks");
-            let sql = ["apps/org/feats/contact/core/sql/contact.sql".to_owned()];
+            let sql = ["apps/org/feats/contact/server/drivers/pg/contact.sql".to_owned()];
             let walked = super::walk(&sql, &me, &s, &t, &sh).expect("a feat's diff narrows it");
             assert!(walked.slices.contains("contact"), "{n}: {walked:?}");
             assert!(!walked.slices.contains("motion"), "{n}: {walked:?}");
@@ -1698,7 +1700,7 @@ mod tests {
             );
         }
         let Some(walked) = super::walk(
-            &["apps/org/feats/contact/core/sql/contact.sql".to_owned()],
+            &["apps/org/feats/contact/server/drivers/pg/contact.sql".to_owned()],
             "apps/org/core/shells/web/_e2e/a11y.test.ts",
             &s,
             &t,

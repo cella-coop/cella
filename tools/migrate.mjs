@@ -1,8 +1,10 @@
 // migrate: applies each node's SQL down the feat tree — a node's core
-// (core/sql/, or a laid-out feat's server/drivers/pg/, the notary's, then its core feats' by name, core/feats/, which read no
+// (an app's core/sql/ or a feat's pg driver, server/drivers/pg/, the
+// notary's, then its core feats' by name, core/feats/, which read no
 // other and so take no order among themselves, then its core grafts',
 // lowest order first), then its feats, recursively, then its grafts,
-// lowest order first — each directory's NNN-*.sql files in order.
+// lowest order first — each slice's SQL in its pg driver, each
+// directory's NNN-*.sql files in order.
 // Applied files are recorded by their stable id (`migrations.mjs`)
 // with their hash in migration.applied. Until launch a migration is
 // rewritten in place and every database rebuilt, so a database that
@@ -18,7 +20,8 @@
 // core alone. A slice whose SQL reaches past what it may read fails to
 // migrate here.
 //
-// Then the analytical contracts: each slice's `sql/analytics.sql`, its
+// Then the analytical contracts: each slice's `analytics.sql` in its pg
+// driver, its
 // views, is no migration and is applied whole after them, in tree order,
 // whenever a migration ran or a contract changed. The views published
 // before are dropped first, so a migration never meets one, and each view
@@ -45,7 +48,7 @@
 
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, join, relative } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { edited, idOf } from './migrations.mjs'
@@ -58,14 +61,10 @@ const ROLE = 'cella_analytics'
 // The column types a contract shares: what any client reads, never the
 // notary's own types.
 const PLAIN = new Set(['bigint', 'integer', 'smallint', 'numeric', 'text', 'boolean', 'date', 'timestamp with time zone', 'jsonb', 'text[]'])
-// A contract's schema: its feat's name, its graft's with underscores, or
-// the analytics port's own, `analytics`; a laid-out feat's from its pg
-// driver, `<feat>/server/drivers/pg/`.
-const schemaOf = (file) => {
-  const parts = relative(repo, file).split('/')
-  const dir = parts.slice(-4, -1).join('/') === PG ? [...parts.slice(0, -4), 'sql', parts.at(-1)] : parts
-  return dir.at(-3) === 'core' ? dir.at(-4) : dir.at(-3).replaceAll('-', '_')
-}
+// A contract's schema, from the slice whose pg driver holds it: its
+// feat's name, its graft's with underscores, or the analytics port's own,
+// `analytics`.
+const schemaOf = (file) => basename(dirname(dirname(dirname(dirname(file))))).replaceAll('-', '_')
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
@@ -80,15 +79,15 @@ const byOrder = (grafts) => grafts.sort((a, b) => order(a) - order(b) || a.local
 // A core feat's SQL calls the notary's and reads no other core feat's, so
 // core's feats follow the notary by name, in no order of their own; core's
 // grafts, which join its feats, run after every one, lowest order first.
-// A laid-out feat's core is all of it, its SQL in its pg driver.
+// A feat's core is all of it, its SQL in its pg driver.
 const core = (node) => {
-  const feats = sorted(join(node, 'core', 'feats')).filter((f) => isDir(join(node, 'core', 'feats', f, 'sql')))
+  const feats = sorted(join(node, 'core', 'feats')).filter((f) => isDir(join(node, 'core', 'feats', f, PG)))
   return [
     join(node, 'core', 'sql'),
     join(node, PG),
     join(node, 'core', 'notary', 'sql'),
-    ...feats.map((f) => join(node, 'core', 'feats', f, 'sql')),
-    ...byOrder(sorted(join(node, 'core', 'grafts'))).map((g) => join(node, 'core', 'grafts', g, 'sql')),
+    ...feats.map((f) => join(node, 'core', 'feats', f, PG)),
+    ...byOrder(sorted(join(node, 'core', 'grafts'))).map((g) => join(node, 'core', 'grafts', g, PG)),
   ]
 }
 const feats = (node) => sorted(join(node, 'feats')).map((f) => join(node, 'feats', f)).filter(isNode)
@@ -97,7 +96,7 @@ const grafts = (node) => byOrder(sorted(join(node, 'grafts')))
 const tree = (node) => [
   ...core(node),
   ...feats(node).flatMap(tree),
-  ...grafts(node).map((g) => join(node, 'grafts', g, 'sql')),
+  ...grafts(node).map((g) => join(node, 'grafts', g, PG)),
 ]
 
 // Every node below a node, outermost first, and the nodes a node nests in
@@ -127,7 +126,7 @@ const part = (app, name) => {
   return [...new Set([
     ...core(app),
     ...joined.flatMap((f) => [...nest(app, f).flatMap(core), ...tree(f)]),
-    ...[...lower, name].map((g) => join(held(app).find((x) => x.g === g).node, 'grafts', g, 'sql')),
+    ...[...lower, name].map((g) => join(held(app).find((x) => x.g === g).node, 'grafts', g, PG)),
   ])]
 }
 
@@ -151,11 +150,10 @@ const files = dirs
   .filter(isDir)
   .flatMap((dir) => sorted(dir).filter((f) => /^\d{3}-.+\.sql$/.test(f)).map((f) => join(dir, f)))
 const hashOf = (sql) => createHash('sha256').update(sql).digest('hex')
-// A slice publishes one, in a feat's core/sql/ or pg driver or a graft's
-// sql/, and so do core's feats, in core/feats/<feat>/sql/: the analytics
-// port, for the log's head, and core's circles and people.
+// A slice publishes one, in its pg driver, and so do core's feats: the
+// analytics port, for the log's head, and core's circles and people.
 const contracts = dirs
-  .filter((dir) => /\/(feats\/[^/]+\/core|grafts\/[^/]+|apps\/[^/]+\/core\/feats\/[^/]+)\/sql$|\/feats\/[^/]+\/server\/drivers\/pg$/.test(dir) && existsSync(join(dir, CONTRACT)))
+  .filter((dir) => /\/(feats|grafts)\/[^/]+\/server\/drivers\/pg$/.test(dir) && existsSync(join(dir, CONTRACT)))
   .map((dir) => join(dir, CONTRACT))
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
@@ -302,7 +300,7 @@ if ((await db.query(`SELECT to_regclass('cella.jurisdiction_data') AS t`)).rows[
 if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
   const field = (toml, key) => toml.match(new RegExp(`^${key}\\s*=\\s*"?([^"\\n]*)"?\\s*$`, 'm'))?.[1]
   const catalogue = dirs
-    .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/core\/sql$/))
+    .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/server\/drivers\/pg$/))
     .filter((m) => m && existsSync(join(m[1], 'feat.toml')))
     .map((m) => {
       const toml = readFileSync(join(m[1], 'feat.toml'), 'utf8')

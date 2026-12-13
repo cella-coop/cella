@@ -16,9 +16,9 @@ import { whole } from '../powers.mjs'
 import { Refused, scaffold } from '../scaffold.mjs'
 
 const tool = join(dirname(fileURLToPath(import.meta.url)), '..', 'scaffold.mjs')
-const file = 'apps/org/feats/note/core/ts/src/models/actions.ts'
+const file = 'apps/org/feats/note/shared/models/actions.ts'
 const op = (o, power = 'discuss') => ({ op: o, power, amount: null, check: null, file })
-const col = (key, type) => ({ key, type, path: 'apps/org/feats/note/core/sql/001-note.sql' })
+const col = (key, type) => ({ key, type, path: 'apps/org/feats/note/server/drivers/pg/001-note.sql' })
 
 // What the SQL check reads of a feat that keeps a body and threads whole,
 // as the scaffold writes them, and its ops.
@@ -73,23 +73,23 @@ test("a body of text, as a motion's, and comments with no replies, as a document
   assert.deepEqual(whole(feats(false), [], other), [])
 })
 
-// A feat as the scaffold reads it, its record keyed by `id`: its package
-// still in `src/`, or `laid` out in `client/`, `server/` and `shared/`.
-function tree(id = 'text', laid = false) {
+// A feat as the scaffold reads it, its record keyed by `id`: its folders
+// its layers, `client/`, `server/` and `shared/`, its SQL in its pg driver.
+function tree(id = 'text') {
   const repo = mkdtempSync(join(tmpdir(), 'scaffold-'))
   const at = (p, text) => {
     mkdirSync(dirname(join(repo, p)), { recursive: true })
     writeFileSync(join(repo, p), text)
   }
-  const ts = 'apps/org/feats/note/core/ts'
-  const [models, api, app, drivers] = laid ? ['shared/models', 'server/api', 'client/api/views', '../drivers/pg'] : ['src/models', 'src/api', 'src/app', '../drivers']
+  const ts = 'apps/org/feats/note'
+  const [models, api, app, drivers] = ['shared/models', 'server/api', 'client/api/views', '../drivers/pg']
   at('apps/org/feat.toml', 'name = "org"\n')
   at('apps/org/feats/note/feat.toml', 'name = "note"\n')
   at(
-    'apps/org/feats/note/core/sql/001-note.sql',
+    'apps/org/feats/note/server/drivers/pg/001-note.sql',
     `CREATE SCHEMA note;\n\nCREATE TABLE note.note (\n  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,\n  id ${id} PRIMARY KEY,\n  title text NOT NULL\n);\n`,
   )
-  at('apps/org/feats/note/core/sql/002-reads.sql', `INSERT INTO cella.reading (what, key, power, owner) VALUES\n  ('note', NULL, 'edit-note', 'note');\n`)
+  at('apps/org/feats/note/server/drivers/pg/002-reads.sql', `INSERT INTO cella.reading (what, key, power, owner) VALUES\n  ('note', NULL, 'edit-note', 'note');\n`)
   at(`${ts}/package.json`, JSON.stringify({ name: '@cella/org-note', dependencies: { '@cella/org-db': 'workspace:*', svelte: '5.57.2' } }, null, 2) + '\n')
   at(`${ts}/${models}/actions.ts`, `import { confluent, type Actions } from '@cella/org-actions'\n\nexport const actions = {\n  'note:note:create': confluent({ power: 'edit-note' }),\n} satisfies Actions\n`)
   at(`${ts}/${models}/index.ts`, `export * from './actions.ts'\n`)
@@ -99,54 +99,22 @@ function tree(id = 'text', laid = false) {
   )
   at(
     `${ts}/${app}/index.ts`,
-    `import type { App } from '@cella/org-ui'\nimport Create from '${laid ? '../../components' : './blocks'}/Create.svelte'\n\nexport const app: App = {\n  name: 'note',\n  collections: {\n    notes: {\n      page: {\n        eyebrow: 'Note',\n        title: (n: { title: string }) => n.title,\n      },\n    },\n  },\n}\n`,
+    `import type { App } from '@cella/org-ui'\nimport Create from '../../components/Create.svelte'\n\nexport const app: App = {\n  name: 'note',\n  collections: {\n    notes: {\n      page: {\n        eyebrow: 'Note',\n        title: (n: { title: string }) => n.title,\n      },\n    },\n  },\n}\n`,
   )
-  return { repo, ts: join(repo, ts), sql: join(repo, 'apps/org/feats/note/core/sql') }
+  return { repo, ts: join(repo, ts), sql: join(repo, 'apps/org/feats/note/server/drivers/pg') }
 }
 
 const read = (p) => readFileSync(p, 'utf8')
 
-test('scaffold body writes a feat its body, named for it, into its own folder, and mounts it', () => {
+test('scaffold body writes a laid-out feat its body into its layers\' folders, its save behind a port, and mounts it', () => {
   const t = tree()
   try {
     const written = scaffold(t.repo, 'body', 'note')
-    assert.ok(written.includes('apps/org/feats/note/core/sql/003-body.sql'), 'a new migration after the last')
-    const sql = read(join(t.sql, '003-body.sql'))
-    assert.match(sql, /ALTER TABLE note\.note ADD COLUMN body bytea CHECK \(body IS NULL OR cella\.document_canonical\(body\) IS NOT NULL\);/)
-    assert.match(sql, /\('note:body:save', 'discuss', NULL, 'note'\)/)
-    assert.match(sql, /cella\.lets_fold\('note:body:save', 1, 'note\.fold_body_save\(jsonb\)', 'note'\)/)
-    assert.match(sql, /INSERT INTO cella\.guard \(op, fn, owner\) VALUES \('note:body:save', 'note\.contributed\(jsonb\)', 'note'\)/)
-    assert.match(sql, /INSERT INTO cella\.guard \(op, fn, owner\) VALUES \('note:body:save', 'note\.based\(jsonb\)', 'note'\)/)
-    assert.match(sql, /WHERE coalesce\(based\.payload ->> 'base', ''\) <> coalesce\(based\.payload ->> 'replaced', ''\);/)
-    assert.match(read(join(t.ts, 'src/handlers/body.ts')), /SELECT coalesce\(encode\(sha256\(body\), 'hex'\), ''\) AS replaced FROM note\.note WHERE id = \$1 FOR UPDATE/)
-    assert.match(read(join(t.ts, 'src/models/actions.ts')), /'note:body:save': confluent\(\{ power: 'discuss' \}\),\n\} satisfies Actions/)
-    const api = read(join(t.ts, 'src/api/index.ts'))
-    assert.match(api, /item: withBody\(item\),/)
-    assert.match(api, /body: bodyMount,\n\s+actions: \{\n\s+\.\.\.bodyActions,/)
-    const app = read(join(t.ts, 'src/app/index.ts'))
-    assert.match(app, /import \{ Body \} from '@cella\/org-body\/app'/)
-    assert.match(app, /page: \{\n\s+body: Body,/)
-    assert.equal(JSON.parse(read(join(t.ts, 'package.json'))).dependencies['@cella/org-body'], 'workspace:*')
-    for (const f of ['models/body.ts', 'handlers/body.ts', 'drivers/body.ts', 'api/body.ts']) {
-      assert.ok(existsSync(join(t.ts, 'src', f)), f)
-    }
-    for (const f of ['app/blocks/Body.svelte', 'hooks/useBody.ts', 'hooks/BodyState.svelte.ts']) {
-      assert.ok(!existsSync(join(t.ts, 'src', f)), `${f}: core body's own Body is mounted, not copied`)
-    }
-  } finally {
-    rmSync(t.repo, { recursive: true, force: true })
-  }
-})
-
-test('scaffold body writes a laid-out feat its body into its layers\' folders, its save behind a port, and mounts it', () => {
-  const t = tree('text', true)
-  try {
-    const written = scaffold(t.repo, 'body', 'note')
-    const pkg = 'apps/org/feats/note/core/ts'
+    const pkg = 'apps/org/feats/note'
     assert.deepEqual(
       written.filter((w) => w.startsWith(pkg)).map((w) => w.slice(pkg.length + 1)),
-      ['client/api/views/index.ts', 'package.json', 'server/api/body.ts', 'server/api/index.ts', 'server/drivers/pg/body.ts', 'server/handlers/body.ts', 'server/ports/body.ts', 'shared/models/actions.ts', 'shared/models/body.ts', 'shared/models/index.ts'],
-      'every file in its layer\'s folder, a driver in pg/, and none in src/',
+      ['client/api/views/index.ts', 'package.json', 'server/api/body.ts', 'server/api/index.ts', 'server/drivers/pg/003-body.sql', 'server/drivers/pg/body.ts', 'server/handlers/body.ts', 'server/ports/body.ts', 'shared/models/actions.ts', 'shared/models/body.ts', 'shared/models/index.ts'],
+      'every file in its layer\'s folder, a driver and its migration in pg/, and none in src/',
     )
     assert.ok(!existsSync(join(t.ts, 'src')), 'no src/ beside them')
     const handler = read(join(t.ts, 'server/handlers/body.ts'))
@@ -179,50 +147,23 @@ test('scaffold body writes a laid-out feat its body into its layers\' folders, i
 })
 
 test('scaffold comments refuses a laid-out feat, whose threads are written by hand behind its ports, and writes nothing', () => {
-  const t = tree('text', true)
+  const t = tree()
   try {
     const before = read(join(t.ts, 'server/api/index.ts'))
-    assert.throws(() => scaffold(t.repo, 'comments', 'note'), (e) => e instanceof Refused && /note\/core\/ts is laid out, and its handlers reach the database only through its ports/.test(e.message))
+    assert.throws(() => scaffold(t.repo, 'comments', 'note'), (e) => e instanceof Refused && /apps\/org\/feats\/note is laid out, and its handlers reach the database only through its ports/.test(e.message))
     assert.equal(read(join(t.ts, 'server/api/index.ts')), before)
   } finally {
     rmSync(t.repo, { recursive: true, force: true })
   }
 })
 
-test('scaffold comments writes a feat its threads, their tables, commands, guards and folds, the Inbox and the box', () => {
-  const t = tree()
-  try {
-    scaffold(t.repo, 'comments', 'note')
-    const sql = read(join(t.sql, '003-comments.sql'))
-    for (const table of ['comment', 'mention', 'reaction']) {
-      assert.match(sql, new RegExp(`CREATE TABLE note\\.${table} \\(`))
-    }
-    assert.match(sql, /note text NOT NULL REFERENCES note\.note,/)
-    for (const verb of ['post', 'resolve', 'react']) {
-      assert.match(sql, new RegExp(`\\('note:comment:${verb}', 'discuss', NULL, 'note'\\)`))
-      assert.match(sql, new RegExp(`cella\\.lets_fold\\('note:comment:${verb}', 1, 'note\\.fold_comment_${verb}\\(jsonb\\)', 'note'\\)`))
-    }
-    assert.match(sql, /\('note:comment:react', 'note\.reacts\(jsonb\)', 'note'\)/)
-    const api = read(join(t.ts, 'src/api/index.ts'))
-    assert.match(api, /item: withThreads\(item\),/)
-    assert.match(api, /extends: \{\n.*\n\s+inbox,\n\s+\},\n\}\n$/)
-    assert.match(read(join(t.ts, 'src/drivers/comment.ts')), /ARRAY\['read', 'edit-note'\]/)
-    assert.match(read(join(t.ts, 'src/drivers/comment.ts')), /'\/notes\/' \|\| t\.id AS href/)
-    assert.match(read(join(t.ts, 'src/app/index.ts')), /page: \{\n\s+comment: Comments,/)
-  } finally {
-    rmSync(t.repo, { recursive: true, force: true })
-  }
-})
-
-test('the scaffold refuses a feat that has them already, one keyed otherwise, and one there is not, and writes nothing then', () => {
+test('the scaffold refuses a feat that has a body already, one keyed otherwise, and one there is not, and writes nothing then', () => {
   const t = tree()
   try {
     scaffold(t.repo, 'body', 'note')
-    scaffold(t.repo, 'comments', 'note')
-    const before = read(join(t.ts, 'src/api/index.ts'))
+    const before = read(join(t.ts, 'server/api/index.ts'))
     assert.throws(() => scaffold(t.repo, 'body', 'note'), (e) => e instanceof Refused && /note has a body already: its models\/actions\.ts declares note:body:save/.test(e.message))
-    assert.throws(() => scaffold(t.repo, 'comments', 'note'), (e) => e instanceof Refused && /note has threads already: its models\/actions\.ts declares note:comment:post/.test(e.message))
-    assert.equal(read(join(t.ts, 'src/api/index.ts')), before, 'nothing is written when refused')
+    assert.equal(read(join(t.ts, 'server/api/index.ts')), before, 'nothing is written when refused')
     assert.throws(() => scaffold(t.repo, 'body', 'nothing'), /no feat nothing in apps\/\*\/feats/)
     assert.throws(() => scaffold(t.repo, 'replies', 'note'), /replies is no part to scaffold: body or comments/)
   } finally {
@@ -240,7 +181,7 @@ test('the scaffold as the CLI runs it prints what it wrote, and a refusal exits 
   const t = tree()
   try {
     const out = execFileSync('node', [tool, 'body', 'note', t.repo], { encoding: 'utf8' })
-    assert.match(out, /^scaffold: body for note\n {2}apps\/org\/feats\/note\/core\/sql\/003-body\.sql\n/)
+    assert.match(out, /^scaffold: body for note\n( {2}.*\n)* {2}apps\/org\/feats\/note\/server\/drivers\/pg\/003-body\.sql\n/)
     let refused
     try {
       execFileSync('node', [tool, 'body', 'note', t.repo], { encoding: 'utf8', stdio: 'pipe' })

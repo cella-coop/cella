@@ -17,7 +17,7 @@ members' capital accounts its own, `paid-capital`, from `account.code`
 
 ## Schema
 
-`account_membership_transaction` (`sql/`):
+`account_membership_transaction` (`server/drivers/pg/`):
 
 - `subscription`: each member's subscription, their capital account, the
   shares, what they cost in the `currency` of the capital terms governing
@@ -52,7 +52,7 @@ The app role may select and insert, set what a subscription's exit
 cancelled and a repayment's entry and day; the guards role may select.
 
 The amount of a payment in and of a draw is personal data of class
-`books`, registered by the member's address (`sql/004-salted.sql`):
+`books`, registered by the member's address (`server/drivers/pg/004-salted.sql`):
 each write's payload commits to it, and the vault keeps it, so the
 log's digest confirms no guess at a colleague's capital. The journal
 still shows the amount on the bank's line, as every member reads the
@@ -182,7 +182,7 @@ trigger on `membership.member` does it.
   `account-transaction`'s guard on every entry.
 
 Each guard's conditions are account-membership-transaction's rules,
-declared once as data in `ts/shared/models/rules.ts` ([guards from
+declared once as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order: over the member, their capital and the
 subscription, repayment, withdrawal or draw the write leaves, the
@@ -192,9 +192,9 @@ posts, that a repayment before it is paid, that the capital accounts
 hold nothing after a withdrawal, are of one circle, the circle it
 names, and its repayments add up to what it owes, and, another feat's
 record, that the subscription's account is
-the member's under `1013`. The driver, `ts/server/drivers/pg/rules.ts`, lists
+the member's under `1013`. The driver, `server/drivers/pg/rules.ts`, lists
 each guard the graft registers with the columns its rules read, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 account-membership-transaction`) holds each guard's `WHEN`s equal to its
 rules compiled, and refusing and allowing as `decide` does over
 generated states.
@@ -206,7 +206,7 @@ offline.
 ## Folds
 
 Each action whose handler is this graft's folds by
-`sql/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)): its own rows,
+`server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)): its own rows,
 the entry it posts by `transaction.fold_record` and a subscription's
 capital account by `account.fold_holding`, as its handler calls
 `record` and `holding`; each payload keeps the entry it posts as
@@ -224,7 +224,7 @@ up.
 
 ## Tests
 
-`ts/_tests/capital.test.ts` (`cella test slice account-membership-transaction`):
+`_tests/capital.test.ts` (`cella test slice account-membership-transaction`):
 a subscription opens the account and posts the shares, and no trigger
 subscribes an admission or withdraws an exit, so neither alone posts;
 draws add up against the limit, and a draw not the actor's own is
@@ -243,7 +243,7 @@ and after it, and drawn on the exit day's terms when it settles after
 later ones were adopted, is the capital scenario's (`cella test e2e
 capital`).
 
-`ts/_tests/circle.test.ts` (`cella test slice
+`_tests/circle.test.ts` (`cella test slice
 account-membership-transaction`): with a member holding capital accounts
 in two circles, the first by code not their subscription's, a payment
 in names the circle of the account it credits, their subscription's; one
@@ -253,12 +253,12 @@ one circle it names that circle, one naming another refused.
 
 ## Reads
 
-Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`sql/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); `drawn`, `called` and `owed` read as their reader.
+Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); `drawn`, `called` and `owed` read as their reader.
 
 ## Code
 
 Account-membership-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -266,7 +266,7 @@ and no `src/`.
 | `shared/models/` | models | a draw, a payment, a repayment, a subscription and a withdrawal, a repayment's tone, and its rules |
 | `server/ports/` | interfaces | `Holdings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `draw`, `pay`, `repay`, `subscribe`, `withdraw` and `withdrawOwn`; `paying`, `subscribing` and `withdrawing`, the writes as another composes them; and the reactions `subscribed`, `withdrawn` and `withdrawnOwn`, each handed the port |
-| `server/drivers/pg/` | drivers | the `Holdings` port, each write's load and append; its reads of a member's account, their capital and the repayment that comes next; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holdings` port, each write's load and append; its reads of a member's account, their capital and the repayment that comes next; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Draws` and `Paid` |
 | `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
@@ -276,7 +276,8 @@ opened on the write's transaction, and the exit's reactions on the
 connection they are handed to ask whether the member holds or owes
 capital ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out));
 the api binds each to the pg driver, so `paying`, as a run's or an
-invoice's payment composes it, takes no port. Its SQL stays in `sql/`.
+invoice's payment composes it, takes no port. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -290,7 +291,7 @@ and, on their own page, the draw form, unless their account is frozen.
 Its pages and blocks draw only the UI core's own components: its
 payments and repayments are the kit's `Table` columns; no raw element,
 no `class=` and no `Intl` of its own. A repayment's tone is its own,
-`repaidTone` in `ts/shared/models/capital.ts`, never a literal in a block's
+`repaidTone` in `shared/models/capital.ts`, never a literal in a block's
 markup.
 
 ## Lanterne
@@ -303,4 +304,4 @@ Paul left on 30 November 2025: his 1 500 € is owed him in `4567`, repaid
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `account_membership_transaction.capital_months` to the analytics shell: what the members subscribed, paid in, drew and were repaid, summed over every member, by month of the entry that posted it. It is shared by `month`. Each month is counted: `account_membership_transaction.capital_months_contributions` holds each member's capital moves in it, read by account's powers, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_transaction.capital_months` to the analytics shell: what the members subscribed, paid in, drew and were repaid, summed over every member, by month of the entry that posted it. It is shared by `month`. Each month is counted: `account_membership_transaction.capital_months_contributions` holds each member's capital moves in it, read by account's powers, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

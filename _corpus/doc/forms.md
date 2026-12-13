@@ -70,7 +70,7 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 
 `scop-sarl-fr`, a société coopérative et participative that is a société
 à responsabilité limitée à capital variable, in France
-(`core/feats/policy/sql/002-scop-sarl-fr.sql`). Its assembly is the circle
+(`core/feats/policy/server/drivers/pg/002-scop-sarl-fr.sql`). Its assembly is the circle
 `ag`. Every default stating the law is unreviewed.
 
 | Default | Kind | Says | Comes from |

@@ -18,12 +18,12 @@ async function check(sql, feats = ['motion', 'invoice', 'member']) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-'))
   try {
     for (const feat of feats) {
-      mkdirSync(join(repo, 'apps/org/feats', feat, 'core/sql'), { recursive: true })
+      mkdirSync(join(repo, 'apps/org/feats', feat, 'server/drivers/pg'), { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
     }
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     for (const [owner, files] of Object.entries(sql)) {
-      const dir = owner.includes('-') ? join('apps/org/grafts', owner, 'sql') : join('apps/org/feats', owner, 'core/sql')
+      const dir = owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
       mkdirSync(join(repo, dir), { recursive: true })
       files.forEach((text, i) => writeFileSync(join(repo, dir, `00${i + 1}.sql`), text))
     }
@@ -111,7 +111,7 @@ END $$;`],
 test('a slice\'s TypeScript that writes another\'s table is found, its own and its tests not', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
   try {
-    const dir = 'apps/org/grafts/payslip-timesheet/ts'
+    const dir = 'apps/org/grafts/payslip-timesheet'
     mkdirSync(join(repo, dir, 'src/handlers'), { recursive: true })
     mkdirSync(join(repo, dir, 'src/_tests'), { recursive: true })
     writeFileSync(join(repo, dir, 'src/handlers/generate.ts'), [
@@ -150,7 +150,7 @@ for (const [verb, statement] of Object.entries(verbs)) {
     test(`${verb} with ${spelling} names a foreign table and the notary's`, async () => {
       const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
       try {
-        const dir = 'apps/org/grafts/own-other/ts'
+        const dir = 'apps/org/grafts/own-other'
         const src = join(repo, dir, 'src')
         mkdirSync(src, { recursive: true })
         const own = spelling === 'quoted' ? '"own_other"."line"' : 'own_other.line'
@@ -172,7 +172,7 @@ for (const [verb, statement] of Object.entries(verbs)) {
 test('literals, interpolation, CTEs, comments and own tables, the notary\'s found', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
   try {
-    const dir = 'apps/org/grafts/own-other/ts'
+    const dir = 'apps/org/grafts/own-other'
     const src = join(repo, dir, 'src')
     mkdirSync(src, { recursive: true })
     writeFileSync(join(src, 'handler.ts'), [
@@ -197,7 +197,7 @@ test('literals, interpolation, CTEs, comments and own tables, the notary\'s foun
 test('unparseable interpolated writes, joined literals, and COPY FROM are checked, not prose or COPY TO', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
   try {
-    const dir = 'apps/org/grafts/own-other/ts'
+    const dir = 'apps/org/grafts/own-other'
     const src = join(repo, dir, 'src')
     mkdirSync(src, { recursive: true })
     const sql = (table) => [
@@ -246,8 +246,8 @@ INSERT INTO invoice.line (invoice, cents) VALUES (NULL, 100);`],
   })
   assert.deepEqual(errors, [])
   assert.deepEqual(refuse(found.foreign), [
-    'apps/org/grafts/invoice-member/sql/001.sql: invoice-member trigger whose on invoice.invoice, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
-    'apps/org/grafts/invoice-member/sql/001.sql: invoice-member 001.sql writes invoice.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
+    'apps/org/grafts/invoice-member/server/drivers/pg/001.sql: invoice-member trigger whose on invoice.invoice, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
+    'apps/org/grafts/invoice-member/server/drivers/pg/001.sql: invoice-member 001.sql writes invoice.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
   ])
   assert.deepEqual(refuse([]), [])
 })
@@ -278,16 +278,16 @@ CREATE TRIGGER counts AFTER INSERT ON transaction.journal FOR EACH ROW EXECUTE F
   assert.deepEqual(errors, [])
   const owns = 'a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write'
   assert.deepEqual(refuse(found.foreign), [
-    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction 001.sql writes transaction.line, ${owns}`,
-    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction invoice_transaction.corrects() writes transaction.entry, ${owns}`,
-    `apps/org/grafts/invoice-transaction/sql/001.sql: invoice-transaction trigger counts on transaction.journal, ${owns}`,
+    `apps/org/grafts/invoice-transaction/server/drivers/pg/001.sql: invoice-transaction 001.sql writes transaction.line, ${owns}`,
+    `apps/org/grafts/invoice-transaction/server/drivers/pg/001.sql: invoice-transaction invoice_transaction.corrects() writes transaction.entry, ${owns}`,
+    `apps/org/grafts/invoice-transaction/server/drivers/pg/001.sql: invoice-transaction trigger counts on transaction.journal, ${owns}`,
   ])
 })
 
 test('only transaction writes journal lines: a graft\'s TypeScript inserting a line is refused, its call of record not', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-writes-ts-'))
   try {
-    const dir = 'apps/org/grafts/bill-transaction/ts'
+    const dir = 'apps/org/grafts/bill-transaction'
     mkdirSync(join(repo, dir, 'src/handlers'), { recursive: true })
     writeFileSync(join(repo, dir, 'src/handlers/post.ts'), [
       "import { record } from '@cella/org-transaction/api'",
@@ -296,7 +296,7 @@ test('only transaction writes journal lines: a graft\'s TypeScript inserting a l
       'await tx.query(`INSERT INTO transaction.line (entry, account, cents) VALUES ($1, $2, $3)`, [entry, account, cents])',
     ].join('\n'))
     assert.deepEqual(refuse(await scanTs(repo, dir, 'bill-transaction', 'bill_transaction')), [
-      'apps/org/grafts/bill-transaction/ts/src/handlers/post.ts: bill-transaction src/handlers/post.ts writes transaction.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
+      'apps/org/grafts/bill-transaction/src/handlers/post.ts: bill-transaction src/handlers/post.ts writes transaction.line, a table it does not own: a slice writes only its own schema, and changes a feat only by calling that feat\'s published write',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })
@@ -318,7 +318,7 @@ SELECT motion.register_cite_guard('member_motion.carried(jsonb)', 'member-motion
 INSERT INTO motion.cites (op, owner) VALUES ('member:member:admit', 'member-motion');`],
   })
   assert.deepEqual(inserted, ['member-motion: 001.sql writes motion.carries', 'member-motion: 001.sql writes motion.cites'])
-  const refused = refuse(inserted.map((what) => ({ owner: 'member-motion', what: what.split(': ')[1], path: 'apps/org/grafts/member-motion/sql/001.sql' })))
+  const refused = refuse(inserted.map((what) => ({ owner: 'member-motion', what: what.split(': ')[1], path: 'apps/org/grafts/member-motion/server/drivers/pg/001.sql' })))
   assert.equal(refused.length, 2)
   assert.match(refused[0], /member-motion 001.sql writes motion.carries, a table it does not own/)
 })
@@ -329,8 +329,8 @@ test('a register call under another\'s name, or with an argument the check canno
 SELECT motion.register_cite(lower('member:member:exit'), 'end-membership', 'member-motion');`],
   })
   assert.deepEqual(errors, [
-    'apps/org/grafts/member-motion/sql/001.sql: registers by motion.register_cite as invoice-member, not as itself, member-motion',
-    'apps/org/grafts/member-motion/sql/001.sql: calls motion.register_cite with an argument that is no literal string, which the check cannot see',
+    'apps/org/grafts/member-motion/server/drivers/pg/001.sql: registers by motion.register_cite as invoice-member, not as itself, member-motion',
+    'apps/org/grafts/member-motion/server/drivers/pg/001.sql: calls motion.register_cite with an argument that is no literal string, which the check cannot see',
   ])
 })
 
@@ -388,8 +388,8 @@ async function core({ ledger = '', notary = '' }) {
     }
     mkdirSync(join(repo, 'apps/org'), { recursive: true })
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
-    write('apps/org/core/feats/circle/sql', 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);')
-    write('apps/org/core/feats/policy/sql', 'CREATE SCHEMA policy;\nCREATE TABLE policy.policy (id text PRIMARY KEY);')
+    write('apps/org/core/feats/circle/server/drivers/pg', 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);')
+    write('apps/org/core/feats/policy/server/drivers/pg', 'CREATE SCHEMA policy;\nCREATE TABLE policy.policy (id text PRIMARY KEY);')
     write('apps/org/core/ledger/sql', `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (id text PRIMARY KEY);\n${ledger}`)
     if (notary) {
       write('apps/org/core/notary/sql', notary)
@@ -459,7 +459,7 @@ test('a core library\'s or a slice\'s TypeScript that writes the log is refused,
   const ledger = await scanned('apps/org/core/ledger/ts', 'ledger', 'ledger', lines)
   assert.deepEqual(ledger.what, ['src/handler.ts writes cella.entry', 'src/handler.ts writes cella.head'])
   assert.match(ledger.refused[0], /ledger src\/handler\.ts writes cella\.entry, the notary's: only the notary writes cella\.\*/)
-  const feat = await scanned('apps/org/feats/invoice/core/ts', 'invoice', 'invoice', lines)
+  const feat = await scanned('apps/org/feats/invoice', 'invoice', 'invoice', lines)
   assert.equal(feat.what.length, 2)
   const notary = await scanned('apps/org/core/notary/ts', 'notary', 'notary', lines, { notary: true })
   assert.deepEqual(notary.what, [])
@@ -473,7 +473,7 @@ test('a handler that calls cella.begin, cella.submit or cella.follow itself is r
     '// cella.submit in prose is no call',
     'const reason = "the write was not begun by cella.begin"',
   ]
-  const handler = await scanned('apps/org/feats/invoice/core/ts', 'invoice', 'invoice', lines)
+  const handler = await scanned('apps/org/feats/invoice', 'invoice', 'invoice', lines)
   assert.deepEqual(handler.what, ['src/handler.ts calls cella.begin', 'src/handler.ts calls cella.submit', 'src/handler.ts calls cella.follow'])
   assert.match(handler.refused[1], /invoice src\/handler\.ts calls cella\.submit, which only write in @cella\/org-db calls: a handler writes through write/)
   const db = await scanned('apps/org/core/libs/db/ts', 'db', 'db', lines, { writer: true })

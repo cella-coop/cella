@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -14,7 +14,7 @@ and graft reads it. What joins it to the circles is core's graft
 
 ## SQL
 
-`sql/001-policy.sql` makes the schema `policy`:
+`server/drivers/pg/001-policy.sql` makes the schema `policy`:
 
 - `policy.form`: a legal form in a region, as cella offers it, by its
   id (`scop-sarl-fr`), its label (`SCOP SARL`) and its region (`France`)
@@ -25,7 +25,7 @@ and graft reads it. What joins it to the circles is core's graft
   it, if any, the law it states, by its article (`source`), or none where
   it is cella's practice, and the day a coop lawyer reviewed it
   (`reviewed`), empty until one has. Each form's own migration offers its
-  defaults, `sql/002-scop-sarl-fr.sql` the SCOP SARL's.
+  defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's.
 - `policy.policy`: a policy, named by the action that adopted it, its
   motion and its number there (`m-2026-013/1`); its circle, its kind
   (`mandate`, `right`, `rule` or `procedure`), the BLAKE3 of its wordings
@@ -146,14 +146,14 @@ sentence, which it may only quote, by `circle_policy.says`.
 
 The register changes only by `policy.adopt` and `policy.end`, which
 the motion feat's handlers call and its folds again
-(`sql/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)); policy's own
+(`server/drivers/pg/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)); policy's own
 folds of `motion:policy:adopt` and `motion:policy:end` check, after
 them, that the register holds the policy the entry adopted with its
 hash, or ended on the day it says.
 
 ## TypeScript
 
-Its package, `ts/` (`@cella/org-policy`), is laid out as every feat's is
+Its package, `@cella/org-policy`, sits at its own folder, beside this doc, and is laid out as every feat's is
 ([laid out](../../../../../_corpus/doc/architecture.md#laid-out)):
 its types, `Policy`, `Adopting`, `Default`, `Standing` and the rest,
 and `kinds` in `shared/models/`, its `.`; every statement it runs on the

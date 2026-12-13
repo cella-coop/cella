@@ -10,7 +10,7 @@ a power covers ([circles](#circles)). Declared by `project`.
 
 ## Schema
 
-`membership_project` (`sql/`):
+`membership_project` (`server/drivers/pg/`):
 
 - `membership_project.share`: a project, a member, an amount in the minor
   units of its currency, the project's, which its entry carries, and the
@@ -22,7 +22,7 @@ a power covers ([circles](#circles)). Declared by `project`.
   set meanwhile waits for them.
 - `membership_project.pot`: each project's budget, what was shared from it
   and what remains, in cents. It reads as its reader.
-- `membership_project.lead` and `membership_project.member` (`sql/004-crew.sql`):
+- `membership_project.lead` and `membership_project.member` (`server/drivers/pg/004-crew.sql`):
   a project's crew, its lead and its members, independent of who wrote
   its log: at most one lead, any number of members. A trigger refuses a
   project that is missing or archived, and a person who is not an active
@@ -57,13 +57,13 @@ The graft also attaches `membership_project.covers` to
 granted from it, which is why setting a budget is ordered.
 
 Each guard's conditions are membership-project's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
 a crew's project is there, and not archived. Whether a budget covers
 its shares reads every share of the project, several records, so
 `membership_project.covers` is `sqlOnly`. The driver,
-`ts/server/drivers/pg/rules.ts`, lists each guard it registers, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`server/drivers/pg/rules.ts`, lists each guard it registers, and
+`_tests/conformance.test.ts` (`cella test conformance
 membership-project`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -88,13 +88,13 @@ for the expense feat.
 
 ## Folds
 
-A share folds by `membership_project.fold_share` (`sql/005-folds.sql`,
+A share folds by `membership_project.fold_share` (`server/drivers/pg/005-folds.sql`,
 [folds](../../../../_corpus/doc/architecture.md#folds)): under the id its entry names, of
 its amount, to its member from its project, granted on the day its
 entry names, which its entry carries; the graft's trigger judges it
 against the member and what is left of the budget again, as it did.
 
-A crew folds by `membership_project.fold_crew` (`sql/005-folds.sql`): its
+A crew folds by `membership_project.fold_crew` (`server/drivers/pg/005-folds.sql`): its
 entry's lead and members replace the project's crew, as the write did,
 and the trigger judges them again.
 
@@ -107,7 +107,7 @@ one; to a person's Membership tab, the shares they hold.
 ## Code
 
 Membership-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -115,12 +115,13 @@ layer, and no `src/`.
 | `shared/models/` | models | a project's pot, its shares and a member's, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Crews`, what its handlers need of storage |
 | `server/handlers/` | handlers | `crew` and `share`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Crews` port over `membership_project.lead`, `.member` and `.share`, its reads of each project's pot and each member's shares, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Crews` port over `membership_project.lead`, `.member` and `.share`, its reads of each project's pot and each member's shares, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on projects and people, its writes bound to the pg driver, and its analytical contract; `./api` |
 | `client/components/` | components | `Crew`, `Shares` and `Held` |
 | `client/api/views/` | app | what it adds to projects and people; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 
@@ -151,4 +152,4 @@ the whole coop, any project. Its tests are the membership feat's of
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `membership_project.shares` to the analytics shell: the shares of each project's pot granted to members. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_project.shares` to the analytics shell: the shares of each project's pot granted to members. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

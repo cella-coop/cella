@@ -58,20 +58,21 @@ importing member is refused, so each worker imports their own export
 ## Code
 
 Employment-project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | a worker's week, its cells and its hours; `./models` |
-| `server/drivers/pg/` | drivers | its reads of a worker's week and of the weeks |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its reads of a worker's week and of the weeks |
 | `server/api/` | api | its slice, its week entered as the timesheet feat's and project-timesheet's writes, and its importers, `toggl` and `harvest`; `./api` |
 | `client/hooks/` | hooks | `WeekState` and `useWeek`, the grid's state |
 | `client/components/` | components | `Week`, the grid |
 | `client/api/views/` | app | the week the shell mounts; `./app` |
 
 Its writes are the timesheet feat's and project-timesheet's, called by
-name, so it holds no port and no handler. Its SQL stays in `sql/`.
+name, so it holds no port and no handler. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

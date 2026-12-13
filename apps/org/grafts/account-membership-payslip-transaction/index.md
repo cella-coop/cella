@@ -14,7 +14,7 @@ and on `payslip-transaction`, whose payment it adds lines to. Declared by
 
 ## Schema
 
-`account_membership_payslip_transaction` (`sql/`):
+`account_membership_payslip_transaction` (`server/drivers/pg/`):
 
 - `plan`: an associate's instalments, how many, the `currency`, their
   subscription's, which the spread's payload carries, the minor units of
@@ -45,7 +45,7 @@ and on `payslip-transaction`, whose payment it adds lines to. Declared by
   through their pay by `account-membership-transaction`'s published
   `pay_in`, its own code writing its own `paid`, and answers each, what
   it withheld and what it paid in, as the personal figure it is, which
-  the payment's payload commits to (`sql/003-salted.sql`); this graft
+  the payment's payload commits to (`server/drivers/pg/003-salted.sql`); this graft
   writes no journal line and no row of a lower-order graft itself, and
   puts no trigger on `payslip_transaction.posting`.
 
@@ -53,7 +53,7 @@ The app role may select, insert and update a plan, and insert what is
 withheld; the guards role may select.
 
 The cents of each instalment are personal data of class `books`,
-registered by the member's address (`sql/003-salted.sql`): a spread's
+registered by the member's address (`server/drivers/pg/003-salted.sql`): a spread's
 payload commits to them, and the vault keeps them, so the log's digest
 confirms no guess at what a colleague owes. Once a former member's
 clock runs out `cella vault sweep` redacts them to NULL.
@@ -88,20 +88,20 @@ payload, as `spreads` says it, `owes nothing on a subscription`.
   own.
 
 The spread guard's conditions are this graft's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 four above in that order; a plan's instalments and each are compared to
 the payload's where it names its instalments. `deducted` reads every
 instalment of the month and its payment's lines, several records, and is
-`sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists both guards, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists both guards, and
+`_tests/conformance.test.ts` (`cella test conformance
 account-membership-payslip-transaction`) holds the spread guard's
 `WHEN`s equal to its rules compiled, and refusing and allowing as
 `decide` does over generated states.
 
 ## Folds
 
-A spread folds by `sql/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A spread folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the member's plan from its entry's day, each instalment as its
 commitment, counting the instalments their pay withheld before it. A
 run's payment folds, once payslip-transaction's fold has posted it, into
@@ -111,7 +111,7 @@ kept it, each figure as its commitment.
 
 ## Tests
 
-`ts/_tests/instalments.test.ts` (`cella test slice
+`_tests/instalments.test.ts` (`cella test slice
 account-membership-payslip-transaction`): a plan beyond the statutes'
 instalments, one this write did not set and one not the actor's own are
 refused; paying a run withholds an instalment in its own entry, the bank
@@ -127,12 +127,12 @@ refused by the payment's guard.
 
 ## Reads
 
-A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`sql/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
+A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
 
 ## Code
 
 Account-membership-payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -140,14 +140,15 @@ and no `src/`.
 | `shared/models/` | models | a plan, its instalments and what a payslip withheld, and its rules |
 | `server/ports/` | interfaces | `Plans`, what its handler needs of storage |
 | `server/handlers/` | handlers | `spread`, handed the port |
-| `server/drivers/pg/` | drivers | the `Plans` port, what a subscription owes per instalment and the plan it makes or replaces; its reads of plans and withholdings; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Plans` port, what a subscription owes per instalment and the plan it makes or replaces; its reads of plans and withholdings; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Instalments` and `Withheld` |
 | `client/api/views/` | app | its extension of the people and payslips collections, which the shell mounts; `./app` |
 
 `spread` reaches the database only through the `Plans` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

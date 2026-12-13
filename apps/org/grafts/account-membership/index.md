@@ -13,7 +13,7 @@ The parent of the members' capital accounts is named by its account role,
 
 ## Schema
 
-`account_membership` (`sql/`):
+`account_membership` (`server/drivers/pg/`):
 
 - `account_membership.value(day)`: the value of one share on a day, the
   capital clause of the statutes' capital terms governing it in the
@@ -71,19 +71,19 @@ does moving a departing one's capital to what is owed them, so both are
   excluded them.
 
 Each guard's conditions are account-membership's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; each command has its guard, so a rule judges
 the commands it names and no guard reads which one it judges. The
-driver, `ts/server/drivers/pg/rules.ts`, lists both with the columns their
-rules read, and `ts/_tests/conformance.test.ts` (`cella test conformance
+driver, `server/drivers/pg/rules.ts`, lists both with the columns their
+rules read, and `_tests/conformance.test.ts` (`cella test conformance
 account-membership`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
 
 ## Tests
 
-`ts/_tests/freeze.test.ts` (`cella test slice account-membership`): the
+`_tests/freeze.test.ts` (`cella test slice account-membership`): the
 freeze settles for a member who left, every account they hold frozen
 and no other, and is refused for an active member; no trigger on
 `membership.member` freezes an account, so an exit alone leaves it
@@ -94,12 +94,12 @@ capital`).
 
 ## Reads
 
-A member's draw limit reads as their capital account does: for the member and for capital's readers (`sql/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). `capital` lists each member the same way, filtering its rows by that test, so a page shows a colleague's capital to no one but them and those readers. It reads as its owner, since a share's value is the whole capital's, and is declared so, `audience: shared`, which `cella check feats` holds to that test.
+A member's draw limit reads as their capital account does: for the member and for capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). `capital` lists each member the same way, filtering its rows by that test, so a page shows a colleague's capital to no one but them and those readers. It reads as its owner, since a share's value is the whole capital's, and is declared so, `audience: shared`, which `cella check feats` holds to that test.
 
 ## Code
 
 Account-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -107,7 +107,7 @@ and no `src/`.
 | `shared/models/` | models | a member's capital, their rights and the statutes' clauses, and its rules |
 | `server/ports/` | interfaces | `Holders`, what its reactions need of storage |
 | `server/handlers/` | handlers | `frozen` and `frozenOwn`, the reactions to an exit, each handed the port |
-| `server/drivers/pg/` | drivers | the `Holders` port, whether a member holds a capital account not yet frozen; its reads of capital and holders; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holders` port, whether a member holds a capital account not yet frozen; its reads of capital and holders; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reactions bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Capital`, `Owns` and `Subscribe` |
 | `client/api/views/` | app | its extension of the people and accounts collections, which the shell mounts; `./app` |
@@ -115,7 +115,8 @@ and no `src/`.
 Its reactions ask the `Holders` port, opened on the connection they are
 handed, whether the member holds an account to freeze, and make no write
 where they do not ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

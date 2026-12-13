@@ -7,6 +7,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "vite.config.ts", "../../../**/ts/src/**/*.svelte", "../../../**/ts/src/**/*.ts", "../../../**/ts/client/**/*.svelte", "../../../**/ts/client/**/*.ts", "../../../**/ts/server/**/*.ts", "../../../**/ts/shared/**/*.ts"],
+  "include": ["src", "vite.config.ts", "../../../**/ts/src/**/*.svelte", "../../../**/ts/src/**/*.ts", "../../../**/feats/*/client/**/*.svelte", "../../../**/feats/*/client/**/*.ts", "../../../**/feats/*/server/**/*.ts", "../../../**/feats/*/shared/**/*.ts", "../../../**/grafts/*/client/**/*.svelte", "../../../**/grafts/*/client/**/*.ts", "../../../**/grafts/*/server/**/*.ts", "../../../**/grafts/*/shared/**/*.ts"],
   "exclude": ["../../../**/node_modules/**", "build"]
 }

@@ -10,7 +10,7 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
 
 ## Schema
 
-`payslip_returns` (`sql/`):
+`payslip_returns` (`server/drivers/pg/`):
 
 - `basis(year)`: what each worker was paid in a year, gross, from the
   salary in force on the first of each month, so a worker who left
@@ -50,15 +50,15 @@ art. 33, 3°, gives the share to every employee). Declared by `returns`.
 
 Its guard reads the year's salaries and the distribution's parts against
 its work share divided, several records, so it is `sqlOnly`, as
-payslip-returns' driver, `ts/server/drivers/pg/rules.ts`, lists it ([guards
+payslip-returns' driver, `server/drivers/pg/rules.ts`, lists it ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
-and no rule in `ts/shared/models/rules.ts` judges its command;
-`ts/_tests/conformance.test.ts` (`cella test conformance
+and no rule in `shared/models/rules.ts` judges its command;
+`_tests/conformance.test.ts` (`cella test conformance
 payslip-returns`) holds that it lists every guard the graft registers.
 
 ## Tests
 
-`ts/_tests/division.test.ts` (`cella test slice payslip-returns`): a
+`_tests/division.test.ts` (`cella test slice payslip-returns`): a
 mix of pay and equal parts divides among those paid in the year, half a
 year's pay counting half; a worker who left on 30 November counts eleven
 months, and one who left the year before none, by pay or in equal parts;
@@ -71,7 +71,7 @@ supported.
 
 ## Reads
 
-`work_share` shows each worker's share to the worker and to whoever holds `distribute-surplus`; `division` runs as its owner over every salary, so each share it shows is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `work_share`; it is declared `audience: shared` (`sql/002-reads.sql`, [reading](../../../../_corpus/doc/architecture.md#reading)). `work_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
+`work_share` shows each worker's share to the worker and to whoever holds `distribute-surplus`; `division` runs as its owner over every salary, so each share it shows is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `work_share`; it is declared `audience: shared` (`server/drivers/pg/002-reads.sql`, [reading](../../../../_corpus/doc/architecture.md#reading)). `work_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
 
 ## Shell
 
@@ -82,19 +82,20 @@ member by member, and to its By basis tab the same against each portion.
 ## Code
 
 Payslip-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | its rules, none; `./models` |
-| `server/drivers/pg/` | drivers | its read of how a distribution's work share divides by pay, and its guard listed `sqlOnly` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its read of how a distribution's work share divides by pay, and its guard listed `sqlOnly` |
 | `server/api/` | api | its slice on distributions; `./api` |
 | `client/components/` | components | `Work`, the parts by pay |
 | `client/api/views/` | app | what it adds to a distribution's page; `./app` |
 
 Its parts are made by its trigger, so it holds no port and no handler.
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

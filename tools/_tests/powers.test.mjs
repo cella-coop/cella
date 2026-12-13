@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { agree, covered, granted, mandates, unfolded, unfollowed } from '../powers.mjs'
 import { checkSql, placed, undeclared, unowned, unpriced } from '../sql-check.mjs'
 
-const file = 'apps/org/feats/invoice/core/ts/src/models/actions.ts'
+const file = 'apps/org/feats/invoice/src/models/actions.ts'
 const op = (o, power = null, amount = null, check = null) => ({ op: o, power, amount, check, file })
 const row = (o, power, amount = null, owner = 'invoice') => ({ op: o, power, amount, owner })
 
@@ -46,12 +46,12 @@ async function check(sql) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-sql-'))
   try {
     for (const feat of ['circle', 'motion', 'invoice', 'member']) {
-      mkdirSync(join(repo, 'apps/org/feats', feat, 'core/sql'), { recursive: true })
+      mkdirSync(join(repo, 'apps/org/feats', feat, 'server/drivers/pg'), { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
     }
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     for (const [owner, text] of Object.entries(sql)) {
-      const dir = owner.startsWith('core/') ? join('apps/org', owner, 'sql') : owner.includes('-') ? join('apps/org/grafts', owner, 'sql') : join('apps/org/feats', owner, 'core/sql')
+      const dir = owner.startsWith('core/feats/') ? join('apps/org', owner, 'server/drivers/pg') : owner.startsWith('core/') ? join('apps/org', owner, 'sql') : owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
       mkdirSync(join(repo, dir), { recursive: true })
       writeFileSync(join(repo, dir, '001.sql'), text)
     }
@@ -225,9 +225,9 @@ test('a column that may hold personal data is registered personal or commented n
   const table = `CREATE TABLE member.member (address text PRIMARY KEY, name text NOT NULL, shares integer, email text);`
   const bare = await check({ member: table })
   assert.deepEqual(undeclared(bare.found), [
-    'apps/org/feats/member/core/sql/001.sql: member.member.address may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
-    'apps/org/feats/member/core/sql/001.sql: member.member.name may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
-    'apps/org/feats/member/core/sql/001.sql: member.member.email may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
+    'apps/org/feats/member/server/drivers/pg/001.sql: member.member.address may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
+    'apps/org/feats/member/server/drivers/pg/001.sql: member.member.name may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
+    'apps/org/feats/member/server/drivers/pg/001.sql: member.member.email may hold personal data: register it in cella.personal, or comment it \'not personal: why\'',
   ])
   const declared = await check({
     member: table + `
@@ -293,7 +293,7 @@ test('every table of a feat or a graft names its owning circle, keyed into core\
   assert.deepEqual([ok.errors, unowned(ok.found)], [[], []])
   const bare = await check({ invoice: 'CREATE TABLE invoice.invoice (id text PRIMARY KEY); CREATE TABLE invoice.part PARTITION OF invoice.invoice FOR VALUES IN (\'x\');' })
   assert.deepEqual(unowned(bare.found), [
-    "apps/org/feats/invoice/core/sql/001.sql: invoice.invoice names no owning circle: give it circle text NOT NULL REFERENCES circle.circle, or comment it 'registry: why'",
+    "apps/org/feats/invoice/server/drivers/pg/001.sql: invoice.invoice names no owning circle: give it circle text NOT NULL REFERENCES circle.circle, or comment it 'registry: why'",
   ])
   const loose = await check({ invoice: 'CREATE TABLE invoice.invoice (circle text REFERENCES circle.circle, id text PRIMARY KEY);' })
   assert.equal(unowned(loose.found).length, 1, 'a circle that may be null names no owner')
@@ -373,10 +373,10 @@ test('a slice\'s function is LANGUAGE sql or plpgsql, and nothing else', async (
 test('a slice\'s SQL file that does not parse is refused, and read no further', async () => {
   const { errors } = await check({ invoice: 'CREATE TABEL invoice.invoice (id text);' })
   assert.equal(errors.length, 1)
-  assert.match(errors[0], /apps\/org\/feats\/invoice\/core\/sql\/001.sql: does not parse: syntax error at or near "TABEL"/)
+  assert.match(errors[0], /apps\/org\/feats\/invoice\/server\/drivers\/pg\/001.sql: does not parse: syntax error at or near "TABEL"/)
 })
 
-test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ directory, or a laid-out slice\'s pg driver, and nowhere else on the tree', async () => {
+test('a slice\'s SQL sits directly in its pg driver, an app\'s core SQL in its core/sql/, and none anywhere else on the tree', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-placed-'))
   const put = (path, text = 'SELECT 1;') => {
     mkdirSync(join(repo, path, '..'), { recursive: true })
@@ -384,28 +384,34 @@ test('SQL sits directly in a core\'s, a feat\'s core\'s or a graft\'s sql/ direc
   }
   try {
     put('apps/org/feat.toml', 'name = "org"\n')
+    put('apps/org/core/sql/001.sql')
+    put('apps/org/core/feats/circle/server/drivers/pg/001.sql')
+    put('apps/org/core/grafts/circle-policy/server/drivers/pg/001.sql')
     put('apps/org/feats/invoice/feat.toml', 'name = "invoice"\n')
-    put('apps/org/feats/invoice/core/sql/001.sql')
-    put('apps/org/grafts/invoice-member/sql/001.sql')
+    put('apps/org/feats/invoice/server/drivers/pg/001.sql')
+    put('apps/org/grafts/invoice-member/server/drivers/pg/001.sql')
     put('apps/org/core/notary/cella.control', '')
     put('apps/org/core/notary/sql/cella--1.0.sql')
     put('apps/org/feats/invoice/node_modules/pkg/seed.sql')
-    put('apps/org/feats/expense/feat.toml', 'name = "expense"\n')
-    put('apps/org/feats/expense/package.json', '{}')
-    put('apps/org/feats/expense/server/drivers/pg/001.sql')
     assert.deepEqual(placed(repo, ['apps/org']), [])
 
-    put('apps/org/feats/invoice/core/ts/src/models/schema.sql')
-    put('apps/org/feats/invoice/core/sql/old/001.sql')
+    put('apps/org/feats/invoice/src/models/schema.sql')
+    put('apps/org/feats/invoice/server/drivers/pg/old/001.sql')
+    put('apps/org/feats/invoice/server/drivers/001.sql')
+    put('apps/org/feats/invoice/core/sql/001.sql')
     put('apps/org/feats/invoice/sql/001.sql')
-    put('apps/org/feats/invoice/server/drivers/pg/001.sql')
-    put('apps/org/feats/expense/server/drivers/001.sql')
+    put('apps/org/grafts/invoice-member/sql/001.sql')
+    put('apps/org/core/feats/circle/sql/001.sql')
+    put('apps/org/core/grafts/circle-policy/sql/001.sql')
     assert.deepEqual(placed(repo, ['apps/org']).sort(), [
-      'apps/org/feats/expense/server/drivers/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/core/sql/old/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/core/ts/src/models/schema.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/server/drivers/pg/001.sql: SQL sits in a laid-out slice\'s server/drivers/pg/ or a sql/ directory, where the SQL check reads it',
-      'apps/org/feats/invoice/sql: SQL sits in a node\'s core/sql/, a core feat\'s core/feats/<feat>/sql/, a feat\'s core/sql/, a graft\'s sql/ or a laid-out slice\'s server/drivers/pg/',
+      'apps/org/core/feats/circle/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
+      'apps/org/core/grafts/circle-policy/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
+      'apps/org/feats/invoice/core/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
+      'apps/org/feats/invoice/server/drivers/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
+      'apps/org/feats/invoice/server/drivers/pg/old/001.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
+      'apps/org/feats/invoice/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
+      'apps/org/feats/invoice/src/models/schema.sql: a slice\'s SQL sits in its pg driver, server/drivers/pg/, where the SQL check reads it (architecture.md, "Laid out")',
+      'apps/org/grafts/invoice-member/sql: a slice\'s folders are its layers, its SQL in its pg driver, server/drivers/pg/, and a sql/ directory sits only in an app\'s core/ or beside an extension\'s control file (architecture.md, "Laid out")',
     ])
   } finally {
     rmSync(repo, { recursive: true, force: true })
@@ -453,7 +459,7 @@ test('a slice reads neither a peer feat\'s schema nor a graft\'s of equal or hig
 test('an on: cause is one a cella.lets_follow of the reacting slice\'s own registers', async () => {
   const { errors, found } = await check({ 'invoice-member': `SELECT cella.lets_follow('member:member:admit', 'invoice:invoice:issue', 'invoice-member');` })
   assert.deepEqual(errors, [])
-  const file = 'apps/org/grafts/invoice-member/ts/src/handlers/admit.ts'
+  const file = 'apps/org/grafts/invoice-member/src/handlers/admit.ts'
   const text = "export const reaction = {\n  on: {\n    'member:member:admit': issue,\n    'member:member:exclude': issue,\n  },\n}\n"
   const [e, ...rest] = unfollowed([{ file, owner: 'invoice-member', text }], found.follows)
   assert.deepEqual(rest, [])
@@ -477,8 +483,8 @@ ALTER TABLE invoice.payment ADD COLUMN amount cella.amount NOT NULL, ADD CONSTRA
 CREATE TABLE invoice.note (circle text NOT NULL REFERENCES circle.circle, invoice text REFERENCES invoice.invoice, amount cella.amount);`,
   })
   assert.deepEqual(unpriced(bare.found), [
-    'apps/org/feats/invoice/core/sql/001.sql:2: invoice.invoice.total is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
-    'apps/org/feats/invoice/core/sql/001.sql:3: invoice.note.amount is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
+    'apps/org/feats/invoice/server/drivers/pg/001.sql:2: invoice.invoice.total is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
+    'apps/org/feats/invoice/server/drivers/pg/001.sql:3: invoice.note.amount is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one',
   ])
   const loose = await check({ 'core/feats/circle': circle, invoice: 'CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, currency integer, total cella.amount NOT NULL); CREATE TABLE invoice.bill (circle text NOT NULL REFERENCES circle.circle, currency char(3), total cella.amount NOT NULL); CREATE TABLE invoice.note (circle text NOT NULL REFERENCES circle.circle, currency char(1) NOT NULL, total cella.amount NOT NULL);' })
   assert.equal(unpriced(loose.found).length, 3, 'a currency that is no three-letter code, or may be null, carries none')

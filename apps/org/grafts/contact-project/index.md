@@ -9,7 +9,7 @@ without a link is the coop's own, not invalid. Declared by `project`.
 
 ## Schema
 
-`contact_project` (`sql/`): `contact_project.commission`, a project and the
+`contact_project` (`server/drivers/pg/`): `contact_project.commission`, a project and the
 contact it is for, by id, with no foreign key into either feat. A trigger
 refuses a project or a contact that does not exist, and a contact that
 is no client, naming it and saying to set its client role (SQLSTATE
@@ -37,7 +37,7 @@ membership feat checks it.
 
 ## Folds
 
-A link folds by `contact_project.fold_link` (`sql/003-folds.sql`,
+A link folds by `contact_project.fold_link` (`server/drivers/pg/003-folds.sql`,
 [folds](../../../../_corpus/doc/architecture.md#folds)): the project its entry names, for
 the contact it names, linking again moving it; the graft's trigger
 judges both sides again, as it did.
@@ -45,7 +45,7 @@ judges both sides again, as it did.
 ## Code
 
 Contact-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -53,13 +53,14 @@ and no `src/`.
 | `shared/models/` | models | its actions, whom a project is for and the projects a contact commissioned |
 | `server/ports/` | interfaces | `Commissions`, what its handler needs of storage |
 | `server/handlers/` | handlers | `link`, handed the port |
-| `server/drivers/pg/` | drivers | the `Commissions` port, the link and the project's circle; and its reads of whom a project is for and what a contact commissioned |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Commissions` port, the link and the project's circle; and its reads of whom a project is for and what a contact commissioned |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/api/views/` | app | its extension of the projects and contacts collections, which the shell mounts; `./app` |
 
 `link` reaches the database only through the `Commissions` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -82,4 +83,4 @@ statutes, the 2027 pipeline and the books' move, are for no contact.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

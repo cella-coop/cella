@@ -1,11 +1,70 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
 import { enrolling, entering } from '@cella/org-person/api'
 import type { actions } from '../../shared/models/actions.ts'
+import { breaks, event, step, type Evolved } from '../../shared/models/evolve.ts'
+import { rules, type Carrying, type Hiring } from '../../shared/models/rules.ts'
 import { contracts, type Hire, type Hired } from '../../shared/models/worker.ts'
-import type { Open } from '../ports/index.ts'
+import type { By, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
+
+const op = 'employment:worker:hire' satisfies Action
+
+// The worker's name stands as a commitment the notary makes as it
+// settles; evolve reads only that it is there.
+const pending = { $commit: '' }
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date.
+const happened = (input: Hire, by: By) =>
+  event({
+    n: 0,
+    op,
+    actor: by.actor,
+    date: by.today,
+    payload: {
+      worker: input.worker,
+      name: pending,
+      job: input.job,
+      contract: input.contract,
+      start: input.start,
+      until: input.until ?? null,
+      minutes: input.minutes,
+    },
+  })!
+
+// Judges the worker evolve leaves, before anything is written: one
+// breaking what `employment.worker` holds is refused in words that say
+// how to fix it, and the hire by employment's rules, in the rule's, over
+// the worker as the write leaves them, the contract it names, the key of
+// their first device and the verdict date.
+const decided = (input: Hire, key: string, s: Evolved, by: By): Evolved => {
+  const broken = breaks(s)
+  if (broken) {
+    throw refusal(broken)
+  }
+  const judged: Hiring & Carrying = {
+    address: s.address,
+    hired: day(s.hired),
+    contract: s.contract,
+    start: day(s.start),
+    until: s.until === null ? null : day(s.until),
+    minutes: s.minutes,
+    namedContract: input.contract,
+    namedStart: day(input.start),
+    namedUntil: input.until == null ? null : day(input.until),
+    namedMinutes: input.minutes,
+    today: day(by.today),
+    key,
+  }
+  const refused = decide(rules, op, judged)
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+  return s
+}
 
 // The hire: the worker and their contract, recorded on the verdict date,
 // with their first device, enrolled by no device, so they sign their own
@@ -14,10 +73,17 @@ type Action = keyof typeof actions
 // The register of the staff copies the name, which is personal data: the
 // log commits to it and the vault keeps it. The payload commits to the
 // key, and to the device's label, and to the person's name where the hire
-// enters them new. `employment.hires` checks the write made the
-// row, and `employment.carries` that it enrolled the device. It reaches
-// the database only through the Staff port, which `open` opens on the
-// write's transaction; the api hands it the pg driver.
+// enters them new.
+//
+// It is a load, a decide, an evolve and an append (architecture.md,
+// "Handlers"): it loads the worker the address names, refused where they
+// are one already, evolves the hire from none, judges it, and only then
+// brings the person in, appends the worker, inserted only where no worker
+// holds the address still, and enrols the device. `employment.hires` and
+// `employment.carries` still judge the write as the notary settles it,
+// the authority. It reaches the database only through the Staff port,
+// which `open` opens on the write's transaction; the api hands it the pg
+// driver.
 export function hiring(input: Hire, open: Open): Write<Hired> {
   if (!contracts.includes(input.contract)) {
     throw new Error(`“${input.contract}” is no contract: ${contracts.join(', ')}`)
@@ -30,25 +96,29 @@ export function hiring(input: Hire, open: Open): Write<Hired> {
   // entry then commits to as core person's too.
   let fresh = false
   return {
-    op: 'employment:worker:hire' satisfies Action,
+    op,
     // The key as the payload restates it, so the member signs that.
     request: { ...input, key },
     state: async (tx) => {
       const staff = open(tx)
-      if (await staff.taken(input.worker)) {
-        throw new Error(`${input.worker} is a worker's address already`)
+      const { worker, by } = await staff.load(input.worker)
+      if (worker) {
+        throw refusal('the address is a worker\'s already: hire someone who is not yet a worker')
       }
+      const next = decided(input, key, step(null, happened(input, by)), by)
       fresh = (await entering(tx, { address: input.worker, name: input.name })).new
-      const hired = await staff.hire(input)
+      if (!(await staff.append(next, input.name))) {
+        throw refusal('the worker was hired by another write since it was read: their hire stands')
+      }
       await enrolling(tx, { key, address: input.worker, label: input.label.trim() })
       return {
-        worker: input.worker,
-        job: input.job,
-        contract: input.contract,
-        start: input.start,
-        until: input.until ?? null,
-        minutes: input.minutes,
-        hired,
+        worker: next.address,
+        job: next.job,
+        contract: next.contract,
+        start: next.start,
+        until: next.until,
+        minutes: next.minutes,
+        hired: next.hired,
         key,
       }
     },

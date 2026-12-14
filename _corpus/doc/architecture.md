@@ -1108,8 +1108,43 @@ A title, a text, a message and a secret stance stay commitments; the
 roll, those counted and each procedure's terms stay read from core's
 seats, the counts and the policy register
 ([motion's handlers](../../apps/org/feats/motion/index.md#handlers)).
-Every other slice's handlers still write their rows by SQL, its evolve
-run only by replay equality's checks and the browser (L4).
+
+Contact's handlers are built the same way. An add, an update, an
+archive and an erase load the contact the command names and evolve it
+by the command's event, each personal value the commitment the notary
+makes; what evolve leaves breaking what contact's triggers hold is
+refused before the append in their words, and an erasure is judged by
+contact's rules. A contact has no status, so its version is its every
+column but its body as it was loaded; the append sets each field
+evolve changed, and each personal value the write gives as it gives it.
+An add claims the id the command names, refused where it is taken, and
+the append inserts the contact evolve makes from none
+([contact's handlers](../../apps/org/feats/contact/index.md#handlers)).
+
+Employment's hire is built the same way. It loads the worker the
+command names, and a hire's version is that there is none; it evolves
+the hire from none by employment's evolve, the worker's name the
+commitment the notary makes, refuses before the append what evolve
+leaves breaking what `employment.worker` holds, in words that say how
+to fix it, and judges the rest by employment's rules. The append
+inserts the worker only where no worker holds the address still, so a
+hire racing another of the same worker is refused
+([employment's handlers](../../apps/org/feats/employment/index.md#handlers)).
+
+Report's save is built the same way. It loads the report the command
+names, with whether the feat draws one under that id, and its version
+is its every column but its body as it was loaded, or that there is
+none; it evolves the save by report's evolve and judges what evolve
+leaves, refusing before the append a report breaking what
+`report.report` holds, in words that say how to fix it, then by
+report's rules. The append inserts a report evolve made from none only
+where no report holds the id still, and saves one again only where it
+is still at its version, so a save racing another is refused
+([report's handlers](../../apps/org/feats/report/index.md#handlers)).
+With it, every slice but membership, proposal, document and returns
+loads, decides, evolves and appends; those slices' handlers still write
+their rows by SQL, their evolve run only by replay equality's checks and
+the browser (L4).
 
 ### Drivers
 
@@ -2337,10 +2372,10 @@ write: its handlers load, decide, evolve and append
 ([handlers](#handlers)), and replay equality holds that evolve equal to
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
-invoice's, payslip's, account's, file's, import's, transaction's and
-motion's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do; membership's, proposal's,
-contact's, document's, employment's, returns' and report's evolve are
+invoice's, payslip's, account's, file's, import's, transaction's,
+motion's, contact's, employment's and report's evolves make their live
+writes too, their handlers loading, evolving and appending as expense's
+do; membership's, proposal's, document's and returns' evolve are
 held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, their handlers still writing by SQL. L4
 is done once `cella fold` calls a slice's evolve, a later change; until
@@ -2459,7 +2494,9 @@ correction, submission and approval, and account's its periods, terms,
 freezes and the accounts a graft opens, and file's its upload and a
 graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
-proposal, stance, message, close, adoption and end. Every other slice's
+proposal, stance, message, close, adoption and end, and contact's its
+add, update, archive and erasure, and employment's its hire, and
+report's its save. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

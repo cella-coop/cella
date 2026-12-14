@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -185,7 +185,9 @@ the id its entry names, its title, caption and definition as the entry
 keeps them, by the entry's actor on its day; saved again over their own,
 its title, caption, definition and day the entry's; another's as it was.
 It refuses a report under an id or with a title the table's checks
-refuse, or with no definition, as they refuse it. No erasure takes from a
+refuse, or with no definition, as they refuse it. `step` makes the same
+report unjudged, and `breaks` says why one it leaves would be refused,
+which the save judges before it writes. No erasure takes from a
 report, which keeps no personal value. Its circle, which no entry names
 and the fold leaves to its default, it leaves out; and its body, which
 `report:body:save-body` folds apart, is the body's own and left out. The
@@ -206,13 +208,41 @@ row the replay misses, one it holds alone and a changed column.
 
 `save` (`report:report:save`) checks the definition against the port's
 catalog first, so a report the port would refuse is refused with its
-reasons and never saved, then upserts the actor's report.
+reasons and never saved, then saves the actor's report.
+
+The save (`core/ts/server/handlers/save.ts`) loads, decides, evolves and
+appends, as expense's claim does
+([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
+reads the report the command names, whether the feat draws one under
+that id, who writes and the write's verdict date. A report has no
+status, so its version is its every column but its body as it was
+loaded, or that there is none. Decide reads the command as the domain
+event its entry will be, by the actor on the verdict date, evolves the
+report it names by report's evolve (`core/ts/shared/models/evolve.ts`):
+a save from none, or saved again over the actor's own, another's left as
+it was. It judges what evolve leaves: a report under an id that is not
+lower-case letters, digits and hyphens, or with an empty title, breaks
+what `report.report` holds and is refused in words that say how to fix
+it; then report's rules (`core/ts/shared/models/rules.ts`), so a report
+the feat draws itself or another member's is refused before anything is
+written, in the rule's reason and fix. Its last rule, that what a
+definition reads from is no empty object, is SQL's alone, and the guard
+refuses it as the notary settles. Only then does the save write: the
+append inserts the report evolve made from none only where no report
+holds the id still, and saves one again, its title, caption, definition
+and day, only where it is still at the version it was loaded at, so a
+save racing another changes no row and is refused. Its circle is the
+row's as the append leaves it, the assembly's for a report made new.
+The guard still judges the write as the notary settles it, the
+authority. A body's save (`core/ts/server/handlers/body.ts`) stays the
+body's.
 
 The handlers reach the database only through one port, `Reports`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to save a report, and to lock and
-save its body. Its pg driver, `core/ts/server/drivers/pg/reports.ts`, holds
+opened on the write's transaction: to load a report as evolve holds it,
+with its version, its circle, who writes and the verdict date, to append
+the report evolve left, and to lock and save its body. Its pg driver, `core/ts/server/drivers/pg/reports.ts`, holds
 their SQL; the api binds each handler to it
 (`core/ts/server/api/writes.ts`), `save` handed the analytics port as
 before, so the shell and every write a test calls take no port.
@@ -243,7 +273,11 @@ and names none; `report.listed` lists them with the members' own.
 `core/ts/_tests/report.test.ts` (`cella test slice report`): the built-in
 reports are there; a custom report saves under the actor, and saves again
 over their own; another's, a built-in one and one reading no view are
-refused. The e2e scenario `reports` checks the rest on Lanterne through a
+refused. The save's handler writes the report evolve makes, which its
+entries replay to, column for column; another's report, a built-in one
+and one breaking what `report.report` holds are refused before anything
+is written; and an append over a report another write saved since the
+load is refused, as is one over an id another write took. The e2e scenario `reports` checks the rest on Lanterne through a
 running shell: every span's statements equal `statement` to the cent; the
 margins on 25 October and a write moving one; the federation figures of
 2025 against the return; a custom report saved, run and refused; and

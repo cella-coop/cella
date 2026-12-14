@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-11
+updated = 2026-12-13
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -167,7 +167,9 @@ entry's day, their name as the commitment the log keeps. It refuses
 what `employment.worker` refuses: a hire of a worker there, a job left
 empty, a contract it does not know, a contract running backward, a
 fixed-term one or an apprenticeship naming no last day, and minutes
-outside a week's. An erasure of a worker's `payroll` data takes their
+outside a week's. `step` makes the same worker unjudged, and `breaks`
+says why one it leaves would be refused, which the hire judges before
+it writes. An erasure of a worker's `payroll` data takes their
 name's commitment, as the fold takes it. Its circle, the assembly's,
 which no entry names, it leaves out. It replays a log from the workers
 its founding carried, and every e2e scenario folded holds it equal to
@@ -187,17 +189,40 @@ column.
   (`enrolling`, the person's);
   submits `{ worker, job, contract, start, until, minutes, hired, key,
   name }`, the name committed. The member signs the request with the key
-  in lower case, as the payload restates it. A key that is not 32 bytes
-  in hex, or one enrolled already, is refused before it reaches the
-  notary.
+  in lower case, as the payload restates it. A contract it does not
+  know, a key that is not 32 bytes in hex, or one enrolled already, is
+  refused before it reaches the notary.
+
+The hire (`core/ts/server/handlers/hire.ts`) loads, decides, evolves and
+appends, as expense's claim does
+([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
+reads the worker the command names and the write's verdict date, and a
+hire of an address that is a worker's already is refused there. A hire
+makes a worker from none, so its version is that there is none. Decide
+reads the command as the domain event its entry will be, the worker's
+name the commitment the notary makes as it settles, evolves it from
+none by employment's evolve (`core/ts/shared/models/evolve.ts`), and
+judges what it leaves: a worker breaking what `employment.worker`
+holds is refused, a job left empty, a contract running backward, a
+fixed-term one or an apprenticeship naming no last day, and minutes
+outside a week's, each in words that say how to fix it; then
+employment's rules (`core/ts/shared/models/rules.ts`), hired on the
+verdict date, on the contract it names, with a first device. Only then
+does the hire write: the person brought in, the worker appended, the
+device enrolled. The append inserts the worker evolve made, their name
+as the command gives it, the vault keeping it, only where no worker
+holds the address still, so a hire racing another of the same worker
+changes no row and is refused. The guards still judge the write as the
+notary settles it, the authority.
 
 The handler reaches the database only through one port, `Staff`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to ask whether an address is a
-worker's already and to record the worker and their contract. Its pg
-driver, `core/ts/server/drivers/pg/staff.ts`, holds their SQL; the api binds
-the handler to it (`core/ts/server/api/writes.ts`), so the shell and every
+opened on the write's transaction: to load the worker an address names
+as evolve holds them, with who writes and the verdict date, and to
+append the worker evolve made. Its pg driver,
+`core/ts/server/drivers/pg/staff.ts`, holds their SQL; the api binds the
+handler to it (`core/ts/server/api/writes.ts`), so the shell and every
 write a test calls take no port. Bringing the person in and enrolling
 their device are core person's writes, `entering` and `enrolling`,
 called on the same transaction.
@@ -209,6 +234,12 @@ from the first day to the last, both included, on a day and in a month; a
 contract that runs backward, or a fixed-term one with no end, refused;
 `employment.hires`. `core/ts/_tests/hire.test.ts`, `employment.carries`:
 the hire's device, and a hire with none refused.
+`core/ts/_tests/hiring.test.ts`, the hire's handler: it writes the
+worker evolve makes, which its entry replays to, column for column; a
+hire of a worker there and one breaking what `employment.worker` holds
+are refused before anything is written; and an append over a worker
+another write hired since the load is refused, the person and the
+device it brought in rolled back with it.
 
 ## Shell
 

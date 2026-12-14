@@ -64,25 +64,47 @@ export function event(entry: Entry): Event | null {
   }
 }
 
-// A report as `report.report`'s checks hold it: an id of lower-case
-// letters, digits and hyphens, and a title; refused otherwise, as they
-// refuse it, whoever's it is.
-function held(r: Evolved, n: number): Evolved {
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(r.id)) {
-    throw new Error(`report: entry ${n} saves a report under ${JSON.stringify(r.id)}, not lower-case letters, digits and hyphens`)
-  }
-  if (r.title === '') {
-    throw new Error(`report: entry ${n} saves ${r.id} with an empty title`)
-  }
-  return r
+// What `report.report`'s checks hold of a report: an id of lower-case
+// letters, digits and hyphens, and a title. Each says how a fold refuses
+// an entry breaking it and how a save refuses a write that would.
+const holds: { broken: (r: Evolved) => boolean; folded: (r: Evolved, n: number) => string; refused: (r: Evolved) => string }[] = [
+  {
+    broken: (r) => !/^[a-z0-9][a-z0-9-]*$/.test(r.id),
+    folded: (r, n) => `report: entry ${n} saves a report under ${JSON.stringify(r.id)}, not lower-case letters, digits and hyphens`,
+    refused: (r) => `${JSON.stringify(r.id)} is no report's id: name it in lower-case letters, digits and hyphens`,
+  },
+  {
+    broken: (r) => r.title === '',
+    folded: (r, n) => `report: entry ${n} saves ${r.id} with an empty title`,
+    refused: (r) => `${r.id} has an empty title: give it a title`,
+  },
+]
+
+// Why a write leaving a report so would be refused, or null where it
+// holds: what the save refuses before it writes.
+export function breaks(r: Evolved): string | null {
+  return holds.find((h) => h.broken(r))?.refused(r) ?? null
 }
 
 // The report after an event, from the one before it: a save from none,
 // as its entry keeps it; saved again over the actor's own, its title,
 // caption, definition and day the entry's; another's as it was, since
-// the fold never saves over it.
+// the fold never saves over it. A save naming a report under an id or
+// with a title `report.report`'s checks refuse is refused, as they
+// refuse it, whoever's it is.
 export function evolve(s: Evolved | null, e: Event): Evolved {
-  const r = held(e.report, e.n)
+  const broken = holds.find((h) => h.broken(e.report))
+  if (broken) {
+    throw new Error(broken.folded(e.report, e.n))
+  }
+  return step(s, e)
+}
+
+// The report after an event, as `evolve` makes it but unjudged by what
+// `report.report` holds, which the save judges (`breaks`) before it
+// writes.
+export function step(s: Evolved | null, e: Event): Evolved {
+  const r = e.report
   if (!s) {
     return r
   }

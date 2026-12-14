@@ -147,35 +147,65 @@ function set(s: Evolved, n: number, fields: string[], values: Record<string, unk
   return next
 }
 
-// A contact as `contact.person_is_core` and its CHECK hold it: a person
-// naming their core person and keeping no name, email or phone of their
-// own, a company naming no person and keeping its name, and no contact
-// its own parent; refused otherwise, as they refuse it.
-function held(s: Evolved, n: number): Evolved {
-  if (s.kind === 'person' && s.person === null) {
-    throw new Error(`contact: entry ${n} makes ${s.id} a person contact naming no person`)
-  }
-  if (s.kind === 'person' && (s.name || s.email || s.phone)) {
-    throw new Error(`contact: entry ${n} gives ${s.id} a name, email or phone, which a person keeps in core person`)
-  }
-  if (s.kind === 'company' && s.person !== null) {
-    throw new Error(`contact: entry ${n} makes ${s.id} a company naming a person`)
-  }
-  if (s.kind === 'company' && !s.name) {
-    throw new Error(`contact: entry ${n} leaves ${s.id} a company with no name`)
-  }
-  if (s.parent === s.id) {
-    throw new Error(`contact: entry ${n} makes ${s.id} its own parent`)
-  }
-  return s
+// What `contact.person_is_core` and its CHECK hold of a contact: a
+// person naming their core person and keeping no name, email or phone of
+// their own, a company naming no person and keeping its name, and no
+// contact its own parent. Each says how a fold refuses an entry breaking
+// it and how its trigger refuses a write that would.
+const holds: { broken: (s: Evolved) => boolean; folded: (s: Evolved, n: number) => string; refused: (s: Evolved) => string }[] = [
+  {
+    broken: (s) => s.kind === 'person' && s.person === null,
+    folded: (s, n) => `contact: entry ${n} makes ${s.id} a person contact naming no person`,
+    refused: (s) => `${s.id} is a person contact naming no person: name them by the address they are known by`,
+  },
+  {
+    broken: (s) => s.kind === 'person' && Boolean(s.name || s.email || s.phone),
+    folded: (s, n) => `contact: entry ${n} gives ${s.id} a name, email or phone, which a person keeps in core person`,
+    refused: (s) => `${s.id} is a person: their name, email and phone are core person's, which they keep by their profile`,
+  },
+  {
+    broken: (s) => s.kind === 'company' && s.person !== null,
+    folded: (s, n) => `contact: entry ${n} makes ${s.id} a company naming a person`,
+    refused: (s) => `${s.id} is a company, which is no person: leave its person empty`,
+  },
+  {
+    broken: (s) => s.kind === 'company' && !s.name,
+    folded: (s, n) => `contact: entry ${n} leaves ${s.id} a company with no name`,
+    refused: (s) => `${s.id} is a company with no name: give it one`,
+  },
+  {
+    broken: (s) => s.parent === s.id,
+    folded: (s, n) => `contact: entry ${n} makes ${s.id} its own parent`,
+    refused: (s) => `${s.id} cannot be its own parent: name another company, or none`,
+  },
+]
+
+// Why a write leaving a contact so would be refused, in its trigger's
+// words, or null where it holds: what a handler refuses before it
+// appends.
+export function breaks(s: Evolved): string | null {
+  return holds.find((h) => h.broken(s))?.refused(s) ?? null
 }
 
 // The contact after an event, from the one before it: an add from none,
 // of the kind, person and name its entry keeps, `company` where it names
 // no kind, then the fields it names; a set, of a contact there, the
 // fields it names; an archive or erase of one there, archiving it; an
-// erasure taking its commitments.
+// erasure taking its commitments. An add or a set leaving the contact
+// breaking what contact holds is refused, as the fold refuses it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
+  const next = step(s, e)
+  const broken = e.type === 'added' || e.type === 'set' ? holds.find((h) => h.broken(next)) : undefined
+  if (broken) {
+    throw new Error(broken.folded(next, e.n))
+  }
+  return next
+}
+
+// The contact after an event, as `evolve` makes it but unjudged by what
+// contact holds, which a handler judges in its trigger's words
+// (`breaks`) before it appends.
+export function step(s: Evolved | null, e: Event): Evolved {
   if (e.type === 'added') {
     if (s) {
       throw new Error(`contact: entry ${e.n} adds ${e.contact}, which is already there`)
@@ -196,14 +226,14 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       archived: false,
       commitments: name?.commitment ? [{ field: 'name', n: e.n, commitment: name.commitment }] : [],
     }
-    return held(set(made, e.n, e.fields, e.values), e.n)
+    return set(made, e.n, e.fields, e.values)
   }
   if (!s) {
     throw new Error(`contact: entry ${e.n} has ${e.contact} ${e.type}, which the contacts do not hold`)
   }
   switch (e.type) {
     case 'set':
-      return held(set(s, e.n, e.fields, e.values), e.n)
+      return set(s, e.n, e.fields, e.values)
     case 'archived':
       return { ...s, archived: true }
     case 'erased': {

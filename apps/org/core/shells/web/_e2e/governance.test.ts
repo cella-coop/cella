@@ -20,7 +20,8 @@ import { createStory } from './story.ts'
 export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { circles, propose as proposeAlone, vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
+import { circles } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import { acceptMember, inviteMember, linkMember } from '@cella/org-membership/api'
@@ -39,6 +40,10 @@ const submit = single(timesheetApi.submitPeriod)
 const accept = single(acceptMember)
 const invite = single(inviteMember)
 const link_ = single(linkMember)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const proposeAlone = single(motionApi.propose)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client
@@ -433,6 +438,39 @@ test('Chloé reinstated by the assembly\'s motion: carried out in the close\'s t
   )
   settled(await log({ member: chloe, day: '2027-01-29', minutes: 60, billable: false }, as(chloe)))
   assert.match(reason(await put({ kind: 'reinstate', args: { member: chloe }, deadline: '2027-02-12', body: '' }, as(camille))), /the member is active, not suspended/)
+})
+
+// Motion's calls take lists (architecture.md, "Plural calls"): a call of
+// several is one entry, signed once, whole as its label declares.
+test('a call of two proposals is one entry taking two numbers, a call with one refused proposes neither, and a call of stances applies each alone', async () => {
+  await on('2027-02-01')
+  const motion = (title: string, deadline = '2027-02-15') => ({ circle: 'coordination', title, procedure: 'consent', deadline, body: '', actions: [] })
+  const before = await head()
+  const two = await motionApi.propose([motion('Repaint the workshop'), motion('Mend the gate')], as(camille))
+  assert.deepEqual(two.refused, [])
+  const [a, b] = two.applied.map((p) => p.motion)
+  assert.equal(Number(b.split('-')[2]), Number(a.split('-')[2]) + 1, 'the second proposal takes the number after the first')
+  assert.equal(two.entry, before + 1, 'the call is one entry')
+  const logged = await one<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [two.entry])
+  assert.equal(logged.form.$call.length, 2, 'the entry holds both proposals')
+
+  const whole = await motionApi.propose([motion('Plant the hedge'), motion('Too late', '2027-01-20')], as(camille))
+  assert.deepEqual(whole.applied, [])
+  assert.equal(whole.entry, null)
+  assert.deepEqual(whole.refused.map((r) => r.item), [0, 1], 'every item is refused by its place')
+  assert.match(whole.refused[1].reason, /deadline comes after the day it is proposed/)
+  assert.equal(await head(), before + 1, 'nothing applied, so nothing is logged')
+
+  // Chloé's reinstatement closed on 29 January: a stance on it is refused,
+  // and the stance beside it stands alone.
+  const closed = (await one<{ id: string }>(`SELECT id FROM motion.motion WHERE closed IS NOT NULL ORDER BY closed DESC, proposed DESC LIMIT 1`)).id
+  const stances = await motionApi.vote([{ motion: a, member: camille, stance: 'consent' }, { motion: closed, member: camille, stance: 'consent' }], as(camille))
+  assert.equal(stances.applied.length, 1)
+  assert.deepEqual(stances.refused.map((r) => [r.item, r.reason]), [[1, `${closed} is closed`]])
+  assert.equal(stances.entry, before + 2)
+
+  const read = await motionApi.motion(reader(app, camille), [b, 'm-2099-999', a])
+  assert.deepEqual(read.map((m) => [m.id, m.given.length]), [[b, 0], [a, 1]], 'the motions asked, in their order, one not there left out')
 })
 
 test('the log verifies', async () => {

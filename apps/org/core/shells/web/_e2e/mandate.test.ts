@@ -16,7 +16,7 @@ import { createStory } from './story.ts'
 export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import * as transactionApi from '@cella/org-transaction/api'
@@ -28,11 +28,12 @@ import { reader, sign } from './lanterne.ts'
 // Timesheet's command, called with one item, answering its write's outcome.
 const log = single(timesheetApi.logEntry)
 
-// Expense's and transaction's commands, each called with one item, answering its write's outcome.
+// Expense's, transaction's and motion's commands, each called with one item, answering its write's outcome.
 const decide = single(expenseApi.approve)
 const capture = single(expenseApi.capture)
 const submit = single(expenseApi.submit)
 const pay = single(transactionApi.pay)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

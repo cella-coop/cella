@@ -21,7 +21,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits } from '@cella/org-body/models'
 import { admitMember } from '@cella/org-membership/api'
@@ -35,8 +35,9 @@ import { reacting } from '../src/lib/server/slices.ts'
 // Membership's commands, each called with one item, answering its write's outcome.
 const admit = single(admitMember)
 
-// Document's commands, each called with one item, answering its write's outcome.
+// Document's and motion's commands, each called with one item, answering its write's outcome.
 const edit = single(documentApi.edit)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

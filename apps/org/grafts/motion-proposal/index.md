@@ -358,7 +358,7 @@ proposals it weighed stay open, not adopted.
 
 On `motion-proposal:ballot:cast`, in the cast's transaction: the
 member's stance, For or Against, as the ballot gives it, by the motion
-feat's `vote` (`server/handlers/ballot.ts`). On `motion:policy:adopt`: a rule
+feat's `vote`, called with one item (`server/handlers/ballot.ts`). On `motion:policy:adopt`: a rule
 marking a `choice_…` value is copied into the choices
 (`server/handlers/choices.ts`).
 

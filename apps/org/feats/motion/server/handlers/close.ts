@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/motion.ts'
 import { closes } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
@@ -48,6 +47,7 @@ export function closing(input: Close, open: Open): Write<Closed> {
   }
 }
 
-export async function close(input: Close, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Closed>> {
-  return write(deps, closing(input, open))
+// Closes motions, a call of closes, each standing alone.
+export async function close(items: readonly Close[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Closed>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => closing(i, open)))
 }

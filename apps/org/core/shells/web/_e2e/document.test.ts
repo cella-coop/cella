@@ -13,7 +13,7 @@ import { draft } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
 import { canonical, createDoc, edits, hash, jcs, order, props, text } from '@cella/org-body/models'
 import type { Frontier } from '@cella/org-document/models'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { slice } from '@cella/org-graft-document-motion/api'
 import { type Deps, single } from '@cella/org-db'
@@ -24,6 +24,9 @@ const adopt = single(documentApi.adopt)
 const comment = single(documentApi.comment)
 const edit = single(documentApi.edit)
 const version = single(documentApi.version)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

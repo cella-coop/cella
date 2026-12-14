@@ -49,7 +49,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
 import * as projectApi from '@cella/org-project/api'
 import { link } from '@cella/org-graft-contact-project/api'
@@ -69,6 +69,9 @@ const arrange = single(circleApi.arrange)
 const enable = single(circleApi.enable)
 const hide = single(circleApi.hideItem)
 const show = single(circleApi.show)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

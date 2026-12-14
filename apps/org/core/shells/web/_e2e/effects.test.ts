@@ -27,7 +27,7 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { propose } from '@cella/org-graft-membership-motion/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { acceptMember, inviteMember } from '@cella/org-membership/api'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
@@ -39,6 +39,9 @@ import { Shell, type Done } from './serve.ts'
 // Membership's commands, each called with one item, answering its write's outcome.
 const accept = single(acceptMember)
 const invite = single(inviteMember)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 const shell = new Shell(su)

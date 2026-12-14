@@ -22,12 +22,15 @@ export const { before, after, test, unseeded, story } = createStory()
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
-import type { Deps } from '@cella/org-db'
+import * as motionApi from '@cella/org-motion/api'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { hydrated, inBrowsers, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 import { Shell, type Done } from './serve.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 const shell = new Shell(su)

@@ -9,7 +9,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close, put } from '@cella/org-graft-membership-motion/api'
 import * as contactApi from '@cella/org-contact/api'
 import * as expenseApi from '@cella/org-expense/api'
@@ -33,8 +33,9 @@ const logTime = single(timesheetApi.logEntry)
 // Membership's commands, each called with one item, answering its write's outcome.
 const erase = single(eraseMember)
 
-// Expense's commands, each called with one item, answering its write's outcome.
+// Expense's and motion's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

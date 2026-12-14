@@ -29,8 +29,8 @@ import * as personApi from '@cella/org-person/api'
 import * as circleApi from '@cella/org-circle/api'
 import { acceptMember, eraseMember, inviteMember, linkMember, withdrawMember } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
-import { post as message, vote } from '@cella/org-motion/api'
 import * as contactApi from '@cella/org-contact/api'
+import * as motionApi from '@cella/org-motion/api'
 import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
 import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
@@ -147,11 +147,13 @@ const createDocument = single(documentApi.create)
 const edit = single(documentApi.edit)
 const version = single(documentApi.version)
 
-// Expense's commands, each called with one item, answering its write's outcome.
+// Expense's and motion's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)
 const refuse = single(expenseApi.refuse)
 const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
+const message = single(motionApi.postMessage)
+const vote = single(motionApi.vote)
 // Account's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const closePeriod = single(accountApi.closePeriod)

@@ -18,7 +18,8 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { post, procedures, vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
+import { procedures } from '@cella/org-motion/api'
 import { terms, type Post } from '@cella/org-motion/models'
 import { weeks } from '@cella/org-graft-employment-project-timesheet/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
@@ -29,6 +30,10 @@ import { Shell } from './serve.ts'
 
 // Timesheet's command, called with one item, answering its write's outcome.
 const submit = single(timesheetApi.submitPeriod)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const post = single(motionApi.postMessage)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 const shell = new Shell(su)

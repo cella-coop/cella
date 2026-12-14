@@ -1,8 +1,7 @@
-import type { Outcome } from '@cella/org-actions'
-import { write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import type { Kind } from '@cella/org-policy'
 import * as register from '@cella/org-policy/api'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { acted } from '../../shared/models/evolve.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/motion.ts'
 import type { Open } from '../ports/index.ts'
@@ -67,8 +66,10 @@ export function adopting(input: Adopt, open: Open): Write<Adopted> {
   }
 }
 
-export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['motion:policy:adopt'], Adopted>> {
-  return write(deps, adopting(input, open))
+// Adopts the policies passed motions carry, a call of them whole or not.
+export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Adopted>> {
+  const op = 'motion:policy:adopt'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => adopting(i, open)))
 }
 
 // The end of the policy a passed motion's action `n` names, as a write a
@@ -94,6 +95,8 @@ export function ending(input: End, open: Open): Write<Ended> {
   }
 }
 
-export async function end(input: End, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['motion:policy:end'], Ended>> {
-  return write(deps, ending(input, open))
+// Ends the policies passed motions name, a call of them whole or not.
+export async function end(items: readonly End[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ended>> {
+  const op = 'motion:policy:end'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => ending(i, open)))
 }

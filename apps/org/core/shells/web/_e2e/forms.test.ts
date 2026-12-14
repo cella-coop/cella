@@ -18,11 +18,15 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { circles, motion as detail, vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
+import { circles, motion as detail } from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
-import { done, type Deps } from '@cella/org-db'
+import { done, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client
@@ -180,7 +184,7 @@ test('an ordinary assembly\'s motion leaving two defaults marks each left, by it
   assert.deepEqual(s.get('scop-sarl-fr:work-share'), { id: 'scop-sarl-fr:work-share', standing: 'left', left_by: `${motion}/2`, left_on: '2026-11-21' })
   assert.equal([...s.values()].filter((d) => d.standing === 'taken').length, 37)
 
-  const page = await detail(reader(app, camille), motion)
+  const [page] = await detail(reader(app, camille), [motion])
   assert.deepEqual(
     page?.leaves.map((l) => [l.id, l.form, l.action, l.sentence]),
     [

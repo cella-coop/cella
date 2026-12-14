@@ -27,57 +27,80 @@ export async function motions(db: Db): Promise<Motion[]> {
   return rows
 }
 
-// A motion, its proposal, every stance given on it, newest first, its
-// deliberation in the order received, the defaults its actions left, and
-// what its close carried.
-export async function motion(db: Db, id: string): Promise<Detail | null> {
-  const found = await db.query<Omit<Detail, 'terms' | 'leaves' | 'close' | 'effects' | 'seated' | 'tally'>>(`SELECT ${columns}, body, cutoff::int AS cutoff FROM motion.motion WHERE id = $1`, [id])
-  if (!found.rows[0]) {
-    return null
-  }
-  // Its procedure by its id, whether or not its policy is in force now or
-  // its reader reads the register, which is the members'.
-  const procedure = (await db.query<Procedure>(`SELECT ${procedureColumns} FROM motion.procedure o WHERE o.id = $1`, [found.rows[0].procedure])).rows[0]
-  if (!procedure) {
-    throw new Error(`${id} is taken by ${found.rows[0].procedure}, which is no procedure`)
-  }
-  // Its terms are its procedure's, by the ballot it was proposed under.
-  const terms = { ...procedure, ballot: found.rows[0].ballot }
-  const given = await db.query<Given>(
-    `SELECT receipt::text AS id, receipt::int AS receipt, member, stance, to_char(at, 'YYYY-MM-DD') AS at
-     FROM motion.vote WHERE motion = $1 ORDER BY receipt DESC`,
-    [id],
+// The motions of the ids asked, in their order, each with its proposal,
+// every stance given on it, newest first, its deliberation in the order
+// received, the defaults its actions left, and what its close carried,
+// one the reader cannot read or that is not there left out: the motions,
+// their procedures, stances, seats, tallies, actions and messages one
+// query each, whatever the number of ids, and the defaults and effects
+// motion by motion.
+export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> {
+  const found = await db.query<Omit<Detail, 'terms' | 'leaves' | 'close' | 'effects' | 'seated' | 'tally'>>(
+    `SELECT ${columns}, body, cutoff::int AS cutoff FROM motion.motion WHERE id = ANY($1::text[])`,
+    [ids],
   )
-  // Whether the reader is on the roll, and what the motion counts so
+  if (!found.rows.length) {
+    return []
+  }
+  const read = found.rows.map((r) => r.id)
+  // Each one's procedure by its id, whether or not its policy is in force
+  // now or its reader reads the register, which is the members'.
+  const procedures = await db.query<Procedure>(
+    `SELECT ${procedureColumns} FROM motion.procedure o WHERE o.id = ANY($1::text[])`,
+    [[...new Set(found.rows.map((r) => r.procedure))]],
+  )
+  const given = await db.query<Given & { motion: string }>(
+    `SELECT motion, receipt::text AS id, receipt::int AS receipt, member, stance, to_char(at, 'YYYY-MM-DD') AS at
+     FROM motion.vote WHERE motion = ANY($1::text[]) ORDER BY receipt DESC`,
+    [read],
+  )
+  // Whether the reader is on each one's roll, and what each counts so
   // far, by its own `motion.roll` and `motion.tally`: no graft needed to
   // say where and how one votes.
-  const seated = await db.query<{ seated: boolean }>(`SELECT EXISTS (SELECT FROM motion.roll r WHERE r.motion = $1 AND r.member = cella.reader()) AS seated`, [id])
-  const tally = await db.query<{ passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }>(
-    `SELECT passes, counted::int AS counted, given::int AS given, quorate FROM motion.tally($1)`,
-    [id],
+  const seated = await db.query<{ motion: string }>(`SELECT DISTINCT motion FROM motion.roll WHERE motion = ANY($1::text[]) AND member = cella.reader()`, [read])
+  const tallies = await db.query<{ motion: string; passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }>(
+    `SELECT m.id AS motion, t.passes, t.counted::int AS counted, t.given::int AS given, t.quorate
+     FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.tally(m.id) t`,
+    [read],
   )
-  const actions = await db.query<Labelled>(
-    `SELECT m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args
+  const actions = await db.query<Labelled & { motion: string }>(
+    `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args
      FROM motion.action m JOIN motion.carries k ON k.kind = m.kind
-     WHERE m.motion = $1 ORDER BY m.n`,
-    [id],
+     WHERE m.motion = ANY($1::text[]) ORDER BY m.motion, m.n`,
+    [read],
   )
-  const messages = await db.query<Message>(
-    `SELECT receipt::int AS receipt, member, reply::int AS reply, body, mentions, links, to_char(at, 'YYYY-MM-DD') AS at
-     FROM motion.message WHERE motion = $1 ORDER BY receipt`,
-    [id],
+  const messages = await db.query<Message & { motion: string }>(
+    `SELECT motion, receipt::int AS receipt, member, reply::int AS reply, body, mentions, links, to_char(at, 'YYYY-MM-DD') AS at
+     FROM motion.message WHERE motion = ANY($1::text[]) ORDER BY receipt`,
+    [read],
   )
-  return {
-    ...found.rows[0],
-    terms,
-    given: given.rows,
-    actions: actions.rows,
-    messages: messages.rows,
-    leaves: await leftBy(db, id),
-    seated: seated.rows[0]?.seated ?? false,
-    tally: tally.rows[0] ?? { passes: null, counted: null, given: null, quorate: null },
-    ...(await effects(db, id, found.rows[0].cutoff)),
+  const by = new Map(found.rows.map((r) => [r.id, r]))
+  const on = new Set(seated.rows.map((r) => r.motion))
+  const out: Detail[] = []
+  for (const id of ids) {
+    const m = by.get(id)
+    if (!m) {
+      continue
+    }
+    const procedure = procedures.rows.find((p) => p.id === m.procedure)
+    if (!procedure) {
+      throw new Error(`${id} is taken by ${m.procedure}, which is no procedure`)
+    }
+    const tally = tallies.rows.find((t) => t.motion === id)
+    out.push({
+      ...m,
+      // Its terms are its procedure's, by the ballot it was proposed under.
+      terms: { ...procedure, ballot: m.ballot },
+      given: given.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
+      actions: actions.rows.filter((a) => a.motion === id).map(({ motion: _, ...a }) => a),
+      messages: messages.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
+      leaves: await leftBy(db, id),
+      seated: on.has(id),
+      tally: tally ? { passes: tally.passes, counted: tally.counted, given: tally.given, quorate: tally.quorate } : { passes: null, counted: null, given: null, quorate: null },
+      ...(await effects(db, id, m.cutoff)),
+    })
   }
+  return out
 }
 
 // A procedure's terms, as a motion is taken by them.

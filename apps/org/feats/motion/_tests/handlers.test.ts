@@ -9,13 +9,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Write } from '@cella/org-db'
+import type { Db, Deps, Form, Write } from '@cella/org-db'
 import { proposing } from '../server/handlers/propose.ts'
 import { voting } from '../server/handlers/vote.ts'
 import { posting } from '../server/handlers/post.ts'
 import { closing } from '../server/handlers/close.ts'
 import { postgres } from '../server/drivers/pg/motions.ts'
 import type { Open } from '../server/ports/index.ts'
+import { slice } from '../server/api/slice.ts'
 
 const db = new pg.Client()
 const camille = 'camille@lanterne.example'
@@ -152,3 +153,15 @@ test('a stance, a message and a close over a motion another write closed since t
   }
   assert.deepEqual((await db.query('SELECT count(*)::int AS n, (SELECT closed FROM motion.motion WHERE id = $1) AS closed FROM motion.vote WHERE motion = $1', [motion])).rows[0], { n: 0, closed: null })
 }))
+
+// A plural call over the transports, REST's `items` or a remote
+// function's, asking otherwise than its command's label is refused
+// before anything is signed: a stance stands alone, and messages stand
+// or fall together, whatever the caller asks.
+test('a call asking otherwise than its label declares is refused before it signs', async () => {
+  const actions = slice.collections!.motions.actions!
+  const form = (fields: Record<string, string>): Form => ({ get: (n) => fields[n] ?? '', all: (n) => (fields[n] ? [fields[n]] : []), file: () => null })
+  const deps = { db: db as unknown as Db, actor: camille, sign: () => { throw new Error('nothing is signed') } } as unknown as Deps
+  await assert.rejects(actions.vote.call!([{ form: form({ stance: 'consent' }), id: 'm-2027-001' }], deps, true), /declares atomic false, not its caller's choice/)
+  await assert.rejects(actions.post.call!([{ form: form({ body: 'Agreed.' }), id: 'm-2027-001' }], deps, false), /declares atomic true, not its caller's choice/)
+})

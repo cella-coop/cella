@@ -1,5 +1,5 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import { adopting, ending } from './adopt.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/index.ts'
 import { granting, revoking } from '@cella/org-graft-circle-policy/api'
@@ -19,9 +19,9 @@ const none: Granted = { mandate: null, revoked: [] }
 // that it is narrower than that parent, or a root the assembly issued. A
 // refused mandate refuses the adoption. It submits the mandate and each
 // mandate it revoked.
-export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Settled<Adopted & Granted> | Refused> {
+const granted = (input: Adopt, open: Open): Write<Adopted & Granted> => {
   const w = adopting(input, open)
-  return write(deps, {
+  return {
     op: w.op,
     request: w.request,
     state: async (tx, proof) => {
@@ -29,7 +29,14 @@ export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Settl
       return { ...adopted, ...(adopted.policy ? await granting(tx, adopted.policy) : none) }
     },
     payload: (v) => ({ ...w.payload(v), mandate: v.mandate, revoked: v.revoked }),
-  })
+  }
+}
+
+// Adopts the policies passed motions carry, granting their mandates, a
+// call of them whole or not.
+export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Adopted & Granted>> {
+  const op = 'motion:policy:adopt'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => granted(i, open)))
 }
 
 // Ends the policy a passed motion names, and for a mandate policy revokes
@@ -38,9 +45,9 @@ export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Settl
 // and `circle.narrows` judge it, the latter two refusing an end that
 // leaves a mandate issued under it standing. It submits the mandate and
 // each mandate it revoked.
-export async function end(input: End, deps: Deps, open: Open): Promise<Settled<Ended & Granted> | Refused> {
+const revoked = (input: End, open: Open): Write<Ended & Granted> => {
   const w = ending(input, open)
-  return write(deps, {
+  return {
     op: w.op,
     request: w.request,
     state: async (tx, proof) => {
@@ -48,5 +55,12 @@ export async function end(input: End, deps: Deps, open: Open): Promise<Settled<E
       return { ...ended, ...(ended.policy ? await revoking(tx, ended.policy) : none) }
     },
     payload: (v) => ({ ...w.payload(v), mandate: v.mandate, revoked: v.revoked }),
-  })
+  }
+}
+
+// Ends the policies passed motions name, revoking their mandates, a call
+// of them whole or not.
+export async function end(items: readonly End[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ended & Granted>> {
+  const op = 'motion:policy:end'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => revoked(i, open)))
 }

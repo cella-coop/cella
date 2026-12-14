@@ -15,7 +15,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { single, type Deps, type Done } from '@cella/org-db'
@@ -25,6 +25,9 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 // Circle's layout command, called with one item, answering its
 // write's outcome.
 const hide = single(circleApi.hideItem)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

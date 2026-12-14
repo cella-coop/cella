@@ -33,7 +33,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { acceptMember, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
 import { called, pay, repay, withdraw as withdrawCapital, withdrawOwn } from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
@@ -55,12 +55,13 @@ const exclude = single(excludeMember)
 const invite = single(inviteMember)
 const withdraw = single(withdrawMember)
 
-// Account's and document's commands, each called with one item, answering its write's outcome.
+// Account's, document's and motion's commands, each called with one item, answering its write's outcome.
 const freeze = single(accountApi.freeze)
 const freezeOwn = single(accountApi.freezeOwn)
 const adopt = single(documentApi.adopt)
 const edit = single(documentApi.edit)
 const version = single(documentApi.version)
+const vote = single(motionApi.vote)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

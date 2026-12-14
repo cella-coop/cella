@@ -1,5 +1,5 @@
 import type { Outcome } from '@cella/org-actions'
-import { done, personal, refusal, write, type Deps, type Done } from '@cella/org-db'
+import { done, personal, refusal, single, write, type Deps, type Done } from '@cella/org-db'
 import { vote } from '@cella/org-motion/api'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Ballot, Casted } from '../../shared/models/ballot.ts'
@@ -41,5 +41,5 @@ export async function cast(input: Ballot, deps: Deps, open: Open): Promise<Outco
 export async function stanced(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
   const { motion, member, marks } = request as Ballot
   const stance = await open(deps.db).stance(motion, member, marks)
-  return [done('motion:motion:vote', await vote({ motion, member, stance }, deps))]
+  return [done('motion:motion:vote', await single(vote)({ motion, member, stance }, deps))]
 }

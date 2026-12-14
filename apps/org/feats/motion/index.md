@@ -9,14 +9,31 @@ A motion's page is laid out as `body` ([record page layout](../../../../_corpus/
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/motion/propose` | confluent | a proposal is a fact |
-| `POST /api/motion/vote` | confluent | signed by the member; their latest vote counts |
-| `POST /api/motion/close` | ordered | the notary fixes which votes made the deadline |
-| `POST /api/motion/post` | confluent | a message on its deliberation; messages add up in any order |
-| `POST /api/motion/adopt` | ordered | a policy its motion carries binds from its verdict |
-| `POST /api/motion/end` | ordered | a policy its motion ends binds no longer from its verdict |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/motion/propose` | confluent | all or nothing | a proposal is a fact |
+| `POST /api/motion/vote` | confluent | each alone | signed by the member; their latest vote counts |
+| `POST /api/motion/close` | ordered | each alone | the notary fixes which votes made the deadline |
+| `POST /api/motion/post` | confluent | all or nothing | a message on its deliberation; messages add up in any order |
+| `POST /api/motion/adopt` | ordered | all or nothing | a policy its motion carries binds from its verdict |
+| `POST /api/motion/end` | ordered | all or nothing | a policy its motion ends binds no longer from its verdict |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry
+that logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: motions proposed together stand or fall
+together, as a set of motions on one matter is put; a member's stances
+on several motions each stand alone, so a stance on a motion closed
+since leaves the others given; motions closed together each close
+alone, so one closed since, or not yet due, leaves the rest to close;
+messages posted together stand or fall together; and policies adopted
+or ended together bind together or not at all. A call of several is
+one entry, signed once; a call of one is the entry it always was. No
+label leaves `atomic` to its caller, so a call asking otherwise than
+its label, by REST or a remote function too, is refused before it
+signs, saying what its command declares.
 
 **adopt** and **end** need the motion they cite to have passed and to carry the policy or its end, a protected policy they replace or end to be changed by a motion decided by the procedure it names or a stricter one ([protected policies](#protected-policies)), and the motion's circle to hold a collective mandate for `adopt-policy` or `end-policy`, the powers this feat registers with them by `motion.register_cite`, to which this feat attaches its guards `carried` and `mandated` ([circles](#circles)). **propose** and **close** need the participant's power `propose`, and **post** its `discuss`, each held in the motion's circle: every circle has a participant role, which every seat in it holds there ([circle](../../core/feats/circle/index.md#the-participant-role)); this feat registers the two in `cella.power`. **vote** needs `vote`, the power a motion's procedure gives the seats on its roll and no mandate grants, which this feat registers in `motion.stance_power`, and the stance being the actor's own. A graft whose ballot gives a member's stance lists its action there by `motion.register_stance(action, owner)` (`motion-proposal:ballot:cast`), its power `vote` too. Seats are core's and the roll this feat's, whose guards hold them: `motion.sits` on propose, close and post, holding the power to the motion's circle, `motion.on_roll` on vote ([the roll](#the-roll)). Lanterne's assembly motions are put and closed by any of its ten members, by the participant's mandates the founding motion grants; coordination's by its five.
 
@@ -390,12 +407,37 @@ parties stay read from core's seats, each kind of person's counts and the
 policy register (`motion.fix`, `motion.count`, `motion.procedure_from`),
 which no evolve holds.
 
-- `vote` (confluent): the member's own stance, with the write's receipt, `cella.receipt()`, which the notary signs; logged as a single-entry batch, the stance marked personal on a secret ballot. A stance on no motion (`no motion m-2026-099`), on a closed one (`m-2026-012 is closed`) or for another member (`the actor may not vote for another member`) is refused before it is written; one off the roll returns `Refused` as the guard judges it; the handler throws for none of them.
+- `vote` (confluent): the member's own stance, with the write's receipt, `cella.receipt()`, which the notary signs, the stance marked personal on a secret ballot. A stance on no motion (`no motion m-2026-099`), on a closed one (`m-2026-012 is closed`) or for another member (`the actor may not vote for another member`) is refused before it is written; one off the roll is refused by its place as the guard judges it; the handler throws for none of them.
 - `propose` (confluent): takes the lock on the numbering, the feat's own, since the notary's head lock is taken in `submit`, after the state that reads the number, so a second proposal at once waits on the first and takes the number after it (`_tests/race.test.ts`); loads the year's next number (`m-2026-013`, three digits or more, so `m-2026-1000` follows `m-2026-999`, in every list too, which orders ids by their number, never as text) and the procedure the write gives it, consent where it gives none, with its method and ballot; evolves the motion from none, as its author, the role the proposal names (`author`) or else its circle, its ballot the one the proposal names or else the procedure's, proposed on the verdict date, and its actions; judges it by `proposes`' and `balloted`'s rules, a deadline on or before the day it is proposed refused in its rule's words; and inserts the motion and its actions. Its write, `proposing`, fixes the motion's roll in the same transaction (`motion.fix`, [the roll](#the-roll)); membership-motion's `propose` replaces it in the shell and gives it the procedure its requirements fix, by `proposing`. Submits `{ motion, circle, author, procedure, ballot, deadline, title, body, actions }`, the title and the text marked personal, the proposer's words, so the log keeps their commitments.
 - `post` (confluent): the acting member's message, with the write's receipt, perhaps answering another, which the load reads and evolve holds to an earlier message of the same motion. A message on no motion or a closed one, or as another member, is refused before it is written. It inserts the text, the row answers the handles it mentions and the documents it links, and it submits `{ motion, member, message, reply, body, mentions, links }`, those the row's, the text marked personal, so the log keeps its commitment. It signs the request's fields it reads, its motion, member, reply and text, so a request naming mentions or links of its own names nothing.
 - `close` (ordered), and `closing`, the same as a write a graft extends in its transaction: evolves the motion loaded closed on `cella.verdict_date()` at the close's own receipt, its cutoff; refuses a close of no motion, of a closed one, and before its deadline (`m-2026-012 is open until 2026-10-31`) before it is written; sets the closed date and the cutoff where the motion is still open, then submits `{ motion, closed, cutoff }`. Its write, `closing`, counts the motion's roll in the same transaction (`motion.count`, [the roll](#the-roll)); whether the closer sits in the motion's circle stays the guard's; `membership-motion` replaces it in the shell with a close that carries what the motion passed as its effects, in the same transaction.
 - `adopt` (ordered): adopts the policy a passed motion carries as its action `n`, read from the motion loaded, through the register's published write, `policy.adopt` (`adopting` in `@cella/org-policy/api`), in the motion's circle, from the day the action names or the verdict date, whichever is later, protected by the procedure the action names, if any, taking the default it names, if any; evolves the adoption on the motion loaded, which makes the procedure a procedure policy marks, and copies that policy's values into the procedure they make (`motion.procedure_from`). It first asks `motion.replacement_flaw`, the SQL `motion.adopts` judges by, whether the policy the action replaces is still its to replace; where another motion replaced it while this one was open, or the motion carries no policy as action `n`, it writes nothing to the register, and the guard refuses the action with its reason. Submits `{ policy, motion, n, applies, hash }`, the hash of its wordings in hex. `membership-motion` runs it for each policy a passing motion carries, as it carries out the motion's other actions. `adopting`, the same as a write a graft extends in its transaction, is what this feat's circles' `adopt` extends with core's copy of a mandate.
 - `end` (ordered), and `ending`, the same as a write a graft extends: ends the policy a passed motion's action `n` names, read from the motion loaded, on the verdict date, through the register's published write, `policy.end` (`ending` in `@cella/org-policy/api`). Submits `{ policy, motion, n, ends }`. `membership-motion` runs the circles' `end`, which extends it, for each policy a passing motion ends.
+
+`propose`, `vote`, `close`, `postMessage`, `adoptPolicy` and
+`endPolicy` in its api, each named by its op (`<verb>` for a motion,
+`<verb><Entity>` for a message and a policy), and the circles' `adopt`
+and `end`, each take a list, and the specs `proposing`, `voting`,
+`closing`, `posting`, `adopting` and `ending` are one item's write
+each. A command maps each item to its spec and runs them as one call
+(core db's `call`), the atomic its label declares: item by item, each
+in its own savepoint, so one item's load sees what the items before it
+wrote, and two proposals in one call take two numbers. A graft
+extending a write extends its spec, as membership-motion's `propose`
+and `close` do, and a reaction giving one stance, as motion-proposal's
+ballot does, calls `vote` with one item (`single`). The collection's
+`propose`, `vote`, `close` and `post` are `plural` (`@cella/org-db`): a
+form's post calls the command with one item and answers its write's
+outcome, and a post of `items` calls it once with them all.
+
+Its query by id, `motion(db, ids)`, takes the ids it reads and returns
+their motions, each with its procedure's terms, its stances, its roll's
+tally, its actions, its deliberation, the defaults it leaves and what
+its close carried, in the order asked, one the reader cannot read or
+that is not there left out: the motions, their procedures, stances,
+seats, tallies, actions and messages each in one query whatever the
+number of ids, and the defaults and effects motion by motion;
+`motions(db)` returns every one.
 
 The handlers, the circles' `adopt`, `end` and `putting` among them,
 reach the database only through one port, `Motions`
@@ -419,7 +461,10 @@ proposal, a stance, a message and a close write the rows evolve leaves;
 a close before its deadline, a stance and a message on a closed motion
 and a stance for another member are refused before the append; and a
 stance, a message and a close over a motion another write closed since
-their load are refused, the other write rolled back with them.
+their load are refused, the other write rolled back with them; a call of
+two proposals is one entry, taking two numbers; and a call of two
+stances, one on a closed motion, applies the other and refuses it by
+its place.
 
 ## Circles
 
@@ -595,8 +640,8 @@ out. So `motion.defaults_to` never stops at a lapsed policy.
 
 ### Handlers of the circles
 
-- `adopt` and `end` (ordered): the motion feat's `adopting` and
-  `ending`, extended in their one transaction under one verdict by
+- `adopt` and `end` (ordered, all or nothing), each taking a list: the
+  motion feat's `adopting` and `ending`, extended in their one transaction under one verdict by
   core's `granting` and `revoking`, so a mandate policy's values
   are copied into its mandate as it is adopted, and its mandate revoked
   as it ends, with every mandate issued under it, by the policy's own
@@ -604,7 +649,7 @@ out. So `motion.defaults_to` never stops at a lapsed policy.
   for a policy of another kind, and `revoked`, every mandate the write
   revoked, the one ended or replaced first, so the log says each.
   `membership-motion` carries out every policy a passing motion
-  adopts or ends through them.
+  adopts or ends through them, each an effect of one item.
 - `putting`: the proposal a motion about a circle (`about`, read from
   its page's form) makes, to the circle that decides it, naming no
   procedure, since `membership-motion`'s `propose` gives it the

@@ -22,12 +22,15 @@ export async function reports(db: Db): Promise<Report[]> {
   return rows
 }
 
-export async function report(db: Db, id: string): Promise<Report | null> {
+// The reports of the ids asked, in their order, one that is not there
+// left out.
+export async function report(db: Db, ids: readonly string[]): Promise<Report[]> {
   const { rows } = await db.query<Report>(
-    `SELECT id, title, caption, kind, definition, owner, to_char(saved, 'YYYY-MM-DD') AS saved FROM report.listed WHERE id = $1`,
-    [id],
+    `SELECT id, title, caption, kind, definition, owner, to_char(saved, 'YYYY-MM-DD') AS saved FROM report.listed WHERE id = ANY($1::text[])`,
+    [ids],
   )
-  return rows[0] ?? null
+  const by = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }
 
 // A saved report drawn through the port, with the log's head it read: a
@@ -35,7 +38,7 @@ export async function report(db: Db, id: string): Promise<Report | null> {
 // figures of the year it names (`year`). What the port or the shell
 // refuses is said, and the page draws nothing.
 export async function draw(port: Analytics, db: Db, id: string, query?: URLSearchParams): Promise<Drawn | null> {
-  const saved = await report(db, id)
+  const [saved] = await report(db, [id])
   if (!saved) {
     return null
   }

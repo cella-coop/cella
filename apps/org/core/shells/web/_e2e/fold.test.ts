@@ -30,7 +30,7 @@ import { arrange, enable, hide, icon as circleIcon, show, view as saveView } fro
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
-import { archive as archiveContact, erase as eraseContact, saveBody as contactBody, update as updateContact } from '@cella/org-contact/api'
+import * as contactApi from '@cella/org-contact/api'
 import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
 import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
@@ -51,7 +51,7 @@ import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
-import { hire } from '@cella/org-employment/api'
+import * as employmentApi from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
 import { attach } from '@cella/org-blob/api'
 import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
@@ -61,7 +61,9 @@ import { add as item, cancel, hold, move as moveItem, remove, saveBody as meetin
 import { table } from '@cella/org-graft-meeting-motion/api'
 import { minute } from '@cella/org-graft-document-meeting/api'
 import { mark, record as attended } from '@cella/org-graft-meeting-membership/api'
-import { save, saveBody as reportBody } from '@cella/org-report/api'
+import * as reportApi from '@cella/org-report/api'
+import type { Save } from '@cella/org-report/models'
+import type { Analytics } from '@cella/org-analytics'
 import * as accountApi from '@cella/org-account/api'
 import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-transaction/api'
 import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
@@ -79,6 +81,18 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const archiveContact = single(contactApi.archive)
+const eraseContact = single(contactApi.erase)
+const contactBody = single(contactApi.saveBody)
+const updateContact = single(contactApi.update)
+
+// Employment's and report's commands, each called with one item,
+// answering its write's outcome; a report's save handed the port.
+const hire = single(employmentApi.hireWorker)
+const reportBody = single(reportApi.saveBody)
+const save = (port: Analytics, input: Save, deps: Deps) => single(reportApi.save, port)(input, deps)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

@@ -15,9 +15,12 @@ export const employments = `SELECT w.address AS id, w.job,
   e.employed, CASE WHEN e.employed THEN 'worker' ELSE 'former worker' END AS worker
   FROM employment.worker w, LATERAL (SELECT employment.employed(w.address, cella.verdict_date()) AS employed) e`
 
-export async function worker(db: Db, address: string): Promise<Worker | null> {
-  const { rows } = await db.query<Worker>(`SELECT ${columns} FROM ${from} WHERE w.address = $1`, [address])
-  return rows[0] ?? null
+// The workers of the addresses asked, in their order, one the reader
+// cannot read or that is no worker left out.
+export async function worker(db: Db, addresses: readonly string[]): Promise<Worker[]> {
+  const { rows } = await db.query<Worker>(`SELECT ${columns} FROM ${from} WHERE w.address = ANY($1::text[])`, [addresses])
+  const by = new Map(rows.map((r) => [r.address, r]))
+  return addresses.flatMap((a) => by.get(a) ?? [])
 }
 
 // The day a new hire starts unless the manager says otherwise.

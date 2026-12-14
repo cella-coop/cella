@@ -75,13 +75,25 @@ company and the invoices intact.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/contact/add` | confluent | the last writer wins |
-| `POST /api/contact/update` | confluent | the last writer wins |
-| `POST /api/contact/archive` | confluent | the last writer wins |
-| `POST /api/contact/erase` | ordered | erasure wins over every update, whichever arrives first |
-| `contact:body:save`, its notes | confluent | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/contact/add` | confluent | each item alone | the last writer wins; each contact added stands alone, as an import's lines do |
+| `POST /api/contact/update` | confluent | the caller's choice | the last writer wins |
+| `POST /api/contact/archive` | confluent | each item alone | the last writer wins; archiving one contact touches no other |
+| `POST /api/contact/erase` | ordered | each item alone | erasure wins over every update, whichever arrives first; each erasure is one person's right |
+| `contact:body:save`, its notes | confluent | all or nothing | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an add, an archive or an erasure of
+several contacts applies each one its handler and guards let stand, an
+update of several is all or nothing unless its caller asks each item
+alone, and a body's save is all or nothing, one body at a time. A call
+of several is one entry, signed once; a call of one is the entry it
+always was.
 
 Each field is its own register, so two members updating different fields
 of one contact both keep their change, and two updating the same field
@@ -221,7 +233,13 @@ their values and salts deleted from the vault, their fields redacted,
 any later value for them refused. Their name, of class `profile`, is
 core person's to erase.
 
-Each handler (`server/handlers/contact.ts`) loads, decides,
+`add`, `update`, `archive`, `erase` and the body's `saveBody` each
+take a list: a command maps each item to the write its command made of
+one and runs them as one call (core db's `call`), the atomic its label
+declares, `update` the caller's too: item by item, each in its own
+savepoint, so one item's load sees what the items before it wrote, and
+a second add of one id in a call is refused as an add over an id the
+coop holds is. Each item (`server/handlers/contact.ts`) loads, decides,
 evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 The load reads the contact the command names and the write's verdict
 date, and a write over a contact not there is refused there, an add
@@ -252,7 +270,18 @@ and save its body. Its pg driver, `server/drivers/pg/contacts.ts`,
 holds their SQL; the api binds each handler to it
 (`server/api/writes.ts`), so the shell, the importer, the
 `contact-invoice` graft's test and every write a test calls take no
-port. `add` runs core person's `entering` on the transaction, as core
+port. Its query by id, `contact(db, ids)`, takes the ids it reads and
+returns their contacts, one the reader cannot read or that is not there
+left out; `contacts(db)` returns every one not archived.
+
+`_tests/contact.test.ts` (`cella test slice contact`): each handler
+writes the contact evolve leaves, which its entry folds back to,
+refuses a write its triggers or rules refuse before it writes anything,
+and refuses an append over a contact another write moved since it was
+loaded; a call of several is one entry, signed once, applying each item
+the handler lets stand where it is not atomic and none where it is,
+its refusals by place with their reasons, and a call where nothing
+applied is no entry. `add` runs core person's `entering` on the transaction, as core
 person's published write.
 
 ## Shell
@@ -263,6 +292,12 @@ stage, blank for a contact that is no client. Its `Clients` view, beside
 address keeps (`/contacts?v=clients`). A contact's page, its
 header's crumb its id, its kind and form among its properties, shows its
 role and sets it (`update`, the `client` field alone, a stage or none).
+Its actions are `plural` (`@cella/org-db`): a form's post calls its
+command with one item and answers its write's outcome, and a post of
+`items`, over REST or by `send`, calls it once with them all, answering
+200 where any applied and 422 where none did, each refused item by its
+place with its reason ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 Its notes are its body, one place for them: there is no note field
 beside it, and no Save button, since core body's editor saves at a
 pause and on leaving, by `contact:body:save`. A person
@@ -280,7 +315,7 @@ collections scoped to it: the projects it commissioned, in Projects
 Contacts from another tool's list, a CSV with the columns `name` and, if
 it has them, `kind`, `form`, `email`, `phone` and `tags`: the
 importer `contacts`, each line a `contact:contact:add` as the importing
-member, which makes a contact that is no client. A contact the coop
+member, a call of one, which makes a contact that is no client. A contact the coop
 holds already, by its name, is refused. A person among them is a core
 person known by their email as their address, so a person's line with
 no email is refused; it is labelled by their line, never their name

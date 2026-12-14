@@ -25,10 +25,13 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Borrow, Db, Deps } from '@cella/org-db'
+import { single, type Borrow, type Db, type Deps } from '@cella/org-db'
 import { createDoc, edits } from '@cella/org-body/models'
-import { saveBody, slice } from '@cella/org-contact/api'
+import { saveBody as saving, slice } from '@cella/org-contact/api'
 import { sign } from './lanterne.ts'
+
+// Contact's body's save, called with one item, answering that write's outcome.
+const saveBody = single(saving)
 
 const su = new pg.Client()
 const camille = 'camille@lanterne.example'

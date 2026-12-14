@@ -12,15 +12,20 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { canonical, fixture, plain, signer } from '@cella/org-sign'
-import { add, erase, update } from '../server/api/index.ts'
+import * as contacts from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const camille = 'camille@test.example'
 const ana = 'ana@example.org'
 const as: Deps = { db, actor: camille, sign: signer(scope, camille, fixture(camille, 'laptop')) }
+
+// Each command called with one item, answering that write's outcome.
+const add = single(contacts.add)
+const update = single(contacts.update)
+const erase = single(contacts.erase)
 
 const settled = (out: { state: string; reason?: string; entry?: number }) => {
   assert.equal(out.state, 'settled', out.reason)

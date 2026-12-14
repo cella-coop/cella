@@ -15,11 +15,15 @@ import { vote } from '@cella/org-motion/api'
 import { close } from '@cella/org-graft-membership-motion/api'
 import { profile } from '@cella/org-person/api'
 import { enrol, revoke } from '@cella/org-person/api'
-import { add, update } from '@cella/org-contact/api'
+import * as contactApi from '@cella/org-contact/api'
 import { comment } from '@cella/org-document/api'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { generate, plain, signer, type Device, type Proof } from '@cella/org-sign'
 import { device, reader, scope, sign } from './lanterne.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const add = single(contactApi.add)
+const update = single(contactApi.update)
 
 const su = new pg.Client()
 let app: pg.Client

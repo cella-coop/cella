@@ -3,12 +3,13 @@
 // `atomic` on its label, `true`, `false` or `'caller'`, and its api's
 // function of that verb, `<verb>` for its own entity and `<verb><Entity>`
 // for another, as `saveBody` saves a body, a hyphenated verb's later
-// words after the entity, as `saveBodyPeriod` saves a period's body,
-// takes a list as its first argument and answers a call's result,
-// `{ applied, refused, entry }`, as the compiler sees it. A command its
-// own handlers never name that a graft's handlers write is that graft's
-// call, held once the graft is listed. A slice joins the list once its
-// calls are plural, and the list only grows.
+// words after the entity, as `saveBodyPeriod` saves a period's body, one
+// repeating the entity named once, as report's `save-body` is
+// `saveBody`, takes a list as its first argument and answers a call's
+// result, `{ applied, refused, entry }`, as the compiler sees it. A
+// command its own handlers never name that a graft's handlers write is
+// that graft's call, held once the graft is listed. A slice joins the
+// list once its calls are plural, and the list only grows.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -16,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-export const PLURAL = ['apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/task', 'apps/org/feats/timesheet']
+export const PLURAL = ['apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/task', 'apps/org/feats/timesheet']
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']
@@ -25,11 +26,12 @@ const upper = (w) => `${w[0].toUpperCase()}${w.slice(1)}`
 
 // The api function a command's op names: its verb's first word, its
 // entity after it where that is not the feat's own, then the verb's
-// later words.
+// later words, but one repeating the entity, which is named once.
 export const fn = (op) => {
   const [feat, entity, verb] = op.split(':')
   const [first, ...later] = verb.split('-')
-  return first + [...(entity === feat ? [] : [entity]), ...later].map(upper).join('')
+  const own = entity === feat
+  return first + [...(own ? [] : [entity]), ...later.filter((w) => own || w !== entity)].map(upper).join('')
 }
 
 // The TypeScript under `dir`, each file's text, but its tests'.

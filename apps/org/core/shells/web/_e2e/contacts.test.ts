@@ -12,10 +12,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { add, erase } from '@cella/org-contact/api'
-import type { Deps } from '@cella/org-db'
+import * as contactApi from '@cella/org-contact/api'
+import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const add = single(contactApi.add)
+const erase = single(contactApi.erase)
 
 const su = new pg.Client()
 const shell = new Shell(su)

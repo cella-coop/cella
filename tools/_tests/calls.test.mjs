@@ -15,6 +15,7 @@ test('a command is called by its verb, and by its verb and entity where the enti
   assert.equal(fn('expense:body:save'), 'saveBody')
   assert.equal(fn('account:body:save-period'), 'saveBodyPeriod', 'a hyphenated verb\'s later words follow the entity')
   assert.equal(fn('circle:circle:hide-item'), 'hideItem')
+  assert.equal(fn('report:body:save-body'), 'saveBody', 'a later word repeating the entity is named once')
 })
 
 test('a label declaring atomic true, false or caller passes, and one naming none or another value is refused', () => {

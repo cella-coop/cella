@@ -17,11 +17,15 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
-import { add, update } from '@cella/org-contact/api'
-import type { Deps } from '@cella/org-db'
+import * as contactApi from '@cella/org-contact/api'
+import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { addFilter, choose, chosen, offered } from './controls.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const add = single(contactApi.add)
+const update = single(contactApi.update)
 
 const camille = 'camille@lanterne.example'
 const julien = 'julien@lanterne.example'

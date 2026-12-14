@@ -8,9 +8,14 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Reports port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers"). `save` is handed the
-// analytics port too, whose catalog it checks a definition against.
+// port (architecture.md, "Ports and drivers"). Each command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares; `saving` is one save's
+// write. `save` is handed the analytics port too, whose catalog it checks
+// each definition against.
+
+type Asked = { atomic?: boolean }
 
 export const saving = (input: Save, actor: string) => saves.saving(input, actor, postgres)
-export const save = (port: Analytics, input: Save, deps: Deps) => saves.save(port, input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => savingBody(input, deps, postgres)
+export const save = (items: Save[], deps: Deps, port: Analytics, o: Asked = {}) => saves.save(items, deps, port, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => savingBody(items, deps, postgres, o)

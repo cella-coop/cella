@@ -21,7 +21,7 @@ import pg from 'pg'
 import { apply, close, put } from '@cella/org-graft-membership-motion/api'
 import { open } from '@cella/org-graft-employment-membership/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
-import { hire, hiring } from '@cella/org-employment/api'
+import { hireWorker, hiring } from '@cella/org-employment/api'
 import * as expenseApi from '@cella/org-expense/api'
 import { enrol, profile } from '@cella/org-person/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
@@ -71,6 +71,8 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
 }
+// A hire, called with one item, answering its write's outcome.
+const hire = single(hireWorker)
 // A tab of a member's page, as text, its tags gone.
 const tab = async (member: string, name: string, actor?: string) => {
   const { status, text } = await shell.page(`/people/${member}?tab=${name}`, actor)

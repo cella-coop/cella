@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import type { Issue, Issued } from '../../shared/models/invoice.ts'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import type { Claim, Open } from '../ports/index.ts'
 import { decided, pending } from './decided.ts'
 
@@ -62,7 +61,9 @@ export const issuing = (input: Issue, open: Open): Write<Issued> => {
 }
 
 // Bounded on the series: at rung 1 the server's right never runs out, so it
-// settles at once unless the number would leave a gap or be reused.
-export async function issue(input: Issue, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Issued>> {
-  return write(deps, issuing(input, open))
+// settles at once unless the number would leave a gap or be reused. Each
+// invoice of a call stands alone: one refused rolls its number back, and
+// the next item spends it.
+export async function issue(items: readonly Issue[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Issued>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => issuing(i, open)))
 }

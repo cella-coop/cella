@@ -32,31 +32,31 @@ export async function invoices(db: Db): Promise<Listed[]> {
   return rows.map((r) => cents(r, money))
 }
 
-export async function invoice(db: Db, id: string): Promise<Detail | null> {
+// The invoices by id, each with its lines and its payments, in the order
+// asked; one the reader cannot read or that is not there is left out.
+export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]> {
   const found = await db.query<Detail>(
     `SELECT ${listed}, i.series, i.number, i.bill_address, cella.minor(i.net) AS net, cella.minor(i.vat) AS vat, i.reason
-     FROM invoice.invoice i JOIN invoice.standing s ON s.id = i.id WHERE i.id = $1`,
-    [id],
+     FROM invoice.invoice i JOIN invoice.standing s ON s.id = i.id WHERE i.id = ANY($1::text[])`,
+    [ids],
   )
-  if (!found.rows[0]) {
-    return null
-  }
-  const lines = await db.query<Lined>(
-    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
+  const lines = await db.query<Lined & { invoice: string }>(
+    `SELECT invoice, n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
             cella.minor(amount) AS amount, vat_rate::text AS vat_rate
-     FROM invoice.line WHERE invoice = $1 ORDER BY n`,
-    [id],
+     FROM invoice.line WHERE invoice = ANY($1::text[]) ORDER BY invoice, n`,
+    [ids],
   )
-  const payments = await db.query<Received>(
-    `SELECT id::text AS id, receipt::int AS receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference
-     FROM invoice.payment WHERE invoice = $1 ORDER BY at, id`,
-    [id],
+  const payments = await db.query<Received & { invoice: string }>(
+    `SELECT invoice, id::text AS id, receipt::int AS receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference
+     FROM invoice.payment WHERE invoice = ANY($1::text[]) ORDER BY invoice, at, id`,
+    [ids],
   )
-  return {
-    ...cents(found.rows[0], [...money, 'net', 'vat']),
-    lines: lines.rows.map((l) => cents(l, ['unit_price', 'amount'])),
-    payments: payments.rows.map((p) => cents(p, ['amount'])),
-  }
+  const by = new Map(found.rows.map((r): [string, Detail] => [r.id, {
+    ...cents(r, [...money, 'net', 'vat']),
+    lines: lines.rows.filter((l) => l.invoice === r.id).map(({ invoice: _, ...l }) => cents(l, ['unit_price', 'amount'])),
+    payments: payments.rows.filter((p) => p.invoice === r.id).map(({ invoice: _, ...p }) => cents(p, ['amount'])),
+  }]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }
 
 export async function offered(db: Db): Promise<Issuing> {
@@ -65,17 +65,19 @@ export async function offered(db: Db): Promise<Issuing> {
   return { series: series.rows, billed: billed.rows.map((r) => r.bill_to) }
 }
 
-// What an invoice's PDF prints: the invoice, its VAT by rate from
-// `invoice.taxed`, and the seller as the invoice issued it.
-export async function printed(db: Db, id: string): Promise<Printed | null> {
-  const found = await invoice(db, id)
-  if (!found) {
-    return null
-  }
-  const taxed = await db.query<Taxed>(
-    'SELECT rate::text AS rate, base::bigint AS base, tax::bigint AS tax FROM invoice.taxed WHERE invoice = $1 ORDER BY rate',
-    [id],
+// What the invoices' PDFs print, by id, in the order asked: each invoice,
+// its VAT by rate from `invoice.taxed`, and the seller as the invoice
+// issued it; one the reader cannot read or that is not there is left out.
+export async function printed(db: Db, ids: readonly string[]): Promise<Printed[]> {
+  const found = await invoice(db, ids)
+  const taxed = await db.query<Taxed & { invoice: string }>(
+    'SELECT invoice, rate::text AS rate, base::bigint AS base, tax::bigint AS tax FROM invoice.taxed WHERE invoice = ANY($1::text[]) ORDER BY invoice, rate',
+    [ids],
   )
-  const seller = await db.query<{ seller: Seller }>('SELECT seller FROM invoice.invoice WHERE id = $1', [id])
-  return { invoice: found, taxed: taxed.rows.map((t) => cents(t, ['base', 'tax'])), seller: seller.rows[0].seller }
+  const sellers = await db.query<{ id: string; seller: Seller }>('SELECT id, seller FROM invoice.invoice WHERE id = ANY($1::text[])', [ids])
+  const seller = new Map(sellers.rows.map((r) => [r.id, r.seller]))
+  return found.flatMap((i) => {
+    const sold = seller.get(i.id)
+    return sold ? [{ invoice: i, taxed: taxed.rows.filter((t) => t.invoice === i.id).map(({ invoice: _, ...t }) => cents(t, ['base', 'tax'])), seller: sold }] : []
+  })
 }

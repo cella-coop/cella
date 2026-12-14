@@ -35,7 +35,7 @@ import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
 import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
-import { saveBody as invoiceBody, send } from '@cella/org-invoice/api'
+import * as invoiceApi from '@cella/org-invoice/api'
 import { adjust, pay as paySupplier, post, saveBody as entryBody } from '@cella/org-transaction/api'
 import * as billApi from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
@@ -91,6 +91,11 @@ const claim = single(expenseApi.submit)
 const recordBill = single(billApi.record)
 const billBody = single(billApi.saveBody)
 const payslipBody = single(payslipApi.saveBody)
+
+// Invoice's commands, each called with one item, answering its write's
+// outcome.
+const invoiceBody = single(invoiceApi.saveBody)
+const send = single(invoiceApi.send)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

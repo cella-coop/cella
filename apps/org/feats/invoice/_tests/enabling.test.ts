@@ -8,9 +8,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { send } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+
+// Invoice's send, called with one item, answering its write's outcome.
+const send = single(api.send)
 
 const db = new pg.Client()
 const scope = 'test.example'

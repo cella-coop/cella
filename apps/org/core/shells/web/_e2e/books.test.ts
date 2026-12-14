@@ -11,11 +11,14 @@ import { parse } from 'smol-toml'
 import pg from 'pg'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import { link } from '@cella/org-graft-contact-invoice/api'
-import { send } from '@cella/org-invoice/api'
+import * as invoiceApi from '@cella/org-invoice/api'
 import { adjust, post } from '@cella/org-transaction/api'
 import { close } from '@cella/org-account/api'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Invoice's send, called with one item, answering its write's outcome.
+const send = single(invoiceApi.send)
 
 const su = new pg.Client()
 let app: pg.Client

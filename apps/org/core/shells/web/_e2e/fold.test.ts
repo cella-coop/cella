@@ -25,7 +25,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { enrol, forget, profile, revoke } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import * as circleApi from '@cella/org-circle/api'
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
@@ -46,14 +46,14 @@ import { rebill } from '@cella/org-graft-expense-project/api'
 import * as projectApi from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
 import * as taskApi from '@cella/org-task/api'
-import { define as defineField, fill } from '@cella/org-field/api'
+import * as fieldApi from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import * as employmentApi from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
-import { attach } from '@cella/org-blob/api'
+import * as blobApi from '@cella/org-blob/api'
 import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import { read } from '@cella/org-graft-document-membership/api'
@@ -81,6 +81,18 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const enrol = single(personApi.enrolDevice)
+const forget = single(personApi.forget)
+const profile = single(personApi.profile)
+const revoke = single(personApi.revokeDevice)
+
+// Field's and blob's commands, each called with one item, answering its
+// write's outcome.
+const defineField = single(fieldApi.define)
+const fill = single(fieldApi.fillValue)
+const attach = single(blobApi.attachAttachment)
 
 // Contact's commands, each called with one item, answering that write's outcome.
 const archiveContact = single(contactApi.archive)

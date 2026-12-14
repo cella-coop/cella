@@ -1,5 +1,5 @@
-export { enrol } from './enrol.ts'
+export { enrolDevice } from './enrol.ts'
 export { enrolling } from './first.ts'
-export { revoke } from './revoke.ts'
+export { revokeDevice } from './revoke.ts'
 export { forget, profile } from './profile.ts'
 export { entering } from './enter.ts'

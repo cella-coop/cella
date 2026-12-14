@@ -6,6 +6,7 @@
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
+
 export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
@@ -13,13 +14,16 @@ import { issue } from '@cella/org-graft-invoice-transaction/api'
 import { pay, post } from '@cella/org-transaction/api'
 import { vote } from '@cella/org-motion/api'
 import { close } from '@cella/org-graft-membership-motion/api'
-import { profile } from '@cella/org-person/api'
-import { enrol, revoke } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import * as contactApi from '@cella/org-contact/api'
 import { comment } from '@cella/org-document/api'
 import { single, type Deps } from '@cella/org-db'
 import { generate, plain, signer, type Device, type Proof } from '@cella/org-sign'
 import { device, reader, scope, sign } from './lanterne.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const enrol = single(personApi.enrolDevice)
+const revoke = single(personApi.revokeDevice)
 
 // Contact's commands, each called with one item, answering that write's outcome.
 const add = single(contactApi.add)
@@ -188,12 +192,14 @@ test('a member votes only on a motion whose roll holds them, and only for themse
   assert.equal(stances.length, 0)
 })
 
-test('a person edits their own profile, and no one else\'s', async () => {
-  const own = await profile({ person: hugo, name: 'Hugo Lefèvre' }, as(hugo))
-  assert.deepEqual(own.state === 'settled' && own.value, { person: hugo, fields: ['name'] })
-  const other = await profile({ person: chloe, name: 'Chloé M.' }, as(hugo))
-  assert.equal(other.state, 'refused')
-  assert.match(reason(other), /the actor may not edit another person's profile: only their own/)
+test('a person edits their own profile, and no one else\'s, in one call of two that stands item by item', async () => {
+  const before = await head()
+  const out = await personApi.profile([{ person: hugo, name: 'Hugo Lefèvre' }, { person: chloe, name: 'Chloé M.' }], as(hugo))
+  assert.deepEqual(out.applied, [{ person: hugo, fields: ['name'] }])
+  assert.equal(out.entry, before + 1)
+  assert.deepEqual(out.refused.map((r) => r.item), [1])
+  assert.match(out.refused[0].reason, /the actor may not edit another person's profile: only their own/)
+  assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [hugo])).name, 'Hugo Lefèvre')
   assert.equal((await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [chloe])).name, 'Chloé Moreau')
 })
 

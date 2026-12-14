@@ -18,8 +18,12 @@ export const attaching = (tx: Db, record: string, circle: string, input: Store, 
   stores.attaching(tx, record, circle, input, actor, postgres)
 
 // `blob:attachment:attach`, which the feat keeping a record serves on its
-// page's attachments socket, as its own form's write.
-export const attach = (input: Attach, deps: Deps) => attaches.attach(input, deps, postgres)
+// page's attachments socket, as its own form's write: a list of items,
+// answering what applied and what was refused (architecture.md, "Plural
+// calls"), by the name tools/calls.mjs gives its op, and `attach` the
+// same function by the name a host feat serves.
+export const attachAttachment = (items: Attach[], deps: Deps, o: { atomic?: boolean } = {}) => attaches.attachAttachment(items, deps, postgres, o)
+export const attach = attachAttachment
 
 // What a form on a record's attachments socket sends: the file in its
 // field `field`, its name, type and bytes, to attach to `record`, the

@@ -23,13 +23,17 @@ import { open } from '@cella/org-graft-employment-membership/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hireWorker, hiring } from '@cella/org-employment/api'
 import * as expenseApi from '@cella/org-expense/api'
-import { enrol, profile } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { type Deps, single, write } from '@cella/org-db'
 import { reacting } from '../src/lib/server/slices.ts'
 import { fixture, generate, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const enrol = single(personApi.enrolDevice)
+const profile = single(personApi.profile)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approve = single(timesheetApi.approvePeriod)

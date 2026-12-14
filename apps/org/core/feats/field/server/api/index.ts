@@ -10,8 +10,15 @@ import { parsed, type Define, type Fill } from '../../shared/models/field.ts'
 
 export { fields } from '../drivers/pg/fields.ts'
 
-export const define = (input: Define, deps: Deps) => handlers.define(input, deps, postgres)
-export const fill = (input: Fill, deps: Deps) => handlers.fill(input, deps, postgres)
+// Each takes a list of items and answers what applied and what was
+// refused (architecture.md, "Plural calls"), by the name tools/calls.mjs
+// gives its op, and `fill` is `fillValue` by the name a host feat
+// serves.
+type Asked = { atomic?: boolean }
+
+export const define = (items: Define[], deps: Deps, o: Asked = {}) => handlers.define(items, deps, postgres, o)
+export const fillValue = (items: Fill[], deps: Deps, o: Asked = {}) => handlers.fillValue(items, deps, postgres, o)
+export const fill = fillValue
 
 // What a field's property on a record's page posts: the field, its type
 // and the value typed, read as that type, empty clearing it, on

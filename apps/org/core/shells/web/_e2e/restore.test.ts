@@ -20,13 +20,16 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
-import { profile } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import { erase } from '@cella/org-membership/api'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, put } from '@cella/org-graft-membership-motion/api'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { cella, cluster, started, type Cluster } from './cluster.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const profile = single(personApi.profile)
 
 const su = new pg.Client()
 let app: pg.Client

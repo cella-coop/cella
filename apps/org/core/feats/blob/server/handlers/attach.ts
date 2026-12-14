@@ -1,12 +1,16 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Attached } from '../../shared/models/blob.ts'
 import type { Attach } from '../../shared/models/socket.ts'
 import type { Open } from '../ports/index.ts'
 import { attaching, committed } from './store.ts'
 
 const op = 'blob:attachment:attach' satisfies keyof typeof actions
+
+// One attachment's write, typed by its op, so the public contract reads
+// what a caller hands it, the record and its file, beside the request it
+// signs (`cella check public`).
+type Attaching = Write<Attached> & { op: typeof op }
 
 // Attaches a blob to a record by its Ref in one write, blob's own command
 // through the attachments socket: stored by the actor, of the class the
@@ -17,9 +21,9 @@ const op = 'blob:attachment:attach' satisfies keyof typeof actions
 // guard judges the power the record's feat names, and `blob.attaches` the
 // rest. A record of a kind that takes no attachments, or none there is, is
 // refused before anything is stored.
-export async function attach(input: Attach, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Attached>> {
+const attachment = (input: Attach, deps: Deps, open: Open): Attaching => {
   let stored: Attached | null = null
-  return write(deps, {
+  return {
     op,
     request: { record: input.record, name: input.file.name, type: input.file.type, bytes: Buffer.from(input.file.bytes).toString('base64') },
     state: async (tx) => {
@@ -31,5 +35,10 @@ export async function attach(input: Attach, deps: Deps, open: Open): Promise<Out
       return stored
     },
     payload: () => (stored ? committed(stored, input.file.name) : { record: input.record }),
-  })
+  }
+}
+
+// Attaches blobs to records, a call of attachments, each its own.
+export function attachAttachment(items: readonly Attach[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Attached>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => attachment(i, deps, open)))
 }

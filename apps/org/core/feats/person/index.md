@@ -129,6 +129,18 @@ recovery is not built.
   not declared: `POST /api/person/recover` comes with the guardians, and
   with the power it needs and the mandate that grants it.
 
+Each command takes a list of items and answers one shape, `Called`:
+the values of the items that applied, each refused item by its place
+with its reason and fix, and the entry that logged the call, none where
+nothing applied ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)). Each declares on its label that
+a call of several stands item by item, `atomic: false`: a person's
+fields, an erasure, an enrolment and a revocation are each their own,
+so one refused keeps none of the others from standing, and a device
+whose revocation is refused never holds back the others the person
+revokes with it. A call of one is the entry it always was. Person is
+listed in `tools/calls.mjs`, so `feat-check` refuses a command of it
+whose api function takes one item or answers one write's outcome.
+
 Erasing all of one's own personal data, once one has left the coop, is
 every person's right, `erase-own-data`, taken as a membership's write
 (`membership:member:erase`); no one erases another, and no motion decides
@@ -275,10 +287,10 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   personal, so the log keeps a commitment to it.
 - `forget` (ordered): submits `{ person, erasure }`, the erasure of the
   person's own contact details.
-- `enrol` (ordered): inserts the device on the verdict date, enrolled by
+- `enrolDevice` (ordered): inserts the device on the verdict date, enrolled by
   the device that signed the write; submits `{ address, key, label, by,
   enrolled }`, the label as its commitment and `by` the signing device.
-- `revoke` (ordered): sets the device's `revoked` to the verdict date.
+- `revokeDevice` (ordered): sets the device's `revoked` to the verdict date.
 - `entering`, no write of its own: what an invitation, a hire or a
   person contact runs in its transaction to bring a person in, with the
   email and phone a contact gives, telling the feat whether the person
@@ -288,6 +300,12 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   verdict date and by no device, refusing a key enrolled already. A
   child changes the person's rows only through `entering` and
   `enrolling`.
+
+Each command's function takes a list of items and maps its builder
+over them, one write an item, which core's db runs as one call
+(`call`, [db](../../libs/db/index.md)), and answers `Called`. Each is
+named for its op as `tools/calls.mjs` names it: `profile`, `forget`,
+`enrolDevice` and `revokeDevice`.
 
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
@@ -313,7 +331,7 @@ each file in its layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | the person, their devices, the inbox's asks, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
-| `server/handlers/` | handlers | `profile`, `forget`, `enrol`, `revoke`, `entering` and `enrolling`, each handed the port |
+| `server/handlers/` | handlers | `profile`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |

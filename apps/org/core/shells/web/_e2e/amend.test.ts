@@ -50,7 +50,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
-import { arrange, enable, hide, show } from '@cella/org-circle/api'
+import * as circleApi from '@cella/org-circle/api'
 import * as projectApi from '@cella/org-project/api'
 import { link } from '@cella/org-graft-contact-project/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
@@ -62,6 +62,13 @@ import { reacting } from '../src/lib/server/slices.ts'
 
 // Project's creation, called with one item, answering its write's outcome.
 const start = single(projectApi.create)
+
+// Circle's layout commands, each called with one item, answering its
+// write's outcome.
+const arrange = single(circleApi.arrange)
+const enable = single(circleApi.enable)
+const hide = single(circleApi.hideItem)
+const show = single(circleApi.show)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

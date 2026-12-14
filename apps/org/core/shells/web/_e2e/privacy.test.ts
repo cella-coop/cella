@@ -14,10 +14,14 @@ import { carried, close, put } from '@cella/org-graft-membership-motion/api'
 import * as contactApi from '@cella/org-contact/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { forget, profile } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import { erase } from '@cella/org-membership/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const forget = single(personApi.forget)
+const profile = single(personApi.profile)
 
 // Contact's commands, each called with one item, answering that write's outcome.
 const eraseContact = single(contactApi.erase)

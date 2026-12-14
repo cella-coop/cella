@@ -2,7 +2,7 @@
 // exists, what membership's and employment's writes run in their
 // transaction, its reads, and its
 // slice, which the shell mounts.
-export { enrol, enrolling, entering, forget, profile, revoke } from './writes.ts'
+export { enrolDevice, enrolling, entering, forget, profile, revokeDevice } from './writes.ts'
 export { devices } from '../drivers/pg/device.ts'
 export { people, person } from '../drivers/pg/person.ts'
 export { slice } from './slice.ts'

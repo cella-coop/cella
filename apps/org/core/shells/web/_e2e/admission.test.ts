@@ -26,7 +26,7 @@ import { edit } from '@cella/org-document/api'
 import { createDoc, edits } from '@cella/org-body/models'
 import { admit } from '@cella/org-membership/api'
 import { close } from '@cella/org-graft-membership-motion/api'
-import { add } from '@cella/org-circle/api'
+import { addSeat } from '@cella/org-circle/api'
 import { done, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
@@ -147,14 +147,21 @@ test('m-2026-012 closes on 31 October and, in the same transaction, admits Inès
   assert.equal(await head(), 6)
 })
 
-test('a seat no motion gives is refused: not twice, not one the motion does not name', async () => {
-  const twice = await add({ circle: 'ag', member: ines, role: 'member', motion: 'm-2026-012' }, as(camille))
-  assert.equal(twice.state, 'refused')
-  assert.match(twice.state === 'refused' ? twice.reason : '', /the member already sits in ag as member/)
-  const other = await add({ circle: 'ag', member: 'malik@lanterne.example', role: 'member', motion: 'm-2026-012' }, as(camille))
-  assert.match(other.state === 'refused' ? other.reason : '', /m-2026-012 does not seat the member in ag as member/)
-  const open = await add({ circle: 'ag', member: ines, role: 'member', motion: 'm-2026-011' }, as(camille))
-  assert.match(open.state === 'refused' ? open.reason : '', /m-2026-011 is not closed/)
+test('a seat no motion gives is refused: not twice, not one the motion does not name, in one call of three', async () => {
+  const out = await addSeat(
+    [
+      { circle: 'ag', member: ines, role: 'member', motion: 'm-2026-012' },
+      { circle: 'ag', member: 'malik@lanterne.example', role: 'member', motion: 'm-2026-012' },
+      { circle: 'ag', member: ines, role: 'member', motion: 'm-2026-011' },
+    ],
+    as(camille),
+  )
+  assert.deepEqual(out.applied, [])
+  assert.equal(out.entry, null)
+  assert.deepEqual(out.refused.map((r) => r.item), [0, 1, 2])
+  assert.match(out.refused[0].reason, /the member already sits in ag as member/)
+  assert.match(out.refused[1].reason, /m-2026-012 does not seat the member in ag as member/)
+  assert.match(out.refused[2].reason, /m-2026-011 is not closed/)
   assert.equal(await head(), 6)
 })
 

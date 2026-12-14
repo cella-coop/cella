@@ -91,6 +91,19 @@ BLAKE3, never its bytes. A host feat serves the command on its record's
 page as a write of its own collection's, reading its form by
 `attached(form, field, record)`. Detaching is not built.
 
+The command takes a list of items, each a record's Ref and its file,
+and answers `Called`: what applied, each refused item by its place
+with its reason and fix, and the entry that logged the call
+([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+Its label declares `atomic: false`: each attachment is its own, as two
+uploads are, so one refused keeps none of the others from standing. A
+call of one is the entry it always was. Its api function is
+`attachAttachment`, the name `tools/calls.mjs` gives its op, and
+`attach` is the same function, by the name a host feat serves on its
+page. Blob is listed in `tools/calls.mjs`, so `feat-check` refuses its
+command's function where it takes one item or answers one write's
+outcome.
+
 ## Guards
 
 - `blob.attaches`, on `blob:attachment:attach` (`server/drivers/pg/004-attach.sql`):

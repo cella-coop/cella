@@ -8,31 +8,42 @@ import type { Add, Remove, RoleSeat } from '../../shared/models/seat.ts'
 
 // The feat's writes, each handler bound to the Circles port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). Every command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares, by the name
+// tools/calls.mjs gives its op: `arrange`, `show`, `hideItem` and
+// `enable` write the motion's op or the holder's at once, and
+// `arrangeFeature`, `showGroup` and `enableFeature` are the same
+// functions by the holder's ops' names.
 
-export const create = (input: Create, deps: Deps) => circles.create(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const create = (items: Create[], deps: Deps, o: Asked = {}) => circles.create(items, deps, postgres, o)
 export const amending = (input: Amend) => circles.amending(input, postgres)
-export const amend = (input: Amend, deps: Deps) => circles.amend(input, deps, postgres)
+export const amend = (items: Amend[], deps: Deps, o: Asked = {}) => circles.amend(items, deps, postgres, o)
 export const arranging = (input: Arrange) => circles.arranging(input, postgres)
-export const arrange = (input: Arrange, deps: Deps) => circles.arrange(input, deps, postgres)
+export const arrange = (items: Arrange[], deps: Deps, o: Asked = {}) => circles.arrange(items, deps, postgres, o)
+export const arrangeFeature = arrange
 export const showing = (input: Show) => circles.showing(input, postgres)
-export const show = (input: Show, deps: Deps) => circles.show(input, deps, postgres)
+export const show = (items: Show[], deps: Deps, o: Asked = {}) => circles.show(items, deps, postgres, o)
+export const showGroup = show
 export const hiding = (input: Hide) => circles.hiding(input, postgres)
-export const hide = (input: Hide, deps: Deps) => circles.hide(input, deps, postgres)
+export const hideItem = (items: Hide[], deps: Deps, o: Asked = {}) => circles.hide(items, deps, postgres, o)
 export const enabling = (input: Enable) => circles.enabling(input, postgres)
-export const enable = (input: Enable, deps: Deps) => circles.enable(input, deps, postgres)
-export const install = (input: Install, deps: Deps) => circles.install(input, deps, postgres)
-export const retire = (input: Retire, deps: Deps) => circles.retire(input, deps, postgres)
-export const icon = (input: Icon, deps: Deps) => circles.icon(input, deps, postgres)
+export const enable = (items: Enable[], deps: Deps, o: Asked = {}) => circles.enable(items, deps, postgres, o)
+export const enableFeature = enable
+export const install = (items: Install[], deps: Deps, o: Asked = {}) => circles.install(items, deps, postgres, o)
+export const retire = (items: Retire[], deps: Deps, o: Asked = {}) => circles.retire(items, deps, postgres, o)
+export const icon = (items: Icon[], deps: Deps, o: Asked = {}) => circles.icon(items, deps, postgres, o)
 export const hold = (db: Db, held: string[]) => circles.hold(db, held, postgres)
-export const view = (input: Saving, deps: Deps) => circles.view(input, deps, postgres)
+export const saveView = (items: Saving[], deps: Deps, o: Asked = {}) => circles.saveView(items, deps, postgres, o)
 
-export const make = (input: Make, deps: Deps) => roles.make(input, deps, postgres)
+export const makeRole = (items: Make[], deps: Deps, o: Asked = {}) => roles.makeRole(items, deps, postgres, o)
 export const remaking = (input: Remake) => roles.remaking(input, postgres)
-export const remake = (input: Remake, deps: Deps) => roles.remake(input, deps, postgres)
+export const amendRole = (items: Remake[], deps: Deps, o: Asked = {}) => roles.amendRole(items, deps, postgres, o)
 
 export const seating = (tx: Db, input: Add) => seats.seating(tx, input, postgres)
-export const add = (input: Add, deps: Deps) => seats.add(input, deps, postgres)
-export const remove = (input: Remove, deps: Deps) => seats.remove(input, deps, postgres)
-export const seatRole = (input: RoleSeat, deps: Deps) => seats.seatRole(input, deps, postgres)
-export const unseatRole = (input: RoleSeat, deps: Deps) => seats.unseatRole(input, deps, postgres)
+export const addSeat = (items: Add[], deps: Deps, o: Asked = {}) => seats.addSeat(items, deps, postgres, o)
+export const removeSeat = (items: Remove[], deps: Deps, o: Asked = {}) => seats.removeSeat(items, deps, postgres, o)
+export const seatRole = (items: RoleSeat[], deps: Deps, o: Asked = {}) => seats.seatRole(items, deps, postgres, o)
+export const unseatRole = (items: RoleSeat[], deps: Deps, o: Asked = {}) => seats.unseatRole(items, deps, postgres, o)

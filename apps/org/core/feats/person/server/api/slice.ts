@@ -1,5 +1,5 @@
-import { action, type Form, type Slice } from '@cella/org-db'
-import { enrol, forget, profile, revoke } from './writes.ts'
+import { plural, type Form, type Slice } from '@cella/org-db'
+import { enrolDevice, forget, profile, revokeDevice } from './writes.ts'
 import { devices, listing as listed } from '../drivers/pg/device.ts'
 import { listing, people, person } from '../drivers/pg/person.ts'
 import type { Profile } from '../../shared/models/person.ts'
@@ -27,9 +27,9 @@ export const slice: Slice = {
       },
       index: async (db) => (await people(db)).map((p) => ({ id: p.id, title: p.name, sub: p.address })),
       actions: {
-        profile: action('person:person:profile', (form, id) => ({ person: id ?? '', name: form.get('name') || undefined }), profile),
-        forget: action('person:person:forget', (_, id) => ({ person: id ?? '' }), forget),
-        revoke: action('person:device:revoke', (form) => ({ key: form.get('key') }), revoke),
+        profile: plural('person:person:profile', (form, id) => ({ person: id ?? '', name: form.get('name') || undefined }), profile),
+        forget: plural('person:person:forget', (_, id) => ({ person: id ?? '' }), forget),
+        revoke: plural('person:device:revoke', (form) => ({ key: form.get('key') }), revokeDevice),
       },
     },
     inbox: {},
@@ -45,9 +45,9 @@ export const slice: Slice = {
         return found && { ...found, devices: await devices(db, actor) }
       },
       actions: {
-        profile: action('person:person:profile', (form, _, deps) => ({ person: deps.actor, ...given(form) }), profile),
-        enrol: action('person:device:enrol', (form, _, deps) => ({ address: deps.actor, key: form.get('key').trim(), label: form.get('label').trim() || 'new browser' }), enrol),
-        revoke: action('person:device:revoke', (form) => ({ key: form.get('key') }), revoke),
+        profile: plural('person:person:profile', (form, _, deps) => ({ person: deps.actor, ...given(form) }), profile),
+        enrol: plural('person:device:enrol', (form, _, deps) => ({ address: deps.actor, key: form.get('key').trim(), label: form.get('label').trim() || 'new browser' }), enrolDevice),
+        revoke: plural('person:device:revoke', (form) => ({ key: form.get('key') }), revokeDevice),
       },
     },
   },

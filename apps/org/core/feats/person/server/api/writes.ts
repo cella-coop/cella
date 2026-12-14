@@ -6,11 +6,15 @@ import type { Enter, Profile } from '../../shared/models/person.ts'
 
 // The feat's writes, each handler bound to the People port's pg driver,
 // so the shell, a child and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). Every command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), by the name tools/calls.mjs gives its op.
 
-export const profile = (input: Profile, deps: Deps) => handlers.profile(input, deps, postgres)
-export const enrol = (input: Enrol, deps: Deps) => handlers.enrol(input, deps, postgres)
-export const revoke = (input: Revoke, deps: Deps) => handlers.revoke(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const profile = (items: Profile[], deps: Deps, o: Asked = {}) => handlers.profile(items, deps, postgres, o)
+export const enrolDevice = (items: Enrol[], deps: Deps, o: Asked = {}) => handlers.enrolDevice(items, deps, postgres, o)
+export const revokeDevice = (items: Revoke[], deps: Deps, o: Asked = {}) => handlers.revokeDevice(items, deps, postgres, o)
 export const entering = (tx: Db, input: Enter) => handlers.entering(tx, input, postgres)
 export const enrolling = (tx: Db, input: Enrol) => handlers.enrolling(tx, input, postgres)
 export { forget } from '../handlers/index.ts'

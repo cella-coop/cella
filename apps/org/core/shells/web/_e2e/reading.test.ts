@@ -27,7 +27,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { profile } from '@cella/org-person/api'
+import * as personApi from '@cella/org-person/api'
 import { scoped } from '@cella/org-analytics/api'
 import { custom, save as saves } from '@cella/org-report/api'
 import { propose } from '@cella/org-graft-membership-motion/api'
@@ -38,6 +38,9 @@ import { Shell } from './serve.ts'
 import { reader, sign } from './lanterne.ts'
 import { ask, single, Unfit } from '@cella/org-db'
 import { queried, slices } from '../src/lib/server/slices.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const profile = single(personApi.profile)
 
 const su = new pg.Client()
 const shell = new Shell(su)

@@ -1,4 +1,4 @@
-import { action, type Slice } from '@cella/org-db'
+import { action, plural, type Slice } from '@cella/org-db'
 import { devices } from '@cella/org-person/api'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { memberRef } from '../../shared/models/member.ts'
@@ -71,7 +71,7 @@ export const slice: Slice = {
         erase: action('membership:member:erase', (_form, id) => ({ member: id ?? '' }), erase),
         // A record of a member's own filed on their record, by core blob's
         // own command through the member's attachments socket.
-        file: action('blob:attachment:attach', (form, id) => attached(form, 'record', memberRef(id ?? '')), attach),
+        file: plural('blob:attachment:attach', (form, id) => attached(form, 'record', memberRef(id ?? '')), attach),
       },
     },
     inbox: { rows: inbox },

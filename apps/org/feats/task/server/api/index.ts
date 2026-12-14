@@ -2,7 +2,7 @@
 // the write spec and form readers a graft composes, its reads, and its
 // slice, which the shell mounts, its bodies handed to core body's session
 // and the mentions waiting on a person to their Inbox.
-import { action, plural, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { define, fields, fill, filled } from '@cella/org-field/api'
 import { complete, create, move, postComment, reactComment, resolveComment, saveBody, set } from './writes.ts'
 import { circleOf, listing, page, saved, tasks } from '../drivers/pg/task.ts'
@@ -42,9 +42,9 @@ export const slice: Slice = {
         set: plural('task:task:set', (form, id) => forms.change(form, id ?? ''), set),
         // A custom field's value on the task, core field's own command
         // through the task's field socket.
-        fill: action('field:value:fill', (form, id) => filled(form, `${socket.kind}/${id ?? ''}`), fill),
+        fill: plural('field:value:fill', (form, id) => filled(form, `${socket.kind}/${id ?? ''}`), fill),
         // A custom field on its circle's tasks, core field's own command.
-        define: action(
+        define: plural(
           'field:field:define',
           async (form, id, deps) => ({ circle: (await circleOf(deps.db, id ?? '')) ?? '', kind: socket.kind, name: form.get('name').trim(), type: form.get('type') }),
           define,

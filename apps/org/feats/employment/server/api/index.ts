@@ -57,7 +57,7 @@ export const slice: Slice = {
         hire: plural('employment:worker:hire', (form) => hired(form), hireWorker),
         // A record attached to the worker, by core blob's own command
         // through the worker's attachments socket.
-        attach: action('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach),
+        attach: plural('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach),
       },
     },
   },

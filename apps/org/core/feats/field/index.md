@@ -95,6 +95,20 @@ handlers reach the database only through its port, `Fields`
 (`server/drivers/pg/fields.ts`), and its `./api` binds each write to
 it, so a caller never sees the port.
 
+Each command takes a list of items and answers `Called`: what applied,
+each refused item by its place with its reason and fix, and the entry
+that logged the call
+([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+A define declares `atomic: false`, each field its own; a fill leaves it
+to its caller, `atomic: 'caller'`, so the fields a caller sets on
+records at once stand or fall together where it asks, and all or
+nothing where it does not say. A call of one is the entry it always
+was. Their api functions are `define` and `fillValue`, the names
+`tools/calls.mjs` gives their ops, and `fill` is the same function as
+`fillValue`, by the name a host feat serves on its page. Field is listed
+in `tools/calls.mjs`, so `feat-check` refuses a command of it whose
+function takes one item or answers one write's outcome.
+
 ## Reads
 
 A field and its values are read behind the read of the record they are

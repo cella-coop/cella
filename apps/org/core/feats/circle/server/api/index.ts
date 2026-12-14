@@ -3,12 +3,12 @@
 // its reads, and its slice, which the shell mounts. A mandate's grant and
 // revocation, which the motion feat's writes extend, are core's graft
 // joining the circles to the register's, circle-policy's.
-import { action, type Slice } from '@cella/org-db'
-import { icon, view } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { icon, saveView } from './writes.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/pg/circle.ts'
 import * as forms from './forms.ts'
 
-export { add, amend, amending, arrange, arranging, create, enable, enabling, hide, hiding, hold, icon, install, make, remake, remaking, remove, retire, seatRole, seating, show, showing, unseatRole, view } from './writes.ts'
+export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, show, showGroup, showing, unseatRole } from './writes.ts'
 export { assembly, circle, circles, kept, lenses, mandate, retired, sitting } from '../drivers/pg/circle.ts'
 
 // Core's slice: every feat builds on core, so any slice may extend its
@@ -47,10 +47,10 @@ export const slice: Slice = {
         // A cosmetic setting, apart from a circle's name, purpose,
         // procedure and features: at once by a holder of
         // `arrange-features` over it, no motion's fallback drawn.
-        icon: action('circle:circle:icon', (form, id) => forms.icon(form, id ?? ''), icon),
+        icon: plural('circle:circle:icon', (form, id) => forms.icon(form, id ?? ''), icon),
         // A view of a collection the circle keeps, or publishes to the
         // coop, at once by a holder of `arrange-features` over it.
-        view: action('circle:view:save', (form, id) => forms.view(form, id ?? ''), view),
+        view: plural('circle:view:save', (form, id) => forms.view(form, id ?? ''), saveView),
       },
     },
     mandates: {

@@ -2,7 +2,8 @@
 // app's core: a spec its form sends that is no JSON object, unparseable,
 // a list or a string, is refused by `circle.viewed` in its own words,
 // never saved as an empty spec nor failing on the table's check, and
-// leaves no view; one that is an object is saved as it was sent. Run by
+// leaves no view; one that is an object is saved as it was sent, a call
+// of several saving each its guard lets stand. Run by
 // `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -10,14 +11,13 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps, Form } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { view } from '../server/api/index.ts'
+import { saveView } from '../server/api/index.ts'
 import * as forms from '../server/api/forms.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const yusuf = 'yusuf@test.example'
 const as: Deps = { db, actor: yusuf, sign: signer(scope, yusuf, fixture(yusuf, 'laptop')) }
-const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 
 // The form the shell's view menu sends, its spec as given.
 const form = (spec: string): Form => {
@@ -45,15 +45,22 @@ after(async () => {
 })
 
 test('a spec that is no JSON object is refused by the view guard in its words, and no view is saved', async () => {
-  for (const spec of ['', '{"layout": "table"', '[{"layout": "table"}]', '"table"', '7', 'null']) {
-    assert.match(reason(await view(forms.view(form(spec), 'web'), as)), /^a view holds its spec, what its address says: save the view as it is open$/, spec)
+  const specs = ['', '{"layout": "table"', '[{"layout": "table"}]', '"table"', '7', 'null']
+  const out = await saveView(specs.map((spec) => forms.view(form(spec), 'web')), as)
+  assert.deepEqual(out.applied, [])
+  assert.equal(out.entry, null)
+  assert.deepEqual(out.refused.map((r) => r.item), [0, 1, 2, 3, 4, 5])
+  for (const r of out.refused) {
+    assert.match(r.reason, /^a view holds its spec, what its address says: save the view as it is open$/, specs[r.item])
   }
   assert.equal(await views(), 0)
 })
 
-test('a spec that is an object is saved as it was sent', async () => {
-  const out = await view(forms.view(form('{"layout": "table", "sort": "due"}'), 'web'), as)
-  assert.equal(out.state, 'settled', reason(out))
+test('a spec that is an object is saved as it was sent, beside one refused in the same call', async () => {
+  const out = await saveView([forms.view(form('{"layout": "table", "sort": "due"}'), 'web'), forms.view(form('"table"'), 'web')], as)
+  assert.equal(out.applied.length, 1, out.refused.map((r) => r.reason).join('; '))
+  assert.notEqual(out.entry, null)
+  assert.deepEqual(out.refused.map((r) => r.item), [1])
   const { rows } = await db.query<{ spec: unknown }>(`SELECT spec FROM circle.view WHERE circle = 'web'`)
   assert.deepEqual(rows, [{ spec: { layout: 'table', sort: 'due' } }])
 })

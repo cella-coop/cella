@@ -237,9 +237,8 @@ export function read(repo) {
   const built = (fn) => {
     const out = new Set()
     const walkBody = (n) => {
-      const w = written(n)
-      if (w) {
-        out.add(w.op)
+      for (const op of written(n)?.ops ?? []) {
+        out.add(op)
       }
       ts.forEachChild(n, walkBody)
     }
@@ -248,7 +247,8 @@ export function read(repo) {
     }
     return out
   }
-  // A write an object literal builds: its op, and the request it signs.
+  // A write an object literal builds: its op, or each op a builder choosing
+  // between them names, as a motion's or a holder's, and the request it signs.
   const written = (node) => {
     if (!ts.isObjectLiteralExpression(node)) {
       return null
@@ -257,8 +257,15 @@ export function read(repo) {
     const op = prop('op')
     const req = prop('request')
     const value = (p) => (ts.isShorthandPropertyAssignment(p) ? p.name : ts.isPropertyAssignment(p) ? p.initializer : null)
-    const t = op && value(op) && checker.getTypeAtLocation(value(op))
-    return req && value(req) && t?.isStringLiteral() && OP.test(t.value) ? { op: t.value, request: value(req) } : null
+    // An op chosen inline, `motion ? a : b`, names both of its literals; one
+    // a parameter carries names none here, as its callers name it.
+    let e = op && value(op)
+    while (e && (ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e) || ts.isAsExpression(e))) {
+      e = e.expression
+    }
+    const literals = !e ? [] : ts.isConditionalExpression(e) ? [e.whenTrue, e.whenFalse].map((b) => checker.getTypeAtLocation(b)) : [checker.getTypeAtLocation(value(op))]
+    const ops = literals.every((l) => l.isStringLiteral() && OP.test(l.value)) ? literals.map((l) => l.value) : []
+    return req && value(req) && ops.length ? { ops, request: value(req) } : null
   }
   // The slices the packages mount: each `slice` its package's `./api`
   // exports, and each namespace part's, as the registry mounts them.
@@ -390,8 +397,8 @@ export function read(repo) {
       // ops are run by a graft's handler.
       // A write, `{ op, request }`, the request it signs.
       const w = written(node)
-      if (w) {
-        request(w.op, checker.getTypeAtLocation(w.request), node, path, sf)
+      for (const op of w?.ops ?? []) {
+        request(op, checker.getTypeAtLocation(w.request), node, path, sf)
       }
       if (ts.isFunctionLike(node) && node.type && node.parameters.length && !ts.isFunctionTypeNode(node)) {
         for (const op of ops(node.type)) {

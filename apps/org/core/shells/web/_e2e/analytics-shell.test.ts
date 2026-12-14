@@ -19,12 +19,15 @@ import pg from 'pg'
 import { DuckDBInstance } from '@duckdb/node-api'
 import { check, compile, Invalid, type Analytics, type Catalog, type Report } from '@cella/org-analytics'
 import { scoped, shell } from '@cella/org-analytics/api'
-import { profile } from '@cella/org-person/api'
-import { ask, type Deps, type Query } from '@cella/org-db'
+import * as personApi from '@cella/org-person/api'
+import { ask, single, type Deps, type Query } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { own } from './port.ts'
 import { queried, slices } from '../src/lib/server/slices.ts'
 import { published } from '../src/lib/server/published.ts'
+
+// Person's commands, each called with one item, answering its write's outcome.
+const profile = single(personApi.profile)
 
 const repo = new URL('../../../../../../', import.meta.url).pathname
 const bin = process.env.CELLA_BIN ?? 'cella'

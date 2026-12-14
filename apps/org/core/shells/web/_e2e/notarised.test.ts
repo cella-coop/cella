@@ -15,7 +15,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { recordRun } from '@cella/org-import/api'
-import { found } from '@cella/org-graft-membership-motion/api'
+import { foundScope } from '@cella/org-graft-membership-motion/api'
 import { single, type Db, type Deps } from '@cella/org-db'
 import { sign } from './lanterne.ts'
 
@@ -23,8 +23,10 @@ const su = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })
 const camille = 'camille@lanterne.example'
 const as = (db: Db = app): Deps => ({ db, actor: camille, sign: sign(camille) })
-// The record called with one item, answering its write's outcome.
+// The record and the founding, each called with one item, answering its
+// write's outcome.
 const record = single(recordRun)
+const found = single(foundScope)
 
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 const head = async () => Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)

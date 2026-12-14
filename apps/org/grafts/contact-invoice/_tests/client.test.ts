@@ -13,12 +13,15 @@ import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as contactApi from '@cella/org-contact/api'
 import * as invoiceApi from '@cella/org-invoice/api'
-import { billed, link } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
 
-// Contact's and invoice's commands, each called with one item, answering that write's outcome.
+// Contact's and invoice's commands and the graft's link, each called with
+// one item, answering its write's outcome, and whom one invoice bills.
 const add = single(contactApi.add)
 const update = single(contactApi.update)
 const issue = single(invoiceApi.issue)
+const link = single(api.linkBilling)
+const billed = async (db: pg.Client, invoice: string) => (await api.billed(db, [invoice]))[0]
 
 const db = new pg.Client()
 const scope = 'test.example'

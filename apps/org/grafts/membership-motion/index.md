@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -126,7 +126,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding, the roll, and its rules |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
-| `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port |
+| `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port, `found` taking a list, and `founding`, its one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a change replaced kept, and the rows a founding carries; its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its two slices, its forms and its writes bound to the pg driver (`writes.ts`); `./api` |
 | `client/hooks/` | hooks | the asking and stance state classes and their hooks |
@@ -138,7 +138,10 @@ on the write's transaction, or on the connection they are handed where
 a read decides what to write: whose circle decides, which role ids a
 proposal takes and what a passing motion carries
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-The seed founds a coop by the bound `found` (`tools/seed/found.mjs`).
+The seed founds a coop by the bound `foundScope`, a call of one (`tools/seed/found.mjs`).
+A coop is founded once, so a call of several foundings founds none: it
+answers each refused by its place, saying to call with one, and signs
+nothing.
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 
@@ -213,9 +216,24 @@ cast no stance on, one with a founder seated nowhere, and a second
 founding; `notarised` finds Lanterne's seed founded
 as entry 1.
 
-| Action | Label | Why |
-|---|---|---|
-| `found`, from `cella seed` | ordered, `first` | a coop is founded once, as the log's first entry, before any policy grants a power |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `found`, from `cella seed` | ordered, `first` | all or nothing | a coop is founded once, as the log's first entry, before any policy grants a power |
+
+The founding, the graft's own command, takes a list of items and
+answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, what was refused, each item by its place with its reason
+and fix, and the entry that logged it. Its label in
+`shared/models/actions.ts` declares `atomic` `true`. A coop is founded
+once, so a call holds one founding, the entry it always was, and a call
+of several founds none, each refused by its place with "Call with one
+founding." before anything is signed. Its api names it
+`foundScope`, its verb and the entity it writes, which the seed calls
+with one item. The graft's other writes carry the motion and membership
+feats' commands, and are called as those feats' are. Its reads of what
+motions ask of members and of whom a motion's discussion names take the
+ids they read and answer one value for each, in their order.
 
 ### Schema of the roll
 

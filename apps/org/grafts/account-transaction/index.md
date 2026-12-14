@@ -68,7 +68,7 @@ Money received posts through the writes that receive it, such as
 A coop switching to cella brings its books from its last tool as a FEC,
 the file every French accounting tool exports (Livre des procédures
 fiscales, art. L47 A and A47 A-1). Each of its entries is carried over by
-`account-transaction:entry:carry` (confluent, `carry-books`): the accounts
+`account-transaction:entry:carry` (confluent, `carry-books`, each item alone): the accounts
 it names that the chart lacks, opened of the kind their class makes them
 (`account.kind_of`), and the entry recorded, in one write. Its opening
 balances are the à-nouveaux entry, dated in the first open month. Unlike a
@@ -95,8 +95,20 @@ account-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
 
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic` `false`: a carry of several entries carries each one it can,
+each item an entry with the accounts it names. A call of several is one
+entry, signed once; a call of one is the entry it always was. Its api
+names the write `carryEntry`, its verb and the entity it writes. Its
+reads of an account's ledger and a period's entries take the codes and
+months they read and answer one value for each, in their order.
+
 The FEC is read by this graft's importer, `fec`, one carry for each
-entry, by its journal and number ([import](../../feats/import/index.md)),
+entry, a call of one, by its journal and number ([import](../../feats/import/index.md)),
 each amount read by string into the base currency's minor units
 (`decimal`, [db](../../core/libs/db/index.md)): an entry with an amount of
 more decimals than the currency has is refused, never rounded.
@@ -138,7 +150,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, a balance and its tone, and its rules |
 | `server/ports/` | interfaces | `Entries`, what its handler needs of storage |
-| `server/handlers/` | handlers | `carry`, handed the port |
+| `server/handlers/` | handlers | `carry`, taking a list, handed the port, and `carrying`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Entries` port, the circle an entry is booked in; its reads of balances, ledgers and entries; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its FEC importer, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Balance`, `Entries`, `Month` and `Movements` |

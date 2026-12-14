@@ -1,11 +1,11 @@
 // The graft's writes, POST /api/contact-invoice/<op> once the server exists,
 // its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
-import { link } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { linkBilling } from './writes.ts'
 import { billed, bills, contactOf, standing } from '../drivers/pg/billing.ts'
 import { contract } from './contract.ts'
 
-export { link } from './writes.ts'
+export { linkBilling } from './writes.ts'
 export { billed, bills, contactOf, standing } from '../drivers/pg/billing.ts'
 
 // The billing on both sides: whom an invoice bills, and linking it; what a
@@ -16,14 +16,14 @@ export const slice: Slice = {
   extends: {
     invoices: {
       list: contactOf,
-      item: billed,
+      item: async (db, id) => (await billed(db, [id]))[0],
       actions: {
-        link: action('contact-invoice:billing:link', (form, id) => ({ invoice: id ?? '', contact: form.get('contact') }), link),
+        link: plural('contact-invoice:billing:link', (form, id) => ({ invoice: id ?? '', contact: form.get('contact') }), linkBilling),
       },
     },
     contacts: {
       list: standing,
-      item: bills,
+      item: async (db, id) => (await bills(db, [id]))[0],
     },
   },
 }

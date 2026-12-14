@@ -10,7 +10,7 @@ import { amending, appointing, featuring, organization, ruling, standing } from 
 import { stances } from '../drivers/pg/asks.ts'
 import * as forms from './forms.ts'
 
-export { apply, carried, close, found, propose, put } from './writes.ts'
+export { apply, carried, close, foundScope, propose, put } from './writes.ts'
 export type { Applied } from '../handlers/apply.ts'
 export type { Admitted } from '../handlers/carried.ts'
 export type { Founded, Founding } from '../../shared/models/founding.ts'

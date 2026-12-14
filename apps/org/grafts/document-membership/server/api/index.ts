@@ -1,10 +1,10 @@
 // The graft's write, POST /api/document-membership/<op> once the server
 // exists, its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
-import { read } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { readVersion } from './writes.ts'
 import { texts } from '../drivers/pg/texts.ts'
 
-export { read } from './writes.ts'
+export { readVersion } from './writes.ts'
 export { texts } from '../drivers/pg/texts.ts'
 
 // On a member's page, the texts the coop adopted and whether they read
@@ -13,9 +13,9 @@ export const slice: Slice = {
   name: 'document-membership',
   extends: {
     people: {
-      item: texts,
+      item: async (db, id, actor) => (await texts(db, [id], actor))[0],
       actions: {
-        read: action('document-membership:version:read', (form, id) => ({ member: id ?? '', version: form.get('version') }), read),
+        read: plural('document-membership:version:read', (form, id) => ({ member: id ?? '', version: form.get('version') }), readVersion),
       },
     },
   },

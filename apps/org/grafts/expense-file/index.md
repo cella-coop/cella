@@ -21,12 +21,26 @@ assembly's, unless the write that makes it names another.
 
 - `expense:expense:capture`, the expense feat's claim, replaced by one
   carrying its receipt: the claim, then the receipt stored and attached,
-  in one write. A claim without one attaches nothing.
-- `expense-file:expense:attach` (confluent, `claim-expense`, every employee's right): a receipt attached
+  in one write. A claim without one attaches nothing. Each claim of a
+  call stands alone, as the expense feat's label declares.
+- `expense-file:expense:attach` (confluent, `claim-expense`, every employee's right, each item alone): a receipt attached
   to an expense already claimed.
 
 Each stores the receipt about the acting member, and the log commits to
 its name and BLAKE3.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic` `false`: an attach of several receipts attaches each one it
+can, a refused one leaving no file. A call of several is one entry,
+signed once; a call of one is the entry it always was. Its api names
+the writes `capture`, the expense feat's command it replaces, and
+`attachExpense`, its verb and the entity it writes. Its read of an
+expense's receipts takes the ids it reads and answers one list for each,
+in their order.
 
 ## Guards
 
@@ -34,7 +48,8 @@ its name and BLAKE3.
   about the actor, of class `expense-receipt`, and is attached to their
   own expense, neither refused nor reimbursed.
   A receipt for an expense not there is refused by the handler before
-  anything is stored, in the guard's words: `no expense <id>`.
+  anything is stored, in the guard's words, `no expense <id>`, with its
+  fix, to name an expense the coop holds.
 
 The guard's conditions are expense-file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
@@ -115,8 +130,8 @@ write as the member's receipt; a refused write leaves no file.
 `_tests/expense-file.test.ts` (`cella test slice expense-file`): a
 claim carrying its receipt, committed to in the log; a claim without one,
 and one attached later; a receipt refused on someone else's expense and on
-one reimbursed, each in its rule's words, leaving no file.
-`_tests/folds.test.ts`: a claim's
+one reimbursed, each in its rule's words, leaving no file; a call of two receipts attaching the one
+it can, saying why of the other, as one entry. `_tests/folds.test.ts`: a claim's
 receipt and one attached later fold stored, their name and bytes as
 erasure leaves them, and attached; a claim without one attaches nothing.
 `_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
@@ -135,7 +150,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, a claim with its receipt and a receipt attached, its rules, and its evolve |
 | `server/ports/` | interfaces | `Receipts`, what its handlers need of storage |
-| `server/handlers/` | handlers | `capture` and `attach`, handed the port |
+| `server/handlers/` | handlers | `capture` and `attach`, each taking a list and handed the port, and `claiming` and `attaching`, one item's write each |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Receipts` port, the expense and its receipts loaded and the receipt appended; its reads of an expense's receipts and whether a power opens one; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Capture` and `Receipts` |

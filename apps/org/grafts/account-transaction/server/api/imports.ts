@@ -1,5 +1,5 @@
-import { base, csv, decimal, exponent, type Imported, type Importer } from '@cella/org-db'
-import { carry } from './writes.ts'
+import { base, csv, decimal, exponent, single, type Imported, type Importer } from '@cella/org-db'
+import { carryEntry } from './writes.ts'
 import type { Line } from '@cella/org-transaction/models'
 
 // The FEC, the fichier des écritures comptables every French accounting
@@ -45,7 +45,10 @@ function sided(f: Record<string, string>): { side: Line['side']; cents: number }
 // closed one, is refused as one posted by hand is, and so is one that
 // does not balance: the opening balances of a coop switching to cella
 // are the entries of its à-nouveaux journal, dated in its first open
-// month. A line is labelled by its entry's journal and number.
+// month. A line is labelled by its entry's journal and number, and each
+// is a call of one.
+const carry = single(carryEntry)
+
 export const fec: Importer = {
   title: 'Books (FEC)',
   formats: 'the FEC every French accounting tool exports, tab- or bar-separated: the entries, and the accounts they name',
@@ -74,7 +77,7 @@ export const fec: Importer = {
         return { line: e.line, label: key, op, refused: 'its date or its amounts cannot be read' }
       }
       const accounts = [...e.accounts].map(([code, label]) => ({ code, label }))
-      return { line: e.line, label: key, op, run: (deps) => carry({ date: e.date, label: e.label, lines: e.lines }, accounts, deps) }
+      return { line: e.line, label: key, op, run: (deps) => carry({ date: e.date, label: e.label, lines: e.lines, accounts }, deps) }
     })
   },
 }

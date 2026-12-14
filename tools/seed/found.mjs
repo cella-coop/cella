@@ -33,7 +33,8 @@ import { embedding } from '../../apps/org/feats/document/server/handlers/loro.ts
 import { postgres as documentStore } from '../../apps/org/feats/document/server/drivers/pg/documents.ts'
 import { departures, inOrder } from '../../apps/org/core/feats/policy/server/api/index.ts'
 import { fixture, signer } from '../../apps/org/core/libs/sign/ts/src/index.ts'
-import { found } from '../../apps/org/grafts/membership-motion/server/api/writes.ts'
+import { single } from '../../apps/org/core/libs/db/ts/src/index.ts'
+import { foundScope } from '../../apps/org/grafts/membership-motion/server/api/writes.ts'
 import { snapshot, work } from './work.mjs'
 import { finance } from './finance.mjs'
 import { invitations, actions, adopted } from './governance.mjs'
@@ -526,6 +527,6 @@ export async function seed(db, read0, { from, dir }) {
       motions: motions.length, stances: votes, versions, contacts: contacts.length, entries: entries.length, invoices: invoices.length,
     }
   }
-  const outcome = await found({ form: scope.legal_form, motion: scope.founding, from, load }, deps)
+  const outcome = await single(foundScope)({ form: scope.legal_form, motion: scope.founding, from, load }, deps)
   return { outcome, said }
 }

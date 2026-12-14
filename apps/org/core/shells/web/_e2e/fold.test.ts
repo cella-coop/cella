@@ -31,7 +31,7 @@ import { acceptMember, eraseMember, inviteMember, linkMember, withdrawMember } f
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as contactApi from '@cella/org-contact/api'
 import * as motionApi from '@cella/org-motion/api'
-import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
+import * as contactInvoiceApi from '@cella/org-graft-contact-invoice/api'
 import * as contactProjectApi from '@cella/org-graft-contact-project/api'
 import * as invoiceProjectApi from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
@@ -40,7 +40,7 @@ import * as transactionApi from '@cella/org-transaction/api'
 import * as billApi from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
-import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
+import * as expenseFileApi from '@cella/org-graft-expense-file/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import * as expenseProjectApi from '@cella/org-graft-expense-project/api'
 import * as projectApi from '@cella/org-project/api'
@@ -57,7 +57,7 @@ import * as blobApi from '@cella/org-blob/api'
 import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
-import { read } from '@cella/org-graft-document-membership/api'
+import * as documentMembershipApi from '@cella/org-graft-document-membership/api'
 import { add as item, cancel, hold, move as moveItem, remove, saveBody as meetingBody, schedule } from '@cella/org-meeting/api'
 import { table } from '@cella/org-graft-meeting-motion/api'
 import { minute } from '@cella/org-graft-document-meeting/api'
@@ -209,6 +209,13 @@ const crew = single(membershipProjectApi.crewProject)
 const share = single(membershipProjectApi.shareProject)
 const fileTask = single(projectTaskApi.fileTask)
 const assign = single(membershipTaskApi.assignTask)
+
+// The finance and membership grafts' commands, each called with one item,
+// answering its write's outcome.
+const bill_to = single(contactInvoiceApi.linkBilling)
+const capture = single(expenseFileApi.capture)
+const receipt = single(expenseFileApi.attachExpense)
+const read = single(documentMembershipApi.readVersion)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

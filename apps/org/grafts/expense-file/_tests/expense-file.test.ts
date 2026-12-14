@@ -8,9 +8,16 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { attach, capture, counts, receipts } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+
+// The graft's claim and attach, each called with one item, answering its
+// write's outcome, and the receipts one expense holds.
+const capture = single(api.capture)
+const attach = single(api.attachExpense)
+const { counts } = api
+const receipts = async (db: pg.Client, expense: string) => (await api.receipts(db, [expense]))[0]
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -77,4 +84,17 @@ test('a receipt is refused on someone else\'s expense, and on one reimbursed', a
   assert.match(reason(await attach({ expense: 'ex-0001', file: scan('late') }, as(sofia))), /^the expense is refused or reimbursed\. /)
   // Nothing of a refused write stays: no file, no receipt.
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM file.file`)).rows[0].n, 2)
+})
+
+test('a call of two receipts attaches the one it can, says why of the other, and is one entry', async () => {
+  const before = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM cella.log`)).rows[0].n
+  const out = await api.attachExpense([{ expense: 'ex-0002', file: scan('bus') }, { expense: 'ex-0001', file: scan('too late') }], as(sofia))
+  assert.equal(out.applied.length, 1)
+  assert.equal(out.applied[0].expense, 'ex-0002')
+  assert.deepEqual(out.refused.map((r) => r.item), [1])
+  assert.match(out.refused[0].reason, /^the expense is refused or reimbursed/)
+  assert.notEqual(out.entry, null)
+  assert.equal((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM cella.log`)).rows[0].n, before + 1)
+  assert.deepEqual((await receipts(db, 'ex-0002')).length, 2)
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM file.file`)).rows[0].n, 3)
 })

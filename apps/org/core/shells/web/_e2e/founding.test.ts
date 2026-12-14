@@ -20,7 +20,7 @@ import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import * as motionApi from '@cella/org-motion/api'
 import { fixture, signer } from '@cella/org-sign'
-import { close, found, propose } from '@cella/org-graft-membership-motion/api'
+import { close, foundScope, propose } from '@cella/org-graft-membership-motion/api'
 import { done, single, type Deps } from '@cella/org-db'
 import { reacting } from '../src/lib/server/slices.ts'
 import { cella } from './cluster.ts'
@@ -42,6 +42,9 @@ const founders = [
 ]
 const ines = founders[0]
 const day = '2026-10-01'
+
+// The founding, called with one item, answering its write's outcome.
+const found = single(foundScope)
 
 // The seed's founding, from a fixture built from the form's defaults.
 const tools = new URL('../../../../../../tools/seed/', import.meta.url).href

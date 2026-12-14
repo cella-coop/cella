@@ -11,8 +11,10 @@ export { path, stages } from '../drivers/pg/path.ts'
 // The graft's write and its reaction, each handler bound to the
 // Candidacies port's pg driver, so the shell, a graft and a test call
 // them by name and never see the port (architecture.md, "Ports and
-// drivers").
-export const open = (input: Open, deps: Deps) => opens.open(input, deps, postgres)
+// drivers"). The write takes a list of items and answers what applied
+// and what was refused (architecture.md, "Plural calls"), each item
+// alone, as its label declares.
+export const openCandidacy = (items: Open[], deps: Deps, o: { atomic?: boolean } = {}) => opens.open(items, deps, postgres, o)
 export const opened = (request: unknown, deps: Deps) => opens.opened(request, deps, postgres)
 
 // Each person's stage on their way to membership; on their page, the
@@ -23,7 +25,7 @@ export const slice: Slice = {
   extends: {
     people: {
       list: stages,
-      item: (db, address) => path(db, address),
+      item: async (db, address) => (await path(db, [address]))[0],
     },
   },
   on: {

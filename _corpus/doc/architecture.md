@@ -197,7 +197,10 @@ Only a slice's own commands write its data, each through the notary.**
   node's `core/` holds its `feats/`, `grafts/`, `libs/`, `notary/`,
   `registry/` and `shells/`, and a package anywhere else under it, as
   one at `core/<lib>/ts` or `core/<lib>/rs`, is refused, naming it and
-  saying to move it into `core/libs/` ([the tree](#the-tree)).
+  saying to move it into `core/libs/` ([the tree](#the-tree)). The
+  check reads only what git does not ignore: a directory holding no file
+  but ignored ones, as a move leaves its old path's `node_modules/` and
+  build output behind, is no package.
 - *enforced* (`feat-check`): a core feat has a feat's anatomy and
   layers: its package, and a core graft's, is laid out, each file but
   its `_tests/` in its layer's folder and no `src/` ([laid

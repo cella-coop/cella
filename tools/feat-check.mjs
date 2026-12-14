@@ -253,12 +253,30 @@ const allowed = (from, to) => {
     || ((to.kind === 'graft' || to.kind === 'plugin') && below(to.node, from.node))
 }
 
+// The directories under apps/ holding a file git does not ignore, tracked
+// or not: one holding only ignored files, as a move leaves its old path's
+// node_modules/ and build output behind, is no package. A tree outside git
+// is read from the disk whole.
+const seen = (() => {
+  try {
+    const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'apps'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
+    const out = new Set()
+    for (const file of files.split('\0').filter(Boolean)) {
+      for (let d = dirname(file); d !== '.' && !out.has(d); d = dirname(d)) {
+        out.add(d)
+      }
+    }
+    return out
+  } catch {
+    return null
+  }
+})()
 // Every package directory: rs/ or ts/ under apps/, and each shell in a
 // core's shells/.
 const walk = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
-    if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || !statSync(join(repo, path)).isDirectory()) {
+    if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || (seen && !seen.has(path)) || !statSync(join(repo, path)).isDirectory()) {
       continue
     }
     if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core')) {

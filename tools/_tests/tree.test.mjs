@@ -26,8 +26,9 @@ const checker = new URL('../feat-check.mjs', import.meta.url).pathname
 // unless named, and requiring the feats `requires` names. `grafts` places each graft by the node it sits at and
 // names what it declares and depends on; `plugins` places each plugin by
 // its node and names what it depends on; `extra` adds feats; `files` writes
-// each file by its path.
-function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {} }) {
+// each file by its path; `ignore`, where given, makes the tree a git
+// repository with it as its .gitignore.
+function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, requires = {}, categories = {}, ignore }) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-tree-'))
   const pkg = (dir, name, needs = []) => {
     mkdirSync(join(repo, dir), { recursive: true })
@@ -59,6 +60,10 @@ function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, re
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(repo, path, '..'), { recursive: true })
     writeFileSync(join(repo, path), text)
+  }
+  if (ignore !== undefined) {
+    writeFileSync(join(repo, '.gitignore'), ignore)
+    spawnSync('git', ['init', '-q'], { cwd: repo })
   }
   try {
     const run = spawnSync(process.execPath, [checker, repo, '--no-sql'], { encoding: 'utf8' })
@@ -210,6 +215,16 @@ test('a core library sits in core/libs/: one at core/<lib>/ts or core/<lib>/rs i
   const nested = { 'apps/org/feats/motion/core/tally/ts/package.json': JSON.stringify({ name: '@t/tally' }) }
   assert.match(tree({ files: nested }), /apps\/org\/feats\/motion\/core\/tally\/ts: a core library sits in core\/libs\/; move it to apps\/org\/feats\/motion\/core\/libs\/tally\/ts/)
   assert.equal(tree({ files: { 'apps/org/core/libs/money/rs/Cargo.toml': '[package]\nname = "money"\n' } }), '')
+})
+
+test('the tree is read only where git does not ignore it: a core/<lib>/ts left holding ignored files is no package', () => {
+  const left = { 'apps/org/core/money/ts/node_modules/x/package.json': '{}', 'apps/org/core/money/ts/build/index.js': '' }
+  assert.equal(tree({ files: left, ignore: 'node_modules/\nbuild/\n' }), '')
+  const stray = { ...left, 'apps/org/core/money/ts/package.json': JSON.stringify({ name: '@t/money' }) }
+  assert.match(tree({ files: stray, ignore: 'node_modules/\nbuild/\n' }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  const dist = { 'apps/org/core/money/ts/dist/index.js': '' }
+  assert.match(tree({ files: dist }), /apps\/org\/core\/money\/ts: a core library sits in core\/libs\//)
+  assert.equal(tree({ files: dist, ignore: 'dist/\n' }), '')
 })
 
 test('a core feat never builds on another core feat, its package depending on it', () => {

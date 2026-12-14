@@ -12,7 +12,7 @@ import pg from 'pg'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import { link } from '@cella/org-graft-contact-invoice/api'
 import * as invoiceApi from '@cella/org-invoice/api'
-import { adjust, post } from '@cella/org-transaction/api'
+import * as transactionApi from '@cella/org-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -21,6 +21,10 @@ import { reader, sign } from './lanterne.ts'
 // answering its write's outcome.
 const send = single(invoiceApi.send)
 const close = single(accountApi.closePeriod)
+
+// Transaction's commands, each called with one item, answering its write's outcome.
+const post = single(transactionApi.post)
+const adjust = single(transactionApi.adjust)
 
 const su = new pg.Client()
 let app: pg.Client
@@ -248,6 +252,48 @@ test('a refused post leaves no gap in the journal\'s ids', async () => {
   assert.equal(posted.value.entry, `je-${String(before + 1).padStart(4, '0')}`)
   const ids = await one<{ count: string; max: number }>(`SELECT count(*), max(substr(id, 4)::int) FROM transaction.entry`)
   assert.equal(Number(ids.count), ids.max, 'the journal runs from je-0001 with no gap')
+})
+
+// Transaction's calls take lists (architecture.md, "Plural calls"): a call
+// of several is one entry, signed once, whole as its label declares or, for
+// a post, each item alone where its caller asks, under gapless numbers.
+test('a call of several postings is one entry, whole unless its caller asks each alone, and leaves no gap', async () => {
+  const last = async () => (await one<{ n: number }>(`SELECT max(substr(id, 4)::int) AS n FROM transaction.entry`)).n
+  const id = (n: number) => `je-${String(n).padStart(4, '0')}`
+  const supplies = (cents: number) => ({ date: '2026-10-24', label: 'Supplies', lines: [{ account: '606', side: 'debit' as const, cents }, { account: '401', side: 'credit' as const, cents }] })
+  const half = { date: '2026-10-24', label: 'Half an entry', lines: [supplies(1_00).lines[0]] }
+  const before = await head()
+  const n = await last()
+
+  const whole = await transactionApi.post([supplies(12_00), half, supplies(14_00)], as(julien))
+  assert.deepEqual(whole.applied, [])
+  assert.equal(whole.entry, null)
+  assert.deepEqual(whole.refused.map((r) => r.item), [0, 1, 2], 'every item is refused by its place')
+  assert.match(whole.refused[1].reason, /does not balance/)
+  assert.equal(whole.refused[0].reason, 'the call is atomic and item 1 was refused')
+  assert.equal(await head(), before, 'nothing applied, so nothing is logged')
+  assert.equal(await last(), n, 'and nothing posted')
+
+  const alone = await transactionApi.post([supplies(12_00), half, supplies(14_00)], as(julien), { atomic: false })
+  assert.deepEqual(alone.applied.map((p) => p.entry), [id(n + 1), id(n + 2)], 'the refused item\'s number rolled back, and the next item posts under it')
+  assert.deepEqual(alone.refused.map((r) => r.item), [1])
+  assert.equal(alone.entry, before + 1, 'the call is one entry')
+  const logged = await one<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [alone.entry])
+  assert.equal(logged.form.$call.length, 3, 'the entry holds every item in its place')
+
+  const read = await transactionApi.entry(reader(app, julien), [id(n + 2), 'je-9999', id(n + 1)])
+  assert.deepEqual(read.map((e) => [e.id, e.lines.length]), [[id(n + 2), 2], [id(n + 1), 2]], 'the entries asked, in their order, one not there left out')
+})
+
+test('a call of payments leaves the bank whole or not, which is not its caller\'s choice', async () => {
+  const before = await head()
+  const paid = (cents: number) => ({ date: '2026-10-24', label: 'Imprimerie du Parc', cents })
+  const out = await transactionApi.pay([paid(100_00), paid(3200_00)], as(julien))
+  assert.deepEqual(out.applied, [])
+  assert.deepEqual(out.refused.map((r) => r.item), [0, 1])
+  assert.match(out.refused[1].reason, /the actor holds no mandate for pay-supplier up to 3200\.00 EUR/)
+  await assert.rejects(transactionApi.pay([paid(100_00)], as(julien), { atomic: false }), /declares atomic true, not its caller's choice/)
+  assert.equal(await head(), before)
 })
 
 test('a correction names its base, and a second from the same base is refused', async () => {

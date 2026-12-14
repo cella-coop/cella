@@ -15,13 +15,16 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import pg from 'pg'
 import { fixture, signer } from '@cella/org-sign'
-import { pay } from '@cella/org-transaction/api'
-import type { Deps } from '@cella/org-db'
+import * as transactionApi from '@cella/org-transaction/api'
+import { single, type Deps } from '@cella/org-db'
 import { cella } from './cluster.ts'
 
 const repo = new URL('../../../../../../', import.meta.url).pathname
 const name = `${process.env.PGDATABASE ?? 'cella'}_telar`
 const marc = 'marc@telar.example'
+
+// Transaction's command, called with one item, answering its write's outcome.
+const pay = single(transactionApi.pay)
 
 let su: pg.Client
 let app: pg.Client

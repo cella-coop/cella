@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { write, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, type Called, type Db, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Entry, Pay, Posted } from '../../shared/models/transaction.ts'
 import type { OpenEntries } from '../ports/index.ts'
 import { codes, committed, record } from './record.ts'
@@ -35,10 +34,11 @@ export const paying = (input: Pay, open: OpenEntries): Write<Posted> => {
   }
 }
 
-// Pays a supplier: the supplier role debited, the bank credited (401 and
-// 512 in France). Confluent, as any entry; the payload's `amount` is what
-// the actor's pay-supplier mandate caps, and `transaction.pays` checks the
-// entry is that payment and nothing else.
-export async function pay(input: Pay, deps: Deps, open: OpenEntries): Promise<Outcome<(typeof actions)[typeof op], Posted>> {
-  return write(deps, paying(input, open))
+// Pays suppliers, a call of payments whole or not: each the supplier role
+// debited, the bank credited (401 and 512 in France). Confluent, as any
+// entry; each payload's `amount` is what the actor's pay-supplier mandate
+// caps, and `transaction.pays` checks the entry is that payment and
+// nothing else.
+export async function pay(items: readonly Pay[], deps: Deps, open: OpenEntries, o: { atomic?: boolean } = {}): Promise<Called<Posted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => paying(i, open)))
 }

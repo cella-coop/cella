@@ -15,15 +15,18 @@ import { draw } from '@cella/org-graft-account-membership-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { adjust, pay as paySupplier, post } from '@cella/org-transaction/api'
+import * as transactionApi from '@cella/org-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { folded, tables, unfold } from './fold.ts'
 import { reader, sign } from './lanterne.ts'
 
-// Account's commands, each called with one item, answering its write's outcome.
+// Account's and transaction's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const close = single(accountApi.closePeriod)
 const { nextPeriod } = accountApi
+const post = single(transactionApi.post)
+const adjust = single(transactionApi.adjust)
+const paySupplier = single(transactionApi.pay)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

@@ -89,11 +89,26 @@ before issue, a distribution before its approval).
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/transaction/post` | confluent | an entry always has both sides |
-| `POST /api/transaction/pay` | confluent | a payment to a supplier is an entry like any other |
-| `POST /api/transaction/adjust` | ordered | a correction, named by the entry it corrects |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/transaction/post` | confluent | the caller's choice | an entry always has both sides |
+| `POST /api/transaction/pay` | confluent | all or nothing | a payment to a supplier is an entry like any other |
+| `POST /api/transaction/adjust` | ordered | all or nothing | a correction, named by the entry it corrects |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry
+that logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: entries posted together stand or fall
+together, a month's accruals or a closing's, unless the caller asks
+each alone, as an import of a journal does; payments of several leave
+the bank all or none; corrections posted together correct together;
+and a body's save is all or nothing, one body at a time. A call of
+several is one entry, signed once; a call of one is the entry it
+always was. Its entries stay gapless across a call: a refused item's
+number rolls back with its savepoint, and the next item posts under
+it.
 
 - **post** posts a balanced entry that touches no cash account: it keeps
   the books and moves no money. An entry's balance is checked on the
@@ -291,13 +306,21 @@ among them, and the counter at another number.
 
 - `record(tx, entry)`: posts an entry and its lines inside a write's
   transaction. Grafts that post, such as `invoice-transaction`, use it.
-- `post` (confluent): records a balanced entry. At rung 1 it is still
-  refused when it does not balance or is dated in a closed period, so it
-  returns `Refused` beside `Settled`.
-- `pay` (confluent): records a supplier payment, `401` against `512`, and
-  commits its amount; refused beyond the payer's limit.
-- `adjust` (ordered, `base: 'corrected'`): records a correcting entry,
-  naming the entry it corrects and the base it read.
+- `post` (confluent): records balanced entries. At rung 1 an entry is
+  still refused when it does not balance or is dated in a closed
+  period, so an item may be refused beside those that apply.
+- `pay` (confluent): records supplier payments, each `401` against
+  `512`, and commits its amount; refused beyond the payer's limit.
+- `adjust` (ordered, `base: 'corrected'`): records correcting entries,
+  each naming the entry it corrects and the base it read.
+
+`post`, `pay`, `adjust` and `saveBody` each take a list, and the specs
+`posting`, `paying`, `adjusting` and a body's `saving` are one item's
+write each. A command maps each item to its spec and runs them as one
+call (core db's `call`), the atomic its label declares, `post` the
+caller's too: item by item, each in its own savepoint, so one item's
+load sees the journal the items before it posted, and each posts under
+the next number.
 
 Each posting loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
@@ -332,7 +355,16 @@ read the codes roles stand for, and lock an entry's body and save it.
 Its pg driver, `server/drivers/pg/entries.ts`, holds their SQL;
 the api binds the handlers to it (`server/api/writes.ts`), so
 the shell, a graft that posts through `record(tx, entry)` and `codes(tx,
-roles)`, and every write a test calls take no port.
+roles)`, and every write a test calls take no port. The collection's
+body save is `plural` (`@cella/org-db`): a form's post calls it with
+one item and answers its write's outcome, and a post of `items` calls
+it once with them all.
+
+Its query by id, `entry(db, ids)`, takes the ids it reads and returns
+their entries, each with its lines and the entries that correct it, in
+the order asked, one the reader cannot read or that is not there left
+out, in three queries whatever the number of ids; `journal(db)` returns
+every one.
 
 Entry ids are gapless, as the FEC export at rung 3 requires a continuous
 journal. A trigger numbers each entry from `transaction.journal`, a counter
@@ -358,7 +390,12 @@ posted through `record` is the one evolve made, under the id it gave,
 its lines as written; a correction of an entry not there is refused at
 its load; and an append over a journal another posting moved since its
 load is refused as a serialization failure, rolling back with it, which
-`write` runs again.
+`write` runs again. Its commands are plural: a call of several
+postings is one entry, signed once, applying each its rules let stand
+under gapless numbers where the caller asks each alone, and none where
+it is atomic, its refusals by place with their reasons and fixes; a
+call where nothing applied is no entry; and `entry(db, ids)` returns
+the entries asked, in their order, one not there left out.
 
 ## Reads
 

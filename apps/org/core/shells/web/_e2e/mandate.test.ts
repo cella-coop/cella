@@ -19,7 +19,7 @@ import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { pay } from '@cella/org-transaction/api'
+import * as transactionApi from '@cella/org-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
 import { approve } from '@cella/org-graft-expense-transaction/api'
 import { type Deps, single } from '@cella/org-db'
@@ -28,10 +28,11 @@ import { reader, sign } from './lanterne.ts'
 // Timesheet's command, called with one item, answering its write's outcome.
 const log = single(timesheetApi.logEntry)
 
-// Expense's commands, each called with one item, answering its write's outcome.
+// Expense's and transaction's commands, each called with one item, answering its write's outcome.
 const decide = single(expenseApi.approve)
 const capture = single(expenseApi.capture)
 const submit = single(expenseApi.submit)
+const pay = single(transactionApi.pay)
 
 const su = new pg.Client()
 let app: pg.Client

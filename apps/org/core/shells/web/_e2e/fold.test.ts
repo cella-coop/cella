@@ -36,7 +36,7 @@ import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import * as invoiceApi from '@cella/org-invoice/api'
-import { adjust, pay as paySupplier, post, saveBody as entryBody } from '@cella/org-transaction/api'
+import * as transactionApi from '@cella/org-transaction/api'
 import * as billApi from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
@@ -186,6 +186,12 @@ const saveBrief = single(projectApi.saveBody)
 const discussProject = single(projectApi.postComment)
 const settleProject = single(projectApi.resolveComment)
 const reactOnProject = single(projectApi.reactComment)
+
+// Transaction's commands, each called with one item, answering its write's outcome.
+const post = single(transactionApi.post)
+const adjust = single(transactionApi.adjust)
+const paySupplier = single(transactionApi.pay)
+const entryBody = single(transactionApi.saveBody)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

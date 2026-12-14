@@ -402,6 +402,9 @@ async function calling<T>(db: Db, deps: Deps, op: Permission, atomic: boolean, w
     await db.query('SAVEPOINT cella_item')
     try {
       await db.query('SELECT cella.item($1)', [place])
+      // The item before made its checks immediate; this one's, such as an
+      // entry balancing, wait for its state, as a single write's do.
+      await db.query('SET CONSTRAINTS ALL DEFERRED')
       const value = await w.state(db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
       const payload = w.payload(value)

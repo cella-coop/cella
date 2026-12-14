@@ -24,7 +24,7 @@ import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 // Circle's layout command, called with one item, answering its
 // write's outcome.
-const hide = single(circleApi.hide)
+const hide = single(circleApi.hideItem)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

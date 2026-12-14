@@ -115,7 +115,7 @@ const react = single(taskApi.reactComment)
 // write's outcome.
 const arrange = single(circleApi.arrange)
 const enable = single(circleApi.enable)
-const hide = single(circleApi.hide)
+const hide = single(circleApi.hideItem)
 const circleIcon = single(circleApi.icon)
 const show = single(circleApi.show)
 const saveView = single(circleApi.saveView)

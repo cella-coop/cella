@@ -1,7 +1,7 @@
 // The graft's writes and reactions, its reads, and its slice, which the
 // shell mounts.
 import { action, plural, type Slice } from '@cella/org-db'
-import { arrange, enable, hide, show } from '@cella/org-circle/api'
+import { arrangeFeature, enableFeature, hideItem, showGroup } from '@cella/org-circle/api'
 import { circles, forms as motionForms } from '@cella/org-motion/api'
 import { apply, carried, close, propose, put } from './writes.ts'
 import { roll, turnout } from '../drivers/pg/roll.ts'
@@ -96,10 +96,10 @@ export const slice: Slice = {
     features: {
       read: async (db, _, circle) => (circle ? featuring(db, circle) : null),
       actions: {
-        arrange: plural('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrange),
-        show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), show),
-        hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hide),
-        enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enable),
+        arrange: plural('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrangeFeature),
+        show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), showGroup),
+        hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hideItem),
+        enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enableFeature),
         propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
         basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
       },

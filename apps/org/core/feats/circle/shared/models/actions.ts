@@ -5,19 +5,19 @@ import { confluent, ordered, type Actions } from '@cella/org-actions'
 // feat extends with core's `granting` and `revoking`. Creating a circle
 // places it nowhere: circles never nest.
 //
-// A feature or layout command declares whether a call of several items
-// stands or falls together (architecture.md, "Plural calls"): an
-// arrangement replaces the whole layout and what a motion carries stands
-// together, all or nothing; a row set at once is its caller's choice; an
-// icon and a view are each their own.
+// Every command declares whether a call of several items stands or falls
+// together (architecture.md, "Plural calls"): an arrangement replaces the
+// whole layout and what a motion carries stands together, a circle's, a
+// role's and a seat's commands among it, all or nothing; a row set at
+// once is its caller's choice; an icon and a view are each their own.
 export const actions = {
   // a new circle, by the motion it cites, holding the default bundle from
   // that day; ordered, since the same motion's later actions seat people in it
-  'circle:circle:create': ordered({ power: 'create-circle' }),
+  'circle:circle:create': ordered({ power: 'create-circle', atomic: true }),
   // a circle's name, purpose or procedure, by the motion it cites;
   // ordered, since the procedure it sets decides the motions put to the
   // circle after it
-  'circle:circle:amend': ordered({ power: 'amend-circle' }),
+  'circle:circle:amend': ordered({ power: 'amend-circle', atomic: true }),
   // the coop's layout of features, at its root, by the motion it cites,
   // of a circle holding `arrange-features` over the root; ordered, as
   // what a motion carries is, and since it replaces the whole layout
@@ -50,28 +50,28 @@ export const actions = {
   // feats, or whole categories, the coop installs, by the motion it cites;
   // ordered, since an install changes what every later write of the
   // layout judges installed
-  'circle:circle:install': ordered({ power: 'install-feats' }),
+  'circle:circle:install': ordered({ power: 'install-feats', atomic: true }),
   // feats, or whole categories, the coop retires, and the grafts that
   // retire with them, by the motion it cites; ordered, as an install is
-  'circle:circle:retire': ordered({ power: 'install-feats' }),
+  'circle:circle:retire': ordered({ power: 'install-feats', atomic: true }),
   // a new role in a circle, or a `*` role every working circle has, by the
   // motion it cites; ordered, since the same motion's later actions seat
   // people in it
-  'circle:role:make': ordered({ power: 'amend-circle' }),
+  'circle:role:make': ordered({ power: 'amend-circle', atomic: true }),
   // a role's name, duty or cap, by the motion it cites; ordered, since a
   // cap counts the seats on the day
-  'circle:role:amend': ordered({ power: 'amend-circle' }),
+  'circle:role:amend': ordered({ power: 'amend-circle', atomic: true }),
   // who holds which role; a seat is given by the motion it cites, such
   // as the admission that seats a new member in the assembly
-  'circle:seat:add': ordered({ power: 'seat-member' }),
+  'circle:seat:add': ordered({ power: 'seat-member', atomic: true }),
   // who holds which role; a seat is ended by the motion it cites
-  'circle:seat:remove': ordered({ power: 'seat-member' }),
+  'circle:seat:remove': ordered({ power: 'seat-member', atomic: true }),
   // where a role's holders sit: a role made a member of another circle
   // by the motion it cites, so whoever holds it sits there
-  'circle:role:seat': ordered({ power: 'seat-member' }),
+  'circle:role:seat': ordered({ power: 'seat-member', atomic: true }),
   // a role's seat in another circle, ended by the motion it cites; every
   // tenure of the role stands
-  'circle:role:unseat': ordered({ power: 'seat-member' }),
+  'circle:role:unseat': ordered({ power: 'seat-member', atomic: true }),
   // a cosmetic setting, apart from what it arranges; at once by a holder
   // of `arrange-features` over the circle, the last writer wins
   'circle:circle:icon': confluent({ power: 'arrange-features', atomic: false }),

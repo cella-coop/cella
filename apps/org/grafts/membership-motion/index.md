@@ -238,11 +238,11 @@ as entry 1.
   `remaking`), extended to keep its row inside the change's own state
   from the payload its entry logs (`membership_motion.keep_replaced`),
   and its fold keeps the same from the entry ([folds](#folds)); a
-  change refused and forgone rolls its row back with it. A change of
-  the layout, an arrangement or a row shown, hidden or enabled, is
-  called as a list of one, the atomic its label declares
+  change refused and forgone rolls its row back with it. Every write of
+  core's circles it carries out, a circle's, a role's, a seat's or the
+  layout's, is called as a list of one, the atomic its label declares
   ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)),
-  as the circles page's own forms call them at once.
+  since a close's effects write one item at a time.
 
 A roll fixed at the proposal is closer to a ballot list than one read at
 the close, and a member seated or admitted later does not vote on it.

@@ -8,7 +8,7 @@ import { icon, saveView } from './writes.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/pg/circle.ts'
 import * as forms from './forms.ts'
 
-export { add, amend, amending, arrange, arranging, create, enable, enabling, hide, hiding, hold, icon, install, make, remake, remaking, remove, retire, saveView, seatRole, seating, show, showing, unseatRole } from './writes.ts'
+export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, show, showGroup, showing, unseatRole } from './writes.ts'
 export { assembly, circle, circles, kept, lenses, mandate, retired, sitting } from '../drivers/pg/circle.ts'
 
 // Core's slice: every feat builds on core, so any slice may extend its

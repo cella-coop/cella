@@ -1,20 +1,18 @@
 import { randomBytes } from 'node:crypto'
-import type { Outcome } from '@cella/org-actions'
-import { atomic, call, refusal, write, type Called, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Retire, Retired, Saving, Show, Shown, Terms } from '../../shared/models/circle.ts'
 import type { Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 type Asked = { atomic?: boolean }
 
 // A call of items, one write each, of the op they name, the atomic its
-// label declares (architecture.md, "Plural calls"). A layout command's
-// items all cite a motion, its op the motion's, or none does, its op the
-// holder's at once, `none` where the call holds no item; a call holding
+// label declares (architecture.md, "Plural calls"); `none` where the
+// call holds no item. A layout command's items all cite a motion, its op
+// the motion's, or none does, its op the holder's at once; a call holding
 // both is no call of one op, which `call` throws.
-function calling<T>(none: Action, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> {
+export function calling<T>(none: Action, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> {
   const op = (writes[0]?.op ?? none) as Action
   return call(deps, op, atomic(actions[op], o.atomic), writes)
 }
@@ -32,13 +30,16 @@ function calling<T>(none: Action, writes: Write<T>[], deps: Deps, o: Asked): Pro
 // verdict date (`circle.furnish`), which its members and its roles hold
 // there from that day with no further motion, and its entry names the
 // bundle and carries each copy with the template it was copied from.
-export async function create(input: Create, deps: Deps, open: Open): Out<'circle:circle:create', Created> {
-  return write(deps, {
-    op: 'circle:circle:create' satisfies Action,
-    request: input,
-    state: async (tx) => ({ circle: input.id, ...(await open(tx).create(input)) }),
-    payload: (v) => ({ circle: v.circle, name: input.name, purpose: input.purpose, bundle: v.bundle, copies: v.copies, motion: input.motion }),
-  })
+const creating = (input: Create, open: Open): Write<Created> => ({
+  op: 'circle:circle:create' satisfies Action,
+  request: input,
+  state: async (tx) => ({ circle: input.id, ...(await open(tx).create(input)) }),
+  payload: (v) => ({ circle: v.circle, name: input.name, purpose: input.purpose, bundle: v.bundle, copies: v.copies, motion: input.motion }),
+})
+
+// Creates a circle an item, a call of them.
+export function create(items: readonly Create[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Created>> {
+  return calling('circle:circle:create', items.map((i) => creating(i, open)), deps, o)
 }
 
 const terms = ['name', 'purpose', 'procedure'] as const
@@ -56,8 +57,9 @@ export function amending(input: Amend, open: Open): Write<Amended> {
   }
 }
 
-export async function amend(input: Amend, deps: Deps, open: Open): Out<'circle:circle:amend', Amended> {
-  return write(deps, amending(input, open))
+// Amends a circle an item, a call of them.
+export function amend(items: readonly Amend[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Amended>> {
+  return calling('circle:circle:amend', items.map((i) => amending(i, open)), deps, o)
 }
 
 // Arranges the coop's layout of features at its root, replaced by the
@@ -150,13 +152,16 @@ export function enable(items: readonly Enable[], deps: Deps, open: Open, o: Aske
 // carries; ordered, as an install changes what every later write of the
 // layout judges installed. Its guards judge the names
 // (`circle.installs`) and that the motion carries them.
-export async function install(input: Install, deps: Deps, open: Open): Out<'circle:circle:install', Installed> {
-  return write(deps, {
-    op: 'circle:circle:install' satisfies Action,
-    request: input,
-    state: async (tx) => ({ ...input, ...(await open(tx).install(input.names)) }),
-    payload: (v) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion }),
-  })
+const installing = (input: Install, open: Open): Write<Installed> => ({
+  op: 'circle:circle:install' satisfies Action,
+  request: input,
+  state: async (tx) => ({ ...input, ...(await open(tx).install(input.names)) }),
+  payload: (v) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion }),
+})
+
+// Installs the names an item gives, a call of them.
+export function install(items: readonly Install[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Installed>> {
+  return calling('circle:circle:install', items.map((i) => installing(i, open)), deps, o)
 }
 
 // Retires feats, or whole categories, in the coop, by the motion it
@@ -165,13 +170,16 @@ export async function install(input: Install, deps: Deps, open: Open): Out<'circ
 // transaction, which its entry carries, each kept with the write's day;
 // ordered, as an install is. Its guards judge the names
 // (`circle.retires`) and that the motion carries them.
-export async function retire(input: Retire, deps: Deps, open: Open): Out<'circle:circle:retire', Retired> {
-  return write(deps, {
-    op: 'circle:circle:retire' satisfies Action,
-    request: input,
-    state: async (tx) => ({ ...input, ...(await open(tx).retire(input.names)) }),
-    payload: (v) => ({ names: v.names, feats: v.feats, grafts: v.grafts, was: v.was, motion: v.motion }),
-  })
+const retiring = (input: Retire, open: Open): Write<Retired> => ({
+  op: 'circle:circle:retire' satisfies Action,
+  request: input,
+  state: async (tx) => ({ ...input, ...(await open(tx).retire(input.names)) }),
+  payload: (v) => ({ names: v.names, feats: v.feats, grafts: v.grafts, was: v.was, motion: v.motion }),
+})
+
+// Retires the names an item gives, a call of them.
+export function retire(items: readonly Retire[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Retired>> {
+  return calling('circle:circle:retire', items.map((i) => retiring(i, open)), deps, o)
 }
 
 // Sets or clears a circle's own icon, a cosmetic setting apart from its

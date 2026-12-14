@@ -771,7 +771,7 @@ applied item by its op's fold and a refused one by none
 
 Expense's calls are the first built so, and account's, file's, import's,
 task's, project's, timesheet's, contact's, employment's and report's
-follow them, as core's circle's feature and layout commands do
+follow them, as every command of core's circle does
 ([layers and state](#layers-and-state)). Each command's label in its
 `models/actions.ts` declares `atomic`: `true`, all or nothing; `false`,
 each item alone; or `'caller'`, which its caller chooses per call, all
@@ -2455,7 +2455,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's and report's calls take and return arrays, as circle's feature and layout commands do, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, circle's other commands among them, and domain event versions ([domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's and report's calls take and return arrays, as circle's do, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |

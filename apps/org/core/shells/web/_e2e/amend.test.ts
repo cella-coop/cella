@@ -67,7 +67,7 @@ const start = single(projectApi.create)
 // write's outcome.
 const arrange = single(circleApi.arrange)
 const enable = single(circleApi.enable)
-const hide = single(circleApi.hide)
+const hide = single(circleApi.hideItem)
 const show = single(circleApi.show)
 
 const su = new pg.Client()

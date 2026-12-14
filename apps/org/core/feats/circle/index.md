@@ -1319,27 +1319,31 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   confluent, since the last icon written stands and each view saved is
   one of its own id.
 
-Every feature and layout command, the layout's two arrangements, the
-rows' six settings, the icon and a view's save, takes a list of items
-and answers one shape, `Called`
+Every command, a circle's, a role's and a seat's, the layout's two
+arrangements, the rows' six settings, the icon and a view's save, takes
+a list of items and answers one shape, `Called`
 ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. Its label in `shared/models/actions.ts` declares
 `atomic`. An arrangement replaces the whole layout, so a call of
 several applies all or none. What a motion carries stands or falls
-together, so a call of rows by motion, `show`, `hide-item` and
-`enable`, applies all or none; the same rows at once, `group.show`,
+together, so a call of a circle's, a role's or a seat's commands, each
+item citing its motion, applies all or none, as a call of rows by
+motion, `show`, `hide-item` and `enable`, does; the same rows at once, `group.show`,
 `item.hide` and `feature.enable`, are each their own row, so their
 caller chooses per call whether a call of several applies all or none
 or each one its guards let stand, all or none where it does not say.
 An icon and a view are each their own, so a call of several applies
 each one its guards let stand. A call of several is one entry, signed
 once, of one op: its items all cite a motion, or none does; a call of
-one is the entry it always was. The layout's commands answer no query
-by id: the views a circle keeps are read by their collection
-(`kept`). Its other commands, a circle's, a role's and a seat's, are
-written one at a time until they take lists too.
+one is the entry it always was, as a passing motion's close, whose
+effects write one item at a time, calls each action it carries out.
+Its commands answer no query by id: circles, roles and seats are read
+by their collections, and the views a circle keeps by theirs
+(`kept`). Circle is listed in `tools/calls.mjs`, so `feat-check`
+refuses a command of it whose api function takes one item or answers
+one write's outcome.
 
 ## Public
 
@@ -1503,29 +1507,33 @@ A mandate's grant and revocation, `granting(tx, policy)` and
 `revoking(tx, policy)`, are circle-policy's
 ([its doc](../../grafts/circle-policy/index.md#handlers)).
 
-- `amend`, `arrange`, `show`, `hide`, `enable` and `remake` each write
-  the write its builder in -ing makes (`amending`, `arranging`,
+- `amend`, `arrange`, `show`, `hideItem`, `enable` and `amendRole` each
+  write the write its builder in -ing makes (`amending`, `arranging`,
   `showing`, `hiding`, `enabling`, `remaking`), which a graft may
   extend in its transaction as it writes it: membership-motion keeps
   what each change its motion carries out replaced inside that change's
   own state ([its doc](../../../grafts/membership-motion/index.md#schema-of-the-roll)).
-- `arrange`, `show`, `hide`, `enable`, `icon` and `saveView` each take
-  a list of items and map its builder over them, one write an item,
-  which core's db runs as one call (`call`,
-  [db](../../libs/db/index.md)), all or nothing as its label declares,
-  and answer `Called`. Each of the first four is of the op its items'
-  motion names: the motion's where each cites one, the holder's at once
-  where none does.
+- Every command's function takes a list of items and maps its builder
+  over them, one write an item, which core's db runs as one call
+  (`call`, [db](../../libs/db/index.md)), all or nothing as its label
+  declares, and answers `Called`. Each is named for its op as
+  `tools/calls.mjs` names it: `create`, `amend`, `install` and
+  `retire`; `makeRole` and `amendRole`; `addSeat` and `removeSeat`;
+  `seatRole` and `unseatRole`; `icon` and `saveView`. `arrange`,
+  `show`, `hideItem` and `enable` are each of the op its items' motion
+  names, the motion's where each cites one, the holder's at once where
+  none does, and `arrangeFeature`, `showGroup` and `enableFeature` are
+  the same functions by the holder's ops' names.
 - `create` (ordered): inserts the circle, by the id, name and purpose
   the cited motion gives, and commits them with the motion and the
   circle's own copy of the bundle in force on the verdict date. The membership-motion graft
   carries it out as a passing motion's `circle` action.
-- `add` (ordered), and `seating`, its state alone, which a passing
+- `addSeat` (ordered), and `seating`, its state alone, which a passing
   close runs in its own transaction for each member it admits: inserts
   a tenure of the role it names, or a membership of the circle where it
   names none, from the verdict date, and commits its id, circle, member,
   role and the motion it cites.
-- `remove` (ordered): ends the person's tenure of the role in the
+- `removeSeat` (ordered): ends the person's tenure of the role in the
   circle, or their membership of it where it names no role, on the
   verdict date, and commits the same. The membership-motion graft
   carries out the seats a passing motion gives and ends, as its
@@ -1561,7 +1569,7 @@ each file in its layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | the circle, its seats, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
-| `server/handlers/` | handlers | the circle's, the role's and the seat's writes, the layout's each a call of items, `seating` and `hold`, each handed the port |
+| `server/handlers/` | handlers | the circle's, the role's, the seat's and the layout's writes, each a call of items, `seating` and `hold`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
 | `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |

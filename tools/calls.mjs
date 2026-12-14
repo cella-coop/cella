@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-export const PLURAL = ['apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/task', 'apps/org/feats/timesheet']
+export const PLURAL = ['apps/org/core/feats/circle', 'apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/task', 'apps/org/feats/timesheet']
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']

@@ -16,14 +16,18 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import pg from 'pg'
-import { composed, counts, named, page, read, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
-import { add, update } from '@cella/org-contact/api'
+import { composed, counts, named, page, read, single, tallied, today, values, type Condition, type Deps, type Keep, type Sort, type Source } from '@cella/org-db'
+import * as contactApi from '@cella/org-contact/api'
 import { fields, limits, wheres } from '@cella/org-ui/models'
 import { slices, source } from '#lib/server/slices.ts'
 import type { Reader } from '#lib/server/calls.ts'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
 import * as walk from './walk.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const add = single(contactApi.add)
+const update = single(contactApi.update)
 
 // The client sides' columns, with their components stubbed: what the
 // columns show is plain code, which runs here as in the browser.

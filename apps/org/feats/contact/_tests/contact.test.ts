@@ -4,16 +4,18 @@
 // over a contact not there, an add over an id held, a contact breaking
 // what its triggers hold and an erasure of a company are refused before
 // the append, in its trigger's or its rule's words; and an append over a
-// contact another write moved since its load is refused. Run by `cella
-// test slice contact`.
+// contact another write moved since its load is refused; and a call of
+// several is one entry, signed once, atomic as its label declares or its
+// caller asks. Run by `cella test slice contact`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Changed, type Entry } from '../shared/models/index.ts'
-import { add, archive, erase, update } from '../server/handlers/contact.ts'
+import { actions } from '../shared/models/actions.ts'
+import * as handlers from '../server/handlers/contact.ts'
 import { postgres } from '../server/drivers/pg/contacts.ts'
 import type { Open } from '../server/ports/index.ts'
 
@@ -21,6 +23,14 @@ const db = new pg.Client()
 const scope = 'handlers.example'
 const camille = 'camille@handlers.example'
 const as: Deps = { db, actor: camille, sign: signer(scope, camille, fixture(camille, 'laptop')) }
+
+// Each command called with one item, answering that write's outcome, as
+// a form's post does.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>) => (input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
+const add = once(handlers.add)
+const update = once(handlers.update)
+const archive = once(handlers.archive)
+const erase = once(handlers.erase)
 
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
@@ -143,4 +153,46 @@ test('an append over a contact another write moved since its load is refused', a
   assert.equal(reason(await update({ id: 'mill', fields: { client: 'inactive' } }, as, open)), 'mill moved on since it was read')
   assert.deepEqual((await row('mill')).tags, ['print'], 'the refusal rolled the other write back with it')
   assert.equal((await row('mill')).client, 'active')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): each item its handler lets stand applied where the
+// call is not atomic, none where it is, and its refusals named by place.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('an add of several is one entry, applying each contact its handler lets stand and naming each refused by place', async () => {
+  const before = await entries()
+  const out = await handlers.add([{ id: 'press', name: 'The Press' }, { id: 'press', name: 'Another Press' }, { id: 'loom', name: 'The Loom' }], as, postgres)
+  assert.deepEqual(out.applied.map((a) => a.contact), ['press', 'loom'], JSON.stringify(out.refused))
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'a contact press exists already: give it another id', fix: null }], 'the second add of one id sees the first')
+  assert.equal(await entries(), before + 1, 'one entry for the call')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  for (const id of ['press', 'loom']) {
+    assert.deepEqual(await replayed(id), await row(id), id)
+  }
+})
+
+test('an atomic update with any item refused applies none and is no entry; one its caller asks item by item applies the rest', async () => {
+  const before = await entries()
+  const whole = await handlers.update([{ id: 'press', fields: { client: 'lead' } }, { id: 'nowhere', fields: { client: 'lead' } }], as, postgres)
+  assert.deepEqual(whole.applied, [])
+  assert.equal(whole.entry, null)
+  assert.deepEqual(whole.refused.map((r) => r.item), [0, 1], 'every item refused, by its place')
+  assert.equal(whole.refused[1].reason, 'no contact nowhere')
+  assert.equal(await entries(), before, 'nothing applied, so nothing is logged')
+  assert.equal((await row('press')).client, null, 'the item its handler let stand was rolled back with the call')
+  const alone = await handlers.update([{ id: 'press', fields: { client: 'lead' } }, { id: 'nowhere', fields: { client: 'lead' } }], as, postgres, { atomic: false })
+  assert.deepEqual(alone.applied.map((a) => a.contact), ['press'])
+  assert.deepEqual(alone.refused, [{ item: 1, reason: 'no contact nowhere', fix: null }])
+  assert.equal(await entries(), before + 1)
+  assert.equal((await row('press')).client, 'lead')
+})
+
+test('a command declares whether a call is atomic, and only one leaving it to its caller takes the caller\'s word', async () => {
+  assert.equal(atomic(actions['contact:contact:add']), false)
+  assert.equal(atomic(actions['contact:contact:update']), true)
+  assert.equal(atomic(actions['contact:contact:update'], false), false)
+  assert.equal(atomic(actions['contact:body:save']), true)
+  await assert.rejects(handlers.archive([{ id: 'press' }], as, postgres, { atomic: true }), /declares atomic false, not its caller's choice/)
 })

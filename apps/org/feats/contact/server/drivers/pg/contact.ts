@@ -21,7 +21,10 @@ export async function contacts(db: Db): Promise<Contact[]> {
   return rows
 }
 
-export async function contact(db: Db, id: string): Promise<Contact | null> {
-  const { rows } = await db.query<Contact>(`SELECT ${columns} FROM contact.named WHERE id = $1`, [id])
-  return rows[0] ?? null
+// The contacts of the ids asked, in their order, one the reader cannot
+// read or that is not there left out.
+export async function contact(db: Db, ids: readonly string[]): Promise<Contact[]> {
+  const { rows } = await db.query<Contact>(`SELECT ${columns} FROM contact.named WHERE id = ANY($1::text[])`, [ids])
+  const by = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }

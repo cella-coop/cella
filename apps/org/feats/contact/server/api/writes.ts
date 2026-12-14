@@ -7,10 +7,16 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Contacts port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). Each command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares, or as its caller asks
+// where the label leaves it to them, and refused before it is signed
+// where they ask it of one that does not.
 
-export const add = (input: Add, deps: Deps) => contacts.add(input, deps, postgres)
-export const update = (input: Update, deps: Deps) => contacts.update(input, deps, postgres)
-export const archive = (input: Archive, deps: Deps) => contacts.archive(input, deps, postgres)
-export const erase = (input: Erase, deps: Deps) => contacts.erase(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const add = (items: Add[], deps: Deps, o: Asked = {}) => contacts.add(items, deps, postgres, o)
+export const update = (items: Update[], deps: Deps, o: Asked = {}) => contacts.update(items, deps, postgres, o)
+export const archive = (items: Archive[], deps: Deps, o: Asked = {}) => contacts.archive(items, deps, postgres, o)
+export const erase = (items: Erase[], deps: Deps, o: Asked = {}) => contacts.erase(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

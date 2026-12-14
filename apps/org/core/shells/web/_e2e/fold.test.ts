@@ -30,7 +30,7 @@ import { arrange, enable, hide, icon as circleIcon, show, view as saveView } fro
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
-import { archive as archiveContact, erase as eraseContact, saveBody as contactBody, update as updateContact } from '@cella/org-contact/api'
+import * as contactApi from '@cella/org-contact/api'
 import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
 import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
@@ -79,6 +79,12 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Contact's commands, each called with one item, answering that write's outcome.
+const archiveContact = single(contactApi.archive)
+const eraseContact = single(contactApi.erase)
+const contactBody = single(contactApi.saveBody)
+const updateContact = single(contactApi.update)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

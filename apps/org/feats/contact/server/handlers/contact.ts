@@ -1,21 +1,27 @@
-import type { Outcome } from '@cella/org-actions'
-import { erasure, personal, refusal, write, type Deps } from '@cella/org-db'
+import { atomic, call, erasure, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { decide } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
 import { breaks, event, step, type Evolved, type Personal } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Contacts, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Contacts port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
-// Each add, update, archive and erase is a load, a decide, an evolve and
-// an append (architecture.md, "Handlers"); the guards and the triggers
-// still judge the write as the notary settles it, the authority.
+// Each add, update, archive and erase takes a list of items and runs
+// them as one call, each item's write a load, a decide, an evolve and an
+// append (architecture.md, "Handlers", "Plural calls"); the guards and
+// the triggers still judge each item as the notary settles it, the
+// authority.
+
+// A call of `op`, each item's write its spec, the atomic its label
+// declares or its caller asks where the label leaves it to them.
+const calling = <T>(op: Action, specs: Write<T>[], deps: Deps, asked?: boolean): Promise<Called<T>> =>
+  call(deps, op, atomic(actions[op], asked), specs)
 
 // The columns a write may set, in a fixed order; nothing else reaches SQL.
 const columns = ['kind', 'name', 'form', 'email', 'phone', 'address', 'parent', 'tags', 'client', 'archived'] as const
@@ -109,13 +115,13 @@ const changed = (fields: Fields) => (v: Changed) => ({
 // core's. Evolved from none and judged, it is refused naming an id the
 // coop holds already, and a person naming no address in
 // `contact.person_is_core`'s words.
-export async function add(input: Add, deps: Deps, open: Open): Out<'contact:contact:add', Changed> {
+const adding = (input: Add, open: Open): Write<Changed> => {
   const { id, person, ...rest } = input
   const fields: Fields = person ? Object.fromEntries(Object.entries(rest).filter(([c]) => !(core as readonly string[]).includes(c))) : rest
   // Whether the contact brought a new person in, so its payload commits
   // to what it gave them.
   let fresh = false
-  return write(deps, {
+  return {
     op: 'contact:contact:add' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -150,26 +156,32 @@ export async function add(input: Add, deps: Deps, open: Open): Out<'contact:cont
           : {}),
       }
     },
-  })
+  }
 }
 
-export async function update(input: Update, deps: Deps, open: Open): Out<'contact:contact:update', Changed> {
-  return write(deps, {
-    op: 'contact:contact:update' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const { circle, names } = await evolving(open(tx), 'contact:contact:update', input.id, input.fields)
-      return { contact: input.id, fields: names, circle }
-    },
-    payload: changed(input.fields),
-  })
+export async function add(items: readonly Add[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Changed>> {
+  return calling('contact:contact:add', items.map((i) => adding(i, open)), deps, o.atomic)
+}
+
+const updating = (input: Update, open: Open): Write<Changed> => ({
+  op: 'contact:contact:update' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const { circle, names } = await evolving(open(tx), 'contact:contact:update', input.id, input.fields)
+    return { contact: input.id, fields: names, circle }
+  },
+  payload: changed(input.fields),
+})
+
+export async function update(items: readonly Update[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Changed>> {
+  return calling('contact:contact:update', items.map((i) => updating(i, open)), deps, o.atomic)
 }
 
 // Hides the contact from lists; it stays for the books, and the invoices
 // that name it are untouched.
-export async function archive(input: Archive, deps: Deps, open: Open): Out<'contact:contact:archive', Changed> {
+const archiving = (input: Archive, open: Open): Write<Changed> => {
   const fields: Fields = { archived: true }
-  return write(deps, {
+  return {
     op: 'contact:contact:archive' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -177,7 +189,11 @@ export async function archive(input: Archive, deps: Deps, open: Open): Out<'cont
       return { contact: input.id, fields: names, circle }
     },
     payload: changed(fields),
-  })
+  }
+}
+
+export async function archive(items: readonly Archive[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Changed>> {
+  return calling('contact:contact:archive', items.map((i) => archiving(i, open)), deps, o.atomic)
 }
 
 // Erases a person's contact data and archives them: the contact's own,
@@ -186,19 +202,21 @@ export async function archive(input: Archive, deps: Deps, open: Open): Out<'cont
 // later value for them. A company is refused by contact's rules before it
 // is written, and `contact.erases` judges it again. The payload names the
 // contact's circle, read from it, which the guards read.
-export async function erase(input: Erase, deps: Deps, open: Open): Out<'contact:contact:erase', Erased> {
-  return write(deps, {
-    op: 'contact:contact:erase' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const { next, circle } = await evolving(open(tx), 'contact:contact:erase', input.id, {})
-      return { contact: input.id, person: next.person, circle }
-    },
-    payload: (v) => ({
-      contact: v.contact,
-      circle: v.circle,
-      erasure: erasure(v.contact, ['contact']),
-      ...(v.person ? { details: erasure(v.person, ['contact']) } : {}),
-    }),
-  })
+const erasing = (input: Erase, open: Open): Write<Erased> => ({
+  op: 'contact:contact:erase' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const { next, circle } = await evolving(open(tx), 'contact:contact:erase', input.id, {})
+    return { contact: input.id, person: next.person, circle }
+  },
+  payload: (v) => ({
+    contact: v.contact,
+    circle: v.circle,
+    erasure: erasure(v.contact, ['contact']),
+    ...(v.person ? { details: erasure(v.person, ['contact']) } : {}),
+  }),
+})
+
+export async function erase(items: readonly Erase[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Erased>> {
+  return calling('contact:contact:erase', items.map((i) => erasing(i, open)), deps, o.atomic)
 }

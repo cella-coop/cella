@@ -11,11 +11,13 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { add, update } from '@cella/org-contact/api'
+import * as contactApi from '@cella/org-contact/api'
 import * as invoiceApi from '@cella/org-invoice/api'
 import { billed, link } from '../server/api/index.ts'
 
-// Invoice's issue, called with one item, answering its write's outcome.
+// Contact's and invoice's commands, each called with one item, answering that write's outcome.
+const add = single(contactApi.add)
+const update = single(contactApi.update)
 const issue = single(invoiceApi.issue)
 
 const db = new pg.Client()

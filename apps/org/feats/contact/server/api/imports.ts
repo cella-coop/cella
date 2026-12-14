@@ -1,6 +1,9 @@
-import { csv, type Importer } from '@cella/org-db'
+import { csv, single, type Importer } from '@cella/org-db'
 import { add } from './writes.ts'
 import type { Kind } from '../../shared/models/contact.ts'
+
+// Each line's add, a call of one.
+const adding = single(add)
 
 // A contact's id from its name, as the URL names it.
 const slug = (name: string) =>
@@ -52,7 +55,7 @@ export const contacts: Importer = {
         phone: fields.phone || null,
         tags,
       }
-      return { line, label, op: 'contact:contact:add', run: (deps) => add(input, deps) }
+      return { line, label, op: 'contact:contact:add', run: (deps) => adding(input, deps) }
     })
   },
 }

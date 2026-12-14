@@ -19,10 +19,14 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { chromium, type Browser } from 'playwright-core'
-import { enable } from '@cella/org-circle/api'
+import * as circleApi from '@cella/org-circle/api'
+import { single } from '@cella/org-db'
 import { browsers, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Circle's enable, called with one item, answering its write's outcome.
+const enable = single(circleApi.enable)
 
 const su = new pg.Client()
 const shell = new Shell(su)

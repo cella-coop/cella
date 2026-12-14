@@ -28,12 +28,16 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { Page } from 'playwright-core'
 import { vote } from '@cella/org-motion/api'
-import { hide } from '@cella/org-circle/api'
+import * as circleApi from '@cella/org-circle/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import type { Deps, Done } from '@cella/org-db'
+import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { basket, chosen, review } from './controls.ts'
+
+// Circle's layout command, called with one item, answering its
+// write's outcome.
+const hide = single(circleApi.hide)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

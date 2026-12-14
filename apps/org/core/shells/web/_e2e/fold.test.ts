@@ -26,7 +26,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { enrol, forget, profile, revoke } from '@cella/org-person/api'
-import { arrange, enable, hide, icon as circleIcon, show, view as saveView } from '@cella/org-circle/api'
+import * as circleApi from '@cella/org-circle/api'
 import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
@@ -110,6 +110,15 @@ const saveBody = single(taskApi.saveBody)
 const postComment = single(taskApi.postComment)
 const resolve = single(taskApi.resolveComment)
 const react = single(taskApi.reactComment)
+
+// Circle's layout commands, each called with one item, answering its
+// write's outcome.
+const arrange = single(circleApi.arrange)
+const enable = single(circleApi.enable)
+const hide = single(circleApi.hide)
+const circleIcon = single(circleApi.icon)
+const show = single(circleApi.show)
+const saveView = single(circleApi.saveView)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)

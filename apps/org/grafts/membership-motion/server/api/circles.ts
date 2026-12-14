@@ -1,6 +1,6 @@
 // The graft's writes and reactions, its reads, and its slice, which the
 // shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { action, plural, type Slice } from '@cella/org-db'
 import { arrange, enable, hide, show } from '@cella/org-circle/api'
 import { circles, forms as motionForms } from '@cella/org-motion/api'
 import { apply, carried, close, propose, put } from './writes.ts'
@@ -96,10 +96,10 @@ export const slice: Slice = {
     features: {
       read: async (db, _, circle) => (circle ? featuring(db, circle) : null),
       actions: {
-        arrange: action('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrange),
-        show: action('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), show),
-        hide: action('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hide),
-        enable: action('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enable),
+        arrange: plural('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrange),
+        show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), show),
+        hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hide),
+        enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enable),
         propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
         basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
       },

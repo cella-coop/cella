@@ -1,7 +1,8 @@
-import { done, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { atomic, call, done, single, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
 import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
 import { add, amending, arranging, create, enabling, hiding, install, make, remaking, remove, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
+import { actions } from '@cella/org-circle/models'
 import { circles } from '@cella/org-motion/api'
 import type { Open } from '../ports/index.ts'
 
@@ -61,6 +62,14 @@ function keeping<T>(w: Write<T>, open: Open): Write<T> {
   }
 }
 
+// A change of the layout the motion carries out, kept as `keeping` keeps
+// it, called as a list of one, the atomic its op's label declares
+// (architecture.md, "Plural calls"), answering that write's outcome.
+function listed<T>(w: Write<T>, deps: Deps, open: Open): Promise<Settled<T> | Refused> {
+  const op = w.op as keyof typeof actions
+  return single((items: Write<T>[], d: Deps) => call(d, op, atomic(actions[op]), items.map((i) => keeping(i, open))))(w, deps)
+}
+
 // How each kind of action is carried out: the write it makes, citing the
 // motion.
 const writes: Record<string, { op: Permission; run: (a: Args, motion: string, deps: Deps, n: number, circle: string, open: Open) => Promise<Settled<unknown> | Pending | Refused> }> = {
@@ -84,21 +93,21 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   },
   'arrange-features': {
     op: 'circle:circle:arrange',
-    run: (a, motion, deps, _, __, open) => write(deps, keeping(arranging({ circle: String(a.circle), features: String(a.features ?? ''), motion }), open)),
+    run: (a, motion, deps, _, __, open) => listed(arranging({ circle: String(a.circle), features: String(a.features ?? ''), motion }), deps, open),
   },
   // A row's yes or no as the motion gives it; anything else is refused at
   // its proposal (`membership_motion.arrange_asks`).
   'show-group': {
     op: 'circle:circle:show',
-    run: (a, motion, deps, _, __, open) => write(deps, keeping(showing({ circle: String(a.circle), group: String(a.group), shown: yes(a.shown), motion }), open)),
+    run: (a, motion, deps, _, __, open) => listed(showing({ circle: String(a.circle), group: String(a.group), shown: yes(a.shown), motion }), deps, open),
   },
   'hide-item': {
     op: 'circle:circle:hide-item',
-    run: (a, motion, deps, _, __, open) => write(deps, keeping(hiding({ circle: String(a.circle), item: String(a.item), hidden: yes(a.hidden), motion }), open)),
+    run: (a, motion, deps, _, __, open) => listed(hiding({ circle: String(a.circle), item: String(a.item), hidden: yes(a.hidden), motion }), deps, open),
   },
   'enable-feature': {
     op: 'circle:circle:enable',
-    run: (a, motion, deps, _, __, open) => write(deps, keeping(enabling({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }), open)),
+    run: (a, motion, deps, _, __, open) => listed(enabling({ circle: String(a.circle), feature: String(a.feature), enabled: yes(a.enabled), motion }), deps, open),
   },
   // Feats and categories the coop installs, as the motion names them.
   'install-feat': {

@@ -16,7 +16,9 @@ export async function runs(db: Db): Promise<Run[]> {
   return rows
 }
 
-export async function run(db: Db, id: string): Promise<Run | null> {
-  const { rows } = await db.query<Run>(`SELECT ${columns('r.dry')} FROM import.run r WHERE r.id = $1`, [id])
-  return rows[0] ?? null
+// The runs of the ids it reads, in their order.
+export async function run(db: Db, ids: readonly string[]): Promise<Run[]> {
+  const { rows } = await db.query<Run>(`SELECT ${columns('r.dry')} FROM import.run r WHERE r.id = ANY($1::text[])`, [ids])
+  const by = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }

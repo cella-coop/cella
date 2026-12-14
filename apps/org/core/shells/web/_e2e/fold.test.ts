@@ -52,7 +52,7 @@ import { assign } from '@cella/org-graft-membership-task/api'
 import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hire } from '@cella/org-employment/api'
-import { saveBody as fileBody, upload } from '@cella/org-file/api'
+import * as fileApi from '@cella/org-file/api'
 import { attach } from '@cella/org-blob/api'
 import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
@@ -69,7 +69,7 @@ import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as returnsTermsBody } from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
-import { saveBody as importBody } from '@cella/org-import/api'
+import * as importApi from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
 import { cast, consider } from '@cella/org-graft-motion-proposal/api'
 import { type Deps, single } from '@cella/org-db'
@@ -92,6 +92,10 @@ const saveBodyAccount = single(accountApi.saveBodyAccount)
 const saveBodyPeriod = single(accountApi.saveBodyPeriod)
 const accountTermsBody = single(accountApi.saveBodyTerms)
 const { nextPeriod } = accountApi
+// File's and import's commands, each called with one item, answering its write's outcome.
+const upload = single(fileApi.upload)
+const fileBody = single(fileApi.saveBody)
+const importBody = single(importApi.saveBody)
 
 // Bill's and payslip's commands, each called with one item, answering its
 // write's outcome.

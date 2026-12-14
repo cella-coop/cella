@@ -1,5 +1,5 @@
-import { done as made, importing, type Action, type Deps, type Done, type Importer, type Line } from '@cella/org-db'
-import { record } from '@cella/org-import/api'
+import { done as made, importing, single, type Action, type Deps, type Done, type Importer, type Line } from '@cella/org-db'
+import { recordRun } from '@cella/org-import/api'
 import type { Kind } from '@cella/org-import/models'
 import { slices } from '../slices.ts'
 
@@ -23,7 +23,7 @@ export function decoded(bytes: Uint8Array): string {
 }
 
 // Reads a file of a kind, runs its records as writes, or tries them in a
-// dry run, and records what each line came to.
+// dry run, and records what each line came to, a call of one run.
 export async function imported(deps: Deps, kind: string, name: string, bytes: Uint8Array, dry: boolean): Promise<{ lines: Line[]; done: Done }> {
   const known = kinds()
   const k = known.find((k) => k.kind === kind)
@@ -35,7 +35,7 @@ export async function imported(deps: Deps, kind: string, name: string, bytes: Ui
     throw new Error(`${name} holds nothing to import`)
   }
   const lines = await importing(records, deps, dry)
-  const outcome = await record(
+  const outcome = await single(recordRun)(
     {
       kind,
       name,

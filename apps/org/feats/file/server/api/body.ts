@@ -1,4 +1,4 @@
-import { action, type Body, type Db, type Form } from '@cella/org-db'
+import { plural, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySave } from '../../shared/models/body.ts'
 import { saveBody } from './writes.ts'
@@ -17,7 +17,7 @@ export function saving(form: Form, id: string): BodySave {
 }
 
 export const bodyActions = {
-  save: action('file:body:save', (form, id) => saving(form, id ?? ''), saveBody),
+  save: plural('file:body:save', (form, id) => saving(form, id ?? ''), saveBody),
 }
 
 export const bodyMount: Body = { circle: bodyCircle, saved: savedBody, save: 'save' }

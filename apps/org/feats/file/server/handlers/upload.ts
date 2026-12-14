@@ -1,8 +1,7 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import * as blobs from '@cella/org-blob/api'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { evolve, type Evolved } from '../../shared/models/evolve.ts'
 import type { Store, Stored } from '../../shared/models/file.ts'
 import { rules, type Storing } from '../../shared/models/rules.ts'
@@ -82,6 +81,7 @@ export const uploading = (input: Store, actor: string, open: Open): Write<Stored
   payload: (v) => ({ ...committed(v, input.name), bytes: request(input).bytes }),
 })
 
-export async function upload(input: Store, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Stored>> {
-  return write(deps, uploading(input, deps.actor, open))
+// Uploads files of the coop's own, a call of uploads, each its own.
+export async function upload(items: readonly Store[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Stored>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => uploading(i, deps.actor, open)))
 }

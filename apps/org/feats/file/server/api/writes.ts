@@ -11,9 +11,13 @@ export { committed, request } from '../handlers/upload.ts'
 // the shell, a graft and a test call them by name and never see the port
 // (architecture.md, "Ports and drivers"); and `storing`, the spec a graft
 // composes to store a file in its own write, bound to it on the
-// transaction it is handed.
+// transaction it is handed. Each command takes a list of items and
+// answers what applied and what was refused (architecture.md, "Plural
+// calls"), atomic as its label declares.
+
+type Asked = { atomic?: boolean }
 
 export const storing = (tx: Db, input: Store, actor: string) => uploads.storing(tx, input, actor, postgres)
 export const uploading = (input: Store, actor: string) => uploads.uploading(input, actor, postgres)
-export const upload = (input: Store, deps: Deps) => uploads.upload(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+export const upload = (items: Store[], deps: Deps, o: Asked = {}) => uploads.upload(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

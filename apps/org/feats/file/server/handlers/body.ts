@@ -1,22 +1,21 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+const op = 'file:body:save' satisfies keyof typeof actions
 
-// Saves a record's body: the merged snapshot an editor's browser signs,
+// One record's save: the merged snapshot an editor's browser signs,
 // with who contributed since the last save, each of whom the feat's
 // guard asks holds `discuss` in the record's circle, as the saver must.
 // Its `base`, the hash of the saved body the browser merged, goes in the
 // payload with `replaced`, the hash of the body it replaces, read under
 // the row's lock; the feat's guard refuses the save where they differ.
-export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['file:body:save'], BodySaved>> {
+const saving = (input: BodySave, open: Open): Write<BodySaved> => {
   let snapshot: unknown = null
   let replaced = ''
-  return write(deps, {
-    op: 'file:body:save' satisfies Action,
+  return {
+    op,
     request: input,
     state: async (tx) => {
       const files = open(tx)
@@ -29,5 +28,10 @@ export async function saveBody(input: BodySave, deps: Deps, open: Open): Promise
       return { file: input.file, circle: saved.circle }
     },
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),
-  })
+  }
+}
+
+// Saves records' bodies, a call of saves, whole or not.
+export async function saveBody(items: readonly BodySave[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<BodySaved>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => saving(i, open)))
 }

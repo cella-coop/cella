@@ -21,10 +21,13 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { adopt, vote } from '@cella/org-motion/api'
-import { generate } from '@cella/org-document/api'
-import { done, type Deps, type Done } from '@cella/org-db'
+import * as documentApi from '@cella/org-document/api'
+import { done, type Deps, type Done, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Document's commands, each called with one item, answering its write's outcome.
+const generate = single(documentApi.generate)
 
 const su = new pg.Client()
 let app: pg.Client

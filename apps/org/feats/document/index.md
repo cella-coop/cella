@@ -114,14 +114,27 @@ draft, and the next adoption names a later version.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/document/create` | confluent | a fact; a taken id is refused |
-| `POST /api/document/edit` | confluent | Loro merges them |
-| `POST /api/document/version` | confluent | a version is the document at a frontier; two saves are two versions |
-| `POST /api/document/comment` | confluent | anchored to the text, needs no notary |
-| `POST /api/document/adopt` | ordered | names the adopted version it replaces, not the draft; refused only if that moved on |
-| `POST /api/document/generate` | ordered | as adopt: names the adopted version it replaces |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/document/create` | confluent | each item alone | a fact; a taken id is refused |
+| `POST /api/document/edit` | confluent | all or nothing | Loro merges them |
+| `POST /api/document/version` | confluent | each item alone | a version is the document at a frontier; two saves are two versions |
+| `POST /api/document/comment` | confluent | each item alone | anchored to the text, needs no notary |
+| `POST /api/document/adopt` | ordered | all or nothing | names the adopted version it replaces, not the draft; refused only if that moved on |
+| `POST /api/document/generate` | ordered | all or nothing | as adopt: names the adopted version it replaces |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry
+that logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a creation, a version or a comment of
+several applies each one that stands, each a fact of its own; an edit
+of several applies all or none, its updates one sequence, each built
+on the draft the one before it left; and an adoption or a generation
+of several applies all or none, the versions a motion makes binding
+standing together. A call of several is one entry, signed once; a call
+of one is the entry it always was.
 
 - **create** starts a document, named by its title's slug, and may open
   its draft with blocks as the creator's first edit, as a meeting's
@@ -287,7 +300,15 @@ generated states.
 the published writes `creating`, which a graft runs in its own write,
 as `document-meeting` begins a meeting's minutes, and `generating`,
 which a graft runs once a motion's adoption or ending of a policy
-settles. Each writes by load, decide, evolve and append
+settles. A command maps each item to the write its command makes of
+one and runs them as one call (core db's `call`), the atomic its label
+declares: item by item, each in its own savepoint, so one item's load
+sees what the items before it wrote, and a second adoption of one
+document from one base in a call is refused as its base refuses it. An
+edit's and a comment's reads before the write, the draft an update
+imports onto and the version a quote anchors in, are made for every
+item before the call is signed. Each item writes by load, decide,
+evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
 the notary's transaction `write` opens:
 
@@ -368,6 +389,11 @@ What each does:
   motion, day }`.
 - `draft(db, document)`: the merged draft's canonical form, for reading.
 
+Its queries by id, `document(db, ids)` and `shown(db, versions)`, take
+the ids they read and return their documents' pages and their versions
+as the database canonicalised and hashed them, one the reader cannot
+read or that is not there left out; `documents(db)` returns every one.
+
 The guards still judge each write as the notary settles it, the
 authority.
 
@@ -395,7 +421,10 @@ their entries replay to by evolve; an edit, a version and an adoption of
 no document, an adoption of a version the document does not hold and a
 comment on no version are refused before the append; and an adoption
 whose document another adoption moved since its load is refused,
-`moved on since it was read`.
+`moved on since it was read`. Each command takes a list: a comment
+call of several is one entry, signed once, its comment on no version
+refused by its place and the others applied, and an edit call one of
+whose updates is refused applies none and is no entry.
 
 Loro is core's blocks', and this feat holds no copy of it.
 
@@ -501,6 +530,15 @@ mounted over the document's draft with its `edit` action and its live
 stream; this feat anchors its comments to quotes, and the editor
 highlights them where their cursors still find them. `Reader`, core's
 too, draws a version read-only on a motion's page.
+
+The collection's actions are `plural` (`@cella/org-db`): a form's post
+calls its command with one item and answers its write's outcome, and a
+post of `items`, over REST or by `send`, calls it once with them all,
+answering 200 where any applied and 422 where none did, each refused
+item by its place with its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)). An edit
+call that settles relays each update it applied to everyone with the
+document open.
 
 Its pages and blocks draw only the UI core's and core body's own
 components: a thread is the UI core's `Conversation`, by its own `id`

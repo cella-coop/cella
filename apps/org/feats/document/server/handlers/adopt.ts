@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Adopt, Adopted } from '../../shared/models/document.ts'
 import { evolved, found, generated, judged } from './documents.ts'
 import type { Open } from '../ports/index.ts'
@@ -19,9 +18,9 @@ const op = 'document:document:adopt' satisfies keyof typeof actions
 // decide: `document.adopts`, that its base is still the binding version;
 // the grafts', that the cited motion asks for this content, closed and
 // passed.
-export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
+const adopting = (input: Adopt, actor: string, open: Open): Write<Adopted> => {
   let adoption = 0
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -32,12 +31,17 @@ export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outco
       const held = loaded.state.versions.get(input.version)?.document === input.document
       judged(op, { generated: generated(loaded.state, input.document), receipt: by.receipt, version: held ? input.version : null })
       adoption = await documents.number('adoption')
-      const next = evolved(loaded.state, op, deps.actor, by, { document: input.document, version: input.version, base: input.base, adoption, receipt: by.receipt })
+      const next = evolved(loaded.state, op, actor, by, { document: input.document, version: input.version, base: input.base, adoption, receipt: by.receipt })
       if (!(await documents.append(next, loaded))) {
         throw refusal(`${input.document} moved on since it was read`)
       }
       return { document: input.document, version: input.version, hash: loaded.hash ?? '', adopted: by.today, receipt: by.receipt }
     },
     payload: (v) => ({ ...v, base: input.base, motion: input.motion, adoption }),
-  })
+  }
+}
+
+// Adopts versions, a call of adoptions, whole or not.
+export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Adopted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => adopting(i, deps.actor, open)))
 }

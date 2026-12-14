@@ -41,16 +41,20 @@ import { plan, spread, withheld } from '@cella/org-graft-account-membership-pays
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { adopt, edit, merged, version } from '@cella/org-document/api'
+import { merged } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, hash, order } from '@cella/org-body/models'
 import { done, type Deps, single } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 
-// Account's commands, each called with one item, answering its write's outcome.
+// Account's and document's commands, each called with one item, answering its write's outcome.
 const freeze = single(accountApi.freeze)
 const freezeOwn = single(accountApi.freezeOwn)
+const adopt = single(documentApi.adopt)
+const edit = single(documentApi.edit)
+const version = single(documentApi.version)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

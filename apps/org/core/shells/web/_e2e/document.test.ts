@@ -9,14 +9,21 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { adopt, comment, draft, edit, version } from '@cella/org-document/api'
+import { draft } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import { canonical, createDoc, edits, hash, jcs, order, props, text } from '@cella/org-body/models'
 import type { Frontier } from '@cella/org-document/models'
 import { vote } from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { slice } from '@cella/org-graft-document-motion/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Document's commands, each called with one item, answering its write's outcome.
+const adopt = single(documentApi.adopt)
+const comment = single(documentApi.comment)
+const edit = single(documentApi.edit)
+const version = single(documentApi.version)
 
 const su = new pg.Client()
 let app: pg.Client

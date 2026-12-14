@@ -54,7 +54,8 @@ import { book } from '@cella/org-graft-project-timesheet/api'
 import * as employmentApi from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
 import * as blobApi from '@cella/org-blob/api'
-import { adopt as adoptVersion, comment, create as createDocument, edit, merged, version } from '@cella/org-document/api'
+import { merged } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import { read } from '@cella/org-graft-document-membership/api'
 import { add as item, cancel, hold, move as moveItem, remove, saveBody as meetingBody, schedule } from '@cella/org-meeting/api'
@@ -131,6 +132,13 @@ const hide = single(circleApi.hideItem)
 const circleIcon = single(circleApi.icon)
 const show = single(circleApi.show)
 const saveView = single(circleApi.saveView)
+
+// Document's commands, each called with one item, answering its write's outcome.
+const adoptVersion = single(documentApi.adopt)
+const comment = single(documentApi.comment)
+const createDocument = single(documentApi.create)
+const edit = single(documentApi.edit)
+const version = single(documentApi.version)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)

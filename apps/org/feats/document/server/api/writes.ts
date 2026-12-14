@@ -1,9 +1,9 @@
 import type { Db, Deps } from '@cella/org-db'
 import { adopt as adopting } from '../handlers/adopt.ts'
 import { comment as commenting } from '../handlers/comment.ts'
-import { create as creatingOne, creating as making } from '../handlers/create.ts'
+import { create as creatingAll, creating as making } from '../handlers/create.ts'
 import { edit as editing } from '../handlers/edit.ts'
-import { generate as generatingOne, generating as remaking } from '../handlers/generate.ts'
+import { generate as generatingAll, generating as remaking } from '../handlers/generate.ts'
 import { version as saving } from '../handlers/version.ts'
 import { draft as drafting, merged as merging } from '../handlers/loro.ts'
 import { postgres } from '../drivers/pg/documents.ts'
@@ -12,15 +12,20 @@ import type { Adopt, Comment, Create, Edit, Generate, Save } from '../../shared/
 // The feat's writes, each handler bound to the Documents port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
 // port (architecture.md, "Ports and drivers"); and the draft's readers,
-// bound to it on the database they are handed.
+// bound to it on the database they are handed. Each command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares; each spec is one item's
+// write, which a graft runs in its own.
 
-export const create = (input: Create, deps: Deps) => creatingOne(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const create = (items: Create[], deps: Deps, o: Asked = {}) => creatingAll(items, deps, postgres, o)
 export const creating = (input: Create, author: string) => making(input, author, postgres)
-export const edit = (input: Edit, deps: Deps) => editing(input, deps, postgres)
-export const version = (input: Save, deps: Deps) => saving(input, deps, postgres)
-export const comment = (input: Comment, deps: Deps) => commenting(input, deps, postgres)
-export const adopt = (input: Adopt, deps: Deps) => adopting(input, deps, postgres)
-export const generate = (input: Generate, deps: Deps) => generatingOne(input, deps, postgres)
+export const edit = (items: Edit[], deps: Deps, o: Asked = {}) => editing(items, deps, postgres, o)
+export const version = (items: Save[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)
+export const comment = (items: Comment[], deps: Deps, o: Asked = {}) => commenting(items, deps, postgres, o)
+export const adopt = (items: Adopt[], deps: Deps, o: Asked = {}) => adopting(items, deps, postgres, o)
+export const generate = (items: Generate[], deps: Deps, o: Asked = {}) => generatingAll(items, deps, postgres, o)
 export const generating = (input: Generate, author: string) => remaking(input, author, postgres)
 
 export const merged = (db: Db, document: string) => merging(postgres(db), document)

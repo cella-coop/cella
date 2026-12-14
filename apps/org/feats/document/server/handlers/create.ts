@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { canonical, createDoc, edits } from '@cella/org-body/models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import type { Create, Created } from '../../shared/models/document.ts'
 import { evolved, hex } from './documents.ts'
 import { embedding, type Embeds } from './loro.ts'
@@ -71,6 +70,7 @@ export const creating = (input: Create, author: string, open: Open): Write<Creat
   }
 }
 
-export async function create(input: Create, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Created>> {
-  return write(deps, creating(input, deps.actor, open))
+// Starts documents, a call of creations, each standing alone.
+export async function create(items: readonly Create[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Created>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => creating(i, deps.actor, open)))
 }

@@ -16,7 +16,7 @@ import { vote } from '@cella/org-motion/api'
 import { close } from '@cella/org-graft-membership-motion/api'
 import * as personApi from '@cella/org-person/api'
 import * as contactApi from '@cella/org-contact/api'
-import { comment } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import { single, type Deps } from '@cella/org-db'
 import { generate, plain, signer, type Device, type Proof } from '@cella/org-sign'
 import { device, reader, scope, sign } from './lanterne.ts'
@@ -25,9 +25,10 @@ import { device, reader, scope, sign } from './lanterne.ts'
 const enrol = single(personApi.enrolDevice)
 const revoke = single(personApi.revokeDevice)
 
-// Contact's commands, each called with one item, answering that write's outcome.
+// Contact's and document's commands, each called with one item, answering that write's outcome.
 const add = single(contactApi.add)
 const update = single(contactApi.update)
+const comment = single(documentApi.comment)
 
 const su = new pg.Client()
 let app: pg.Client

@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Frontier, Save, Saved } from '../../shared/models/document.ts'
 import { evolved, found, generated, hex, judged } from './documents.ts'
 import { merged, snapshot } from './loro.ts'
@@ -19,9 +18,9 @@ const op = 'document:document:version' satisfies keyof typeof actions
 // number, its snapshot, in hex, its frontier and its version vector, the
 // coop's text, so the fold rebuilds it row for row, and its hash; it
 // names the document's circle, which the guards read.
-export async function version(input: Save, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Saved>> {
+const saving = (input: Save, actor: string, open: Open): Write<Saved> => {
   let kept: { snapshot: string; vv: Record<string, number>; circle: string } | undefined
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -35,10 +34,15 @@ export async function version(input: Save, deps: Deps, open: Open): Promise<Outc
       const frontier = (input.frontier ?? doc.frontiers()) as Frontier
       const vv = Object.fromEntries(doc.frontiersToVV(frontier).toJSON())
       kept = { snapshot: hex(snapshot(doc, frontier)), vv, circle }
-      const next = evolved(loaded.state, op, deps.actor, loaded.by, { document: input.document, n, snapshot: kept.snapshot, frontier, vv })
+      const next = evolved(loaded.state, op, actor, loaded.by, { document: input.document, n, snapshot: kept.snapshot, frontier, vv })
       const wrote = await documents.append(next, loaded)
       return { version: `${input.document}@${n}`, n, hash: wrote?.hash ?? '', frontier }
     },
     payload: (v) => ({ document: input.document, version: v.version, hash: v.hash, n: v.n, frontier: v.frontier, ...kept }),
-  })
+  }
+}
+
+// Saves versions, a call of saves, each standing alone.
+export async function version(items: readonly Save[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Saved>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => saving(i, deps.actor, open)))
 }

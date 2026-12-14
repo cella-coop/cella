@@ -1,6 +1,10 @@
-import { done, type Deps, type Done } from '@cella/org-db'
-import { generate } from '@cella/org-document/api'
+import { done, single, type Deps, type Done } from '@cella/org-db'
+import * as documentApi from '@cella/org-document/api'
 import type { Open } from '../ports/index.ts'
+
+// Document's generation, called with one item, answering its write's
+// outcome: an effect writes one item at a time.
+const generate = single(documentApi.generate)
 
 // What follows a policy's adoption or ending: each document generated
 // from the policies of its circle, as the statutes are from the root

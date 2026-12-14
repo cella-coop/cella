@@ -10,7 +10,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { write, type Db, type Deps } from '@cella/org-db'
+import { single, write, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Entry } from '../shared/models/evolve.ts'
 import type { Ran } from '../shared/models/payslip.ts'
@@ -276,6 +276,9 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>, input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -311,10 +314,10 @@ test('the handlers sign in as a payroll officer holding the three payroll powers
 test('each handler writes the run and payslips evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
   const run = { month: '2027-03' }
-  const made = settledOf<Ran>(await generate(run, as(officer), open))
+  const made = settledOf<Ran>(await once(generate, run, as(officer), open))
   assert.deepEqual(made, { month: '2027-03', day: '2026-11-02', circle: root, payslips: 3, gross: 700000, currency: 'EUR' })
-  assert.equal(settledOf<Ran>(await approve(run, as(officer), open)).day, '2026-11-02')
-  assert.equal(settledOf<Ran>(await pay(run, as(officer), open)).day, '2026-11-02')
+  assert.equal(settledOf<Ran>(await once(approve, run, as(officer), open)).day, '2026-11-02')
+  assert.equal(settledOf<Ran>(await once(pay, run, as(officer), open)).day, '2026-11-02')
   const { rows: slips } = await db.query(
     `SELECT member, currency, cella.minor(gross)::float8 AS gross, cella.minor(net)::float8 AS net FROM payslip.payslip WHERE month = '2027-03' ORDER BY member`,
   )
@@ -338,15 +341,15 @@ test('each handler writes the run and payslips evolve leaves, which its entries 
 
 test('a write over a run prepared, approved or paid already, or not there, or that the rules refuse, is refused before the append', async () => {
   const { open, seen } = counted()
-  assert.equal(reason(await generate({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was prepared on 2026-11-02')
-  assert.equal(reason(await generate({ month: '2024-06' }, as(officer), open)), '2024-06 has no salaried member')
-  assert.equal(reason(await approve({ month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
-  assert.equal(reason(await pay({ month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
-  assert.equal(reason(await approve({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was approved on 2026-11-02')
-  assert.equal(reason(await pay({ month: '2027-03' }, as(officer), open)), 'the 2027-03 run was paid on 2026-11-02')
+  assert.equal(reason(await once(generate, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was prepared on 2026-11-02')
+  assert.equal(reason(await once(generate, { month: '2024-06' }, as(officer), open)), '2024-06 has no salaried member')
+  assert.equal(reason(await once(approve, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
+  assert.equal(reason(await once(pay, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
+  assert.equal(reason(await once(approve, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was approved on 2026-11-02')
+  assert.equal(reason(await once(pay, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was paid on 2026-11-02')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
-  settledOf(await generate({ month: '2027-04' }, as(officer), open))
-  assert.equal(reason(await pay({ month: '2027-04' }, as(officer), open)), 'the 2027-04 run is not approved')
+  settledOf(await once(generate, { month: '2027-04' }, as(officer), open))
+  assert.equal(reason(await once(pay, { month: '2027-04' }, as(officer), open)), 'the 2027-04 run is not approved')
   assert.equal(
     reason(await write(as(officer), approving({ month: '2027-04' }, 'someone@handlers.example', open))),
     'the write did not approve the run, by its actor on its day. Approve a prepared run.',
@@ -356,7 +359,26 @@ test('a write over a run prepared, approved or paid already, or not there, or th
 
 test('an append over a run another write approved since its load is refused', async () => {
   const { open } = counted((tx) => tx.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = $1 WHERE month = '2027-04'`, [officer]))
-  assert.equal(reason(await approve({ month: '2027-04' }, as(officer), open)), '2027-04\'s run moved on since it was read')
+  assert.equal(reason(await once(approve, { month: '2027-04' }, as(officer), open)), '2027-04\'s run moved on since it was read')
   const { rows: left } = await db.query(`SELECT approved FROM payslip.run WHERE month = '2027-04'`)
   assert.deepEqual(left, [{ approved: null }], 'the refusal rolled the other write back with it')
+})
+
+// A call of several runs is one entry, signed once, and stands or falls
+// whole (architecture.md, "Plural calls").
+test('a generation of two months, one with a run already, applies neither and is no entry, each refused by its place', async () => {
+  const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+  const before = await entries()
+  const whole = await generate([{ month: '2027-05' }, { month: '2027-03' }], as(officer), postgres)
+  assert.deepEqual(whole, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: 'the 2027-03 run was prepared on 2026-11-02', fix: null },
+    ],
+    entry: null,
+  })
+  assert.equal(await entries(), before, 'nothing applied, so nothing is logged')
+  assert.deepEqual((await db.query(`SELECT month FROM payslip.run WHERE month = '2027-05'`)).rows, [], 'the month its rules let stand was rolled back with the call')
+  await assert.rejects(pay([{ month: '2027-03' }], as(officer), postgres, { atomic: false }), /declares atomic true, not its caller's choice/)
 })

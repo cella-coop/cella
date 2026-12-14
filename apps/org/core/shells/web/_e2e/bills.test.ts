@@ -10,11 +10,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { record } from '@cella/org-bill/api'
+import * as billApi from '@cella/org-bill/api'
 import { approve, pay } from '@cella/org-graft-bill-transaction/api'
 import type { Incoming } from '@cella/org-bill/models'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Bill's record, called with one item, answering its write's outcome.
+const record = single(billApi.record)
 
 const su = new pg.Client()
 let app: pg.Client

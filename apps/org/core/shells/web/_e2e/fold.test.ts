@@ -37,7 +37,7 @@ import { link as charge } from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import { saveBody as invoiceBody, send } from '@cella/org-invoice/api'
 import { adjust, pay as paySupplier, post, saveBody as entryBody } from '@cella/org-transaction/api'
-import { record as recordBill, saveBody as billBody } from '@cella/org-bill/api'
+import * as billApi from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
 import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
@@ -68,7 +68,7 @@ import { spread } from '@cella/org-graft-account-membership-payslip-transaction/
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as returnsTermsBody } from '@cella/org-returns/api'
-import { saveBody as payslipBody } from '@cella/org-payslip/api'
+import * as payslipApi from '@cella/org-payslip/api'
 import { saveBody as importBody } from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
 import { cast, consider } from '@cella/org-graft-motion-proposal/api'
@@ -85,6 +85,12 @@ const captureAlone = single(expenseApi.capture)
 const refuse = single(expenseApi.refuse)
 const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
+
+// Bill's and payslip's commands, each called with one item, answering its
+// write's outcome.
+const recordBill = single(billApi.record)
+const billBody = single(billApi.saveBody)
+const payslipBody = single(payslipApi.saveBody)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

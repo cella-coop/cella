@@ -9,10 +9,10 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { base, type Db, type Deps } from '@cella/org-db'
+import { atomic, base, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { priced } from '@cella/org-vat'
-import { replay, type Acted, type Incoming, type Recorded } from '../shared/models/index.ts'
+import { actions, replay, type Acted, type Incoming, type Recorded } from '../shared/models/index.ts'
 import { approve, pay, record as recordBill } from '../server/handlers/bill.ts'
 import { postgres } from '../server/drivers/pg/bills.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
@@ -209,6 +209,9 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>, input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -231,14 +234,14 @@ test('the handlers sign in as members holding their powers in the root, which en
 
 test('each handler writes the bill evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
-  const made = settledOf<Recorded>(await recordBill(incoming('HD-1'), as(recorder), open))
+  const made = settledOf<Recorded>(await once(recordBill, incoming('HD-1'), as(recorder), open))
   // 2.5 × 12 €, and 20 % VAT on it.
   assert.deepEqual({ ...made, bill: '' }, { bill: '', circle: 'ag', currency: 'EUR', net: 3000, vat: 600, total: 3600, merged: false })
-  const again = settledOf<Recorded>(await recordBill(incoming('HD-1'), as(recorder), open))
+  const again = settledOf<Recorded>(await once(recordBill, incoming('HD-1'), as(recorder), open))
   assert.deepEqual(again, { ...made, merged: true }, 'the same reference merges into the bill recorded')
-  const approved = settledOf<Acted>(await approve({ bill: made.bill }, as(approver), open))
+  const approved = settledOf<Acted>(await once(approve, { bill: made.bill }, as(approver), open))
   assert.deepEqual(approved, { bill: made.bill, circle: made.circle, currency: made.currency, amount: 3600, day: '2026-10-24' })
-  settledOf(await pay({ bill: made.bill }, as(approver), open))
+  settledOf(await once(pay, { bill: made.bill }, as(approver), open))
   const evolved = replay(await logged(db), base).get(made.bill)
   const { rows } = await db.query(
     `SELECT b.circle, b.id, b.supplier, b.reference, to_char(b.issued, 'YYYY-MM-DD') AS issued, to_char(b.due, 'YYYY-MM-DD') AS due,
@@ -274,7 +277,7 @@ test('a reference another write recorded since the load merges into that bill', 
       [julien],
     )
   })
-  const merged = settledOf<Recorded>(await recordBill(incoming('HD-RACE'), as(recorder), open))
+  const merged = settledOf<Recorded>(await once(recordBill, incoming('HD-RACE'), as(recorder), open))
   assert.equal(merged.merged, true)
   assert.equal(seen.appends, 1, 'its append inserted nothing')
   assert.equal((await db.query('SELECT count(*)::int AS n FROM bill.bill WHERE reference = $1', ['HD-RACE'])).rows[0].n, 1)
@@ -282,20 +285,71 @@ test('a reference another write recorded since the load merges into that bill', 
 
 test('a move its lifecycle does not make, and a write its rules refuse, are refused before the append', async () => {
   const { open, seen } = counted()
-  const made = settledOf<Recorded>(await recordBill(incoming('HD-2'), as(recorder), open))
+  const made = settledOf<Recorded>(await once(recordBill, incoming('HD-2'), as(recorder), open))
   seen.appends = 0
-  assert.equal(reason(await pay({ bill: made.bill }, as(approver), open)), `${made.bill} is recorded, and cannot become paid`)
-  assert.match(reason(await approve({ bill: made.bill }, as(recorder), open)), /^who recorded a bill may not approve it too\. Ask another approver\.$/)
-  assert.equal(reason(await approve({ bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999')
-  settledOf(await approve({ bill: made.bill }, as(approver), open))
+  assert.equal(reason(await once(pay, { bill: made.bill }, as(approver), open)), `${made.bill} is recorded, and cannot become paid`)
+  assert.match(reason(await once(approve, { bill: made.bill }, as(recorder), open)), /^who recorded a bill may not approve it too\. Ask another approver\.$/)
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999')
+  settledOf(await once(approve, { bill: made.bill }, as(approver), open))
   seen.appends = 0
-  assert.equal(reason(await approve({ bill: made.bill }, as(approver), open)), `${made.bill} is approved already`)
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(approver), open)), `${made.bill} is approved already`)
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
 test('an append over a bill another write moved since its load is refused', async () => {
-  const made = settledOf<Recorded>(await recordBill(incoming('HD-3'), as(recorder), postgres))
+  const made = settledOf<Recorded>(await once(recordBill, incoming('HD-3'), as(recorder), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE bill.bill SET status = 'approved', approved = cella.verdict_date(), approver = $2 WHERE id = $1`, [made.bill, approver]))
-  assert.equal(reason(await approve({ bill: made.bill }, as(approver), open)), `${made.bill} moved on since it was read`)
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(approver), open)), `${made.bill} moved on since it was read`)
   assert.equal((await db.query<{ status: string }>('SELECT status FROM bill.bill WHERE id = $1', [made.bill])).rows[0].status, 'recorded', 'the refusal rolled the other write back with it')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): a record of several stands item by item, an approval
+// or a payment of several whole, and its refusals are named by place with
+// their reasons and fixes.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+const statusOf = async (id: string) => (await db.query<{ status: string }>('SELECT status FROM bill.bill WHERE id = $1', [id])).rows[0]?.status
+
+test('a record of several is one entry, each bill in its place, a reference repeated in the call merging into the first', async () => {
+  const before = await entries()
+  const out = await recordBill([incoming('HD-P1'), incoming('HD-P2'), incoming('HD-P1')], as(recorder), postgres)
+  assert.deepEqual(out.refused, [])
+  assert.equal(out.applied.length, 3)
+  assert.equal(out.applied[2].bill, out.applied[0].bill, 'the second record of HD-P1 merges into the first')
+  assert.deepEqual(out.applied.map((a) => a.merged), [false, false, true])
+  assert.equal(await entries(), before + 1, 'the call is one entry')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  const evolved = replay(await logged(db), base)
+  for (const made of out.applied) {
+    assert.equal(evolved.get(made.bill)?.status, 'recorded', `${made.bill} replays from the call's entry`)
+  }
+})
+
+test('an approval of several with any item refused applies none, refuses every item by its place, and is no entry', async () => {
+  const { applied: [mine] } = await recordBill([incoming('HD-P3')], as(approver), postgres)
+  const { applied: [theirs] } = await recordBill([incoming('HD-P4')], as(recorder), postgres)
+  const before = await entries()
+  const whole = await approve([{ bill: theirs.bill }, { bill: mine.bill }], as(approver), postgres)
+  assert.deepEqual(whole, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: 'who recorded a bill may not approve it too', fix: 'Ask another approver.' },
+    ],
+    entry: null,
+  }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its rule\'s reason and fix')
+  assert.equal(await entries(), before, 'nothing applied, so nothing is logged')
+  assert.equal(await statusOf(theirs.bill), 'recorded', 'the item its rules let stand was rolled back with the call')
+  const both = await approve([{ bill: theirs.bill }], as(approver), postgres)
+  assert.equal(both.applied.length, 1)
+  assert.equal(await statusOf(theirs.bill), 'approved')
+})
+
+test('a command declares whether a call is atomic, and a caller asking otherwise is refused before it signs', async () => {
+  assert.equal(atomic(actions['bill:bill:record']), false)
+  assert.equal(atomic(actions['bill:bill:approve']), true)
+  assert.equal(atomic(actions['bill:bill:pay']), true)
+  assert.equal(atomic(actions['bill:body:save']), true)
+  await assert.rejects(pay([{ bill: 'bi-9999' }], as(approver), postgres, { atomic: false }), /declares atomic true, not its caller's choice/)
 })

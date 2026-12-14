@@ -16,10 +16,13 @@ export const { before, after, test, unseeded, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { carried, close } from '@cella/org-graft-membership-motion/api'
-import { record } from '@cella/org-bill/api'
+import * as billApi from '@cella/org-bill/api'
 import { approve } from '@cella/org-graft-bill-transaction/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Bill's record, called with one item, answering its write's outcome.
+const record = single(billApi.record)
 
 const su = new pg.Client()
 let app: pg.Client

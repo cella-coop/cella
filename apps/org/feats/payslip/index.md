@@ -29,11 +29,27 @@ change once it is approved.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/payslip/generate` | ordered | fixes a month's payslips from the salaries and the approved time; a month has one run |
-| `POST /api/payslip/approve` | ordered | makes the run final and posts it, once |
-| `POST /api/payslip/pay` | ordered | money leaves the bank for the run's pay and charges; a run is paid once |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/payslip/generate` | ordered | all or nothing | fixes a month's payslips from the salaries and the approved time; a month has one run |
+| `POST /api/payslip/approve` | ordered | all or nothing | makes the run final and posts it, once |
+| `POST /api/payslip/pay` | ordered | all or nothing | money leaves the bank for the run's pay and charges; a run is paid once |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a generation, an approval or a payment of
+several runs applies all or none, since payroll is the coop's pay to
+its members, and a body's save is all or nothing, one body at a time.
+A call of several is one entry, signed once; a call of one is the entry
+it always was. Its api names each command by its verb and its entity,
+the run: `generateRun`, `approveRun` and `payRun`, and the body's
+`saveBody`; each maps its items to its spec and runs them as one call
+(core db's `call`), item by item, each in its own savepoint, so a
+second generation of one month in a call is refused as a generation of
+a month with a run is.
 
 Preparing needs the approved time, which is the `payslip-timesheet`
 graft's, and approving and paying post, which is `payslip-transaction`'s:
@@ -56,7 +72,7 @@ binds each handler to it (`server/api/writes.ts`), so
 `payslip-timesheet` and `payslip-transaction` grafts call them, and
 every write a test calls take no port.
 
-Each writes by load, decide, evolve and append
+Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
 expense's do, inside the notary's transaction `write` opens:
 
@@ -74,7 +90,8 @@ expense's do, inside the notary's transaction `write` opens:
   on the verdict date and by the actor, each figure a commitment the
   notary makes as it settles, evolves the run by it, and judges what
   evolve leaves by payslip's rules (`decide`), so a write its rules
-  refuse is refused before anything is written, in the rule's words. An
+  refuse is refused before anything is written, in the rule's words, its
+  reason and its fix kept apart for the call's result. An
   approval of a run approved already is refused before evolve's step, in
   its trigger's words, `the <month> run was approved on <day>`, as are a
   payment of one paid already, `the <month> run was paid on <day>`, and
@@ -233,7 +250,9 @@ replay to, row for row; a second run of a month, a month with no
 salaried member, an approval or payment of no run, a second approval, a
 payment of a run not approved and a second payment are refused before
 the append, and an append over a run another write approved since its
-load is refused.
+load is refused. A generation of two months, one with a run already,
+applies neither and is no entry, the refused one named by its place
+with its reason and every other with the call's.
 
 `_tests/evolve.test.ts` (`cella test slice payslip`): a log
 folded by payslip's folds and replayed by its evolve gives the same
@@ -261,6 +280,11 @@ stands where the prediction was.
 ## Reads
 
 Who reads pay is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole coop's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
+
+Its query by id, `payslip(db, ids)`, takes the ids it reads, each
+`<month>~<member>`, and returns their payslips in the order asked, one
+the reader cannot read or that is not there left out; `payslips(db)`
+returns every one.
 
 ## Shell
 

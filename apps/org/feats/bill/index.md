@@ -53,11 +53,11 @@ overdue, a warning beside them.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/bill/record` | confluent | a bill is a fact from a supplier; the same one recorded twice merges |
-| `POST /api/bill/approve` | ordered | decides the bill once, within the approver's limit |
-| `POST /api/bill/pay` | ordered | money leaves the bank, once |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/bill/record` | confluent | each item alone | a bill is a fact from a supplier; the same one recorded twice merges |
+| `POST /api/bill/approve` | ordered | all or nothing | decides the bill once, within the approver's limit |
+| `POST /api/bill/pay` | ordered | all or nothing | money leaves the bank, once |
 
 - **record** writes the bill and its lines, its amounts computed in SQL
   from the lines. The same supplier's reference recorded again merges
@@ -65,6 +65,17 @@ overdue, a warning beside them.
 - **approve** approves a recorded bill on the verdict date, for its
   total, by someone other than who recorded it.
 - **pay** pays an approved bill on the verdict date, for its total.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a record of several bills applies each one
+its rules let stand, an approval or a payment of several applies all
+or none, and a body's save is all or nothing, one body at a time. A
+call of several is one entry, signed once; a call of one is the entry
+it always was.
 
 Approving charges the bill to the books, and paying pays it from the
 bank, so the writes the shell serves are the `bill-transaction` graft's,
@@ -183,8 +194,14 @@ its entry's day. What approving and paying post folds by
 
 ## Handlers
 
-`record`, and the specs `approving` and `paying` that the graft wraps
-with their postings, each also a write of its own (`approve`, `pay`).
+`record`, `approve` and `pay`, each taking a list, and the specs
+`recording`, `approving` and `paying`, one item's write each, which the
+graft wraps with its postings. A command maps each item to its spec and
+runs them as one call (core db's `call`), the atomic its label
+declares: item by item, each in its own savepoint, so one item's load
+sees what the items before it wrote, a second record of one reference
+in a call merges into the first, and a second move of one bill is
+refused as its lifecycle refuses it.
 Each line's VAT rate comes in hundredths of a percent, as an invoice's
 does. The payload holds the bill's id, its circle and its amounts, and
 for a record that did not merge what its fold records again: the
@@ -194,7 +211,7 @@ a supplier may be a person, a sole trader, but nothing of a bill says
 whose, so neither is registered personal, and the entries a bill posts
 name only its id (`Bill bi-0007`), so the log held neither before.
 
-Each writes by load, decide, evolve and append
+Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
 expense's do, inside the notary's transaction `write` opens:
 
@@ -213,7 +230,8 @@ expense's do, inside the notary's transaction `write` opens:
   on the verdict date and by the actor, evolves the bill by it, and
   judges what evolve leaves by bill's rules (`decide`), so a write its
   rules refuse, an approval by its recorder among them, is refused
-  before anything is written, in the rule's words. A move the lifecycle
+  before anything is written, in the rule's words, its reason and its
+  fix kept apart for the call's result. A move the lifecycle
   does not make from the status loaded is refused before evolve's step,
   in `bill.moves`'s words: `<id> is <status>, and cannot become
   <status>`, or `<id> is <status> already`.
@@ -240,7 +258,17 @@ its number, circle and currency, or finds the bill it merges into,
 state, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/bills.ts`, holds their SQL; the api binds each
 handler to it, so `approving` and `paying`, as the graft calls them,
-take no port.
+take no port. The collection's actions are `plural` (`@cella/org-db`):
+a form's post calls its command with one item and answers its write's
+outcome, and a post of `items`, over REST or by `send`, calls it once
+with them all, answering 200 where any applied and 422 where none did,
+each refused item by its place with its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
+Its query by id, `bill(db, ids)`, takes the ids it reads and returns
+their bills, each with its lines and its VAT by rate, in the order
+asked, one the reader cannot read or that is not there left out;
+`bills(db)` returns every one.
 
 ## Code
 
@@ -275,7 +303,13 @@ member holding its power in the root, write the bill evolve leaves,
 which its entries replay to, row for row; a reference recorded again
 merges, writing nothing new; a move its lifecycle does not make and a
 write its rules refuse are refused before the append; and an append
-over a bill another write moved since its load is refused.
+over a bill another write moved since its load is refused. A record of
+several is one entry, each bill in its place, a reference repeated in
+the call merging into the first; an approval of several that one
+item's refusal rolls back applies none and is no entry, that item
+refused by its place with its rule's reason and fix and every other
+with the call's; and a caller asking item by item of a command that
+declares atomic is refused before it signs.
 
 `_tests/folds.test.ts` (`cella test slice bill`): a recorded
 bill folds under its id with its lines and amounts as its entry keeps

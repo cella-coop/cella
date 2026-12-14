@@ -51,13 +51,13 @@ does moving a departing one's capital to what is owed them, so both are
 
 ## Reactions
 
-- To `membership:member:exclude`: the account feat's `freeze`
+- To `membership:member:exclude`: the account feat's `freeze`, called with the one member
   (`account:account:freeze`), freezing every capital account the member
   holds, an effect citing the exclusion in its transaction, its actor
   whoever signed the exclusion, the member who closed the motion that
   excluded them, and citing that motion. A member who holds no capital account is frozen
   nothing, and no write is made.
-- To `membership:member:withdraw`: the account feat's `freezeOwn`
+- To `membership:member:withdraw`: the account feat's `freezeOwn`, called with the one member
   (`account:own:freeze`), the same freeze as the member's own, signed by
   the member who withdrew and citing no motion.
 

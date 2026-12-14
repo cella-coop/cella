@@ -7,7 +7,7 @@ import { listing, run, runs } from '../drivers/pg/run.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { record, saveBody } from './writes.ts'
+export { recordRun, saveBody } from './writes.ts'
 export { run, runs } from '../drivers/pg/run.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -17,7 +17,7 @@ export const slice: Slice = {
   collections: {
     imports: {
       list: listing,
-      item: withBody(run),
+      item: withBody(async (db, id) => (await run(db, [id]))[0] ?? null),
       about: async () => ({ kinds: [] }),
       index: async (db) => (await runs(db)).map((r) => ({ id: r.id, title: `${r.name}, ${r.kind}`, sub: `${r.id}, ${r.day}` })),
       body: bodyMount,

@@ -52,7 +52,7 @@ entries are carried over by the power `carry-books`.
 ## Entities
 
 | Entity | Fields | Notes |
-|---|---|---|
+|---|---|---|---|
 | run | `id`, `kind`, `name`, `actor`, `day`, `dry`, `settled`, `refused`, `lines` | `id` is `im-0001` and up, its number four digits or more, so `im-10000` follows `im-9999`, in every list too, which orders ids by their number, never as text; `lines` each a line's number, what it is, the action, its outcome, its entry or reason |
 
 What a line is names a record by its id, its address or its title, never
@@ -60,13 +60,25 @@ a person's name: a person among the contacts is `a person, line 4`.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/import/record` | confluent, `record-import` | the record of an import is a fact, the importer's own; every person's right |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/import/record` | confluent, `record-import` | each item alone | the record of an import is a fact, the importer's own; every person's right |
+
+Each of its commands, a run's record and a body's save, takes a list of
+items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: two records commute, so a call of several
+records each one its guards let stand; a body's save is one body at a
+time, so a call of several saves all or none. A call of several is one
+entry, signed once; a call of one is the entry it always was, and the
+root's import records its run so, a call of one.
 
 ## Handlers
 
-`record` records a run by load, decide, evolve and append
+`recordRun` records a run by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
 the notary's transaction `write` opens:
 
@@ -91,9 +103,12 @@ A dry run is recorded the same way, its lines' writes already undone,
 each in its own transaction, before it records. The guard,
 `import.records`, still judges the write as the notary settles it, the
 authority. A body's save stays the body's: it locks and saves, and
-evolves nothing.
+evolves nothing. `recordRun` and `saveBody` map their handler over the
+items they are called with, and core's db runs them as one call
+(`call`, [db](../../core/libs/db/index.md)), each item in a savepoint
+of its own, all or nothing as its label declares.
 
-The handlers, `record` and the body's save, reach the database only
+The handlers, `recordRun` and the body's save, reach the database only
 through one port, `Runs` (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `claim` reserves a run's number and
@@ -169,10 +184,17 @@ a row the replay misses, one it holds alone and a changed column.
 `_tests/run.test.ts` (`cella test slice import`): a run recorded
 as its importer on the day, its lines counted, and the run evolve makes
 from its entry, from none; the counts must add up, and
-the guard refuses a run the write does not name. `folds.test.ts`: a run
-folds as its entry carries it, and one whose counts do not add up is
-refused. The e2e scenario `import`
-runs every kind on Lanterne's samples.
+the guard refuses a run the write does not name; a call of two records
+records both, each its own run, as one entry signed once.
+`folds.test.ts`: a run folds as its entry carries it, and one whose
+counts do not add up is refused. The e2e scenario `import` runs every
+kind on Lanterne's samples.
+
+## Reads
+
+Its query by id, `run(db, ids)`, takes the ids it reads and returns
+their runs in that order, one the reader cannot read or that is not
+there left out; `runs` returns every one.
 
 ## Shell
 
@@ -200,10 +222,10 @@ its folders are its layers. Its package sits at its own folder, its
 `_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
-|---|---|---|
+|---|---|---|---|
 | `shared/models/` | models | the run, its lines and their tones, the kinds of file, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Runs`, what its handlers need of storage |
-| `server/handlers/` | handlers | `record`, by load, decide, evolve and append, and the body's save, each handed its port |
+| `server/handlers/` | handlers | `recordRun`, by load, decide, evolve and append, and the body's save, `saveBody`, each a call of items handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |

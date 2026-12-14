@@ -1,6 +1,6 @@
 // The feat's public write, the spec a graft composes to store a file in
 // its own write, its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { upload } from './writes.ts'
 import { content, file, files, listing } from '../drivers/pg/file.ts'
 import * as forms from './forms.ts'
@@ -20,13 +20,13 @@ export const slice: Slice = {
   collections: {
     files: {
       list: listing,
-      item: withBody(file),
+      item: withBody(async (db, id) => (await file(db, [id]))[0] ?? null),
       content,
       index: async (db) => (await files(db)).map((f) => ({ id: f.id, title: f.name, sub: `${f.id}, ${f.type}` })),
       body: bodyMount,
       actions: {
         ...bodyActions,
-        upload: action('file:file:upload', (form) => forms.store(form, 'file', 'none', null), upload),
+        upload: plural('file:file:upload', (form) => forms.store(form, 'file', 'none', null), upload),
       },
     },
   },

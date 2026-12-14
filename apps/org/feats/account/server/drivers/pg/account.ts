@@ -17,9 +17,12 @@ export async function accounts(db: Db): Promise<Account[]> {
   return rows
 }
 
-export async function account(db: Db, code: string): Promise<Account | null> {
-  const { rows } = await db.query<Account>(`SELECT ${columns} FROM account.account WHERE code = $1`, [code])
-  return rows[0] ?? null
+// The accounts of the codes it reads, in their order, one not there or
+// the reader cannot read left out.
+export async function account(db: Db, codes: readonly string[]): Promise<Account[]> {
+  const { rows } = await db.query<Account>(`SELECT ${columns} FROM account.account WHERE code = ANY($1::text[])`, [codes])
+  const by = new Map(rows.map((r) => [r.code, r]))
+  return codes.flatMap((c) => by.get(c) ?? [])
 }
 
 // The latest month first, each open or closed as its badge shows it.
@@ -29,12 +32,14 @@ export const periods: Read = {
   order: 'month DESC',
 }
 
-export async function period(db: Db, month: string): Promise<Period | null> {
+// The periods of the months it reads, in their order.
+export async function period(db: Db, months: readonly string[]): Promise<Period[]> {
   const { rows } = await db.query<Period>(
-    `SELECT month AS id, month, to_char(closed, 'YYYY-MM-DD') AS closed FROM account.period WHERE month = $1`,
-    [month],
+    `SELECT month AS id, month, to_char(closed, 'YYYY-MM-DD') AS closed FROM account.period WHERE month = ANY($1::text[])`,
+    [months],
   )
-  return rows[0] ?? null
+  const by = new Map(rows.map((r) => [r.month, r]))
+  return months.flatMap((m) => by.get(m) ?? [])
 }
 
 // The month the books open next: the one after the latest they hold, or

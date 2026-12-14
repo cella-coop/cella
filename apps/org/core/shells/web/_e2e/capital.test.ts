@@ -36,17 +36,21 @@ import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import { vote } from '@cella/org-motion/api'
 import { accept, exclude, invite, withdraw } from '@cella/org-membership/api'
 import { called, pay, repay, withdraw as withdrawCapital, withdrawOwn } from '@cella/org-graft-account-membership-transaction/api'
-import { freeze, freezeOwn } from '@cella/org-account/api'
+import * as accountApi from '@cella/org-account/api'
 import { plan, spread, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import { approve as approveTime, log, submit as submitTime } from '@cella/org-timesheet/api'
 import { adopt, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, hash, order } from '@cella/org-body/models'
-import { done, type Deps } from '@cella/org-db'
+import { done, type Deps, single } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Account's commands, each called with one item, answering its write's outcome.
+const freeze = single(accountApi.freeze)
+const freezeOwn = single(accountApi.freezeOwn)
 
 const su = new pg.Client()
 let app: pg.Client

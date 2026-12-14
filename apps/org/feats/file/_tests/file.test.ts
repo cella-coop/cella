@@ -4,7 +4,8 @@
 // file never changes, and its class and subject
 // must agree; who may open it, by its own guard (`file.opens`); what
 // `file.stored` refuses; a personal file's name and hash are commitments
-// in the log, now the blob's own fields; and reads under row-level
+// in the log, now the blob's own fields; a call of two uploads stores
+// both as one entry; and reads under row-level
 // security, the policy on `file.file`, its name and hash read through
 // `blob.held` only for the rows the reader reads. BLAKE3's reference
 // vector, the 10 MiB limit, each class's part and a blob's immutability
@@ -14,9 +15,10 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { against, committed, content, file, upload } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+import { against, committed, content, file } from '../server/api/index.ts'
 import { replay, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
@@ -34,6 +36,8 @@ const camille = 'camille@test.example'
 const sofia = 'sofia@test.example'
 const as: Deps = { db, actor: camille, sign: signer(scope, camille, fixture(camille, 'laptop')) }
 const abc = new TextEncoder().encode('abc')
+// The upload called with one item, answering its write's outcome.
+const upload = single(api.upload)
 
 // Stores a blob directly, below the notary, and a file pointing at it: a
 // stand-in for `file.fold_storing`, which a write's own path takes.
@@ -85,7 +89,7 @@ test('only the app\'s core and this feat are migrated', async () => {
 test('a file of the coop\'s own points at a blob named by the BLAKE3 of its bytes, which the log commits to', async () => {
   const out = await upload({ class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', bytes: abc }, as)
   assert.equal(out.state, 'settled', out.state === 'refused' ? out.reason : '')
-  const f = await file(db, 'fi-0001')
+  const [f] = await file(db, ['fi-0001'])
   // BLAKE3("abc"), the reference vector anyone can compute again.
   assert.equal(f?.hash, '6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85')
   assert.deepEqual({ class: f?.class, subject: f?.subject, size: f?.size, uploader: f?.uploader, uploaded: f?.uploaded }, {
@@ -102,6 +106,18 @@ test('an upload writes the file evolve makes from its entry, from none', async (
   )
   assert.deepEqual(await against(db, replay(rows)), [])
   assert.deepEqual([...replay(rows).keys()], ['fi-0001'])
+})
+
+test('a call of two uploads stores both, each its own file, as one entry signed once', async () => {
+  const out = await api.upload([
+    { class: 'none', subject: null, name: 'minutes.txt', type: 'text/plain', bytes: new TextEncoder().encode('minutes') },
+    { class: 'none', subject: null, name: 'budget.txt', type: 'text/plain', bytes: new TextEncoder().encode('budget') },
+  ], as)
+  assert.deepEqual(out.refused, [])
+  assert.deepEqual(out.applied.map((s) => s.file), ['fi-0002', 'fi-0003'])
+  const { rows } = await db.query<{ names: string[] }>(`SELECT array_agg(i ->> 'name' ORDER BY o) AS names FROM cella.log, cella.items(form) WITH ORDINALITY AS t(i, o) WHERE n = $1`, [out.entry])
+  assert.deepEqual(rows[0].names, ['minutes.txt', 'budget.txt'], 'the one entry logs each upload in the call\'s order')
+  assert.deepEqual((await file(db, ['fi-0003', 'fi-0002', 'fi-0099'])).map((f) => f.name), ['budget.txt', 'minutes.txt'], 'a read by ids answers in their order, one not there left out')
 })
 
 test('a file never changes, and its class and subject must agree', async () => {

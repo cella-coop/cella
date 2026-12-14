@@ -29,9 +29,20 @@ of a personal class is erased with its blob, its row kept.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/file/upload` | confluent, `upload-file` | a file of the coop's own is a fact, the uploader's; two commute; every person's right |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/file/upload` | confluent, `upload-file` | each item alone | a file of the coop's own is a fact, the uploader's; two commute; every person's right |
+
+Each of its commands, an upload and a body's save, takes a list of
+items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: two uploads commute, so a call of several
+stores each one its guards let stand; a body's save is one body at a
+time, so a call of several saves all or none. A call of several is one
+entry, signed once; a call of one is the entry it always was.
 
 A personal file comes in through the graft that attaches it, in that
 graft's write: a receipt with `expense-file`. It stores it with this
@@ -68,7 +79,12 @@ the notary's transaction `write` opens:
 
 The guard, `file.uploads`, and an attaching graft's still judge the
 write as the notary settles it, the authority. A body's save stays the
-body's: it locks and saves, and evolves nothing.
+body's: it locks and saves, and evolves nothing. `upload` and
+`saveBody` map their handler over the items they are called with, and
+core's db runs them as one call (`call`,
+[db](../../core/libs/db/index.md)), each item in a savepoint of its
+own, all or nothing as its label declares; `storing` stores one file in
+the write of the graft that calls it.
 
 They reach the database only through one port, `Files`
 (`server/ports/`, [ports and
@@ -202,9 +218,14 @@ at a blob named by BLAKE3's reference vector for its bytes, which the
 log commits to, and is the file evolve makes from its entry, from
 none; it never changes; who opens a file; what `file.stored`
 refuses; and a personal file's name and hash are commitments in the log; `folds.test.ts`,
-how an upload and a stored personal file fold.
+how an upload and a stored personal file fold. A call of two uploads
+stores both, each its own file, as one entry signed once.
 
 ## Reads
+
+Its query by id, `file(db, ids)`, takes the ids it reads and returns
+their files in that order, one the reader cannot read or that is not
+there left out; `files` returns every one, and `content` a file's bytes.
 
 Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
 
@@ -237,7 +258,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the file, its classes and their parts, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Files`, what its handlers need of storage |
-| `server/handlers/` | handlers | `upload` and `storing`, what the log commits to of a stored file, and the body's save, each handed its port |
+| `server/handlers/` | handlers | `upload` and the body's save, `saveBody`, each a call of items, `storing`, and what the log commits to of a stored file, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |

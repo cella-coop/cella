@@ -1,8 +1,8 @@
 // The feat's public writes, POST /api/account/<op> once the server exists,
 // the write spec a graft composes, its reads, and its slice, which the
 // shell mounts.
-import { action, type Slice } from '@cella/org-db'
-import { close, open } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { closePeriod, openPeriod } from './writes.ts'
 import { account, accounts, chart, nextPeriod, period, periods } from '../drivers/pg/account.ts'
 import { term, terms } from '../drivers/pg/terms.ts'
 import { contract } from './contract.ts'
@@ -10,7 +10,7 @@ import { bodyActionsAccount, bodyMountAccount, withBodyAccount } from './body-ac
 import { bodyActionsPeriod, bodyMountPeriod, withBodyPeriod } from './body-period.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
-export { adopt, close, freeze, freezeOwn, freezing, holding, open, opening, saveBodyAccount, saveBodyPeriod, saveBodyTerms } from './writes.ts'
+export { adoptTerms, closePeriod, freeze, freezeOwn, freezing, holding, opening, openPeriod, saveBodyAccount, saveBodyPeriod, saveBodyTerms } from './writes.ts'
 export { account, accounts, nextPeriod, period, periods } from '../drivers/pg/account.ts'
 export { term, terms } from '../drivers/pg/terms.ts'
 export { report, reports } from '../drivers/pg/report.ts'
@@ -41,7 +41,7 @@ export const slice: Slice = {
   collections: {
     accounts: {
       list: chart,
-      item: withBodyAccount(account),
+      item: withBodyAccount(async (db, id) => (await account(db, [id]))[0] ?? null),
       index: async (db) => (await accounts(db)).map((a) => ({ id: a.id, title: `${a.code} ${a.label}`, sub: a.kind })),
       body: bodyMountAccount,
       actions: {
@@ -50,19 +50,19 @@ export const slice: Slice = {
     },
     periods: {
       list: periods,
-      item: withBodyPeriod(period),
+      item: withBodyPeriod(async (db, id) => (await period(db, [id]))[0] ?? null),
       // The month the books open next.
       about: async (db) => nextPeriod(db),
       body: bodyMountPeriod,
       actions: {
         ...bodyActionsPeriod,
-        open: action('account:period:open', (form) => ({ month: form.get('month') }), open),
-        close: action('account:period:close', (_, id) => ({ month: id ?? '' }), close),
+        open: plural('account:period:open', (form) => ({ month: form.get('month') }), openPeriod),
+        close: plural('account:period:close', (_, id) => ({ month: id ?? '' }), closePeriod),
       },
     },
     terms: {
       list: terms,
-      item: withBodyTerms(term),
+      item: withBodyTerms(async (db, id) => (await term(db, [id]))[0] ?? null),
       body: bodyMountTerms,
       actions: {
         ...bodyActionsTerms,

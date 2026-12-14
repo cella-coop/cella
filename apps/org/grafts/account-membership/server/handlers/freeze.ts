@@ -1,4 +1,4 @@
-import { done, type Deps, type Done } from '@cella/org-db'
+import { done, single, type Deps, type Done } from '@cella/org-db'
 import { freeze, freezeOwn } from '@cella/org-account/api'
 import type { Open } from '../ports/index.ts'
 
@@ -12,7 +12,7 @@ export async function frozen(request: unknown, deps: Deps, open: Open): Promise<
     return []
   }
   const input = { holder: member, motion }
-  return [done('account:account:freeze', await freeze(input, deps))]
+  return [done('account:account:freeze', await single(freeze)(input, deps))]
 }
 
 // What follows a withdrawal: the same freeze as the member's own, signed
@@ -23,5 +23,5 @@ export async function frozenOwn(request: unknown, deps: Deps, open: Open): Promi
     return []
   }
   const input = { holder: member }
-  return [done('account:own:freeze', await freezeOwn(input, deps))]
+  return [done('account:own:freeze', await single(freezeOwn)(input, deps))]
 }

@@ -10,15 +10,20 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { close, nextPeriod, open } from '@cella/org-account/api'
+import * as accountApi from '@cella/org-account/api'
 import { draw } from '@cella/org-graft-account-membership-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
 import { approve as approveTime, correct, log as logTime, submit as submitTime } from '@cella/org-timesheet/api'
 import { adjust, pay as paySupplier, post } from '@cella/org-transaction/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { folded, tables, unfold } from './fold.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Account's commands, each called with one item, answering its write's outcome.
+const open = single(accountApi.openPeriod)
+const close = single(accountApi.closePeriod)
+const { nextPeriod } = accountApi
 
 const su = new pg.Client()
 let app: pg.Client

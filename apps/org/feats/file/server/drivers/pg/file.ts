@@ -24,9 +24,11 @@ export async function files(db: Db): Promise<File[]> {
   return rows
 }
 
-export async function file(db: Db, id: string): Promise<File | null> {
-  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ${held} WHERE f.id = $1`, [id])
-  return rows[0] ?? null
+// The files of the ids it reads, in their order.
+export async function file(db: Db, ids: readonly string[]): Promise<File[]> {
+  const { rows } = await db.query<File>(`SELECT ${columns} FROM file.file f ${held} WHERE f.id = ANY($1::text[])`, [ids])
+  const by = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }
 
 // A file's bytes, its blob's by `blob.content`, for a file its reader

@@ -2,27 +2,65 @@
 // "Plural calls"). Each command its models/actions.ts declares names
 // `atomic` on its label, `true`, `false` or `'caller'`, and its api's
 // function of that verb, `<verb>` for its own entity and `<verb><Entity>`
-// for another, as `saveBody` saves a body, takes a list as its first
-// argument and answers a call's result, `{ applied, refused, entry }`, as
-// the compiler sees it. A slice joins the list once its calls are plural,
-// and the list only grows.
+// for another, as `saveBody` saves a body, a hyphenated verb's later
+// words after the entity, as `saveBodyPeriod` saves a period's body,
+// takes a list as its first argument and answers a call's result,
+// `{ applied, refused, entry }`, as the compiler sees it. A command its
+// own handlers never name that a graft's handlers write is that graft's
+// call, held once the graft is listed. A slice joins the list once its
+// calls are plural, and the list only grows.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-export const PLURAL = ['apps/org/feats/bill', 'apps/org/feats/expense', 'apps/org/feats/invoice', 'apps/org/feats/payslip']
+export const PLURAL = ['apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/payslip']
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']
 
-// The api function a command's op names: its verb, and its entity after
-// it where that is not the feat's own.
+const upper = (w) => `${w[0].toUpperCase()}${w.slice(1)}`
+
+// The api function a command's op names: its verb's first word, its
+// entity after it where that is not the feat's own, then the verb's
+// later words.
 export const fn = (op) => {
   const [feat, entity, verb] = op.split(':')
-  return entity === feat ? verb : `${verb}${entity[0].toUpperCase()}${entity.slice(1)}`
+  const [first, ...later] = verb.split('-')
+  return first + [...(entity === feat ? [] : [entity]), ...later].map(upper).join('')
+}
+
+// The TypeScript under `dir`, each file's text, but its tests'.
+function sources(dir) {
+  if (!existsSync(dir)) {
+    return []
+  }
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const path = join(dir, e.name)
+    if (e.isDirectory()) {
+      return e.name === 'node_modules' || e.name === '_tests' ? [] : sources(path)
+    }
+    return e.name.endsWith('.ts') ? [readFileSync(path, 'utf8')] : []
+  })
+}
+
+// Whether any of `texts` names `op` as a string.
+const naming = (texts, op) => texts.some((t) => t.includes(`'${op}'`))
+
+// The ops of `ops` a graft writes: the slice's own handlers, under
+// `handlers`, name none, and a handler of a graft under `grafts` names
+// each.
+export function grafted(handlers, grafts, ops) {
+  const own = sources(handlers)
+  const theirs = existsSync(grafts)
+    ? readdirSync(grafts, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => {
+      const dir = join(grafts, e.name)
+      return sources(join(dir, home(dir, 'handlers')))
+    })
+    : []
+  return ops.filter((op) => !naming(own, op) && naming(theirs, op))
 }
 
 // Each label naming no `atomic`, or one of another value.
@@ -92,7 +130,9 @@ export async function plural(repo, listed = PLURAL) {
       out.push(`${dir}: exports no ./api, which a listed slice's calls are`)
       continue
     }
-    out.push(...unplural(repo, join(root, api), labels.map((l) => l.op), join(dir, dirname(api))))
+    // A command a graft writes is its call, held once the graft is listed.
+    const theirs = grafted(join(root, home(root, 'handlers')), join(dirname(dirname(root)), 'grafts'), labels.map((l) => l.op))
+    out.push(...unplural(repo, join(root, api), labels.map((l) => l.op).filter((op) => !theirs.includes(op)), join(dir, dirname(api))))
   }
   return out
 }

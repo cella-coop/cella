@@ -92,7 +92,7 @@ and refusing and allowing as `decide` does over generated states.
 
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
 are named for the account feat is copied into terms by the account
-feat's `adopt`, an effect citing the adoption, its actor whoever signed it,
+feat's `adoptTerms` called with the one rule, an effect citing the adoption, its actor whoever signed it,
 and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made. The adoption's request names the motion's
 action, `n`, so the reaction reads the policy it adopted.

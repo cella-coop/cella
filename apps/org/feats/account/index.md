@@ -88,20 +88,20 @@ day their rule applies.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/account/draw` | bounded, `draw-account`, every member's right | a member's draw on their own account, spending the draw limit granted in advance |
-| `POST /api/account/terms.adopt` | ordered, `adopt-policy` by motion | the capital rule a passed motion adopted copied into its terms, once |
-| `POST /api/account/period.open` | ordered | the month after the latest opens, so entries dated in it post; the next month's opening follows it |
-| `POST /api/account/period.close` | ordered | nothing posts into a closed period |
-| `POST /api/account/capital.pay` | confluent | money an associate pays in on their subscription, a deposit |
-| `POST /api/account/capital.spread` | confluent, `spread-capital`, every member's right | an associate spreads what they owe over monthly instalments from their pay |
-| `POST /api/account/capital.repay` | ordered | a departed associate's capital repaid, one repayment, once and in its turn |
-| `POST /api/account/account.freeze` | ordered, `exclude-member` by motion | an excluded member's capital accounts frozen, citing the motion that excluded them |
-| `POST /api/account/own.freeze` | ordered, `withdraw-membership`, every person's right | a member who withdrew freezes their own capital accounts |
-| `POST /api/account/capital.subscribe` | ordered, `admit-member` by motion | a member admitted subscribes their shares: their capital account opened and the shares called, citing the motion that admitted them |
-| `POST /api/account/capital.withdraw` | ordered, `exclude-member` by motion | an excluded associate's capital moved to what is owed them and its repayments drawn up, citing the motion that excluded them |
-| `POST /api/account/own.withdraw` | ordered, `withdraw-membership`, every person's right | an associate who withdrew moves their own capital to what is owed them, its repayments drawn up |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/account/draw` | bounded, `draw-account`, every member's right | all or nothing | a member's draw on their own account, spending the draw limit granted in advance |
+| `POST /api/account/terms.adopt` | ordered, `adopt-policy` by motion | all or nothing | the capital rule a passed motion adopted copied into its terms, once |
+| `POST /api/account/period.open` | ordered | all or nothing | the month after the latest opens, so entries dated in it post; the next month's opening follows it |
+| `POST /api/account/period.close` | ordered | all or nothing | nothing posts into a closed period |
+| `POST /api/account/capital.pay` | confluent | each item alone | money an associate pays in on their subscription, a deposit |
+| `POST /api/account/capital.spread` | confluent, `spread-capital`, every member's right | each item alone | an associate spreads what they owe over monthly instalments from their pay |
+| `POST /api/account/capital.repay` | ordered | all or nothing | a departed associate's capital repaid, one repayment, once and in its turn |
+| `POST /api/account/account.freeze` | ordered, `exclude-member` by motion | all or nothing | an excluded member's capital accounts frozen, citing the motion that excluded them |
+| `POST /api/account/own.freeze` | ordered, `withdraw-membership`, every person's right | all or nothing | a member who withdrew freezes their own capital accounts |
+| `POST /api/account/capital.subscribe` | ordered, `admit-member` by motion | all or nothing | a member admitted subscribes their shares: their capital account opened and the shares called, citing the motion that admitted them |
+| `POST /api/account/capital.withdraw` | ordered, `exclude-member` by motion | all or nothing | an excluded associate's capital moved to what is owed them and its repayments drawn up, citing the motion that excluded them |
+| `POST /api/account/own.withdraw` | ordered, `withdraw-membership`, every person's right | all or nothing | an associate who withdrew moves their own capital to what is owed them, its repayments drawn up |
 
 - **draw** is bounded because it spends a right granted in advance, the
   member's draw limit, which the `account-membership` graft holds. A draw
@@ -152,6 +152,22 @@ day their rule applies.
   and needs the same right, `withdraw-membership`, the guard that the
   accounts are theirs this feat's (`account.owns`). A power is a seat's
   or a motion's, never both, so each is an action of its own.
+
+Every command this feat's handlers write, a period's opening and close,
+an adoption, a freeze and a body's save, takes a list of items and
+answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: months open and close in their order, so a
+call of several applies all or none, as an adoption, a freeze and a
+body's save do, one body at a time; a payment in and a member's spread
+are each their own, so a call of several applies each one its guards
+let stand. A call of several is one entry, signed once; a call of one
+is the entry it always was. A draw and the capital's commands are the
+calls of the graft whose handler writes them: their labels here declare
+their `atomic`, and their calls take lists once that graft's do.
 
 ## Public
 
@@ -407,15 +423,18 @@ rule's words; the append writes what evolve left, its version what the
 load read, so an append over a period or an account another write moved
 since changes no row and is refused. The guards still judge the write as
 the notary settles it, the authority, and the rules marked `sqlOnly` are
-theirs alone. A body's save stays the body's.
+theirs alone. A body's save stays the body's. Each command maps its handler over the
+items it is called with, and core's db runs them as one call (`call`,
+[db](../../core/libs/db/index.md)), each item in a savepoint of its
+own, all or nothing as its label declares.
 
-- `open` (ordered): loads the books' periods, evolves the month opened
+- `openPeriod` (ordered): loads the books' periods, evolves the month opened
   and judges them by `account.opens`' rules, the months following one
   another with no gap; the append inserts the period, and opening one
   the books hold changes nothing and appends nothing. Its payload names
   the period's circle, read from it once opened; `nextPeriod`, a read,
   names the month after the latest, which the New form offers.
-- `close` (ordered): loads the books' periods, evolves the month closed
+- `closePeriod` (ordered): loads the books' periods, evolves the month closed
   on the verdict date and judges it by `account.closes`' rules; the
   append sets its `closed` only where it is still open, else `<month>
   moved on since it was read`. A month the books do not hold is refused
@@ -425,7 +444,7 @@ theirs alone. A body's save stays the body's.
   read from it. The update takes the period's row, which the graft's
   trigger reads `FOR SHARE`, so a concurrent post waits for the close or
   sees it.
-- `adopt` (ordered): loads the terms copied from the rule, if any, and
+- `adoptTerms` (ordered): loads the terms copied from the rule, if any, and
   what of the rule they copy, the day it was adopted and the months its
   repayments span, evolves the terms adopted and judges them by
   `account.adopts`' rules; a rule copied already is refused at the load,
@@ -496,10 +515,17 @@ holds no account is refused before, and one whose accounts are frozen
 already, by the guard; an append over an account another write froze,
 handed to another holder or moved to another circle since its load is
 refused, nothing frozen, as the freeze's write and as the `freezing` a
-graft composes. The e2e scenario
+graft composes; a call freezing two holders, one who holds no account, is
+refused whole, each by its place, and freezes neither. The e2e scenario
 `returns` opens 2027's first month.
 
 ## Reads
+
+Its queries by id, `account(db, codes)`, `period(db, months)`,
+`term(db, ids)` and `report(db, ids)`, take the ids they read and return
+their rows in that order, one the reader cannot read or that is not
+there left out; `accounts`, `periods`, `terms` and `reports` return
+every one.
 
 A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`server/drivers/pg/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
 
@@ -543,7 +569,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
-| `server/handlers/` | handlers | `open`, `close`, `adopt`, `freeze` and `freezeOwn`, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
+| `server/handlers/` | handlers | `openPeriod`, `closePeriod`, `adoptTerms`, `freeze` and `freezeOwn`, each a call of items, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its bodies' mounts and its analytical contract; `./api` |
 | `client/components/` | components | `Open`, `Close` and `Clauses`: opening a period, closing one, and the capital terms' clauses |

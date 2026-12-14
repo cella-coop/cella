@@ -13,7 +13,9 @@ export async function reports(db: Db): Promise<Report[]> {
   return rows
 }
 
-export async function report(db: Db, id: string): Promise<Report | null> {
-  const { rows } = await db.query<Report>(`SELECT ${columns} FROM account.report r WHERE r.id = $1`, [id])
-  return rows[0] ?? null
+// The spans of the ids it reads, in their order.
+export async function report(db: Db, ids: readonly string[]): Promise<Report[]> {
+  const { rows } = await db.query<Report>(`SELECT ${columns} FROM account.report r WHERE r.id = ANY($1::text[])`, [ids])
+  const by = new Map(rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }

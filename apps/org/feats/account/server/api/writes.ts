@@ -1,9 +1,9 @@
 import type { Db, Deps } from '@cella/org-db'
 import * as freezes from '../handlers/freeze.ts'
 import * as opens from '../handlers/open.ts'
-import * as period from '../handlers/period.ts'
-import { adopt as adopting } from '../handlers/adopt.ts'
-import { close as closing } from '../handlers/close.ts'
+import { openPeriod as starting } from '../handlers/period.ts'
+import { adoptTerms as adopting } from '../handlers/adopt.ts'
+import { closePeriod as closing } from '../handlers/close.ts'
 import { saveBodyAccount as savingAccount } from '../handlers/body-account.ts'
 import { saveBodyPeriod as savingPeriod } from '../handlers/body-period.ts'
 import { saveBodyTerms as savingTerms } from '../handlers/body-terms.ts'
@@ -19,17 +19,21 @@ import type { BodySaveTerms } from '../../shared/models/body-terms.ts'
 // so the shell, a graft and a test call them by name and never see the
 // port (architecture.md, "Ports and drivers"). `freezing`, `opening` and
 // `holding` run inside another write's transaction, as a graft composes
-// them.
+// them. Each command takes a list of items and answers what applied and
+// what was refused (architecture.md, "Plural calls"), atomic as its
+// label declares.
 
 export const freezing = (tx: Db, holder: string) => freezes.freezing(tx, holder, postgres)
 export const opening = (tx: Db, accounts: Open[]) => opens.opening(tx, accounts, postgres)
 export const holding = (tx: Db, input: Hold) => opens.holding(tx, input, postgres)
 
-export const open = (input: OpenPeriod, deps: Deps) => period.open(input, deps, postgres)
-export const close = (input: Close, deps: Deps) => closing(input, deps, postgres)
-export const adopt = (input: Adopt, deps: Deps) => adopting(input, deps, postgres)
-export const freeze = (input: Freeze, deps: Deps) => freezes.freeze(input, deps, postgres)
-export const freezeOwn = (input: { holder: string }, deps: Deps) => freezes.freezeOwn(input, deps, postgres)
-export const saveBodyAccount = (input: BodySaveAccount, deps: Deps) => savingAccount(input, deps, postgres)
-export const saveBodyPeriod = (input: BodySavePeriod, deps: Deps) => savingPeriod(input, deps, postgres)
-export const saveBodyTerms = (input: BodySaveTerms, deps: Deps) => savingTerms(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const openPeriod = (items: OpenPeriod[], deps: Deps, o: Asked = {}) => starting(items, deps, postgres, o)
+export const closePeriod = (items: Close[], deps: Deps, o: Asked = {}) => closing(items, deps, postgres, o)
+export const adoptTerms = (items: Adopt[], deps: Deps, o: Asked = {}) => adopting(items, deps, postgres, o)
+export const freeze = (items: Freeze[], deps: Deps, o: Asked = {}) => freezes.freeze(items, deps, postgres, o)
+export const freezeOwn = (items: { holder: string }[], deps: Deps, o: Asked = {}) => freezes.freezeOwn(items, deps, postgres, o)
+export const saveBodyAccount = (items: BodySaveAccount[], deps: Deps, o: Asked = {}) => savingAccount(items, deps, postgres, o)
+export const saveBodyPeriod = (items: BodySavePeriod[], deps: Deps, o: Asked = {}) => savingPeriod(items, deps, postgres, o)
+export const saveBodyTerms = (items: BodySaveTerms[], deps: Deps, o: Asked = {}) => savingTerms(items, deps, postgres, o)
